@@ -4,8 +4,10 @@ import { Alert, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { offersAddContact } from '@/domain/conversationView'
 import { type BannerItem, BannerStack } from '@/ds/BannerStack/BannerStack'
+import { FloatingBars, FloatingTop } from '@/ds/FloatingTop/FloatingTop'
 
-import { useAddContactBanner } from './DirectBanners'
+import { contactNameOf } from './ContactBookAction'
+import { useAddContactMenuItem } from './DirectBanners'
 import { useConversationBanner } from './FormerConversations'
 import { PinnedBar } from './PinnedBar'
 import { RoomSearchBand } from './RoomSearchBand'
@@ -17,10 +19,15 @@ import { useI18n } from './useI18n'
 
 /**
  * Above the conversation, under its header: the bar of notices (D356), the
- * pinned messages, the ongoing call, an unread thread, a problem, the search
+ * ongoing call, an unread thread, a problem, the search
  * of the room. In an old group of two, the notice that the conversation goes
  * on in the direct message (PR #1379). Inside Twake Space the header goes under them all: no band
  * above the conversation, its side pane button floats over it (D135).
+ * In a room, outside a call, all of it floats over the top of the list
+ * (not framed, not in a call, feedback of 2026-12-09): the list scrolls under it,
+ * `onHeight` tells how tall it is. The pinned messages are a pill of the
+ * header then (PinnedChip); under it only inside Twake Space, where the
+ * header is unchanged, and never in the room's call.
  *
  * Used by: ChatPane (`above` of its CallLayout).
  */
@@ -30,14 +37,16 @@ export function ChatPaneTop({
   isFramed,
   privacyDialog,
   banners,
-  addContact,
   isDirect,
+  isInCall,
   problem,
   onCloseProblem,
   searchMatches,
   focusEventId,
   onCloseSearch,
-  onShowPins
+  hasPins,
+  onShowPins,
+  onHeight
 }: {
   roomId: string
   paneHeader: ReactElement
@@ -47,33 +56,36 @@ export function ChatPaneTop({
   privacyDialog: ReactElement | null
   /** The notices of the assistant's consent. */
   banners: BannerItem[]
-  addContact: Pick<ReturnType<typeof useAddContactBanner>, 'item'>
   isDirect: boolean
+  /** In the room's call: the pinned band is left out (Clément, 2026-11-25). */
+  isInCall: boolean
   problem: string | null
   onCloseProblem: () => void
   searchMatches: RoomSearchMatches | null
   focusEventId: string | null
   onCloseSearch: () => void
+  /** The room has pins: the banner holds its place while they are fetched. */
+  hasPins: boolean
   onShowPins?: (() => void) | undefined
+  /** The height of what floats. */
+  onHeight: (height: number) => void
 }): ReactElement {
   const { t } = useI18n()
   const elsewhere = useConversationBanner(roomId)
-  return (
+  const isFloating = !isFramed && !isInCall
+  const lower = (
     <>
-      {isFramed ? null : paneHeader}
       {privacyDialog}
       <BannerStack
         key={roomId}
-        items={[
-          ...banners,
-          ...(addContact.item ? [addContact.item] : []),
-          ...(elsewhere ? [elsewhere] : [])
-        ]}
+        items={[...banners, ...(elsewhere ? [elsewhere] : [])]}
         previousLabel={t('chat.noticePrevious')}
         nextLabel={t('chat.noticeNext')}
         closeLabel={t('common.close')}
       />
-      <PinnedBar roomId={roomId} onShowAll={onShowPins} />
+      {isInCall || !isFramed ? null : (
+        <PinnedBar roomId={roomId} hasPins={hasPins} onShowAll={onShowPins} />
+      )}
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {/* A banner at the top, as the others: never between the
           conversation and the composer */}
@@ -93,6 +105,20 @@ export function ChatPaneTop({
         focusEventId={focusEventId}
         onClose={onCloseSearch}
       />
+    </>
+  )
+  if (isFloating) {
+    return (
+      <FloatingTop onHeight={onHeight}>
+        {paneHeader}
+        <FloatingBars>{lower}</FloatingBars>
+      </FloatingTop>
+    )
+  }
+  return (
+    <>
+      {isFramed ? null : paneHeader}
+      {lower}
       {/* Inside Twake Space no band above the conversation: the side pane
           button floats over it, under the bars (D135) */}
       {isFramed ? paneHeader : null}
@@ -101,15 +127,15 @@ export function ChatPaneTop({
 }
 
 /**
- * « Add X to contacts » in a direct message: a banner under the header, or
- * on a phone an item of its « … » (D586), and whether the header puts its
- * actions in that « … ».
+ * Whether the header puts its actions in its « … », and on a phone the item
+ * « Add to contacts » of a direct message (D586).
  *
  * How it works: on a phone the name keeps the header: search, the assistant
  * and « Add to contacts » go in its « … » (D473, D586); `offersAddContact`
- * (domain) says whether the room offers it at all.
+ * (domain) says whether the room offers it at all. A larger screen has the
+ * row of the Contact info instead, so the address book is not read.
  *
- * Used by: ChatPane (the header and the bar of notices).
+ * Used by: ChatPane (the header).
  */
 export function useAddContact(
   room: Pick<
@@ -118,33 +144,29 @@ export function useAddContact(
   >,
   isEmbedded: boolean,
   isAssistantRoom: boolean
-): ReturnType<typeof useAddContactBanner> & { isInMenu: boolean } {
+): {
+  menuAction: ReturnType<typeof useAddContactMenuItem>
+  isInMenu: boolean
+} {
   const { userId: ownUserId } = useChatApp()
   const { view, peerId } = room
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   // A pending view (undefined) has no « … » menu yet: keep the header actions
   const isInMenu = isNarrow && !isEmbedded && Boolean(view)
-  const banner = useAddContactBanner({
-    isOn: offersAddContact({
-      isDirect: room.isDirect,
-      peerId,
-      ownUserId,
-      isPeerBlocked: room.isPeerBlocked,
-      isEmbedded,
-      isAssistantRoom,
-      hasView: view !== null
-    }),
-    isInMenu,
+  const menuAction = useAddContactMenuItem({
+    isOn:
+      isInMenu &&
+      offersAddContact({
+        isDirect: room.isDirect,
+        peerId,
+        ownUserId,
+        isPeerBlocked: room.isPeerBlocked,
+        isEmbedded,
+        isAssistantRoom,
+        hasView: view !== null
+      }),
     userId: peerId ?? '',
     name: contactNameOf(room)
   })
-  return { ...banner, isInMenu }
-}
-
-/** The person's own name, never the name a direct room may carry. */
-function contactNameOf({
-  peer,
-  view
-}: Pick<ConversationRoom, 'peer' | 'view'>): string {
-  return peer?.matrixName ?? peer?.name ?? view?.info.name ?? ''
+  return { menuAction, isInMenu }
 }

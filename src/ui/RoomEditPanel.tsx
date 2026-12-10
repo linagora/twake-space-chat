@@ -112,6 +112,8 @@ export function RoomEditPanel({
   // Chosen here, saved by « Done »; null = as the room is
   const [chosenRule, setChosenRule] = useState<JoinRuleChoice | null>(null)
   const [chosenListed, setChosenListed] = useState<boolean | null>(null)
+  const [isListingRefused, setIsListingRefused] = useState(false)
+  const canList = !!permissions?.canSetListing && !isListingRefused
   // Owners, Admins and Moderators only, as « Assign roles » lists them
   const { data: members = [] } = useQuery(
     membersQuery(app, accountKey, info.roomId)
@@ -203,7 +205,7 @@ export function RoomEditPanel({
           ? chosenRule
           : undefined
       const isListed =
-        chosenListed !== null && chosenListed !== access.isListed
+        canList && chosenListed !== null && chosenListed !== access.isListed
           ? chosenListed
           : undefined
       if (joinRule !== undefined || isListed !== undefined) {
@@ -222,6 +224,8 @@ export function RoomEditPanel({
     }
     setIsSaving(false)
     const failed = results.find(result => !result.ok)
+    // The server will not list rooms: stop offering it, the alert says why
+    if (failed?.error === 'listing_refused') setIsListingRefused(true)
     if (failed) {
       setProblem(
         t('settings.failed', { reason: describeError(t, failed.error) })
@@ -382,12 +386,13 @@ export function RoomEditPanel({
             access={access}
             joinRule={chosenRule ?? access.joinRule}
             isListed={chosenListed ?? access.isListed}
+            canList={canList}
             isEncrypted={isEncrypted}
             hasPublicPage={hasPublicPage}
             onJoinRule={rule => {
               setChosenRule(rule)
               // « Public » means listed too, which can still be turned off
-              if (rule === 'public') setChosenListed(true)
+              if (rule === 'public' && canList) setChosenListed(true)
             }}
             onListed={setChosenListed}
           />

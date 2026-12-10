@@ -173,9 +173,12 @@ export function makeReadOnScreen(deps: {
 export type MarkSpaceAsRead = (
   spaceId: string,
   input: InputMethod
-) => Promise<void>
+) => Promise<Result<MarkRoomAsReadError>>
 
-/** The space and every room of it the user is in, read at once. */
+/**
+ * The space and every room of it the user is in, those of its sub-spaces
+ * too, read at once.
+ */
 export function makeMarkSpaceAsRead(deps: {
   roomList: Pick<RoomList, 'fetchSpaceRooms'>
   analytics: Analytics
@@ -183,17 +186,22 @@ export function makeMarkSpaceAsRead(deps: {
 }): MarkSpaceAsRead {
   const { roomList, analytics, markRoomAsRead } = deps
   return async (spaceId, input) => {
-    const rooms = await roomList.fetchSpaceRooms(spaceId)
+    const roomIds = new Set([spaceId])
+    // A space may list one of its ancestors: each room is read once
+    for (const id of roomIds) {
+      for (const room of await roomList.fetchSpaceRooms(id)) {
+        roomIds.add(room.id)
+      }
+    }
     analytics.track({
       name: 'space_marked_read',
       roomId: spaceId,
-      roomCount: rooms.length,
+      roomCount: roomIds.size - 1,
       input
     })
-    await Promise.all(
-      [spaceId, ...rooms.map(room => room.id)].map(roomId =>
-        markRoomAsRead(roomId, input)
-      )
+    const results = await Promise.all(
+      [...roomIds].map(roomId => markRoomAsRead(roomId, input))
     )
+    return results.find(result => !result.ok) ?? { ok: true }
   }
 }

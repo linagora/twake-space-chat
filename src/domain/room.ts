@@ -28,6 +28,11 @@ export interface Room {
    */
   isVoice?: boolean
   /**
+   * The notes room of the user, alone in it (« My notes (you) »): pinned at the
+   * top of the list. Absent from a list kept by an older session.
+   */
+  isNotes?: boolean
+  /**
    * A Broadcast (DECISION.md D90): a page people follow, apart from the
    * discussions, with a public web page when it is open to anyone. Absent
    * from a list kept by an older session.
@@ -79,6 +84,8 @@ export interface Room {
 // The custom types are declared in the registry; the room module keeps its names
 export {
   GIFS_STATE_TYPE,
+  NOTES_ROOM_ACCOUNT_DATA,
+  NOTES_ROOM_TYPE,
   PAGE_ROOM_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
   SCRIBE_STATE_TYPE,
@@ -103,6 +110,25 @@ export function offersScribe(room: Room): boolean {
     room.isEncrypted !== true ||
     (room.kind !== 'direct' && room.scribeOn === true)
   )
+}
+
+/**
+ * What the info of a room is called (D188, issue #1479): the title of the
+ * info panel and the « … » item that opens it say the same words. A room not
+ * listed yet reads as a group. Used by InfoPanel and RoomHeaderMenu.
+ */
+export function infoKindOf(
+  room: Room | undefined,
+  isDirect: boolean
+): 'contact' | 'space' | 'channel' | 'group' {
+  if (isDirect) return 'contact'
+  if (!room) return 'group'
+  if (room.isSpace) return 'space'
+  const isChannel =
+    room.parentSpaceIds.length > 0 ||
+    room.kind === 'broadcast' ||
+    room.isPage === true
+  return isChannel ? 'channel' : 'group'
 }
 
 /**

@@ -53,7 +53,7 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     expect(stateOf(buildCreateRoomOptions(room))).toEqual([])
   })
 
-  it('makes an open Broadcast public, readable by anyone, at its address (D90)', () => {
+  it('makes an open Broadcast public, listed, readable by anyone, at its address, without a public page (D90)', () => {
     const options = buildCreateRoomOptions({
       name: 'Le Figaro',
       topic: '',
@@ -71,13 +71,8 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
         type: 'm.room.history_visibility',
         state_key: '',
         content: { history_visibility: 'world_readable' }
-      },
-      // The creator chose a public page (D178); only an owner may change it
-      {
-        type: 'app.twake.chat.public_page',
-        state_key: '',
-        content: { enabled: true }
       }
+      // no public page by default (2026-12-04): the owner turns it on later
     ])
     const levels = options.power_level_content_override as {
       events_default?: number
@@ -525,6 +520,7 @@ describe('MatrixRoomManagement.saveInviteAnswer', () => {
 })
 
 describe('MatrixRoomManagement.saveMemberInvite', () => {
+  let sent: jest.SpyInstance
   const invite = (
     membership: string | undefined,
     profile: Promise<unknown> = Promise.resolve({})
@@ -534,7 +530,7 @@ describe('MatrixRoomManagement.saveMemberInvite', () => {
       userId: '@alice:t'
     })
     jest.spyOn(fake, 'getProfileInfo').mockReturnValue(profile as never)
-    jest
+    sent = jest
       .spyOn(fake, 'invite')
       .mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
     jest.spyOn(fake, 'getRoom').mockReturnValue({
@@ -555,14 +551,22 @@ describe('MatrixRoomManagement.saveMemberInvite', () => {
     })
   })
 
-  it('invites no one whose server cannot be reached: Synapse would wait minutes', async () => {
-    await expect(
-      invite(
-        undefined,
-        Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
-      )
-    ).resolves.toEqual({ ok: false, error: 'unknown_user' })
-  })
+  it.each([
+    ['nobody holds the id', 404, 'unknown_user'],
+    ['its server fails', 500, 'server_unreachable'],
+    ['its server cannot be reached', 502, 'server_unreachable']
+  ])(
+    'sends no invitation when %s (%i), and says %s: Synapse would wait minutes',
+    async (_, status, error) => {
+      await expect(
+        invite(
+          undefined,
+          Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, status))
+        )
+      ).resolves.toEqual({ ok: false, error })
+      expect(sent).not.toHaveBeenCalled()
+    }
+  )
 })
 
 describe('MatrixRoomManagement.saveAssistantAnswer (D156)', () => {
@@ -932,12 +936,30 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
+  it.each([500, 502])(
+    'opens the old room of a person gone whose server does not answer: invite fails, profile %i (D673)',
+    async status => {
+      const { rooms, create, invite, profile } = await directWithBob('leave', 1)
+      invite.mockRejectedValue(new Error('forbidden'))
+      profile.mockRejectedValue(
+        new MatrixError({ errcode: 'M_UNKNOWN' }, status)
+      )
+
+      await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+        ok: true,
+        roomId: '!dm:t'
+      })
+      expect(create).not.toHaveBeenCalled()
+    }
+  )
+
   it.each([
-    ['nobody holds the id', 404],
-    ['its server cannot be reached', 502]
+    ['nobody holds the id', 404, 'unknown_user'],
+    ['its server fails', 500, 'server_unreachable'],
+    ['its server cannot be reached', 502, 'server_unreachable']
   ])(
-    'makes no room when %s: Synapse would hold the request for minutes',
-    async (_, status) => {
+    'makes no room when %s (%i), and says %s: Synapse would hold the request for minutes',
+    async (_, status, error) => {
       const { rooms, create, profile } = await directWithBob(null, 0)
       profile.mockRejectedValue(
         new MatrixError({ errcode: 'M_UNKNOWN' }, status)
@@ -945,7 +967,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
 
       await expect(rooms.saveDirectRoom('@twake:ssdsd.com')).resolves.toEqual({
         ok: false,
-        error: 'unknown_user'
+        error
       })
       expect(create).not.toHaveBeenCalled()
     }
@@ -963,10 +985,9 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   })
 })
 
-describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
+describe('MatrixRoomManagement.saveRoomPublicPage (room directory apart, 2026-12-04)', () => {
   const switched = async (
-    enabled: boolean,
-    { directoryRefuses = false } = {}
+    enabled: boolean
   ): Promise<{ result: unknown; calls: string[] }> => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
@@ -977,9 +998,6 @@ describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
       .spyOn(fake, 'setRoomDirectoryVisibility')
       .mockImplementation(async (_, visibility) => {
         calls.push(`directory ${visibility}`)
-        if (directoryRefuses) {
-          throw new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
-        }
         return Promise.resolve({})
       })
     jest
@@ -997,24 +1015,17 @@ describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
     return { result, calls }
   }
 
-  it('lists the room in the directory, then turns the page on', async () => {
+  it('turns the page on without touching the directory', async () => {
     await expect(switched(true)).resolves.toEqual({
       result: { ok: true },
-      calls: ['directory public', 'app.twake.chat.public_page true']
+      calls: ['app.twake.chat.public_page true']
     })
   })
 
-  it('turns the page off, then takes the room out of the directory', async () => {
+  it('turns the page off without taking the room out of the directory', async () => {
     await expect(switched(false)).resolves.toEqual({
       result: { ok: true },
-      calls: ['app.twake.chat.public_page false', 'directory private']
-    })
-  })
-
-  it('leaves the page off when the directory refuses the room', async () => {
-    await expect(switched(true, { directoryRefuses: true })).resolves.toEqual({
-      result: { ok: false, error: 'forbidden' },
-      calls: ['directory public']
+      calls: ['app.twake.chat.public_page false']
     })
   })
 })
@@ -1078,7 +1089,7 @@ describe('MatrixRoomManagement.saveRoomAccess (D516)', () => {
     await expect(
       saved({ isListed: true }, { directoryRefuses: true })
     ).resolves.toEqual({
-      result: { ok: false, error: 'forbidden' },
+      result: { ok: false, error: 'listing_refused' },
       calls: ['directory public']
     })
   })

@@ -8,8 +8,10 @@ import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
 import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import {
+  createStoreKey,
   forgetStoreKey,
-  indexedDbSessionVault
+  indexedDbSessionVault,
+  readStoreKey
 } from '@/adapters/matrix/persistentSession'
 import { rekeyDevice } from '@/adapters/matrix/rekeyDevice'
 import {
@@ -25,8 +27,10 @@ import {
   cryptoStoreExists,
   deleteDatabase,
   deriveSearchKey,
-  REKEY_MESSAGE
+  REKEY_MESSAGE,
+  type StoreKeySource
 } from '@/adapters/matrix/storeKey'
+import { type SyncStop } from '@/adapters/matrix/syncWatch'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type Calls } from '@/application/ports/Calls'
@@ -39,11 +43,11 @@ import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type OpenIdToken } from '@/application/ports/OpenId'
 import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { type Polls } from '@/application/ports/Polls'
-import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type Presence } from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ServerSearch } from '@/application/ports/ServerSearch'
 import { type Timelines } from '@/application/ports/Timelines'
@@ -66,6 +70,11 @@ interface MatrixSessionControl {
   stop(): void
   /** Called once when the session ends. */
   subscribeEnd(listener: (end: SessionEnd) => void): () => void
+  /**
+   * Called once when the sync of the client stops for good by itself while
+   * the session goes on (`watchSync`): the screens no longer update.
+   */
+  subscribeSyncStopped(listener: (cause: SyncStop) => void): () => void
 }
 
 /** What the Matrix client serves to the app, wherever it runs. */
@@ -156,14 +165,28 @@ export async function startMatrixServices(
     openRoomId?: string | null
     /** Where an unexpected failure of the calls is reported (the worker). */
     diagnostics?: Diagnostics
+    /**
+     * Where the key of the keys store is read and made: the tab that starts
+     * the client, for the shared worker (D899). A page that runs the client
+     * itself omits it and uses its own vault.
+     */
+    storeKey?: StoreKeySource
   }
 ): Promise<MatrixServices> {
+  // Deleting a record is no CryptoKey: the worker may do it (D899)
   const vault = indexedDbSessionVault()
-  const choice = await chooseStoreKey(vault, credentials, {
-    storeExists: () => cryptoStoreExists(cryptoDatabasePrefix(credentials)),
-    moveToNewDevice: () =>
-      rekeyDevice(credentials, undefined, options.diagnostics)
-  })
+  const choice = await chooseStoreKey(
+    options.storeKey ?? {
+      read: () => readStoreKey(vault, credentials),
+      create: () => createStoreKey(vault, credentials)
+    },
+    {
+      storeExists: () => cryptoStoreExists(cryptoDatabasePrefix(credentials)),
+      moveToNewDevice: () =>
+        rekeyDevice(credentials, undefined, options.diagnostics)
+    },
+    options.diagnostics
+  )
   if (choice.kind === 'rekeyed') {
     // The old device is gone from the server: its stores go, then the page
     // signs in again on a new one
@@ -271,7 +294,8 @@ export async function startMatrixServices(
       subscribeEnd: listener => {
         endListeners.add(listener)
         return () => endListeners.delete(listener)
-      }
+      },
+      subscribeSyncStopped: chat.subscribeSyncStopped
     }
   }
 }

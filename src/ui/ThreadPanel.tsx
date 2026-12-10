@@ -1,37 +1,26 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement, type ReactNode } from 'react'
 
-import {
-  Bell,
-  CheckCircle,
-  Cross,
-  Dash,
-  Dots,
-  Icon,
-  Sound,
-  Up
-} from '@linagora/twake-icons'
+import { Cross, Dash, Dots, Icon, Up } from '@linagora/twake-icons'
 
-import { type ThreadPref } from '@/domain/threadFollow'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { KeyScope } from '@/ds/KeyScope/KeyScope'
-import {
-  MessageToolbarMenu,
-  type MessageToolbarMenuItem
-} from '@/ds/MessageToolbar/MessageToolbar'
+import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
-import { CloseFullscreen, OpenInFull, VolumeOff } from '@/ds/icons'
+import { CloseFullscreen, OpenInFull } from '@/ds/icons'
 
 import { PinnedBar } from './PinnedBar'
 import { ThreadConversation } from './ThreadConversation'
+import { ThreadRoomLink } from './ThreadRoomLink'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, LOCAL_READ } from './queries'
 import { useI18n } from './useI18n'
 import { useThreadEscape } from './useThreadEscape'
+import { useThreadMenu } from './useThreadMenu'
 
 /**
  * A thread in a window over the room (DECISION.md D3): it folds down to its
@@ -58,6 +47,8 @@ export function ThreadPanel({
   onToggleFolded,
   onLeaveExpanded,
   onClose,
+  onOpenRoom,
+  onOpenQuote,
   onOpenProfile
 }: {
   roomId: string
@@ -70,6 +61,10 @@ export function ThreadPanel({
   /** Escape in the expanded thread: back to its window, folded. */
   onLeaveExpanded?: () => void
   onClose: () => void
+  /** Opens the room of the thread at its root; the window stays open. */
+  onOpenRoom: () => void
+  /** A reply quote in the window: the room of the thread at that message. */
+  onOpenQuote?: (messageId: string) => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
   const { t } = useI18n()
@@ -77,107 +72,17 @@ export function ThreadPanel({
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const { app, accountKey } = useChatApp()
   const [problem, setProblem] = useState<string | null>(null)
-  const queryClient = useQueryClient()
-  const resolutionKey = chatKeys.threadResolution(accountKey, roomId, threadId)
-  const { data: resolution } = useQuery({
-    queryKey: resolutionKey,
-    queryFn: () => app.threads.fetchThreadResolution(roomId, threadId)
+  const { isResolved, menuItems } = useThreadMenu({
+    roomId,
+    threadId,
+    closeMenu: () => {
+      setMenu(null)
+    },
+    onProblem: setProblem,
+    onOpenRoom: () => {
+      openRoom('menu')
+    }
   })
-  const isResolved = resolution?.isResolved ?? false
-  const followKey = chatKeys.threadFollow(accountKey, roomId, threadId)
-  const { data: follow } = useQuery({
-    queryKey: followKey,
-    queryFn: () => app.threads.fetchThreadFollow(roomId, threadId)
-  })
-  const choose = (pref: ThreadPref): void => {
-    setMenu(null)
-    void (async () => {
-      const result = await app.threads.saveThreadPref(
-        roomId,
-        threadId,
-        pref,
-        'pointer'
-      )
-      if (!result.ok) {
-        setProblem(t('chat.threadFollowFailed'))
-        return
-      }
-      // The sync brings the state back; show it at once
-      queryClient.setQueryData(followKey, {
-        isFollowing: pref !== 'unfollow',
-        isMuted: pref === 'mute'
-      })
-      // The threads of the room and the activity view read the same choice
-      void queryClient.invalidateQueries({
-        queryKey: chatKeys.threads(accountKey, roomId)
-      })
-      void queryClient.invalidateQueries({
-        queryKey: chatKeys.activity(accountKey)
-      })
-    })()
-  }
-  const toggleResolved = (): void => {
-    void (async () => {
-      const result = await app.threads.saveThreadResolved(
-        roomId,
-        threadId,
-        !isResolved,
-        'pointer'
-      )
-      if (!result.ok) {
-        setProblem(t('chat.threadResolveFailed'))
-        return
-      }
-      // The sync brings the state back; show it at once
-      queryClient.setQueryData(resolutionKey, {
-        ...resolution,
-        isResolved: !isResolved
-      })
-    })()
-  }
-  // As the menu of a message
-  const menuItems: MessageToolbarMenuItem[] = [
-    ...(resolution?.canChange
-      ? [
-          {
-            label: isResolved
-              ? t('chat.reopenThread')
-              : t('chat.markThreadResolved'),
-            icon: <Icon icon={CheckCircle} size={16} />,
-            onClick: toggleResolved,
-            'data-testid': 'thread-resolve'
-          }
-        ]
-      : []),
-    ...(follow
-      ? [
-          {
-            label: follow.isFollowing
-              ? t('chat.unfollowThread')
-              : t('chat.followThread'),
-            icon: <Icon icon={Bell} size={16} />,
-            onClick: () => {
-              choose(follow.isFollowing ? 'unfollow' : 'follow')
-            },
-            'data-testid': 'thread-follow'
-          }
-        ]
-      : []),
-    ...(follow?.isFollowing
-      ? [
-          {
-            label: follow.isMuted
-              ? t('chat.unmuteThread')
-              : t('chat.muteThread'),
-            icon: <Icon icon={follow.isMuted ? Sound : VolumeOff} size={16} />,
-            onClick: () => {
-              choose(follow.isMuted ? 'follow' : 'mute')
-            },
-            'data-testid': 'thread-mute'
-          }
-        ]
-      : [])
-  ]
   // The same query as the conversation: its first message names the thread
   const { data: messages } = useQuery({
     queryKey: chatKeys.thread(accountKey, roomId, threadId),
@@ -193,6 +98,15 @@ export function ThreadPanel({
       input: 'pointer'
     })
     onToggleFolded()
+  }
+  const openRoom = (source: 'subtitle' | 'menu'): void => {
+    app.tracking.trackUiAction({
+      name: 'thread_room_opened',
+      roomId,
+      source,
+      input: 'pointer'
+    })
+    onOpenRoom()
   }
   const leave = isExpanded ? onLeaveExpanded : onToggleFolded
   const onEscape = useThreadEscape({ roomId, isFolded, isExpanded, leave })
@@ -220,7 +134,17 @@ export function ThreadPanel({
           ) : null}
         </>
       }
-      subtitle={rootText ? t('chat.thread') : undefined}
+      subtitle={
+        rootText ? (
+          <ThreadRoomLink
+            roomId={roomId}
+            isMinimized={isMinimized}
+            onOpenRoom={() => {
+              openRoom('subtitle')
+            }}
+          />
+        ) : undefined
+      }
       // A folded window opens from a press anywhere on its title
       onTitleClick={isMinimized ? toggleFolded : undefined}
       isBarClickable={isMinimized}
@@ -228,7 +152,7 @@ export function ThreadPanel({
       actions={
         <>
           {/* Resolve, follow and mute: rarer, in the menu */}
-          {menuItems.length > 0 && !isMinimized ? (
+          {!isMinimized ? (
             <IconAction
               label={t('chat.moreActions')}
               aria-haspopup="menu"
@@ -297,6 +221,7 @@ export function ThreadPanel({
         problem={problem}
         onProblem={setProblem}
         onOpenProfile={onOpenProfile}
+        onOpenQuote={onOpenQuote}
         // Opened with a mouse, the window takes the typing (D509)
         focusKey={isMinimized ? undefined : threadId}
       />

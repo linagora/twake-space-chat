@@ -29,7 +29,12 @@ export const emptyCardSx = (theme: Theme, size: 'narrow' | 'wide' = 'narrow') =>
     textAlign: 'center',
     // A translucent card over the wallpaper, readable on it (D186)
     backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.8),
-    backdropFilter: 'blur(8px)'
+    backdropFilter: 'blur(8px)',
+    // Asked for less transparency: opaque, nothing blurred behind it
+    '@media (prefers-reduced-transparency: reduce)': {
+      backgroundColor: theme.vars.palette.background.paper,
+      backdropFilter: 'none'
+    }
   }) as const
 
 export function EmptyConversation({

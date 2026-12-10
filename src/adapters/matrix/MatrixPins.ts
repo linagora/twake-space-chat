@@ -6,13 +6,15 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
-import { type RoomPins } from '@/domain/message'
+import { type LinkedMessage, type RoomPins } from '@/domain/message'
 import { type Result } from '@/domain/result'
 
 import { type MatrixMessageSender } from './MatrixMessageSender'
 import { liveState } from './liveState'
 import { localEcho, sameJson } from './localEcho'
-import { readPinnedIds, toMessage } from './readMessages'
+import { readPinnedIds, readRoomName, toMessage } from './readMessages'
+import { RoomEventFinder } from './roomEventFinder'
+import { threadOfReply } from './threadRoot'
 
 /** The pinned messages of a room, and the events fetched out of the timeline. */
 export class MatrixPins {
@@ -28,29 +30,14 @@ export class MatrixPins {
     this.#client = client
     this.#sender = sender
     this.#notify = notify
+    this.#events = new RoomEventFinder(client)
   }
 
-  /** Pinned or quoted events out of the timeline, fetched once. */
-  readonly #fetchedEvents = new Map<string, MatrixEvent>()
+  readonly #events: RoomEventFinder
 
-  async findEvent(
-    roomId: string,
-    eventId: string
-  ): Promise<MatrixEvent | null> {
-    const held =
-      this.#client.getRoom(roomId)?.findEventById(eventId) ??
-      this.#fetchedEvents.get(eventId)
-    if (held) return held
-    try {
-      const event = this.#client.getEventMapper()(
-        await this.#client.fetchRoomEvent(roomId, eventId)
-      )
-      await this.#client.decryptEventIfNeeded(event)
-      this.#fetchedEvents.set(eventId, event)
-      return event
-    } catch {
-      return null
-    }
+  /** A pinned or quoted event, from the timeline or fetched once. */
+  findEvent(roomId: string, eventId: string): Promise<MatrixEvent | null> {
+    return this.#events.find(roomId, eventId)
   }
 
   /** The pins written here, until the sync brings the same list back. */
@@ -86,16 +73,39 @@ export class MatrixPins {
         .filter(
           (event): event is MatrixEvent => event !== null && !event.isRedacted()
         )
-        .map(event => {
-          // A reply in a thread opens in the window of its thread
-          const threadId = event.threadRootId
-          return {
-            ...toMessage(event, room, userId, null),
-            ...(threadId && threadId !== event.getId() ? { threadId } : {})
-          }
-        }),
+        // A reply in a thread opens in the window of its thread
+        .map(event => ({
+          ...toMessage(event, room, userId, null),
+          ...threadOfReply(event)
+        })),
       canChange:
         state?.maySendStateEvent(EventType.RoomPinnedEvents, userId) ?? false
+    }
+  }
+
+  /** The message a link points at; null when the reader cannot read it. */
+  async fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null> {
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    if (!room || !userId) return null
+    const event = await this.findEvent(roomId, eventId)
+    if (!event) return null
+    const message = toMessage(event, room, userId, null)
+    if (message.undecryptable) return null
+    return {
+      roomId,
+      eventId,
+      roomName: readRoomName(room, room.name),
+      senderId: message.senderId,
+      senderName: message.senderName,
+      senderAvatarUrl: message.senderAvatarUrl,
+      sentAt: event.getTs(),
+      text: message.text,
+      isDeleted: message.notice === 'deleted',
+      attachment: message.attachment
     }
   }
 

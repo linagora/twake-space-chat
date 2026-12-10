@@ -1,6 +1,7 @@
 import { EventType, type MatrixClient } from 'matrix-js-sdk'
 
 import {
+  type MembersOptions,
   type RoomManagement,
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
@@ -35,6 +36,7 @@ import {
   readDirectRoomId,
   type DirectScope
 } from './directRooms'
+import { saveNotesRoom, type NotesRoomOptions } from './notesRoom'
 import {
   readAllPublicRooms,
   readPublicPages,
@@ -50,6 +52,7 @@ import {
   readRoomAccess
 } from './roomAccess'
 import { createRoom, ENCRYPTION_STATE } from './roomCreation'
+import { isRoomEncrypted } from './roomEncryption'
 import { answerInvite, inviteMember, readInvites } from './roomInvites'
 import { attempt } from './roomManagementSupport'
 import { viaFor } from './roomManagementSupport'
@@ -129,6 +132,12 @@ export class MatrixRoomManagement implements RoomManagement {
     return createRoom(this.#client, room)
   }
 
+  saveNotesRoom(
+    options: NotesRoomOptions
+  ): Promise<CreateRoomResult<RoomManagementError>> {
+    return saveNotesRoom(this.#client, options)
+  }
+
   fetchDirectRoomId(userId: string): Promise<string | null> {
     return readDirectRoomId(this.#client, userId, this.#direct.listenerId)
   }
@@ -197,8 +206,11 @@ export class MatrixRoomManagement implements RoomManagement {
     )
   }
 
-  fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
-    return readMembers(this.#client, roomId)
+  fetchMembers(
+    roomId: string,
+    options?: MembersOptions
+  ): Promise<readonly RoomMemberDetail[]> {
+    return readMembers(this.#client, roomId, options)
   }
 
   fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
@@ -233,9 +245,7 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   fetchRoomEncryption(roomId: string): Promise<boolean> {
-    return Promise.resolve(
-      this.#client.getRoom(roomId)?.hasEncryptionStateEvent() ?? false
-    )
+    return isRoomEncrypted(this.#client, roomId)
   }
 
   saveRoomEncryption(roomId: string): Saved {

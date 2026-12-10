@@ -2,10 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
+import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Button } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { type UnlockDeviceOutcome } from '@/application/useCases/unlockDevice'
+import { STORAGE_KEYS } from '@/domain/extensions'
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { NewDeviceNotice } from './NewDeviceNotice'
 import { VerifyDeviceDialog } from './VerifyDeviceDialog'
@@ -16,6 +19,18 @@ import { useI18n } from './useI18n'
 // One unlock per account and page: React StrictMode runs effects twice
 /** An unlock this fast, as on each reload of a verified device, shows nothing. */
 const UNLOCKING_DELAY_MS = 1500
+
+/** Whether the user closed the warning of this account on this device. */
+function readDismissed(accountKey: string): boolean {
+  try {
+    return (
+      localStorage.getItem(STORAGE_KEYS.verifyBannerDismissed + accountKey) ===
+      'true'
+    )
+  } catch {
+    return false
+  }
+}
 
 const unlocks = new Map<string, Promise<UnlockDeviceOutcome | null>>()
 
@@ -38,6 +53,9 @@ function DeviceBanner(): ReactElement | null {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
+  const [isDismissed, setIsDismissed] = useState(() =>
+    readDismissed(accountKey)
+  )
   const [outcome, setOutcome] = useState<UnlockDeviceOutcome | null>(null)
   const [isUnlocking, setIsUnlocking] = useState(
     app.encryption.unlockDevice !== null
@@ -103,7 +121,7 @@ function DeviceBanner(): ReactElement | null {
       </span>
     )
   }
-  if (!security || security.isDeviceVerified) return null
+  if (!security || security.isDeviceVerified || isDismissed) return null
   if (isUnlocking) {
     if (!isUnlockingLong) return null
     return (
@@ -119,31 +137,52 @@ function DeviceBanner(): ReactElement | null {
         severity="warning"
         data-testid="security-banner"
         action={
-          security.hasKeyBackup || security.hasSecretStorage ? (
-            <Button
-              color="inherit"
+          <>
+            {security.hasKeyBackup || security.hasSecretStorage ? (
+              <Button
+                color="inherit"
+                size="small"
+                data-testid="security-banner-verify"
+                onClick={() => {
+                  setIsOpen(true)
+                }}
+              >
+                {t('security.verify')}
+              </Button>
+            ) : isEmbedded() ? null : (
+              // No device and no key can unlock the account: the reset of its
+              // identity, confirmed in its section, is the only way out
+              <Button
+                color="inherit"
+                size="small"
+                data-testid="security-banner-reset"
+                onClick={() => {
+                  void navigate('/settings/security')
+                }}
+              >
+                {t('security.reset')}
+              </Button>
+            )}
+            <IconAction
               size="small"
-              data-testid="security-banner-verify"
+              color="inherit"
+              label={t('security.dismiss')}
+              data-testid="security-banner-dismiss"
               onClick={() => {
-                setIsOpen(true)
+                try {
+                  localStorage.setItem(
+                    STORAGE_KEYS.verifyBannerDismissed + accountKey,
+                    'true'
+                  )
+                } catch {
+                  // No storage: closed until the next start
+                }
+                setIsDismissed(true)
               }}
             >
-              {t('security.verify')}
-            </Button>
-          ) : isEmbedded() ? null : (
-            // No device and no key can unlock the account: the reset of its
-            // identity, confirmed in its section, is the only way out
-            <Button
-              color="inherit"
-              size="small"
-              data-testid="security-banner-reset"
-              onClick={() => {
-                void navigate('/settings/security')
-              }}
-            >
-              {t('security.reset')}
-            </Button>
-          )
+              <Icon icon={Cross} />
+            </IconAction>
+          </>
         }
       >
         {security.hasKeyBackup || security.hasSecretStorage

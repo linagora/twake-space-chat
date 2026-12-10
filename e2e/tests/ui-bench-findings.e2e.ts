@@ -24,7 +24,7 @@ test('a person met in a direct chat shows once in the people of a new group', as
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   const bob = screen
     .getByTestId('create-people-option')
-    .filter({ hasText: '@bob:localhost' })
+    .filter({ hasText: '@bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
 
   // « People you talk to » and « B » do not both hold him
@@ -62,6 +62,41 @@ test('the label of « In the space » sits above its value, never over it', asyn
     )
   })
   expect(overlap).toBe(false)
+})
+
+test('closed on « No space », the field starts its text at its own left padding, no empty logo slot before it', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
+  const field = screen.getByTestId('create-parent-select')
+  await expect(field).toContainText('No space', { timeout: 30_000 })
+
+  // The slot of the logo (28 px + 12 px) once pushed the text 40 px right
+  const shift = await browser.evaluate(() => {
+    const select = document.querySelector(
+      '[data-testid="create-parent-select"]'
+    )
+    if (!select) return null
+    const walker = document.createTreeWalker(select, NodeFilter.SHOW_TEXT)
+    let node = walker.nextNode()
+    while (node && !node.textContent?.trim()) node = walker.nextNode()
+    if (!node) return null
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const box = select.getBoundingClientRect()
+    const style = getComputedStyle(select)
+    const contentLeft =
+      box.left +
+      parseFloat(style.borderLeftWidth) +
+      parseFloat(style.paddingLeft)
+    return range.getBoundingClientRect().left - contentLeft
+  })
+  expect(shift).not.toBeNull()
+  expect(Math.abs(shift ?? 99)).toBeLessThanOrEqual(2)
 })
 
 test('the tiles of the group info keep each label on one line at 360 px', async fixtures => {

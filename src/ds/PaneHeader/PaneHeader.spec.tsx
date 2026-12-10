@@ -1,6 +1,5 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
-
 import { createPortal } from 'react-dom'
 
 import { isolatesText } from '@/test/isolatesText'
@@ -92,5 +91,96 @@ describe('PaneHeader, a press on its bar', () => {
 
     expect(onAction).toHaveBeenCalledTimes(1)
     expect(onTitleClick).not.toHaveBeenCalled()
+  })
+})
+
+// Clément, 2026-12-09 (« like WhatsApp »): the header floats over a band that
+// blurs the messages (FloatingTop); its title zone has no background of its
+// own, no pill: the text stays readable through a text shadow.
+describe('PaneHeader floating over the messages, its title zone', () => {
+  /** The nearest ancestor of the heading, up to the bar, that paints a background. */
+  function titleBackground(): CSSStyleDeclaration | undefined {
+    const bar = screen.getByTestId('pane-header')
+    let node = screen.getByRole('heading', {
+      name: 'Design team'
+    }).parentElement
+    while (node && node !== bar) {
+      const style = getComputedStyle(node)
+      if (
+        !['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(style.backgroundColor)
+      )
+        return style
+      node = node.parentElement
+    }
+    return undefined
+  }
+
+  /** The text shadow of the heading, or of the nearest zone above it, up to the bar. */
+  function titleShadow(): string {
+    const bar = screen.getByTestId('pane-header')
+    let node: HTMLElement | null = screen.getByRole('heading', {
+      name: 'Design team'
+    })
+    while (node && node !== bar) {
+      const shadow = getComputedStyle(node).getPropertyValue('text-shadow')
+      if (shadow && shadow !== 'none') return shadow
+      node = node.parentElement
+    }
+    return ''
+  }
+
+  it('has no background behind the avatar, name and subtitle', () => {
+    renderWithTheme(
+      <PaneHeader
+        title="Design team"
+        subtitle="12 members"
+        avatar={<span>AV</span>}
+        isTransparent
+      />
+    )
+
+    expect(titleBackground()).toBeUndefined()
+  })
+
+  it('has none either when the title opens the info of the room', () => {
+    renderWithTheme(
+      <PaneHeader
+        title="Design team"
+        isTransparent
+        onTitleClick={jest.fn()}
+        titleActionLabel="Room info"
+      />
+    )
+
+    expect(titleBackground()).toBeUndefined()
+  })
+
+  it('keeps the title readable over the blurred messages with a text shadow', () => {
+    renderWithTheme(
+      <PaneHeader title="Design team" subtitle="12 members" isTransparent />
+    )
+
+    expect(titleShadow()).not.toBe('')
+  })
+
+  it('changes nothing without isTransparent: the bar alone has its background', () => {
+    renderWithTheme(<PaneHeader title="Design team" subtitle="12 members" />)
+
+    expect(titleBackground()).toBeUndefined()
+    expect(titleShadow()).toBe('')
+  })
+})
+
+// Clément, 2026-12-09 23:52: the blur is the whole line again (FloatingTop):
+// the header draws no veil of its own behind the title.
+describe('PaneHeader floating over the messages, no blur veil of its own', () => {
+  it('has no title-blur veil, transparent or not', () => {
+    const { unmount } = renderWithTheme(
+      <PaneHeader title="Design team" subtitle="12 members" isTransparent />
+    )
+    expect(screen.queryByTestId('title-blur')).toBeNull()
+    unmount()
+    renderWithTheme(<PaneHeader title="Design team" subtitle="12 members" />)
+    expect(screen.queryByTestId('title-blur')).toBeNull()
   })
 })

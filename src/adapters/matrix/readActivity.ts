@@ -19,6 +19,7 @@ import { isMention, isShownMessage } from './isShownMessage'
 import { displayNameOf } from './members'
 import { toMessage } from './readMessages'
 import { readThreadSummaries } from './readThreadSummaries'
+import { threadOfReply } from './threadRoot'
 
 export interface Activity {
   mentions: readonly ActivityMention[]
@@ -59,7 +60,8 @@ export function readActivity(
       .map(event => ({
         roomId: room.roomId,
         roomName: room.name,
-        message: toMessage(event, room, userId, null)
+        message: toMessage(event, room, userId, null),
+        ...threadOfReply(event)
       }))
   )
   const threads = rooms.flatMap(room =>
@@ -100,7 +102,8 @@ export function readActivity(
               senderId: sender,
               senderName: displayNameOf(room, sender),
               reactedAt: reaction.getTs(),
-              message: toMessage(event, room, userId, null)
+              message: toMessage(event, room, userId, null),
+              ...threadOfReply(event)
             }
           })
       )

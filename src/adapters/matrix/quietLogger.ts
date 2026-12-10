@@ -9,9 +9,9 @@ let onError: (message: string, cause?: DiagnosticCause) => void = () =>
 /**
  * Where the errors of the SDK go besides the console (the shared worker sets
  * it to its diagnostics). Only the first argument, when it is a text, and the
- * errcode, status and class of a MatrixError / HTTPError, or the class alone
- * of any other error, among the rest: the
- * rest carries ids and data.
+ * errcode, status and class of a MatrixError / HTTPError (and the kind of send
+ * of a refused one), or the class alone of any other error, among the rest:
+ * the rest carries ids and data.
  */
 export function setSdkErrorSink(
   sink: (message: string, cause?: DiagnosticCause) => void
@@ -51,27 +51,66 @@ function findLocalCause(args: unknown[]): DiagnosticCause | undefined {
     : undefined
 }
 
+// The path of a send or of a redaction: `[^?#]` keeps the query out of it.
+const SEND_PATH =
+  /^[^?#]*\/_matrix\/client\/[^?#]*\/rooms\/[^/?#]+\/(?:send\/([^/?#]*)|(redact)\/[^/?#]+)\/[^/?#]+(?:[?#]|$)/
+
+/**
+ * Which send the URL of a refused request was: its event type, or `redact`.
+ * Nothing else of the URL leaves, it carries ids. The type is written by
+ * whoever sends, so only its shape is kept: an id starts with a sigil.
+ */
+function readEventType(url = ''): string | undefined {
+  const [, type, redact] = SEND_PATH.exec(url) ?? []
+  if (type === undefined) return redact
+  // ASCII escapes only, which `decodeURIComponent` is not needed for and which
+  // never throws: any other leaves a « % », refused by the shape.
+  const decoded = type.replace(/%([0-7][\da-f])/gi, (_, hex: string) =>
+    String.fromCharCode(Number.parseInt(hex, 16))
+  )
+  return /^[A-Za-z][\w.-]{0,127}$/.test(decoded) ? decoded : undefined
+}
+
 // instanceof, never a name: the build minifies class names. The errcode is
 // written by the server, so only its shape is kept.
 function findCause(args: unknown[]): DiagnosticCause | undefined {
   const error = args.find(a => a instanceof HTTPError)
   if (!(error instanceof HTTPError)) return findLocalCause(args)
-  const errcode = error instanceof MatrixError ? error.errcode : undefined
+  const isMatrix = error instanceof MatrixError
+  const errcode = isMatrix ? error.errcode : undefined
+  const eventType = isMatrix ? readEventType(error.url) : undefined
   return {
     ...(isMatrixErrcode(errcode) && { errcode }),
     ...(error.httpStatus !== undefined && { httpStatus: error.httpStatus }),
-    errorClass: error instanceof MatrixError ? 'MatrixError' : 'HTTPError'
+    errorClass: isMatrix ? 'MatrixError' : 'HTTPError',
+    ...(eventType && { eventType })
   }
 }
 
+/** Reports a message of the SDK, the safe facts of its other arguments with it. */
+function reportToSink(message: string, args: unknown[]): void {
+  const cause = findCause(args)
+  if (cause) onError(message.slice(0, 200), cause)
+  else onError(message.slice(0, 200))
+}
+
+/**
+ * The SDK logs the end of its sync loop at the info level (client.js,
+ * `startClient`): the sync is over for good, an error to report.
+ */
+const SYNC_ABORTED = 'Sync startup aborted with an error:'
+
 /**
  * A logger of the SDK that keeps warnings and errors only: the default one
- * writes everything, ids and message data included, at the debug level.
+ * writes everything, ids and message data included, at the debug level. One
+ * info message goes to the sink as an error: the end of the sync.
  */
 export const quietLogger: Logger = {
   trace: () => undefined,
   debug: () => undefined,
-  info: () => undefined,
+  info: (...msg: unknown[]) => {
+    if (msg[0] === SYNC_ABORTED) reportToSink(SYNC_ABORTED, msg.slice(1))
+  },
   warn: (...msg: unknown[]) => {
     console.warn(...msg)
   },
@@ -83,9 +122,7 @@ export const quietLogger: Logger = {
       typeof msg[0] === 'string' &&
       !msg[0].startsWith('Got room state event for unknown room')
     ) {
-      const cause = findCause(msg.slice(1))
-      if (cause) onError(msg[0].slice(0, 200), cause)
-      else onError(msg[0].slice(0, 200))
+      reportToSink(msg[0], msg.slice(1))
     }
   },
   getChild: () => quietLogger

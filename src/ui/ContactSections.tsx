@@ -1,4 +1,3 @@
-import { useIsFetching } from '@tanstack/react-query'
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, type ListItemButtonProps, Typography } from '@linagora/twake-mui'
@@ -8,8 +7,7 @@ import { ListRows } from '@/ds/ListRow/ListRow'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ContactRow } from './ContactRow'
-import { useChatApp } from './chatAppContext'
-import { contactSearchKey } from './useContactChoices'
+import { useIsDirectorySearching } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 /**
@@ -24,6 +22,9 @@ export function ContactSections({
   start,
   end,
   isDetailed,
+  isSpaced,
+  ownUserId,
+  noMatchHint,
   recent = []
 }: {
   contacts: readonly Contact[]
@@ -36,16 +37,20 @@ export function ContactSections({
   end?: (contact: Contact) => ReactNode
   /** Rows with the id and the e-mail under the name (the people picker). */
   isDetailed?: boolean
+  /** Air around the line between two rows (the picker of several people). */
+  isSpaced?: boolean
+  /** The user: a person of the same server shows `@localpart` (the picker). */
+  ownUserId?: string
+  /** Under « No contact matches »: how to find who the search does not. */
+  noMatchHint?: string
   /** « People you talk to » (UX-2), over the letters; only before a search. */
   recent?: readonly Contact[]
 }): ReactElement {
   const { t } = useI18n()
-  const { accountKey } = useChatApp()
   const text = query.trim()
   // « No match » only once the directory was asked: from 2 letters, as
   // `useContactChoices`, and after its answer
-  const isSearching =
-    useIsFetching({ queryKey: contactSearchKey(accountKey, text) }) > 0
+  const isSearching = useIsDirectorySearching(text)
   const isNoMatch = text.length >= 2 && !isSearching && contacts.length === 0
   // One person is one row: those of « People you talk to » leave the A to Z
   const isRecentShown = text === '' && recent.length > 0
@@ -62,7 +67,8 @@ export function ContactSections({
           {title}
         </Typography>
       </Stack>
-      <ListRows>
+      {/* A checkbox before the avatar moves the name: the line goes across */}
+      <ListRows hasAvatars={!start} isSpaced={isSpaced}>
         {people.map(contact => (
           <ContactRow
             key={contact.userId}
@@ -71,6 +77,7 @@ export function ContactSections({
             start={start?.(contact)}
             end={end?.(contact)}
             isDetailed={isDetailed}
+            ownUserId={ownUserId}
             {...rowProps(contact)}
           />
         ))}
@@ -88,6 +95,11 @@ export function ContactSections({
           <Typography variant="body2" color="text.secondary">
             {t('contacts.noMatch')}
           </Typography>
+          {noMatchHint ? (
+            <Typography variant="body2" color="text.secondary">
+              {noMatchHint}
+            </Typography>
+          ) : null}
         </Stack>
       ) : null}
     </>

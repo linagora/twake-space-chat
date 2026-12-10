@@ -10,6 +10,7 @@ import {
   type DirectMigratedContent,
   type EnabledContent,
   type FoldersContent,
+  type MeetingContent,
   type PersonalizedContent,
   type PageStyleContent,
   type RoomNotificationPrefsContent,
@@ -41,6 +42,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.archived_rooms': ArchiveContent
     'app.twake.chat.analytics_consent': AnalyticsConsentContent
     'app.twake.chat.direct_migrated': DirectMigratedContent
+    'app.twake.chat.notes_room': { room_id: string }
   }
 
   interface StateEvents {
@@ -51,6 +53,10 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.assistant_request': AssistantRequestContent
     'app.twake.chat.assistant_consent': AssistantConsentContent
     'app.twake.chat.thread_resolved': ThreadResolvedContent
+    // A meeting of the room: itself in the clear, a pointer to its encrypted
+    // card, or nothing once removed (MatrixRoomMeetings)
+    'app.twake.chat.meeting':
+      MeetingContent | { event_id: string } | Record<string, never>
     // The SDK knows the membership under its stable name only. The content is
     // raw: what other clients write varies (see callEncryption)
     'org.matrix.msc3401.call.member': Record<string, unknown>

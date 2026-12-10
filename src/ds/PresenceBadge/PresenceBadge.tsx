@@ -1,11 +1,14 @@
 // Local design system: the presence of a person as a dot over the bottom
 // right of their avatar (Clément, 2026-10-28). Green online, amber away, no
-// dot offline. The dot is decoration: the presence text says it.
+// dot offline; a moon in its place for Do not disturb (2026-12-04). The dot is decoration: the presence text says it.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
-export type PresenceDotState = 'online' | 'away' | 'offline'
+import { DarkMode } from '../icons'
+import { EASE_OUT } from '../motion'
+
+export type PresenceDotState = 'online' | 'away' | 'dnd' | 'offline'
 
 export function PresenceBadge({
   children,
@@ -23,11 +26,13 @@ export function PresenceBadge({
   const colour =
     state === 'online'
       ? theme.vars.palette.success.main
-      : theme.vars.palette.warning.main
+      : state === 'dnd'
+        ? theme.vars.palette.error.main
+        : theme.vars.palette.warning.main
   return (
     <Box sx={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
       {children}
-      {state === 'online' || state === 'away' ? (
+      {state === 'online' || state === 'away' || state === 'dnd' ? (
         <Box
           component="span"
           aria-hidden
@@ -40,14 +45,21 @@ export function PresenceBadge({
             width: dot,
             height: dot,
             borderRadius: '50%',
-            backgroundColor: colour,
+            // The moon is a glyph: the colour is its fill, the disc stays paper
+            backgroundColor:
+              state === 'dnd' ? theme.vars.palette.background.paper : colour,
+            color: colour,
+            display: 'flex',
+            '& svg': { width: '100%', height: '100%', fill: 'currentColor' },
             // The ring in the colour behind the avatar
             boxShadow: `0 0 0 2px ${theme.vars.palette.background.paper}`,
             // Nothing on first render: only a later change fades
-            transition: 'background-color 150ms ease-out',
+            transition: `background-color 150ms ${EASE_OUT}`,
             '@media (prefers-reduced-motion: reduce)': { transition: 'none' }
           }}
-        />
+        >
+          {state === 'dnd' ? <DarkMode /> : null}
+        </Box>
       ) : null}
     </Box>
   )

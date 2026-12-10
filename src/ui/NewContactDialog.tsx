@@ -116,8 +116,17 @@ export function NewContactDialog({
           placeholder="@name:server"
           value={id}
           error={isIdWrong}
-          helperText={isIdWrong ? t('contacts.idInvalid') : undefined}
-          slotProps={{ htmlInput: { 'data-testid': 'new-contact-id' } }}
+          // A space when fine: the line is reserved, the buttons do not jump
+          helperText={isIdWrong ? t('contacts.idInvalid') : ' '}
+          slotProps={{
+            htmlInput: {
+              'data-testid': 'new-contact-id',
+              // A Matrix id or an e-mail, not a word to fix
+              autoCapitalize: 'none',
+              autoCorrect: 'off',
+              spellCheck: false
+            }
+          }}
           onChange={event => {
             setId(event.target.value)
             setProblem(null)

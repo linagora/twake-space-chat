@@ -66,7 +66,53 @@ const addReplies = (room: Room, senders: string[]): void => {
   )
 }
 
+/**
+ * Alice's `$root` in the timeline, her one reply in its thread, then a plain
+ * reply to `$root` (`m.in_reply_to`, no m.thread) by `sender`, synced later:
+ * a message of the main timeline (spec), never a reply of the thread.
+ */
+const withPlainReplyToRoot = async (sender: string): Promise<Room> => {
+  const room = setup(ALICE)
+  const root = room.getThread('$root')?.rootEvent
+  if (root) await room.addLiveEvents([root], { addToState: false })
+  addReplies(room, [ALICE])
+  await room.addLiveEvents(
+    [
+      new MatrixEvent({
+        event_id: '$plain',
+        room_id: ROOM_ID,
+        sender,
+        type: EventType.RoomMessage,
+        origin_server_ts: 3,
+        content: {
+          msgtype: 'm.text',
+          body: 'about the root',
+          'm.relates_to': { 'm.in_reply_to': { event_id: '$root' } }
+        }
+      })
+    ],
+    { addToState: false }
+  )
+  return room
+}
+
 describe('readThreadStates', () => {
+  it('does not count a plain reply to the root as an unread reply of its thread', async () => {
+    const room = await withPlainReplyToRoot(ALICE)
+
+    expect(readThreadStates(room, ME)[0]).toMatchObject({
+      threadId: '$root',
+      unreadCount: 1,
+      latestEventId: '$r0'
+    })
+  })
+
+  it('keeps the thread unread when the user answers its root in the conversation', async () => {
+    const room = await withPlainReplyToRoot(ME)
+
+    expect(readThreadStates(room, ME)[0]?.unreadCount).toBe(1)
+  })
+
   it('counts the replies of others when the user never read the thread', () => {
     const room = setup()
     addReplies(room, [ALICE, ALICE])
@@ -238,5 +284,71 @@ describe('readThreadStates', () => {
       unreadCount: 0,
       mentionCount: 0
     })
+  })
+})
+
+describe('readThreadStates and the unread mentions to jump to', () => {
+  const naming = (eventId: string, ts: number): MatrixEvent =>
+    new MatrixEvent({
+      event_id: eventId,
+      room_id: ROOM_ID,
+      sender: ALICE,
+      type: EventType.RoomMessage,
+      origin_server_ts: ts,
+      content: {
+        msgtype: 'm.text',
+        body: 'me, look',
+        'm.mentions': { user_ids: [ME] },
+        'm.relates_to': { rel_type: 'm.thread', event_id: '$root' }
+      }
+    })
+  const withMentions = (): Room => {
+    const room = setup(ALICE)
+    room
+      .getThread('$root')
+      ?.addEvents([naming('$n1', 10), naming('$n2', 20)], false)
+    return room
+  }
+
+  it('lists each unread mention of a thread with its time, followed or not', () => {
+    const [thread] = readThreadStates(withMentions(), ME)
+
+    expect(thread?.isParticipating).toBe(false)
+    expect(thread?.mentions).toEqual([
+      { eventId: '$n1', at: 10 },
+      { eventId: '$n2', at: 20 }
+    ])
+  })
+
+  it('no longer lists a mention read in the thread', () => {
+    const room = withMentions()
+    room.addReceipt(makeReceipt('$n1', '$root'))
+
+    expect(readThreadStates(room, ME)[0]?.mentions).toEqual([
+      { eventId: '$n2', at: 20 }
+    ])
+  })
+
+  it('lists none of a muted thread (D60)', () => {
+    const muted = new Map([['$root', 'mute' as const]])
+    const [listed] = readThreadStates(withMentions(), ME)
+    const [silent] = readThreadStates(withMentions(), ME, new Map(), muted)
+
+    expect(listed?.mentions).toHaveLength(2)
+    expect(silent?.mentions ?? []).toEqual([])
+  })
+
+  it('lists none of an ignored person', () => {
+    const [listed] = readThreadStates(withMentions(), ME)
+    const [ignored] = readThreadStates(
+      withMentions(),
+      ME,
+      new Map(),
+      new Map(),
+      id => id === ALICE
+    )
+
+    expect(listed?.mentions).toHaveLength(2)
+    expect(ignored?.mentions ?? []).toEqual([])
   })
 })

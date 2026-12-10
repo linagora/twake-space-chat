@@ -4,6 +4,9 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import { Profiler } from 'react'
 
 import { type FrameState } from '@/application/useCases/callFrameJoin'
+import { EASE_DRAWER, prefersReducedMotion } from '@/ds/motion'
+import { styleRulesFor } from '@/test/cssRules'
+import { preferReducedMotion, transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { FloatingCall } from './FloatingCall'
@@ -254,6 +257,7 @@ describe('the call window under the pointer', () => {
     fireEvent.pointerDown(element, { button: 0, clientX: 500, clientY: 400 })
     for (let step = 1; step <= steps; step += 1) {
       fireEvent.pointerMove(element, {
+        buttons: 1,
         clientX: 500 + step * dx,
         clientY: 400 + step * dy
       })
@@ -322,12 +326,66 @@ describe('the call window under the pointer', () => {
     floating()
     const bar = screen.getByTestId('call-window-bar')
     fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
-    fireEvent.pointerMove(bar, { clientX: 540, clientY: 420 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 540, clientY: 420 })
     fireEvent.pointerCancel(bar)
     const end = { ...START, x: 240, y: 170 }
     expect(shown()).toEqual(end)
     expect(kept()).toEqual(end)
   })
+
+  // The browser may never say the button went up (Chromium, an alert() open at
+  // that moment): it only takes the capture back, at the next free move
+  describe.each(['call-window-edge-se', 'call-window-bar'])(
+    'when the release of the button is never heard (%s)',
+    part => {
+      function pullWithoutRelease(): {
+        element: HTMLElement
+        letGo: ReturnType<typeof shown>
+      } {
+        floating()
+        const element = screen.getByTestId(part)
+        fireEvent.pointerDown(element, {
+          button: 0,
+          clientX: 500,
+          clientY: 400
+        })
+        fireEvent.pointerMove(element, {
+          buttons: 1,
+          clientX: 530,
+          clientY: 420
+        })
+        const letGo = shown()
+        expect(letGo).not.toEqual(START)
+        fireEvent.lostPointerCapture(element)
+        return { element, letGo }
+      }
+
+      it('stays as it was under a pointer with no button pressed', () => {
+        const { element, letGo } = pullWithoutRelease()
+
+        fireEvent.pointerMove(element, {
+          buttons: 0,
+          clientX: 560,
+          clientY: 440
+        })
+
+        expect(shown()).toEqual(letGo)
+      })
+
+      it('starts the next pull from where it shows', () => {
+        const { element, letGo } = pullWithoutRelease()
+
+        pull(element, 1, 1, 1)
+
+        const isMove = part === 'call-window-bar'
+        expect(shown()).toEqual(
+          isMove
+            ? { ...letGo, x: letGo.x + 1, y: letGo.y + 1 }
+            : { ...letGo, width: letGo.width + 1, height: letGo.height + 1 }
+        )
+      })
+    }
+  )
 
   it('goes to a corner from its menu', () => {
     floating()
@@ -341,6 +399,119 @@ describe('the call window under the pointer', () => {
       y: SCREEN.height - START.height
     })
     expect(kept()).toEqual(shown())
+  })
+
+  // D34: a window that changes corner from its menu glides there, by
+  // `transform` alone (never `left` or `top`, which lay the page out again),
+  // in 250 ms on the curve of a drawer. Dragged by the hand, it follows the
+  // pointer and nothing eases it.
+  describe('its motion', () => {
+    const dialog = (): HTMLElement => screen.getByTestId('call-window')
+    const matchMedia = window.matchMedia
+    afterEach(() => {
+      window.matchMedia = matchMedia
+    })
+
+    /** What still plays on the window once the reader's setting is read:
+     * the transitions of its style, unless « reduce motion » cuts them. */
+    const playing = (): ReturnType<typeof transitionsOf> => {
+      const cut = styleRulesFor(true).some(
+        rule =>
+          /transition(-duration)?:\s*(none|0)/.test(rule.cssText) &&
+          rule.selectorText.split(',').some(selector => {
+            try {
+              return dialog().matches(selector.trim())
+            } catch {
+              return false
+            }
+          })
+      )
+      return prefersReducedMotion() && cut ? [] : transitionsOf(dialog())
+    }
+
+    const toBottomRight = (): void => {
+      fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'call.windowBottomRight' })
+      )
+    }
+
+    it('glides to the corner by transform alone, in 250 ms', () => {
+      floating()
+
+      toBottomRight()
+
+      expect(playing()).toEqual([
+        { property: 'transform', ms: 250, easing: EASE_DRAWER }
+      ])
+    })
+
+    it('has nothing to ease while it is dragged by hand', () => {
+      floating()
+      toBottomRight()
+      const bar = screen.getByTestId('call-window-bar')
+
+      fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
+      fireEvent.pointerMove(bar, { buttons: 1, clientX: 450, clientY: 380 })
+
+      expect(playing()).toEqual([])
+      fireEvent.pointerUp(bar)
+    })
+
+    it('glides again to the next corner, after a drag', () => {
+      floating()
+      pull(screen.getByTestId('call-window-bar'), 3, 2, 2)
+
+      toBottomRight()
+
+      expect(playing().map(({ property }) => property)).toEqual(['transform'])
+    })
+
+    it('starts from where it stood: old place minus new place, on both axes', () => {
+      floating()
+      const seen: string[] = []
+      const proto = Object.getPrototypeOf(dialog().style) as object
+      const real = Object.getOwnPropertyDescriptor(proto, 'transform')
+      if (!real) throw new Error('no transform property on the style prototype')
+      Object.defineProperty(proto, 'transform', {
+        ...real,
+        set(value: string) {
+          seen.push(value)
+          real.set?.call(this, value)
+        }
+      })
+      try {
+        toBottomRight()
+      } finally {
+        Object.defineProperty(proto, 'transform', real)
+      }
+
+      // From (200, 150) to (604, 428)
+      expect(seen).toContain('translate(-404px, -278px)')
+    })
+
+    it('sets no glide at all for a reader who prefers reduced motion', () => {
+      preferReducedMotion(true)
+      floating()
+
+      toBottomRight()
+
+      expect(dialog().style.transition).toBe('')
+    })
+
+    it('goes at once for a reader who prefers reduced motion', () => {
+      preferReducedMotion(true)
+      floating()
+
+      toBottomRight()
+
+      expect(playing()).toEqual([])
+      // Still there, in the corner
+      expect(shown()).toMatchObject({
+        x: SCREEN.width - START.width,
+        y: SCREEN.height - START.height
+      })
+    })
   })
 
   it('offers full screen and the four corners in its menu, no size', () => {
@@ -383,7 +554,11 @@ describe('the call window under the pointer', () => {
     fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
     const before = commits
     for (let step = 1; step <= 60; step += 1) {
-      fireEvent.pointerMove(bar, { clientX: 500 + step, clientY: 400 + step })
+      fireEvent.pointerMove(bar, {
+        buttons: 1,
+        clientX: 500 + step,
+        clientY: 400 + step
+      })
     }
     const duringMoves = commits - before
     // Still under the pointer, though React drew nothing
@@ -403,7 +578,11 @@ describe('the call window under the pointer', () => {
     fireEvent.pointerDown(edge, { button: 0, clientX: 500, clientY: 400 })
     const before = commits
     for (let step = 1; step <= 60; step += 1) {
-      fireEvent.pointerMove(edge, { clientX: 500 + step, clientY: 400 + step })
+      fireEvent.pointerMove(edge, {
+        buttons: 1,
+        clientX: 500 + step,
+        clientY: 400 + step
+      })
     }
     const duringMoves = commits - before
     expect(shown()).toEqual({ ...START, width: 480, height: 400 })
@@ -458,7 +637,7 @@ describe('the call in a frame of Meet, over the other screens (D657, D571)', () 
 
     const bar = screen.getByTestId('call-window-bar')
     fireEvent.pointerDown(bar, { button: 0, clientX: 200, clientY: 200 })
-    fireEvent.pointerMove(bar, { clientX: 150, clientY: 200 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 150, clientY: 200 })
     fireEvent.pointerUp(bar)
 
     expect(screen.getByTestId('call-frame-slot')).toBe(slot)

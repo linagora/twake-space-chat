@@ -15,6 +15,7 @@ import {
   BOT_COMMANDS_TYPE,
   CALL_MEMBER_TYPE,
   GIFS_STATE_TYPE,
+  MEETING_KEY,
   PAGE_STYLE_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
   SCRIBE_STATE_TYPE,
@@ -35,10 +36,13 @@ import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
+import { prefetchRelationParents } from './prefetchRelationParents'
 import { quietLogger } from './quietLogger'
 import { catchUpRemoteJoin } from './remoteJoin'
+import { resetOnGap } from './resetOnGap'
 import { historyRestorer } from './restoreHistoryWhenKeyArrives'
 import { DEVICE_KEYS_DIVERGED } from './storeKey'
+import { type SyncStop, watchSync } from './syncWatch'
 
 /**
  * The state of every room the client asks for. `m.room.encryption` and the
@@ -81,7 +85,9 @@ const REQUIRED_STATE = [
   [THREAD_RESOLVED, '*'],
   // A request to bring an assistant in, and the answers to it (D132)
   [ASSISTANT_REQUEST_TYPE, '*'],
-  [ASSISTANT_CONSENT_TYPE, '*']
+  [ASSISTANT_CONSENT_TYPE, '*'],
+  // The meetings of the room (lot 3 of Meetings in Chat), one per state key
+  [MEETING_KEY, '*']
 ]
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000
@@ -146,6 +152,8 @@ export interface MatrixChat {
    * when the device and its keys stay.
    */
   onceLoggedOut: (listener: (isSoft: boolean) => void) => void
+  /** Called once when the sync stops for good by itself (`watchSync`). */
+  subscribeSyncStopped: (listener: (cause: SyncStop) => void) => () => void
 }
 
 /**
@@ -214,6 +222,10 @@ export async function startMatrixChat(
   nameRoomsAfterPeople(client, slidingSync)
   // The history before the join of a room of another server
   catchUpRemoteJoin(client, slidingSync)
+  // The messages missed while offline stay in the order of the server
+  resetOnGap(client, slidingSync)
+  // The first list does not wait for the parents of its relations one by one
+  prefetchRelationParents(client, slidingSync)
   const repository = new MatrixChatRepository(
     client,
     slidingSync,
@@ -248,6 +260,11 @@ export async function startMatrixChat(
   // the main timeline. Sliding sync sends only the members of the events it
   // sends ($LAZY): without lazyLoadMembers the SDK takes them for all and
   // never loads the rest (loadMembersIfNeeded, encryption targets)
+  const syncStopListeners = new Set<(cause: SyncStop) => void>()
+  // Before the start: the watch wraps the loop the SDK starts
+  const unwatchSync = watchSync(slidingSync, cause => {
+    for (const listener of syncStopListeners) listener(cause)
+  })
   await client.startClient({
     slidingSync,
     threadSupport: true,
@@ -283,6 +300,7 @@ export async function startMatrixChat(
     }),
     client,
     stop: () => {
+      unwatchSync()
       restorer.cancel()
       client.stopClient()
     },
@@ -290,6 +308,10 @@ export async function startMatrixChat(
       client.once(HttpApiEvent.SessionLoggedOut, error => {
         listener(error.data.soft_logout === true)
       })
+    },
+    subscribeSyncStopped: listener => {
+      syncStopListeners.add(listener)
+      return () => syncStopListeners.delete(listener)
     }
   }
 }

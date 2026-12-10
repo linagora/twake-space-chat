@@ -5,9 +5,15 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { Box, Typography } from '@linagora/twake-mui'
 
 import { IconAction, type IconActionProps } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
 
-/** The space between the controls and the edge of the tile, in px. */
-const EDGE = 12
+/**
+ * The space between the controls and the edge of the tile, and between two
+ * controls: 16 px, less on a narrow tile (4 % of its width, `cqw` units of the
+ * container query on the tile), so that the centre pair never meets the corner
+ * button at the 240 px minimum.
+ */
+const EDGE = 'min(16px, 4cqw)'
 /**
  * What a dialog shows around the tile (title, device pickers, actions), in
  * px: the tile gives it up from the height of the window, so that the dialog
@@ -61,6 +67,8 @@ export function CameraPreview({
         aspectRatio: '16 / 9',
         borderRadius: 2,
         overflow: 'hidden',
+        // The controls size themselves from the width of the tile (cqw)
+        containerType: 'inline-size',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -96,7 +104,9 @@ export function CameraPreview({
           right: 0,
           display: 'flex',
           justifyContent: 'center',
-          gap: 1,
+          // As the pre-join of Meet: 16 px between its two round buttons,
+          // less on a narrow tile
+          gap: EDGE,
           // The band is as wide as the tile: only its buttons take the pointer
           pointerEvents: 'none',
           '& > *': { pointerEvents: 'auto' }
@@ -114,15 +124,18 @@ export function CameraPreview({
 }
 
 /**
- * A round button drawn over the camera: a white icon on a dark backing that
- * stays legible over any picture, red when `isDanger` (a microphone or a
- * camera that is off), 40 px wide (targets of 24 px at least, WCAG 2.2).
- * A light border draws its edge on the dark tile, where the dark backing
- * alone would vanish. A disabled one keeps its backing and a fainter border:
- * the disabled style of the theme would vanish on the tile.
+ * A round button drawn over the camera, as the `whiteCircle` buttons of the
+ * pre-join of Meet: 56 px wide, less on a narrow tile (14 % of its width, so
+ * never under 33 px on the 240 px minimum: targets of 24 px at least, WCAG
+ * 2.2), a 1 px white border, no backing, a white 24 px icon (6 % of the tile
+ * width at most); it needs a tile that is a container (`CameraPreview`).
+ * White at 20 % under the
+ * pointer, at 50 % while pressed. Red when `isDanger` (a microphone or a
+ * camera that is off). A disabled one keeps a fainter border and icon: the
+ * disabled style of the theme would vanish on the tile.
  * Keyboard focus: the theme gives an icon button no ring (only the ripple of
- * MUI, hardly seen on the dark backing), so it gets a white one, with a black
- * one under it so that it shows over a bright picture too.
+ * MUI, hardly seen on the tile), so it gets a white one, with a black one
+ * under it so that it shows over a bright picture too.
  * Used by: PreCallToggles, PreCallBackground.
  */
 export function CameraPreviewButton({
@@ -134,22 +147,31 @@ export function CameraPreviewButton({
       {...props}
       sx={theme => {
         const { common, error } = theme.vars.palette
-        const backing = isDanger ? error.main : theme.alpha(common.black, 0.6)
         return {
-          width: 40,
-          height: 40,
+          width: 'min(56px, 14cqw)',
+          height: 'min(56px, 14cqw)',
           color: common.white,
-          backgroundColor: backing,
-          border: `1px solid ${theme.alpha(common.white, 0.5)}`,
+          backgroundColor: isDanger ? error.main : 'transparent',
+          border: `1px solid ${common.white}`,
+          // The Icon of twake-icons sets its size as attributes: CSS wins
+          '& svg': { width: 'min(24px, 6cqw)', height: 'min(24px, 6cqw)' },
           '&:hover': {
             backgroundColor: isDanger
               ? error.dark
-              : theme.alpha(common.black, 0.8)
+              : theme.alpha(common.white, 0.2),
+            // A tap leaves :hover on a touch screen: keep the colour at rest
+            [CANNOT_HOVER]: {
+              backgroundColor: isDanger ? error.main : 'transparent'
+            }
+          },
+          '&:active': {
+            backgroundColor: isDanger
+              ? error.dark
+              : theme.alpha(common.white, 0.5)
           },
           '&.Mui-disabled': {
             color: theme.alpha(common.white, 0.6),
-            backgroundColor: theme.alpha(common.black, 0.6),
-            borderColor: theme.alpha(common.white, 0.3)
+            borderColor: theme.alpha(common.white, 0.4)
           },
           '&.Mui-focusVisible': {
             outline: `2px solid ${common.white}`,

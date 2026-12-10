@@ -6,6 +6,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { DrivePickerSkeleton } from '@linagora/twake-app-skeleton/drive'
 import { useTheme } from '@linagora/twake-mui'
 
 import { reportDiagnostic } from '@/app/errorReporting'
@@ -108,6 +109,8 @@ export function useDrivePicker(
   const [isPickerReady, setIsPickerReady] = useState(false)
   const [isCloseAsked, setIsCloseAsked] = useState(false)
   const open = (): void => {
+    // The skeleton from the first frame of a dialog opened again
+    setIsPickerReady(false)
     setOpens(count => count + 1)
     setIsOpen(true)
   }
@@ -195,19 +198,22 @@ export function useDrivePicker(
           return
         }
         sessionStorage.setItem(REOPEN_KEY, roomId)
-        // Back from the SSO, the room reopens the picker; signed in by a
-        // popup (inside Twake Space, D39), the page is still here
+        // Back from the SSO, the room reopens the picker; signed in silently
+        // in a hidden frame (no popup), the page is still here. Without an
+        // SSO session the sign-in rejects: a toast, nothing to reopen
         picker
           .signIn()
           .then(() => {
             const isSignedIn = picker.isSignedIn()
-            if (isSignedIn) {
-              sessionStorage.removeItem(REOPEN_KEY)
-              open()
-            }
+            sessionStorage.removeItem(REOPEN_KEY)
+            if (isSignedIn) open()
+            else closeOnFailure()
             return isSignedIn
           })
-          .catch(() => undefined)
+          .catch(() => {
+            sessionStorage.removeItem(REOPEN_KEY)
+            closeOnFailure()
+          })
       }
     },
     dialog: (
@@ -226,6 +232,11 @@ export function useDrivePicker(
             setIsOpen(false)
           }}
           onContainer={setContainer}
+          placeholder={
+            isPickerReady ? null : (
+              <DrivePickerSkeleton data-testid="drive-skeleton" />
+            )
+          }
           closeButton={{
             label: t('common.close'),
             isShown: !isPickerReady || isCloseAsked

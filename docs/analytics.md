@@ -1,7 +1,6 @@
 # Analytics
 
-What Twake Chat sends, event by event: the contract ToM checks the events
-against, and the page a data protection review reads (twake-react-app §12,
+What Twake Chat sends, event by event: the contract of the events, and the page a data protection review reads (twake-react-app §12,
 DECISION.md D26). It changes in the same commit as
 `src/application/analytics/events.ts`; `events.spec.ts` fails when an event
 of the catalogue is missing here.
@@ -30,13 +29,19 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   {
     "app": "twake-chat",
     "version": "1.4.0",
+    "visit": "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b",
     "events": [
-      { "name": "message_sent", "properties": { "roomId": "!a:x", "input": "keyboard", "isReply": false, "mentionCount": 0 }, "at": "2026-10-05T10:00:00.000Z" },
+      { "name": "message_sent", "properties": { "input": "keyboard", "isReply": false, "mentionCount": 0 }, "at": "2026-10-05T10:00:00.000Z" },
       { "name": "page_viewed", "properties": {}, "view": "/rooms/:roomId", "at": "2026-10-05T10:00:01.000Z" }
     ]
   }
   ```
 
+- **Visit**: `visit` is a random UUID v4, the same in every tab, kept in
+  `localStorage` (`twake-chat.analytics-visit`, `{ id, lastAt }`). A new one
+  after 30 minutes without an event, or when the key is missing or invalid;
+  removed on a no; in memory where the storage refuses. Events carry no user:
+  the side service adds `deployment`.
 - **Batching**: events wait at most 5 s and leave together; when the page is
   hidden they leave at once (`fetch` with `keepalive`). A failure is logged
   and dropped: it never reaches the action it reports.
@@ -45,13 +50,14 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
 ## What the side service and the bridge do
 
 1. The side service checks the OpenID token, skips bots (`@bot_…`,
-   `@hermes_…`), finds the user's `mail` (and organization) in the LDAP, and
-   publishes one CloudEvent `com.twake.chat.user.active.v1` per event on the
-   `user-activity` exchange: `data.action` is the event name,
-   `data.properties` its properties plus `view` and `appVersion`. A bad event
-   is dropped alone; a too long string is cut to 200 characters.
-2. The bridge pseudonymizes the address (keyed hash) and sends the event to
-   PostHog with its properties; the address never leaves it.
+   `@hermes_…`), and publishes one anonymous CloudEvent
+   `com.twake.chat.user.active.v1` per event on the `user-activity` exchange,
+   with no actor nor organization (D805): `data.action` is the event name,
+   `data.visit` the visit, `data.properties` its properties plus `view`,
+   `appVersion` and `deployment`. A bad event is dropped alone; a too long
+   string is cut to 200 characters.
+2. The bridge sends the event to PostHog with its properties, under the visit
+   as `distinct_id` (a random one without it), with no person profile.
 3. Consent is checked by the app only: nothing is kept nor sent before
    `granted: true` (the side service cannot read the account data).
 
@@ -65,7 +71,7 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   (D40).
 - Changed at any time in the settings (« Usage measurement »).
 - Stored in the account data `app.twake.chat.analytics_consent`: it follows
-  the user from device to device, and ToM reads it.
+  the user from device to device.
 - Before a yes, nothing is sent nor kept: a later yes sends nothing older.
   After a no, what waits is dropped. A refusal sends nothing, not even itself.
 
@@ -73,7 +79,7 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
 
 The text of a message, a file name, a room or space name, a topic, a search
 query, an e-mail address, a phone number, a display name, a Matrix user id,
-a token, a URL with an id in it, the content of a page. There is no
+a room id, a token, a URL with an id in it, the content of a page. There is no
 autocapture and no session recording. Page views carry the route pattern
 (`/rooms/:roomId`), never the resolved URL.
 
@@ -82,7 +88,7 @@ autocapture and no session recording. Page views carry the route pattern
 | Property | Type | Values |
 |---|---|---|
 | `input` | enum | `pointer`, `keyboard`, `touch`, `auto` (the app, as the other left a direct call): how the action was triggered |
-| `roomId` | string | the Matrix room id (`!opaque:server`): an id, not a name |
+| `roomId`, `toRoomId` | string | in the code only, for the action: `HttpAnalytics` drops both from every event, they never leave the browser (D880) |
 | `errorCode` | string | a code of the app or of the server (`request_failed`, `M_FORBIDDEN`...), never a message |
 
 An action that calls a server reports how it ended: `<action>_succeeded` /
@@ -99,9 +105,11 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `page_left` | A screen is left (route change) or the page is hidden: the visible time on it, a hidden tab not counted | `view`, `durationMs` |
 | `dialog_left` | A dialog is closed, on the page or on the overlay of Twake Space, or the page is hidden while it is open (its time so far, then it counts again): its visible time | `dialog`: the static `data-testid` of the dialog or `unknown`, `view`: the route pattern under it, `durationMs` |
 | `session_started` | Once per page load, after consent | — |
-| `performance_measured` | A speed measure, once consent is given: the Web Vitals of the page (`web-vitals`, loaded after the first paint; each reported once, when the page is hidden or the value is final), `room_list` (time to the room list, reported when the page is hidden), `room_open` (route to first message or empty state; one opening in 10) | `metric`: `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, `room_list`, `room_open`; `value`: ms, rounded (CLS: score times 1000); `sampleRate`: 1, or 10 for `room_open` (multiply counts by it) |
+| `ui_rage_clicked` | One control clicked 3 times or more within 1 s of its first click (a rage click: it seems to do nothing), told once when the burst ends: a click on another control, or 1 s without a click. A control without a static test id is never counted | `target`: the `data-testid` of the control, `view`: the route pattern of the first click, `count`: the clicks of the burst |
+| `settings_snapshot` | Once per ISO week per browser, after consent: the options of Settings › Personalization chosen on this browser (D805: no id, the browser and the system coarse, never the user agent nor the status). The week told is kept on the device (`twake-chat.analytics-snapshot`); a blocked storage sends nothing | `themeMode`: `light`, `dark`, `system`, `language`: a language code or `auto`, `density`: `comfortable`, `compact`, `roomOrder`: `recent`, `sections`, `wallpaper`: `default`, `none`, `seenStyle`: `ticks`, `avatars`, `names`, `markdownPreview`: boolean, `textSize`: `small`, `normal`, `large`, `highContrast`: `on`, `off`, `system`, `grayscale`: boolean, `bubbleAlign`: `own-right`, `left`, `clock`: `auto`, `12h`, `24h`, `popOutCalls`: boolean, `isAutoplay`: boolean, `composerStyle`: `new`, `classic`, `autoTranslate`: a prompt (`translate-french`…) or `off`, `browser`: `chrome`, `edge`, `firefox`, `safari`, `other`, `os`: `mac`, `windows`, `linux`, `ios`, `android`, `other`, `isInstalled`: runs in its own window, `isEmbedded`: in the frame of Twake Space, `accountCount`: 1 to 5 |
+| `performance_measured` | A speed measure, once consent is given: the Web Vitals of the page (`web-vitals`, loaded after the first paint; each reported once, when the page is hidden or the value is final), `room_list` (time to the room list, reported when the page is hidden) and, with it, the three durations it is made of: `accounts_start` (navigation to the accounts started), `sso_wait` (then the wait for the Twake SSO), `first_rooms` (then the first rooms on screen; the sync starts while the SSO is waited for, so this is only what is left of it). The three add up to `room_list` within 2 ms of rounding; `room_list` goes alone when a mark is missing or later than the room list. `room_open` (route to first message or empty state; one opening in 10) | `metric`: `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, `room_list`, `accounts_start`, `sso_wait`, `first_rooms`, `room_open`; `value`: ms, rounded (CLS: score times 1000); `sampleRate`: 1, or 10 for `room_open` (multiply counts by it) |
 | `session_ended` | The page is hidden: visible time since the last report | `activeMs` |
-| `room_opened` | A conversation is opened | `roomId`, `input` |
+| `room_opened` | A conversation is opened | `roomId`, `input`, `kind`: `direct`, `discussion`, `broadcast`, `space` (a space whatever its posting rule), `unknown` (not in the room list yet, or the list could not be read) |
 | `more_rooms_requested` | The room list asks for its next rooms | — |
 | `voice_room_toggled` | The row of a voice room is pressed to join or leave its call (D61) | `roomId`, `isJoining`: boolean, `input` |
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
@@ -109,10 +117,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `channels`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `latest_messages_shown` | The button over the messages that takes a reader who went up down to the latest ones | `roomId`, `count`: messages of others that came below (0 for none), `input` |
+| `mention_jumped` | The « @ » button over the messages, which goes to the oldest unread mention not visited yet | `roomId`, `isThread`: boolean (the mention is a thread reply), `count`: unread mentions at the click, `input` |
 | `call_window_changed` | The call goes to its window, back to its room, out of the tab or back in (a hang-up while out counts as back in), or its window is moved or resized (D571, D618) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `popped_out`, `popped_in`, `input` |
 | `call_channel_shown` | During a call in a channel, the channel is shown in place of the thread of the call, or the thread again (D105) | `roomId`, `isShown`: boolean, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `thread_window_expanded` | A thread leaves its window for the middle column, in place of the conversation, or goes back to its window | `roomId`, `isExpanded`: boolean, `input` |
+| `thread_room_opened` | The room of a thread is opened from « Thread in <room> » in the subtitle of its window, or from « Go to original message » in its « … » menu | `roomId`, `source`: `subtitle`, `menu`, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
@@ -120,7 +130,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `shared_media_opened` | A picture or a video of the Media tab of the info is opened in the viewer | `roomId`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `shortcuts`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
 | `dev_flag_changed` | A switch of the hidden Development section, kept on this device | `flag`: `meet_iframe` (Meet call in a frame, trial), `value` (`true` / `false`), `input` |
-| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
+| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `markdown_preview` (the eye of the Markdown preview in the composer), `pop_out_calls` (a call opens in its own window), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
 | `scribe_used` | An option of the Scribe of the composer: the AI of Twake Assistant rewrites the text in place (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: the prompt of the catalogue (`correct-grammar`, `make-shorter`, `expand-context`, `emojify`, `transform-to-bullets`, `change-tone-professional`, `change-tone-casual`, `change-tone-polite`, `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, `summarize`), `input` |
@@ -153,13 +163,14 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
 | `app_frame_used` | A button of the bottom bar (Contacts, Chat, Activity) or the account menu of the app bar (Settings sends `settings_opened`; D29, D182) | `target`: `discussions` (Chat), `contacts`, `activity`, `account`, `input` |
 | `page_link_copied` | The link of the public page of a room is copied: from the empty broadcast channel, its info, or the settings of a Broadcast (D90, D112) | `roomId`, `input` |
-| `room_link_copied` | The link of a room in Twake Chat is copied, from « Share link » in the menu of its info (D172) | `roomId`, `input` |
+| `room_link_copied` | The link of a room in Twake Chat is copied, from « Share link » in the menu of its info (D172) or « Copy link » in the menu of its row in the room list | `roomId`, `input` |
 | `contact_field_copied` | The username, phone number or e-mail of a person is copied from the card of the info of a direct message or of a profile (D188) | `field`: `username`, `phone`, `email`; `input` |
 | `contact_shared` | « Share contact » of the info of a direct message or of a profile: the matrix.to link of the person goes to the sharing of the system (`share`) or, without it, is copied (`copy`) | `method`, `input` |
 | `attachment_viewed` | The image, PDF or video of a message is opened in the viewer | `roomId`, `input` |
 | `attachment_stepped` | The viewer moves to the previous (older) or next (newer) image or video of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
+| `room_meetings_opened` | « See all » of the meetings of a room, in its info pane | `roomId`, `input` |
 | `quoted_message_opened` | The message a reply answers, shown from its quote | `roomId`, `input` |
 | `assistant_privacy_opened` | « Invite the assistant » in an encrypted direct conversation opens the warning before the request to the other member (D128, D132) | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
@@ -167,6 +178,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `isInWindow`: in the composer of Twake Mail in a dialog of Chat (D65) rather than a tab, `input` |
 | `meeting_form_opened` | « Schedule a meeting » in the « + » of the composer: the form of Twake Calendar, in a dialog of Chat or, without the stack of the workplace, in a tab (D672), tracked at the click | `input` |
 | `meeting_form_closed` | That dialog closed | `outcome`: `created` (the room got the meeting), `cancelled`, or `unavailable` (Calendar failed, or did not show its form in 30 s: it opens in a tab); `attendeeCount`: members prefilled; `missingCount`: members left out, without an address or past the limit (both 0 when it closed before the members were read) |
+| `task_form_opened` | « Create a task » in the menu of a message, with `TWAKE_TASKS_URL`: the form of Twake Tasks, in a dialog of Chat or, without the stack of the workplace or a sign-in, in a tab; tracked at the click, nothing of the message | `input` |
+| `task_form_closed` | That dialog closed | `outcome`: `created` (saved in Twake Tasks), `cancelled`, or `unavailable` (Tasks failed, or did not show its form in 30 s: it opens in a tab) |
 | `meeting_answer_opened` | « Yes » or « No » on the card of a meeting, by a reader it invites by their Matrix id (D775): the event in Twake Calendar (intent `OPEN io.cozy.calendar.events`) in a dialog of Chat or, when it cannot show there, its page in a tab; tracked at the click, the answer itself is Calendar's | `roomId`, `answer`: `accepted` or `declined` |
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
@@ -176,12 +189,13 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42), `isMessage`: a message of the local index (D21), opened at its place |
 | `room_mention_inserted` | A room picked after « # » in the composer, linked in the text (`roomId`: the room being written in) | `roomId`, `input` |
 | `replacement_room_opened` | « Open the new room » on an upgraded room (`m.room.tombstone`) | `roomId`: the old room, `input` |
+| `room_link_card_opened` | The card of a room linked in a message (D827), opened: its « Open » or « View » button, or a click on the card (« Join » and « Ask » are `room_joined` and `page_followed`) | `roomId`, `input`, `isButton` |
 | `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
 | `activity_missed_call_opened` | A room opened from a missed call in the activity | `roomId`, `input` |
 | `activity_missed_call_back` | The call-back button of a missed call in the activity | `roomId`, `input` |
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
 | `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
-| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
+| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `markdown_preview` (the eye of the Markdown preview in the composer), `pop_out_calls` (a call opens in its own window), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending, or a file going up is stopped, or one that failed is dropped | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `member` (the members of a room), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
@@ -214,11 +228,19 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_ask_assistant_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `count`: number, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
+| `meeting_associated` | A meeting associated with a room (`app.twake.chat.meeting`, lot 3 of Meetings in Chat): a new one from the form of Twake Calendar, one picked in its list, or a card already in the room | `roomId`, `source`: `new`, `picked` or `card`, `input` |
+| `meeting_associate_failed` | | `roomId`, `errorCode` |
+| `meeting_shared_again` | « Share in the room » of an associated meeting: its card sent again | `roomId`, `input` |
+| `meeting_share_failed` | | `roomId`, `errorCode` |
+| `meeting_removed` | An associated meeting taken out of the room | `roomId`, `input` |
+| `meeting_remove_failed` | | `roomId`, `errorCode` |
 | `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |
 | `message_save_failed` | | `roomId`, `errorCode` |
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
 | `message_readers_opened` | The menu of a message is opened: who has read it | `roomId`, `readerCount`: number, `input` |
 | `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
+| `message_web_link_copied` | A web link found in the text of a message is copied, from its menu | `roomId`, `input` |
+| `attachment_saved_to_drive` | The file of a message is saved in the Twake Drive of the user, from its menu | `roomId`, `input` |
 | `message_scheduled` | A message is scheduled (the server sends it later, MSC4140) | `roomId`, `input` |
 | `message_schedule_failed` | A message could not be scheduled, or its new time or words could not | `roomId`, `errorCode` |
 | `scheduled_message_cancelled` | A scheduled message is cancelled | `roomId`, `input` |
@@ -255,7 +277,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `gif_download_failed` | The GIF picked could not be downloaded (`expired`, `download_failed`) | `roomId`, `errorCode` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |
-| `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
+| `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |
 | `thread_reply_failed` | | `roomId`, `errorCode` |
 | `thread_resolved_changed` | A thread is marked resolved or open again | `roomId`, `isResolved`, `input` |
@@ -323,11 +345,13 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
-| `assistant_opened` | The direct room with the assistant of the user is opened (D27) | `input` |
-| `assistant_question_shown` | The card of a yes/no question of the assistant appears over the app (D193) | `roomId` (the assistant room) |
-| `assistant_question_answered` | « Yes » or « No » on the card | `roomId`, `answer`: `yes`, `no`, `input` |
-| `assistant_question_opened` | « Open » on the card goes to the assistant room | `roomId`, `input` |
-| `assistant_question_dismissed` | The card is closed with × or Escape | `roomId`, `input` |
+| `notes_room_opened` | « My notes (you) » is opened, made on the first time | `input` |
+| `notes_room_open_failed` | | `errorCode` |
+| `assistant_opened` | The user opens the direct room with their assistant (D27); not when a message is asked about nor when the assistant is activated | `input` |
+| `assistant_question_shown` | The card of a yes/no question of the assistant appears over the app (D193) | `kind`: `meeting` (a meeting suggestion) or `other` |
+| `assistant_question_answered` | « Yes » or « No » on the card or under the message, once the answer went out; a typed answer is a `message_sent` only | `surface`: `card`, `inline`, `kind`, `answer`: `yes`, `no`, `input` |
+| `assistant_question_opened` | « Open » on the card goes to the assistant room | `kind`, `input` |
+| `assistant_question_dismissed` | The card is closed with × or Escape: no refusal, the question stays under its message | `kind`, `input` |
 | `assistant_question_text_toggled` | « More » or « Less » on the text of the card | `roomId`, `isExpanded` |
 | `assistant_question_popups_changed` | The switch of the questions in a pop-up, in the assistant settings | `isEnabled`, `input` |
 | `assistant_question_dismiss_failed` | Closing a card could not be stored in the account data: the card comes back with a notice | `errorCode` |
@@ -418,6 +442,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_joined` | The user is in the call | `roomId` |
 | `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `token_refused`, `token_bad_response`, `token_timeout`, `media_failed`, `connection_failed`, `joined_elsewhere`, `frame_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |
+| `call_disconnected` | The media lost the call without the user or the app asking (never for a hang-up); recorded to find why people drop out | `roomId`, `reason`: the LiveKit `DisconnectReason` name (`ROOM_DELETED`, `PARTICIPANT_REMOVED`, `DUPLICATE_IDENTITY`, `UNKNOWN`…) |
 | `call_declined` | The user declines a ring in the page (the button of the notification sends nothing: the worker has no analytics) | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |
 | `call_device_switched` | Another microphone, speaker or camera chosen during a call (the device itself is never sent) | `roomId`, `kind`: `audioinput`, `audiooutput`, `videoinput`, `input` |

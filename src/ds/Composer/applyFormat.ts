@@ -85,7 +85,7 @@ export interface FormatChange {
 
 type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'code'
 
-// What markdownToHtml reads back (adapters/matrix/markdown.ts)
+// What markdownToHtml reads back (domain/markdown.ts)
 const MARKS: Record<Mark, readonly [string, string]> = {
   bold: ['**', '**'],
   italic: ['_', '_'],
@@ -95,22 +95,30 @@ const MARKS: Record<Mark, readonly [string, string]> = {
 }
 
 interface LinePrefix {
+  /** What the format puts at the start of a line; group 1 is the indentation kept */
   pattern: RegExp
+  isList?: boolean
   prefix: (index: number) => string
 }
 
 type LineFormat = 'quote' | 'bullet_list' | 'ordered_list'
 
 const PREFIXES: Record<LineFormat, LinePrefix> = {
-  quote: { pattern: /^> ?/, prefix: () => '> ' },
-  bullet_list: { pattern: /^[-*] +/, prefix: () => '- ' },
+  quote: { pattern: /^()> ?/, prefix: () => '> ' },
+  bullet_list: {
+    pattern: /^([ \t]*)[-*] +/,
+    isList: true,
+    prefix: () => '- '
+  },
   ordered_list: {
-    pattern: /^\d+[.)] +/,
+    pattern: /^([ \t]*)\d+[.)] +/,
+    isList: true,
     prefix: index => `${String(index + 1)}. `
   }
 }
 
 const FENCE = '```'
+const ITEM = /^([ \t]*)(?:[-*]|\d+[.)]) +/
 
 function wrap(
   text: string,
@@ -153,17 +161,41 @@ function wrap(
   }
 }
 
-function prefixLines(
+const keepIndent = (_marker: string, indent?: string): string => indent ?? ''
+
+// The other list button swaps the marker of an item, keeps its indentation
+function addPrefix(
+  line: string,
+  bare: string,
+  prefix: string,
+  isList?: boolean
+): string {
+  const item = isList ? ITEM.exec(line) : null
+  return item
+    ? (item[1] ?? '') + prefix + line.slice(item[0].length)
+    : prefix + bare
+}
+
+/** The whole lines the selection touches. */
+function lineRange(
   text: string,
   start: number,
-  end: number,
-  { pattern, prefix }: LinePrefix
-): FormatChange {
+  end: number
+): { from: number; to: number } {
   const from = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1
   // A selection that ends at the start of a line leaves that line alone
   const last = end > start && text[end - 1] === '\n' ? end - 1 : end
   const lineEnd = text.indexOf('\n', last)
-  const to = lineEnd === -1 ? text.length : lineEnd
+  return { from, to: lineEnd === -1 ? text.length : lineEnd }
+}
+
+function prefixLines(
+  text: string,
+  start: number,
+  end: number,
+  { pattern, prefix, isList }: LinePrefix
+): FormatChange {
+  const { from, to } = lineRange(text, start, end)
   const lines = text.slice(from, to).split('\n')
   // Blank lines between the selected ones stay blank
   const isSkipped = (line: string): boolean =>
@@ -173,10 +205,10 @@ function prefixLines(
   const insert = lines
     .map(line => {
       if (isSkipped(line)) return line
-      const bare = line.replace(pattern, '')
+      const bare = line.replace(pattern, keepIndent)
       if (isOn) return bare
       count += 1
-      return prefix(count - 1) + bare
+      return addPrefix(line, bare, prefix(count - 1), isList)
     })
     .join('\n')
   const blockEnd = from + insert.length

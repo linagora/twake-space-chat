@@ -30,7 +30,7 @@ export function SpaceChannels({
   }
   return (
     <ChatRows
-      title={t('space.channels')}
+      title={t('space.channels.title')}
       testId="space-channels"
       rowTestId="space-channel"
       rows={children.map(child => ({

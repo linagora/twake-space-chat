@@ -1,5 +1,38 @@
 import { type Translate } from './useI18n'
 
+// One formatter per language, options and time zone, kept for the page:
+// building an Intl.DateTimeFormat costs far more than formatting with it, and
+// the room list formats a time for every row at each render (#1359)
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+// The zone of the system, read again only when its offset from UTC changes:
+// reading it builds a formatter, which the cache is there to avoid. A move to
+// a new zone shows at once (#1359 review).
+// ponytail: a move between two zones of the same offset at that moment
+// shows at the next change of offset; key on the zone read per call if it
+// matters
+let zone = { offset: Number.NaN, name: '' }
+
+function systemZone(): string {
+  const offset = new Date().getTimezoneOffset()
+  if (offset !== zone.offset) {
+    zone = { offset, name: Intl.DateTimeFormat().resolvedOptions().timeZone }
+  }
+  return zone.name
+}
+
+function dateFormat(
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  const key = `${locale}|${systemZone()}|${JSON.stringify(options)}`
+  const kept = dateFormats.get(key)
+  if (kept) return kept
+  const made = new Intl.DateTimeFormat(locale, options)
+  dateFormats.set(key, made)
+  return made
+}
+
 /**
  * « 14:32 » in the language of the interface; `clock` forces a 12- or a
  * 24-hour clock whatever the language.
@@ -9,7 +42,7 @@ export function formatTime(
   locale: string,
   clock: 'auto' | '12h' | '24h' = 'auto'
 ): string {
-  return new Intl.DateTimeFormat(locale, {
+  return dateFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     ...(clock === 'auto' ? {} : { hourCycle: clock === '24h' ? 'h23' : 'h12' })
@@ -54,7 +87,7 @@ export function formatCallDuration(ms: number, locale: string): string {
 
 /** « 08/10/26 »: day, month, year, whatever the language (as asked). */
 export function formatShortDate(epochMs: number): string {
-  return new Intl.DateTimeFormat('en-GB', {
+  return dateFormat('en-GB', {
     day: '2-digit',
     month: '2-digit',
     year: '2-digit'
@@ -86,7 +119,7 @@ export function formatDay(
     }).format(days, 'day')
     return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1)
   }
-  return new Intl.DateTimeFormat(locale, {
+  return dateFormat(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -110,9 +143,9 @@ export function formatListTime(
   const days = Math.round((startOfDay(now) - startOfDay(epochMs)) / DAY_MS)
   if (days === 0) return formatTime(epochMs, locale, clock)
   if (days > 0 && days < 7) {
-    return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(epochMs)
+    return dateFormat(locale, { weekday: 'short' }).format(epochMs)
   }
-  return new Intl.DateTimeFormat(locale, {
+  return dateFormat(locale, {
     day: 'numeric',
     month: 'short',
     ...(new Date(epochMs).getFullYear() === new Date(now).getFullYear()

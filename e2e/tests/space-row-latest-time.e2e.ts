@@ -1,6 +1,6 @@
 // A space that is not pinned sits where its most recent room would and moves
 // as a block with its channels (D190); its row shows the time of the most
-// recent message among itself and its rooms.
+// rooms keep their time, the space row shows none (2026-11-28, reverses D777).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -12,7 +12,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a space follows its most recent channel in the list and shows its time', async fixtures => {
+test('a space follows its most recent channel in the list, its row without a time', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const space = `Block ${stamp}`
@@ -74,9 +74,12 @@ test('a space follows its most recent channel in the list and shows its time', a
   expect(after.channel).toBe(after.space + 1)
   expect(after.channel).toBeLessThan(after.alone)
 
-  // The row of the space shows the time of that message, as its channel does
-  const channelTime = row(channel).getByTestId('room-time')
-  await expect(channelTime).toHaveText(/\d{1,2}:\d{2}/)
-  const time = (await channelTime.textContent()) ?? ''
-  await expect(row(space).getByTestId('room-time')).toHaveText(time)
+  // The channel shows the time of that message; the row of the space none,
+  // its summary in its place
+  await expect(row(channel).getByTestId('room-time')).toHaveText(
+    /\d{1,2}:\d{2}/
+  )
+  const spaceRow = row(space).filter({ hasNotText: channel })
+  await expect(spaceRow.getByTestId('room-time')).toHaveCount(0)
+  await expect(spaceRow.getByTestId('space-summary')).toHaveText('1 room')
 })

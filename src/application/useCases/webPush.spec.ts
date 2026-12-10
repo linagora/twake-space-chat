@@ -1,9 +1,11 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import {
   InMemoryPushPusher,
   InMemoryPushSubscriber
 } from '@/test/fakes/InMemoryPush'
 
+import { makeSaveNotificationDevice } from './notifications'
 import { makeSyncWebPush } from './webPush'
 
 const CONFIG = {
@@ -22,7 +24,9 @@ const CONTENT = {
   assistantBody: 'wants an assistant'
 }
 
-const setup = (): {
+const setup = (
+  ringsCalls = true
+): {
   notifier: InMemoryNotifier
   subscriber: InMemoryPushSubscriber
   pusher: InMemoryPushPusher
@@ -36,7 +40,8 @@ const setup = (): {
     config: CONFIG,
     notifier,
     subscriber,
-    pusher
+    pusher,
+    ringsCalls
   })
   return { notifier, subscriber, pusher, sync: () => syncWebPush(CONTENT) }
 }
@@ -49,7 +54,12 @@ describe('syncWebPush', () => {
 
     expect(subscriber.subscription).not.toBeNull()
     expect([...pusher.pushers.values()]).toEqual([
-      { appId: 'app.test', body: 'New message', showText: true }
+      {
+        appId: 'app.test',
+        body: 'New message',
+        showText: true,
+        ringsCalls: true
+      }
     ])
   })
 
@@ -60,6 +70,14 @@ describe('syncWebPush', () => {
     await sync()
 
     expect([...pusher.pushers.values()][0]?.showText).toBe(false)
+  })
+
+  it('tells the pusher that no ring shows without calls (D855)', async () => {
+    const { pusher, sync } = setup(false)
+
+    await sync()
+
+    expect([...pusher.pushers.values()][0]?.ringsCalls).toBe(false)
   })
 
   it('ends switched off when the user switches off during a sync', async () => {
@@ -97,6 +115,25 @@ describe('syncWebPush', () => {
 
     expect(await sync()).toBe(false)
     expect(subscriber.subscription).toBeNull()
+  })
+
+  it('subscribes once the user unblocks the browser after a refusal (the wish was kept)', async () => {
+    const { notifier, subscriber, sync } = setup()
+    notifier.permission = 'default'
+    notifier.answer = 'denied'
+    const save = makeSaveNotificationDevice({
+      notifier,
+      analytics: new InMemoryAnalytics()
+    })
+    await save({ browser: true, sound: false, showText: true }, 'pointer')
+    expect(await sync()).toBe(false)
+    expect(subscriber.subscription).toBeNull()
+
+    // The user unblocks the site in the browser, then reloads
+    notifier.permission = 'granted'
+
+    expect(await sync()).toBe(true)
+    expect(subscriber.subscription).not.toBeNull()
   })
 
   it('never throws: a browser without push service means no push', async () => {

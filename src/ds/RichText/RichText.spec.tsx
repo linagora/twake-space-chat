@@ -9,7 +9,7 @@ import {
   waitFor,
   within
 } from '@testing-library/react'
-import { type ReactElement } from 'react'
+import { Profiler, type ReactElement } from 'react'
 
 import {
   createTheme,
@@ -17,7 +17,31 @@ import {
   ThemeProvider
 } from '@linagora/twake-mui'
 
+import { longestFadeOrMove, withAncestors } from '@/test/motion'
+
 import { RichText } from './RichText'
+
+describe('RichText tables', () => {
+  it('shows the table of a message as a table, with its headers and its cells', () => {
+    render(
+      <RichText
+        html="<p>Status</p><table><thead><tr><th>Name</th><th>State</th></tr></thead><tbody><tr><td>dev</td><td>up</td></tr><tr><td>ng</td><td>down</td></tr></tbody></table>"
+        text="Status"
+      />
+    )
+
+    const table = within(screen.getByRole('table'))
+    expect(
+      table.getAllByRole('columnheader').map(header => header.textContent)
+    ).toEqual(['Name', 'State'])
+    expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+      'dev',
+      'up',
+      'ng',
+      'down'
+    ])
+  })
+})
 
 describe('RichText links', () => {
   it('leaves a web link unfollowed once the caller opened it elsewhere', () => {
@@ -746,6 +770,303 @@ describe('RichText code blocks', () => {
   })
 })
 
+describe('RichText table window', () => {
+  // Clément, 2026-12-03: a table that must be scrolled cannot be understood;
+  // every table opens in a window as the code block does, and nothing else
+  const expandTable = {
+    buttonLabel: 'Expand the table',
+    title: 'Table',
+    closeLabel: 'Close'
+  }
+  const FIRST =
+    '<table><caption>Servers</caption><thead><tr><th>Name</th><th>State</th></tr></thead><tbody><tr><td><b>dev</b></td><td>up</td></tr></tbody></table>'
+  const SECOND =
+    '<table><thead><tr><th>Month</th><th>Total</th></tr></thead><tbody><tr><td>May</td><td>12</td></tr></tbody></table>'
+  const view = (
+    props: Partial<Parameters<typeof RichText>[0]> = {}
+  ): ReactElement => (
+    <ThemeProvider theme={createTheme({ cssVariables: true })}>
+      <RichText
+        html={`<p>see</p>${FIRST}<p>and</p>${SECOND}`}
+        text="see"
+        expandTable={expandTable}
+        {...props}
+      />
+    </ThemeProvider>
+  )
+  const buttons = (): HTMLElement[] =>
+    screen.getAllByRole('button', { name: 'Expand the table' })
+  const buttonAt = (index: number): HTMLElement => {
+    const button = buttons()[index]
+    if (!button) throw new Error(`no table button ${String(index)}`)
+    return button
+  }
+  const openFirst = (
+    props: Partial<Parameters<typeof RichText>[0]> = {}
+  ): HTMLElement => {
+    render(view(props))
+    fireEvent.click(buttonAt(0))
+    return screen.getByTestId('table-expand-dialog')
+  }
+
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('gives every table of a message a button named for screen readers', () => {
+    render(view())
+    expect(buttons()).toHaveLength(2)
+    expect(screen.getAllByTestId('table-expand')).toHaveLength(2)
+  })
+
+  it('draws no button for a message without a table', () => {
+    render(view({ html: '<p>just words</p>', text: 'just words' }))
+    expect(screen.queryByTestId('table-expand')).toBeNull()
+  })
+
+  it('draws no button without the expandTable prop', () => {
+    render(view({ expandTable: undefined }))
+    expect(screen.queryByTestId('table-expand')).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Expand the table' })
+    ).toBeNull()
+  })
+
+  it('is a real button the Tab key reaches, which Enter and Space activate', () => {
+    render(view())
+    for (const button of buttons()) {
+      expect(button.tagName).toBe('BUTTON')
+      expect(button.tabIndex).toBeGreaterThanOrEqual(0)
+      expect((button as HTMLButtonElement).disabled).toBe(false)
+    }
+  })
+
+  it('opens the table in a window with its role, headers, caption and marks', () => {
+    const dialog = openFirst()
+    const table = within(within(dialog).getByRole('table'))
+    expect(
+      table.getAllByRole('columnheader').map(cell => cell.textContent)
+    ).toEqual(['Name', 'State'])
+    expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+      'dev',
+      'up'
+    ])
+    expect(dialog.querySelector('caption')?.textContent).toBe('Servers')
+    expect(dialog.querySelector('b')?.textContent).toBe('dev')
+    expect(within(dialog).getByText('Table')).toBeDefined()
+  })
+
+  it('opens the table of its own button when a message holds two', () => {
+    render(view())
+    fireEvent.click(buttonAt(1))
+    const dialog = screen.getByTestId('table-expand-dialog')
+    expect(
+      within(dialog)
+        .getAllByRole('columnheader')
+        .map(cell => cell.textContent)
+    ).toEqual(['Month', 'Total'])
+    expect(within(dialog).getAllByRole('table')).toHaveLength(1)
+  })
+
+  it('keeps a table too wide for the screen unshrunk and lets the keyboard scroll it', () => {
+    const dialog = openFirst()
+    const table = within(dialog).getByRole('table')
+    const area = table.closest('[tabindex="0"]')
+    if (!area) throw new Error('no keyboard scroll area in the window')
+    expect(dialog.contains(area)).toBe(true)
+    const style = getComputedStyle(area)
+    expect(['auto', 'scroll']).toContain(style.overflowX)
+    expect(['auto', 'scroll']).toContain(style.overflowY)
+  })
+
+  // Found by the visual audit: a local rule of the window with the same key
+  // as a shared one replaced it, the cells lost their padding and the header
+  // its alignment. Read from the same cell in the message and in the window.
+  it('keeps the padding, alignment and header weight of the message in the cells of the window', () => {
+    render(view())
+    const styled = (
+      root: ParentNode,
+      selector: string
+    ): CSSStyleDeclaration => {
+      const cell = root.querySelector(selector)
+      if (!cell) throw new Error(`no ${selector}`)
+      return getComputedStyle(cell)
+    }
+    const props = [
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'textAlign',
+      'verticalAlign',
+      'fontWeight'
+    ] as const
+    const inMessage = Object.fromEntries(
+      ['th', 'td'].map(tag => {
+        const style = styled(document.body, `[data-table-scroll] ${tag}`)
+        return [tag, props.map(prop => style[prop])]
+      })
+    )
+    // The message must give the cells something to keep
+    expect(inMessage.td?.[0]).not.toBe('')
+    fireEvent.click(buttonAt(0))
+    const dialog = screen.getByTestId('table-expand-dialog')
+    for (const tag of ['th', 'td'])
+      expect({ [tag]: props.map(prop => styled(dialog, tag)[prop]) }).toEqual({
+        [tag]: inMessage[tag]
+      })
+  })
+
+  it('has no Copy button in the window of a table', () => {
+    const dialog = openFirst()
+    expect(within(dialog).queryByRole('button', { name: /copy/i })).toBeNull()
+    expect(within(dialog).queryByTestId('code-expand-copy')).toBeNull()
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('closes from its button, Escape and a click outside, the focus back on the button', async () => {
+    render(view())
+    const button = buttonAt(0)
+    const closes: [string, () => void][] = [
+      [
+        'its button',
+        () => fireEvent.click(screen.getByTestId('table-expand-close'))
+      ],
+      [
+        'Escape',
+        () =>
+          fireEvent.keyDown(screen.getByTestId('table-expand-dialog'), {
+            key: 'Escape'
+          })
+      ],
+      [
+        'a click outside',
+        () => {
+          const backdrop = document.querySelector('.MuiBackdrop-root')
+          if (!backdrop) throw new Error('no backdrop')
+          fireEvent.click(backdrop)
+        }
+      ]
+    ]
+    for (const [, close] of closes) {
+      button.focus()
+      fireEvent.click(button)
+      expect(screen.getByTestId('table-expand-dialog')).toBeDefined()
+      close()
+      await waitFor(() => {
+        expect(screen.queryByTestId('table-expand-dialog')).toBeNull()
+      })
+      expect(document.activeElement).toBe(button)
+    }
+  })
+
+  it('names the close button with the given label', () => {
+    openFirst()
+    expect(
+      screen.getByTestId('table-expand-close').getAttribute('aria-label')
+    ).toBe('Close')
+  })
+
+  it('behaves in the window as in the message for a person, a room and a web link', () => {
+    const onUserLinkClick = jest.fn()
+    const onRoomLinkClick = jest.fn()
+    const onWebLinkClick = jest.fn(() => true)
+    const dialog = openFirst({
+      html: '<table><tbody><tr><td><a href="https://matrix.to/#/@bob:x.org">Bob</a> <a href="https://matrix.to/#/!room:x.org">Room</a> <a href="https://x.org/page">Web</a></td></tr></tbody></table>',
+      parseLink: href =>
+        href.includes('@bob')
+          ? { kind: 'user', userId: '@bob:x.org' }
+          : href.includes('!room')
+            ? {
+                kind: 'room',
+                roomId: '!room:x.org',
+                eventId: null,
+                via: []
+              }
+            : null,
+      onUserLinkClick,
+      onRoomLinkClick,
+      onWebLinkClick
+    })
+    fireEvent.click(within(dialog).getByText('Bob'))
+    expect(onUserLinkClick).toHaveBeenCalledWith('@bob:x.org')
+    fireEvent.click(within(dialog).getByText('Room'))
+    expect(onRoomLinkClick).toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByText('Web'))
+    expect(onWebLinkClick).toHaveBeenCalledWith('https://x.org/page')
+  })
+
+  it('keeps a spoiler of the table hidden in the window until it is clicked', () => {
+    const dialog = openFirst({
+      html: '<table><tbody><tr><td><span data-mx-spoiler>secret</span></td></tr></tbody></table>'
+    })
+    const spoiler = dialog.querySelector('[data-mx-spoiler]') as HTMLElement
+    expect(spoiler.hasAttribute('data-revealed')).toBe(false)
+    fireEvent.click(spoiler)
+    expect(spoiler.hasAttribute('data-revealed')).toBe(true)
+  })
+
+  it('renders a formatted message without a table once, expandTable given or not', () => {
+    const commits = (
+      props: Partial<Parameters<typeof RichText>[0]>
+    ): number => {
+      let count = 0
+      const { unmount } = render(
+        <Profiler
+          id="message"
+          onRender={() => {
+            count += 1
+          }}
+        >
+          {view({
+            html: '<p>just <b>words</b></p>',
+            text: 'just words',
+            ...props
+          })}
+        </Profiler>
+      )
+      unmount()
+      return count
+    }
+    const without = commits({ expandTable: undefined })
+    expect(without).toBeGreaterThan(0)
+    expect(commits({})).toBe(without)
+  })
+
+  it('opens a table nested in a cell with both tables and no button but Close, and the message keeps its buttons', async () => {
+    const INNER = '<table><tbody><tr><td>deep</td></tr></tbody></table>'
+    render(
+      view({
+        html: `<table><tbody><tr><td>top</td><td>${INNER}</td></tr></tbody></table>`,
+        text: 'top'
+      })
+    )
+    expect(buttons()).toHaveLength(2)
+    // the button after the outer table is the last one in the page
+    fireEvent.click(buttonAt(1))
+    const dialog = screen.getByTestId('table-expand-dialog')
+    expect(within(dialog).getAllByRole('table')).toHaveLength(2)
+    expect(within(dialog).getByText('top')).toBeDefined()
+    expect(within(dialog).getByText('deep')).toBeDefined()
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1)
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeDefined()
+    fireEvent.click(screen.getByTestId('table-expand-close'))
+    await waitFor(() => {
+      expect(screen.queryByTestId('table-expand-dialog')).toBeNull()
+    })
+    expect(buttons()).toHaveLength(2)
+  })
+
+  it('shows in the window only what sanitizeMessageHtml lets through', () => {
+    const dialog = openFirst({
+      html: '<table><tbody><tr><td>ok<img src="x" onerror="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)" onclick="alert(4)">go</a><iframe src="https://evil.test"></iframe></td></tr></tbody></table>'
+    })
+    expect(dialog.textContent).toContain('ok')
+    expect(dialog.querySelector('script, iframe, img')).toBeNull()
+    expect(dialog.innerHTML).not.toMatch(/onerror|onclick|javascript:/i)
+  })
+})
+
 describe('RichText everyone', () => {
   it('draws « @room » as a pill, in text and in formatted text, never in a link', () => {
     const { container } = render(
@@ -865,5 +1186,65 @@ describe('RichText mention pills', () => {
     expect(
       screen.getByRole('link', { name: '@work:twake.app' }).getAttribute('href')
     ).toBe('https://matrix.to/#/@work:twake.app')
+  })
+})
+
+// The menu of a right click on a phone number or an e-mail address is just
+// there, as a context menu: no motion (D633).
+describe('RichText, the menus of a right click', () => {
+  const motionOf = (item: HTMLElement): number =>
+    longestFadeOrMove(withAncestors(item))
+
+  beforeEach(() => {
+    // jsdom lays nothing out: a menu as tall as a real one
+    jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(300)
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('opens the menu of a phone number at once', () => {
+    render(
+      <RichText
+        html={null}
+        text="Call +33 1 23 45 67 89 now"
+        phone={{
+          callLabel: n => `Call ${n}`,
+          copyLabel: 'Copy',
+          onAction: jest.fn()
+        }}
+      />
+    )
+
+    fireEvent.contextMenu(
+      screen.getByRole('link', { name: '+33 1 23 45 67 89' })
+    )
+
+    expect(motionOf(screen.getByRole('menuitem', { name: 'Copy' }))).toBe(0)
+  })
+
+  it('opens the menu of an e-mail address at once', () => {
+    render(
+      <RichText
+        html={null}
+        text="write to bob@linagora.com"
+        email={{
+          composeLabel: 'Compose an e-mail',
+          openInMailLabel: 'Open in Mail',
+          mailHref: address => `https://mail.test/?to=${address}`,
+          onCompose: jest.fn()
+        }}
+      />
+    )
+
+    fireEvent.contextMenu(
+      screen.getByRole('link', { name: 'bob@linagora.com' })
+    )
+
+    expect(
+      motionOf(screen.getByRole('menuitem', { name: 'Compose an e-mail' }))
+    ).toBe(0)
   })
 })

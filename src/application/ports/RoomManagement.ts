@@ -22,6 +22,8 @@ import {
 /** `forbidden`: the power levels of the user do not allow it. */
 export type RoomManagementError =
   | 'forbidden'
+  /** The server does not list rooms in its directory (403 on the PUT). */
+  | 'listing_refused'
   | 'not_found'
   | 'request_failed'
   /** The address of a new Broadcast is another room's (D90). */
@@ -31,12 +33,23 @@ export type RoomManagementError =
   | 'already_member'
   /** The suggestions listener may not join an encrypted room (D102). */
   | 'encrypted'
-  /** No account holds this Matrix id, or its server cannot be reached. */
+  /** No account holds this Matrix id. */
   | 'unknown_user'
+  /** The person's server does not answer: down, or a wrong domain. */
+  | 'server_unreachable'
   /** Synapse denies federation with the invitee's server (403 `Federation denied`). */
   | 'federation_restricted'
   /** The invitee's server or filter refused the invitation (`M_INVITE_BLOCKED`). */
   | 'invite_rejected'
+
+/** How `fetchMembers` reads a room whose full member list fails (#1361). */
+export interface MembersOptions {
+  /**
+   * A rejection instead of the members already known: for the Members tab
+   * alone, which says it could not load and offers « Retry ».
+   */
+  strict?: boolean
+}
 
 /**
  * Creating, joining, leaving rooms and managing their members and settings:
@@ -52,6 +65,14 @@ export interface RoomManagement {
     userId: string,
     options?: { isEncrypted?: boolean }
   ): Promise<CreateRoomResult<RoomManagementError>>
+  /**
+   * The notes room of the user: the one of the account data if it is still
+   * there, else a new one, encrypted, alone, named and with the avatar given.
+   */
+  saveNotesRoom(options: {
+    name: string
+    avatarUrl: string | null
+  }): Promise<CreateRoomResult<RoomManagementError>>
   /** The direct conversation with this user if there is one, never a new one. */
   fetchDirectRoomId(userId: string): Promise<string | null>
   /**
@@ -149,8 +170,14 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
-  /** Joined and invited members, highest level first. */
-  fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
+  /**
+   * Joined and invited members, highest level first; the members already
+   * known when the full list cannot be read, unless `strict` (MembersOptions).
+   */
+  fetchMembers(
+    roomId: string,
+    options?: MembersOptions
+  ): Promise<readonly RoomMemberDetail[]>
   /** The members banned from the room. */
   fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
   fetchPermissions(roomId: string): Promise<RoomPermissions>

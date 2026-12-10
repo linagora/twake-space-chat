@@ -349,6 +349,34 @@ export async function bobReadsUpToLast(roomId: string): Promise<void> {
   )
 }
 
+/** Alice read the room up to its last event, on another device of hers. */
+export async function aliceReadsUpToLast(roomId: string): Promise<void> {
+  const alice = await login('alice')
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=1`,
+    alice
+  )
+  const [event] = page.chunk as { event_id: string }[]
+  if (!event) throw new Error(`No event in ${roomId}`)
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(event.event_id)}`,
+    alice,
+    { thread_id: 'main' }
+  )
+}
+
+/** Alice hears of the room's messages only when mentioned (« Mentions only »). */
+export async function aliceHearsMentionsOnly(roomId: string): Promise<void> {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/pushrules/global/room/${encodeURIComponent(roomId)}`,
+    await login('alice'),
+    { actions: [] }
+  )
+}
+
 /** Bob types in the room for `timeoutMs`, as his client would say. */
 export async function bobTypes(
   roomId: string,
@@ -451,7 +479,7 @@ export async function bobReadsRoomType(roomId: string): Promise<string | null> {
 }
 
 /** Bob sends an event of `type` in the room; its id. */
-async function bobSends(
+export async function bobSends(
   roomId: string,
   type: string,
   content: Record<string, unknown>
@@ -650,6 +678,27 @@ export async function aliceSays(
   return send(await login('alice'), roomId, text, threadId)
 }
 
+/** Alice writes a formatted message (its HTML beside the text); its id. */
+export async function aliceSaysFormatted(
+  roomId: string,
+  text: string,
+  html: string
+): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login('alice'),
+    {
+      msgtype: 'm.text',
+      body: text,
+      format: 'org.matrix.custom.html',
+      formatted_body: html
+    }
+  )
+  return json.event_id as string
+}
+
 /** The stranger of `createRoomWithStranger` reacts to a message. */
 export async function strangerReacts(
   strangerId: string,
@@ -758,6 +807,36 @@ export async function bobReplies(
   })
 }
 
+/**
+ * `user` writes a formatted message that names people by their matrix.to
+ * links, as the clients send mentions (pills); the id of the message.
+ */
+export async function saysMentioning(
+  user: 'alice' | 'bob',
+  roomId: string,
+  text: string,
+  mentioned: readonly string[]
+): Promise<string> {
+  sequence += 1
+  const link = (localpart: string): string =>
+    `<a href="https://matrix.to/#/${encodeURIComponent(`@${localpart}:localhost`)}">${localpart}</a>`
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login(user),
+    {
+      msgtype: 'm.text',
+      body: `${mentioned.join(' ')} ${text}`,
+      format: 'org.matrix.custom.html',
+      formatted_body: `${mentioned.map(link).join(' ')} ${text}`,
+      'm.mentions': {
+        user_ids: mentioned.map(localpart => `@${localpart}:localhost`)
+      }
+    }
+  )
+  return json.event_id as string
+}
+
 /** Bob names alice (or `user`) in the room, as a mention (m.mentions). */
 export async function bobMentionsAlice(
   roomId: string,
@@ -773,6 +852,31 @@ export async function bobMentionsAlice(
       msgtype: 'm.text',
       body: text,
       'm.mentions': { user_ids: [`@${user}:localhost`] }
+    }
+  )
+  return json.event_id as string
+}
+
+/**
+ * Bob names everyone (`m.mentions.room`), in plain text or, with `html`, in
+ * formatted text; with `mentions: false` he leaves `m.mentions` out, as an
+ * older client does.
+ */
+export async function bobMentionsRoom(
+  roomId: string,
+  body: string,
+  { html, mentions = true }: { html?: string; mentions?: boolean } = {}
+): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {
+      msgtype: 'm.text',
+      body,
+      ...(html && { format: 'org.matrix.custom.html', formatted_body: html }),
+      ...(mentions && { 'm.mentions': { room: true } })
     }
   )
   return json.event_id as string
@@ -1073,9 +1177,11 @@ const REGISTRATION_SECRET = 'e2e-registration-secret'
  */
 export async function createRoomWithStranger(
   name: string,
-  text: string
+  text: string,
+  /** The end of the id of the new user (`-bot`: a bot by its id). */
+  suffix = ''
 ): Promise<{ roomId: string; strangerId: string }> {
-  const { strangerId, stranger } = await registerStranger()
+  const { strangerId, stranger } = await registerStranger('stranger', suffix)
   const alice = await login('alice')
   const roomId = (
     await call('POST', '/_matrix/client/v3/createRoom', alice, {
@@ -1136,12 +1242,16 @@ export async function namelessRoomWithPicturedStranger(): Promise<string> {
   return strangerId.slice(1).split(':')[0] ?? ''
 }
 
-export async function registerStranger(prefix = 'stranger'): Promise<{
+export async function registerStranger(
+  prefix = 'stranger',
+  /** Put after the stamp: `-bot` makes an id the app takes for a bot's. */
+  suffix = ''
+): Promise<{
   strangerId: string
   stranger: string
 }> {
   const { createHmac } = await import('node:crypto')
-  const username = `${prefix}${String(Date.now())}`
+  const username = `${prefix}${String(Date.now())}${suffix}`
   const registerUrl = `${HOMESERVER}/_synapse/admin/v1/register`
   const { nonce } = (await (await fetch(registerUrl)).json()) as {
     nonce: string
@@ -1547,6 +1657,33 @@ export async function readRoomState(
     `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/${type}/${encodeURIComponent(stateKey)}`,
     alice
   ).catch(() => null)) as Record<string, unknown> | null
+}
+
+/**
+ * The meetings associated with a room (`app.twake.chat.meeting`, one state
+ * event per meeting), as bob reads them from the server: each state key and
+ * content, the removed ones (empty content) left out.
+ */
+export async function bobReadsRoomMeetings(
+  roomId: string
+): Promise<{ stateKey: string; content: Record<string, unknown> }[]> {
+  const bob = await login('bob')
+  const events = (await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state`,
+    bob
+  )) as unknown as {
+    type: string
+    state_key: string
+    content: Record<string, unknown>
+  }[]
+  return events
+    .filter(
+      event =>
+        event.type === 'app.twake.chat.meeting' &&
+        Object.keys(event.content).length > 0
+    )
+    .map(event => ({ stateKey: event.state_key, content: event.content }))
 }
 
 /** The membership of a user in a room, as alice reads it; null for none. */
@@ -2002,4 +2139,36 @@ export async function notificationScheduleOf(
 ): Promise<Record<string, unknown>> {
   // Never set: M_NOT_FOUND
   return call('GET', scheduleOf(user), await login(user)).catch(() => ({}))
+}
+
+/** The newest reply of the thread `threadId`, as bob reads it. */
+export async function bobReadsLastOfThread(
+  roomId: string,
+  threadId: string
+): Promise<{ eventId: string; content: Record<string, unknown> }> {
+  const page = await call(
+    'GET',
+    `/_matrix/client/v1/rooms/${encodeURIComponent(roomId)}/relations/${encodeURIComponent(threadId)}/m.thread?dir=b&limit=1`,
+    await login('bob')
+  )
+  const [event] = page.chunk as {
+    event_id: string
+    content: Record<string, unknown>
+  }[]
+  if (!event) throw new Error(`No reply in the thread ${threadId}`)
+  return { eventId: event.event_id, content: event.content }
+}
+
+/** Bob reads the thread `threadId` up to its newest reply (a thread receipt). */
+export async function bobReadsThread(
+  roomId: string,
+  threadId: string
+): Promise<void> {
+  const { eventId } = await bobReadsLastOfThread(roomId, threadId)
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(eventId)}`,
+    await login('bob'),
+    { thread_id: threadId }
+  )
 }

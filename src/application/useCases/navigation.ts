@@ -1,4 +1,7 @@
-import { type InputMethod } from '@/application/analytics/events'
+import {
+  type AnalyticsEvent,
+  type InputMethod
+} from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type ChatRepository,
@@ -11,14 +14,36 @@ import {
 
 export type OpenRoom = (roomId: string, input: InputMethod) => Promise<void>
 
-/** The user opens a conversation: it is synced in full from now on. */
+type OpenedKind = Extract<AnalyticsEvent, { name: 'room_opened' }>['kind']
+
+/** The kind of the room for `room_opened`: a space whatever its posting rule. */
+async function kindOf(
+  roomList: Pick<RoomList, 'fetchRoomList'>,
+  roomId: string
+): Promise<OpenedKind> {
+  const items = await roomList.fetchRoomList().catch(() => [])
+  const room = items.find(item => item.room.id === roomId)?.room
+  if (!room) return 'unknown'
+  return room.isSpace ? 'space' : room.kind
+}
+
+/**
+ * The user opens a conversation: it is synced in full from now on. The kind
+ * is read beside the open, never before it: the open does not wait for it.
+ */
 export function makeOpenRoom(deps: {
   chatRepository: Pick<ChatRepository, 'saveOpenRoom'>
+  roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
 }): OpenRoom {
   return async (roomId, input) => {
-    deps.analytics.track({ name: 'room_opened', roomId, input })
-    await deps.chatRepository.saveOpenRoom(roomId)
+    // ponytail: the whole list for one kind; a port reading one room if the
+    // open of a large account measures slower for it
+    const track = async (): Promise<void> => {
+      const kind = await kindOf(deps.roomList, roomId)
+      deps.analytics.track({ name: 'room_opened', roomId, input, kind })
+    }
+    await Promise.all([deps.chatRepository.saveOpenRoom(roomId), track()])
   }
 }
 

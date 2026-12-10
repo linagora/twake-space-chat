@@ -1,9 +1,6 @@
-import { THREAD_RELATION_TYPE } from 'matrix-js-sdk'
 import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
-import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
 import { ASSISTANT_ID_PATTERN, BOT_ID_PATTERN } from '@/domain/botCommand'
-import { isRecord } from '@/domain/json'
 import { type RoomReadState } from '@/domain/readState'
 import {
   computeRoomKind,
@@ -11,16 +8,27 @@ import {
   SCRIBE_STATE_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
   PAGE_ROOM_TYPE,
+  NOTES_ROOM_TYPE,
   VOICE_ROOM_TYPE,
   type Room
 } from '@/domain/room'
 import { stripBidi } from '@/domain/text'
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
+import { latestMainEvent } from './latestMainEvent'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
+import {
+  isSwitchedByOwner,
+  readOwners,
+  type OwnerSwitch,
+  type RoomOwners
+} from './roomOwners'
 
 /** What the adapter remembers of a room between two sliding sync responses. */
-export interface SlidingSyncRoomSnapshot {
+export interface SlidingSyncRoomSnapshot extends Partial<RoomOwners> {
+  /** The latest Scribe and GIFs switches, judged on every response (D215, D146). */
+  scribe?: OwnerSwitch
+  gifs?: OwnerSwitch
   room: Room
   readState: RoomReadState
   /** For a space: the rooms its `m.space.child` events list. */
@@ -40,15 +48,6 @@ function nonEmpty(value: string | undefined): string | null {
   return value !== undefined && value !== '' ? stripBidi(value) : null
 }
 
-function isStateEvent(event: object): event is IStateEvent {
-  return 'state_key' in event
-}
-
-function isThreadReply(event: { content: Record<string, unknown> }): boolean {
-  const relation = event.content['m.relates_to']
-  return isRecord(relation) && relation.rel_type === THREAD_RELATION_TYPE.name
-}
-
 /**
  * Maps the room of a Simplified Sliding Sync response (MSC4186) to the
  * domain. A response only carries what changed, so the result is the previous
@@ -61,6 +60,7 @@ export function normalizeSlidingSyncRoom(
 ): SlidingSyncRoomSnapshot {
   let isSpace = previous?.room.isSpace === true
   let isVoice = previous?.room.isVoice === true
+  let isNotes = previous?.room.isNotes === true
   let isPage = previous?.room.isPage === true
   let createdAt = previous?.room.createdAt
   // Encryption cannot be turned off once on
@@ -68,14 +68,16 @@ export function normalizeSlidingSyncRoom(
   let alias = previous?.room.alias
   let isWorldReadable = previous?.room.isWorldReadable === true
   let isOpenToAll = previous?.room.isOpenToAll === true
-  let gifsOff = previous?.room.gifsOff === true
-  let scribeOn = previous?.room.scribeOn === true
+  let gifs = previous?.gifs
+  let scribe = previous?.scribe
   let hasPublicPage = previous?.room.hasPublicPage === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
   const declaredParentIds = new Set(previous?.declaredParentIds)
   const botIds = new Set(previous?.botIds)
+  // The switches of the owner count from the owner alone (D215, D146)
+  const owners = readOwners(data.required_state ?? [], previous)
   // The `m.room.name` of this response, empty when the name was removed
   let stateName: string | undefined
 
@@ -84,6 +86,7 @@ export function normalizeSlidingSyncRoom(
     if (event.type === 'm.room.create') {
       isSpace = content.type === 'm.space'
       isVoice = content.type === VOICE_ROOM_TYPE
+      isNotes = content.type === NOTES_ROOM_TYPE
       isPage = content.type === PAGE_ROOM_TYPE
       createdAt = event.origin_server_ts
     } else if (event.type === 'm.room.encryption') {
@@ -93,9 +96,9 @@ export function normalizeSlidingSyncRoom(
     } else if (event.type === 'm.room.join_rules') {
       isOpenToAll = content.join_rule === 'public'
     } else if (event.type === GIFS_STATE_TYPE) {
-      gifsOff = content.enabled === false
+      gifs = { sender: event.sender, on: content.enabled === false }
     } else if (event.type === SCRIBE_STATE_TYPE) {
-      scribeOn = content.enabled === true
+      scribe = { sender: event.sender, on: content.enabled === true }
     } else if (event.type === PUBLIC_PAGE_STATE_TYPE) {
       hasPublicPage = content.enabled === true
     } else if (event.type === 'm.room.canonical_alias') {
@@ -127,6 +130,8 @@ export function normalizeSlidingSyncRoom(
     }
   }
 
+  const gifsOff = isSwitchedByOwner(owners, gifs)
+  const scribeOn = isSwitchedByOwner(owners, scribe)
   const latestEvent = latestMainEvent(data.timeline)
   const previousMain = previous?.readState.main
   const givenName = readGivenName(data.name, stateName, previous)
@@ -180,6 +185,7 @@ export function normalizeSlidingSyncRoom(
       isSpace,
       ...(alias ? { alias } : {}),
       ...(isVoice ? { isVoice } : {}),
+      ...(isNotes ? { isNotes } : {}),
       ...(isPage ? { isPage } : {}),
       ...(createdAt !== undefined ? { createdAt } : {}),
       ...(isEncrypted ? { isEncrypted } : {}),
@@ -214,21 +220,12 @@ export function normalizeSlidingSyncRoom(
     childRoomIds: [...childRoomIds],
     declaredParentIds: [...declaredParentIds],
     botIds: [...botIds],
+    ...owners,
+    ...(gifs ? { gifs } : {}),
+    ...(scribe ? { scribe } : {}),
     defaultUserPowerLevel,
     hasName: givenName !== null
   }
-}
-
-/**
- * A receipt on a thread reply only reads its thread: the main timeline needs
- * its own latest event.
- */
-function latestMainEvent(
-  timeline: Partial<MSC3575RoomData>['timeline']
-): { event_id?: string } | undefined {
-  return timeline?.findLast(
-    event => !isStateEvent(event) && !isThreadReply(event)
-  )
 }
 
 /**

@@ -117,8 +117,10 @@ function RoomOutside({
 /**
  * Joins the room through the servers of the link, or asks to join one on
  * approval (knock).
+ *
+ * Used by: RoomOutside, LinkedRoom (the card of a linked room).
  */
-function useJoin(
+export function useJoin(
   roomId: string,
   via: readonly string[],
   preview: RoomPreview | null | undefined

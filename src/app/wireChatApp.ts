@@ -1,4 +1,4 @@
-import { OpenIdFetch } from '@/adapters/OpenIdFetch'
+import { type OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
 import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
@@ -7,6 +7,7 @@ import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNames
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
+import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
@@ -17,6 +18,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
 import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
+import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
@@ -36,6 +38,10 @@ import { pickCallFrame } from './pickCallFrame'
 export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
   workplace: WorkplaceStack | null
+  /** For the side service alone: a token of the side service goes nowhere else. */
+  sideServiceOpenId: OpenIdFetch
+  /** From `/features` of the side service. */
+  isScribeOffered: boolean
   /**
    * An account of the configured homeserver (D373): `ANALYTICS_URL`, the GIF
    * proxy and the public pages of the deployment serve it. An account of
@@ -78,20 +84,21 @@ export function wireChatApp(
   credentials: MatrixCredentials,
   matrix: MatrixServices,
   services: TwakeServices,
-  { workplace, isDeployment, isLastAccount, leaveOtherCalls }: WireOptions
+  {
+    workplace,
+    sideServiceOpenId,
+    isScribeOffered,
+    isDeployment,
+    isLastAccount,
+    leaveOtherCalls
+  }: WireOptions
 ): { app: ChatApp; stop: () => Promise<void> } {
   // ponytail: drop once every device has started after D518 (D531)
   clearRoomListCache(localStorage, credentials.userId)
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
   const tomUrl = services.tomServerUrl
-  // An OpenID token, never the access token: the side service is another
-  // service. Its instance is its own, never shared with the GIF proxy: a
-  // token of the side service goes nowhere else
   const sideServiceUrl = services.sideServiceUrl
-  const sideServiceOpenId = new OpenIdFetch(() =>
-    matrix.session.getOpenIdToken()
-  )
   // The events go to the side service, which publishes them to the user
   // activity bridge (D404); ANALYTICS_URL overrides for the account of the
   // deployment
@@ -180,8 +187,11 @@ export function wireChatApp(
           }
         : undefined,
     assistantQuestions: matrix.assistantQuestions,
-    calls: matrix.calls,
-    callMedia: oneCallPerDevice(lazyCallMedia(), leaveOtherCalls),
+    // Without them the screens hide the call button and never ring
+    calls: config.isCallsEnabled ? matrix.calls : undefined,
+    callMedia: config.isCallsEnabled
+      ? oneCallPerDevice(lazyCallMedia(), leaveOtherCalls)
+      : undefined,
     // What Meet does in a call beyond the media (D30), when it is there
     meetingActions: services.meet
       ? new MeetActions(services.meet.baseUrl)
@@ -198,14 +208,20 @@ export function wireChatApp(
     polls: matrix.polls,
     ownProfile: matrix.ownProfile,
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
+    driveFiles: workplace ? new TwakeDriveFiles(workplace) : undefined,
     // The stack of the workplace that serves Drive serves the assistant too
-    scribe: workplace ? new TwakeScribe(workplace) : undefined,
+    scribe:
+      workplace && config.isScribeEnabled && isScribeOffered
+        ? new TwakeScribe(workplace)
+        : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
     mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined,
     // and the one of the form of a new event to Twake Calendar (D672)
     meetingScheduler: workplace
       ? new TwakeCalendarScheduler(workplace)
-      : undefined
+      : undefined,
+    // and the one of the form of a new task to Twake Tasks (ToM-Private#13)
+    taskCreator: workplace ? new TwakeTaskCreator(workplace) : undefined
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()

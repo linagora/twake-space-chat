@@ -1,3 +1,4 @@
+import { type QuestionKind } from '@/domain/assistantQuestion'
 import { type AttachmentKind } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import {
@@ -30,6 +31,43 @@ export type InputMethod = 'pointer' | 'keyboard' | 'touch' | 'auto'
  * and booleans: never content, never personal data.
  */
 /**
+ * The options of Settings › Personalization chosen on this browser, told once
+ * per ISO week (D805: anonymous, the browser and the system coarse, never the
+ * user agent nor the status).
+ */
+export interface SettingsSnapshotEvent {
+  name: 'settings_snapshot'
+  themeMode: 'light' | 'dark' | 'system'
+  /** A language code, or `auto`: the one of the browser. */
+  language: string
+  density: 'comfortable' | 'compact'
+  roomOrder: 'recent' | 'sections'
+  wallpaper: 'default' | 'none'
+  seenStyle: 'ticks' | 'avatars' | 'names'
+  markdownPreview: boolean
+  textSize: 'small' | 'normal' | 'large'
+  /** `system`: none chosen, as the system asks. */
+  highContrast: 'on' | 'off' | 'system'
+  grayscale: boolean
+  bubbleAlign: 'own-right' | 'left'
+  clock: 'auto' | '12h' | '24h'
+  /** Calls open in their own window (D821). */
+  popOutCalls: boolean
+  isAutoplay: boolean
+  composerStyle: 'new' | 'classic'
+  /** The prompt of the automatic translation, or `off`. */
+  autoTranslate: string
+  browser: 'chrome' | 'edge' | 'firefox' | 'safari' | 'other'
+  os: 'mac' | 'windows' | 'linux' | 'ios' | 'android' | 'other'
+  /** Runs in its own window (`display-mode: standalone`). */
+  isInstalled: boolean
+  /** Runs in the frame of Twake Space (`/embed/`). */
+  isEmbedded: boolean
+  /** Accounts signed in on this browser, 1 to 5. */
+  accountCount: number
+}
+
+/**
  * Actions of the screens themselves (no use case behind them): they change
  * what is shown, not the data.
  */
@@ -57,9 +95,32 @@ export type UiActionEvent =
     }
   | { name: 'session_started' }
   | {
+      name: 'ui_rage_clicked'
+      /** The static `data-testid` of the control clicked again and again. */
+      target: string
+      /** The route pattern of the first click of the burst. */
+      view: string
+      /** Clicks of the burst, within 1 s of its first one: 3 or more. */
+      count: number
+    }
+  | SettingsSnapshotEvent
+  | {
       name: 'performance_measured'
-      /** The Web Vitals of the page, then the two measures of the app. */
-      metric: 'INP' | 'LCP' | 'CLS' | 'FCP' | 'TTFB' | 'room_list' | 'room_open'
+      /**
+       * The Web Vitals of the page, then the measures of the app:
+       * `accounts_start`, `sso_wait` and `first_rooms` add up to `room_list`.
+       */
+      metric:
+        | 'INP'
+        | 'LCP'
+        | 'CLS'
+        | 'FCP'
+        | 'TTFB'
+        | 'room_list'
+        | 'accounts_start'
+        | 'sso_wait'
+        | 'first_rooms'
+        | 'room_open'
       /** Milliseconds, rounded; CLS is its score times 1000. */
       value: number
       /** One report in `sampleRate` sends it; 1: every one. */
@@ -127,6 +188,14 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'thread_room_opened'
+      /** The room of the thread, opened from its window. */
+      roomId: string
+      /** The subtitle « Thread in <room> » or the « … » menu. */
+      source: 'subtitle' | 'menu'
+      input: InputMethod
+    }
+  | {
       name: 'phone_number_used'
       roomId: string
       action: 'call' | 'copy'
@@ -152,6 +221,15 @@ export type UiActionEvent =
   | {
       name: 'latest_messages_shown'
       roomId: string
+      count: number
+      input: InputMethod
+    }
+  | {
+      name: 'mention_jumped'
+      roomId: string
+      /** The mention is a reply: the window of its thread opens. */
+      isThread: boolean
+      /** Unread mentions of the room at the click. */
       count: number
       input: InputMethod
     }
@@ -277,6 +355,8 @@ export type UiActionEvent =
         | 'seen_style'
         | 'grayscale'
         | 'high_contrast'
+        | 'markdown_preview'
+        | 'pop_out_calls'
       value: string
       input: InputMethod
     }
@@ -292,6 +372,8 @@ export type UiActionEvent =
   | { name: 'invite_link_shared'; input: InputMethod }
   | { name: 'contact_shared'; method: 'share' | 'copy'; input: InputMethod }
   | { name: 'message_copied'; roomId: string; input: InputMethod }
+  | { name: 'message_web_link_copied'; roomId: string; input: InputMethod }
+  | { name: 'attachment_saved_to_drive'; roomId: string; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
   | { name: 'help_menu_opened'; input: InputMethod }
   | {
@@ -325,6 +407,8 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
+  /** « See all » of the meetings of a room, in its info pane. */
+  | { name: 'room_meetings_opened'; roomId: string; input: InputMethod }
   | { name: 'quoted_message_opened'; roomId: string; input: InputMethod }
   | { name: 'assistant_privacy_opened'; roomId: string; input: InputMethod }
   | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
@@ -349,6 +433,20 @@ export type UiActionEvent =
        */
       attendeeCount: number
       missingCount: number
+    }
+  | {
+      /** « Create a task » on a message: the form of Twake Tasks. */
+      name: 'task_form_opened'
+      input: InputMethod
+    }
+  | {
+      // Closed by Tasks or by Chat, not always by an input
+      name: 'task_form_closed'
+      /**
+       * Saved, or left; `unavailable`: Tasks could not show its form in Chat
+       * (failed, or not shown in 30 s), which opens in a tab.
+       */
+      outcome: 'created' | 'cancelled' | 'unavailable'
     }
   | {
       /**
@@ -388,6 +486,13 @@ export type UiActionEvent =
   | { name: 'room_list_message_opened'; input: InputMethod }
   | { name: 'room_mention_inserted'; roomId: string; input: InputMethod }
   | { name: 'replacement_room_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_link_card_opened'
+      roomId: string
+      input: InputMethod
+      /** The button of the card (Open, View), else a click on the card. */
+      isButton: boolean
+    }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_missed_call_opened'; roomId: string; input: InputMethod }
@@ -428,6 +533,7 @@ export type AnalyticsEvent =
   | { name: 'call_joined'; roomId: string }
   | { name: 'call_failed'; roomId: string; errorCode: string }
   | { name: 'call_left'; roomId: string; input: InputMethod }
+  | { name: 'call_disconnected'; roomId: string; reason: string }
   | { name: 'call_declined'; roomId: string; input: InputMethod }
   | {
       name: 'call_media_toggled'
@@ -522,16 +628,30 @@ export type AnalyticsEvent =
   | { name: 'room_create_failed'; errorCode: string }
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
+  | { name: 'notes_room_opened'; input: InputMethod }
+  | { name: 'notes_room_open_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }
-  | { name: 'assistant_question_shown'; roomId: string }
+  | { name: 'assistant_question_shown'; roomId: string; kind: QuestionKind }
   | {
       name: 'assistant_question_answered'
       roomId: string
       answer: 'yes' | 'no'
       input: InputMethod
+      surface: 'card' | 'inline'
+      kind: QuestionKind
     }
-  | { name: 'assistant_question_opened'; roomId: string; input: InputMethod }
-  | { name: 'assistant_question_dismissed'; roomId: string; input: InputMethod }
+  | {
+      name: 'assistant_question_opened'
+      roomId: string
+      input: InputMethod
+      kind: QuestionKind
+    }
+  | {
+      name: 'assistant_question_dismissed'
+      roomId: string
+      input: InputMethod
+      kind: QuestionKind
+    }
   | {
       name: 'assistant_question_text_toggled'
       roomId: string
@@ -723,6 +843,21 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'message_pin_failed'; roomId: string; errorCode: string }
+  | {
+      /**
+       * A meeting associated with a room (lot 3 of Meetings in Chat): a new
+       * one from the form of Twake Calendar, one picked in its list, or a card already in the room.
+       */
+      name: 'meeting_associated'
+      roomId: string
+      source: 'new' | 'picked' | 'card'
+      input: InputMethod
+    }
+  | { name: 'meeting_associate_failed'; roomId: string; errorCode: string }
+  | { name: 'meeting_shared_again'; roomId: string; input: InputMethod }
+  | { name: 'meeting_share_failed'; roomId: string; errorCode: string }
+  | { name: 'meeting_removed'; roomId: string; input: InputMethod }
+  | { name: 'meeting_remove_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_saved'
       roomId: string
@@ -951,13 +1086,20 @@ export type AnalyticsEvent =
   | { name: 'contact_update_failed'; errorCode: string }
   | { name: 'contact_removed'; input: InputMethod }
   | { name: 'contact_remove_failed'; errorCode: string }
-  | { name: 'room_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_opened'
+      roomId: string
+      input: InputMethod
+      /** `unknown`: not in the room list yet, or the list could not be read. */
+      kind: 'direct' | 'discussion' | 'broadcast' | 'space' | 'unknown'
+    }
   | { name: 'more_rooms_requested' }
   | { name: 'thread_opened'; roomId: string; input: InputMethod }
   | {
       name: 'thread_reply_sent'
       roomId: string
       input: InputMethod
+      isReply: boolean
       mentionCount: number
       isBotCommand: boolean
     }

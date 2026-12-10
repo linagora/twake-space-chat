@@ -112,6 +112,24 @@ describe('connectRpc', () => {
     expect(values).toEqual([])
   })
 
+  it('fails the call still waiting when the other side goes away', async () => {
+    const lonely = new MessageChannel()
+    const never = connectRpc<{ idle: { wait(): Promise<void> } }>(
+      portOf(lonely.port1),
+      () => undefined
+    )
+    const waiting = never.remote('idle').wait()
+
+    never.dispose()
+
+    try {
+      await expect(waiting).rejects.toThrow('rpc_disposed')
+    } finally {
+      lonely.port1.close()
+      lonely.port2.close()
+    }
+  })
+
   it('is no promise itself', async () => {
     expect(await Promise.resolve(remote)).toBe(remote)
   })

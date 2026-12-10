@@ -16,6 +16,7 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibility'
 import { type Directory } from '@/application/ports/Directory'
+import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
@@ -40,6 +41,7 @@ import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ServerSearch } from '@/application/ports/ServerSearch'
+import { type TaskCreator } from '@/application/ports/TaskCreator'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type UserSettings } from '@/application/ports/UserSettings'
 import { type Verification } from '@/application/ports/Verification'
@@ -59,6 +61,7 @@ import {
   makeRequestMyAssistant,
   makeAskAssistant,
   makeOpenMyAssistant,
+  makeOpenMyAssistantUntracked,
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
@@ -98,6 +101,7 @@ import {
 import { makeCopyMessageLink } from '@/application/useCases/copyMessageLink'
 import {
   makeFetchDeviceSecurity,
+  makeFetchDeviceVerified,
   makeRestoreHistory,
   makeSetUpRecovery,
   makeVerifyDevice
@@ -121,9 +125,11 @@ import {
   makeFetchAddressBook
 } from '@/application/useCases/directory'
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
+import { makeWatchDoNotDisturbPresence } from '@/application/useCases/doNotDisturbPresence'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
+import { makeFetchLinkedMessage } from '@/application/useCases/fetchLinkedMessage'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeFetchUnreadThreads } from '@/application/useCases/fetchUnreadThreads'
@@ -178,6 +184,7 @@ import {
   makeFetchNotificationDevice,
   makeSaveDoNotDisturb,
   makeSaveNotificationDevice,
+  makeShowTestNotification,
   makeTellIncomingCall,
   makeWatchNotifications
 } from '@/application/useCases/notifications'
@@ -206,7 +213,10 @@ import {
   makeFetchIdentityNeedsApproval,
   makeTrackProfileOpened
 } from '@/application/useCases/profile'
-import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
+import {
+  makeFetchTimelineUnread,
+  makeFetchUnreadMentions
+} from '@/application/useCases/readRoomUnread'
 import {
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
@@ -262,9 +272,11 @@ import {
   makeSaveRoomSettings,
   makeFetchRoomAccess,
   makeStartDirectChat,
+  makeOpenMyNotes,
   makeFetchConversationOf,
   makeAdoptConversation
 } from '@/application/useCases/roomManagement'
+import { makeRoomMeetings } from '@/application/useCases/roomMeetings'
 import {
   makeFetchRoomNotificationPrefs,
   makeSetRoomNotificationPrefs
@@ -366,12 +378,16 @@ export function createChatApp(deps: {
   quietHoursEnabled?: boolean
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
+  /** Absent without Twake Drive and the Twake SSO: no « To Twake Drive ». */
+  driveFiles?: DriveFiles
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
   /** Absent without the stack of the workplace and the Twake SSO (D672). */
   meetingScheduler?: MeetingScheduler
+  /** Absent without the stack of the workplace and the Twake SSO. */
+  taskCreator?: TaskCreator
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
   callFrame?: CallFrame
   /** Absent in tests: no status, no polls (D54). */
@@ -416,9 +432,11 @@ export function createChatApp(deps: {
     bansEnabled = false,
     quietHoursEnabled = false,
     drivePicker,
+    driveFiles,
     scribe,
     mailComposer,
     meetingScheduler,
+    taskCreator,
     callFrame,
     presence,
     polls,
@@ -480,13 +498,13 @@ export function createChatApp(deps: {
   })
   // Without an index of the device, what this page has read
   const searchIndex = deps.searchIndex ?? new InMemorySearchIndex()
+  const openingDeps = { roomManagement, encryption }
   const openMyAssistant = botProvisioning
-    ? makeOpenMyAssistant({
-        botProvisioning,
-        roomManagement,
-        encryption,
-        analytics
-      })
+    ? makeOpenMyAssistant({ ...openingDeps, botProvisioning, analytics })
+    : null
+  // Asking and activating open the room on the way: not an opening by the user
+  const openQuietly = botProvisioning
+    ? makeOpenMyAssistantUntracked({ ...openingDeps, botProvisioning })
     : null
   return {
     meetUrl,
@@ -494,6 +512,8 @@ export function createChatApp(deps: {
     quietHoursEnabled,
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
+    /** Null without Twake Drive and the Twake SSO: no « To Twake Drive ». */
+    driveFiles: driveFiles ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */
     scribe: scribe ? makeGuardedScribe(scribe, roomList) : null,
     /**
@@ -506,6 +526,8 @@ export function createChatApp(deps: {
      * opens Twake Calendar in a tab.
      */
     meetingScheduler: meetingScheduler ?? null,
+    /** Null without the stack of the workplace: Twake Tasks opens in a tab. */
+    taskCreator: taskCreator ?? null,
     /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
@@ -529,6 +551,7 @@ export function createChatApp(deps: {
       encryptRoom: makeEncryptRoom({ ...manage, suggestionsUserId }),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
+      openMyNotes: makeOpenMyNotes(manage),
       fetchConversationOf: makeFetchConversationOf(manage),
       adoptConversation: makeAdoptConversation(manage),
       fetchInvites: makeFetchInvites(manage),
@@ -561,7 +584,7 @@ export function createChatApp(deps: {
         contactNames: contactNames.readQuick
       }),
       fetchSyncState: makeFetchSyncState({ chatRepository }),
-      openRoom: makeOpenRoom({ chatRepository, analytics }),
+      openRoom: makeOpenRoom({ chatRepository, roomList, analytics }),
       loadMoreRooms: makeLoadMoreRooms({ roomList, analytics }),
       fetchRoomListProgress: makeFetchRoomListProgress({ roomList }),
       searchAllRooms: makeSearchAllRooms({ chatRepository }),
@@ -569,6 +592,7 @@ export function createChatApp(deps: {
       markRoomAsRead,
       readOnScreen,
       fetchTimelineUnread: makeFetchTimelineUnread({ roomList }),
+      fetchUnreadMentions: makeFetchUnreadMentions({ roomList }),
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
       setNotificationLevel: makeSetNotificationLevel({
         notificationRules,
@@ -650,6 +674,14 @@ export function createChatApp(deps: {
         ...pins,
         messages: renameSenders(pins.messages, names)
       })),
+      fetchLinkedMessage: named(
+        makeFetchLinkedMessage({ chatRepository }),
+        (linked, names) =>
+          linked && {
+            ...linked,
+            senderName: nameOf(names, linked.senderId, linked.senderName)
+          }
+      ),
       setPinned: makeSetPinned({ chatRepository, analytics }),
       fetchSavedMessages: named(
         makeFetchSavedMessages({ accountPrefs }),
@@ -711,6 +743,8 @@ export function createChatApp(deps: {
       editPoll: polls ? makeEditPoll({ polls, analytics }) : null,
       sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
     },
+    /** The meetings associated with a room (lot 3 of Meetings in Chat). */
+    meetings: makeRoomMeetings({ chatRepository, analytics }),
     /** « Schedule message » (#1185); null without the port (tests). */
     scheduled: scheduledMessages
       ? makeScheduledMessages({ scheduledMessages, analytics })
@@ -818,17 +852,17 @@ export function createChatApp(deps: {
       openMyAssistant,
       /** Creates the assistant on request, then opens its room (D98). */
       activateMyAssistant:
-        botProvisioning && openMyAssistant
+        botProvisioning && openQuietly
           ? makeActivateMyAssistant({
               botProvisioning,
-              openMyAssistant,
+              openMyAssistant: openQuietly,
               analytics
             })
           : null,
       /** Sends a message to the assistant, on request only (D74). */
-      askAssistant: openMyAssistant
+      askAssistant: openQuietly
         ? makeAskAssistant({
-            openMyAssistant,
+            openMyAssistant: openQuietly,
             timelines,
             messageSender,
             analytics
@@ -883,6 +917,8 @@ export function createChatApp(deps: {
       ),
       discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
       fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
+      /** Whether the crypto verified a device: the badge of the assistant reads it. */
+      fetchDeviceVerified: makeFetchDeviceVerified({ encryption }),
       verification: makeVerification({
         verification,
         roomManagement,
@@ -960,8 +996,15 @@ export function createChatApp(deps: {
         notifier,
         analytics
       }),
+      showTestNotification: makeShowTestNotification({ notifier }),
       /** Null without a push gateway: notifications need the tab open. */
-      syncWebPush: webPush ? makeSyncWebPush({ ...webPush, notifier }) : null,
+      syncWebPush: webPush
+        ? makeSyncWebPush({
+            ...webPush,
+            notifier,
+            ringsCalls: calls !== undefined && callMedia !== undefined
+          })
+        : null,
       fetchNotificationSettings: makeFetchNotificationSettings({
         notificationRules
       }),
@@ -1006,6 +1049,10 @@ export function createChatApp(deps: {
         : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
       setPreset: presence ? makeSetPreset({ presence, analytics }) : null,
+      /** The presence follows Do not disturb (D652, D893); null without presence. */
+      watchDoNotDisturbPresence: presence
+        ? makeWatchDoNotDisturbPresence({ notificationRules, presence })
+        : null,
       /** The name and picture of the user (D239); null in tests. */
       fetchOwnProfile: ownProfile ? () => ownProfile.fetchProfile() : null,
       fetchOwnProfileEditable: ownProfile

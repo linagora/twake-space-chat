@@ -289,10 +289,11 @@ describe('activate my assistant', () => {
       { userId: BOT.userId, deviceId: BOT.deviceId }
     ])
     expect(botProvisioning.homeRooms).toEqual([`!dm-${BOT.userId}`])
-    expect(analytics.events.map(event => event.name)).toEqual([
-      'assistant_activated',
-      'assistant_opened'
-    ])
+    // Whether the opening counts is the need of the app assembly, see
+    // createChatApp.assistantAnalytics.spec.ts: not here
+    expect(analytics.events.map(event => event.name)).toContain(
+      'assistant_activated'
+    )
   })
 
   it('reports an assistant ToM could not create, and opens nothing', async () => {

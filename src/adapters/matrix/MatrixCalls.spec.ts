@@ -36,6 +36,8 @@ describe('readDeclinedRing', () => {
 
 const ROOM_ID = '!room:server'
 const JOIN = { isVideo: true, isRinging: false, isEncrypted: false }
+/** A device without crypto: the state of the room alone tells its encryption. */
+const NO_CRYPTO = { getCrypto: () => undefined }
 
 /** A client with one room, whose call session lasts as the SDK keeps it. */
 function callsWithSession({ mayJoin = true, hasRoom = true } = {}): {
@@ -57,6 +59,7 @@ function callsWithSession({ mayJoin = true, hasRoom = true } = {}): {
     isInitialSyncComplete: () => false,
     matrixRTC: { on: jest.fn(), getRoomSession: () => session },
     getRoom: () => (hasRoom ? room : null),
+    ...NO_CRYPTO,
     getUserId: () => '@me:server',
     getDeviceId: () => 'DEVICE'
   } as never
@@ -157,6 +160,7 @@ function callsOfRoom(
     }),
     getRoom: () => room,
     getRooms: () => [room],
+    ...NO_CRYPTO,
     getUserId: () => '@me:server',
     getDeviceId: () => 'DEVICE',
     sendStateEvent: jest.fn(() => Promise.resolve())
@@ -330,5 +334,159 @@ describe('the encryption of a call', () => {
     ])
 
     expect(await calls.fetchCallEncryption(ROOM_ID)).toBe(false)
+  })
+})
+
+// Issue #1378: a membership dated ahead of the server stayed in the call for
+// as long as it said. It starts when the server received it at the latest:
+// min(created_ts, origin_server_ts), as a ring counts from its sender_ts
+describe('a call membership dated ahead of the server', () => {
+  /** The server received it 10 s before now; it says it was made in a year. */
+  const RECEIVED = NOW - 10_000
+  const IN_A_YEAR = NOW + 365 * 24 * 60 * 60 * 1000
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  test('has joined when the server received it, not at the date it says', async () => {
+    const { calls } = callsOfRoom([forgedMembership({ createdAt: IN_A_YEAR })])
+
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([
+      expect.objectContaining({ userId: ALICE, joinedAt: RECEIVED })
+    ])
+  })
+
+  test('leaves the call 4 h after the server received it', async () => {
+    const { calls } = callsOfRoom([forgedMembership({ createdAt: IN_A_YEAR })])
+
+    jest.setSystemTime(RECEIVED + FOUR_HOURS)
+
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([])
+  })
+
+  test('tells the screens when those 4 h are over', async () => {
+    const membership = forgedMembership({ createdAt: IN_A_YEAR })
+    const { calls, client } = callsOfRoom([membership])
+    const listener = jest.fn()
+    calls.subscribe(listener)
+    client.emit(RoomStateEvent.Events, membership)
+    listener.mockClear()
+
+    jest.advanceTimersByTime(FOUR_HOURS - 10_000)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+  })
+
+  test('a membership renewed by its device still counts from when it was made', async () => {
+    // Sent again 10 s ago (MSC4143 renewal), made 3 h before: in the call for 1 h more
+    const { calls } = callsOfRoom([
+      forgedMembership({ createdAt: NOW - 3 * 60 * 60 * 1000 })
+    ])
+
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([
+      expect.objectContaining({ joinedAt: NOW - 3 * 60 * 60 * 1000 })
+    ])
+    jest.setSystemTime(NOW + 60 * 60 * 1000)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+  })
+})
+
+/** A membership of Alice's device that says it lasts this long, last sent by its device at `sentAt`. */
+const longMembership = ({
+  createdAt,
+  expires,
+  sentAt
+}: {
+  createdAt: number
+  expires: number
+  sentAt: number
+}): MatrixEvent =>
+  new MatrixEvent({
+    type: CALL_MEMBER_TYPE,
+    sender: ALICE,
+    state_key: `_${ALICE}_PHONE`,
+    room_id: ROOM_ID,
+    event_id: '$long',
+    origin_server_ts: sentAt,
+    content: {
+      application: 'm.call',
+      call_id: '',
+      device_id: 'PHONE',
+      created_ts: createdAt,
+      expires
+    }
+  })
+
+const HOUR = 60 * 60 * 1000
+
+// Issue #1378: an honest created_ts with a huge `expires` kept a device that
+// stopped renewing in the call for years. A device renews its membership
+// before DEFAULT_EXPIRE_DURATION of matrix-js-sdk (4 h,
+// node_modules/matrix-js-sdk/src/matrixrtc/CallMembership.ts:37,
+// MembershipManager.ts:199); one not sent again for 4 h is gone
+describe('a call membership with a huge expiry', () => {
+  const SENT = NOW - 10_000
+  const TEN_YEARS = 10 * 365 * 24 * HOUR
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  test('leaves the call 4 h after its device last sent it', async () => {
+    const { calls } = callsOfRoom([
+      longMembership({ createdAt: SENT, expires: TEN_YEARS, sentAt: SENT })
+    ])
+
+    jest.setSystemTime(SENT + FOUR_HOURS - 1)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toHaveLength(1)
+
+    jest.setSystemTime(SENT + FOUR_HOURS)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([])
+  })
+
+  test('tells the screens when those 4 h are over', async () => {
+    const membership = longMembership({
+      createdAt: SENT,
+      expires: TEN_YEARS,
+      sentAt: SENT
+    })
+    const { calls, client } = callsOfRoom([membership])
+    const listener = jest.fn()
+    calls.subscribe(listener)
+    client.emit(RoomStateEvent.Events, membership)
+    listener.mockClear()
+
+    jest.advanceTimersByTime(FOUR_HOURS - 10_000 - 1)
+    expect(listener).not.toHaveBeenCalled()
+
+    jest.advanceTimersByTime(1)
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+  })
+
+  test('a long call its device keeps renewing still counts', async () => {
+    // Made 6 h ago for 8 h, sent again 1 h ago: in the call for 2 h more
+    const { calls } = callsOfRoom([
+      longMembership({
+        createdAt: NOW - 6 * HOUR,
+        expires: 8 * HOUR,
+        sentAt: NOW - HOUR
+      })
+    ])
+
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([
+      expect.objectContaining({ userId: ALICE, joinedAt: NOW - 6 * HOUR })
+    ])
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([ROOM_ID])
   })
 })

@@ -34,10 +34,12 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { DeviceRow } from './DeviceRow'
 import { NotificationServices } from './NotificationServices'
 import { PersonAvatar } from './PersonAvatar'
+import { VerifyDeviceDialog } from './VerifyDeviceDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
   chatKeys,
+  deviceSecurityQuery,
   ignoredUsersQuery,
   personQuery,
   refreshAccount
@@ -65,6 +67,13 @@ export function SecuritySettings(): ReactElement {
   const [problem, setProblem] = useState<string | null>(null)
   const [newKey, setNewKey] = useState<string | null>(null)
   const [isReset, setIsReset] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const { data: security } = useQuery(deviceSecurityQuery(app, accountKey))
+  // The same rule as the banner, which can be closed: this is the way back
+  const canVerify =
+    security !== undefined &&
+    !security.isDeviceVerified &&
+    (security.hasKeyBackup || security.hasSecretStorage)
 
   const { data: devices = [] } = useQuery({
     queryKey: chatKeys.devices(accountKey),
@@ -201,6 +210,24 @@ export function SecuritySettings(): ReactElement {
       <SettingHelper>{t('settings.privateReceiptsHelp')}</SettingHelper>
       <SettingHelper>{t('devices.help')}</SettingHelper>
       {/* The button acts on the devices: it sits right under them */}
+      {canVerify ? (
+        <Stack direction="row">
+          <Button
+            data-testid="settings-verify-device"
+            onClick={() => {
+              setIsVerifying(true)
+            }}
+          >
+            {t('security.verify')}
+          </Button>
+          <VerifyDeviceDialog
+            open={isVerifying}
+            onClose={() => {
+              setIsVerifying(false)
+            }}
+          />
+        </Stack>
+      ) : null}
       <Stack>
         <List disablePadding data-testid="device-list">
           {listed.map(device => (

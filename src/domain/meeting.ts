@@ -1,6 +1,23 @@
 import { type Contact } from './contact'
 import { type MeetingContent } from './extensions'
+import {
+  isDate,
+  isRecord,
+  linkOf,
+  nameOf,
+  textOf,
+  textOrNull
+} from './meetingFields'
+import {
+  type MeetingRecurrence,
+  readRecurrence,
+  toRecurrenceContent
+} from './meetingRecurrenceContent'
 import { parseMatrixUserId } from './roomManagement'
+
+// Its own module, which a screen loads when it announces a meeting: it brings
+// the calculation of series (RRULE), kept out of the first page.
+export { meetingMessageText } from './meetingMessageText'
 
 /** Past this, the link may be longer than a server takes: nobody is prefilled. */
 export const MAX_PREFILLED_ATTENDEES = 50
@@ -56,6 +73,8 @@ export interface MeetingEvent {
   videoConferenceUrl: string | null
   /** The event in Calendar. */
   url: string | null
+  /** A series: start and end are those of its first occurrence. */
+  recurrence?: MeetingRecurrence | null
 }
 
 /** An attendee as Calendar gives it back: by address, never sent to a room. */
@@ -104,6 +123,7 @@ function readEvent(value: unknown): MeetingEvent | null {
   if (!isRecord(value)) return null
   const { title, start, end } = value
   if (typeof title !== 'string' || !isDate(start) || !isDate(end)) return null
+  const recurrence = readRecurrence(value.recurrence)
   return {
     uid: textOf(value.uid),
     title,
@@ -112,7 +132,8 @@ function readEvent(value: unknown): MeetingEvent | null {
     allDay: value.allDay === true,
     timeZone: textOf(value.timeZone),
     videoConferenceUrl: linkOf(value.videoConferenceUrl),
-    url: linkOf(value.url)
+    url: linkOf(value.url),
+    ...(recurrence && { recurrence })
   }
 }
 
@@ -159,7 +180,8 @@ export function toMeetingContent(meeting: AnnouncedMeeting): MeetingContent {
     attendees: meeting.attendees.map(({ userId, name }) => ({
       user_id: userId,
       name
-    }))
+    })),
+    ...toRecurrenceContent(meeting.recurrence)
   }
 }
 
@@ -184,31 +206,6 @@ export function readMeetingContent(value: unknown): AnnouncedMeeting | null {
   return meeting && Date.parse(meeting.start) <= Date.parse(meeting.end)
     ? { ...meeting, attendees: attendeesOf(value, announcedAttendee) }
     : null
-}
-
-/**
- * The message the room gets: the title, the date and hours in the language of
- * the sender, then the links the meeting has, one per line. The readers of a
- * room are not all in one zone: the hours are those of the zone the meeting
- * was set in, named (« 11:00 AM – 12:00 PM GMT+1 »).
- *
- * @param senderZone - the zone of the sender's browser, used when Calendar
- *   gives no zone or one `Intl` does not know
- */
-export function meetingMessageText(
-  meeting: CreatedMeeting,
-  lang: string,
-  senderZone: string
-): string {
-  return [
-    // Never the title first: one starting with « / » would read as a command
-    `📅 ${meeting.title}`,
-    meetingWhen(meeting, lang, knownZone(meeting.timeZone) ?? senderZone),
-    meeting.videoConferenceUrl,
-    meeting.url
-  ]
-    .filter(line => line !== null)
-    .join('\n')
 }
 
 /**
@@ -283,6 +280,24 @@ export function meetingCardWhen(
   }
 }
 
+/**
+ * The month and day of the date tile of a meeting: the day it starts for the
+ * reader (`timeZone`), an all-day meeting read in UTC, the same everywhere.
+ */
+export function meetingTile(
+  meeting: Pick<MeetingEvent, 'start' | 'allDay'>,
+  lang: string,
+  timeZone: string
+): { month: string; day: string } {
+  const start = new Date(meeting.start)
+  const part = (options: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat(lang, {
+      ...options,
+      timeZone: meeting.allDay ? 'UTC' : timeZone
+    }).format(start)
+  return { month: part({ month: 'short' }), day: part({ day: 'numeric' }) }
+}
+
 function capitalized(text: string): string {
   return text.charAt(0).toLocaleUpperCase() + text.slice(1)
 }
@@ -326,7 +341,7 @@ function allDayRange(lang: string, start: Date, end: Date): string {
 }
 
 /** The zone if `Intl` knows it (it throws on an empty or unknown one). */
-function knownZone(timeZone: string): string | null {
+export function knownZone(timeZone: string): string | null {
   try {
     new Intl.DateTimeFormat(undefined, { timeZone })
     return timeZone
@@ -368,46 +383,5 @@ function announcedAttendee(attendee: Record<string, unknown>): MeetingAttendee {
   return {
     userId: typeof userId === 'string' ? parseMatrixUserId(userId) : null,
     name: nameOf(textOrNull(attendee.name))
-  }
-}
-
-/** Something then « @ » then something: an address, in a name or alone. */
-const ADDRESS = /[^\s@]+@[^\s@]+/
-
-/** A name that holds no address (Calendar gives it as the name of some). */
-function nameOf(name: string | null): string | null {
-  return name !== null && !ADDRESS.test(name) ? name : null
-}
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() !== '' ? value : null
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
-/** A date `new Date` reads: formatting an invalid one throws. */
-function isDate(value: unknown): value is string {
-  return typeof value === 'string' && !Number.isNaN(Date.parse(value))
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
-
-/**
- * Only a web link goes into the message, as the browser writes it: `URL`
- * drops line breaks and encodes spaces, so a link is always one line.
- */
-function linkOf(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:'
-      ? url.href
-      : null
-  } catch {
-    return null
   }
 }

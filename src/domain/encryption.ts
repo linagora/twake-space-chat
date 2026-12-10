@@ -55,13 +55,18 @@ export interface DeviceSecurity {
   hasSecretStorage: boolean
 }
 
+const RECOVERY_KEY = /^[1-9A-HJ-NP-Za-km-z]{48}$/
+
 /**
- * The recovery key as the user pastes it: groups of four characters separated
- * by spaces or line breaks. Null when nothing is left.
+ * What the user typed to unlock the secret storage: a recovery key (48 base58
+ * characters, pasted in groups: spaces removed) or else a Security Phrase
+ * (trimmed only, its spaces mean something). Null when nothing is left.
  */
-export function normalizeRecoveryKey(input: string): string | null {
+export function normalizeKeyOrPhrase(input: string): string | null {
   const key = input.replace(/\s+/g, '')
-  return key === '' ? null : key
+  if (RECOVERY_KEY.test(key)) return key
+  const phrase = input.trim()
+  return phrase === '' ? null : phrase
 }
 
 /**

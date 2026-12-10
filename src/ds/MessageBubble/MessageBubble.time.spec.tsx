@@ -134,6 +134,17 @@ describe('MessageBubble, the time on its own line', () => {
     expect(line.contains(text)).toBe(false)
   })
 
+  // The bottom row, set apart from what is above it, is for the time under an
+  // image or a poll only
+  it('puts the time of a text alone right under it, with no space added between', () => {
+    renderBubble({ content: 'ok' })
+    const text = screen.getByText('ok')
+    const box = commonBox(text, meta())
+
+    for (let node = meta(); node !== box; node = node.parentElement ?? box)
+      expect(['', '0', '0px']).toContain(getComputedStyle(node).marginTop)
+  })
+
   it('puts the time of a long message under it too', () => {
     const long = 'a message long enough to fill a line '.repeat(4).trim()
     renderBubble({ content: long })

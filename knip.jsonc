@@ -5,7 +5,9 @@
   "entry": [
     "scripts/*.mjs",
     "scripts/perf-bench/**/*.mjs",
-    "synapse-module/*.mjs"
+    "synapse-module/*.mjs",
+    // Run by `npx jest --testMatch '**/*.bench.tsx' src/test/bench`, never by `npm test`
+    "src/test/bench/**/*.bench.tsx"
   ],
   "ignoreDependencies": [
     // The perf bench (scripts/perf-bench) drives the browser of the e2e package

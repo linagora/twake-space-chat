@@ -4,7 +4,12 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import {
+  useCallback,
+  useDeferredValue,
+  useState,
+  type ReactElement
+} from 'react'
 import { useNavigate } from 'react-router'
 
 import {
@@ -69,7 +74,9 @@ export function ContactsList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     },
     onError: (error, contact) => {
-      if (error.message === 'unknown_user') sayUnknown(contact)
+      if (error.message === 'unknown_user') sayUnreached(contact, false)
+      else if (error.message === 'server_unreachable')
+        sayUnreached(contact, true)
       else say(t('contacts.openFailed'), true)
     }
   })
@@ -91,13 +98,18 @@ export function ContactsList(): ReactElement {
       say(t('contacts.openFailed'), true)
     }
   })
-  // A contact of the user nobody answers to: offered for deletion
-  const sayUnknown = (contact: Contact): void => {
+  // Nobody holds the id, or its server does not answer (a wrong domain reads
+  // the same): a contact the user added is offered for deletion (D365)
+  const sayUnreached = (contact: Contact, isServerDown: boolean): void => {
     const { contactId } = contact
     const canRemove = contactId !== undefined && app.contacts.removeContact
     showToast({
       kind: KIND,
-      message: t('contacts.unknownUser', { id: contact.userId }),
+      message: isServerDown
+        ? t('errors.server_unreachable')
+        : t(canRemove ? 'contacts.unknownUser' : 'contacts.unknownAccount', {
+            id: contact.userId
+          }),
       isError: true,
       action: canRemove
         ? close => (
@@ -138,16 +150,27 @@ export function ContactsList(): ReactElement {
     }
   })
 
+  const { mutate: openContact } = open
+  const pick = useCallback(
+    (contact: Contact) => {
+      openContact(contact)
+    },
+    [openContact]
+  )
   const needle = query
     .trim()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
   // The address book, then the directory from 2 letters, as the Create page
-  const shown = useContactChoices(query)
+  // The filter follows the typing at low priority: the field stays urgent
+  const deferredQuery = useDeferredValue(query)
+  const shown = useContactChoices(deferredQuery)
   // « No match » only once the directory answered, as `ContactSections`
   const isSearching =
-    useIsFetching({ queryKey: contactSearchKey(accountKey, query.trim()) }) > 0
+    useIsFetching({
+      queryKey: contactSearchKey(accountKey, deferredQuery.trim())
+    }) > 0
   const canInvite =
     invitation !== null &&
     app.contacts.inviteContact !== null &&
@@ -215,7 +238,8 @@ export function ContactsList(): ReactElement {
           }
         }}
       />
-      <Stack grow scroll>
+      {/* The scroller of the room list: same gutters, so the same margins */}
+      <Stack grow scroll barOnScroll scrollbarGutter="stable both-edges">
         {/* The count of a search, said when it changes (WCAG 4.1.3) */}
         <LiveStatus
           text={
@@ -256,19 +280,17 @@ export function ContactsList(): ReactElement {
             </Typography>
           </Stack>
         ) : (
-          <ListRows>
+          <ListRows hasAvatars>
             {shown.map(contact => (
               <ContactRow
                 key={contact.userId}
                 data-testid="contact"
                 contact={contact}
-                query={query}
+                query={deferredQuery}
                 // The row being opened alone: a server that never answers
                 // must not hold the whole list (D365)
                 disabled={open.isPending && open.variables === contact}
-                onClick={() => {
-                  open.mutate(contact)
-                }}
+                onPick={pick}
               />
             ))}
           </ListRows>

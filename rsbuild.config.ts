@@ -88,13 +88,17 @@ export default defineConfig({
                 'TWAKE_DRIVE_URL',
                 'TWAKE_MAIL_URL',
                 'TWAKE_CALENDAR_URL',
+                'TWAKE_TASKS_URL',
                 'PUBLIC_PAGES_URL',
                 'SSO_URL',
                 'SSO_CLIENT_ID',
                 'SENTRY_DSN',
                 'SENTRY_ENVIRONMENT',
                 'SENTRY_FEEDBACK_ENABLED',
-                'ASSISTANT_CREATOR_USER_ID'
+                'CALLS_ENABLED',
+                'SCRIBE_ENABLED',
+                'ASSISTANT_CREATOR_USER_ID',
+                'RELEASE_NOTES_ROOM'
               ]
                 .filter(name => process.env[name])
                 .map(
@@ -134,6 +138,14 @@ export default defineConfig({
         rules: [
           {
             test: /[\\/]node_modules[\\/]@linagora[\\/]twake-mui[\\/]/,
+            sideEffects: false
+          },
+          // `meeting.ts` re-exports `meetingMessageText`, which holds the
+          // calculation of series (RRULE): with no flag, the page that reads
+          // `meeting.ts` loads it though it never calls it. The files of
+          // `domain/` only define functions, no top-level call
+          {
+            test: /[\\/]src[\\/]domain[\\/]meeting[A-Za-z]*\.ts$/,
             sideEffects: false
           }
         ]

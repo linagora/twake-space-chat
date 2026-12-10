@@ -4,7 +4,13 @@ import { useLocation } from 'react-router'
 
 import { type Footer } from '@/domain/conversationParts'
 import { offersScribe } from '@/domain/room'
-import { Composer } from '@/ds/Composer/Composer'
+import { Composer, type ComposerProps } from '@/ds/Composer/Composer'
+import {
+  FloatingComposer,
+  OverTimeline,
+  useIsFloating
+} from '@/ds/Composer/FloatingComposer'
+import { useIsPhone } from '@/ds/Composer/rowButton'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -14,6 +20,7 @@ import { ConversationComposer } from './ConversationComposer'
 import { UnavailableNotice, UnblockBar } from './DirectBanners'
 import { RoomReplaced } from './RoomReplaced'
 import { useChatApp } from './chatAppContext'
+import { composerFormatting } from './composerFormatting'
 import { chatKeys } from './queries'
 import { useOpenScheduled } from './scheduledRoute'
 import { useComposerStyle } from './useComposerStyle'
@@ -45,11 +52,15 @@ export function ChatPaneFooter({
   addFollowers: ReactElement | null
   footer: Footer | null
 } & FooterBarProps): ReactElement | null {
+  const isPhone = useIsPhone()
   if (isHidden) return null
   return (
     <>
       {addFollowers}
-      {bar.composer.uploads.progress}
+      {/* On a phone the timeline runs under the footer: the bar stays over it */}
+      <OverTimeline isOver={isPhone}>
+        {bar.composer.uploads.progress}
+      </OverTimeline>
       {/* The header shows it; a screen reader hears it */}
       <LiveStatus text={bar.composer.typingLabel ?? ''} />
       <FooterBar footer={footer} {...bar} />
@@ -81,7 +92,8 @@ function FooterBar({
     case 'replaced':
       return <RoomReplaced roomId={roomId} replacedBy={footer.replacedBy} />
     case 'cannot-post':
-      return <CannotPost isBroadcast={room.isBroadcast} />
+    case 'waiting':
+      return <DisabledFooter kind={footer.kind} {...props} />
     default:
       return null
   }
@@ -92,18 +104,57 @@ function nameOf({ view }: FooterRoom): string {
   return view?.info.name ?? ''
 }
 
-/** The composer stays, disabled, its hint saying why. */
-function CannotPost({ isBroadcast }: { isBroadcast: boolean }): ReactElement {
+/** The composer stays, disabled: its hint says why, or it awaits the room. */
+function DisabledFooter({
+  kind,
+  roomId,
+  room
+}: FooterBarProps & { kind: 'cannot-post' | 'waiting' }): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  if (kind === 'cannot-post') {
+    return (
+      <DisabledComposer
+        testId="cannot-post"
+        placeholder={t(
+          room.isBroadcast ? 'chat.cannotPost' : 'chat.cannotPostAlone'
+        )}
+      />
+    )
+  }
+  // The usual hint and the formats row, so that it is as tall as the real
+  // composer (the classic one draws a toolbar row above the text)
+  return (
+    <DisabledComposer
+      placeholder={t('chat.composer')}
+      formatting={composerFormatting(t, app, roomId)}
+    />
+  )
+}
+
+/**
+ * The composer, disabled: its hint says why (cannot post) or nothing (the
+ * room is awaited). Not the real field, which mounts anew once the room is
+ * there, so that its draft and its focus start as ever.
+ */
+function DisabledComposer({
+  placeholder,
+  testId,
+  formatting
+}: {
+  placeholder: string
+  testId?: string
+  formatting?: ComposerProps['formatting']
+}): ReactElement {
   const { t } = useI18n()
   const composerStyle = useComposerStyle()
   return (
-    <Stack data-testid="cannot-post">
+    <Stack data-testid={testId}>
       <Composer
         disabled
         layout={composerStyle}
-        placeholder={t(
-          isBroadcast ? 'chat.cannotPost' : 'chat.cannotPostAlone'
-        )}
+        placeholder={placeholder}
+        formatting={formatting}
         attachLabel={t('chat.attach')}
         sendLabel={t('common.send')}
         onSend={() => undefined}
@@ -126,30 +177,59 @@ function RoomComposerField({
     (useLocation().state as { compose?: boolean } | null)?.compose === true
   const { listedRoom } = room
   const openScheduled = useOpenScheduled()
+  // A phone with the new composer: the conversation runs under it
+  const isFloating = useIsFloating(useComposerStyle())
   return (
-    <ConversationComposer
-      roomId={roomId}
-      placeholder={t('chat.composer')}
-      messageActions={composer.messageActions}
-      uploads={composer.uploads}
-      botCommands={composer.botCommands}
-      messages={room.messages}
-      report={report}
-      hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
-      canSendSilently
-      canSchedule
-      isEncrypted={listedRoom?.isEncrypted === true}
-      onOpenScheduled={openScheduled}
-      focusKey={roomId}
-      // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
-      autoFocus={isToCompose}
-      onTextChange={text => {
-        app.messages.notifyTyping(roomId, text.trim() !== '')
-      }}
-      voice={composer.voice.button}
-      poll={composer.poll.action}
-      meeting={composer.meeting.action}
-    />
+    <FloatingComposer isFloating={isFloating}>
+      <ConversationComposer
+        plain={isFloating}
+        roomId={roomId}
+        placeholder={t('chat.composer')}
+        messageActions={composer.messageActions}
+        uploads={composer.uploads}
+        botCommands={composer.botCommands}
+        messages={room.messages}
+        report={report}
+        hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
+        canSendSilently
+        canSchedule
+        isEncrypted={listedRoom?.isEncrypted === true}
+        onOpenScheduled={openScheduled}
+        focusKey={roomId}
+        // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
+        autoFocus={isToCompose}
+        onTextChange={text => {
+          app.messages.notifyTyping(roomId, text.trim() !== '')
+        }}
+        voice={composer.voice.button}
+        poll={composer.poll.action}
+        meeting={composer.meeting.action}
+        associateMeeting={
+          composer.associate.openAt
+            ? {
+                label: t('meeting.associate'),
+                onClick: composer.associate.openAt
+              }
+            : undefined
+        }
+        task={
+          composer.messageActions.onNewTask
+            ? {
+                label: t('chat.assistantTask'),
+                onClick: composer.messageActions.onNewTask
+              }
+            : undefined
+        }
+        taskWithAssistant={
+          composer.messageActions.askTask
+            ? {
+                label: t('chat.assistantTaskWith'),
+                onClick: composer.messageActions.askTask
+              }
+            : undefined
+        }
+      />
+    </FloatingComposer>
   )
 }
 

@@ -1,4 +1,5 @@
 import {
+  type MembersOptions,
   type RoomManagement,
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
@@ -49,7 +50,7 @@ export class InMemoryRoomManagement implements RoomManagement {
   members = new Map<string, RoomMemberDetail[]>()
   permissions = new Map<string, RoomPermissions>()
   spaceChildren = new Map<string, SpaceChild[]>()
-  publicRooms: PublicRoom[] = []
+  publicRooms: (PublicRoom & { avatarUrl?: string | null })[] = []
   publicPages: PublicPage[] = []
   readonly knocked: string[] = []
   followRequests = new Map<string, FollowRequest[]>()
@@ -57,6 +58,8 @@ export class InMemoryRoomManagement implements RoomManagement {
   #error: RoomManagementError | null = null
   /** The accounts nobody holds: a direct room or an invitation is refused. */
   readonly unknownUsers = new Set<string>()
+  /** The people whose server does not answer: refused as well, for now. */
+  readonly unreachableUsers = new Set<string>()
 
   constructor(private readonly userId = '@me:test') {}
 
@@ -146,6 +149,22 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve({ ok: true, roomId })
   }
 
+  /** What each call to `saveNotesRoom` asked for, in order. */
+  readonly notesRequests: { name: string; avatarUrl: string | null }[] = []
+  #notesRoomId: string | null = null
+
+  /** One notes room, made once: the next calls give the same room. */
+  saveNotesRoom(options: {
+    name: string
+    avatarUrl: string | null
+  }): Promise<CreateRoomResult<RoomManagementError>> {
+    if (this.#error) return Promise.resolve({ ok: false, error: this.#error })
+    this.notesRequests.push(options)
+    this.#notesRoomId ??= '!notes1'
+    this.encryptedRooms.push(this.#notesRoomId)
+    return Promise.resolve({ ok: true, roomId: this.#notesRoomId })
+  }
+
   fetchDirectRoomId(userId: string): Promise<string | null> {
     return Promise.resolve(
       this.directWith.includes(userId) ? `!dm-${userId}` : null
@@ -176,6 +195,8 @@ export class InMemoryRoomManagement implements RoomManagement {
     if (this.#error) return Promise.resolve({ ok: false, error: this.#error })
     if (this.unknownUsers.has(userId))
       return Promise.resolve({ ok: false, error: 'unknown_user' })
+    if (this.unreachableUsers.has(userId))
+      return Promise.resolve({ ok: false, error: 'server_unreachable' })
     if (this.directWith.includes(userId))
       return Promise.resolve({ ok: true, roomId: `!dm-${userId}` })
     this.directWith.push(userId)
@@ -245,6 +266,8 @@ export class InMemoryRoomManagement implements RoomManagement {
   ): Promise<Result<RoomManagementError>> {
     if (this.unknownUsers.has(userId))
       return Promise.resolve({ ok: false, error: 'unknown_user' })
+    if (this.unreachableUsers.has(userId))
+      return Promise.resolve({ ok: false, error: 'server_unreachable' })
     const known = (this.members.get(roomId) ?? []).find(
       member => member.userId === userId
     )
@@ -433,7 +456,16 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.transfers.push({ roomId, userId }))
   }
 
-  fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
+  /** Rooms whose full member list cannot be read (/members fails, #1361). */
+  readonly membersUnreadable = new Set<string>()
+
+  fetchMembers(
+    roomId: string,
+    options?: MembersOptions
+  ): Promise<readonly RoomMemberDetail[]> {
+    // As the adapter: the known ones, unless `strict` asks for a rejection
+    if (this.membersUnreadable.has(roomId) && options?.strict)
+      return Promise.reject(new Error('members unavailable'))
     const defaultLevel = this.permissions.get(roomId)?.defaultLevel ?? 0
     return Promise.resolve(
       (this.members.get(roomId) ?? []).map(member =>
@@ -528,7 +560,7 @@ export class InMemoryRoomManagement implements RoomManagement {
       room => room.roomId === roomIdOrAlias || room.alias === roomIdOrAlias
     )
     const created = this.#names.get(roomIdOrAlias)
-    const room: PublicRoom | undefined =
+    const room: (PublicRoom & { avatarUrl?: string | null }) | undefined =
       listed ??
       (created && {
         roomId: roomIdOrAlias,
@@ -543,6 +575,7 @@ export class InMemoryRoomManagement implements RoomManagement {
       room
         ? {
             ...room,
+            avatarUrl: room.avatarUrl ?? null,
             // Joined by its id or by its address, as the adapter knows both
             isJoined:
               this.#inRooms.has(room.roomId) ||

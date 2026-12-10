@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { BOT_ID_PATTERN } from '@/domain/botCommand'
 import { type Contact } from '@/domain/contact'
@@ -6,10 +6,40 @@ import { parseMatrixUserId } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys, addressBookQuery, roomListQuery } from './queries'
+import {
+  chatKeys,
+  addressBookQuery,
+  contactSearchQuery,
+  roomListQuery
+} from './queries'
 
 /** The directory search of `text`, which the list waits for (D187). */
 export const contactSearchKey = chatKeys.contacts
+
+/**
+ * Whether the directory search of `text` is running or about to run. Only
+ * observes: it never starts a request (the pickers that give their own people
+ * must not hit the rate-limited directory).
+ *
+ * How it works: `useIsFetching` re-renders when the search starts and ends.
+ * It is 0 on the first render of a new text, before the caller's own
+ * `useContactChoices` has fetched, so the cache state is read too: a query
+ * the caller built is still `pending` then. A disabled query (no ToM) stays
+ * `pending` for ever and does not count.
+ *
+ * Used by: ContactSections.
+ */
+export function useIsDirectorySearching(text: string): boolean {
+  const { app, accountKey } = useChatApp()
+  const queryKey = contactSearchKey(accountKey, text)
+  const isFetching = useIsFetching({ queryKey }) > 0
+  const state = useQueryClient().getQueryState(queryKey)
+  return (
+    isFetching ||
+    (contactSearchQuery(app, accountKey, text).enabled === true &&
+      state?.status === 'pending')
+  )
+}
 
 /**
  * D673: the people whose account is gone, never offered again. A person is in
@@ -45,15 +75,25 @@ export function useContactChoices(query: string, isOn = true): Contact[] {
     enabled: isOn && bookQuery.enabled
   })
   const text = query.trim()
-  const { data: found = [] } = useQuery({
-    queryKey: contactSearchKey(accountKey, text),
-    enabled: app.contacts.searchContacts !== null && text.length >= 2,
-    queryFn: () => app.contacts.searchContacts?.(text, 'keyboard') ?? []
-  })
+  const { data: found = [] } = useQuery(
+    contactSearchQuery(app, accountKey, text)
+  )
   const gone = useGonePeers()
   return pickChoices(book, found, text, userId).filter(
     ({ userId: id }) => !gone.has(id)
   )
+}
+
+/**
+ * Whether the address book of ToM is still being read. False without ToM
+ * and once it answered, even with an error. Shares the query of
+ * `useContactChoices`: no second request. Used by: CreatePage.
+ */
+export function useIsAddressBookPending(): boolean {
+  const { app, accountKey } = useChatApp()
+  const bookQuery = addressBookQuery(app, accountKey)
+  const { isPending } = useQuery(bookQuery)
+  return bookQuery.enabled === true && isPending
 }
 
 /**
@@ -84,8 +124,8 @@ export function pickChoices(
 
 /**
  * The person a Matrix id typed in full stands for (#1244), with no lookup:
- * a wrong id is caught by `unknown_user` when it is picked. Null when the
- * text is no id. Used by: pickChoices, RoomList (the people under the rooms).
+ * a wrong id is caught by `unknown_user` or `server_unreachable` when it is
+ * picked. Null when the text is no id. Used by: pickChoices, RoomList (the people under the rooms).
  */
 export function typedContact(text: string): Contact | null {
   const id = parseMatrixUserId(text)

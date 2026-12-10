@@ -75,6 +75,7 @@ describe('readPermissions', () => {
       canEditSettings: true,
       canEncrypt: true,
       canSetJoinRules: true,
+      canSetListing: true,
       canAddChildren: false,
       ownPowerLevel: 100,
       canMentionEveryone: true,
@@ -93,6 +94,7 @@ describe('readPermissions', () => {
       canEditSettings: false,
       canEncrypt: false,
       canSetJoinRules: false,
+      canSetListing: false,
       canMentionEveryone: false,
       ownPowerLevel: 0,
       canTransferOwnership: false,
@@ -513,5 +515,37 @@ describe('ownersOf', () => {
 
   it('names nobody in a room without creation event', () => {
     expect(ownersOf(makeStateRoom([]))).toEqual(new Set())
+  })
+})
+
+describe('readPermissions, the directory listing', () => {
+  const alias = EventType.RoomCanonicalAlias
+
+  // Synapse lets a user list the room only at the level of its canonical alias
+  it('is refused to a user below the level of the canonical alias', () => {
+    const room = ownerRoom([], {
+      users: { [ME]: 80 },
+      events: { [alias]: 100 }
+    })
+
+    expect(readPermissions(room, ME)).toMatchObject({
+      canSetJoinRules: true,
+      canSetListing: false
+    })
+  })
+
+  it('is given to a user at the level of the canonical alias', () => {
+    const room = ownerRoom([], {
+      users: { [ME]: 80 },
+      events: { [alias]: 80 }
+    })
+
+    expect(readPermissions(room, ME).canSetListing).toBe(true)
+  })
+
+  it('reads the state default for a canonical alias with no level of its own', () => {
+    const room = ownerRoom([], { users: { [ME]: 50 }, state_default: 100 })
+
+    expect(readPermissions(room, ME).canSetListing).toBe(false)
   })
 })

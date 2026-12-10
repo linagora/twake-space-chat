@@ -27,17 +27,26 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { markOnce, START_MARKS } from '@/app/startMarks'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
-import { computeTotalUnread, isUnread } from '@/domain/readState'
+import { shareLinkOf } from '@/domain/permalink'
 import {
+  computeTotalUnread,
+  isUnread,
+  splitShownUnread
+} from '@/domain/readState'
+import {
+  canBeEmpty,
   FOLDER_VIEW,
   folderView,
+  hasRoomsLeftToLoad,
   isInView,
   type RoomListView
 } from '@/domain/roomListView'
 import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
+import { safeDecode } from '@/domain/safeDecode'
 import { isClosedQuery, normalizeForSearch } from '@/domain/search'
 import {
   arrangeRooms,
@@ -45,6 +54,7 @@ import {
   staysInTree,
   type SpaceNode
 } from '@/domain/spaceTree'
+import { AddRoomRow } from '@/ds/AddRoomRow/AddRoomRow'
 import { CappedList } from '@/ds/CappedList/CappedList'
 import { CollapsingHeader } from '@/ds/CollapsingHeader/CollapsingHeader'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
@@ -72,40 +82,39 @@ import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
 import { describeCallError } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
-import { createHubPath, createPath, type CreateKind } from './createPath'
+import { createHubPath, createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
-import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
 import {
   chatKeys,
+  chatViewQuery,
+  contactSearchQuery,
   permissionsQuery,
   roomListQuery,
   roomListProgressQuery,
-  syncStateQuery
+  syncStateQuery,
+  TYPING_SETTLE_MS
 } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
-import { describeSpaceTime, describeTime, excerptAround } from './roomRowText'
+import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { showToast } from './toasts'
 import { useCollapsingHeader } from './useCollapsingHeader'
 import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
+import { useKeptView } from './useKeptView'
 import { useMyAssistantRoomId } from './useMyBot'
+import { useOpenRoomInView } from './useOpenRoomInView'
+import { useRoomDrafts } from './useRoomDrafts'
 
 const isFolderView = (view: RoomListView): view is `folder:${string}` =>
   view.startsWith(FOLDER_VIEW)
 
 /** How long the hierarchy of a space is kept before it is asked again. */
 const SPACE_CHILDREN_STALE_MS = 60_000
-
-/** The messages are searched once the user stops typing for this long. */
-const MESSAGE_SEARCH_DELAY_MS = 250
-
-/** Set once the room list first shows rooms (time to the room list). */
-const ROOM_LIST_MARK = 'twake-chat:room-list'
 
 /** The sections of the list that fold, by a key that is never translated. */
 type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
@@ -147,6 +156,37 @@ function useFolderCreatedToast(folderCreated: string | undefined): void {
   }, [folderCreated, t])
 }
 
+/**
+ * What a folded section says is unread, in the shapes of a row: the number of
+ * the main timelines of its rooms, their « @ » and the thread icon. Counted
+ * rooms only: no grey count on a section.
+ *
+ * Used by: RoomList (the title of a section that folds).
+ */
+function sectionUnread(
+  entries: readonly RoomListEntry[],
+  t: ReturnType<typeof useI18n>['t']
+): NonNullable<SectionTitleProps['unread']> {
+  const total = computeTotalUnread(entries.map(entry => entry.unread))
+  const { mainCount, hasThreadReplies } = splitShownUnread({
+    unread: total,
+    threadCount: entries.reduce(
+      (sum, entry) => sum + (entry.threadCount ?? 0),
+      0
+    )
+  })
+  const hasMention = total.mentionCount > 0
+  return {
+    count: mainCount,
+    hasMention,
+    // « @ » says what waits, replies included
+    label: t('rooms.unread', {
+      smart_count: hasMention ? total.unreadCount : mainCount
+    }),
+    threadLabel: hasThreadReplies ? t('rooms.unreadThreads') : undefined
+  }
+}
+
 export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -155,8 +195,9 @@ export function RoomList(): ReactElement {
   // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
   const match = useMatch('/rooms/:roomId')
+  // A broken escape in the address names no room (#1446)
   const selectedId = match?.params.roomId
-    ? decodeURIComponent(match.params.roomId)
+    ? safeDecode(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
   // The list is drawn from the filter a render behind: typing stays smooth
@@ -165,13 +206,9 @@ export function RoomList(): ReactElement {
   const location = useLocation()
   const backState = location.state as { folderCreated?: string } | null
   // Back from « Create folder »: its chip chosen, and said (D326)
-  const [view, setView] = useState<RoomListView>(
-    backState?.folderCreated
-      ? (`${FOLDER_VIEW}${backState.folderCreated}` as RoomListView)
-      : 'all'
-  )
-  // Read again when a conversation gains or loses its draft
-  useDraftsVersion()
+  const [view, setView] = useKeptView(accountKey, backState?.folderCreated)
+  // Read again when a conversation gains or loses its draft (#1359)
+  const draftOf = useRoomDrafts(selectedId)
   // The compact view of the settings: smaller avatars, tighter rows
   const display = useDisplayPreferences()
   const isDense = display.density === 'compact'
@@ -181,9 +218,6 @@ export function RoomList(): ReactElement {
   const [anchorId, setAnchorId] = useState<string | null>(null)
   // The pen opens the Create page, the folder the form of a Space (D187)
   const { pathname, search } = location
-  const startCreating = (kind: CreateKind, parent?: string): void => {
-    void navigate(createPath(kind, pathname, { parent }))
-  }
   const [folded, toggleFolded] = useFolded(
     STORAGE_KEYS.foldedSpaces,
     accountKey
@@ -199,7 +233,7 @@ export function RoomList(): ReactElement {
   const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
   useFolderCreatedToast(backState?.folderCreated)
   const [folderMenu, setFolderMenu] = useState<
-    { folder: ChatFolder; anchor: HTMLElement } | undefined
+    { folder: ChatFolder; anchor: HTMLElement; isContext: boolean } | undefined
   >()
   // The people in each voice room, and the press on its row (D61)
   const voiceCalls = useVoiceCalls(
@@ -210,9 +244,7 @@ export function RoomList(): ReactElement {
   // rooms are on screen in this page
   const hasRooms = entries.length > 0
   useEffect(() => {
-    if (hasRooms && performance.getEntriesByName(ROOM_LIST_MARK).length === 0) {
-      performance.mark(ROOM_LIST_MARK)
-    }
+    if (hasRooms) markOnce(START_MARKS.roomList)
   }, [hasRooms])
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
@@ -221,6 +253,7 @@ export function RoomList(): ReactElement {
   const { data: progress } = useQuery(roomListProgressQuery(app, accountKey))
   const isSyncing =
     syncState === 'initial' || (progress?.shown === 0 && progress.total > 0)
+  const hasMoreToLoad = hasRoomsLeftToLoad(progress)
 
   // A folder deleted, or a built-in hidden, gives way to « All »
   const shownView: RoomListView = folders.some(
@@ -235,11 +268,10 @@ export function RoomList(): ReactElement {
   const contactQuery = deferredFilter.trim()
   // The messages keep the trailing space: it closes the last word
   const messageQuery = deferredFilter.trimStart()
-  const { data: found = [] } = useQuery({
-    queryKey: chatKeys.contacts(accountKey, contactQuery),
-    enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
-    queryFn: () => app.contacts.searchContacts?.(contactQuery, 'keyboard') ?? []
-  })
+  // Asked of ToM once the typing rests (#1363)
+  const { data: found = [] } = useQuery(
+    contactSearchQuery(app, accountKey, contactQuery)
+  )
   // D673: nobody whose account is gone
   const gonePeers = useGonePeers()
   const typed = typedContact(contactQuery)
@@ -254,7 +286,7 @@ export function RoomList(): ReactElement {
   useEffect(() => {
     const timer = setTimeout(() => {
       setMessageTerm(contactQuery.length >= 2 ? messageQuery : '')
-    }, MESSAGE_SEARCH_DELAY_MS)
+    }, TYPING_SETTLE_MS)
     return () => {
       clearTimeout(timer)
     }
@@ -389,10 +421,13 @@ export function RoomList(): ReactElement {
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
   )
+  // « My notes (you) » comes right after the assistant, out of its section
+  const notesEntry = entries.find(entry => entry.room.isNotes && matches(entry))
   const visible = entries.filter(
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
+      entry.room.id !== notesEntry?.room.id &&
       isInView(entry, shownView, entries, folders)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
@@ -434,15 +469,28 @@ export function RoomList(): ReactElement {
     setAnchorId(null)
   }
 
-  const draftOf = (roomId: string): string | undefined => {
-    // The open room shows its draft in the composer
-    const draft = roomId === selectedId ? '' : readDraft(draftKey(roomId))
-    return draft === '' ? undefined : t('rooms.draft', { text: draft })
+  // The line under the name: who is typing, else the draft, else the space
+  // of a favourite (D219). The draft is its text alone: RoomListRow adds the
+  // label, so that its memo compares strings, not a new object every render
+  const lineUnderName = (
+    entry: RoomListEntry,
+    parent?: RoomListEntry
+  ): { detail?: string; draft?: string } => {
+    const typing = describeTyping(
+      entry.typing?.map(({ name }) => name) ?? [],
+      t,
+      entry.room.kind === 'direct'
+    )
+    if (typing) return { detail: typing }
+    // The open room shows its draft in the composer: '' (useRoomDrafts)
+    const draft = draftOf(entry.room.id)
+    if (draft !== '') return { draft }
+    return { detail: parent ? roomLabel(parent) : undefined }
   }
 
   // The same object on every render, calling the handlers of the last one:
   // a row of the list is drawn again only when what it shows changed
-  const rowHandlers: RoomListRowActions = {
+  const rowHandlers: Required<RoomListRowActions> = {
     open: (entry, voice) => {
       if (entry.room.isVoice === true) {
         voiceRoom.toggle(entry.room.id, voice?.isJoined === true)
@@ -460,9 +508,24 @@ export function RoomList(): ReactElement {
         input: 'pointer'
       })
     },
-    addSubspace: spaceId => {
-      startCreating('space', spaceId)
-    }
+    addTo: (spaceId, kind) => {
+      void navigate(
+        kind
+          ? createPath(kind, pathname, { parent: spaceId })
+          : createHubPath(pathname, spaceId)
+      )
+    },
+    // The view the info panel reads (D162), from its cache when the room was
+    // opened: the menu of a row asks for it when it opens
+    shareLink: roomId =>
+      queryClient
+        .query({
+          ...chatViewQuery(app, accountKey, roomId),
+          staleTime: 'static'
+        })
+        .then(view =>
+          view ? shareLinkOf(window.location.origin, view.info) : null
+        )
   }
   const latestRowHandlers = useRef(rowHandlers)
   useLayoutEffect(() => {
@@ -481,17 +544,17 @@ export function RoomList(): ReactElement {
     fold: (...args) => {
       latestRowHandlers.current.fold(...args)
     },
-    addSubspace: (...args) => {
-      latestRowHandlers.current.addSubspace(...args)
-    }
+    addTo: (...args) => {
+      latestRowHandlers.current.addTo(...args)
+    },
+    shareLink: roomId => latestRowHandlers.current.shareLink(roomId)
   }))
 
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
-    // `time`: the one of a space, told by all it holds. A space with no
-    // time has none of its own either, so the fallback shows nothing new
-    space: { isOpen?: boolean; canAddSubspace?: boolean; time?: string } = {},
+    // The row of a space: its summary in place of a time (#3855)
+    space: { isOpen?: boolean; roomCount?: number; canCreateIn?: boolean } = {},
     isAssistant = false,
     parent?: RoomListEntry
   ): ReactElement => (
@@ -501,22 +564,19 @@ export function RoomList(): ReactElement {
       depth={depth}
       isDense={isDense}
       query={deferredFilter}
-      time={space.time ?? describeTime(entry, lang, display.clock)}
-      clock={display.clock}
-      detail={
-        describeTyping(
-          entry.typing?.map(({ name }) => name) ?? [],
-          t,
-          entry.room.kind === 'direct'
-        ) ??
-        draftOf(entry.room.id) ??
-        (parent ? roomLabel(parent) : undefined)
+      time={
+        space.roomCount === undefined
+          ? describeTime(entry, lang, display.clock)
+          : undefined
       }
+      clock={display.clock}
+      {...lineUnderName(entry, parent)}
       isSelected={entry.room.id === selectedId}
       isChecked={selected ? selected.has(entry.room.id) : undefined}
       isAssistant={isAssistant}
       isOpen={space.isOpen}
-      canAddSubspace={space.canAddSubspace}
+      roomCount={space.roomCount}
+      canCreateIn={space.canCreateIn}
       voice={voiceCalls.get(entry.room.id)}
       actions={rowActions}
     />
@@ -535,7 +595,9 @@ export function RoomList(): ReactElement {
       prev.entry.unread.unreadCount === next.unread.unreadCount &&
       prev.entry.unread.mentionCount === next.unread.mentionCount &&
       prev.entry.unread.isMarkedUnread === next.unread.isMarkedUnread &&
-      prev.entry.silentCount === next.silentCount
+      prev.entry.silentCount === next.silentCount &&
+      prev.entry.threadCount === next.threadCount &&
+      prev.entry.silentThreadCount === next.silentThreadCount
     )
       return prev.entry
     folds.current.set(next.room.id, { base: node.item, entry: next })
@@ -550,11 +612,15 @@ export function RoomList(): ReactElement {
     const joinable = joinableUnder(id)
     // A space shows its chevron only when it holds rooms: nothing to fold
     const canFold = node.children.length > 0 || joinable.length > 0
+    // No card around a space (2026-11-29, reverses that of D852): its row is
+    // a row of the list like any other
     return [
       renderRow(isOpen ? node.item : foldedEntry(node), depth, {
         isOpen: canFold ? isOpen : undefined,
-        canAddSubspace: depth === 0 && addableSpaces.has(id),
-        time: describeSpaceTime(node, lang, display.clock)
+        // Its joined rooms, a sub-space as one: the offers to join are not
+        roomCount: node.children.length,
+        // The menu offers it on a sub-space too: its rights are known
+        canCreateIn: addableSpaces.has(id)
       }),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded
@@ -590,6 +656,19 @@ export function RoomList(): ReactElement {
               }}
             />
           ))}
+          {/* Where the « + » of the row was, for whoever may add a room to
+              the space (`m.space.child`): never a refusal at the end (D822) */}
+          {addableSpaces.has(id) ? (
+            <AddRoomRow
+              label={t('rooms.addRoom')}
+              name={t('rooms.addRoomTo', { name: node.item.room.name || id })}
+              depth={depth + 1}
+              isDense={isDense}
+              onClick={() => {
+                rowActions.addTo(id)
+              }}
+            />
+          ) : null}
         </List>
       </Collapse>
     ]
@@ -641,6 +720,16 @@ export function RoomList(): ReactElement {
   const selectedSpaceId = arranged.spaces.find(node =>
     inSpace(node).some(entry => entry.room.id === selectedId)
   )?.item.room.id
+  useOpenRoomInView({
+    selectedId,
+    selectedSpaceId,
+    entries,
+    view: shownView,
+    folders,
+    showAll: () => {
+      setView('all')
+    }
+  })
   const roomSections: {
     /** None for the list of the Figma mockups: one list, no titles */
     title?: string
@@ -696,11 +785,19 @@ export function RoomList(): ReactElement {
               title: t('rooms.favourites'),
               rows: pinnedRows
             },
-            // The rooms with new messages first; a channel of a space
-            // stays under its space (D261)
+            // The rooms with new messages first; a channel of a space shows
+            // there on its own row and stays under its space as well (#1591)
             {
               title: t('rooms.new'),
-              rows: [...arranged.channels, ...arranged.directs]
+              rows: [
+                ...arranged.channels,
+                ...arranged.directs,
+                ...arranged.spaces
+                  .flatMap(inSpace)
+                  .filter(
+                    entry => !entry.room.isSpace && entry.tag !== 'favourite'
+                  )
+              ]
                 .filter(isNew)
                 .sort(
                   (first, then) =>
@@ -849,7 +946,10 @@ export function RoomList(): ReactElement {
       )
     })
   })
+  // Rooms still to load may be the ones this view wants: not empty yet. A
+  // search stays final, it reads the whole index.
   const isEmpty =
+    canBeEmpty(needle, hasMoreToLoad) &&
     visible.length === 0 &&
     contactSection.rows.length === 0 &&
     messageRows.length === 0 &&
@@ -948,8 +1048,8 @@ export function RoomList(): ReactElement {
             color: folder.color,
             // The name of a folder of the user stays out of its id (D404)
             ...(folder.builtin ? {} : { 'data-testid': 'room-view-folder' }),
-            onContextMenu: (anchor: HTMLElement) => {
-              setFolderMenu({ folder, anchor })
+            onContextMenu: (anchor: HTMLElement, isContext: boolean) => {
+              setFolderMenu({ folder, anchor, isContext })
             }
           }))
         ]}
@@ -968,6 +1068,9 @@ export function RoomList(): ReactElement {
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}
+          spaceIds={entries
+            .filter(entry => entry.room.isSpace && selected.has(entry.room.id))
+            .map(entry => entry.room.id)}
           allMuted={
             selected.size > 0 &&
             entries
@@ -1025,6 +1128,8 @@ export function RoomList(): ReactElement {
         <Menu
           open
           anchorEl={folderMenu.anchor}
+          // A right click: just there; from the « ⋮ » it keeps its motion (D633)
+          transitionDuration={folderMenu.isContext ? 0 : undefined}
           onClose={() => {
             setFolderMenu(undefined)
           }}
@@ -1086,6 +1191,11 @@ export function RoomList(): ReactElement {
             {renderRow(assistantEntry, 0, undefined, true)}
           </List>
         ) : null}
+        {notesEntry ? (
+          <List disablePadding data-testid="notes-room">
+            {renderRow(notesEntry, 0)}
+          </List>
+        ) : null}
         {isSyncing ? (
           <div data-testid="room-list-skeleton" aria-hidden>
             <ListSkeleton count={8} hasSecondary />
@@ -1129,18 +1239,11 @@ export function RoomList(): ReactElement {
             )
           }
           const expander = sectionExpander(fold.section)
-          const total = computeTotalUnread(
-            fold.entries.map(entry => entry.unread)
-          )
           return (
             <Fragment key={title}>
               <SectionTitle
                 expander={expander}
-                unread={{
-                  count: total.unreadCount,
-                  hasMention: total.mentionCount > 0,
-                  label: t('rooms.unread', { smart_count: total.unreadCount })
-                }}
+                unread={sectionUnread(fold.entries, t)}
               >
                 {title}
               </SectionTitle>
@@ -1169,7 +1272,7 @@ export function RoomList(): ReactElement {
         {/* After the lists: a list holds list items only. Past the rooms the
             list loads by itself, 80 % of the scroll or this line in view
             loads the next ones, in every view */}
-        {!isSyncing && progress && progress.shown < progress.total ? (
+        {!isSyncing && progress && hasMoreToLoad ? (
           <ListFooter
             data-testid="room-list-more"
             text={t('rooms.loadingMore', {

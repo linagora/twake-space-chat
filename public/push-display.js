@@ -25,6 +25,8 @@ function pushDisplay(n, now = Date.now()) {
   if (n.type === RING_TYPE) {
     const ring = n.content || {}
     if (ring.notification_type !== 'ring') return null
+    // A deployment without calls (D855); a pusher saved before says nothing
+    if (n.rings_calls === false) return null
     // Written by the caller: a date to come would never close the notification
     const sentAt =
       typeof ring.sender_ts === 'number' ? Math.min(ring.sender_ts, now) : now

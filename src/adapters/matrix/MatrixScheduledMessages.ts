@@ -20,6 +20,7 @@ import { type ScheduledMessage } from '@/domain/scheduledMessage'
 import { liveState } from './liveState'
 import { mentionsOfContent } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
+import { isRoomEncrypted } from './roomEncryption'
 
 const MSC4140 = DELAYED_EVENTS_FLAG
 const TOO_LARGE = ['M_DELAY_TOO_LARGE', 'ORG.MATRIX.MSC4140_DELAY_TOO_LARGE']
@@ -140,7 +141,7 @@ export class MatrixScheduledMessages implements ScheduledMessages {
     const room = this.#client.getRoom(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
     // The SDK does not encrypt a delayed event: it would go out in the clear
-    if (room.hasEncryptionStateEvent()) {
+    if (await isRoomEncrypted(this.#client, roomId)) {
       return { ok: false, error: 'encrypted_room' }
     }
     if (!liveState(room)?.getStateEvents('m.room.create', '')) {

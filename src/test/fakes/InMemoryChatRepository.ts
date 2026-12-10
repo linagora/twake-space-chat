@@ -38,6 +38,7 @@ import {
   type DismissedQuestions
 } from '@/domain/dismissedQuestions'
 import { type Folder } from '@/domain/folders'
+import { type AnnouncedMeeting, meetingMessageText } from '@/domain/meeting'
 import { type Mention } from '@/domain/mention'
 import {
   type Message,
@@ -45,6 +46,7 @@ import {
   type MessageVersion,
   type QuotedMessage,
   type RoomInfo,
+  type LinkedMessage,
   type RoomPins
 } from '@/domain/message'
 import {
@@ -54,6 +56,7 @@ import {
   type NotificationSettings
 } from '@/domain/notifications'
 import {
+  MAIN_TIMELINE,
   makeReadRoomState,
   NO_FLAGS,
   type RoomFlags,
@@ -64,6 +67,7 @@ import {
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type RoomEvent } from '@/domain/roomLine'
+import { type RoomMeeting, type RoomMeetings } from '@/domain/roomMeetings'
 import {
   type SavedMessage,
   type SavedRef,
@@ -309,6 +313,27 @@ export class InMemoryChatRepository
     })
   }
 
+  fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null> {
+    const message = this.#messages[roomId]?.find(m => m.id === eventId)
+    if (!message || message.undecryptable) return Promise.resolve(null)
+    const isDeleted = message.notice === 'deleted'
+    return Promise.resolve({
+      roomId,
+      eventId,
+      roomName: this.#rooms.find(r => r.id === roomId)?.name ?? '',
+      senderId: message.senderId,
+      senderName: message.senderName,
+      senderAvatarUrl: message.senderAvatarUrl,
+      sentAt: message.sentAt,
+      text: isDeleted ? '' : message.text,
+      isDeleted,
+      attachment: isDeleted ? null : message.attachment
+    })
+  }
+
   deletedChats: DeletedChats = {}
 
   folderList: readonly Folder[] = []
@@ -386,6 +411,96 @@ export class InMemoryChatRepository
     this.pinnedIds.set(roomId, isPinned ? [...others, ...messageIds] : others)
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  /**
+   * The meetings associated with each room, as the adapter reads them from
+   * the state (lot 3 of Meetings in Chat); who may change them.
+   */
+  readonly roomMeetings = new Map<string, RoomMeeting[]>()
+  canChangeMeetings = true
+  #meetingCount = 0
+
+  fetchRoomMeetings(roomId: string): Promise<RoomMeetings> {
+    return Promise.resolve({
+      meetings: [...(this.roomMeetings.get(roomId) ?? [])],
+      canChange: this.canChangeMeetings
+    })
+  }
+
+  /** As the adapter: the card goes to the room, then its meeting is kept. */
+  async saveNewRoomMeeting(
+    roomId: string,
+    text: string,
+    meeting: AnnouncedMeeting
+  ): Promise<Result<SendMessageError>> {
+    if (!this.canChangeMeetings) return { ok: false, error: 'request_failed' }
+    const sent = await this.saveMessage(roomId, text, { meeting })
+    if (!sent.ok) return { ok: false, error: sent.error }
+    return this.#associate(roomId, meeting)
+  }
+
+  saveRoomMeeting(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<RoomRequestError>> {
+    const meeting = (this.#messages[roomId] ?? []).find(
+      message => message.id === messageId
+    )?.calendarEvent
+    if (this.#sendError || !this.canChangeMeetings || !meeting) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    return this.#associate(roomId, meeting)
+  }
+
+  #associate(roomId: string, meeting: AnnouncedMeeting): Promise<{ ok: true }> {
+    this.#meetingCount += 1
+    this.roomMeetings.set(roomId, [
+      ...(this.roomMeetings.get(roomId) ?? []),
+      { id: `meeting${String(this.#meetingCount)}`, meeting }
+    ])
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** The card again; in the clear, the association stays as it is. */
+  async saveMeetingShared(
+    roomId: string,
+    id: string
+  ): Promise<Result<SendMessageError>> {
+    const meeting = this.roomMeetings
+      .get(roomId)
+      ?.find(entry => entry.id === id)?.meeting
+    if (!meeting) return { ok: false, error: 'request_failed' }
+    const sent = await this.saveMessage(
+      roomId,
+      meetingMessageText(meeting, 'en', 'UTC'),
+      { meeting }
+    )
+    return sent.ok ? { ok: true } : { ok: false, error: sent.error }
+  }
+
+  saveMeetingRemoved(
+    roomId: string,
+    id: string
+  ): Promise<Result<RoomRequestError>> {
+    if (this.#sendError || !this.canChangeMeetings) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.roomMeetings.set(
+      roomId,
+      (this.roomMeetings.get(roomId) ?? []).filter(entry => entry.id !== id)
+    )
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** The adapter writes the levels only for who may change them (D905). */
+  mayChangePowerLevels = true
+
+  saveMeetingLevel(): Promise<void> {
+    if (this.mayChangePowerLevels) this.canChangeMeetings = true
+    return Promise.resolve()
   }
 
   /** Versions per message id, set by the tests. */
@@ -782,7 +897,13 @@ export class InMemoryChatRepository
   }
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
-    return Promise.resolve(this.#infos.get(roomId) ?? null)
+    const info = this.#infos.get(roomId)
+    // As the adapter: the pinned ids of the state, readable or not
+    return Promise.resolve(
+      info && (this.pinnedIds.get(roomId)?.length ?? 0) > 0
+        ? { ...info, hasPins: true }
+        : (info ?? null)
+    )
   }
 
   /** The message a failed `saveMessage` leaves as not sent; null: none. */
@@ -1105,6 +1226,8 @@ export class InMemoryChatRepository
     mentions: readonly Mention[]
     command: BotCommand | null
     isEmote: boolean
+    /** The message the reply quotes; null for none. */
+    replyToId: string | null
   }[] = []
   readonly #threadMessages = new Map<string, Message[]>()
   readonly media = new Map<string, MediaContent>()
@@ -1138,6 +1261,22 @@ export class InMemoryChatRepository
           text: sent.text,
           sentAt: sent.sentAt
         },
+        // As the adapter: each person who replied once, most recent first
+        repliers: [
+          ...new Map(
+            thread
+              .slice(1)
+              .reverse()
+              .map(reply => [
+                reply.senderId,
+                {
+                  userId: reply.senderId,
+                  name: reply.senderName,
+                  avatarUrl: reply.senderAvatarUrl
+                }
+              ])
+          ).values()
+        ],
         unread: message.thread?.unread ?? { unreadCount: 0, mentionCount: 0 },
         isParticipating: true
       }
@@ -1149,6 +1288,13 @@ export class InMemoryChatRepository
    * edit, a reference), which the server refuses as a root. Set by the tests.
    */
   readonly cannotRootThread = new Set<string>()
+
+  /** The thread a reply goes to: that of the message it quotes, if any. */
+  #quotedThreadOf(message: Message): string | null {
+    const quotedId = message.replyTo?.messageId
+    if (!quotedId || this.cannotRootThread.has(quotedId)) return null
+    return this.#threadRootOf(quotedId) ?? quotedId
+  }
 
   /** The root of the thread a message answers in; null: the main timeline. */
   #threadRootOf(messageId: string): string | null {
@@ -1162,7 +1308,8 @@ export class InMemoryChatRepository
 
   saveCopyToThread(
     roomId: string,
-    messageId: string
+    messageId: string,
+    chosenThreadId?: string
   ): Promise<
     | { ok: true; threadId: string }
     | { ok: false; error: SendMessageError | 'cannot_thread' }
@@ -1174,11 +1321,8 @@ export class InMemoryChatRepository
       candidate => candidate.id === messageId
     )
     if (!message) return Promise.resolve({ ok: false, error: 'room_not_found' })
-    const quotedId = message.replyTo?.messageId
-    if (!quotedId || this.cannotRootThread.has(quotedId)) {
-      return Promise.resolve({ ok: false, error: 'cannot_thread' })
-    }
-    const threadId = this.#threadRootOf(quotedId) ?? quotedId
+    const threadId = chosenThreadId ?? this.#quotedThreadOf(message)
+    if (!threadId) return Promise.resolve({ ok: false, error: 'cannot_thread' })
     // Its latest text and its file, no quote, no forward mark
     this.#showInThread(roomId, threadId, {
       ...this.#echo(roomId, message.text, null),
@@ -1203,8 +1347,9 @@ export class InMemoryChatRepository
     {
       mentions = [],
       command = null,
-      isEmote = false
-    }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
+      isEmote = false,
+      replyToId = null
+    }: OutgoingMessageOptions = {}
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
@@ -1215,9 +1360,11 @@ export class InMemoryChatRepository
       text,
       mentions,
       command,
-      isEmote
+      isEmote,
+      replyToId
     })
-    this.#showInThread(roomId, threadId, this.#echo(roomId, text, null))
+    // A reply inside a thread quotes what it answers, as in the room
+    this.#showInThread(roomId, threadId, this.#echo(roomId, text, replyToId))
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }
@@ -1277,6 +1424,14 @@ export class InMemoryChatRepository
         // The fake holds the whole history: a room with no message is known
         // empty (D774). Built apart so it types before and after the field.
         const known = last ? {} : { isKnownEmpty: true }
+        // As readRoomPreview: the name of a file without a caption, no other
+        const fileName =
+          last &&
+          !last.undecryptable &&
+          !last.text &&
+          last.attachment?.kind === 'file'
+            ? last.attachment.name.trim()
+            : ''
         return {
           ...known,
           room,
@@ -1286,7 +1441,8 @@ export class InMemoryChatRepository
                 kind: last.undecryptable
                   ? 'encrypted'
                   : (last.attachment?.kind ?? 'text'),
-                text: last.undecryptable ? '' : last.text,
+                text: last.undecryptable ? '' : last.text || fileName,
+                ...(fileName ? { isFileName: true as const } : {}),
                 senderName: last.senderName,
                 isOwn: last.isOwn,
                 sentAt: last.sentAt,
@@ -1406,6 +1562,12 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The sync brings a new read state of a room: a message, a receipt. */
+  receiveReadState(state: RoomReadState): void {
+    this.#readStates.set(state.roomId, state)
+    this.notifyChange([{ kind: 'receipt', roomId: state.roomId }])
+  }
+
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
   }
@@ -1501,7 +1663,19 @@ export class InMemoryChatRepository
     }
     this.savedReadReceipts.push({ roomId, targets })
     const readState = this.#readStates.get(roomId)
-    if (readState) this.#readStates.set(roomId, makeReadRoomState(readState))
+    if (readState) {
+      // As the server: a receipt reads its own timeline, no other
+      const read = makeReadRoomState(readState)
+      const isRead = (threadId: string): boolean =>
+        targets.some(target => target.threadId === threadId)
+      this.#readStates.set(roomId, {
+        ...readState,
+        main: isRead(MAIN_TIMELINE) ? read.main : readState.main,
+        threads: readState.threads.map((thread, index) =>
+          isRead(thread.threadId) ? (read.threads[index] ?? thread) : thread
+        )
+      })
+    }
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

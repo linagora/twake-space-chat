@@ -31,11 +31,13 @@ import {
   GroupsFilled,
   Mic,
   PublicFilled,
+  Thread,
   VolumeOff,
   WorkspacesFilled
 } from '@/ds/icons'
 import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
+import { skipOffScreen } from '@/ds/skipOffScreen'
 import { tabularNums } from '@/ds/text'
 
 /** A direct conversation has none: its avatar is the person (Figma). */
@@ -75,6 +77,8 @@ export interface RoomRowProps {
   sender?: string
   /** The last message: one line under the sender, two without. */
   preview?: string
+  /** The preview is the name of a file: drawn as it is, not as Markdown. */
+  isPreviewPlain?: boolean
   /** The last message is a picture or a video: its icon before the text. */
   media?: 'image' | 'video'
   /** The last message is the user's: its ticks, when nothing is unread. */
@@ -90,6 +94,12 @@ export interface RoomRowProps {
   unreadCount: number
   /** Someone named the user: « @ » alone in the badge, without the count. */
   hasMention: boolean
+  /**
+   * A followed thread has unread replies: a thread icon before the badge, or
+   * in its place with no count nor mention, named so (« Unread thread
+   * replies »).
+   */
+  threadLabel?: string
   /**
    * « Mark as unread »: with nothing counted nor a mention, a dot in place
    * of the badge, no number (D615).
@@ -125,10 +135,26 @@ export interface RoomRowProps {
    */
   expander?: { isOpen: boolean; label: string; onToggle: () => void }
   /**
-   * What the user started to write and did not send: shown in italics in
-   * place of the last message.
+   * A line in grey italics in place of the last message: who is typing, or
+   * the space of a favourite. It comes before `draft`.
    */
   detail?: string
+  /**
+   * What the user started to write and did not send, in place of the last
+   * message: its label in red, then the text upright (Clément, 2026-11-28).
+   */
+  draft?: { label: string; text: string }
+  /**
+   * The line under the name of a space: « 4 rooms », then « · 5 unread » in
+   * primary and « · @ » named `mention` when folded (twake-on-matrix#3855).
+   * Comes before the last message.
+   */
+  summary?: { text: string; unread?: string; mention?: string }
+  /**
+   * The name in bold: a room of a space with something unread in it, or a
+   * folded space whose summary shows something waiting.
+   */
+  isNameBold?: boolean
   /**
    * The row is an option of a listbox (Spotchat): the focus stays in the
    * field, which points at the selected row by this id.
@@ -155,9 +181,18 @@ export interface RoomRowProps {
 }
 
 /** The indent of one level of spaces, in theme units (24 px). */
-const LEVEL_INDENT = 3
-/** Corner radius of the row, as a pill. */
-const PILL = '12px'
+export const LEVEL_INDENT = 3
+/**
+ * The corners of a row of the left column, a pill of 12 px: spread into the
+ * `sx` of its button. Four longhand properties, each a string: a number
+ * would be scaled by the theme. Used by: RoomRow, ListRowButton.
+ */
+export const ROW_PILL = {
+  borderTopLeftRadius: '12px',
+  borderTopRightRadius: '12px',
+  borderBottomLeftRadius: '12px',
+  borderBottomRightRadius: '12px'
+}
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /**
@@ -165,11 +200,20 @@ const MENU_BUTTON_WIDTH = 32
  * the chevron at 8 px from the edge (30 px), then the count, « 99+ » at most.
  */
 const BESIDE_CHEVRON_ROOM = 9
+/** Added to it for the thread icon before a count, in spacing units. */
+const THREAD_ICON_ROOM = 3
 /** The avatar of a row at the top and of a room of a space, airy or compact. */
 const AVATAR_SIZE = { top: 48, child: 32 }
 const DENSE_AVATAR_SIZE = { top: 32, child: 24 }
 /** The bottom-right corner of the avatar, a little past its edge. */
 const CORNER = { position: 'absolute', right: -2, bottom: -2 } as const
+
+/**
+ * The line between two rows at the top of a list: from the start of the name
+ * (inset 8 + button padding 16 + avatar + gap 8) to the right padding of the
+ * button, in px. Shared with `ListRows`, whose rows have the same insets.
+ */
+export const ROW_LINE = { left: 32 + AVATAR_SIZE.top, right: 24 } as const
 
 /** The size of the avatar of a row: 48 px as Figma, 32 px under a space. */
 export const roomAvatarSize = (depth: number, isDense: boolean): number => {
@@ -296,6 +340,165 @@ export function UnreadBadge({
 }
 
 /**
+ * What a row or a folded section says is unread: the thread icon when
+ * followed threads have unread replies, as large as the badge, then the
+ * `UnreadBadge` of the count, « @ » or the dot. Nothing when none. Blue, grey
+ * when muted (D187). A plain render of props.
+ *
+ * Used by: RoomRow, SectionTitle.
+ */
+export function UnreadMarks({
+  threadLabel,
+  'data-testid': testId,
+  ...badge
+}: Parameters<typeof UnreadBadge>[0] & {
+  /** The thread icon shows, named so; absent: none. */
+  threadLabel?: string
+}): ReactElement {
+  const { count, hasMention, isDot, isMuted, isLarge } = badge
+  const size = rem(isLarge ? 20 : 16)
+  const mark =
+    count > 0 || hasMention || isDot ? (
+      <UnreadBadge {...badge} data-testid={testId} />
+    ) : null
+  if (!threadLabel) return <>{mark}</>
+  return (
+    // One element of the row with the icon: the row menu rules (hidden,
+    // margin before an action on touch screens) apply to the pair once
+    <Box
+      component="span"
+      data-gives-way
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        flexShrink: 0
+      }}
+    >
+      <Box
+        component="span"
+        // A picture of its own, named: never part of the count
+        role="img"
+        aria-label={threadLabel}
+        sx={{
+          color: isMuted ? 'text.secondary' : 'primary.main',
+          display: 'inline-flex',
+          // Follows the text size setting, as the badge (D261)
+          '& svg': { width: size, height: size }
+        }}
+      >
+        <Icon icon={Thread} />
+      </Box>
+      {mark}
+    </Box>
+  )
+}
+
+/**
+ * A draft in place of the last message: « Draft: half written », the label
+ * in the red of errors, the text upright in grey, one line cut by an
+ * ellipsis. A plain render of props; the colours are CSS variables of the
+ * theme, so they follow the light or dark scheme.
+ *
+ * Used by: RoomRow (the line under the name).
+ */
+function DraftLine({
+  label,
+  text
+}: {
+  label: string
+  text: string
+}): ReactElement {
+  const palette = useTheme().vars.palette
+  return (
+    <Typography
+      variant="caption"
+      component="div"
+      noWrap
+      data-testid="room-row-draft"
+      sx={{ color: palette.text.secondary }}
+    >
+      <Box component="span" sx={{ color: palette.error.main, fontWeight: 500 }}>
+        {label}
+      </Box>{' '}
+      <span>{text}</span>
+    </Typography>
+  )
+}
+
+/**
+ * The summary of a space under its name: « 4 rooms », and when folded
+ * « · 5 unread » in primary and « · @ » in the error colour, each its own
+ * element; the « @ » is named by `mention` (« 1 mention »), as the badge of
+ * a row is. A plain render of props; the colours are CSS variables of the
+ * theme.
+ *
+ * Used by: RoomRow (the line under the name of a space).
+ */
+function SummaryLine({
+  text,
+  unread,
+  mention,
+  fontSize
+}: {
+  text: string
+  unread?: string
+  mention?: string
+  fontSize: ReturnType<typeof rem>
+}): ReactElement {
+  const palette = useTheme().vars.palette
+  return (
+    <Typography
+      variant="caption"
+      component="div"
+      data-testid="space-summary"
+      // A row of parts: only « N rooms » gives way and ellipsizes; the
+      // unread count and the « @ » are never cut, at 320 px or under the
+      // text spacing of WCAG 1.4.12
+      sx={{
+        display: 'flex',
+        whiteSpace: 'nowrap',
+        fontWeight: 500,
+        fontSize,
+        color: palette.text.secondary
+      }}
+    >
+      <Box
+        component="span"
+        sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+      >
+        {text}
+      </Box>
+      {unread ? (
+        // `pre` keeps the spaces around « · », trimmed at the edge of a
+        // flex item otherwise
+        <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
+          {' · '}
+          <Box component="span" sx={{ color: palette.primary.main }}>
+            {unread}
+          </Box>
+        </Box>
+      ) : null}
+      {mention ? (
+        <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
+          {' · '}
+          <Box
+            component="span"
+            // Named as a picture, as the « @ » badge of a row: « @ » alone
+            // would not say a mention waits
+            role="img"
+            aria-label={mention}
+            sx={{ color: palette.error.main }}
+          >
+            @
+          </Box>
+        </Box>
+      ) : null}
+    </Typography>
+  )
+}
+
+/**
  * The kind of a room (space, channel, public, broadcast, voice) as a small
  * round badge on the bottom-right corner of its avatar, read or unread.
  * A plain render of props: its fill follows the hover, focus and selection
@@ -372,6 +575,7 @@ export function RoomRow({
   time,
   sender,
   preview,
+  isPreviewPlain,
   media,
   tick,
   mutedLabel,
@@ -380,6 +584,7 @@ export function RoomRow({
   assistantLabel,
   unreadCount,
   hasMention,
+  threadLabel,
   isMarkedUnread = false,
   isSelected,
   onOpen,
@@ -391,6 +596,9 @@ export function RoomRow({
   depth = 0,
   expander,
   detail,
+  draft,
+  summary,
+  isNameBold = false,
   optionId,
   participants,
   isPressed,
@@ -402,28 +610,44 @@ export function RoomRow({
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
-  const isCounted = unreadCount > 0 || hasMention
-  // The dot takes the place of the badge, the time hiding as for it (D615)
-  const isUnread = isCounted || isMarkedUnread
   // A folded space: its count goes beside its chevron, outside the row
   // button, as the chevron is a button of its own (D625)
   const isBesideChevron = Boolean(expander && !expander.isOpen && !selection)
+  const hasThread = threadLabel !== undefined
+  const isCounted = unreadCount > 0 || hasMention
+  // The dot shows only when nothing else does (D615); the time hides for any
+  const isDot = isMarkedUnread && !isCounted && !hasThread
+  const isUnread = isCounted || hasThread || isDot
+  const besideRoom =
+    BESIDE_CHEVRON_ROOM + (hasThread && isCounted ? THREAD_ICON_ROOM : 0)
+  // The line under the name, and the time: 13 px, 11 px in compact so the
+  // name stands out (D589, D599); rem() keeps the text size setting (D261)
+  const detailSize = isDense ? rem(11) : rem(13)
   const badge = isUnread ? (
-    <UnreadBadge
+    <UnreadMarks
+      threadLabel={threadLabel}
       count={unreadCount}
       hasMention={hasMention}
       // Red with a mention, blue otherwise; grey when muted (D187)
       isMuted={Boolean(mutedLabel)}
-      isDot={!isCounted}
+      isDot={isDot}
       isLarge={!isDense}
       label={unreadLabel}
-      data-testid={isCounted ? 'unread-badge' : 'unread-dot'}
+      data-testid={isDot ? 'unread-dot' : 'unread-badge'}
     />
   ) : null
-  const firstLine = preview ? firstPreviewLine(preview) : ''
+  const firstLine = preview
+    ? isPreviewPlain
+      ? preview
+      : firstPreviewLine(preview)
+    : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
-    Boolean(detail ?? sender ?? preview) || Boolean(participants)
+    Boolean(detail ?? draft ?? summary ?? sender ?? preview) ||
+    Boolean(participants)
+  // Typing or a draft takes the place of the last message
+  // (truthiness, as the lines below test it: an empty detail is none)
+  const hasNote = Boolean(detail) || Boolean(draft)
 
   const row = (
     <ListItemButton
@@ -459,18 +683,14 @@ export function RoomRow({
         // for the count beside it too, « 99+ » included
         pr:
           isBesideChevron && isUnread
-            ? BESIDE_CHEVRON_ROOM
+            ? besideRoom
             : expander && !selection
               ? 6
               : 2,
         // Compact keeps a little air between two rooms (Clément, 2026-10-28)
         py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
-        // A pill of 12 px (a string: a number would be scaled by the theme)
-        borderTopLeftRadius: PILL,
-        borderTopRightRadius: PILL,
-        borderBottomLeftRadius: PILL,
-        borderBottomRightRadius: PILL,
+        ...ROW_PILL,
         alignItems: 'center',
         // A long press opens the menu: no callout or selection of iOS
         WebkitTouchCallout: 'none',
@@ -514,9 +734,11 @@ export function RoomRow({
             className={capitalisedName(name)}
             sx={{
               minWidth: 0,
-              // Medium, read or not, as the Figma list: the badge tells
+              // Medium, read or not, as the Figma list: the badge tells;
+              // bold for a room of a space with something unread, or a folded
+              // space whose summary shows it (twake-on-matrix#3855)
               fontSize: rem(14),
-              fontWeight: 500,
+              fontWeight: isNameBold ? 700 : 500,
               letterSpacing: '0.25px',
               color: 'text.primary',
               // Nothing under it: centred on the row with its marks
@@ -599,6 +821,8 @@ export function RoomRow({
                 ml: 'auto',
                 fontWeight: 500,
                 color: palette.text.secondary,
+                // The size of the line under the name (Clément, 2026-11-25)
+                fontSize: detailSize,
                 // The times line up at the right edge of the list
                 ...tabularNums
               }}
@@ -628,8 +852,12 @@ export function RoomRow({
                   {detail}
                 </Typography>
               ) : null}
-              {participants && !detail ? participants : null}
-              {(sender ?? preview) && !detail && !participants ? (
+              {draft && !detail ? <DraftLine {...draft} /> : null}
+              {summary && !hasNote ? (
+                <SummaryLine {...summary} fontSize={detailSize} />
+              ) : null}
+              {participants && !hasNote ? participants : null}
+              {(sender ?? preview) && !hasNote && !participants ? (
                 // One line under the name: who wrote, then the start of the
                 // first line of their message
                 <Typography
@@ -644,9 +872,7 @@ export function RoomRow({
                   sx={{
                     fontWeight: 500,
                     color: palette.text.secondary,
-                    // 13 px, 11 px in compact so the name stands out (D589,
-                    // D599); rem() keeps the text size setting (D261)
-                    fontSize: isDense ? rem(11) : rem(13)
+                    fontSize: detailSize
                   }}
                 >
                   {sender ? (
@@ -677,6 +903,8 @@ export function RoomRow({
                     <span data-testid="room-preview">
                       {previewQuery ? (
                         <Highlight text={firstLine} query={previewQuery} />
+                      ) : isPreviewPlain ? (
+                        firstLine
                       ) : (
                         <InlineMarkdown text={firstLine} />
                       )}
@@ -729,8 +957,7 @@ export function RoomRow({
         px: '8px',
         // Off-screen rows are neither laid out nor painted (a list of 500
         // rooms); native, so find-in-page and keyboard focus still reach them
-        contentVisibility: 'auto',
-        containIntrinsicSize: `auto ${depth > 0 || isDense ? '44' : '56'}px`,
+        ...skipOffScreen(depth > 0 || isDense ? 44 : 56),
         // A line across the list between two conversations at the top, also
         // after an open space (its rooms are the item before); none between
         // a space and its rooms, nor in the reduced view (Figma)
@@ -740,10 +967,7 @@ export function RoomRow({
               content: '""',
               position: 'absolute',
               top: 0,
-              // From the start of the name (inset 8 + button padding 16 +
-              // avatar + gap 8) to the right padding of the button, in px
-              left: 32 + AVATAR_SIZE.top,
-              right: 24,
+              ...ROW_LINE,
               borderTop: 1,
               borderColor: 'divider'
             }
@@ -786,7 +1010,7 @@ export function RoomRow({
           // The action of a folded space stays shown: left of the count
           // beside the chevron, never over it
           '&:has([data-beside-chevron] [data-gives-way]) [data-row-menu]': {
-            right: `${String(BESIDE_CHEVRON_ROOM * 8 + 4)}px`
+            right: `${String(besideRoom * 8 + 4)}px`
           }
         },
         [CAN_HOVER]: {
@@ -797,7 +1021,15 @@ export function RoomRow({
           '&:hover:has([data-row-menu]) [data-row-text] ~ [data-gives-way]': {
             display: 'none'
           },
-          '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom }
+          '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom },
+          // The thread icon widens the room beside the chevron: given back to
+          // the name while the marks are hidden. Not on a touch screen, where
+          // the action stays left of that room
+          ...(isBesideChevron &&
+            besideRoom > BESIDE_CHEVRON_ROOM && {
+              '&:hover:has([data-row-menu]) .MuiListItemButton-root, &:has([data-row-menu] :focus-visible) .MuiListItemButton-root, &:has([data-row-menu] [data-open="true"]) .MuiListItemButton-root':
+                { pr: BESIDE_CHEVRON_ROOM }
+            })
         }
       }}
     >
@@ -887,7 +1119,8 @@ function SpaceChevron({
           fill="currentColor"
           aria-hidden
           style={{
-            transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+            // expand_less while open, expand_more folded (#3855)
+            transform: expander.isOpen ? 'rotate(180deg)' : undefined
           }}
         />
       </IconAction>

@@ -51,10 +51,13 @@ const info: RoomInfo = {
 /** A channel only moderators (level 50) post in; the user has level 0 or 50. */
 function setup({
   mayPost,
-  isCallOngoing = false
+  isCallOngoing = false,
+  hasCalls = true
 }: {
   mayPost: boolean
   isCallOngoing?: boolean
+  /** Off: a deployment without CALLS_ENABLED (D855). */
+  hasCalls?: boolean
 }): void {
   stubMediaBrowser()
   const room: Room = aRoom({
@@ -84,8 +87,7 @@ function setup({
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
-    calls,
-    callMedia: new InMemoryCallMedia()
+    ...(hasCalls ? { calls, callMedia: new InMemoryCallMedia() } : {})
   })
   renderWithTheme(
     <QueryClientProvider
@@ -122,6 +124,14 @@ describe('InfoPanel Video tile', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('info-video')).toBeNull()
     })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(screen.queryByTestId('info-video')).toBeNull()
+  })
+
+  it('is not offered without calls (D855), even where the user may post', async () => {
+    setup({ mayPost: true, hasCalls: false })
+
+    await tilesShown()
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(screen.queryByTestId('info-video')).toBeNull()
   })

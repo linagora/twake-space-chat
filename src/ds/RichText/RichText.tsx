@@ -6,16 +6,20 @@ import { type MouseEvent, type ReactElement, useEffect, useState } from 'react'
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
-import { mentionLink, mentionPill } from '@/ds/mentionPill'
-
-import {
-  CodeExpandButton,
-  CodeExpandDialog,
-  useCodeExpandPre
-} from './CodeExpand'
+import { useCodeExpandPre } from './CodeExpand'
 import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
+import { Expansions } from './Expansions'
+import { type TableExpandLabels } from './TableExpand'
+import { formattedStyles } from './formattedStyles'
+import { bareLink, linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
+import {
+  EVERYONE,
+  RoomPill,
+  pillEveryone,
+  roomMentionStyles
+} from './roomMention'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
 import { Highlight } from '../Highlight/Highlight'
 import { findMatches } from '../Highlight/findMatches'
@@ -33,8 +37,15 @@ export interface RichTextProps {
    * text the sender wrote; undefined keeps that text. Needs `parseLink`.
    */
   personName?: (userId: string) => string | undefined
+  /** The reader: their own pills are orange; unknown, all are blue. */
+  ownUserId?: string
   /** « @room » is the pill of everyone in the room: set when it was meant. */
   everyone?: boolean
+  /**
+   * A click on « @room » (pointer or keyboard): it is then a button, that
+   * opens the info of the room; a span, nothing to open, when absent.
+   */
+  onEveryoneClick?: () => void
   /** A click on a link to a room or a message, with their Matrix ids. */
   onRoomLinkClick?: (
     roomId: string,
@@ -88,6 +99,12 @@ export interface RichTextProps {
     /** The browser refused the copy: the caller says it (a toast). */
     onCopyRefused?: () => void
   }
+  /**
+   * The expand button after each table of the message (shown on hover, on
+   * focus, and always without hover); it opens the table in a windowed full
+   * screen. Absent: no button.
+   */
+  expandTable?: TableExpandLabels
 }
 
 /** A phone number: a tel: link, and a menu to call or copy it. */
@@ -116,7 +133,13 @@ function PhoneLink({
       >
         {number}
       </a>
-      <Menu open={anchor !== null} anchorEl={anchor} onClose={close}>
+      <Menu
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={close}
+        // A right click: the menu is just there (D633)
+        transitionDuration={0}
+      >
         <MenuItem
           component="a"
           href={href}
@@ -161,65 +184,44 @@ const isMention = (link: Element, target: LinkTarget): boolean =>
   (target.kind === 'user' || target.eventId === null) &&
   !/^https?:\/\//.test(link.textContent)
 
-/** A link marked as a pill, a person the reader named under that name. */
-function markPill(
-  link: Element,
-  target: LinkTarget,
-  personName: RichTextProps['personName']
-): void {
+type Reader = Pick<RichTextProps, 'personName' | 'ownUserId'>
+
+/**
+ * A link marked as a pill, a person the reader named under that name, the
+ * reader themself marked `data-mention-self` (drawn orange).
+ */
+function markPill(link: Element, target: LinkTarget, reader: Reader): void {
   // On the text the sender wrote, before a name of the reader replaces it
-  link.toggleAttribute('data-mention', isMention(link, target))
-  const name = target?.kind === 'user' ? personName?.(target.userId) : undefined
+  const mention = isMention(link, target)
+  const userId = target?.kind === 'user' ? target.userId : undefined
+  link.toggleAttribute(
+    'data-mention-self',
+    mention && userId === reader.ownUserId && userId !== undefined
+  )
+  const name = userId && reader.personName?.(userId)
   if (name) link.textContent = name
+  // « @ » before a person is drawn by CSS (mentionPill.ts); not doubled on a
+  // text that starts with it, never before a room. Decided on the shown text
+  link.toggleAttribute('data-mention', mention)
+  if (mention) link.setAttribute('data-mention', signOf(link, userId))
 }
+
+/** « @ » for a person whose shown text does not start with it, else none. */
+const signOf = (link: Element, userId: string | undefined): '@' | '' =>
+  userId !== undefined && !link.textContent.startsWith('@') ? '@' : ''
 
 /** The links to people and rooms as pills, under the names of the reader. */
 function markPills(
   html: string,
   parseLink: RichTextProps['parseLink'],
-  personName: RichTextProps['personName']
+  reader: Reader
 ): string {
   if (!parseLink || !html.includes('<a')) return html
   // A template parses without running or loading anything
   const template = document.createElement('template')
   template.innerHTML = html
   for (const link of template.content.querySelectorAll('a[href]')) {
-    markPill(link, parseLink(link.getAttribute('href') ?? ''), personName)
-  }
-  return template.innerHTML
-}
-
-const EVERYONE_TEST = /(^|\s)@room(?![\p{L}\p{N}_])/u
-const EVERYONE = /(^|\s)(@room)(?![\p{L}\p{N}_])/gu
-
-/** « @room » in the text, outside links and code, drawn as a pill. */
-function pillEveryone(html: string): string {
-  if (!html.includes('@room')) return html
-  const template = document.createElement('template')
-  template.innerHTML = html
-  const walker = document.createTreeWalker(
-    template.content,
-    NodeFilter.SHOW_TEXT
-  )
-  const nodes: Text[] = []
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (!n.parentElement?.closest('a, code, pre')) nodes.push(n as Text)
-  }
-  for (const node of nodes) {
-    const parts = node.data.split(EVERYONE)
-    if (parts.length === 1) continue
-    // split with two groups: text, space, « @room », text, ...
-    const fragment = document.createDocumentFragment()
-    for (let i = 0; i < parts.length; i += 3) {
-      fragment.append((parts[i] ?? '') + (parts[i + 1] ?? ''))
-      if (parts[i + 2]) {
-        const pill = document.createElement('span')
-        pill.dataset.mentionRoom = ''
-        pill.textContent = parts[i + 2] ?? ''
-        fragment.append(pill)
-      }
-    }
-    node.replaceWith(fragment)
+    markPill(link, parseLink(link.getAttribute('href') ?? ''), reader)
   }
   return template.innerHTML
 }
@@ -244,20 +246,22 @@ export function RichText({
   text,
   highlight,
   everyone = false,
+  onEveryoneClick,
   onUserLinkClick,
   personName,
+  ownUserId,
   onRoomLinkClick,
   parseLink,
   onWebLinkClick,
   phone,
   email,
-  expandCode
+  expandCode,
+  expandTable
 }: RichTextProps): ReactElement {
   // A state, not a ref: the expand button of a code block is placed against
   // it, and renders on mouse over, after the box is in the page
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const codePre = useCodeExpandPre()
-  const [expandedCode, setExpandedCode] = useState<string | null>(null)
   const emails = useEmailLinks(email)
   // The sanitised HTML is React's own string: the marks go in its text nodes
   // once it is in the page, never into the HTML that gets sanitised
@@ -298,6 +302,10 @@ export function RichText({
       spoiler.setAttribute('data-revealed', '')
       return
     }
+    if ((event.target as Element).closest('button[data-mention-room]')) {
+      onEveryoneClick?.()
+      return
+    }
     const href =
       (event.target as Element).closest('a')?.getAttribute('href') ?? ''
     const link = parseLink?.(href)
@@ -328,23 +336,28 @@ export function RichText({
           sx={theme => ({
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere',
-            '& [data-mention-room]': mentionPill(theme)
+            ...linkPills(theme),
+            ...roomMentionStyles(theme)
           })}
           onClick={onClick}
           onContextMenu={emails.onContextMenu}
         >
           {splitLinks(text).map((part, index) =>
             typeof part === 'string' ? (
-              everyone && EVERYONE_TEST.test(part) ? (
-                part.split(EVERYONE).map((piece, i) =>
-                  i % 3 === 2 ? (
-                    <span key={i} data-mention-room="">
-                      {piece}
-                    </span>
-                  ) : (
-                    piece
+              everyone && part.split(EVERYONE).length > 1 ? (
+                part
+                  .split(EVERYONE)
+                  .map((piece, i) =>
+                    i % 2 === 1 ? (
+                      <RoomPill
+                        key={i}
+                        text={piece}
+                        asButton={onEveryoneClick !== undefined}
+                      />
+                    ) : (
+                      piece
+                    )
                   )
-                )
               ) : highlight ? (
                 <Highlight key={index} text={part} query={highlight} />
               ) : (
@@ -364,6 +377,7 @@ export function RichText({
               <a
                 key={index}
                 href={part.href}
+                {...bareLink(part.href, part.text)}
                 data-testid="message-link"
                 target="_blank"
                 rel="noreferrer noopener"
@@ -377,44 +391,24 @@ export function RichText({
       </>
     )
   }
+  const marked = markPills(sanitizeMessageHtml(html), parseLink, {
+    personName,
+    ownUserId
+  })
+  const shown = everyone
+    ? pillEveryone(marked, onEveryoneClick !== undefined)
+    : marked
   const formatted = (
     <Box
-      // With the expand button the wrapper is the root (it holds the text)
-      ref={expandCode ? undefined : setRoot}
-      dangerouslySetInnerHTML={{
-        __html: (everyone ? pillEveryone : (h: string) => h)(
-          markPills(sanitizeMessageHtml(html), parseLink, personName)
-        )
-      }}
+      // With an expand button the wrapper is the root (it holds the text)
+      ref={expandCode || expandTable ? undefined : setRoot}
+      dangerouslySetInnerHTML={{ __html: shown }}
       onClick={onClick}
       onContextMenu={emails.onContextMenu}
-      sx={theme => ({
-        ...(highlight && {
-          '& mark[data-testid="highlight"]': {
-            color: 'inherit',
-            fontWeight: 700,
-            borderRadius: 0.5,
-            backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
-          }
-        }),
-        // A person or a room to open, its block stronger on hover; it wins
-        // over the colour of the links of the bubble
-        '& a[data-mention]': mentionLink(theme),
-        // As a pill of a person, but nothing to open
-        '& [data-mention-room]': mentionPill(theme),
-        // A spoiler is a block of the colour of the text until revealed
-        '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
-          color: 'transparent',
-          backgroundColor: 'text.primary',
-          borderRadius: 0.5,
-          cursor: 'pointer',
-          userSelect: 'none',
-          '& *': { color: 'transparent', visibility: 'hidden' }
-        }
-      })}
+      sx={theme => formattedStyles(theme, highlight)}
     />
   )
-  if (!expandCode)
+  if (!expandCode && !expandTable)
     return (
       <>
         {formatted}
@@ -422,8 +416,8 @@ export function RichText({
       </>
     )
   // The expand button floats over a code block of the message, placed
-  // against this wrapper; the window it opens is kept by the message,
-  // not by the hover (moving onto it does not unhover the block)
+  // against this wrapper; the windows are kept by the message, not by the
+  // hover (moving onto it does not unhover the block)
   return (
     <Box
       ref={setRoot}
@@ -433,27 +427,15 @@ export function RichText({
     >
       {formatted}
       {emails.menu}
-      {codePre.pre && root ? (
-        <CodeExpandButton
-          pre={codePre.pre}
-          host={root}
-          label={expandCode.buttonLabel}
-          onOpen={setExpandedCode}
-        />
-      ) : null}
-      {expandedCode !== null ? (
-        <CodeExpandDialog
-          code={expandedCode}
-          title={expandCode.title}
-          closeLabel={expandCode.closeLabel}
-          copyLabel={expandCode.copyLabel}
-          copiedLabel={expandCode.copiedLabel}
-          onCopyRefused={expandCode.onCopyRefused}
-          onClose={() => {
-            setExpandedCode(null)
-          }}
-        />
-      ) : null}
+      <Expansions
+        root={root}
+        html={shown}
+        pre={codePre.pre}
+        expandCode={expandCode}
+        expandTable={expandTable}
+        onClick={onClick}
+        onContextMenu={emails.onContextMenu}
+      />
     </Box>
   )
 }

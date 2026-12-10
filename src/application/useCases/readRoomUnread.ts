@@ -2,18 +2,29 @@ import { type RoomList } from '@/application/ports/RoomList'
 import {
   computeRoomUnread,
   computeSilentUnread,
+  computeThreadUnread,
   emptyReadState,
+  listUnreadMentions,
   type RoomFlags,
+  type RoomMention,
   type RoomReadState,
   type ThreadReadState,
+  type ThreadUnread,
   type UnreadCount
 } from '@/domain/readState'
+
+/** What waits in a room, and the flags that decide it. */
+export interface RoomUnread extends ThreadUnread {
+  unread: UnreadCount
+  silentCount: number
+  flags: RoomFlags
+}
 
 /** The unread count of a room, with the flags the user set on it. */
 export async function readRoomUnread(
   roomList: Pick<RoomList, 'fetchRoomFlags' | 'fetchRoomReadState'>,
   roomId: string
-): Promise<{ unread: UnreadCount; silentCount: number; flags: RoomFlags }> {
+): Promise<RoomUnread> {
   const [readState, flags] = await Promise.all([
     roomList.fetchRoomReadState(roomId),
     roomList.fetchRoomFlags(roomId)
@@ -26,12 +37,13 @@ export function unreadOf(
   readState: RoomReadState | null,
   flags: RoomFlags,
   roomId: string
-): { unread: UnreadCount; silentCount: number; flags: RoomFlags } {
+): RoomUnread {
   const state = readState ?? emptyReadState(roomId)
   return {
     // Marked unread counts even before the sync brings the read state
     unread: computeRoomUnread(state, flags),
     silentCount: computeSilentUnread(state, flags),
+    ...computeThreadUnread(state, flags),
     flags
   }
 }
@@ -69,5 +81,27 @@ export function makeFetchTimelineUnread(deps: {
       main: state.main.unreadCount - (state.main.requestCount ?? 0),
       threadId: state.threads.find(keepsRoomUnread)?.threadId ?? null
     }
+  }
+}
+
+export type FetchUnreadMentions = (
+  roomId: string
+) => Promise<readonly RoomMention[]>
+
+/**
+ * The unread mentions of a room, oldest first (`listUnreadMentions`); none
+ * for a room the sync has not described yet. Reads what the client holds.
+ *
+ * Used by: the « @ » button of a conversation (useJumpToMention).
+ */
+export function makeFetchUnreadMentions(deps: {
+  roomList: Pick<RoomList, 'fetchRoomFlags' | 'fetchRoomReadState'>
+}): FetchUnreadMentions {
+  return async roomId => {
+    const [state, flags] = await Promise.all([
+      deps.roomList.fetchRoomReadState(roomId),
+      deps.roomList.fetchRoomFlags(roomId)
+    ])
+    return state ? listUnreadMentions(state, flags) : []
   }
 }

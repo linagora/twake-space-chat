@@ -13,6 +13,7 @@ import {
 } from 'matrix-js-sdk'
 import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
+import { type Attachment } from '@/domain/attachment'
 import { type UndecryptableReason } from '@/domain/encryption'
 import {
   BOT_COMMAND_KEY,
@@ -28,6 +29,7 @@ import {
   toMeetingContent,
   type AnnouncedMeeting
 } from '@/domain/meeting'
+import { EVERYONE_IN_TEXT } from '@/domain/mention'
 import {
   bareEmoji,
   type Message,
@@ -57,7 +59,12 @@ import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
 import { authorOf, displayNameOf } from './members'
-import { lastReadersOf, readersOf, toReader } from './messageReaders'
+import {
+  lastReadersOf,
+  lastThreadReadersOf,
+  readersOf,
+  toReader
+} from './messageReaders'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { makeReadLookup, type ReadLookup } from './readLookup'
@@ -113,7 +120,7 @@ function mentionsRoom(event: MatrixEvent): boolean {
   if (typeof mentions === 'object' && mentions !== null) {
     return (mentions as { room?: unknown }).room === true
   }
-  return typeof content.body === 'string' && /(^|\s)@room\b/.test(content.body)
+  return typeof content.body === 'string' && EVERYONE_IN_TEXT.test(content.body)
 }
 
 function stripHtmlReplyFallback(html: string): string {
@@ -202,20 +209,25 @@ function readText(event: MatrixEvent): string {
 function readQuote(
   event: MatrixEvent,
   room: Room,
-  lookup?: ReadLookup
+  lookup?: ReadLookup,
+  // A message out of the room, fetched apart
+  fetched?: (eventId: string) => MatrixEvent | undefined
 ): Message['replyTo'] {
   const messageId = readReplyId(event)
   if (!messageId) return null
-  const quoted = lookup
-    ? lookup.findEvent(messageId)
-    : room.findEventById(messageId)
+  const quoted =
+    (lookup ? lookup.findEvent(messageId) : room.findEventById(messageId)) ??
+    fetched?.(messageId)
   if (!quoted) return { messageId, senderName: null, text: '' }
   const senderId = quoted.getSender()
+  const author = authorOf(room, quoted)
+  const senderAvatarUrl = author?.getMxcAvatarUrl()
   return {
     messageId,
     ...(quoted.isRedacted() ? { isDeleted: true } : {}),
     ...(senderId ? { senderId } : {}),
-    senderName: authorOf(room, quoted)?.name ?? senderId ?? null,
+    ...(senderAvatarUrl ? { senderAvatarUrl } : {}),
+    senderName: author?.name ?? senderId ?? null,
     text:
       quoted.isRedacted() || quoted.isDecryptionFailure()
         ? ''
@@ -402,7 +414,8 @@ export function toMessage(
   isIgnored: (userId: string) => boolean = id =>
     room.client.getIgnoredUsers().includes(id),
   // Indexes of the whole read; without them each message scans the room
-  lookup?: ReadLookup
+  lookup?: ReadLookup,
+  fetched?: (eventId: string) => MatrixEvent | undefined
 ): Message {
   const senderId = event.getSender() ?? ''
   const author = authorOf(room, event)
@@ -463,7 +476,7 @@ export function toMessage(
       ? lookup.isReadByOthers(event)
       : readersOf(room, event, userId).length > 0,
     thread,
-    replyTo: readQuote(event, room, lookup),
+    replyTo: readQuote(event, room, lookup, fetched),
     isEdited: event.replacingEventId() !== undefined,
     reactions: readReactions(event, room, userId, isIgnored, lookup),
     sendStatus: readSendStatus(event)
@@ -484,6 +497,26 @@ export function findLastMessage(
     .findLast(
       event => isListedMessage(event) && !isIgnored(event.getSender() ?? '')
     )
+}
+
+/**
+ * Time of the latest message of the room, a reply in a thread included: the
+ * list ranks by it, the preview stays the last message of the main timeline.
+ */
+export function findLastActivityTs(
+  room: Room,
+  last: MatrixEvent | undefined,
+  isIgnored: (userId: string) => boolean = () => false
+): number | undefined {
+  const isListed = (event: MatrixEvent): boolean =>
+    (isShownMessage(event) || isDeletedMessage(event)) &&
+    !isIgnored(event.getSender() ?? '')
+  const times = room
+    .getThreads()
+    .map(thread => thread.lastReply(isListed)?.getTs())
+  if (last) times.push(last.getTs())
+  const known = times.filter((ts): ts is number => ts !== undefined)
+  return known.length > 0 ? Math.max(...known) : undefined
 }
 
 /**
@@ -578,6 +611,38 @@ async function fetchEdgeMessage(
   return response.chunk.map(client.getEventMapper()).find(isListedMessage)
 }
 
+/** `readAttachment` invents « file » when the event holds no name */
+function hasFileName(event: MatrixEvent): boolean {
+  const { filename, body } = event.getContent()
+  return (
+    typeof filename === 'string' || (typeof body === 'string' && body !== '')
+  )
+}
+
+/**
+ * The text of a preview: nothing for a message hidden (deleted, not
+ * decrypted), the question of a poll, the caption of a file or, for a file
+ * of kind `file` without one, its name (Clément, 2026-12-02), marked
+ * `isFileName` so that the row draws it literally. Image, video, audio and
+ * voice keep their word. A name absent or blank gives no text.
+ */
+function previewText(
+  event: MatrixEvent,
+  isHidden: boolean,
+  attachment: Attachment | null,
+  question: string | undefined
+): Pick<RoomPreview, 'text' | 'isFileName'> {
+  if (isHidden) return { text: '' }
+  if (question !== undefined) return { text: toPreviewText(question) }
+  if (!attachment) return { text: toPreviewText(readText(event)) }
+  const caption = readCaption(event, attachment)
+  if (caption !== '' || attachment.kind !== 'file') {
+    return { text: toPreviewText(caption) }
+  }
+  const name = hasFileName(event) ? toPreviewText(attachment.name) : ''
+  return name === '' ? { text: '' } : { text: name, isFileName: true }
+}
+
 /**
  * A message as the room list shows it. Lighter than `toMessage`: it runs for
  * every room at each change, and reads neither reactions nor quotes.
@@ -609,16 +674,12 @@ export function readRoomPreview(
           : attachment?.voice
             ? 'voice'
             : (attachment?.kind ?? 'text'),
-    text:
-      event.isRedacted() || isUnreadable
-        ? ''
-        : toPreviewText(
-            poll
-              ? poll.question
-              : attachment
-                ? readCaption(event, attachment)
-                : readText(event)
-          ),
+    ...previewText(
+      event,
+      event.isRedacted() || isUnreadable,
+      attachment,
+      poll?.question
+    ),
     ...(!event.isRedacted() &&
     !isUnreadable &&
     event.getContent().msgtype === 'm.emote'
@@ -646,7 +707,8 @@ export function readMessages(
   userId: string,
   prefs?: ReadonlyMap<string, ThreadPref>,
   isIgnored?: (userId: string) => boolean,
-  timeline: readonly MatrixEvent[] = mainEventsOf(room)
+  timeline: readonly MatrixEvent[] = mainEventsOf(room),
+  fetched?: (eventId: string) => MatrixEvent | undefined
 ): Message[] {
   const threads = new Map(
     readThreadSummaries(room, userId, prefs).map(thread => [
@@ -655,7 +717,8 @@ export function readMessages(
     ])
   )
   // A call that has its line is not missed a second time
-  const { lines, missed: missedCalls } = readCallCover(room, userId, timeline)
+  const cover = readCallCover(room, userId, timeline)
+  const { lines, cards, missed: missedCalls } = cover
   const events = timeline.filter(
     event =>
       isMessage(event) ||
@@ -674,14 +737,15 @@ export function readMessages(
   )
   const lookup = makeReadLookup(room, userId, timeline)
   return events.map(event => {
-    const line = lines.get(event)
+    const line = lines.get(event) ?? cards.get(event)
     const read = toMessage(
       event,
       room,
       userId,
       threads.get(event.getId() ?? '') ?? null,
       isIgnored,
-      lookup
+      lookup,
+      fetched
     )
     const message = line ? { ...read, text: '', call: line } : read
     const readers = lastReaders.get(message.id)
@@ -696,13 +760,16 @@ export function readThreadMessages(
   room: Room,
   threadId: string,
   userId: string,
-  isIgnored?: (userId: string) => boolean
+  isIgnored?: (userId: string) => boolean,
+  fetched?: (eventId: string) => MatrixEvent | undefined
 ): Message[] | null {
   const thread = room.getThread(threadId)
   if (!thread) {
     // A thread about to start: its root alone, the first reply makes it
     const root = room.findEventById(threadId)
-    return root ? [toMessage(root, room, userId, null, isIgnored)] : null
+    return root
+      ? [toMessage(root, room, userId, null, isIgnored, undefined, fetched)]
+      : null
   }
   const root = thread.rootEvent ?? room.findEventById(threadId)
   const replies = thread.events.filter(
@@ -712,9 +779,22 @@ export function readThreadMessages(
         isDeletedMessage(event) ||
         isUnsupportedMessage(event))
   )
-  return [...(root ? [root] : []), ...replies].map(event =>
-    toMessage(event, room, userId, null, isIgnored)
-  )
+  const readers = lastThreadReadersOf(room, replies, userId, isIgnored)
+  return [...(root ? [root] : []), ...replies].map(event => {
+    const message = toMessage(
+      event,
+      room,
+      userId,
+      null,
+      isIgnored,
+      undefined,
+      fetched
+    )
+    const ids = readers.get(message.id)
+    return ids
+      ? { ...message, lastReadBy: ids.map(id => toReader(room, id)) }
+      : message
+  })
 }
 
 /** The one who left a room where no one else is (or is invited); null otherwise. */
@@ -826,6 +906,18 @@ export function readRoomInfo(
     notificationLevel,
     replacedBy: readReplacementRoom(room),
     predecessor: readPredecessorRoom(room),
-    assistantConsent: readAssistantConsent(room)
+    assistantConsent: readAssistantConsent(room),
+    ...(hasPinnedIds(room) ? { hasPins: true } : {})
   }
+}
+
+/** The `m.room.pinned_events` state lists a pin (as `MatrixPins` reads it). */
+function hasPinnedIds(room: Room): boolean {
+  return (
+    readPinnedIds(
+      liveState(room)
+        ?.getStateEvents(EventType.RoomPinnedEvents, '')
+        ?.getContent()
+    ).length > 0
+  )
 }

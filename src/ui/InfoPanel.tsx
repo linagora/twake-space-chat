@@ -34,6 +34,7 @@ import {
 import { mayPostIn } from '@/domain/conversationView'
 import { type NotificationLevel } from '@/domain/notifications'
 import { shareLinkOf } from '@/domain/permalink'
+import { infoKindOf } from '@/domain/room'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import {
@@ -48,12 +49,15 @@ import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { HeroName } from '@/ds/PanelHero/PanelHero'
+import { InviteOnlyNote, LinkLine } from '@/ds/ShareLinkParts/ShareLinkParts'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { NotificationsOff } from '@/ds/icons'
+import { useHasChanged } from '@/ds/motion'
 
 import { AccessLine } from './AccessLine'
+import { ContactBookAction, contactNameOf } from './ContactBookAction'
 import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
@@ -70,8 +74,10 @@ import { RoomSettings } from './RoomSettings'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useCall } from './calls/useCall'
+import { useHasCalls } from './calls/useHasCalls'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { RoomMeetings, RoomMeetingsView } from './lazyPanels'
 import {
   addressBookQuery,
   chatViewQuery,
@@ -148,6 +154,7 @@ export function InfoPanel({
   const [tab, setTab] = useState<InfoTab>(initialTab)
   const [isSearching, setIsSearching] = useState(startsSearching)
   const [isShowingPins, setIsShowingPins] = useState(startsWithPins)
+  const [isShowingMeetings, setIsShowingMeetings] = useState(false)
   const { isCopied, copy } = useCopy()
   const publicLink = usePublicLink(roomId)
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
@@ -164,6 +171,7 @@ export function InfoPanel({
   // sends a message, so it needs the right to post; a call going on can
   // always be joined. Spaces show no tile at all, hence isLanding false.
   const call = useCall(roomId)
+  const hasCalls = useHasCalls()
   const mayCall =
     mayPostIn({
       hasView: view !== null && view !== undefined,
@@ -188,8 +196,13 @@ export function InfoPanel({
   })
   const contactEmail = person?.emails[0]
   // A person of the address book of the user is renamed there (ToM keeps
-  // the name only: the e-mail and phone are theirs)
-  const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
+  // the name only: the e-mail and phone are theirs). Read for a direct room
+  // only: the whole book is the slowest request of ToM (#1362)
+  const bookQuery = addressBookQuery(app, accountKey)
+  const { data: addressBook = [] } = useQuery({
+    ...bookQuery,
+    enabled: contact !== undefined && bookQuery.enabled
+  })
   const contactEntry = addressBook.find(
     entry => entry.userId === contact?.userId
   )
@@ -241,16 +254,7 @@ export function InfoPanel({
     isPhotoLarge ? (info?.avatarUrl ?? null) : null,
     640
   )
-  const titleKind = isDirect
-    ? 'contact'
-    : isSpace
-      ? 'space'
-      : listedRoom &&
-          (listedRoom.parentSpaceIds.length > 0 ||
-            listedRoom.kind === 'broadcast' ||
-            listedRoom.isPage)
-        ? 'channel'
-        : 'group'
+  const titleKind = infoKindOf(listedRoom, isDirect)
   const header = (
     <PaneHeader
       level={1}
@@ -341,8 +345,25 @@ export function InfoPanel({
       <PinnedView
         roomId={roomId}
         onShown={isPaneAlone ? onClose : () => undefined}
+        // Opened by « See all » of the banner, the user never saw the
+        // Group info: back closes the pane, back to the conversation
+        onBack={
+          startsWithPins
+            ? onClose
+            : () => {
+                setIsShowingPins(false)
+              }
+        }
+      />
+    )
+  }
+  // « See all » of the meetings: a view of the pane, as the pins
+  if (isShowingMeetings) {
+    return (
+      <RoomMeetingsView
+        roomId={roomId}
         onBack={() => {
-          setIsShowingPins(false)
+          setIsShowingMeetings(false)
         }}
       />
     )
@@ -457,7 +478,7 @@ export function InfoPanel({
                 }
           }
           onVideo={
-            assistant.isRoom(info.roomId) || isSpace || !mayCall
+            assistant.isRoom(info.roomId) || isSpace || !mayCall || !hasCalls
               ? undefined
               : () => {
                   setSearchParams(
@@ -482,6 +503,21 @@ export function InfoPanel({
               person={person ?? null}
               blockTestId="block-user"
               onFailed={setBlockProblem}
+              contactAction={
+                assistant.isRoom(info.roomId) ? undefined : (
+                  <ContactBookAction
+                    userId={contact.userId}
+                    name={contactNameOf({ peer: contact, view })}
+                    onFailed={error => {
+                      setBlockProblem(
+                        t('chat.actionFailed', {
+                          reason: describeError(t, error)
+                        })
+                      )
+                    }}
+                  />
+                )
+              }
             />
             {permissions?.canEncrypt ? (
               <PanelSurface>
@@ -538,16 +574,12 @@ export function InfoPanel({
                       title: t('info.shareLink'),
                       content: (
                         <>
-                          <span data-testid="share-link">{shareLink}</span>
+                          <LinkLine testId="share-link" address={shareLink} />
                           {/* The link alone lets nobody in (D749) */}
                           {info.isInviteOnly ? (
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                              component="p"
-                            >
-                              {t('info.shareLinkInviteOnly')}
-                            </Typography>
+                            <InviteOnlyNote
+                              label={t('info.shareLinkInviteOnly')}
+                            />
                           ) : null}
                         </>
                       ),
@@ -568,9 +600,11 @@ export function InfoPanel({
                 ? [
                     {
                       title: t('info.publicLink'),
-                      // Text, as the share link: it wraps rather than overflow
                       content: (
-                        <span data-testid="page-link">{publicLink.link}</span>
+                        <LinkLine
+                          testId="page-link"
+                          address={publicLink.link}
+                        />
                       ),
                       action: (
                         <CopyAction
@@ -588,6 +622,14 @@ export function InfoPanel({
           </PanelCard>
         )}
         <PinnedMessages roomId={roomId} onShown={onClose} />
+        {isSpace ? null : (
+          <RoomMeetings
+            roomId={roomId}
+            onSeeAll={() => {
+              setIsShowingMeetings(true)
+            }}
+          />
+        )}
         {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       </DetailHero>
       {/* Tabs and their content on the paper, apart from the info above (D-Swann #19) */}
@@ -807,7 +849,7 @@ export function InfoPanel({
   )
 }
 
-/** The copy button of a link of the card; its icon pops in at each change. */
+/** The copy button of a link of the card; its icon pops in at each change, never when the card is drawn (D34). */
 function CopyAction({
   isCopied,
   testId,
@@ -819,6 +861,7 @@ function CopyAction({
   onCopy: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const hasChanged = useHasChanged(isCopied)
   return (
     <IconAction
       size="small"
@@ -830,7 +873,7 @@ function CopyAction({
         key={String(isCopied)}
         isInline
         from="scale(0.9)"
-        ms={150}
+        ms={hasChanged ? 150 : 0}
         data-testid={isCopied ? `${testId}-copied` : `${testId}-copy`}
       >
         <Icon icon={isCopied ? Check : Copy} />

@@ -6,10 +6,13 @@ import {
   Forbidden,
   Icon,
   Magnifier,
-  PersonAdd
+  PersonAdd,
+  Sound
 } from '@linagora/twake-icons'
 
+import { type NotificationLevel } from '@/domain/notifications'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
+import { VolumeOff } from '@/ds/icons'
 
 import { type Translate } from './useI18n'
 
@@ -74,17 +77,20 @@ export function phoneItems(
   ]
 }
 
-/** In a direct message, the person's info, then « Add to contacts » (D586). */
+/**
+ * In a direct message, the person's info, labelled as its panel
+ * (`infoLabel`, issue #1479), then « Add to contacts » (D586).
+ */
 export function contactItems(
   item: MakeItem,
-  t: Translate,
+  infoLabel: string,
   peerId: string | null,
   onOpenProfile: (userId: string) => void,
   addContact: Handed | undefined
 ): (ReactElement | null)[] {
   return [
     peerId
-      ? item('menu-view-contact', Account, t('header.viewContact'), () => {
+      ? item('menu-view-contact', Account, infoLabel, () => {
           onOpenProfile(peerId)
         })
       : null,
@@ -103,4 +109,21 @@ export function blockItem(
   return peerId && peerId !== ownUserId
     ? item('menu-block', Forbidden, t('header.blockUser'), onBlock)
     : null
+}
+
+/** Mute / Unmute, as the row menu does it (D247): muted is level `none`. */
+export function muteItem(
+  item: MakeItem,
+  t: Translate,
+  isMuted: boolean,
+  choose: (level: NotificationLevel) => void
+): ReactElement {
+  return item(
+    'menu-toggle-mute',
+    isMuted ? Sound : VolumeOff,
+    t(isMuted ? 'rooms.unmute' : 'rooms.bulkMute'),
+    () => {
+      choose(isMuted ? 'all' : 'none')
+    }
+  )
 }

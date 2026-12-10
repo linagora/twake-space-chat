@@ -4,6 +4,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
@@ -58,6 +59,8 @@ function renderMessage(): void {
     />,
     repository
   )
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(screen.getByRole('article'))
 }
 
 /** The names of the reactions a row offers, the chevron of the picker left out. */

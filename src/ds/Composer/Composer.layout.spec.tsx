@@ -571,6 +571,8 @@ describe('Composer, on a phone', () => {
 
   it('lets the row scroll sideways when it is too narrow, instead of wrapping or growing', () => {
     renderComposer(everything())
+    // The row is the expanded composer: the field has the focus
+    fireEvent.focus(field())
 
     let row: HTMLElement | null = button('Attach')
     while (row && !row.contains(button('Emoji'))) row = row.parentElement
@@ -583,6 +585,8 @@ describe('Composer, on a phone', () => {
 
   it('keeps Send and the microphone out of the scrolling part: only the tools scroll', () => {
     renderComposer(everything())
+    // The expanded composer: the field has the focus
+    fireEvent.focus(field())
     const scroller = scrollingAncestor(button('Attach'))
     expect(scroller).toBeTruthy()
     for (const tool of ['Scribe', 'Formatting', 'Emoji'])
@@ -621,5 +625,29 @@ describe('Composer, the text field of the compact layout', () => {
     expect(style.paddingTop || top).toBe('10px')
     expect(firstSet(style.paddingBottom, bottom, top)).toBe('6px')
     expect(style.minHeight).toBe('36px')
+  })
+})
+
+describe('Composer, the band between the messages and the field', () => {
+  // The messages fade out above the composer (PR #1612), so the band over the
+  // field is 8 px, not 16 px; the bottom stays 16 px plus the safe area.
+  // jsdom drops the `padding` shorthand written with calc(), so the left side
+  // cannot be read: the bottom stands for the 16 px that stay around.
+  const composer = (): CSSStyleDeclaration =>
+    getComputedStyle(screen.getByTestId('composer'))
+
+  it('keeps 8 px above the field', () => {
+    renderComposer(everything())
+
+    // one spacing unit of the theme, 8 px
+    expect(composer().paddingTop).toBe('var(--twake-spacing)')
+  })
+
+  it('keeps 16 px under the field, plus the safe area', () => {
+    renderComposer(everything())
+
+    expect(composer().paddingBottom).toBe(
+      'calc(calc(2 * var(--twake-spacing)) + env(safe-area-inset-bottom, 0px))'
+    )
   })
 })

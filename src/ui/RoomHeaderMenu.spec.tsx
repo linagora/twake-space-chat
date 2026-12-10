@@ -50,6 +50,7 @@ function renderMenu(): void {
           isDirect={false}
           peerId={null}
           name="Team"
+          notificationLevel="all"
           onOpenInfo={() => undefined}
           onOpenProfile={() => undefined}
         />

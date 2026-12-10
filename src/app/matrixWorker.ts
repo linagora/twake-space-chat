@@ -4,6 +4,7 @@
 // the first tab that signs an account in starts its client, the next ones
 // find it running.
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import { type StoreKeyDevice } from '@/adapters/matrix/persistentSession'
 import { setSdkErrorSink } from '@/adapters/matrix/quietLogger'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
@@ -17,15 +18,17 @@ import {
 } from './matrixSession'
 import { connectRpc } from './rpc'
 import { holdStoreLock } from './storeLock'
+import { trackJoins } from './trackJoins'
 import { createWorkerDiagnostics } from './workerDiagnostics'
 
 /**
  * Sent to the tabs: the session ended, another owner took the keys, an
- * account started (the tabs that run the page add it), or the browser closed
- * the keys store under the client (the tabs reload, D781).
+ * account started (the tabs that run the page add it), the browser closed
+ * the keys store under the client (the tabs reload, D781), or the sync of
+ * the client stopped for good (the tabs reload the same way).
  */
 export type SharedSessionEvent =
-  SessionEnd | 'taken-over' | 'started' | 'store-closed'
+  SessionEnd | 'taken-over' | 'started' | 'store-closed' | 'sync-stopped'
 
 /** What the worker serves to a tab under `control`. */
 export interface SharedSessionControl {
@@ -85,17 +88,24 @@ export interface SharedSessionTab {
   openSsoFallback(url: string): Promise<void>
   /** Reports an error of the worker to the error reporting of the page. */
   report(error: Error, context: DiagnosticContext): Promise<void>
+  /**
+   * The key of the keys store, read or made in the page: a WebKit shared
+   * worker cannot keep the CryptoKey that wraps it (D899).
+   */
+  readStoreKey(device: StoreKeyDevice): Promise<Uint8Array | null>
+  createStoreKey(device: StoreKeyDevice): Promise<Uint8Array | null>
 }
 
 interface Running {
   credentials: MatrixCredentials
   services: MatrixServices
   /**
-   * The browser closed the keys store under this client: its sends fail for
-   * good. It runs on (the signalling of a call goes through it) until a tab
-   * starts the account again, which replaces it (D781).
+   * The browser closed the keys store under this client (its sends fail for
+   * good, D781), or its sync stopped (the screens no longer update). It runs
+   * on (the signalling of a call goes through it) until a tab starts the
+   * account again, which replaces it.
    */
-  isStoreClosed: boolean
+  isBroken: boolean
   /** Stops the client and frees its keys store, telling no tab. */
   retire(): void
 }
@@ -131,6 +141,12 @@ self.addEventListener('unhandledrejection', event => {
   })
 })
 
+/** The class a stopped sync is reported with: no id, no message. */
+const SYNC_STOP_CLASS = {
+  'loop-ended': 'SyncLoopEnded',
+  'no-response': 'SyncNoResponse'
+} as const
+
 function broadcast(userId: string, event: SharedSessionEvent): void {
   for (const listener of eventListeners) listener(userId, event)
 }
@@ -153,7 +169,7 @@ function watchStore(): void {
       // ponytail: a client still starting is not marked; its sends fail
       // until the next closure or reload. Mark `starting` too if it shows.
       for (const each of running.values()) {
-        each.isStoreClosed = true
+        each.isBroken = true
         broadcast(each.credentials.userId, 'store-closed')
       }
     }
@@ -162,7 +178,9 @@ function watchStore(): void {
 
 async function startRunning(
   credentials: MatrixCredentials,
-  options: StartOptions
+  options: StartOptions,
+  /** The tab that starts it: it reads and makes the key of the store. */
+  tab: SharedSessionTab
 ): Promise<Running> {
   const { userId } = credentials
   watchStore()
@@ -199,7 +217,12 @@ async function startRunning(
       liveKitUrl: options.liveKitUrl,
       suggestionsUserId: options.suggestionsUserId ?? null,
       openRoomId: options.openRoomId ?? null,
-      diagnostics
+      diagnostics,
+      // Made only here, under the lock: two tabs never make two
+      storeKey: {
+        read: () => tab.readStoreKey(credentials),
+        create: () => tab.createStoreKey(credentials)
+      }
     })
   } catch (error) {
     lock.release()
@@ -217,13 +240,25 @@ async function startRunning(
     lock.release()
     broadcast(userId, end)
   })
+  // Unsubscribed at the retire: a late sign of a replaced client is ignored
+  const forgetSyncStopped = session.subscribeSyncStopped(cause => {
+    forgetSyncStopped()
+    started.isBroken = true
+    diagnostics.report(new Error('sync stopped'), {
+      area: 'worker',
+      operation: 'sync-stopped',
+      cause: { errorClass: SYNC_STOP_CLASS[cause] }
+    })
+    broadcast(userId, 'sync-stopped')
+  })
   const started: Running = {
     credentials,
     services,
-    isStoreClosed: false,
+    isBroken: false,
     retire: () => {
       isRetired = true
       forgetEnd()
+      forgetSyncStopped()
       try {
         session.stop()
       } finally {
@@ -255,31 +290,6 @@ function stopAllSessions(): Promise<void> {
   running.clear()
   starting.clear()
   return Promise.resolve()
-}
-
-/** The calls of a tab: what it joined is left when it closes. */
-function trackJoins(calls: Calls, joined: Set<string>): Calls {
-  return new Proxy(calls, {
-    get: (target, key, receiver) => {
-      if (key === 'saveJoin') {
-        return async (...args: Parameters<Calls['saveJoin']>) => {
-          const result = await target.saveJoin(...args)
-          if (result.ok) joined.add(args[0])
-          return result
-        }
-      }
-      if (key === 'saveLeave') {
-        return (roomId: string) => {
-          joined.delete(roomId)
-          return target.saveLeave(roomId)
-        }
-      }
-      const value: unknown = Reflect.get(target, key, receiver)
-      return typeof value === 'function'
-        ? (value as (...args: unknown[]) => unknown).bind(target)
-        : value
-    }
-  })
 }
 
 function serveTab(port: MessagePort): void {
@@ -325,7 +335,7 @@ function serveTab(port: MessagePort): void {
         if (current.credentials.homeserverUrl !== credentials.homeserverUrl) {
           throw new Error('account_mismatch')
         }
-        if (!current.isStoreClosed) return current.credentials
+        if (!current.isBroken) return current.credentials
         // Replaced before any await: a second tab coming back at the same
         // time finds the start under way, not the dead client
         running.delete(userId)
@@ -333,7 +343,7 @@ function serveTab(port: MessagePort): void {
       }
       let start = starting.get(userId)
       if (!start) {
-        start = startRunning(credentials, options).finally(() => {
+        start = startRunning(credentials, options, remoteTab).finally(() => {
           starting.delete(userId)
         })
         starting.set(userId, start)

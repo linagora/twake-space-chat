@@ -47,6 +47,7 @@ import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
 import { OutgoingCalls } from './outgoingCalls'
 import { isMatrixErrcode } from './quietLogger'
+import { isRoomEncrypted } from './roomEncryption'
 
 /** The longest Retry-After waited for: a user is waiting to start a call. */
 const MAX_RETRY_WAIT_MS = 5000
@@ -222,8 +223,7 @@ export class MatrixCalls implements Calls {
         url: body.url,
         token: body.jwt,
         // The room decides (D430)
-        isEncrypted:
-          this.#client.getRoom(roomId)?.hasEncryptionStateEvent() === true
+        isEncrypted: await isRoomEncrypted(this.#client, roomId)
       }
     }
   }
@@ -383,10 +383,8 @@ export class MatrixCalls implements Calls {
   }
 
   fetchCallEncryption(roomId: string): Promise<boolean> {
-    const room = this.#client.getRoom(roomId)
-    if (!room) return Promise.resolve(false)
     // The room decides, as Element Call does (D430): no member can change it
-    return Promise.resolve(room.hasEncryptionStateEvent())
+    return isRoomEncrypted(this.#client, roomId)
   }
 
   subscribeMediaKeys(roomId: string, listener: MediaKeyListener): () => void {

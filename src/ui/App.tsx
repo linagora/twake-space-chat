@@ -30,6 +30,8 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
     supportUrl,
     twakeMailUrl,
     twakeCalendarUrl,
+    twakeTasksUrl,
+    releaseNotesRoom,
     publicPagesUrl,
     assistantCreatorId
   } = config
@@ -44,6 +46,8 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         supportUrl,
         twakeMailUrl,
         twakeCalendarUrl,
+        twakeTasksUrl,
+        releaseNotesRoom,
         publicPagesUrl,
         assistantCreatorId,
         platform: account.platform
@@ -53,6 +57,8 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
       supportUrl,
       twakeMailUrl,
       twakeCalendarUrl,
+      twakeTasksUrl,
+      releaseNotesRoom,
       publicPagesUrl,
       assistantCreatorId
     ]

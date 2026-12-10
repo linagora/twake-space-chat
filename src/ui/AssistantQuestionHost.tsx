@@ -12,6 +12,7 @@ import { OverlayPortal } from '@linagora/twake-mui'
 
 import { findPreferredLanguage } from '@/app/languages'
 import { type AskedQuestion } from '@/application/ports/AssistantQuestions'
+import { questionKind } from '@/domain/assistantQuestion'
 import { describeMeetingTime, describePeople } from '@/domain/meetingTime'
 import {
   AssistantQuestionCard,
@@ -224,7 +225,8 @@ export function AssistantQuestionHost({
     app.tracking.analytics.track({
       name: 'assistant_question_dismissed',
       roomId: question.roomId,
-      input
+      input,
+      kind: questionKind(question)
     })
     // Closed for good, on every device (the question stays under its message)
     void app.assistant
@@ -342,7 +344,8 @@ function QuestionCard({
   useEffect(() => {
     app.tracking.analytics.track({
       name: 'assistant_question_shown',
-      roomId: question.roomId
+      roomId: question.roomId,
+      kind: questionKind(question)
     })
     // Once per question
   }, [])
@@ -389,7 +392,9 @@ function QuestionCard({
           name: 'assistant_question_answered',
           roomId: question.roomId,
           answer: choice,
-          input: 'pointer'
+          input: 'pointer',
+          surface: 'card',
+          kind: questionKind(question)
         })
       }
       if (result.ok || result.error === 'already_answered') {
@@ -408,7 +413,8 @@ function QuestionCard({
     app.tracking.analytics.track({
       name: 'assistant_question_opened',
       roomId: question.roomId,
-      input: 'pointer'
+      input: 'pointer',
+      kind: questionKind(question)
     })
     onFinish('dismissed')
     const path = `/rooms/${encodeURIComponent(question.roomId)}`

@@ -8,8 +8,7 @@ import {
 import { type ThreadReadState } from '@/domain/readState'
 import { resolveThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
-import { isShownMessage } from './isShownMessage'
-import { isMention } from './isShownMessage'
+import { isMention, isShownMessage, listedMentions } from './isShownMessage'
 import { ownReadEventIds } from './ownReadReceipt'
 
 /**
@@ -76,15 +75,18 @@ function readThread(
     followsAllThreads
   )
 
+  // Sliding sync sends no count per thread: mentions are read from the
+  // m.mentions of the unread replies, as in the main timeline
+  const mentions = isMuted
+    ? []
+    : unreadReplies.filter(event => isMention(room, event, userId))
+
   return {
     threadId: thread.id,
     // A muted thread counts nothing (D60)
     unreadCount: isMuted ? 0 : unreadReplies.length,
-    // Sliding sync sends no count per thread: mentions are read from the
-    // m.mentions of the unread replies, as in the main timeline
-    mentionCount: isMuted
-      ? 0
-      : unreadReplies.filter(event => isMention(room, event, userId)).length,
+    mentionCount: mentions.length,
+    ...listedMentions(mentions),
     latestEventId: thread.events.at(-1)?.getId() ?? null,
     isParticipating: isFollowing,
     isMuted

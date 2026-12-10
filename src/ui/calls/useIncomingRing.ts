@@ -21,6 +21,7 @@ import {
   takeAnswerRequest
 } from './answerRequest'
 import { declinedSnapshot, saveDeclined, useDeclined } from './declinedCalls'
+import { dropCallWindow } from './popOut'
 import {
   callNotice,
   type Calls,
@@ -265,7 +266,11 @@ export function answerRing(ring: Answering): void {
     try {
       // Ended before the click: answering would start a call of its own,
       // ringing everyone
-      if ((await controls.fetchCall(roomId)).peopleCount === 0) return
+      if ((await controls.fetchCall(roomId)).peopleCount === 0) {
+        // No call for the window asked at the click
+        dropCallWindow()
+        return
+      }
       const result = await ring.join(
         roomId,
         joinChoice(),

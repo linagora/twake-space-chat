@@ -22,6 +22,7 @@ describe('the analytics catalogue', () => {
 
   // Clément, 2026-11-20: « Move to thread » of the menu of a message
   it.each([
+    ['mention_jumped', ['roomId', 'isThread', 'count', 'input']],
     ['message_moved_to_thread', ['roomId', 'input']],
     ['message_move_to_thread_failed', ['roomId', 'errorCode']]
   ])('names %s in the catalogue and documents its fields', (name, fields) => {

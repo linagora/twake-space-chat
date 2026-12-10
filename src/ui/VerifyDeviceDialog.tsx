@@ -96,6 +96,8 @@ export function VerifyDeviceDialog({
                 htmlInput: {
                   'data-testid': 'recovery-key',
                   spellCheck: false,
+                  autoCapitalize: 'none',
+                  autoCorrect: 'off',
                   'aria-describedby': error ? 'verify-error' : undefined
                 }
               }}

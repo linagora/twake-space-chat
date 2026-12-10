@@ -44,6 +44,10 @@ export interface DisplayPreferences {
   grayscale: boolean
   /** `null`: as the system (`prefers-contrast: more`, forced colours). */
   highContrast: boolean | null
+  /** The eye of the Markdown preview in the composer (D803), off by default. */
+  markdownPreview: boolean
+  /** The click that starts or joins a call opens it in its own window (D821), off by default. */
+  popOutCalls: boolean
 }
 
 const KEY = STORAGE_KEYS.display
@@ -58,7 +62,9 @@ const DEFAULTS: DisplayPreferences = {
   wallpaper: 'default',
   seenStyle: 'ticks',
   grayscale: false,
-  highContrast: null
+  highContrast: null,
+  markdownPreview: false,
+  popOutCalls: false
 }
 
 const listeners = new Set<() => void>()
@@ -103,7 +109,9 @@ export function readDisplayPreferences(): DisplayPreferences {
         ? true
         : value.highContrast === false
           ? false
-          : null
+          : null,
+    markdownPreview: value.markdownPreview === true,
+    popOutCalls: value.popOutCalls === true
   }
   return cached
 }

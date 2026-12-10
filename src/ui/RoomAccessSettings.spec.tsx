@@ -60,7 +60,7 @@ describe('RoomAccessSettings (D516)', () => {
     expect(screen.getByTestId('edit-room-listed')).toBeTruthy()
   })
 
-  it('locks the room public and listed while its web page is on', () => {
+  it('keeps the room public while its web page is on, the directory apart', () => {
     render({
       access: { joinRule: 'public', isListed: true },
       joinRule: 'public',
@@ -73,7 +73,21 @@ describe('RoomAccessSettings (D516)', () => {
     ).toBe(true)
     expect(
       screen.getByTestId<HTMLInputElement>('edit-room-listed').disabled
-    ).toBe(true)
+    ).toBe(false)
+  })
+
+  it('shows a room with its web page on but out of the directory as not listed, and lets it be listed', () => {
+    const { onListed } = render({
+      access: { joinRule: 'public', isListed: false },
+      joinRule: 'public',
+      isListed: false,
+      hasPublicPage: true
+    })
+
+    const listed = screen.getByTestId<HTMLInputElement>('edit-room-listed')
+    expect(listed.checked).toBe(false)
+    fireEvent.click(listed)
+    expect(onListed).toHaveBeenCalledWith(true)
   })
 
   it('tells a restricted room and offers no rule', () => {

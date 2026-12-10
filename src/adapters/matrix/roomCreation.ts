@@ -10,8 +10,10 @@ import {
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import {
+  GIFS_STATE_TYPE,
   PAGE_ROOM_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
+  SCRIBE_STATE_TYPE,
   VOICE_ROOM_TYPE
 } from '@/domain/room'
 import {
@@ -24,7 +26,9 @@ import {
 
 import { ASSISTANT_CONSENT_TYPE } from './assistantConsent'
 import { BOT_COMMANDS_TYPES } from './botCommands'
+import { withMeetingLevel } from './meetingLevel'
 import { POLL_RESPONSE } from './polls'
+import { readPowerLevel } from './powerLevels'
 import { toError, viaFor } from './roomManagementSupport'
 import { readPermissions } from './roomPermissions'
 import { THREAD_RESOLVED } from './threadResolved'
@@ -72,13 +76,16 @@ function powerLevelsOverride(
       [ASSISTANT_CONSENT_TYPE]: 0,
       // Only an owner publishes the room on the web (D178)
       [PUBLIC_PAGE_STATE_TYPE]: ADMIN_LEVEL,
+      // The Scribe and the GIFs are switches of the owner too (D215, D146)
+      [SCRIBE_STATE_TYPE]: ADMIN_LEVEL,
+      [GIFS_STATE_TYPE]: ADMIN_LEVEL,
       // Followers react when the Broadcast lets them (D90)
       ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
     }
   }
 }
 
-/** The state of a Broadcast: its public page and its access (D90, D178). */
+/** The state of a Broadcast: its access and history; no public page until its owner turns it on (D896). */
 function pageState(
   page: NewPage | undefined
 ): NonNullable<ICreateRoomOpts['initial_state']> {
@@ -91,12 +98,6 @@ function pageState(
             type: EventType.RoomHistoryVisibility,
             state_key: '',
             content: { history_visibility: 'world_readable' }
-          },
-          // The creator chose a public page (D178)
-          {
-            type: PUBLIC_PAGE_STATE_TYPE,
-            state_key: '',
-            content: { enabled: true }
           }
         ]
       : []),
@@ -216,6 +217,62 @@ async function addToSpace(
   }
 }
 
+/**
+ * Some homeservers (matrix.linagora.com) rewrite the power levels of
+ * `createRoom` and drop our override (D90): read what was stored and, if
+ * members can still post, raise the level to post above theirs. Best effort:
+ * the room exists, so a failure here never fails the creation.
+ */
+async function keepMembersFromPosting(
+  client: MatrixClient,
+  roomId: string
+): Promise<void> {
+  const levels: Record<string, unknown> = await client
+    .getStateEvent(roomId, EventType.RoomPowerLevels, '')
+    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
+    .catch(() => ({ events_default: Infinity }))
+  const members = readPowerLevel(levels, 'users_default')
+  if (readPowerLevel(levels, 'events_default') > members) return
+  await client
+    .sendStateEvent(
+      roomId,
+      EventType.RoomPowerLevels,
+      { ...levels, events_default: Math.max(MODERATOR_LEVEL, members + 1) },
+      ''
+    )
+    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
+    .catch(() => undefined)
+}
+
+/**
+ * The meetings state opened to the moderators of the new room, from the
+ * levels the server stored. Best effort, as above.
+ */
+async function openMeetingsToModerators(
+  client: MatrixClient,
+  roomId: string
+): Promise<void> {
+  try {
+    const levels = await client.getStateEvent(
+      roomId,
+      EventType.RoomPowerLevels,
+      ''
+    )
+    const content = withMeetingLevel(levels, false)
+    if (content) {
+      await client.sendStateEvent(
+        roomId,
+        EventType.RoomPowerLevels,
+        content,
+        ''
+      )
+    }
+    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
+  } catch {
+    return
+  }
+}
+
 export async function createRoom(
   client: MatrixClient,
   room: NewRoom
@@ -235,6 +292,10 @@ export async function createRoom(
       buildCreateRoomOptions(room, client.getDomain())
     )
     if (parent) await addToSpace(client, room, parent, roomId)
+    if (room.kind === 'broadcast' || room.kind === 'page') {
+      await keepMembersFromPosting(client, roomId)
+    }
+    if (room.kind !== 'space') await openMeetingsToModerators(client, roomId)
     return { ok: true, roomId }
   } catch (error) {
     return { ok: false, error: toError(error) }

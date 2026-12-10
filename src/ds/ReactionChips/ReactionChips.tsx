@@ -6,12 +6,17 @@
 // anywhere on it. A pill the user gave is light blue (the primary tint) with
 // a blue border, and pressed. Hovering a pill names who gave that emoji (all
 // up to 6, else the first 5 and « +N »). Past 12 emojis, « +N » takes the
-// place of the others (D632). Candidate for twake-ui.
+// place of the others (D632). In a flat row (« All on the left », Figma
+// 2026-12-09) a pill always shows its number, even « 1 », and a last pill with
+// a smiley adds a reaction. Candidate for twake-ui.
 import { Fragment, type ReactElement } from 'react'
 
+import { Icon } from '@linagora/twake-icons'
 import { Box, Tooltip, type Theme } from '@linagora/twake-mui'
 
 import { capitalisedName } from '@/ds/capitalisedName'
+import { Smiley } from '@/ds/icons'
+import { pressable } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 import { formatCount, tabularNums } from '@/ds/text'
 
@@ -58,6 +63,7 @@ const PILL = {
   lineHeight: 1,
   // 2 → 3: the pill keeps its width
   ...tabularNums,
+  ...pressable,
   '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' }
 }
 
@@ -111,13 +117,23 @@ function Names({ reactors }: { reactors: readonly Reactor[] }): ReactElement {
  *
  * @param reactions - one entry per emoji, in the order drawn
  * @param onToggle - adds or removes the user's own reaction with that emoji
+ * @param isFlat - a flat row: the number of one person shows, and `onAdd` has
+ * its button
+ * @param onAdd - opens the picker on the button it is given (flat row only)
+ * @param addLabel - the name of that button
  */
 export function ReactionChips({
   reactions,
-  onToggle
+  onToggle,
+  isFlat = false,
+  onAdd,
+  addLabel
 }: {
   reactions: readonly ReactionChip[]
   onToggle: (key: string) => void
+  isFlat?: boolean
+  onAdd?: (anchor: HTMLElement) => void
+  addLabel?: string
 }): ReactElement | null {
   if (reactions.length === 0) return null
   const shown = reactions.slice(0, MAX_CHIPS)
@@ -163,14 +179,28 @@ export function ReactionChips({
             }}
           >
             <span>{reaction.key}</span>
-            {/* One person: the emoji says it all, no « 1 » */}
-            {reaction.count > 1 ? (
+            {/* One person: the emoji says it all, no « 1 » (a flat row shows it) */}
+            {isFlat || reaction.count > 1 ? (
               <span>{formatCount(reaction.count)}</span>
             ) : null}
           </Box>
         </Tooltip>
       ))}
       {hidden > 0 ? <span>{`+${formatCount(hidden)}`}</span> : null}
+      {isFlat && onAdd ? (
+        <Box
+          component="button"
+          type="button"
+          data-testid="reaction-add"
+          aria-label={addLabel}
+          sx={PILL}
+          onClick={event => {
+            onAdd(event.currentTarget)
+          }}
+        >
+          <Icon icon={Smiley} size={14} />
+        </Box>
+      ) : null}
     </Box>
   )
 }

@@ -214,6 +214,11 @@ export function readPermissions(
     canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
     canEncrypt: mayEncrypt(room, state, userId),
     canSetJoinRules: state.maySendStateEvent(EventType.RoomJoinRules, userId),
+    // Synapse lets a user list the room at the level of its canonical alias
+    canSetListing: state.maySendStateEvent(
+      EventType.RoomCanonicalAlias,
+      userId
+    ),
     canAddChildren:
       room.isSpaceRoom() &&
       state.maySendStateEvent(EventType.SpaceChild, userId),

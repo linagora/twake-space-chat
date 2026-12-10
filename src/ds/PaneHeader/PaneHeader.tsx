@@ -53,6 +53,14 @@ export interface PaneHeaderProps {
    */
   isFloating?: boolean
   /**
+   * The header floats over what scrolls under it (a room, D914, updated by
+   * D916): no background, no border, no title pill; the progressive blur
+   * under it is drawn by `FloatingTop`, and a text shadow keeps the title
+   * readable; only what it holds takes the pointer, the rest lets it through
+   * to the messages beneath.
+   */
+  isTransparent?: boolean
+  /**
    * The avatar, the title and the subtitle open the details of the view
    * (the info of a room); `titleActionLabel` says what a press does.
    */
@@ -83,6 +91,7 @@ export function PaneHeader({
   focusKey,
   isTitleHidden = false,
   isFloating = false,
+  isTransparent = false,
   onTitleClick,
   isBarClickable = false,
   titleActionLabel,
@@ -128,21 +137,47 @@ export function PaneHeader({
           ? { justifyContent: 'flex-end', pt: 1 }
           : {
               height: PANE_HEADER_HEIGHT[isDense ? 'compact' : 'comfortable'],
-              backgroundColor: 'background.paper',
-              borderBottom: 1,
-              borderColor: 'divider'
+              ...(isTransparent
+                ? {
+                    pointerEvents: 'none',
+                    '& button, & a, & [role=button]': { pointerEvents: 'auto' }
+                  }
+                : {
+                    backgroundColor: 'background.paper',
+                    borderBottom: 1,
+                    borderColor: 'divider'
+                  })
             })
       }}
     >
       {navigation}
-      {/* Takes the row up to the actions; what it holds may be narrower */}
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+      {/* Takes the row up to the actions; what it holds may be narrower. In
+          a floating header the title keeps ~96 px beside its avatar: the pill
+          of the pin, with a basis of its own, is what gives way */}
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: isTransparent ? 152 : 0,
+          display: 'flex',
+          alignItems: 'center'
+        }}
+      >
         <Box
           sx={{
             minWidth: 0,
             display: 'flex',
             alignItems: 'center',
             gap: 1,
+            // Floating over the progressive blur of FloatingTop (D916): no
+            // pill, a soft shadow on the text keeps it readable
+            ...(isTransparent
+              ? {
+                  textShadow: '0 1px 2px rgba(255,255,255,.6)',
+                  ...theme.applyStyles('dark', {
+                    textShadow: '0 1px 2px rgba(0,0,0,.4)'
+                  })
+                }
+              : {}),
             ...(onTitleClick
               ? {
                   // The button of the title covers the avatar and the
@@ -229,7 +264,24 @@ export function PaneHeader({
                 component="p"
                 noWrap
                 // The grey of the secondary line of a room row
-                sx={{ color: theme.vars.palette.text.secondary }}
+                // minHeight: an empty line (D466, a direct message not yet
+                // known) keeps its height, so the header does not jump
+                sx={{
+                  color: theme.vars.palette.text.secondary,
+                  minHeight: '1lh',
+                  // A link in the subtitle ellipsises inside the line. noWrap
+                  // clips overflow, so its focus ring is drawn inside the box
+                  '& button': {
+                    maxWidth: '100%',
+                    verticalAlign: 'bottom',
+                    '&:focus-visible': {
+                      outline: `2px solid ${theme.vars.palette.primary.main}`,
+                      outlineOffset: '-2px',
+                      borderRadius: '4px',
+                      textDecoration: 'underline'
+                    }
+                  }
+                }}
                 data-testid="pane-subtitle"
               >
                 {subtitle}

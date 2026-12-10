@@ -17,16 +17,50 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
+// A dialog with an X: its title text starts where its content text starts
+// (Clément, 2026-12-02: the title stood 8 px right of the content)
+async function expectTitleAlignedWithContent(
+  fixtures: Parameters<Parameters<typeof test>[1]>[0]
+): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        fixtures.browser.evaluate(() => {
+          const left = (root: Element | null | undefined): number => {
+            const text = root?.ownerDocument
+              .createTreeWalker(root, NodeFilter.SHOW_TEXT)
+              .nextNode()
+            if (!text) return Number.NaN
+            const range = document.createRange()
+            range.selectNodeContents(text)
+            return range.getBoundingClientRect().left
+          }
+          // The dialog of the confirm button: a folded thread window is a dialog too
+          const dialog = document
+            .querySelector('[data-testid="confirm"]')
+            ?.closest('[role="dialog"]')
+          const title = dialog?.querySelector('h2')
+          const content = dialog?.querySelector('.MuiDialogContent-root')
+          return Math.abs(left(title) - left(content))
+        }),
+      { timeout: 5_000 }
+    )
+    .toBeLessThanOrEqual(0.5)
+}
+
 test('a left room is in the archive, is rejoined, left again, then forgotten', async fixtures => {
   const { screen } = fixtures
   const name = `Archive ${String(Date.now())}`
   await alicePublicRoom(name)
   await signIn(fixtures)
   const rowOf = screen.getByTestId('room-row').filter({ hasText: name })
+  let titleChecked = false
   const leave = async (): Promise<void> => {
     await screen.getByRole('button', { name: `Options of ${name}` }).click()
     await screen.getByTestId('select-rooms').click()
     await screen.getByTestId('bulk-leave').click()
+    if (!titleChecked) await expectTitleAlignedWithContent(fixtures)
+    titleChecked = true
     await screen.getByTestId('confirm').click()
     await expect(rowOf).toHaveCount(0, { timeout: 30_000 })
   }

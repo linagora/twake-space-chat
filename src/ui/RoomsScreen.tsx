@@ -24,9 +24,13 @@ import { NewVersionDialog } from '@linagora/twake-react-new-version'
 
 import { BUILD_ID } from '@/app/config'
 import { isEmbedded } from '@/app/embedSignIn'
+import { assignPage } from '@/app/navigatePage'
 import { type InputMethod } from '@/application/analytics/events'
+import { EVERYONE_MENTION } from '@/domain/mention'
+import { releaseNotesTarget } from '@/domain/releaseNotes'
 import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
+import { safeDecode } from '@/domain/safeDecode'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell, type ShellPane } from '@/ds/ChatShell/ChatShell'
 import { KeptPage } from '@/ds/DetailPage/DetailPage'
@@ -47,6 +51,7 @@ import { EmbedNotifications } from './EmbedNotifications'
 import { FolderPage } from './FolderPage'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
+import { NotificationPrompt } from './NotificationPrompt'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -202,7 +207,8 @@ function useRoomOnScreen(isEmbedded: boolean): {
   isAwayFromFrame: boolean
 } {
   const { roomId = '' } = useParams()
-  const frameId = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
+  // A broken escape in the address names no room (#1446)
+  const frameId = useShownRoomId(safeDecode(roomId) ?? '', isEmbedded)
   // Inside Twake Space, while a call lasts, the room of the call, its
   // conversation beside it, whichever room it is (D195)
   const callRoomId = useCallRoomId()
@@ -225,7 +231,7 @@ type InfoPanelView = 'closed' | 'info' | 'search' | 'pins'
  */
 function useInfoPanel(
   id: string,
-  isSearchAsked: boolean,
+  asked: 'search' | 'info' | null,
   setSearchParams: SetURLSearchParams
 ): {
   infoPanel: InfoPanelView
@@ -252,19 +258,25 @@ function useInfoPanel(
   }
   const isInfoOpen = infoPanel !== 'closed'
   // `?search=1` (the Search tile of a person) opens the info of the room on
-  // its search, in place of the profile
+  // its search, in place of the profile; `?info=1` (« @room » of a message)
+  // opens its info, and never closes or changes one already open
   useEffect(() => {
-    if (!isSearchAsked) return
-    setInfoChoice({ roomId: id, panel: 'search' })
+    if (asked === null) return
+    setInfoChoice(choice =>
+      asked === 'info' && choice?.roomId === id && choice.panel !== 'closed'
+        ? choice
+        : { roomId: id, panel: asked }
+    )
     setSearchParams(
       params => {
         params.delete('search')
+        params.delete('info')
         params.delete('user')
         return params
       },
       { replace: true }
     )
-  }, [id, isSearchAsked, setSearchParams])
+  }, [id, asked, setSearchParams])
   const toggleInfo = (): void => {
     app.tracking.trackUiAction({
       name: 'info_panel_toggled',
@@ -374,6 +386,17 @@ function useProfilePanel(
       userId: string,
       source: 'author' | 'mention' | 'warning' | 'header_menu'
     ): void => {
+      if (userId === EVERYONE_MENTION.userId) {
+        // « @room » opens the info of the room, not a profile
+        app.tracking.trackUiAction({
+          name: 'info_panel_toggled',
+          roomId: id,
+          isOpen: true,
+          input: 'pointer'
+        })
+        setSearchParams({ info: '1' })
+        return
+      }
       app.profile.trackProfileOpened(id, source, 'pointer')
       setSearchParams({ user: userId })
     },
@@ -410,19 +433,26 @@ function useRoomThreads(
   setSearchParams: SetURLSearchParams,
   { onThread, expandedThread }: RoomScreenProps
 ): {
-  openThread: (threadId: string, input?: InputMethod) => void
+  openThread: (threadId: string, input?: InputMethod, eventId?: string) => void
   shownThread: ExpandedThread | null
   focusEventId: string | null
 } {
   const { app } = useChatApp()
   const threadId = searchParams.get('thread')
   const openThread = useCallback(
-    (nextThreadId: string, input: InputMethod = 'pointer'): void => {
+    (
+      nextThreadId: string,
+      input: InputMethod = 'pointer',
+      eventId?: string
+    ): void => {
       app.threads.trackThreadOpened(id, input)
       // The window now, so that a folded one unfolds at the click (D690);
       // `?thread=` then finds it open
       onThread({ roomId: id, threadId: nextThreadId })
-      setSearchParams({ thread: nextThreadId })
+      setSearchParams({
+        thread: nextThreadId,
+        ...(eventId ? { event: eventId } : {})
+      })
     },
     [app, id, onThread, setSearchParams]
   )
@@ -595,7 +625,11 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
   const [searchParams, setSearchParams] = useSearchParams()
   const info = useInfoPanel(
     id,
-    searchParams.get('search') !== null,
+    searchParams.get('search') !== null
+      ? 'search'
+      : searchParams.get('info') !== null
+        ? 'info'
+        : null,
     setSearchParams
   )
   const labels = useShellLabels()
@@ -669,11 +703,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
 /** The id of the room Space framed, in an embed path with its query. */
 function frameRoomOf(path: string): string {
   const id = /^\/embed\/rooms\/([^/?#]+)/.exec(path)?.[1] ?? ''
-  try {
-    return decodeURIComponent(id)
-  } catch {
-    return id
-  }
+  return safeDecode(id) ?? id
 }
 
 /**
@@ -688,7 +718,8 @@ function StayInFrame({ back }: { back: string }): null {
   const shownRoom = useShownRoomId(frameRoom, true)
   useEffect(() => {
     const target = /^\/rooms\/([^/]+)/.exec(pathname)?.[1]
-    const targetId = target === undefined ? null : decodeURIComponent(target)
+    // A broken escape names no room: back to the room of the frame (#1446)
+    const targetId = target === undefined ? null : safeDecode(target)
     if (targetId !== null && targetId !== frameRoom && targetId !== shownRoom) {
       window.open(pathname + search, '_blank', 'noopener')
       void navigate(back, { replace: true })
@@ -849,6 +880,24 @@ function NoRoomScreen(): ReactElement {
   )
 }
 
+/**
+ * « Reload » of the new version dialog: a full page load of the Release notes
+ * room of the deployment, so that the new build opens on what changed; a user
+ * not in the room gets its preview and « Join » (D581). Undefined, the dialog
+ * reloads the page in place: without that room, and inside Twake Space,
+ * whose frame keeps its one room.
+ * Used by: RoomsScreen.
+ */
+function releaseNotesReload(
+  room: string | null | undefined,
+  isInEmbed: boolean
+): (() => void) | undefined {
+  if (!room || isInEmbed) return undefined
+  return () => {
+    assignPage(releaseNotesTarget(room, window.location.origin))
+  }
+}
+
 export function RoomsScreen(): ReactElement {
   // Inside Twake Space, the room alone, and the calls of every room (D110);
   // a frame of another origin may not ask for notifications
@@ -861,7 +910,7 @@ export function RoomsScreen(): ReactElement {
       lastEmbedPath.current = location.pathname + location.search
     }
   }, [isPathEmbedded, location.pathname, location.search])
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, releaseNotesRoom } = useChatApp()
   // The panels a room opens later, and the emoji names of the language:
   // fetched while the browser is idle
   const { lang } = useI18n()
@@ -945,6 +994,21 @@ export function RoomsScreen(): ReactElement {
     })
   }
   useRoomsScreenKeys(threads, closeThread)
+  // The window stays open; in the embed StayInFrame places the route (D144)
+  // An expanded thread folds back to its window first, so the conversation
+  // shows the message. A reply of a thread is not in the main timeline: it is
+  // opened through `?thread=` (the window is found open, never doubled)
+  const goToMessage = (
+    roomId: string,
+    eventId: string,
+    inThreadId?: string
+  ): void => {
+    setExpanded(null)
+    const thread = inThreadId ? `thread=${encodeURIComponent(inThreadId)}&` : ''
+    void navigate(
+      `/rooms/${encodeURIComponent(roomId)}?${thread}event=${encodeURIComponent(eventId)}`
+    )
+  }
   const renderThread = (thread: OpenThread): ReactElement => (
     <ThreadPanel
       key={`${thread.roomId}:${thread.threadId}`}
@@ -983,14 +1047,34 @@ export function RoomsScreen(): ReactElement {
       onClose={() => {
         closeThread(thread)
       }}
+      onOpenRoom={() => {
+        goToMessage(thread.roomId, thread.threadId)
+      }}
+      onOpenQuote={messageId => {
+        goToMessage(
+          thread.roomId,
+          messageId,
+          messageId === thread.threadId ? undefined : thread.threadId
+        )
+      }}
       onOpenProfile={(userId, source) => {
-        app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
+        const isEveryone = userId === EVERYONE_MENTION.userId
+        if (isEveryone) {
+          app.tracking.trackUiAction({
+            name: 'info_panel_toggled',
+            roomId: thread.roomId,
+            isOpen: true,
+            input: 'pointer'
+          })
+        } else app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
         // The profile shows beside the room of the thread; in the frame,
         // under the id Space framed, never that of its General (D144)
         const room = encodeURIComponent(
           isInEmbed ? frameRoomOf(lastEmbedPath.current) : thread.roomId
         )
-        const query = new URLSearchParams({ user: userId }).toString()
+        const query = new URLSearchParams(
+          isEveryone ? { info: '1' } : { user: userId }
+        ).toString()
         void navigate(`${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`)
       }}
     />
@@ -1030,6 +1114,7 @@ export function RoomsScreen(): ReactElement {
       ) : (
         <>
           <NotificationsWatcher />
+          <NotificationPrompt />
           <AssistantQuestionHost />
           <IncomingCallBanner />
           <CallDeclinedNotice />
@@ -1042,6 +1127,7 @@ export function RoomsScreen(): ReactElement {
         appName="Twake Chat"
         image={NEW_VERSION_IMAGE}
         imageBackground={NEW_VERSION_IMAGE_BACKGROUND}
+        reload={releaseNotesReload(releaseNotesRoom, isInEmbed)}
       />
       <DeletedChatNotice />
       <AnalyticsConsentBar />

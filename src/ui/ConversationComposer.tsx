@@ -2,6 +2,7 @@ import { type ReactElement } from 'react'
 
 import { findCommandQuery } from '@/domain/botCommand'
 import { findEmojiQuery } from '@/domain/emojiShortcode'
+import { markdownToHtml } from '@/domain/markdown'
 import { mentionPattern } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import {
@@ -16,6 +17,7 @@ import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
 import { ComposerPicker } from './ComposerPicker'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
+import { useDisplayPreferences } from './displayPreferences'
 import { emojiSuggestions } from './emojis'
 import { rememberEmoji } from './recentEmojis'
 import { type useCommandSuggestions } from './useCommandSuggestions'
@@ -173,11 +175,20 @@ export function ConversationComposer({
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
-  'focusKey' | 'autoFocus' | 'voice' | 'poll' | 'meeting'
+  | 'focusKey'
+  | 'autoFocus'
+  | 'voice'
+  | 'poll'
+  | 'meeting'
+  | 'associateMeeting'
+  | 'task'
+  | 'taskWithAssistant'
+  | 'plain'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const composerStyle = useComposerStyle()
+  const { markdownPreview } = useDisplayPreferences()
   const scribe = useScribe(roomId, report)
   const { composer } = messageActions
   const triggers = useComposerTriggers(roomId, botCommands)
@@ -204,6 +215,7 @@ export function ConversationComposer({
         placeholder={placeholder}
         attachLabel={t('chat.attach')}
         computerLabel={t('chat.attachComputer')}
+        actionsLabel={t('chat.slashActions')}
         sendLabel={t('common.send')}
         sendSilentLabel={
           canSendSilently && isPlainText ? t('chat.sendSilently') : undefined
@@ -219,6 +231,10 @@ export function ConversationComposer({
         triggers={triggers}
         mentionPattern={mentionPattern}
         formatting={composerFormatting(t, app, roomId)}
+        // The eye shows only once « Markdown preview » is on (Settings ›
+        // Appearance); without toHtml the composer draws none
+        toHtml={markdownPreview ? markdownToHtml : undefined}
+        previewLabel={t('format.preview')}
         scribe={hasScribe ? scribe : undefined}
         emoji={{
           buttonLabel: t('emoji.insert'),

@@ -3,6 +3,7 @@ import { type MeetingContent } from './extensions'
 import {
   MAX_PREFILLED_ATTENDEES,
   meetingMessageText,
+  meetingTile,
   meetingWhen,
   newEventUrl,
   pickAttendees,
@@ -529,5 +530,267 @@ describe('when a meeting is', () => {
     const text = meetingMessageText(allDay, 'en', 'Asia/Tokyo')
 
     expect(text.split('\n')[1]).toBe(meetingWhen(allDay, 'en', 'Asia/Tokyo'))
+  })
+})
+
+/*
+ * The date tile of a meeting in the « Meetings » of a room (lot 3): the
+ * short month and the day it starts, for the reader; an all-day meeting is
+ * the same day everywhere.
+ */
+describe('the date tile of a meeting', () => {
+  // 23:30 UTC on 31 January: already 1 February in Tokyo
+  const lateEvening = {
+    start: '2099-01-31T23:30:00.000Z',
+    allDay: false
+  }
+
+  it('gives the short month and the day it starts', () => {
+    expect(meetingTile(lateEvening, 'en', 'UTC')).toEqual({
+      month: 'Jan',
+      day: '31'
+    })
+  })
+
+  it('gives the month and the day in the zone of the reader', () => {
+    expect(meetingTile(lateEvening, 'en', 'Asia/Tokyo')).toEqual({
+      month: 'Feb',
+      day: '1'
+    })
+  })
+
+  it('gives the same day of an all-day meeting in any zone', () => {
+    const allDay = { start: '2099-01-05T00:00:00.000Z', allDay: true }
+
+    for (const zone of ['America/New_York', 'Asia/Tokyo', 'UTC']) {
+      expect(meetingTile(allDay, 'en', zone)).toEqual({
+        month: 'Jan',
+        day: '5'
+      })
+    }
+  })
+
+  it('names the month in the language of the reader', () => {
+    expect(meetingTile(lateEvening, 'fr', 'UTC').month).toBe('janv.')
+  })
+})
+
+/*
+ * A series picked in Twake Calendar (Clément, 2026-12-03) goes to the room as
+ * a card whose key carries its recurrence: the rule, the dates excluded and
+ * the occurrences changed (`recurrence_id`, as the key is written in snake
+ * case). Read as untrusted, since any member can send the key; a key without
+ * it (the cards of before) is a meeting that happens once.
+ */
+describe('the recurrence a message carries', () => {
+  const SERIES: NonNullable<AnnouncedMeeting['recurrence']> = {
+    rrule: 'FREQ=WEEKLY;BYDAY=MO,WE',
+    exdates: ['2026-11-16T10:00:00'],
+    overrides: [
+      {
+        recurrenceId: '2026-11-18T10:00:00',
+        start: '2026-11-18T14:00:00',
+        end: '2026-11-18T15:00:00',
+        cancelled: false
+      },
+      {
+        recurrenceId: '2026-11-23T10:00:00',
+        start: '2026-11-23T10:00:00',
+        end: '2026-11-23T11:00:00',
+        cancelled: true
+      }
+    ]
+  }
+  const SERIES_KEY = {
+    rrule: 'FREQ=WEEKLY;BYDAY=MO,WE',
+    exdates: ['2026-11-16T10:00:00'],
+    overrides: [
+      {
+        recurrence_id: '2026-11-18T10:00:00',
+        start: '2026-11-18T14:00:00',
+        end: '2026-11-18T15:00:00',
+        cancelled: false
+      },
+      {
+        recurrence_id: '2026-11-23T10:00:00',
+        start: '2026-11-23T10:00:00',
+        end: '2026-11-23T11:00:00',
+        cancelled: true
+      }
+    ]
+  }
+  const series: AnnouncedMeeting = { ...ANNOUNCED, recurrence: SERIES }
+  const keyWith = (recurrence: unknown): unknown => ({
+    ...CONTENT,
+    recurrence
+  })
+  const recurrenceRead = (recurrence: unknown): unknown =>
+    readMeetingContent(keyWith(recurrence))?.recurrence ?? null
+
+  it('is written under the key, its occurrences changed by `recurrence_id`', () => {
+    expect(toMeetingContent(series)).toEqual({
+      ...CONTENT,
+      recurrence: SERIES_KEY
+    })
+  })
+
+  it('is read back as the series that was sent', () => {
+    expect(readMeetingContent(toMeetingContent(series))).toEqual(series)
+  })
+
+  it('writes no recurrence for a meeting that happens once', () => {
+    for (const once of [ANNOUNCED, { ...ANNOUNCED, recurrence: null }]) {
+      expect(toMeetingContent(once).recurrence ?? null).toBeNull()
+    }
+  })
+
+  it('reads a key without recurrence, as the cards of before, as a one-off', () => {
+    const meeting = readMeetingContent(CONTENT)
+
+    expect(meeting).toEqual(ANNOUNCED)
+    expect(meeting?.recurrence ?? null).toBeNull()
+  })
+
+  it('reads a null recurrence as a one-off', () => {
+    expect(recurrenceRead(null)).toBeNull()
+  })
+
+  it('reads an all-day series whose exceptions are dates', () => {
+    const allDay = {
+      ...ANNOUNCED,
+      start: '2026-11-09T00:00:00.000Z',
+      end: '2026-11-10T00:00:00.000Z',
+      allDay: true,
+      recurrence: {
+        rrule: 'FREQ=DAILY;COUNT=5',
+        exdates: ['2026-11-11'],
+        overrides: [
+          {
+            recurrenceId: '2026-11-12',
+            start: '2026-11-13',
+            end: '2026-11-14',
+            cancelled: false
+          }
+        ]
+      }
+    }
+
+    expect(readMeetingContent(toMeetingContent(allDay))).toEqual(allDay)
+  })
+
+  it('reads an all-day start and end as midnight UTC or as a date', () => {
+    const asDate = readMeetingContent({
+      ...CONTENT,
+      all_day: true,
+      start: '2026-11-09',
+      end: '2026-11-10'
+    })
+
+    expect(Date.parse(asDate?.start ?? '')).toBe(Date.UTC(2026, 10, 9))
+    expect(Date.parse(asDate?.end ?? '')).toBe(Date.UTC(2026, 10, 10))
+  })
+
+  it.each([
+    ['a string', 'FREQ=DAILY'],
+    ['a number', 7],
+    ['an array', [SERIES_KEY]],
+    ['a rule that is no text', { ...SERIES_KEY, rrule: 3 }],
+    ['an empty rule', { ...SERIES_KEY, rrule: '' }],
+    ['no rule', { exdates: [], overrides: [] }],
+    ['exdates that are no list', { ...SERIES_KEY, exdates: 'x' }],
+    ['an exdate that is no text', { ...SERIES_KEY, exdates: [1] }],
+    ['overrides that are no list', { ...SERIES_KEY, overrides: 'x' }],
+    ['an override that is no record', { ...SERIES_KEY, overrides: [null] }],
+    [
+      'an override without its `recurrence_id`',
+      { ...SERIES_KEY, overrides: [{ start: 'a', end: 'b', cancelled: true }] }
+    ],
+    [
+      'an override whose `cancelled` is no boolean',
+      {
+        ...SERIES_KEY,
+        overrides: [{ ...SERIES_KEY.overrides[0], cancelled: 'yes' }]
+      }
+    ]
+  ])('drops %s and keeps the meeting as a one-off', (_case, recurrence) => {
+    const meeting = readMeetingContent(keyWith(recurrence))
+
+    expect(meeting?.recurrence ?? null).toBeNull()
+    expect(meeting).toMatchObject({ uid: 'uid-1', title: 'Sprint review' })
+  })
+
+  it('keeps at most a bounded number of dates excluded and occurrences changed', () => {
+    const recurrence = readMeetingContent(
+      keyWith({
+        rrule: 'FREQ=DAILY',
+        exdates: Array.from({ length: 5000 }, () => '2027-01-01T10:00:00'),
+        overrides: Array.from({ length: 5000 }, () => ({
+          ...SERIES_KEY.overrides[0]
+        }))
+      })
+    )?.recurrence
+
+    expect(recurrence?.exdates.length ?? 0).toBeLessThan(5000)
+    expect(recurrence?.overrides.length ?? 0).toBeLessThan(5000)
+  })
+
+  const dayOf = (i: number): string =>
+    new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 19)
+  const changeKey = (i: number): Record<string, unknown> => ({
+    recurrence_id: dayOf(i),
+    start: dayOf(i),
+    end: dayOf(i),
+    cancelled: true
+  })
+  const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
+
+  it.each([
+    ['oldest first', false],
+    ['latest first', true]
+  ])(
+    'keeps the LATEST dates excluded and occurrences changed past the bound, given %s',
+    (_case, reversed) => {
+      const order = (list: number[]): number[] =>
+        reversed ? [...list].reverse() : list
+      const recurrence = readMeetingContent(
+        keyWith({
+          rrule: 'FREQ=DAILY',
+          exdates: order(upTo(5000)).map(dayOf),
+          overrides: order(upTo(5000)).map(changeKey)
+        })
+      )?.recurrence
+
+      const kept = recurrence?.exdates ?? []
+      const changed = (recurrence?.overrides ?? []).map(o => o.recurrenceId)
+      expect(kept.length).toBeLessThan(5000)
+      expect(changed.length).toBeLessThan(5000)
+      // A coming cancellation is never lost to an old one
+      expect(kept).toContain(dayOf(4999))
+      expect(kept).not.toContain(dayOf(0))
+      expect(changed).toContain(dayOf(4999))
+      expect(changed).not.toContain(dayOf(0))
+    }
+  )
+
+  it('drops a rule that is too long whole, and keeps the meeting as a one-off', () => {
+    // Cut short, it would still be a rule, but not this one: it would never end
+    const rrule = `FREQ=DAILY;X-FILL=${'a'.repeat(10_000)};COUNT=2`
+
+    const meeting = readMeetingContent(
+      keyWith({ rrule, exdates: [], overrides: [] })
+    )
+
+    expect(meeting?.recurrence ?? null).toBeNull()
+    expect(meeting).toMatchObject({ uid: 'uid-1', title: 'Sprint review' })
+  })
+
+  it('keeps no rule far longer than any rule needs', () => {
+    const rrule = `FREQ=DAILY;BYDAY=${'MO,'.repeat(10_000)}MO`
+
+    const recurrence = readMeetingContent(
+      keyWith({ rrule, exdates: [], overrides: [] })
+    )?.recurrence
+
+    expect(recurrence?.rrule.length ?? 0).toBeLessThan(rrule.length)
   })
 })

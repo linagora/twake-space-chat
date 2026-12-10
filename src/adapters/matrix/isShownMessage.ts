@@ -1,4 +1,11 @@
-import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
+import {
+  RelationType,
+  THREAD_RELATION_TYPE,
+  type MatrixEvent,
+  type Room
+} from 'matrix-js-sdk'
+
+import { type TimelineReadState } from '@/domain/readState'
 
 import { isPollStart } from './polls'
 import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
@@ -23,9 +30,14 @@ export function isShownMessage(event: MatrixEvent): boolean {
 }
 
 // A thread reply belongs to its thread, not to the main timeline; the root of
-// a thread stays in it (the SDK gives it its own id as root)
+// a thread stays in it (the SDK gives it its own id as root). A plain reply,
+// without the `m.thread` relation, is in the main timeline (spec, threading)
+// even when the SDK also files it under the thread of the event it quotes.
 export const isInMainTimeline = (event: MatrixEvent): boolean =>
-  event.threadRootId === undefined || event.threadRootId === event.getId()
+  event.threadRootId === undefined ||
+  event.threadRootId === event.getId() ||
+  (event.replyEventId !== undefined &&
+    !event.isRelation(THREAD_RELATION_TYPE.name))
 
 export function isMessage(event: MatrixEvent): boolean {
   return isShownMessage(event) && isInMainTimeline(event)
@@ -56,4 +68,17 @@ function mentionsUser(event: MatrixEvent, userId: string): boolean {
     room?: unknown
   }
   return room === true || (Array.isArray(userIds) && userIds.includes(userId))
+}
+
+/** The unread mentions of a read state, in timeline order; no field for none. */
+export function listedMentions(
+  events: readonly MatrixEvent[]
+): Pick<TimelineReadState, 'mentions'> {
+  if (events.length === 0) return {}
+  return {
+    mentions: events.map(event => ({
+      eventId: event.getId() ?? '',
+      at: event.getTs()
+    }))
+  }
 }

@@ -8,7 +8,7 @@ export interface InlineRun {
   code?: boolean
 }
 
-// The marks of chat Markdown, as adapters/matrix/markdown.ts reads them; a
+// The marks of chat Markdown, as domain/markdown.ts reads them; a
 // link keeps its label only, a code block its code on one line
 const TOKEN =
   /`([^`\n]+)`|\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__|~~(?=\S)(.+?)(?<=\S)~~|<u>(.+?)<\/u>|\[([^\]\n]+)\]\([^)\s]+\)|(?<![\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])|(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g
@@ -59,7 +59,7 @@ export function parseInlineMarkdown(text: string): InlineRun[] {
     .filter(row => !row.startsWith('```'))
     .map(row =>
       row
-        .replace(/^(> ?|[-*] +|\d+[.)] +|#{1,6} +)/, '')
+        .replace(/^(> ?|#{1,6} +|[ \t]*(?:[-*]|\d+[.)]) +)/, '')
         .replace(/\s+/g, ' ')
         .trim()
     )

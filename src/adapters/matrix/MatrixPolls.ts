@@ -16,6 +16,7 @@ import {
   RESPONSE_TYPES
 } from './polls'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
+import { isRoomEncrypted } from './roomEncryption'
 
 /** Sends the events of a poll; the SDK encrypts them in an encrypted room. */
 export class MatrixPolls implements Polls {
@@ -127,7 +128,7 @@ export class MatrixPolls implements Polls {
       userId !== null &&
       liveState(room)?.maySendEvent(EventType.RoomMessageEncrypted, userId) ===
         true
-    if (!room?.hasEncryptionStateEvent() || mayEncrypt) {
+    if (!(await isRoomEncrypted(this.#client, roomId)) || mayEncrypt) {
       return this.#send(roomId, POLL_RESPONSE, content)
     }
     // In the clear where only votes are open (a broadcast, D54): the server

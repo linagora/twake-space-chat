@@ -5,10 +5,16 @@
 // when the « … » menu offers it (a main-timeline message with no thread yet,
 // where the user may reply, not undecryptable), and opens the thread of that
 // message. Its name is a tooltip of `IconAction`, never a native title.
-import { fireEvent, screen, within } from '@testing-library/react'
+// Need (Clément, 2026-12-02): wherever the app draws a thread, it draws the
+// thread logo, never the speech bubble.
+import { fireEvent, render, screen, within } from '@testing-library/react'
+
+import { Icon } from '@linagora/twake-icons'
 
 import { type Message } from '@/domain/message'
+import { Thread } from '@/ds/icons'
 import { aMessage, aRoom, aThread } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
@@ -73,6 +79,8 @@ function renderMessage(
       messages: { [ROOM]: [message] }
     })
   )
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(screen.getByRole('article'))
   return { onOpenThread }
 }
 
@@ -86,6 +94,16 @@ function menuOffersStart(): boolean {
     within(toolbar()).getByRole('button', { name: 'chat.actions' })
   )
   return screen.queryByRole('menuitem', { name: START }) !== null
+}
+
+/** What the icons inside an element draw. */
+const drawnIn = (element: HTMLElement): (string | null)[] =>
+  [...element.querySelectorAll('svg path')].map(path => path.getAttribute('d'))
+
+function threadLogo(): (string | null)[] {
+  const drawn = drawnIn(render(<Icon icon={Thread} />).container)
+  expect(drawn).toEqual([expect.stringMatching(/^M/)])
+  return drawn
 }
 
 describe('MessageItem, « Start a thread » on the hover of a message', () => {
@@ -114,6 +132,19 @@ describe('MessageItem, « Start a thread » on the hover of a message', () => {
     renderMessage()
     const button = within(toolbar()).getByRole('button', { name: START })
     expect(button.hasAttribute('title')).toBe(false)
+  })
+
+  it('draws the thread logo on the hover button', () => {
+    renderMessage()
+    const button = within(toolbar()).getByRole('button', { name: START })
+    expect(drawnIn(button)).toEqual(threadLogo())
+  })
+
+  it('draws the thread logo on the item of the « … » menu', () => {
+    renderMessage()
+    expect(menuOffersStart()).toBe(true)
+    const item = screen.getByRole('menuitem', { name: START })
+    expect(drawnIn(item)).toEqual(threadLogo())
   })
 
   it('is offered on hover exactly when the « … » menu offers it', () => {

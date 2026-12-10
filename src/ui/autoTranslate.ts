@@ -13,12 +13,20 @@ export interface AutoTranslateJob {
   translate: () => Promise<string | null>
 }
 
+/** The translation of one text: asked, or there and shown or put aside. */
+export type MessageTranslationState =
+  | { status: 'working'; text: string }
+  /** `original`: put aside by « Original », « Translate » shows it again. */
+  | { status: 'done' | 'original'; text: string; translation: string }
+
 /** A message tried once: the translation is kept with the text it is of. */
 export type AutoTranslation =
-  | { status: 'working'; text: string }
-  | { status: 'done'; text: string; translation: string }
-  /** Failed, dropped by the cap, or « Show original »: never by itself again. */
-  | { status: 'original'; text: string }
+  | MessageTranslationState
+  /**
+   * No translation (failed, dropped by the cap, or « Original » before one
+   * came): never by itself again.
+   */
+  | { status: 'none'; text: string }
 
 // ponytail: per-tab ceilings. Past 500 messages, the oldest is forgotten and
 // would be asked again if seen again, still under the cap of 20 a minute; a
@@ -59,9 +67,25 @@ export function readAutoTranslation(
   return tried.get(eventId)
 }
 
-/** « Show original »: the message stays in its language from now on. */
-export function keepOriginal(eventId: string, text: string): void {
-  put(eventId, { status: 'original', text })
+/**
+ * Keeps what the reader last chose for a message: its translation (`done`) or
+ * its original, which is then never replaced by itself. A translation of this
+ * text stays in the store either way; without one, « original » records that
+ * the message is not to be translated by itself, and `done` records nothing.
+ *
+ * Used by: `useMessageTranslation`.
+ */
+export function keepChoice(
+  eventId: string,
+  text: string,
+  status: 'done' | 'original'
+): void {
+  const entry = tried.get(eventId)
+  if (entry && 'translation' in entry && entry.text === text) {
+    put(eventId, { ...entry, status })
+  } else if (status === 'original') {
+    put(eventId, { status: 'none', text })
+  }
 }
 
 /** Within the cap, counting this one; the requests of the last minute only. */
@@ -74,7 +98,7 @@ function takeSlot(now: number): boolean {
   return true
 }
 
-/** One request, its answer kept unless « Show original » came meanwhile. */
+/** One request, its answer kept unless « Original » came meanwhile. */
 async function translateOne(
   eventId: string,
   text: string,
@@ -87,12 +111,12 @@ async function translateOne(
     // Silent on purpose: no toast for what the user did not ask, the
     // original stays
   }
-  // « Show original » came meanwhile, or the entry was forgotten
+  // « Original » came meanwhile, or the entry was forgotten
   if (tried.get(eventId)?.status !== 'working') return
   put(
     eventId,
     translation === null
-      ? { status: 'original', text }
+      ? { status: 'none', text }
       : { status: 'done', text, translation }
   )
 }
@@ -110,7 +134,7 @@ export function requestAutoTranslation(
 ): void {
   if (tried.has(eventId) || !job.isReady()) return
   if (!takeSlot(Date.now())) {
-    put(eventId, { status: 'original', text })
+    put(eventId, { status: 'none', text })
     return
   }
   put(eventId, { status: 'working', text })

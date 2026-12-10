@@ -7,11 +7,12 @@ import {
 import { type BotCommand } from '@/domain/botCommand'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type Mention } from '@/domain/mention'
-import { type RoomPins } from '@/domain/message'
+import { type LinkedMessage, type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { type RoomMeetings } from '@/domain/roomMeetings'
 import { type RoomPreview, type RoomReaction } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
 
@@ -189,12 +190,48 @@ export interface ChatRepository {
   /** The homeserver and the token of the session, for the media worker. */
   fetchMediaAuth(): Promise<MediaAuth | null>
   fetchPins(roomId: string): Promise<RoomPins>
+  /** The message a link points at; null when the reader cannot read it. */
+  fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null>
   /** Pins or unpins the messages in one update of the pinned list. */
   savePinned(
     roomId: string,
     messageIds: readonly string[],
     isPinned: boolean
   ): Promise<Result<RoomRequestError>>
+  /**
+   * The meetings associated with the room (lot 3 of Meetings in Chat), and
+   * whether the user may change them.
+   */
+  fetchRoomMeetings(roomId: string): Promise<RoomMeetings>
+  /** Sends a new meeting to the room as its card, and associates it. */
+  saveNewRoomMeeting(
+    roomId: string,
+    text: string,
+    meeting: AnnouncedMeeting
+  ): Promise<Result<SendMessageError>>
+  /** Associates the meeting of a card already in the room: nothing is sent. */
+  saveRoomMeeting(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<RoomRequestError>>
+  /** « Share in the room »: the card of an associated meeting again. */
+  saveMeetingShared(
+    roomId: string,
+    id: string
+  ): Promise<Result<SendMessageError>>
+  /** Takes an associated meeting out of the room. */
+  saveMeetingRemoved(
+    roomId: string,
+    id: string
+  ): Promise<Result<RoomRequestError>>
+  /**
+   * Opens the meetings state of the room to its moderators (a direct message:
+   * to its members) where the server left it to the owner. Never fails.
+   */
+  saveMeetingLevel(roomId: string): Promise<void>
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>
   /**
    * Across the rooms of the user, the messages of others that mention them

@@ -4,6 +4,8 @@ import { type ReactElement } from 'react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type CallMedia } from '@/application/ports/CallMedia'
+import { type Calls } from '@/application/ports/Calls'
 import { type Directory } from '@/application/ports/Directory'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
@@ -26,7 +28,9 @@ export function renderInChatApp(
   services: {
     meetUrl?: string | null
     twakeCalendarUrl?: string | null
+    releaseNotesRoom?: string | null
     twakeMailUrl?: string | null
+    publicPagesUrl?: string
   } = {},
   /**
    * ToM and the stack of the workplace (Calendar's intents, the composer of
@@ -37,6 +41,9 @@ export function renderInChatApp(
     meetingScheduler?: MeetingScheduler
     mailComposer?: MailComposer
     analytics?: Analytics
+    /** The calls and their media; absent: no call. */
+    calls?: Calls
+    callMedia?: CallMedia
   } = {}
 ): ChatApp {
   const app = createChatApp({
@@ -58,7 +65,11 @@ export function renderInChatApp(
           accountKey: '@a:localhost',
           userId: '@a:localhost',
           twakeCalendarUrl: services.twakeCalendarUrl ?? null,
-          twakeMailUrl: services.twakeMailUrl ?? null
+          releaseNotesRoom: services.releaseNotesRoom ?? null,
+          twakeMailUrl: services.twakeMailUrl ?? null,
+          ...(services.publicPagesUrl && {
+            publicPagesUrl: services.publicPagesUrl
+          })
         }}
       >
         {ui}

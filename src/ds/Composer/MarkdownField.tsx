@@ -48,7 +48,9 @@ const marked = (text: string, pattern: RegExp | null | undefined): string =>
         .split(pattern)
         .map((piece, index) =>
           index % 2 === 1
-            ? `<span data-mention="">${escape(piece)}</span>`
+            ? // « @ » before a name is drawn by CSS (mentionPill.ts), never
+              // doubled on a piece that starts with « @ » or « # »
+              `<span data-mention="${/^[@#]/.test(piece) ? '' : '@'}">${escape(piece)}</span>`
             : escape(piece)
         )
         .join('')
@@ -175,9 +177,11 @@ function select(root: HTMLElement, start: number, end: number): void {
  * The field grows with the text up to 60% of the window, then scrolls (see DECISION.md, the message field cap);
  * a container shorter than the window (the thread window) sets a lower cap.
  */
-const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
+export const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
 
-const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
+export const fieldPadding = (
+  isCompact: boolean
+): Record<string, string | number> =>
   isCompact
     ? { pt: '10px', pb: '6px', minHeight: 36 }
     : { py: '10px', minHeight: 40 }
@@ -384,6 +388,8 @@ export function MarkdownField({
       // Arabic typed here runs right to left, caret and selection with it
       dir="auto"
       aria-multiline
+      // Enter sends here, on a touch keyboard too: its key says so
+      enterKeyHint="send"
       aria-disabled={disabled || undefined}
       aria-placeholder={placeholder}
       {...aria}

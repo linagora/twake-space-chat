@@ -37,4 +37,6 @@ export interface WebPushContent {
 export interface WebPushPayload extends WebPushContent {
   /** The text of a message in the clear shows; off: only who wrote. */
   showText: boolean
+  /** Off without calls (CALLS_ENABLED, D855): the ring of a call shows nothing. */
+  ringsCalls: boolean
 }

@@ -2,6 +2,7 @@
 // shared screens, and the controls under it. Candidate for twake-ui.
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
@@ -151,6 +152,28 @@ export function tileWidth(
   return Math.max(Math.floor(best), 0)
 }
 
+/**
+ * Writes the tile width on the grid as a CSS custom property, straight to
+ * the DOM: a pull of the window changes it at every pixel, and a React
+ * render (with a new Emotion class per width) is too slow for that. The
+ * filling rule of `CallStage` reads it; React never sets `style` on the grid,
+ * so it never erases it.
+ */
+function writeTileWidth(
+  grid: HTMLElement,
+  count: number,
+  size: { width: number; height: number }
+): void {
+  grid.style.setProperty(
+    '--call-tile-width',
+    `${String(tileWidth(count, size.width, size.height))}px`
+  )
+  // Measured: the tiles stop growing and take their width (unmeasured,
+  // they grow from 280px and wrap)
+  grid.style.setProperty('--call-tile-grow', '0')
+  grid.style.setProperty('--call-tile-basis', 'auto')
+}
+
 export function CallStage({
   label,
   controlsLabel,
@@ -194,18 +217,32 @@ export function CallStage({
         : style
   // The size of the grid, to give the tiles the largest size that fits
   const grid = useRef<HTMLUListElement>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
+  const measured = useRef<{ width: number; height: number } | null>(null)
+  const count = useRef(tiles.length)
+  // A tile added or removed changes the width with no resize of the grid
+  useLayoutEffect(() => {
+    count.current = tiles.length
+    if (grid.current && measured.current)
+      writeTileWidth(grid.current, tiles.length, measured.current)
+  }, [tiles.length])
   useEffect(() => {
     const element = grid.current
-    if (!element || typeof ResizeObserver === 'undefined') return
+    // The observer of the window that draws the grid, not of the page: a
+    // call popped out (PipCall) lives in another document, and an observer
+    // delivers with the rendering of its own document, late or never there
+    const Observer = element?.ownerDocument.defaultView?.ResizeObserver
+    if (!element || !Observer) return
     // contentRect is fractional: clientWidth rounds 611.7 up to 612, the
     // tiles sized for 612 do not fit and the last one wraps
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry)
-        setSize({
-          width: entry.contentRect.width,
-          height: entry.contentRect.height
-        })
+    const observer = new Observer(([entry]) => {
+      // Written before the paint of this frame, so the tiles never show the
+      // old size in the new grid
+      if (!entry) return
+      measured.current = {
+        width: entry.contentRect.width,
+        height: entry.contentRect.height
+      }
+      writeTileWidth(element, count.current, measured.current)
     })
     observer.observe(element)
     return () => {
@@ -257,7 +294,7 @@ export function CallStage({
           overflowX: 'hidden',
           overflowY: 'auto',
           // Above the conversation: never more than half the screen
-          maxHeight: '50vh',
+          maxHeight: '50dvh',
           ...notFilling({ '& > li': { flex: '1 0 160px', maxWidth: 480 } }),
           '&:focus-visible': { outline: 2, outlineOffset: 2 },
           // ponytail: above the conversation (a phone), a shared screen
@@ -291,19 +328,12 @@ export function CallStage({
                   minHeight: 0,
                   maxHeight: 'none',
                   // Not measured yet (or no ResizeObserver): wide tiles that
-                  // wrap
-                  '& > li':
-                    size.width > 0
-                      ? {
-                          flex: 'none',
-                          width: tileWidth(
-                            tiles.length,
-                            size.width,
-                            size.height
-                          ),
-                          maxWidth: 'none'
-                        }
-                      : { flex: '1 0 280px', maxWidth: 'none' }
+                  // wrap; measured, `writeTileWidth` sets the two properties
+                  '& > li': {
+                    flex: 'var(--call-tile-grow, 1) 0 var(--call-tile-basis, 280px)',
+                    width: 'var(--call-tile-width, auto)',
+                    maxWidth: 'none'
+                  }
                 }
           )
         }}

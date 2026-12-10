@@ -191,3 +191,40 @@ describe('linkChange', () => {
     )
   })
 })
+
+describe('applyFormat on an indented list', () => {
+  it('takes the marker off an indented line and keeps its indentation', () => {
+    expect(run('[  - one\n  - two]', 'bullet_list')).toBe('[  one\n  two]')
+    expect(run('[\t1. one\n\t2. two]', 'ordered_list')).toBe('[\tone\n\ttwo]')
+    expect(run('[    * one]', 'bullet_list')).toBe('[    one]')
+  })
+
+  it('takes the markers off lines of several levels, each keeps its indentation', () => {
+    expect(run('[- one\n  - two\n    - three]', 'bullet_list')).toBe(
+      '[one\n  two\n    three]'
+    )
+  })
+
+  it('takes the marker off when the caret alone is on an indented line', () => {
+    expect(run('- a\n  - b[]', 'bullet_list')).toBe('- a\n  b[]')
+  })
+})
+
+describe('applyFormat, the other list button on an item', () => {
+  it('swaps the marker and keeps the indentation, indented or not', () => {
+    expect(run('[  - a]', 'ordered_list')).toBe('[  1. a]')
+    expect(run('[- a]', 'ordered_list')).toBe('[1. a]')
+    expect(run('[  1. a]', 'bullet_list')).toBe('[  - a]')
+    expect(run('[1. a]', 'bullet_list')).toBe('[- a]')
+  })
+
+  it('numbers several swapped items in order, each keeps its indentation', () => {
+    expect(run('[- a\n  - b\n- c]', 'ordered_list')).toBe(
+      '[1. a\n  2. b\n3. c]'
+    )
+  })
+
+  it('puts the marker before an indented line that has none, as today', () => {
+    expect(run('[  text]', 'bullet_list')).toBe('[-   text]')
+  })
+})

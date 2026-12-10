@@ -1,6 +1,7 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
 import { afterEach, test, type Browser } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
@@ -267,6 +268,14 @@ test('a user writes an emoji by its name after « : »', async fixtures => {
   await expect(
     screen.getByTestId('message').filter({ hasText: `Salut ${stamp} 😄` })
   ).toBeVisible()
+
+  // Every emoji of the picker has its name, not only a short list: the
+  // full list loads on the first « : », then a keystroke reads it again
+  await input.fill(':clow')
+  await input.press('n')
+  await expect(options.first()).toContainText(/:clown(_face)?:/)
+  await input.press('Enter')
+  await expect(input).toHaveText('🤡')
 })
 
 test('the tools of the message field sit in one row under the text, in a fixed order', async fixtures => {
@@ -391,6 +400,31 @@ test('a long conversation opens at its last message, and a reader at the bottom 
     if (timeline) timeline.scrollTop = timeline.scrollHeight
   })
   expect(await fromBottom()).toBe(0)
+
+  // Under the last message, its « seen by » included: 8 px of the timeline,
+  // then the padding of the composer, nothing more (Clément, 2026-12-02)
+  const timelineSpace = await browser.evaluate(() => {
+    const last = [
+      ...document.querySelectorAll('[data-testid="timeline"] [data-message]')
+    ].at(-1)
+    const composer = document.querySelector('[data-testid="composer"]')
+    const field = document.querySelector('[data-testid="composer-field"]')
+    if (!last || !composer || !field) throw new Error('no message or composer')
+    // The room left to the tabs of thread windows (an unread thread of
+    // another test folds one here, D689) is no part of the band
+    const tabs = document.querySelector(
+      '[data-testid="timeline"] [data-testid="floating-windows-gap"]'
+    )
+    return (
+      field.getBoundingClientRect().top -
+      last.getBoundingClientRect().bottom -
+      parseFloat(getComputedStyle(composer).paddingTop) -
+      (tabs?.getBoundingClientRect().height ?? 0)
+    )
+  })
+  expect(timelineSpace).toBeLessThanOrEqual(9)
+  // The last message never touches the composer
+  expect(timelineSpace).toBeGreaterThanOrEqual(7)
 })
 
 test('a new message shows to a reader at the bottom; one who went up is told how many came', async fixtures => {
@@ -568,7 +602,7 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
 })
 
 test('a user replies to, reacts to, edits and deletes their message', async fixtures => {
-  const { screen } = fixtures
+  const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const original = `typo ${stamp}`
   const fixed = `fixed ${stamp}`
@@ -611,6 +645,82 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await screen.getByTestId('composer-send').click()
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toContainText(fixed)
+  // Reply design B: the arrow, the quoted author in bold and the quoted text
+  // stand on one line above the bubble, outside it, and the bubble laid over
+  // the ghost hides no quoted word; « Reply to » is there for screen readers,
+  // clipped to one pixel, and says the author once
+  await expect(reply.getByTestId('message-quote')).toContainText(
+    /Reply to\s+alice/i
+  )
+  await expect(reply.getByTestId('message-bubble')).not.toContainText(fixed)
+  expect(
+    await browser.evaluate((text: string) => {
+      const quote = [
+        ...document.querySelectorAll('[data-testid="message-quote"]')
+      ].find(node => node.textContent?.includes(text))
+      const message = quote?.closest('[data-testid="message"]')
+      const bubble = message?.querySelector('[data-testid="message-bubble"]')
+      if (!quote || !bubble) return null
+      // The text node that says it, its box and the box drawn around it
+      const find = (
+        wanted: string,
+        isDrawn = false
+      ): { glyphs: DOMRect; box: DOMRect; weight: string } | null => {
+        const walker = document.createTreeWalker(quote, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const start = (node.textContent ?? '').indexOf(wanted)
+          if (start < 0 || !node.parentElement) continue
+          // The caption copy is clipped to one pixel: not the drawn name
+          if (
+            isDrawn &&
+            node.parentElement.closest('[aria-hidden="true"]') === null
+          )
+            continue
+          const range = document.createRange()
+          range.setStart(node, start)
+          range.setEnd(node, start + wanted.length)
+          return {
+            glyphs: range.getBoundingClientRect(),
+            box: node.parentElement.getBoundingClientRect(),
+            weight: getComputedStyle(node.parentElement).fontWeight
+          }
+        }
+        return null
+      }
+      const words = find(text)?.glyphs
+      const arrow = find('\u21A9')?.glyphs
+      const caption = find('Reply to')?.box
+      const name = find('alice', true)
+      if (!words || !arrow || !caption || !name) return null
+      const top = bubble.getBoundingClientRect().top
+      return {
+        isOutside: !bubble.contains(quote),
+        startsAbove: quote.getBoundingClientRect().top < top,
+        // A pixel of rounding
+        wordsClear: words.bottom <= top + 1,
+        arrowOnTheLeft: arrow.right <= words.left + 1,
+        // The author between the arrow and the words, on their line, bold
+        nameBetween:
+          arrow.right <= name.glyphs.left + 1 &&
+          name.glyphs.right <= words.left + 1,
+        nameSameLine:
+          name.glyphs.top < words.bottom && words.top < name.glyphs.bottom,
+        nameBold: Number(name.weight) >= 600,
+        sameLine: arrow.top < words.bottom && words.top < arrow.bottom,
+        captionUnseen: caption.width <= 1 && caption.height <= 1
+      }
+    }, fixed)
+  ).toEqual({
+    isOutside: true,
+    startsAbove: true,
+    wordsClear: true,
+    arrowOnTheLeft: true,
+    nameBetween: true,
+    nameSameLine: true,
+    nameBold: true,
+    sameLine: true,
+    captionUnseen: true
+  })
   // A click on the quote goes to the message answered
   await reply.getByTestId('message-quote').click()
   await expect(mine).toHaveAttribute('data-highlighted', 'true')
@@ -1217,6 +1327,26 @@ test('a user finds an emoji by its name in the full picker', async fixtures => {
   await screen.getByTestId('composer-emoji').click()
   await screen.getByTestId('emoji-search').getByRole('textbox').fill('qqqzzz')
   await expect(screen.getByTestId('emoji-empty')).toBeVisible()
+})
+
+// D534: the picker is fetched on idle; its first opening in a page a few
+// seconds old puts the focus in its search field, as the next ones do
+test('the first opening of the emoji picker, once the page is a few seconds old, has the focus in its search field', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji focus ${stamp}`, 'Focus tonight')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji focus ${stamp}`)
+  // The idle prefetch runs at 5 s at the latest
+  await browser.evaluate(
+    () => new Promise(resolve => setTimeout(resolve, 7000))
+  )
+
+  await screen.getByTestId('composer-emoji').click()
+
+  await expect(
+    screen.getByTestId('emoji-search').getByRole('textbox')
+  ).toBeFocused()
 })
 
 test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
@@ -2526,4 +2656,57 @@ test('a fresh visit with no session goes straight to the SSO form, without the w
   })
   await expect(screen.getByTestId('login')).toHaveCount(0)
   await expect(screen.getByTestId('sign-in')).toHaveCount(0)
+})
+
+// D292: the line of a changed identity sits where it appeared (#identity-line)
+test('a message that arrives after the « new security keys » line is drawn below it', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const newIdentity = async (): Promise<void> => {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [fileURLToPath(new URL('bob-new-identity.mjs', import.meta.url))],
+      { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }
+    )
+    expect(stdout.trim().split('\n').at(-1)).toBe('DONE')
+  }
+  const roomId = await createRoom(`Identity ${stamp}`, `first ${stamp}`, [], {
+    encrypted: true
+  })
+  // Alice learns an identity of bob, then he signs in again: a new one
+  await newIdentity()
+  await signIn(fixtures)
+  await openRoom(fixtures, `Identity ${stamp}`)
+  await expect(screen.getByText(`first ${stamp}`)).toBeVisible({
+    timeout: 30_000
+  })
+  await newIdentity()
+  await expect(screen.getByTestId('identity-line')).toBeVisible({
+    timeout: 60_000
+  })
+
+  await bobSays(roomId, `after ${stamp}`)
+  await expect(screen.getByText(`after ${stamp}`)).toBeVisible({
+    timeout: 30_000
+  })
+  // In reading order: the first message, the line, the new message
+  const order = await browser.evaluate((stampValue: string) => {
+    const rows = [
+      ...document.querySelectorAll('[role="log"] *')
+    ] as HTMLElement[]
+    const at = (match: (node: HTMLElement) => boolean): number =>
+      rows.findIndex(
+        node =>
+          match(node) &&
+          ![...node.children].some(child => match(child as HTMLElement))
+      )
+    return [
+      at(node => node.textContent === `first ${stampValue}`),
+      at(node => node.getAttribute('data-testid') === 'identity-line'),
+      at(node => node.textContent === `after ${stampValue}`)
+    ]
+  }, stamp)
+  expect(order[0]).toBeGreaterThanOrEqual(0)
+  expect(order[0]).toBeLessThan(order[1])
+  expect(order[1]).toBeLessThan(order[2])
 })

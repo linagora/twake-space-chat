@@ -67,7 +67,9 @@ const mockApp = {
     fetchRoomList: () => Promise.resolve([]),
     fetchPermissions: () => Promise.resolve({ canRedact: false }),
     markRoomAsRead: () => Promise.resolve({ ok: true })
-  }
+  },
+  // Not null: a deployment with calls (D855)
+  calls: { callControls: {} }
 }
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'account' })

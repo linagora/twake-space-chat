@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactElement } from 'react'
 
+import { type InputMethod } from '@/application/analytics/events'
 import {
   emptyCardOf,
   footerOf,
@@ -17,16 +18,17 @@ import { ChatPaneFooter, useBroadcastFollowers } from './ChatPaneFooter'
 import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
 import { useAdoptOnOpen } from './FormerConversations'
-import { IdentityLines } from './IdentityLines'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
-import { describeError } from './describeError'
-import { showToast } from './toasts'
+import { showDateJumpFailed } from './showDateJumpFailed'
 import { useAnnouncement } from './useAnnouncement'
 import { useConversationRoom } from './useConversationRoom'
+import { useFloatingHeader } from './useFloatingHeader'
 import { useI18n } from './useI18n'
+import { useIdentityLines } from './useIdentityLines'
+import { useJumpToMention } from './useJumpToMention'
 import { useLinkedHighlight } from './useLinkedHighlight'
 import { useOpenQuestion } from './useOpenQuestion'
 import { useReadOnOpen } from './useReadOnOpen'
@@ -56,7 +58,12 @@ interface ChatPaneProps {
   onSearch: () => void
   /** Several pins: the pinned bar opens them all in the side pane (D494). */
   onShowPins?: () => void
-  onOpenThread: (threadId: string) => void
+  /** Opens the window of a thread, on one of its replies if given. */
+  onOpenThread: (
+    threadId: string,
+    input?: InputMethod,
+    eventId?: string
+  ) => void
   onOpenProfile: (
     userId: string,
     source: 'author' | 'mention' | 'warning' | 'header_menu'
@@ -95,9 +102,11 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   useAdoptOnOpen(roomId)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  // In a room the header floats over the list, which scrolls under it
+  const top = useFloatingHeader(isFramed, isInCall)
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
-  const callThread = useCallThread(isInCall, room)
+  const callThread = useCallThread(isInCall, room, isEmbedded)
   const openQuestion = useOpenQuestion(roomId, room.messages)
   const followers = useBroadcastFollowers(roomId, room)
   // Not read while it waits, nor before its view comes (a preview, a room
@@ -120,17 +129,13 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     view: room.view,
     focusEventId,
     firstUnreadId,
-    isHidden: callThread.isShown,
+    isHidden: callThread.isCovered,
     isUnreadKnown: room.isUnreadKnown,
     anchorEventId: anchor,
     onAnchor: setAnchor,
     isJumping: room.isJumping,
     onDateJumpFailed: () => {
-      showToast({
-        message: describeError(t, 'request_failed'),
-        isError: true,
-        testId: 'date-jump-failed'
-      })
+      showDateJumpFailed(t)
     },
     scroller,
     shown: room.shown
@@ -153,8 +158,10 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     uploads.attachments.outgoing !== null
   )
   const assistant = useRoomAssistant(roomId, room)
+  const lines = useIdentityLines(roomId, assistant.myBotId, history.shown)
   const contact = useAddContact(room, isEmbedded, assistant.isAssistantRoom)
   const newBelow = useJumpToLatest(roomId, history, scroller)
+  const mentionJump = useJumpToMention(roomId, onOpenThread)
 
   const card = (
     <ChatPaneEmptyCard
@@ -196,6 +203,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       isEmbedded={isEmbedded}
       isInCall={isInCall}
       isListFolded={props.isListFolded}
+      onShowPins={props.onShowPins}
       onToggleList={props.onToggleList}
       isAssistantRoom={assistant.isAssistantRoom}
       hasAssistant={assistant.hasAssistant}
@@ -236,8 +244,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             isFramed={isFramed}
             privacyDialog={assistant.privacyDialog}
             banners={assistant.banners}
-            addContact={contact}
             isDirect={room.isDirect}
+            isInCall={isInCall}
             problem={problem}
             onCloseProblem={() => {
               setProblem(null)
@@ -245,7 +253,9 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             searchMatches={highlight.searchMatches}
             focusEventId={focusEventId}
             onCloseSearch={highlight.clearLink}
+            hasPins={room.view?.info.hasPins === true}
             onShowPins={props.onShowPins}
+            onHeight={top.setHeight}
           />
         }
       >
@@ -254,11 +264,12 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           callThread={callThread}
           isFramed={isFramed}
           onLeave={history.leave}
+          onBack={composer.composeOnReturn}
           onOpenProfile={onOpenProfile}
         />
         {/* Put away, not unmounted, while the call thread shows: its place
             is kept */}
-        {!callThread.isShown && messageActions.selection.ids ? (
+        {!callThread.isCovered && messageActions.selection.ids ? (
           <MessageSelectionBar
             roomId={roomId}
             messages={room.messages}
@@ -270,13 +281,15 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           label={t('chat.timeline')}
           announcement={announcement}
           isCentered={room.isLanding}
+          {...(top.isFloating && { topInset: top.height })}
           scroller={scroller}
           atBottom={history.atBottom}
-          isHidden={callThread.isShown}
+          isHidden={callThread.isCovered}
           onResize={history.keepPlace}
           onScroll={history.onScroll}
           onPress={highlight.onPress}
           newBelow={newBelow}
+          mentionJump={mentionJump}
         >
           <TimelineHead
             roomId={roomId}
@@ -297,23 +310,25 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             actionsFor={messageActions.actionsFor}
             firstNewId={firstNewId}
             focusEventId={highlight.highlightedId}
-            onOpenThread={onOpenThread}
+            // Beside the call of a channel, in its column (#962)
+            onOpenThread={callThread.openThreadOr(onOpenThread, history.leave)}
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}
             openQuestion={openQuestion}
-            lines={history.shown.lines}
+            lines={lines}
           />
           {cardBelow}
           {assistant.requestCard}
-          <IdentityLines roomId={roomId} myBotId={assistant.myBotId} />
           {uploads.attachments.outgoing}
         </Timeline>
         <ChatPaneFooter
-          isHidden={callThread.isShown}
+          isHidden={callThread.isCovered}
           addFollowers={followers.dialog}
           footer={footerOf({
             hasView: Boolean(room.view),
             isAbsent: room.view === null,
+            isSettled: room.isSettled,
+            isOutside: room.isOutside,
             isLanding: room.isLanding,
             isPeerGone: room.isPeerGone,
             isPeerBlocked: room.isPeerBlocked,
@@ -330,8 +345,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       </CallLayout>
       {messageActions.dialog}
       {uploads.dialogs}
-      {composer.poll.dialog}
-      {composer.meeting.dialog}
+      {composer.dialogs}
     </DropZone>
   )
 }

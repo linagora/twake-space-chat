@@ -6,6 +6,8 @@ import { liveState } from './liveState'
 
 /** A ring lasts at most this long, whatever the sender says (MSC4075); same cap in public/push-display.js. */
 const MAX_RING_MS = 120_000
+/** A sender date this far behind the server is a slow clock, not a delay. */
+const MAX_CLOCK_SKEW_MS = 20_000
 /** The ring of a call (MSC4075), and its earlier name. */
 export const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
@@ -23,6 +25,17 @@ export function readDeclinedRing(event: MatrixEvent): string | null {
     { event_id?: unknown } | undefined
   return typeof target?.event_id === 'string' ? target.event_id : null
 }
+/**
+ * When a ring starts: the date its sender wrote, unless it is ahead of the
+ * server (it would ring for ever) or more than 20 s behind it (a slow clock of
+ * the caller: MSC4075 falls back to the server on larger deviations).
+ */
+function ringStart(senderTs: unknown, serverTs: number): number {
+  if (typeof senderTs !== 'number') return serverTs
+  return serverTs - senderTs > MAX_CLOCK_SKEW_MS
+    ? serverTs
+    : Math.min(senderTs, serverTs)
+}
 /** The ring of a call (MSC4075), as the one who starts the call sends it. */
 export function readRing(event: MatrixEvent): { until: number } | null {
   if (!RING_EVENT_TYPES.has(event.getType())) return null
@@ -35,26 +48,36 @@ export function readRing(event: MatrixEvent): { until: number } | null {
   if ((content.notification_type ?? content.notify_type) !== 'ring') {
     return null
   }
-  // Written by the caller: a date to come would ring for ever
-  const sentAt =
-    typeof content.sender_ts === 'number'
-      ? Math.min(content.sender_ts, event.getTs())
-      : event.getTs()
+  const sentAt = ringStart(content.sender_ts, event.getTs())
   const lifetime =
     typeof content.lifetime === 'number' ? content.lifetime : MAX_RING_MS
   return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
 }
 
-/** When a membership started: its own `created_ts`, else when it was sent. */
+/**
+ * When a membership started: its own `created_ts`, never later than when the
+ * server received it (a date ahead would keep it in the call).
+ */
 function membershipStart(event: MatrixEvent, createdTs: unknown): number {
-  return typeof createdTs === 'number' ? createdTs : event.getTs()
+  return typeof createdTs === 'number'
+    ? Math.min(createdTs, event.getTs())
+    : event.getTs()
 }
 
-/** When a membership ends: `expires` after its start, 4 h without it, as matrix-js-sdk does (MSC4143). */
-function membershipEnd(createdAt: number, expires: unknown): number {
-  return (
+/**
+ * When a membership ends: `expires` after its start, 4 h without it, as
+ * matrix-js-sdk does (MSC4143); never more than 4 h after its newest state
+ * event, which a device sends again before then.
+ */
+function membershipEnd(
+  event: MatrixEvent,
+  createdAt: number,
+  expires: unknown
+): number {
+  return Math.min(
     createdAt +
-    (typeof expires === 'number' ? expires : DEFAULT_EXPIRE_DURATION)
+      (typeof expires === 'number' ? expires : DEFAULT_EXPIRE_DURATION),
+    event.getTs() + DEFAULT_EXPIRE_DURATION
   )
 }
 
@@ -67,6 +90,7 @@ export function liveMemberEvents(
   deviceId: string
   stateKey: string
   createdAt: number
+  endsAt: number
   content: Record<string, unknown>
 }[] {
   const state = liveState(room)
@@ -84,13 +108,15 @@ export function liveMemberEvents(
     // The call of the room only: not another RTC application or call
     if (!isRoomCallMembership(content)) return []
     const createdAt = membershipStart(event, content.created_ts)
-    if (membershipEnd(createdAt, content.expires) <= now) return []
+    const endsAt = membershipEnd(event, createdAt, content.expires)
+    if (endsAt <= now) return []
     return [
       {
         userId,
         deviceId: content.device_id,
         stateKey: event.getStateKey() ?? '',
         createdAt,
+        endsAt,
         content: event.getContent<Record<string, unknown>>()
       }
     ]
@@ -100,9 +126,7 @@ export function liveMemberEvents(
 /** When the first membership of these rooms to expire does, or null. */
 export function nextMemberExpiry(rooms: Room[], now: number): number | null {
   const times = rooms.flatMap(room =>
-    liveMemberEvents(room, now).map(({ createdAt, content }) =>
-      membershipEnd(createdAt, content.expires)
-    )
+    liveMemberEvents(room, now).map(({ endsAt }) => endsAt)
   )
   return times.length > 0 ? Math.min(...times) : null
 }

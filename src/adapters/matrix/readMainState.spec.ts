@@ -8,6 +8,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { readMainState } from './readMainState'
+import { makeRoom as makeThreadedRoom } from './testing'
 
 const ME = '@me:twake.app'
 const ALICE = '@alice:twake.app'
@@ -183,6 +184,36 @@ describe('readMainState', () => {
     )
 
     expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+
+  // Thread membership is the m.thread relation (spec): a plain reply to the
+  // root of a thread is a message of the main timeline, unread like any other
+  it('counts a plain reply to the root of a thread as unread', async () => {
+    const room = makeThreadedRoom()
+    const root = makeMessage('$A', ALICE)
+    await room.addLiveEvents([root], { addToState: false })
+    room.createThread('$A', root, [], false).addEvents(
+      [
+        makeMessage('$inThread', ALICE, {
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$A' }
+        })
+      ],
+      false
+    )
+    room.addReceipt(makeReceipt('$A'))
+    await room.addLiveEvents(
+      [
+        makeMessage('$B', ALICE, {
+          'm.relates_to': { 'm.in_reply_to': { event_id: '$A' } }
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(readMainState(room, ME)).toMatchObject({
+      unreadCount: 1,
+      latestEventId: '$B'
+    })
   })
 
   it('counts nothing once the receipt reaches the last message', async () => {
@@ -444,5 +475,96 @@ describe('readMainState', () => {
       ])
       expect(readMainState(room, ME).unreadCount).toBe(0)
     })
+  })
+})
+
+describe('readMainState and the unread mentions to jump to', () => {
+  const naming = (eventId: string, ts: number): MatrixEvent =>
+    new MatrixEvent({
+      event_id: eventId,
+      room_id: ROOM_ID,
+      sender: ALICE,
+      type: EventType.RoomMessage,
+      origin_server_ts: ts,
+      content: {
+        msgtype: 'm.text',
+        body: 'me, look',
+        'm.mentions': { user_ids: [ME] }
+      }
+    })
+
+  it('lists each unread mention with its time, other messages left out', async () => {
+    const room = await makeRoom([
+      naming('$1', 10),
+      makeMessage('$2', ALICE),
+      naming('$3', 30)
+    ])
+
+    expect(readMainState(room, ME).mentions).toEqual([
+      { eventId: '$1', at: 10 },
+      { eventId: '$3', at: 30 }
+    ])
+  })
+
+  it('lists an « @room » as a mention', async () => {
+    const room = await makeRoom([
+      makeMessage('$all', ALICE, { 'm.mentions': { room: true } })
+    ])
+
+    expect(readMainState(room, ME).mentions).toEqual([
+      { eventId: '$all', at: 1 }
+    ])
+  })
+
+  it('no longer lists a mention that is read', async () => {
+    const room = await makeRoom([naming('$1', 10), naming('$2', 20)])
+    room.addReceipt(makeReceipt('$1'))
+
+    expect(readMainState(room, ME).mentions).toEqual([
+      { eventId: '$2', at: 20 }
+    ])
+  })
+
+  it('lists no mention of an ignored person', async () => {
+    const room = await makeRoom([
+      naming('$ignored', 10),
+      makeMessage('$bob', '@bob:twake.app', {
+        'm.mentions': { user_ids: [ME] }
+      })
+    ])
+
+    expect(readMainState(room, ME, null, id => id === ALICE).mentions).toEqual([
+      { eventId: '$bob', at: 1 }
+    ])
+  })
+
+  // Out of scope: they count in the badge, the button ignores them
+  it('counts a request of an assistant but does not list it', async () => {
+    const room = await makeRoomWithState([request, naming('$named', 10)])
+    const state = readMainState(room, ME)
+
+    expect(state.mentionCount).toBe(2)
+    expect(state.mentions).toEqual([{ eventId: '$named', at: 10 }])
+  })
+
+  it('counts a missed call but does not list it', async () => {
+    const ring = new MatrixEvent({
+      event_id: '$ring',
+      room_id: ROOM_ID,
+      sender: ALICE,
+      type: EventType.RTCNotification,
+      origin_server_ts: 5,
+      content: {
+        notification_type: 'ring',
+        sender_ts: 5,
+        lifetime: 90_000,
+        'm.mentions': { room: true }
+      }
+    })
+    const room = await makeRoomWithState([ring, naming('$named', 10)])
+    const state = readMainState(room, ME)
+
+    expect(state.mentionCount).toBe(2)
+    expect(state.mentions).toEqual([{ eventId: '$named', at: 10 }])
   })
 })

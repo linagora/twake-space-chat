@@ -80,8 +80,10 @@ jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
   useSearchParams: () => [new URLSearchParams(mockSearch), jest.fn()]
 }))
+// As the real `useI18n`: the same `t` from one render to the next
+const mockT = (key: string): string => key
 jest.mock('../useI18n', () => ({
-  useI18n: () => ({ t: (key: string) => key })
+  useI18n: () => ({ t: mockT })
 }))
 jest.mock('../PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./useCall', () => ({
@@ -610,6 +612,99 @@ describe('the ring of a call', () => {
     await settle()
 
     expect(mockTell).not.toHaveBeenCalled()
+  })
+
+  // Bug of 2026-11-26 (Clément): « when another person joined the call, I
+  // got two rings ». A call rings once, whoever joins it meanwhile.
+  describe('someone else joins the call that rings', () => {
+    const MARIE = '@marie:t'
+    const ALICE = '@alice:t'
+
+    const ringsInGeneral = async (client: QueryClient): Promise<void> => {
+      mockRinging = ['!g']
+      mockRooms = [GROUP]
+      mockRings = [{ roomId: '!g', eventId: '$ring', until: 123 }]
+      mockMembers = [
+        { userId: PIERRE, name: 'Pierre', avatarUrl: null },
+        { userId: MARIE, name: 'Marie', avatarUrl: null },
+        { userId: ALICE, name: 'Alice', avatarUrl: null }
+      ]
+      mockFetchCall.mockImplementation(() => callOf([PIERRE]))
+      mockTell.mockClear()
+      mockStopRing.mockClear()
+      show(client)
+      await waitFor(() => {
+        expect(mockTell).toHaveBeenCalledTimes(1)
+      })
+    }
+
+    // As the app on a change of the people in a call (LiveUpdates): every
+    // query of the calls is read again
+    const joins = async (
+      client: QueryClient,
+      people: string[]
+    ): Promise<void> => {
+      mockFetchCall.mockImplementation(() => callOf(people))
+      await act(() =>
+        client.invalidateQueries({ queryKey: chatKeys.calls('a') })
+      )
+      await settle()
+    }
+
+    it('the ring is told once, and is not stopped', async () => {
+      const client = new QueryClient()
+      await ringsInGeneral(client)
+
+      await joins(client, [PIERRE, MARIE])
+
+      expect(mockTell).toHaveBeenCalledTimes(1)
+      expect(mockStopRing).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    })
+
+    it('the ring is told once when the newcomer comes before the caller in the call', async () => {
+      const client = new QueryClient()
+      await ringsInGeneral(client)
+
+      await joins(client, [ALICE, PIERRE])
+
+      expect(mockTell).toHaveBeenCalledTimes(1)
+      expect(mockStopRing).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    })
+
+    it('the ring is told once when the server sends a second ring event for the same call', async () => {
+      const client = new QueryClient()
+      await ringsInGeneral(client)
+
+      mockRings = [{ roomId: '!g', eventId: '$ring2', until: 456 }]
+      await joins(client, [PIERRE, MARIE])
+
+      expect(mockTell).toHaveBeenCalledTimes(1)
+      expect(mockStopRing).not.toHaveBeenCalled()
+    })
+
+    it('the ring is told once over the reads of the calls made while it rings', async () => {
+      jest.useFakeTimers()
+      const client = new QueryClient()
+      mockRinging = ['!g']
+      mockRooms = [GROUP]
+      mockFetchCall.mockImplementation(() => callOf([PIERRE]))
+      mockTell.mockClear()
+      mockStopRing.mockClear()
+      show(client)
+      await advance(100)
+      expect(mockTell).toHaveBeenCalledTimes(1)
+
+      mockFetchCall.mockImplementation(() => callOf([PIERRE, MARIE]))
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: chatKeys.calls('a') })
+      })
+      await advance(11_000)
+
+      expect(mockTell).toHaveBeenCalledTimes(1)
+      expect(mockStopRing).not.toHaveBeenCalled()
+    })
   })
 
   it('a ring of a room not listed yet is told under the name of the app', async () => {

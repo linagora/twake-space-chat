@@ -7,8 +7,10 @@ import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import {
   type AnnouncedMeeting,
   meetingCardWhen,
+  meetingTile,
   zoneCity
 } from '@/domain/meeting'
+import { occurrenceAt } from '@/domain/meetingRecurrence'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { MeetingCard } from '@/ds/MeetingCard/MeetingCard'
 
@@ -35,7 +37,8 @@ import { useMeetingAnswer } from './useMeetingAnswer'
  * as the room knows that member (TanStack Query, the members of the room),
  * else by the name of the key. A reader whose own Matrix id is among them,
  * who did not send it, gets « Yes » / « No » with the stack of the
- * workplace (`useMeetingAnswer`).
+ * workplace (`useMeetingAnswer`). A series shows its occurrence on or next
+ * (`occurrenceShown`), no recurring label.
  *
  * Used by: MessageItem.
  */
@@ -53,13 +56,10 @@ export function MeetingMessage({
   const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
   const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   // The day on the tile: the one « When » starts on
-  const tileZone = meeting.allDay ? 'UTC' : readerZone
-  const start = new Date(meeting.start)
-  const part = (options: Intl.DateTimeFormatOptions): string =>
-    new Intl.DateTimeFormat(lang, { ...options, timeZone: tileZone }).format(
-      start
-    )
-  const { when, zone: offset } = meetingCardWhen(meeting, lang, readerZone)
+  // A series: its occurrence on or next, not its master
+  const shown = occurrenceShown(meeting, Date.now())
+  const tile = meetingTile(shown, lang, readerZone)
+  const { when, zone: offset } = meetingCardWhen(shown, lang, readerZone)
   const zone = zoneLine(offset, zoneCity(readerZone), t)
   const video = labelled(
     meeting.videoConferenceUrl,
@@ -88,8 +88,8 @@ export function MeetingMessage({
     <>
       <MeetingCard
         title={meeting.title}
-        month={part({ month: 'short' })}
-        day={part({ day: 'numeric' })}
+        month={tile.month}
+        day={tile.day}
         whenLabel={t('meeting.when')}
         when={when}
         zone={zone}
@@ -125,6 +125,18 @@ export function MeetingMessage({
       {answer.dialog}
     </>
   )
+}
+
+/**
+ * The meeting with the dates of its occurrence on or next at `now`; a
+ * one-off meeting, or a series once over, with its own (its master's).
+ * Used by: MeetingMessage, RoomMeetingRow.
+ */
+export function occurrenceShown<M extends AnnouncedMeeting>(
+  meeting: M,
+  now: number
+): M {
+  return { ...meeting, ...occurrenceAt(meeting, now) }
 }
 
 /** Size of an attendee's avatar on the card. */
@@ -172,9 +184,9 @@ function useAttendeeAvatars(
  * otherwise its host, so that a look-alike address (another host, a user
  * part, `http:`) never borrows the name of a service; `isService` says
  * which, for the card to draw only a vouched link as the join. Null without
- * a link.
+ * a link. Used by: MeetingMessage, RoomMeetingRow (its « Join »).
  */
-function labelled(
+export function labelled(
   href: string | null,
   service: string | null | undefined,
   label: string

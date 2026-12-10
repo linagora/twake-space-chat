@@ -44,6 +44,9 @@ export const chatKeys = {
     ['members', accountKey, roomId] as const,
   banned: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'banned'] as const,
+  // The Members tab: never the partial list another screen cached (#1361)
+  membersStrict: (accountKey: string, roomId: string) =>
+    ['members', accountKey, roomId, 'strict'] as const,
   // Not under `members`: their invalidation would reload the form of Calendar
   meetingAttendees: (accountKey: string, roomId: string, userId: string) =>
     ['meeting-attendees', accountKey, roomId, userId] as const,
@@ -54,6 +57,8 @@ export const chatKeys = {
     ['ownProfileEditable', accountKey] as const,
   pins: (accountKey: string, roomId: string) =>
     ['pins', accountKey, roomId] as const,
+  roomMeetings: (accountKey: string, roomId: string) =>
+    ['room-meetings', accountKey, roomId] as const,
   contactsVisibility: (accountKey: string) =>
     ['contactsVisibility', accountKey] as const,
   dismissedQuestions: (accountKey: string) =>
@@ -75,6 +80,8 @@ export const chatKeys = {
   // The queries below were written inline in the screens (issue 739)
   userTrust: (accountKey: string, userId: string) =>
     ['user-trust', accountKey, userId] as const,
+  deviceVerified: (accountKey: string, userId: string, deviceId: string) =>
+    ['user-trust', accountKey, userId, deviceId] as const,
   notificationSettings: (accountKey: string) =>
     ['notificationSettings', accountKey] as const,
   webPush: (accountKey: string) => ['webPush', accountKey] as const,
@@ -92,6 +99,8 @@ export const chatKeys = {
     ['timeline-unread', accountKey, roomId] as const,
   unreadThreads: (accountKey: string) =>
     ['unread-threads', accountKey] as const,
+  unreadMentions: (accountKey: string, roomId: string) =>
+    ['unread-mentions', accountKey, roomId] as const,
   threadFollow: (accountKey: string, roomId: string, threadId: string) =>
     ['thread-follow', accountKey, roomId, threadId] as const,
   // Not room-scoped: global account data, which a change of no room moves
@@ -128,6 +137,8 @@ export const chatKeys = {
     ['identityWarnings', accountKey, roomId] as const,
   linkPreview: (accountKey: string, roomId: string, href: string) =>
     ['link-preview', accountKey, roomId, href] as const,
+  linkedMessage: (accountKey: string, roomId: string, eventId: string) =>
+    ['linked-message', accountKey, roomId, eventId] as const,
   botCommands: (accountKey: string, roomId: string) =>
     ['botCommands', accountKey, roomId] as const,
   activity: (accountKey: string) => ['activity', accountKey] as const,
@@ -234,6 +245,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   ownProfile: true,
   ownProfileEditable: false,
   pins: true,
+  'room-meetings': true,
   contactsVisibility: true,
   dismissedQuestions: true,
   questionPopups: true,
@@ -255,6 +267,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   'room-notification-prefs': true,
   'timeline-unread': true,
   'unread-threads': true,
+  'unread-mentions': true,
   contacts: false,
   roomListMessages: true,
   publicRooms: true,
@@ -274,6 +287,9 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   messageVersions: true,
   identityWarnings: true,
   'link-preview': false,
+  // A message of another room, maybe asked to the server: once per page, as
+  // the preview of a web link, never one request per card at each sync
+  'linked-message': false,
   botCommands: true,
   activity: true,
   followRequests: true,
@@ -324,10 +340,12 @@ const ROOM_SCOPED: ReadonlySet<string> = new Set([
   'permissions',
   'members',
   'pins',
+  'room-meetings',
   'thread',
   'thread-resolution',
   'thread-follow',
   'timeline-unread',
+  'unread-mentions',
   'messageReaders',
   'messageVersions',
   'identityWarnings',
@@ -477,6 +495,20 @@ export const timelineUnreadQuery = (
     networkMode: LOCAL_READ,
     // Not kept: a count from the last visit would open the room at its end
     // and read what came since, unseen
+    gcTime: 0
+  })
+
+/** Where the « @ » button of a conversation jumps to, oldest first. */
+export const unreadMentionsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.unreadMentions(accountKey, roomId),
+    queryFn: () => app.rooms.fetchUnreadMentions(roomId),
+    networkMode: LOCAL_READ,
+    // Not kept: a list from the last visit would jump to a message read since
     gcTime: 0
   })
 
@@ -786,6 +818,21 @@ export const membersQuery = (
     queryFn: () => app.members.fetchMembers(roomId)
   })
 
+/**
+ * The members for the Members tab: a failure of the full list is an error, to
+ * say so, rather than the members already known (#1361). Under its own key,
+ * which the invalidation of `members` reaches too.
+ */
+export const strictMembersQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.membersStrict(accountKey, roomId),
+    queryFn: () => app.members.fetchMembers(roomId, { strict: true })
+  })
+
 /** The rooms the user left or was removed from (D76). */
 export const archiveQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
@@ -829,6 +876,49 @@ export const readAddressBookOnce = (
   queryClient.query({
     ...addressBookQuery(app, accountKey),
     staleTime: 'static'
+  })
+
+/** How long the typing rests before a search goes out (#1363). */
+export const TYPING_SETTLE_MS = 250
+
+/** Resolves after `ms`; rejects at once when `signal` aborts. */
+const restFor = (ms: number, signal: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms)
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        reject(signal.reason as Error)
+      },
+      { once: true }
+    )
+  })
+
+/**
+ * The people of the directory of ToM for `text`, asked once the typing rests
+ * (#1363): each lookup is taken from a rate limit of 100 a minute.
+ *
+ * How it works: the query of each key waits `TYPING_SETTLE_MS` before it asks.
+ * Its `signal` is read, so TanStack Query cancels it when the next key gives
+ * the field another query key: only the text the user stopped on reaches ToM.
+ * The same signal goes down to the request of ToM (`searchContacts`,
+ * `Directory.fetchContacts`), so a lookup already sent is aborted too.
+ *
+ * Used by: useContactChoices, RoomList (the people under the rooms).
+ */
+export const contactSearchQuery = (
+  app: ChatApp,
+  accountKey: string,
+  text: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.contacts(accountKey, text),
+    enabled: app.contacts.searchContacts !== null && text.length >= 2,
+    queryFn: async ({ signal }) => {
+      await restFor(TYPING_SETTLE_MS, signal)
+      return app.contacts.searchContacts?.(text, 'keyboard', signal) ?? []
+    }
   })
 
 /** The address book at ToM; empty without ToM, an error while ToM is down. */
@@ -878,10 +968,39 @@ export const foldersQuery = (app: ChatApp, accountKey: string) =>
     networkMode: LOCAL_READ
   })
 
+/**
+ * The threads of a room, most recently active first: the open question of
+ * the room (useOpenQuestion) and the dialog « Move to thread » share them.
+ */
+export const channelThreadsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.threads(accountKey, roomId),
+    queryFn: () => app.threads.fetchChannelThreads(roomId)
+  })
+
 export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.pins(accountKey, roomId),
     queryFn: () => app.messages.fetchPins(roomId)
+  })
+
+/**
+ * The meetings associated with a room and whether the user may change them:
+ * the section « Meetings » of its info pane, its « See all », and
+ * « Associate with the room » of a card. Read again with the room's state.
+ */
+export const roomMeetingsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.roomMeetings(accountKey, roomId),
+    queryFn: () => app.meetings.fetchRoomMeetings(roomId)
   })
 
 /**
@@ -905,6 +1024,16 @@ export const personalizedStepsQuery = (app: ChatApp, accountKey: string) =>
     queryFn: () => app.notifications.fetchPersonalizedSteps().catch(() => []),
     retry: false,
     staleTime: Infinity
+  })
+
+/**
+ * Whether animated images play by themselves, null while not chosen: read by
+ * useAutoplay and by the weekly settings snapshot.
+ */
+export const autoplayQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.autoplay(accountKey),
+    queryFn: () => app.notifications.fetchAutoplay()
   })
 
 /**

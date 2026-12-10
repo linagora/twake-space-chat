@@ -4,6 +4,7 @@ import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
+import { type SendMessageOptions } from './sendMessage'
 import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
@@ -52,12 +53,37 @@ describe('threads', () => {
         text: 'shipping Friday',
         mentions: [],
         command: null,
-        isEmote: false
+        isEmote: false,
+        replyToId: null
       }
     ])
     expect(analytics.events.map(event => event.name)).toEqual([
       'thread_reply_sent',
       'thread_reply_succeeded'
+    ])
+  })
+
+  // Clément, 2026-11-25 (reverses D88 « replies there have no quote »)
+  it('sends a reply of the thread that answers another one with what it quotes', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const options: SendMessageOptions = {
+      input: 'pointer',
+      replyToId: '$quoted'
+    }
+
+    const result = await makeReplyInThread({
+      ...chatPorts(chatRepository),
+      analytics: new InMemoryAnalytics()
+    })('!a', '$root', 'chocolate please', options)
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.threadReplies).toEqual([
+      expect.objectContaining({
+        roomId: '!a',
+        threadId: '$root',
+        text: 'chocolate please',
+        replyToId: '$quoted'
+      })
     ])
   })
 

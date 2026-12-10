@@ -3,6 +3,10 @@
     "status": "todo",
     "note": "Drawn as the Activity list table of ❖ Chat / sidebar (18718:45185); no component of its own in Library Twake"
   },
+  "AddRoomRow": {
+    "status": "no-figma",
+    "note": "Chat only: the « Add a room » line at the end of an open space of the room list, from the Flutter design of twake-on-matrix#3855"
+  },
   "AddRowContent": {
     "status": "todo",
     "note": "Drawn as « Contact list » of Library Twake (18880:11800), no component of its own there"
@@ -144,6 +148,10 @@
     "status": "no-figma",
     "note": "Presence dot over the corner of an avatar"
   },
+  "RoomLinkCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake: the card of a linked room, from the mock-up Clément chose (2026-12-03, option A)"
+  },
   "StatusLine": {
     "status": "no-figma",
     "note": "status · presence line under a name"
@@ -224,6 +232,10 @@
   "CallWindow": {
     "status": "no-figma",
     "note": "Window of a call that left its room"
+  },
+  "FloatingTop": {
+    "status": "no-figma",
+    "note": "Header and bars of a room floating over its conversation (feedback room, 2026-12-09)"
   },
   "FloatingWindow": {
     "status": "no-figma",
@@ -308,6 +320,10 @@
       "name": "File type list"
     },
     "note": "Page ❖ Chat / File type list, Style=Links"
+  },
+  "LinkedMessageCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake: the quote card of a linked message, from the mock-up Clément chose (2026-11-26, option A)"
   },
   "ListDialog": {
     "status": "no-figma",
@@ -455,6 +471,10 @@
     },
     "note": "Sections separated by lines"
   },
+  "ShareLinkParts": {
+    "status": "no-figma",
+    "note": "Chat only: the address on one line and the invite-only note of the info panel (proposal approved by Clément, 2026-12-02)"
+  },
   "HeroPhoto": {
     "status": "no-figma",
     "note": "Chat only: the picture across the top of the info, as the Telegram reference Clément gave (2026-10-20)"
@@ -492,6 +512,14 @@
   "PinnedBanner": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
+  "PinnedPill": {
+    "status": "no-figma",
+    "note": "Chat only: the pins in the header line of a room (mockup of 2026-12-09, artifact CJ64M7rCV31KqPMa1EbZKG)"
+  },
+  "PinnedCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (option A of the pinned pane, 2026-11-28)"
   },
   "PollCard": {
     "status": "no-figma",
@@ -598,7 +626,7 @@
   },
   "ThreadCard": {
     "status": "no-figma",
-    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+    "note": "Chat only, absent from Library Twake: the « Comments » row of the Twake Chat mockups (uLw3iWnOEGaRlJnfPz4Pv0, 40528:51342)"
   },
   "Timeline": {
     "status": "no-figma",
@@ -631,7 +659,15 @@
   },
   "PickedStrip": {
     "status": "todo",
-    "note": "Strip of avatars of the people picked (Figma draft in #878)"
+    "note": "Strip of pills (avatar, first name, cross) of the people picked (Figma draft in #878)"
+  },
+  "PickerBody": {
+    "status": "no-figma",
+    "note": "Chat only: the DialogContent of the people picker, with no scroll bar on a phone"
+  },
+  "UserText": {
+    "status": "no-figma",
+    "note": "Text layout only: words a user wrote, shown as written"
   },
   "TwoLineCut": {
     "status": "no-figma",
@@ -640,5 +676,9 @@
   "ScheduledRow": {
     "status": "todo",
     "note": "Row of « Scheduled messages » (#1185); only an approximate draft in Feature-draft (74:161), no component in Library Twake"
+  },
+  "PrimaryIcon": {
+    "status": "no-figma",
+    "note": "Wrapper only: colours a menu icon in the primary blue of the theme (D902)"
   }
 }

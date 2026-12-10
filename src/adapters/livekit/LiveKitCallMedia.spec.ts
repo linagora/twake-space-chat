@@ -16,6 +16,12 @@ const mockSetMicrophoneEnabled = jest.fn<Promise<void>, [boolean]>()
 const mockSetCameraEnabled = jest.fn<Promise<void>, [boolean]>()
 const mockRoomConnect = jest.fn<Promise<void>, []>()
 const mockRoomDisconnect = jest.fn<Promise<void>, []>()
+const mockHandlers = new Map<unknown, ((...args: unknown[]) => void)[]>()
+const mockEmit = (event: string, ...args: unknown[]): void => {
+  mockHandlers.get(event)?.forEach(handler => {
+    handler(...args)
+  })
+}
 let mockCanChooseOutput = false
 let mockCanPlaybackAudio = true
 const mockStartAudio = jest.fn<Promise<void>, []>()
@@ -25,7 +31,20 @@ const mockStartAudio = jest.fn<Promise<void>, []>()
 jest.mock('./e2eeWorker', () => ({ newE2eeWorker: jest.fn() }))
 jest.mock('livekit-client', () => ({
   BaseKeyProvider: Object,
-  RoomEvent: {},
+  RoomEvent: { Disconnected: 'disconnected' },
+  // As LiveKit: a numeric enum, so a value gives back its name
+  DisconnectReason: {
+    UNKNOWN_REASON: 0,
+    0: 'UNKNOWN_REASON',
+    CLIENT_INITIATED: 1,
+    1: 'CLIENT_INITIATED',
+    DUPLICATE_IDENTITY: 2,
+    2: 'DUPLICATE_IDENTITY',
+    PARTICIPANT_REMOVED: 4,
+    4: 'PARTICIPANT_REMOVED',
+    ROOM_DELETED: 5,
+    5: 'ROOM_DELETED'
+  },
   Track: { Kind: {}, Source: {} },
   supportsAudioOutputSelection: () => mockCanChooseOutput,
   Room: class {
@@ -48,7 +67,9 @@ jest.mock('livekit-client', () => ({
       setMicrophoneEnabled: mockSetMicrophoneEnabled,
       setCameraEnabled: mockSetCameraEnabled
     }
-    on = (): void => undefined
+    on = (event: unknown, handler: (...args: unknown[]) => void): void => {
+      mockHandlers.set(event, [...(mockHandlers.get(event) ?? []), handler])
+    }
     setE2EEEnabled = (): Promise<void> => Promise.resolve()
     connect = mockRoomConnect
     disconnect = mockRoomDisconnect
@@ -570,5 +591,64 @@ describe('the worker of an encrypted call', () => {
 
     expect(newE2eeWorker).not.toHaveBeenCalled()
     expect(terminate).not.toHaveBeenCalled()
+  })
+})
+
+describe('a disconnection of the media the user did not ask for', () => {
+  const CLIENT_INITIATED = 1
+  const ROOM_DELETED = 5
+
+  beforeEach(() => {
+    jest.resetAllMocks()
+    mockHandlers.clear()
+    mockRoomConnect.mockResolvedValue()
+    // As LiveKit: leaving on purpose is reported as CLIENT_INITIATED
+    mockRoomDisconnect.mockImplementation(() => {
+      mockEmit('disconnected', CLIENT_INITIATED)
+      return Promise.resolve()
+    })
+  })
+
+  test('tells the name of the reason LiveKit gives', async () => {
+    const media = await inCall()
+    const listener = jest.fn()
+    media.subscribeDisconnected(listener)
+
+    mockEmit('disconnected', ROOM_DELETED)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener).toHaveBeenCalledWith('ROOM_DELETED')
+  })
+
+  test('tells UNKNOWN when LiveKit gives no reason', async () => {
+    const media = await inCall()
+    const listener = jest.fn()
+    media.subscribeDisconnected(listener)
+
+    mockEmit('disconnected')
+
+    expect(listener).toHaveBeenCalledWith('UNKNOWN')
+  })
+
+  test('says nothing of a disconnection the app asked for', async () => {
+    const media = await inCall()
+    const listener = jest.fn()
+    media.subscribeDisconnected(listener)
+
+    await media.disconnect()
+
+    expect(mockRoomDisconnect).toHaveBeenCalled()
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('says nothing once unsubscribed', async () => {
+    const media = await inCall()
+    const listener = jest.fn()
+    const stop = media.subscribeDisconnected(listener)
+    stop()
+
+    mockEmit('disconnected', ROOM_DELETED)
+
+    expect(listener).not.toHaveBeenCalled()
   })
 })

@@ -27,9 +27,9 @@ export interface MeetingScheduler {
   /** Signed in to the Twake SSO in this page: the stack takes its token. */
   isSignedIn: () => boolean
   /**
-   * Signs in to the Twake SSO as the Drive picker does: the hidden frame,
-   * then a popup. Call it within the click, before any await, or the browser
-   * blocks the popup. Rejects when the popup is blocked or closed.
+   * Signs in to the Twake SSO in a hidden frame, then exchanges its ID token
+   * for the token of the stack; never a popup (D892). Rejects when the user
+   * has no live SSO session.
    */
   signIn: () => Promise<void>
   /**
@@ -40,6 +40,16 @@ export interface MeetingScheduler {
   schedule: (
     container: HTMLElement,
     draft: MeetingDraft,
+    events: MeetingScheduleEvents
+  ) => Promise<CreatedMeeting | null>
+  /**
+   * Shows the list of the events of the user in `container` (PICK
+   * io.cozy.calendar.events, no data). The event chosen, a series with its
+   * recurrence; null when closed without choosing or stopped; rejects when
+   * Calendar cannot show it (a stack without PICK), or has not in 30 s.
+   */
+  pickEvent: (
+    container: HTMLElement,
     events: MeetingScheduleEvents
   ) => Promise<CreatedMeeting | null>
   /**

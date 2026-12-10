@@ -892,3 +892,101 @@ describe('RoomRow kind badge icons are filled', () => {
     expect(pathOf(screen.getByTestId('room-kind-badge'))).toBe(expected)
   })
 })
+
+// Clément, 2026-11-28: a draft in the list reads « Draft: half written »,
+// its label in the red of errors (weight 500), the text after it upright and
+// grey, still one line cut by an ellipsis. Typing and the space of a
+// favourite stay in grey italics.
+describe('RoomRow, a draft in place of the last message', () => {
+  /** A style as drawn: the first value set on the element or its ancestors. */
+  const drawn = (
+    element: Element,
+    property: 'color' | 'fontStyle' | 'fontWeight'
+  ): string => {
+    for (let at: Element | null = element; at; at = at.parentElement) {
+      const value = getComputedStyle(at)[property]
+      if (value && value !== 'inherit') return value
+    }
+    return ''
+  }
+
+  /** The line under the name that holds both the label and the text. */
+  const lineOf = (label: HTMLElement, text: HTMLElement): HTMLElement => {
+    let line: HTMLElement | null = label
+    while (line && !line.contains(text)) line = line.parentElement
+    if (!line) throw new Error('the label and the text share no line')
+    return line
+  }
+
+  const renderDraft = (): void => {
+    renderRow({
+      sender: 'Bob',
+      preview: 'the last message',
+      draft: { label: 'Draft:', text: 'half written' }
+    })
+  }
+
+  it('a draft shows its label in the red of errors, weight 500', () => {
+    renderDraft()
+    const label = screen.getByText('Draft:')
+
+    expect(drawn(label, 'color')).toBe(RED)
+    expect(drawn(label, 'fontWeight')).toBe('500')
+  })
+
+  it('the text of a draft follows its label upright, in the grey of secondary text', () => {
+    renderDraft()
+    const text = screen.getByText('half written')
+
+    expect(drawn(text, 'fontStyle')).not.toBe('italic')
+    expect(drawn(text, 'color')).toBe('var(--twake-palette-text-secondary)')
+    expect(drawn(screen.getByText('Draft:'), 'fontStyle')).not.toBe('italic')
+  })
+
+  it('the line of a draft still reads « Draft: half written », on one line cut by an ellipsis', () => {
+    renderDraft()
+    const line = lineOf(
+      screen.getByText('Draft:'),
+      screen.getByText('half written')
+    )
+
+    expect(line.textContent).toBe('Draft: half written')
+    const style = getComputedStyle(line)
+    expect(style.whiteSpace).toBe('nowrap')
+    expect(style.textOverflow).toBe('ellipsis')
+    expect(style.overflow).toBe('hidden')
+  })
+
+  it('a draft takes the place of the last message', () => {
+    renderDraft()
+
+    expect(screen.queryByText(/the last message/)).toBeNull()
+  })
+
+  it('a detail (someone typing) stays in grey italics', () => {
+    renderRow({ preview: 'the last message', detail: 'Bob is typing…' })
+    const detail = screen.getByText('Bob is typing…')
+
+    expect(drawn(detail, 'fontStyle')).toBe('italic')
+    expect(drawn(detail, 'color')).toBe('var(--twake-palette-text-secondary)')
+    expect(screen.queryByText(/the last message/)).toBeNull()
+  })
+})
+
+// Clément, 2026-12-02: the name of the last file, shown as it is
+describe('RoomRow, a plain preview', () => {
+  it.each(['__init__.py', '1. Contract.pdf', '```notes.txt'])(
+    'shows « %s » whole, its signs not read as Markdown',
+    name => {
+      renderRow({ sender: 'Bob', preview: name, isPreviewPlain: true })
+
+      expect(screen.getByTestId('room-preview').textContent).toBe(name)
+    }
+  )
+
+  it('any other preview still has its Markdown drawn', () => {
+    renderRow({ sender: 'Bob', preview: 'For **Monday**' })
+
+    expect(screen.getByTestId('room-preview').textContent).toBe('For Monday')
+  })
+})

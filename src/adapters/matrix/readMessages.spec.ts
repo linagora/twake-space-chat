@@ -41,6 +41,41 @@ const setPierre = (room: Room, eventId: string, content: object): void =>
       })
     ])
 
+/** A reply (`m.in_reply_to`), in a thread only when `relatesTo` says so. */
+const makeReply = (
+  eventId: string,
+  sender: string,
+  answeredId: string,
+  ts: number,
+  relatesTo: object = {}
+): MatrixEvent =>
+  new MatrixEvent({
+    event_id: eventId,
+    room_id: ROOM_ID,
+    sender,
+    type: EventType.RoomMessage,
+    origin_server_ts: ts,
+    content: {
+      msgtype: 'm.text',
+      body: `reply ${eventId}`,
+      'm.relates_to': {
+        'm.in_reply_to': { event_id: answeredId },
+        ...relatesTo
+      }
+    }
+  })
+
+/** Pierre's message `$A` starts a thread: one reply in it, by Pierre. */
+async function roomWithThreadOnA(): Promise<Room> {
+  const room = makeRoom()
+  const root = makeEvent('$A', PIERRE, 'shall we ship?', undefined, 1)
+  await room.addLiveEvents([root], { addToState: false })
+  room
+    .createThread('$A', root, [], false)
+    .addEvents([makeEvent('$inThread', PIERRE, 'friday', '$A', 2)], false)
+  return room
+}
+
 /** Pierre wrote as « Pierre », no picture, then set a picture and a new name. */
 async function roomWherePierreChangedAfterWriting(): Promise<Room> {
   const room = makeRoom()
@@ -73,6 +108,23 @@ describe('readMessages', () => {
     ).toEqual([
       ['$1', 'hello', false],
       ['$2', 'hi', true]
+    ])
+  })
+
+  // « IA de Clément » is @cguyon-bot: its messages carry the « Bot » badge
+  it('marks a message of an account whose id ends in « -bot » as from a bot, not one of a person', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$1', '@cguyon-bot:linagora.com', 'Bonjour', undefined, 1),
+        makeEvent('$2', '@robot:linagora.com', 'hi', undefined, 2)
+      ],
+      { addToState: false }
+    )
+
+    expect(readMessages(room, ME).map(message => message.isFromBot)).toEqual([
+      true,
+      false
     ])
   })
 
@@ -144,6 +196,50 @@ describe('readMessages', () => {
     })
   })
 
+  // Thread membership is the m.thread relation (spec): a plain reply to a
+  // thread root is a message of the main timeline, and so is a reply to it
+  it('shows a plain reply to the root of a thread in the conversation, and the reply quoting it', async () => {
+    const room = await roomWithThreadOnA()
+    await room.addLiveEvents([makeReply('$B', ME, '$A', 3)], {
+      addToState: false
+    })
+    await room.addLiveEvents([makeReply('$C', PIERRE, '$B', 4)], {
+      addToState: false
+    })
+
+    const messages = readMessages(room, ME)
+
+    expect(messages.map(message => message.id)).toEqual(['$A', '$B', '$C'])
+    expect(messages[2]?.replyTo?.messageId).toBe('$B')
+  })
+
+  it('keeps a plain reply to the root of a thread out of the thread window', async () => {
+    const room = await roomWithThreadOnA()
+    await room.addLiveEvents([makeReply('$B', ME, '$A', 3)], {
+      addToState: false
+    })
+
+    expect(
+      readThreadMessages(room, '$A', ME)?.map(message => message.id)
+    ).toEqual(['$A', '$inThread'])
+  })
+
+  it('keeps a reply sent in the thread of a root out of the conversation, with its reply fallback', async () => {
+    const room = await roomWithThreadOnA()
+    await room.addLiveEvents(
+      [
+        makeReply('$inThread2', ME, '$inThread', 3, {
+          rel_type: 'm.thread',
+          event_id: '$A',
+          is_falling_back: true
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(readMessages(room, ME).map(message => message.id)).toEqual(['$A'])
+  })
+
   it('shows an edited message once, with its new text', async () => {
     const room = makeRoom()
     await room.addLiveEvents(
@@ -207,6 +303,22 @@ describe('readMessages', () => {
       senderName: PIERRE,
       text: 'lunch?'
     })
+  })
+
+  it('gives the quote the picture of its author as he is now in the room', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$q', PIERRE, 'lunch?', undefined, 1),
+        makeReply('$a', ME, '$q', 2)
+      ],
+      { addToState: false }
+    )
+    setPierre(room, '$photo', { avatar_url: 'mxc://server/picture' })
+
+    expect(readMessages(room, ME)[1]?.replyTo?.senderAvatarUrl).toBe(
+      'mxc://server/picture'
+    )
   })
 
   it('counts the reactions per emoji and finds the one of the user', async () => {
@@ -829,6 +941,88 @@ describe('readRoomPreview', () => {
     expect(previewOf(room)?.tick).toBe('read')
   })
 
+  // Clément, 2026-12-02: the name of the file in place of the word « File »
+  const previewOfFile = async (
+    content: Record<string, unknown>
+  ): Promise<RoomPreview | null> => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$file',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomMessage,
+          origin_server_ts: 1,
+          content: { msgtype: 'm.file', url: 'mxc://twake.app/f', ...content }
+        })
+      ],
+      { addToState: false }
+    )
+    return previewOf(room)
+  }
+
+  it.each([
+    ['in its body', { body: 'report.pdf' }],
+    ['beside an equal body', { body: 'report.pdf', filename: 'report.pdf' }],
+    ['beside an empty body (Flutter)', { body: '', filename: 'report.pdf' }]
+  ])('gives the name of a file without a caption, %s', async (_, content) => {
+    expect(await previewOfFile(content)).toMatchObject({
+      kind: 'file',
+      text: 'report.pdf',
+      isFileName: true
+    })
+  })
+
+  it('gives the caption of a file before its name', async () => {
+    const preview = await previewOfFile({
+      body: 'For **Monday**',
+      filename: 'report.pdf'
+    })
+
+    expect(preview).toMatchObject({ kind: 'file', text: 'For **Monday**' })
+    expect(preview).not.toHaveProperty('isFileName')
+  })
+
+  it.each([
+    ['blank', { body: '  ', filename: '  ' }],
+    ['absent', { body: '' }]
+  ])('gives no text for a file whose name is %s', async (_, content) => {
+    const preview = await previewOfFile(content)
+
+    expect(preview).toMatchObject({ kind: 'file', text: '' })
+    expect(preview).not.toHaveProperty('isFileName')
+  })
+
+  it.each([
+    [
+      'image',
+      { msgtype: 'm.image', body: 'a.png', info: { mimetype: 'image/png' } }
+    ],
+    [
+      'video',
+      { msgtype: 'm.video', body: 'a.mp4', info: { mimetype: 'video/mp4' } }
+    ],
+    [
+      'audio',
+      { msgtype: 'm.audio', body: 'a.mp3', info: { mimetype: 'audio/mpeg' } }
+    ],
+    [
+      'voice',
+      {
+        msgtype: 'm.audio',
+        body: 'a.ogg',
+        info: { mimetype: 'audio/ogg' },
+        'org.matrix.msc3245.voice': {}
+      }
+    ]
+  ])('never gives the name of a message of kind %s', async (kind, content) => {
+    const preview = await previewOfFile(content)
+
+    expect(preview).toMatchObject({ kind, text: '' })
+    expect(preview).not.toHaveProperty('isFileName')
+  })
+
   it('names a file, a message deleted, or one not decrypted, never its body', async () => {
     const room = makeRoom()
     const image = new MatrixEvent({
@@ -1172,6 +1366,43 @@ describe('readRoomInfo', () => {
     jest.spyOn(room, 'getJoinedMemberCount').mockReturnValue(2)
 
     expect(readRoomInfo(room, 'all').memberCount).toBe(2)
+  })
+
+  describe('whether the room has pins', () => {
+    const withPins = (content?: unknown): Room => {
+      const room = makeRoom()
+      if (content !== undefined) {
+        room
+          .getLiveTimeline()
+          .getState(EventTimeline.FORWARDS)
+          ?.setStateEvents([
+            new MatrixEvent({
+              type: 'm.room.pinned_events',
+              state_key: '',
+              sender: ME,
+              event_id: '$pins',
+              room_id: ROOM_ID,
+              content: content as Record<string, unknown>
+            })
+          ])
+      }
+      return room
+    }
+
+    it('says so when the pinned events list one id', () => {
+      const room = withPins({ pinned: ['$one'] })
+
+      expect(readRoomInfo(room, 'all').hasPins).toBe(true)
+    })
+
+    it.each([
+      ['has no pinned events state', undefined],
+      ['lists none', { pinned: [] }],
+      ['is malformed', { pinned: 'not-a-list' }],
+      ['holds no id as a string', { pinned: [42, null] }]
+    ])('says nothing when the state %s', (_name, content) => {
+      expect(readRoomInfo(withPins(content), 'all').hasPins).toBeUndefined()
+    })
   })
 
   it('has no description nor alias when the room sets none', () => {

@@ -30,15 +30,16 @@ import { TwoLineCut } from '@/ds/TwoLineCut/TwoLineCut'
 import { capitalisedName } from '@/ds/capitalisedName'
 
 import { AddMembersDialog } from './AddMembersDialog'
-import { ConfirmDialog } from './ConfirmDialog'
+import { ConfirmMember } from './ConfirmMember'
+import { MembersLoadState } from './MembersLoadState'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
   bannedQuery,
   chatKeys,
-  membersQuery,
-  permissionsQuery
+  permissionsQuery,
+  strictMembersQuery
 } from './queries'
 import { roleKey } from './roleKey'
 import { useI18n, type Translate } from './useI18n'
@@ -111,7 +112,7 @@ function memberBadge(member: RoomMemberDetail, t: Translate): string | null {
   return member.role === 'member' ? null : t(roleKey(member))
 }
 
-/** A control of a member's row, shown on hover. */
+/** A control of a member's row, inside its `Reveal`. */
 function MemberAction({
   label,
   icon,
@@ -124,16 +125,14 @@ function MemberAction({
   'data-testid': string
 }): ReactElement {
   return (
-    <Reveal>
-      <IconAction
-        size="small"
-        label={label}
-        data-testid={testId}
-        onClick={onClick}
-      >
-        <Icon icon={icon} size={14} />
-      </IconAction>
-    </Reveal>
+    <IconAction
+      size="small"
+      label={label}
+      data-testid={testId}
+      onClick={onClick}
+    >
+      <Icon icon={icon} size={14} />
+    </IconAction>
   )
 }
 
@@ -170,25 +169,30 @@ function MemberRow({
             {badge}
           </Typography>
         ) : null}
-        {canBan ? (
-          <MemberAction
-            label={t('members.banName', { name: member.name })}
-            data-testid="member-ban"
-            icon={Forbidden}
-            onClick={() => {
-              onBan(member)
-            }}
-          />
-        ) : null}
-        {canRemove ? (
-          <MemberAction
-            label={t('members.remove', { name: member.name })}
-            data-testid="member-remove"
-            icon={Trash}
-            onClick={() => {
-              onRemove(member)
-            }}
-          />
+        {canBan || canRemove ? (
+          // Over the badge on hover: at rest the badge ends every row alike
+          <Reveal>
+            {canBan ? (
+              <MemberAction
+                label={t('members.banName', { name: member.name })}
+                data-testid="member-ban"
+                icon={Forbidden}
+                onClick={() => {
+                  onBan(member)
+                }}
+              />
+            ) : null}
+            {canRemove ? (
+              <MemberAction
+                label={t('members.remove', { name: member.name })}
+                data-testid="member-remove"
+                icon={Trash}
+                onClick={() => {
+                  onRemove(member)
+                }}
+              />
+            ) : null}
+          </Reveal>
         ) : null}
       </HoverRow>
     </ListItem>
@@ -288,50 +292,6 @@ function AddMembersRow({
   )
 }
 
-const CONFIRM_KEYS = {
-  ban: {
-    title: 'members.banTitle',
-    text: 'members.banText',
-    confirm: 'members.ban',
-    testId: 'ban-member-confirm'
-  },
-  remove: {
-    title: 'members.removeTitle',
-    text: 'members.removeText',
-    confirm: 'members.removeConfirm',
-    testId: 'remove-member-confirm'
-  }
-} as const
-
-/** Asks before banning or removing `member`; closed without one. */
-function ConfirmMember({
-  action,
-  member,
-  onClose,
-  onConfirm
-}: {
-  action: keyof typeof CONFIRM_KEYS
-  member: RoomMemberDetail | null
-  onClose: () => void
-  onConfirm: (member: RoomMemberDetail) => void
-}): ReactElement {
-  const { t } = useI18n()
-  const keys = CONFIRM_KEYS[action]
-  return (
-    <ConfirmDialog
-      data-testid={keys.testId}
-      open={member !== null}
-      title={t(keys.title, { name: member?.name ?? '' })}
-      text={t(keys.text)}
-      confirmLabel={t(keys.confirm)}
-      onClose={onClose}
-      onConfirm={() => {
-        if (member) onConfirm(member)
-      }}
-    />
-  )
-}
-
 /**
  * The members of a room, as the Flutter Twake Chat: « Add members » first,
  * then each one with their Matrix id and role; remove by rights.
@@ -357,7 +317,8 @@ export function RoomMembers({
   const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  const membersRead = useQuery(strictMembersQuery(app, accountKey, roomId))
+  const members = membersRead.data ?? []
   const { data: banned = [] } = useQuery({
     ...bannedQuery(app, accountKey, roomId),
     enabled: bansEnabled
@@ -385,27 +346,29 @@ export function RoomMembers({
         isManagedBySpace={permissions.isManagedBySpace}
         problem={problem}
       />
-      <List dense={isDense}>
-        {permissions.canInvite ? (
-          <AddMembersRow
-            isBroadcast={isBroadcast}
-            onClick={() => {
-              setProblem(null)
-              setIsAdding(true)
-            }}
-          />
-        ) : null}
-        {members.map(member => (
-          <MemberRow
-            key={member.userId}
-            member={member}
-            roomId={roomId}
-            permissions={permissions}
-            onBan={setBanning}
-            onRemove={setRemoving}
-          />
-        ))}
-      </List>
+      <MembersLoadState members={membersRead}>
+        <List dense={isDense}>
+          {permissions.canInvite ? (
+            <AddMembersRow
+              isBroadcast={isBroadcast}
+              onClick={() => {
+                setProblem(null)
+                setIsAdding(true)
+              }}
+            />
+          ) : null}
+          {members.map(member => (
+            <MemberRow
+              key={member.userId}
+              member={member}
+              roomId={roomId}
+              permissions={permissions}
+              onBan={setBanning}
+              onRemove={setRemoving}
+            />
+          ))}
+        </List>
+      </MembersLoadState>
       {bansEnabled && banned.length > 0 ? (
         <BannedMembers
           members={banned}

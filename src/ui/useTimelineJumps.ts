@@ -25,6 +25,16 @@ export function dayStartOf(date: string | null): number | null {
 }
 
 /**
+ * The `since` the timeline window reaches for `?date=`: none for the
+ * beginning, which is reached through `?event=` (the first message the server
+ * names). A `since` of 1970 would mount every kept message while that answer
+ * is pending (#1357).
+ */
+export function windowSinceOf(date: string | null): number | null {
+  return date === BEGINNING_DATE ? null : dayStartOf(date)
+}
+
+/**
  * A linked message (`?event=`: a pin, a search result, a link): scrolled
  * to when it is held, else reached by one jump (`onAnchor`: ChatPane reads
  * the view around it). Each link counts, even to the message already linked
@@ -138,8 +148,13 @@ function useLeaveAddress(): () => void {
  * server count. « Jump to the beginning » (BEGINNING_DATE) pages nothing:
  * one request names the first message of the room (`readFirstMessageId`)
  * and the link jump (`?event=`) reads the view around it, so the window
- * stays small (D628). A request that fails ends the jump (`onFailed`
- * shows the error); the date goes on to ask again only once it changes.
+ * stays small (D628). Once that request is answered the Effect waits:
+ * the address leaves the date in a React transition, later than the
+ * mutation's success, and asking again in that gap interrupted the
+ * transition, again and again (#1357). `reset()` on a new date lets a
+ * second press ask once more. A request that fails ends the jump
+ * (`onFailed` shows the error); the date goes on to ask again only once it
+ * changes.
  *
  * Used by: useTimelineHistory.
  */
@@ -159,13 +174,10 @@ export function useDateJump({
   onFailed?: () => void
 }): void {
   const [, setSearchParams] = useSearchParams()
-  const { mutate, isPending, isError, reset } = useMutation({
+  const { mutate, isPending, isError, isSuccess, reset } = useMutation({
     mutationFn: async (isBeginning: boolean) => {
       if (!isBeginning) return readOlderPage()
-      const id = await readFirstMessageId()
-      // None named: the oldest message held is the beginning shown
-      if (id) setSearchParams({ event: id }, { replace: true })
-      else showDay(view?.messages ?? [], 0, setSearchParams)
+      return showBeginning(readFirstMessageId, view, setSearchParams)
     },
     onError: () => {
       onFailed?.()
@@ -185,21 +197,50 @@ export function useDateJump({
   }, [focusDate, reset])
   const tries = useRef(0)
   useEffect(() => {
-    const start = dayStartOf(focusDate)
-    // A page on its way is waited for: the last one counts too
-    if (start === null || !view || isPending || isError) return
     const isBeginning = focusDate === BEGINNING_DATE
-    if (
-      startsAfter(view, start) &&
-      (isBeginning || tries.current < MAX_DATE_PAGES)
-    ) {
+    // A page on its way is waited for: the last one counts too. The beginning
+    // was named: its address is on its way, ask no more
+    const isWaiting = isPending || isError || (isBeginning && isSuccess)
+    const step = nextDateStep(focusDate, view, isWaiting, tries.current)
+    if (step === 'wait') return
+    if (step === 'ask') {
       tries.current += 1
       mutate(isBeginning)
       return
     }
     tries.current = 0
-    showDay(view.messages, start, setSearchParams)
-  }, [focusDate, view, isPending, isError, mutate, setSearchParams])
+    showDay(step.messages, step.start, setSearchParams)
+  }, [focusDate, view, isPending, isError, isSuccess, mutate, setSearchParams])
+}
+
+/**
+ * What the date Effect does next: wait, ask the server for one more page, or
+ * show the day found (`start`: its first millisecond, in `messages`).
+ */
+function nextDateStep(
+  focusDate: string | null,
+  view: ChatView | null | undefined,
+  isWaiting: boolean,
+  tries: number
+): 'wait' | 'ask' | { start: number; messages: readonly Message[] } {
+  const start = dayStartOf(focusDate)
+  if (start === null || !view || isWaiting) return 'wait'
+  const canAsk = focusDate === BEGINNING_DATE || tries < MAX_DATE_PAGES
+  return startsAfter(view, start) && canAsk
+    ? 'ask'
+    : { start, messages: view.messages }
+}
+
+/** Links the first message of the room, as the server names it. */
+async function showBeginning(
+  readFirstMessageId: () => Promise<string | null>,
+  view: ChatView | null | undefined,
+  setSearchParams: SetSearchParams
+): Promise<void> {
+  const id = await readFirstMessageId()
+  // None named: the oldest message held is the beginning shown
+  if (id) setSearchParams({ event: id }, { replace: true })
+  else showDay(view?.messages ?? [], 0, setSearchParams)
 }
 
 /** The view starts after the day and the server holds older messages. */

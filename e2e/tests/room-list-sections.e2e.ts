@@ -154,6 +154,36 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   )
 })
 
+test('« Mark as read » on a folded space reads its rooms', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Read space ${stamp}`
+  const leaf = `Read leaf ${stamp}`
+  await putInSpace(space, await createRoom(leaf, 'Unread in a space'))
+  await signIn(fixtures, 'alice', { sections: true })
+  const row = screen.getByTestId('room-row').filter({ hasText: space })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+  // Folded, its summary tells of the unread of its rooms
+  await expect(row).toContainText('1 unread')
+
+  await screen.getByRole('button', { name: `Options of ${space}` }).click()
+  await screen.getByTestId('mark-read').click()
+
+  await expect(row).not.toContainText('unread', { timeout: 30_000 })
+  await screen
+    .getByRole('button', { name: `Show the rooms of ${space}` })
+    .click()
+  await expect(
+    screen
+      .getByTestId('room-row')
+      .filter({ hasText: leaf })
+      .getByRole('img', { name: /unread message/ })
+  ).toHaveCount(0)
+})
+
 // Bob, 2026-11-09: the count of a folded space stands right beside its
 // chevron, one group « [25] ⌄ », the count first; open, nothing beside it
 test('a folded space shows its count right beside its chevron, and none once open', async fixtures => {
@@ -346,6 +376,31 @@ test('the Favourites filter lists a favourite channel of a space once', async fi
   await screen.getByTestId('room-view-favourites').click()
   await expect(row(channel)).toHaveCount(1)
   await expect(row(channel)).toContainText(space)
+})
+
+test('an unread channel of a space shows in New messages until read, and under its space too', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `New home ${stamp}`
+  const channel = `New leaf ${stamp}`
+  await putInSpace(space, await createRoom(channel, 'Unread in a space'))
+  await signIn(fixtures, 'alice', { sections: true })
+  const row = screen.getByTestId('room-row').filter({ hasText: channel })
+  const top = async (target: {
+    boundingBox: () => Promise<{ y: number } | null>
+  }): Promise<number> => (await target.boundingBox())?.y ?? Number.NaN
+  const newMessages = screen.getByRole('heading', { name: 'New messages' })
+  const spaces = screen.getByRole('heading', { name: 'Spaces' })
+
+  await expect(row).toHaveCount(2, { timeout: 30_000 })
+  await expect.poll(() => top(newMessages)).toBeLessThan(await top(row.first()))
+  await expect.poll(() => top(row.first())).toBeLessThan(await top(spaces))
+  await expect.poll(() => top(spaces)).toBeLessThan(await top(row.last()))
+
+  // Opened, it is read: one row left, under its space
+  await row.first().click()
+  await expect(row).toHaveCount(1, { timeout: 30_000 })
+  await expect.poll(() => top(spaces)).toBeLessThan(await top(row))
 })
 
 test('the Broadcasts and Unread filters never list a space, even the open one', async fixtures => {

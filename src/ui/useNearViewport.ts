@@ -60,13 +60,14 @@ function watch(
 /**
  * Whether the element is, or has been, within a screen of the viewport (of its
  * scroll container). It stays true afterwards: what was fetched is kept. True
- * at once without IntersectionObserver.
+ * at once without IntersectionObserver. `T`: the element the ref goes on.
+ * Used by: DeferredAvatar, ContactRow.
  */
-export function useNearViewport(): [
-  React.RefObject<HTMLDivElement | null>,
+export function useNearViewport<T extends Element = HTMLDivElement>(): [
+  React.RefObject<T | null>,
   boolean
 ] {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<T>(null)
   const [isNear, setNear] = useState(
     typeof IntersectionObserver === 'undefined'
   )

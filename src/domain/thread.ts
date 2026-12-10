@@ -10,12 +10,22 @@ export interface ThreadReply {
   sentAt: number
 }
 
+/** A person who replied in a thread: an avatar of its row. */
+export interface ThreadReplier {
+  userId: string
+  name: string
+  /** `mxc://` picture, null when the person has none. */
+  avatarUrl: string | null
+}
+
 /** What the card of a thread shows under its root message (DECISION.md, D3). */
 export interface ThreadSummary {
   threadId: string
   title: string
   replyCount: number
   lastReply: ThreadReply | null
+  /** Each person who replied once, the most recent replier first. */
+  repliers: ThreadReplier[]
   unread: UnreadCount
   /** The user wrote in the thread or follows it. */
   isParticipating: boolean
@@ -35,13 +45,21 @@ export interface ThreadResolution {
 
 /**
  * A Matrix thread has no name: its title is the beginning of the root
- * message, first line only.
+ * message, first line only. The title of a task made from a message too
+ * (`taskDraftOf`).
  */
 export function computeThreadTitle(rootText: string): string {
-  const firstLine = rootText.trim().split('\n')[0] ?? ''
-  return firstLine.length > TITLE_MAX_LENGTH
-    ? `${firstLine.slice(0, TITLE_MAX_LENGTH - 1).trimEnd()}…`
-    : firstLine
+  const firstLine =
+    rootText
+      .trim()
+      .split(/[\r\n]/)[0]
+      ?.trimEnd() ?? ''
+  if (firstLine.length <= TITLE_MAX_LENGTH) return firstLine
+  const cut = firstLine
+    .slice(0, TITLE_MAX_LENGTH - 1)
+    // Never half of an emoji (a lone surrogate)
+    .replace(/[\uD800-\uDBFF]$/, '')
+  return `${cut.trimEnd()}…`
 }
 
 /** Most recently active first; a thread without reply is dated by its id order. */

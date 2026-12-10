@@ -97,6 +97,17 @@ export function describeRoomManagementContract(
   const membersOf = async (roomId: string): Promise<string[]> =>
     (await port.fetchMembers(roomId)).map(member => member.userId)
 
+  // « My notes (you) »: the room is made once, whatever the device or the click
+  it('gives the same notes room on every call, never a second one', async () => {
+    const options = { name: 'My notes', avatarUrl: null }
+
+    const first = await port.saveNotesRoom(options)
+    const second = await port.saveNotesRoom(options)
+
+    expect(first.ok).toBe(true)
+    expect(second).toEqual(first)
+  })
+
   it('makes the creator an admin of the room', async () => {
     const roomId = await makeRoom()
 
@@ -112,6 +123,21 @@ export function describeRoomManagementContract(
         isInvited: false
       })
     ])
+  })
+
+  // #1361: `strict` (the Members tab) differs from the default only when the
+  // full list cannot be read; when it can, both give every member.
+  it('gives every member, strict or not, when the full list can be read', async () => {
+    const roomId = await makeRoomWithOther()
+
+    const strict = await port.fetchMembers(roomId, { strict: true })
+
+    expect(strict.map(member => member.userId).sort()).toEqual(
+      (await membersOf(roomId)).sort()
+    )
+    expect(strict.map(member => member.userId)).toEqual(
+      expect.arrayContaining([subject.userId, subject.otherUserId])
+    )
   })
 
   it('lists a channel among the rooms of its space, joined', async () => {
@@ -415,6 +441,15 @@ export function describeRoomManagementContract(
       return preview && !preview.isJoined && preview
     })
     expect(left).toMatchObject({ roomId, name: 'Preview', isJoined: false })
+  })
+
+  it('previews a room with no picture as having none', async () => {
+    const roomId = await makeRoom({ name: 'Plain', isPublic: true })
+
+    expect(await port.fetchRoomPreview(roomId, [])).toMatchObject({
+      roomId,
+      avatarUrl: null
+    })
   })
 
   it('previews nothing at an address no room holds', async () => {

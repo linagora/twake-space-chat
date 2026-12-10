@@ -307,12 +307,12 @@ test('a thread window is titled by its root message, « Thread » small under it
   await signIn(fixtures)
   await openRoom(fixtures, room)
 
-  // A press on the text of the card, not on its arrow
+  // A press on the count of the card, « 1 comment »
   await screen
     .getByTestId('timeline')
     .first()
     .getByTestId('thread-card')
-    .getByText(/message/)
+    .getByText(/comment/)
     .click({ timeout: 30_000 })
   const threadWindow = screen.getByTestId('thread-panel')
   await expect(threadWindow.getByRole('heading', { name: root })).toBeVisible()
@@ -381,4 +381,66 @@ test('a folded thread window opens from the empty part of its bar, and Close doe
   await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
   await threadWindow.getByRole('button', { name: 'Close' }).click()
   await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
+})
+
+test('the thread window names its room and goes back to the original message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window origin ${stamp}`
+  const other = `Window origin elsewhere ${stamp}`
+  await createRoom(room, `Window origin root ${stamp}`, [`Reply ${stamp}`])
+  await createRoom(other, `Origin elsewhere root ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByTestId('thread-panel')
+  await expect(threadWindow).toContainText(`Reply ${stamp}`, {
+    timeout: 30_000
+  })
+
+  // From another room, the window says where the thread comes from
+  await openRoom(fixtures, other)
+  const link = threadWindow.getByTestId('thread-room-link')
+  await expect(link).toContainText(room)
+  await link.click()
+  await expect(screen.getByTestId('timeline').first()).toContainText(
+    `Window origin root ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect(threadWindow).toContainText(`Reply ${stamp}`)
+
+  // The « … » menu goes there too
+  await openRoom(fixtures, other)
+  await threadWindow.getByTestId('thread-menu').click()
+  await screen.getByTestId('thread-go-to-message').click()
+  await expect(screen.getByTestId('timeline').first()).toContainText(
+    `Window origin root ${stamp}`,
+    { timeout: 30_000 }
+  )
+
+  // The quote of a reply of the window goes to the quoted message, in its room
+  const quoted = `Quoted answer ${stamp}`
+  await openRoom(fixtures, other)
+  await threadWindow.getByTestId('composer-input').fill(quoted)
+  await threadWindow.getByTestId('composer-send').click()
+  await expect(threadWindow).toContainText(quoted, { timeout: 30_000 })
+  await threadWindow.getByText(quoted).hover()
+  await threadWindow.getByRole('button', { name: 'Reply' }).first().click()
+  await threadWindow.getByTestId('composer-input').fill(`Follow ${stamp}`)
+  await threadWindow.getByTestId('composer-send').click()
+  await threadWindow
+    .getByTestId('message-quote')
+    .first()
+    .click({ timeout: 30_000 })
+  await expect(screen.getByTestId('timeline').first()).toContainText(
+    `Window origin root ${stamp}`,
+    { timeout: 30_000 }
+  )
+
+  await threadWindow.getByRole('button', { name: 'Close' }).click()
+  await expect(threadWindow).toHaveCount(0)
 })

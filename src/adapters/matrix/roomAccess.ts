@@ -57,6 +57,7 @@ export function changeRoomAccess(
 ): Promise<Result<RoomManagementError>> {
   // The rule first, then the listing: a room is never listed under a rule
   // that was refused (D516)
+  let isListing = false
   return attempt(async () => {
     if (change.joinRule !== undefined) {
       await client.sendStateEvent(
@@ -67,12 +68,20 @@ export function changeRoomAccess(
       )
     }
     if (change.isListed !== undefined) {
+      isListing = true
       await client.setRoomDirectoryVisibility(
         roomId,
         change.isListed ? Visibility.Public : Visibility.Private
       )
     }
-  })
+  }).then(result =>
+    // A 403 here is the server refusing to list rooms (« Not allowed to
+    // publish room »), not a missing right on the room: the join rule
+    // above has its own `forbidden`
+    !result.ok && result.error === 'forbidden' && isListing
+      ? { ok: false, error: 'listing_refused' }
+      : result
+  )
 }
 
 export function changeRoomPublicPage(
@@ -80,15 +89,11 @@ export function changeRoomPublicPage(
   roomId: string,
   enabled: boolean
 ): Promise<Result<RoomManagementError>> {
-  const visibility = enabled ? Visibility.Public : Visibility.Private
-  // The page and the room directory go together (D388). Turned on, the room
-  // is listed first; turned off, the page goes first: a failure halfway
-  // never leaves a page on a room out of the directory
-  return attempt(async () => {
-    if (enabled) await client.setRoomDirectoryVisibility(roomId, visibility)
-    await client.sendStateEvent(roomId, PUBLIC_PAGE_STATE_TYPE, { enabled }, '')
-    if (!enabled) await client.setRoomDirectoryVisibility(roomId, visibility)
-  })
+  // The page and the room directory are apart (D896); D388 still keeps the
+  // room public while its page is on (join rule, in the UI)
+  return attempt(() =>
+    client.sendStateEvent(roomId, PUBLIC_PAGE_STATE_TYPE, { enabled }, '')
+  )
 }
 
 export async function joinRoom(

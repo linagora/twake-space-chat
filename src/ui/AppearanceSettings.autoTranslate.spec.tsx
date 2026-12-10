@@ -35,7 +35,7 @@ const ACCOUNT = '@me:twake.app'
 
 /** The help under the language: where the text of the messages goes. */
 const HELP =
-  'The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.'
+  'The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate with Scribe” on a message signs you in to the Scribe.'
 
 beforeAll(() => {
   // jsdom has no media queries: none matches
@@ -133,14 +133,14 @@ const pickLanguage = async (
   expect(
     (await screen.findAllByRole('option')).map(option => option.textContent)
   ).toEqual([
-    'Into French',
-    'Into English',
-    'Into Russian',
-    'Into Vietnamese',
-    'Into German',
-    'Into Spanish',
-    'Into Italian',
-    'Into Mongolian'
+    'French',
+    'English',
+    'Russian',
+    'Vietnamese',
+    'German',
+    'Spanish',
+    'Italian',
+    'Mongolian'
   ])
   fireEvent.click(await screen.findByRole('option', { name: label }))
 }
@@ -167,7 +167,11 @@ describe('the automatic translation in Settings › Appearance', () => {
     })
     expect(theLanguage().disabled).toBe(false)
     expect(theLanguage().value).toBe('translate-english')
-    expect(screen.getByText('Into English')).toBeTruthy()
+    // Read in the select alone: « English » also names the language of the app
+    expect(
+      theLanguage().parentElement?.querySelector('[role="combobox"]')
+        ?.textContent
+    ).toBe('English')
     expect(screen.getByText(HELP)).toBeTruthy()
     expect(analytics.events).toContainEqual({
       name: 'auto_translate_changed',
@@ -211,7 +215,7 @@ describe('the automatic translation in Settings › Appearance', () => {
     })
 
     // Mongolian has no screen of its own: picked here only
-    await pickLanguage('translate-mongolian', 'Into Mongolian')
+    await pickLanguage('translate-mongolian', 'Mongolian')
 
     await waitFor(async () => {
       expect(await repository.fetchAutoTranslate()).toBe('translate-mongolian')
@@ -266,11 +270,22 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
   })
 
+  // The Scribe is named in the title of the setting (Clément, 2026-11-26)
+  it.each<[SupportedLanguage, string]>([
+    ['en', 'Automatic translation by Scribe'],
+    ['fr', 'Traduction automatique par Scribe']
+  ])('is titled after the Scribe (%s)', async (lang, title) => {
+    renderSettings({ lang })
+    await theSwitch()
+    expect(screen.getByRole('heading', { name: title })).toBeTruthy()
+  })
+
   it('is not offered where the workplace has no Scribe', async () => {
     renderSettings({ scribe: null })
     // The page is drawn: its other settings are there
     expect(await screen.findByTestId('toggle-autoplay')).toBeTruthy()
     expect(screen.queryByTestId('toggle-auto-translate')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /scribe/i })).toBeNull()
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
     expect(screen.queryByText(HELP)).toBeNull()
   })

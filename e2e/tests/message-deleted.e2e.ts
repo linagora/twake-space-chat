@@ -6,7 +6,14 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobDeletes, bobReacts, bobReplies, bobSays, createRoom } from './rooms'
+import {
+  aliceSays,
+  bobDeletes,
+  bobReacts,
+  bobReplies,
+  bobSays,
+  createRoom
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -49,6 +56,34 @@ test('a deleted message keeps no reaction, and a reply to it quotes « Message d
     { timeout: 30_000 }
   )
   await expect(screen.getByTestId('reaction')).toHaveCount(0)
+})
+
+test('an own message once deleted shows « Message deleted » and its time, with no tick', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Deleted own ${stamp}`
+  const text = `Mine soon gone ${stamp}`
+  const roomId = await createRoom(name, `Anchor ${stamp}`)
+  await aliceSays(roomId, text)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const mine = screen.getByTestId('message').filter({ hasText: text })
+  await expect(mine.getByTestId('read-ticks')).toBeVisible({ timeout: 30_000 })
+
+  await mine.getByTestId('message-hover').hover()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-delete').click()
+  await screen.getByTestId('confirm-delete').click()
+
+  const gone = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Message deleted' })
+  await expect(gone.getByTestId('notice-deleted')).toHaveText(
+    'Message deleted',
+    { timeout: 30_000 }
+  )
+  await expect(gone).toContainText(/\d{1,2}:\d{2}/)
+  await expect(gone.getByTestId('read-ticks')).toHaveCount(0)
 })
 
 test('a thread whose root is formatted is titled in plain text', async fixtures => {

@@ -105,8 +105,36 @@ test('the Unread filter does not keep the open room once it is read (D666)', asy
   ).toHaveCount(0)
 })
 
-test('a user keeps a draft per conversation and sees it in the list', async fixtures => {
+test('the Unread filter chosen at / stays chosen when a room is opened from it', async fixtures => {
   const { screen } = fixtures
+  const stamp = String(Date.now())
+  const read = `Opened ${stamp}`
+  const waiting = `Kept ${stamp}`
+  await createRoom(read, 'to be read')
+  await createRoom(waiting, 'still waiting')
+  await signIn(fixtures)
+
+  // At /, no room open: the list of this route is drawn again by the next one
+  const unread = screen.getByTestId('room-view-unread')
+  await unread.click()
+  await expect(unread).toHaveAttribute('aria-pressed', 'true')
+  await openRoom(fixtures, read)
+  await expect(screen.getByTestId('timeline')).toContainText('to be read')
+
+  await expect(screen.getByTestId('room-view-unread')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: waiting })
+  ).toBeVisible()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: read })
+  ).toHaveCount(0)
+})
+
+test('a user keeps a draft per conversation and sees it in the list', async fixtures => {
+  const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const first = `Draft ${stamp}`
   const second = `Other ${stamp}`
@@ -118,16 +146,45 @@ test('a user keeps a draft per conversation and sees it in the list', async fixt
 
   await openRoom(fixtures, second)
   const row = screen.getByTestId('room-row').filter({ hasText: first })
-  await expect(row.getByTestId('room-row-detail')).toContainText(
-    'Draft: half written'
+  await expect(row).toContainText('Draft: half written')
+  // Clément, 2026-11-28: the label in the red of errors, weight 500, the text
+  // after it upright and grey, apart from the label
+  const drawn = await browser.evaluate(roomName => {
+    const rowOf = [
+      ...document.querySelectorAll('[data-testid="room-row"]')
+    ].find(each => each.textContent.includes(roomName))
+    const leaves = [...(rowOf?.querySelectorAll('*') ?? [])]
+    const own = (text: string): Element | undefined =>
+      leaves.find(each => each.textContent.trim() === text)
+    const styleOf = (element: Element | undefined) => {
+      if (!element) return null
+      const style = getComputedStyle(element)
+      return {
+        color: style.color,
+        fontStyle: style.fontStyle,
+        fontWeight: style.fontWeight
+      }
+    }
+    return { label: styleOf(own('Draft:')), text: styleOf(own('half written')) }
+  }, first)
+  expect(drawn.label).not.toBeNull()
+  expect(drawn.text).not.toBeNull()
+  expect(drawn.label?.fontStyle).toBe('normal')
+  expect(drawn.label?.fontWeight).toBe('500')
+  expect(drawn.text?.fontStyle).toBe('normal')
+  expect(drawn.label?.color).not.toBe(drawn.text?.color)
+  const [red, green, blue] = (drawn.label?.color.match(/\d+/g) ?? []).map(
+    Number
   )
+  expect(red).toBeGreaterThan(green)
+  expect(red).toBeGreaterThan(blue)
 
   // Back in the room, the text is where the user left it
   await openRoom(fixtures, first)
   await expect(screen.getByTestId('composer-input')).toHaveText('half written')
   await screen.getByTestId('composer-send').click()
   await openRoom(fixtures, second)
-  await expect(row.getByTestId('room-row-detail')).toHaveCount(0)
+  await expect(row).not.toContainText('Draft:')
 })
 
 test('Ctrl+K opens a conversation from the keyboard', async fixtures => {

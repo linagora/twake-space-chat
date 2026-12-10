@@ -193,3 +193,39 @@ describe('the box of the picker while the owner re-renders', () => {
     expect(picker.pick).toHaveBeenCalledTimes(1)
   })
 })
+
+test('the skeleton of Drive shows until the picker is ready, at each opening', async () => {
+  let options: Parameters<DrivePicker['pick']>[1] | undefined
+  const picker = aPicker(jest.fn())
+  picker.pick = jest.fn((_, given) => {
+    options = given
+    return new Promise<DrivePick | null>(() => undefined)
+  })
+  renderComposer(picker)
+  const busy = (): string | null =>
+    screen.getByTestId('drive-picker').getAttribute('aria-busy')
+
+  openDrive()
+
+  await screen.findByTestId('drive-skeleton')
+  expect(busy()).toBe('true')
+
+  act(() => {
+    options?.onReady()
+  })
+
+  expect(screen.queryByTestId('drive-skeleton')).toBeNull()
+  expect(busy()).toBeNull()
+
+  act(() => {
+    options?.onCloseButton(true)
+  })
+  fireEvent.click(screen.getByTestId('drive-close'))
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  openDrive()
+
+  await screen.findByTestId('drive-skeleton')
+  expect(busy()).toBe('true')
+})

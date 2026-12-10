@@ -68,7 +68,8 @@ function isReaderMove(event: Event, timeline: HTMLElement | null): boolean {
     return false
   }
   // The scroll bar is the timeline itself; a button in it is not
-  if (event instanceof PointerEvent) {
+  // `typeof`: jsdom (the specs) has no PointerEvent
+  if (typeof PointerEvent !== 'undefined' && event instanceof PointerEvent) {
     return event.buttons !== 0 && event.target === timeline
   }
   return isAimedAt(event, timeline)

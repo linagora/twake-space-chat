@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
 import { isolatesText } from '@/test/isolatesText'
+import { asTouchScreen, keepsClearOf, restoreScreen } from '@/test/touchScreen'
 
 import { Composer, type ComposerTrigger } from './Composer'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -50,6 +51,8 @@ const renderComposer = (
 }
 
 describe('Composer', () => {
+  afterEach(restoreScreen)
+
   it('centres its placeholder on the text line, not on the toolbar above it', () => {
     renderComposer()
     const input = screen.getByRole('textbox', { name: 'Message' })
@@ -90,6 +93,36 @@ describe('Composer', () => {
       expect(notTaken).toBe(true)
     }
   )
+
+  // Clément, 2026-12-03: on a touch screen Enter keeps sending (the choice of
+  // D435 stays); the key of the touch keyboard says so
+  it('labels the Enter key of the touch keyboard « send »', () => {
+    renderComposer()
+
+    expect(
+      screen
+        .getByRole('textbox', { name: 'Message' })
+        .getAttribute('enterkeyhint')
+    ).toBe('send')
+  })
+
+  it('keeps clear of the home bar: it is the last thing of the screen', () => {
+    renderComposer()
+
+    expect(keepsClearOf(screen.getByTestId('composer'), 'bottom')).toBe(true)
+  })
+
+  it('still sends on Enter on a touch screen', () => {
+    asTouchScreen()
+    const onSend = jest.fn()
+    renderComposer({ onSend })
+    const input = screen.getByRole('textbox', { name: 'Message' })
+
+    typeInto(input, 'On my way')
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(onSend).toHaveBeenCalledWith('On my way', [])
+  })
 
   it('leaves the Enter that ends a composition to it, and sends on the next', () => {
     const onSend = jest.fn()
@@ -1587,6 +1620,8 @@ describe('Composer', () => {
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
       expect(screen.queryByRole('button', { name: 'bold' })).toBeNull()
 
+      // The expanded composer: the field has the focus
+      fireEvent.focus(screen.getByRole('textbox', { name: 'Message' }))
       const toggle = screen.getByRole('button', { name: 'Scribe' })
       // An icon, its name is no text on the screen
       expect(toggle.textContent).toBe('')

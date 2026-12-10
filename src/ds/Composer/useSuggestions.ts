@@ -94,6 +94,10 @@ export function useSuggestions({
     input: 'keyboard' | 'pointer' = 'pointer'
   ): void => {
     if (!trigger || !query) return
+    if (suggestion.run) {
+      suggestion.run(query.start, caret, input)
+      return
+    }
     // A command keeps its « / »: the text shows what the bot gets
     const inserted =
       suggestion.insert ??

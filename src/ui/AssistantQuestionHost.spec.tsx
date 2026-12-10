@@ -187,7 +187,8 @@ describe('AssistantQuestionHost', () => {
     )
     expect(analytics.events).toContainEqual({
       name: 'assistant_question_shown',
-      roomId: ROOM
+      roomId: ROOM,
+      kind: 'other'
     })
   })
 
@@ -300,7 +301,9 @@ describe('AssistantQuestionHost', () => {
       name: 'assistant_question_answered',
       roomId: ROOM,
       answer: 'yes',
-      input: 'pointer'
+      input: 'pointer',
+      surface: 'card',
+      kind: 'other'
     })
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
   })
@@ -321,7 +324,8 @@ describe('AssistantQuestionHost', () => {
     expect(analytics.events).toContainEqual({
       name: 'assistant_question_dismissed',
       roomId: ROOM,
-      input: 'keyboard'
+      input: 'keyboard',
+      kind: 'other'
     })
     ask({ ...QUESTION, questionId: 'q2' })
     await screen.findByTestId('assistant-question-card')
@@ -412,5 +416,105 @@ describe('AssistantQuestionHost', () => {
     const next = screen.getByTestId('assistant-question-card')
     expect(next.textContent).toContain('Book a room')
     expect(screen.queryByTestId('assistant-question-card-behind')).toBeNull()
+  })
+
+  /*
+   * Need of 2026-12-03 (docs/assistant-analytics-plan.md C1): the events of a
+   * question tell a suggestion of a meeting from the others, by `kind`, and
+   * nothing else of the question: no text, no title, no id.
+   */
+  describe('the kind of the question in its events', () => {
+    // The marks of the answers given by the tests before
+    beforeEach(() => {
+      localStorage.clear()
+    })
+    const MEETING: AskedQuestion = {
+      ...QUESTION,
+      meeting: {
+        roomId: '!m:t',
+        withIds: ['@bob:t'],
+        startTs: Date.now() + 3_600_000,
+        endTs: Date.now() + 7_200_000
+      }
+    }
+    const named = (analytics: InMemoryAnalytics, name: string): object[] =>
+      analytics.events.filter(event => event.name === name)
+
+    it('tells a meeting question, shown, from the others', async () => {
+      const { ask, analytics } = await renderHost()
+
+      ask(MEETING)
+      await screen.findByTestId('assistant-question-card')
+
+      expect(named(analytics, 'assistant_question_shown')).toEqual([
+        { name: 'assistant_question_shown', roomId: ROOM, kind: 'meeting' }
+      ])
+    })
+
+    it('tells a meeting question, answered on the card', async () => {
+      const { ask, analytics } = await renderHost()
+      ask(MEETING)
+
+      fireEvent.click(await screen.findByTestId('question-card-no'))
+
+      await waitFor(() => {
+        expect(named(analytics, 'assistant_question_answered')).toEqual([
+          {
+            name: 'assistant_question_answered',
+            roomId: ROOM,
+            answer: 'no',
+            input: 'pointer',
+            surface: 'card',
+            kind: 'meeting'
+          }
+        ])
+      })
+    })
+
+    it('tells a meeting question, opened', async () => {
+      const { ask, analytics } = await renderHost()
+      ask(MEETING)
+
+      fireEvent.click(await screen.findByTestId('question-card-open'))
+
+      expect(named(analytics, 'assistant_question_opened')).toEqual([
+        {
+          name: 'assistant_question_opened',
+          roomId: ROOM,
+          input: 'pointer',
+          kind: 'meeting'
+        }
+      ])
+    })
+
+    it('tells a meeting question, dismissed with the ×', async () => {
+      const { ask, analytics } = await renderHost()
+      ask(MEETING)
+
+      fireEvent.click(await screen.findByTestId('question-card-close'))
+
+      expect(named(analytics, 'assistant_question_dismissed')).toEqual([
+        {
+          name: 'assistant_question_dismissed',
+          roomId: ROOM,
+          input: 'pointer',
+          kind: 'meeting'
+        }
+      ])
+    })
+
+    it('says other for a question without a meeting, and carries nothing of it', async () => {
+      const { ask, analytics } = await renderHost()
+      ask(QUESTION)
+
+      fireEvent.click(await screen.findByTestId('question-card-yes'))
+
+      await waitFor(() => {
+        expect(named(analytics, 'assistant_question_answered')).toHaveLength(1)
+      })
+      const sent = JSON.stringify(analytics.events)
+      for (const secret of [QUESTION.text, QUESTION.title, QUESTION.questionId])
+        expect(sent).not.toContain(secret)
+    })
   })
 })

@@ -80,8 +80,11 @@ export async function signIn(
   user = 'alice',
   {
     sections = false,
-    isFirstVisit = false
+    isFirstVisit = false,
+    isNotificationPrompt = false
   }: {
+    /** The arrival dialog of notifications shows; else it is snoozed, as it would cover the screen. */
+    isNotificationPrompt?: boolean
     /** The dialog of the first visit shows (D261). */
     isFirstVisit?: boolean
     /** The room list by kind under titles, not the Figma list (D190). */
@@ -100,6 +103,15 @@ export async function signIn(
     })
   } else {
     await skipPersonalization(fixtures)
+  }
+  if (!isNotificationPrompt) {
+    await browser.evaluate(() => {
+      localStorage.setItem(
+        'twake-chat.notification-prompt-snoozed',
+        String(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      )
+      return true
+    })
   }
   // « Do not disturb » is the master push rule of the account (D652), not a
   // choice of this device: nothing here silences the rings. Accepted risk: a

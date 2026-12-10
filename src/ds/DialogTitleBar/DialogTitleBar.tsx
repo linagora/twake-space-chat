@@ -1,7 +1,9 @@
 // Local design system: the row of a dialog title and its action. twake-mui
 // pads the title 24 px (12 px on a phone) all around and leaves 24 px above
 // the content; the bar keeps the title's top padding and one 16 px gap below
-// it, with no negative margin (it would pull a divider over the title).
+// it, with no negative margin (it would pull a divider over the title). No
+// left padding, so the title text starts where the content starts; 8 px on the
+// right keep the X where it was.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
@@ -16,7 +18,7 @@ export function DialogTitleBar({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        px: 1,
+        pr: 1,
         // Padding on the bar, not the title: the title and the X share one
         // box, so the X is centred on the text
         pt: { xs: 1.5, md: 3 },

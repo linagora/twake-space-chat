@@ -29,6 +29,22 @@ export function useContactId(userId: string): string | undefined {
   return addressBook.find(contact => contact.userId === userId)?.contactId
 }
 
+/**
+ * The name « Add to contacts » saves: the person's own Matrix name, never the
+ * name a direct room may carry nor a nickname (D409).
+ *
+ * Used by: useAddContact of ChatPaneTop, InfoPanel.
+ */
+export function contactNameOf({
+  peer,
+  view
+}: {
+  peer?: { name: string; matrixName?: string | undefined } | null | undefined
+  view?: { info: { name: string } } | null | undefined
+}): string {
+  return peer?.matrixName ?? peer?.name ?? view?.info.name ?? ''
+}
+
 type Contacts = ChatApp['contacts']
 type AddContact = NonNullable<Contacts['addContact']>
 type RemoveContact = NonNullable<Contacts['removeContact']>
@@ -56,7 +72,7 @@ function addTrimmed(
  * hands the defined functions to `ContactBookRow`, so that no later code has
  * to handle their absence.
  *
- * Used by: ProfilePanel, in PersonContact.
+ * Used by: ProfilePanel and InfoPanel (direct message), in PersonContact.
  */
 export function ContactBookAction(props: {
   userId: string

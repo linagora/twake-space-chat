@@ -188,6 +188,71 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'a call window pulled by its corner keeps the size it was let go at, whatever the pointer does after',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Pull window ${stamp}`, 'Hello')
+      await signedIn(fixtures)
+      await browser.evaluate(() => {
+        localStorage.setItem(
+          'twake-chat:call-window',
+          JSON.stringify({ x: 200, y: 120, width: 420, height: 340 })
+        )
+      })
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      const sizeOf = async (): Promise<[number, number]> => {
+        const box = await screen.getByTestId('call-window').boundingBox()
+        return [Math.round(box?.width ?? 0), Math.round(box?.height ?? 0)]
+      }
+      const [width, height] = await sizeOf()
+      const box = await screen.getByTestId('call-window').boundingBox()
+      if (!box) throw new Error('no call window')
+
+      // Pull the bottom right corner out by hand, and let go
+      const corner = { x: box.x + box.width - 3, y: box.y + box.height - 3 }
+      await browser.mouse.move(corner.x, corner.y)
+      await browser.mouse.down()
+      await browser.mouse.move(corner.x + 40, corner.y + 20)
+      await browser.mouse.move(corner.x + 80, corner.y + 40)
+      await browser.mouse.up()
+      const [pulledWidth, pulledHeight] = await sizeOf()
+      expect(pulledWidth).toBeGreaterThan(width)
+      expect(pulledHeight).toBeGreaterThan(height)
+
+      // No button: over every edge and corner, and across the window, it
+      // stays as it was let go
+      const at = {
+        x: corner.x + 80,
+        y: corner.y + 40
+      }
+      for (const [x, y] of [
+        [at.x, at.y],
+        [at.x - 2, at.y - 2],
+        [at.x + 1, at.y],
+        [at.x - 100, at.y],
+        [box.x + 3, box.y + 3],
+        [box.x + 3, box.y + 100],
+        [at.x - 100, box.y + 3]
+      ] as const) {
+        await browser.mouse.move(x, y)
+      }
+      expect(await sizeOf()).toEqual([pulledWidth, pulledHeight])
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
     'on a touch screen, every edge of the call window is a target of 24 px at least (D629)',
     { timeout: 300_000 },
     async fixtures => {
@@ -625,6 +690,93 @@ describe('calls', { serial: true }, () => {
       await expect.poll(popped, { timeout: 15_000 }).toBe(false)
       await expect(screen.getByTestId('call-popped-out')).toHaveCount(0)
       await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
+    'with « Pop calls out into a window » on, the click that starts a call opens it in its window',
+    { timeout: 300_000 },
+    async fixtures => {
+      // Settings › Personalization (Clément, 2026-11-25), off by default: on,
+      // the call opens in its window of the system (D618/D619) at the click
+      // of « Start a call », a gesture Playwright gives as a user would. The
+      // browser keeps the choice: the test turns it off again before it ends
+      const { app, browser, screen } = fixtures
+      const popped = (): Promise<string[] | null> =>
+        browser.evaluate(() => {
+          const shown = (
+            window as unknown as {
+              documentPictureInPicture?: { window: Window | null }
+            }
+          ).documentPictureInPicture?.window?.document
+          if (!shown) return null
+          return ['call-stage', 'leave-call'].filter(
+            id => shown.querySelector(`[data-testid="${id}"]`) !== null
+          )
+        })
+      const setPopOutCalls = async (on: boolean): Promise<void> => {
+        await screen.getByTestId('open-settings').click()
+        await screen.getByTestId('open-appearance').click()
+        const toggle = screen.getByRole('switch', {
+          name: 'Pop calls out into a window'
+        })
+        await expect(toggle).toBeVisible({ timeout: 30_000 })
+        if ((await toggle.isChecked()) !== on) await toggle.click()
+        if (on) await expect(toggle).toBeChecked()
+        else await expect(toggle).not.toBeChecked()
+      }
+
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Auto pop out ${stamp}`, 'Hello')
+      await signedIn(fixtures)
+      const hasWindow = await browser.evaluate(
+        () => 'documentPictureInPicture' in window
+      )
+      if (!hasWindow) {
+        // A browser without the window: the switch could do nothing, so it
+        // is not offered, and the call stays in its room
+        await screen.getByTestId('open-settings').click()
+        await screen.getByTestId('open-appearance').click()
+        await expect(screen.getByTestId('markdown-preview-off')).toBeAttached({
+          timeout: 30_000
+        })
+        await expect(
+          screen.getByRole('switch', { name: 'Pop calls out into a window' })
+        ).toHaveCount(0)
+        return
+      }
+      await setPopOutCalls(true)
+
+      // The click of « Start a call »: the call in its window, at once
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect
+        .poll(popped, { timeout: 60_000 })
+        .toEqual(['call-stage', 'leave-call'])
+      // Drawn once: the page says the call is out, with its way back
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await expect(screen.getByTestId('call-popped-out')).toBeVisible()
+      await expect(screen.getByTestId('composer')).toBeVisible()
+
+      // Brought back from the page: the call goes on in its room
+      await screen.getByTestId('call-bring-back').click()
+      await expect.poll(popped, { timeout: 15_000 }).toBeNull()
+      await expect(screen.getByTestId('call-stage')).toBeVisible()
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+
+      // Off again: the next call stays in its room
+      await setPopOutCalls(false)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      expect(await popped()).toBeNull()
+      await screen.getByTestId('leave-call').click()
       await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )
@@ -1290,6 +1442,59 @@ describe('calls', { serial: true }, () => {
       await expect(screen.getByTestId('call-stage')).toHaveCount(0)
       // Without the call, the room shows the channel
       await expect(screen.getByTestId('call-thread-toggle')).toHaveCount(0)
+    }
+  )
+  test(
+    'a thread opened from the channel beside a call replaces that column, with a Back button (#962)',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Lunch ${stamp}`, 'Lunch plans', [
+        'Pizza at noon'
+      ])
+      await signedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      const column = screen.getByTestId('call-conversation')
+      const toggle = screen.getByTestId('call-thread-toggle')
+      await expect(toggle).toHaveText('Show the channel', { timeout: 30_000 })
+      await toggle.click()
+
+      // A thread of the channel opens in the column, not in a window over it
+      await column
+        .getByTestId('message')
+        .filter({ hasText: 'Lunch plans' })
+        .getByTestId('thread-card')
+        .click()
+      await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
+      await expect(
+        column
+          .getByRole('log', {
+            name: 'Replies of the thread. Arrows move from message to message.'
+          })
+          .getByTestId('message')
+          .filter({ hasText: 'Pizza at noon' })
+      ).toBeVisible({ timeout: 30_000 })
+      await expectNoAxeViolations(browser)
+
+      // Back returns to the channel
+      await column.getByRole('button', { name: 'Back', exact: true }).click()
+      await expect(
+        column
+          .getByRole('log', {
+            name: 'Messages. Arrows move from message to message.'
+          })
+          .getByTestId('message')
+          .filter({ hasText: 'Lunch plans' })
+      ).toBeVisible()
+      await expect(
+        column.getByRole('button', { name: 'Back', exact: true })
+      ).toHaveCount(0)
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )
   test(

@@ -78,6 +78,12 @@ export interface Message {
   reactions: readonly Reaction[]
   /** A message of the user on its way: shown at once, then sent or failed. */
   sendStatus: SendStatus
+  /**
+   * What the encryption did not vouch for (#1448): it arrived in the clear in
+   * an encrypted room, or from a device its owner did not sign. Absent when
+   * it vouches.
+   */
+  shield?: 'not_encrypted' | 'unverified_device'
 }
 
 /** An action of the sender, as it is drawn: « * alice waves ». */
@@ -95,6 +101,8 @@ export interface QuotedMessage {
   senderName: string | null
   /** Absent with `senderName` null. */
   senderId?: string
+  /** `mxc://` picture of its author as they are now in the room, if any. */
+  senderAvatarUrl?: string
   text: string
   /** The quoted message was deleted: the text is empty. */
   isDeleted?: true
@@ -134,6 +142,34 @@ export interface MessageVersion {
 
 /** A pinned message; `threadId`: the root of the thread it answers in. */
 export type PinnedMessage = Message & { threadId?: string }
+
+/**
+ * Where a message opens: in the room, or, a reply in a thread (its root
+ * `threadId`), in the window of its thread scrolled to it (D3). The keys are
+ * the query of the room address. Used by: pinnedLink, buildFeed.
+ */
+export function messageTarget(
+  eventId: string,
+  threadId: string | undefined
+): { thread: string; event: string } | { event: string } {
+  return threadId ? { thread: threadId, event: eventId } : { event: eventId }
+}
+
+/** The message a link points at, for its quote card. */
+export interface LinkedMessage {
+  roomId: string
+  eventId: string
+  roomName: string
+  senderId: string
+  senderName: string
+  /** `mxc://` URI of the avatar of the sender. */
+  senderAvatarUrl: string | null
+  sentAt: number
+  /** Empty for a deleted message. */
+  text: string
+  isDeleted: boolean
+  attachment: Attachment | null
+}
 
 /** The messages pinned in a room, the most recently pinned first. */
 export interface RoomPins {
@@ -211,11 +247,27 @@ export interface RoomInfo {
   predecessor?: string | null
   /** Who asked to bring their assistant in, and who answered (D132). */
   assistantConsent?: AssistantConsent
+  /**
+   * The state of the room lists pinned ids: the pane holds the place of the
+   * banner before the pins are fetched. The ids may be unreadable.
+   */
+  hasPins?: true
 }
 
 /** The two moments fall on the same day, in the time zone of the user. */
 export function isSameDay(a: number, b: number): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString()
+}
+
+/**
+ * The id of the newest own message that is sent and not deleted: the only one
+ * that shows read ticks in a conversation. Null when there is none.
+ */
+export function lastOwnSentId(messages: readonly Message[]): string | null {
+  const last = messages.findLast(
+    m => m.isOwn && m.sendStatus === 'sent' && m.notice !== 'deleted'
+  )
+  return last?.id ?? null
 }
 
 /** A message on the server and not deleted can be ticked in selection mode. */
@@ -295,6 +347,9 @@ export function groupAlbums(
       // An album says it is forwarded as a whole (D745)
       previous.isForwarded === message.isForwarded &&
       previous.senderId === message.senderId &&
+      // An album shows no shield: a marked image stays alone (#1448)
+      previous.shield === undefined &&
+      message.shield === undefined &&
       message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&
       !startsDay(messages, index)
     if (joins) run.push(message)

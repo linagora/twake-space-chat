@@ -22,8 +22,10 @@ import {
   makeSetChannelGifs,
   makeSetChannelScribe,
   makeEncryptRoom,
+  makeFetchMembers,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
+  makeOpenMyNotes,
   makeStartDirectChat
 } from './roomManagement'
 
@@ -219,6 +221,23 @@ describe('the use cases ask the port at once, the room list still loading', () =
     expect(deps.analytics.events.at(-1)).toEqual({
       name: 'direct_room_create_failed',
       errorCode: 'request_failed'
+    })
+  })
+
+  it('tracks a server that does not answer as such, never as an unknown account', async () => {
+    const deps = setup()
+    deps.roomManagement.unreachableUsers.add('@bob:down.example')
+
+    const started = makeStartDirectChat(deps)('@bob:down.example', 'pointer')
+    await jest.advanceTimersByTimeAsync(0)
+
+    await expect(started).resolves.toEqual({
+      ok: false,
+      error: 'server_unreachable'
+    })
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'direct_room_create_failed',
+      errorCode: 'server_unreachable'
     })
   })
 
@@ -935,6 +954,28 @@ describe('encryptRoom', () => {
     ])
   })
 
+  it('still removes the suggestions listener when the full member list cannot be read (#1361)', async () => {
+    const deps = setup()
+    deps.roomManagement.members.set('!r', [
+      { userId: listener, isInvited: false } as RoomMemberDetail
+    ])
+    deps.roomManagement.membersUnreadable.add('!r')
+
+    const result = await makeEncryptRoom({
+      ...deps,
+      suggestionsUserId: listener
+    })('!r', 'pointer')
+
+    expect(result).toEqual({ ok: true })
+    expect(deps.roomManagement.encryptedRooms).toEqual(['!r'])
+    expect(deps.roomManagement.removed).toEqual([
+      { roomId: '!r', userId: listener }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'room_encryption_enabled', roomId: '!r', input: 'pointer' }
+    ])
+  })
+
   it('removes nobody when the listener is not in the room', async () => {
     const deps = setup()
 
@@ -958,5 +999,83 @@ describe('encryptRoom', () => {
       roomId: '!r',
       errorCode: 'forbidden'
     })
+  })
+})
+
+// #1361, decision of Clément (2026-11-28): by default, a failed or timed-out
+// /members gives the members already known, as before the branch, so that the
+// screens that read the members (room info, mentions, calls, search,
+// profile…) never go empty; `strict` (the Members tab alone) rejects, so that
+// the tab says it could not load and offers « Retry ».
+describe('fetchMembers when the full member list cannot be read (#1361)', () => {
+  const bob = { userId: '@bob:t', isInvited: false } as RoomMemberDetail
+
+  it('gives the members already known by default', async () => {
+    const { roomManagement } = setup()
+    roomManagement.members.set('!r', [bob])
+    roomManagement.membersUnreadable.add('!r')
+
+    const members = await makeFetchMembers({ roomManagement })('!r')
+
+    expect(members.map(member => member.userId)).toEqual(['@bob:t'])
+  })
+
+  it('rejects when strict, for the Members tab to say so', async () => {
+    const { roomManagement } = setup()
+    roomManagement.members.set('!r', [bob])
+    roomManagement.membersUnreadable.add('!r')
+
+    await expect(
+      makeFetchMembers({ roomManagement })('!r', { strict: true })
+    ).rejects.toThrow()
+  })
+
+  it('gives every member when strict and the list can be read', async () => {
+    const { roomManagement } = setup()
+    roomManagement.members.set('!r', [bob])
+
+    const members = await makeFetchMembers({ roomManagement })('!r', {
+      strict: true
+    })
+
+    expect(members.map(member => member.userId)).toEqual(['@bob:t'])
+  })
+})
+
+describe('openMyNotes', () => {
+  const options = { name: 'My notes', avatarUrl: 'mxc://t/me' }
+
+  it('opens the notes room with the name and the avatar given, and tracks the input', async () => {
+    const deps = setup()
+
+    const result = await makeOpenMyNotes(deps)(options, 'pointer')
+
+    expect(result).toEqual({ ok: true, roomId: '!notes1' })
+    expect(deps.roomManagement.notesRequests).toEqual([options])
+    expect(deps.analytics.events).toEqual([
+      { name: 'notes_room_opened', input: 'pointer' }
+    ])
+  })
+
+  it('opens the same room the second time', async () => {
+    const deps = setup()
+    const open = makeOpenMyNotes(deps)
+
+    const first = await open(options, 'pointer')
+    const second = await open(options, 'keyboard')
+
+    expect(second).toEqual(first)
+  })
+
+  it('says why and tracks the failure when the room cannot be made', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('request_failed')
+
+    const result = await makeOpenMyNotes(deps)(options, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(deps.analytics.events).toEqual([
+      { name: 'notes_room_open_failed', errorCode: 'request_failed' }
+    ])
   })
 })

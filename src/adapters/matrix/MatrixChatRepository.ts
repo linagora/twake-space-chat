@@ -26,13 +26,16 @@ import {
   type SyncState,
   type SaveReadReceiptsError,
   type RoomRequestError,
+  type SendMessageError,
   type Change
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
-import { type RoomPins } from '@/domain/message'
+import { type AnnouncedMeeting } from '@/domain/meeting'
+import { type LinkedMessage, type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { MAIN_TIMELINE, type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
+import { type RoomMeetings } from '@/domain/roomMeetings'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
@@ -44,6 +47,7 @@ import {
   ROOM_LIST,
   ROOM_LIST_STEP
 } from './MatrixRoomListReader'
+import { MatrixRoomMeetings } from './MatrixRoomMeetings'
 import { MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { MatrixTimelines } from './MatrixTimelines'
 import { readRing } from './callRing'
@@ -62,6 +66,7 @@ import {
 import { watchParticipatedThreads } from './participatedThreads'
 import { readActivity, readRoomThreads, type Activity } from './readActivity'
 import { readMainState } from './readMainState'
+import { isRoomEncrypted } from './roomEncryption'
 import {
   fetchRoomIndex,
   findIndexedRooms,
@@ -97,6 +102,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly accountPrefs: MatrixAccountPrefs
   readonly timelines: MatrixTimelines
   readonly #pins: MatrixPins
+  readonly #meetings: MatrixRoomMeetings
   readonly roomList: MatrixRoomListReader
   #syncState: SyncState = 'initial'
   readonly #listeners = new Set<(changes: readonly Change[]) => void>()
@@ -164,11 +170,14 @@ export class MatrixChatRepository implements ChatRepository {
       client,
       this.accountPrefs,
       this.notificationRules,
-      () => {
-        this.#scheduleNotify()
+      roomId => {
+        this.#scheduleNotify(roomId ? { kind: 'timeline', roomId } : undefined)
       }
     )
     this.#pins = new MatrixPins(client, this.messageSender, () => {
+      this.#scheduleNotify()
+    })
+    this.#meetings = new MatrixRoomMeetings(client, this.messageSender, () => {
       this.#scheduleNotify()
     })
     this.roomList = new MatrixRoomListReader(
@@ -413,12 +422,56 @@ export class MatrixChatRepository implements ChatRepository {
     return this.#pins.fetchPins(roomId)
   }
 
+  fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null> {
+    return this.#pins.fetchLinkedMessage(roomId, eventId)
+  }
+
   savePinned(
     roomId: string,
     messageIds: readonly string[],
     isPinned: boolean
   ): Promise<Result<RoomRequestError>> {
     return this.#pins.savePinned(roomId, messageIds, isPinned)
+  }
+
+  fetchRoomMeetings(roomId: string): Promise<RoomMeetings> {
+    return this.#meetings.fetchRoomMeetings(roomId)
+  }
+
+  saveNewRoomMeeting(
+    roomId: string,
+    text: string,
+    meeting: AnnouncedMeeting
+  ): Promise<Result<SendMessageError>> {
+    return this.#meetings.saveNewRoomMeeting(roomId, text, meeting)
+  }
+
+  saveRoomMeeting(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<RoomRequestError>> {
+    return this.#meetings.saveRoomMeeting(roomId, messageId)
+  }
+
+  saveMeetingShared(
+    roomId: string,
+    id: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#meetings.saveMeetingShared(roomId, id)
+  }
+
+  saveMeetingRemoved(
+    roomId: string,
+    id: string
+  ): Promise<Result<RoomRequestError>> {
+    return this.#meetings.saveMeetingRemoved(roomId, id)
+  }
+
+  saveMeetingLevel(roomId: string): Promise<void> {
+    return this.#meetings.saveMeetingLevel(roomId)
   }
 
   async fetchMedia(
@@ -448,7 +501,10 @@ export class MatrixChatRepository implements ChatRepository {
     url: string
   ): Promise<LinkPreview | null> {
     // End-to-end encrypted (or unknown) room: the homeserver never sees the link
-    if (this.#client.getRoom(roomId)?.hasEncryptionStateEvent() !== false)
+    if (
+      !this.#client.getRoom(roomId) ||
+      (await isRoomEncrypted(this.#client, roomId))
+    )
       return null
     try {
       // The minute as timestamp: the homeserver and the SDK cache by it

@@ -6,6 +6,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
 import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
+import { emittedCss } from '@/test/emittedCss'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -36,14 +37,22 @@ const member = (
   ...overrides
 })
 
-function setup(members: RoomMemberDetail[], ownPowerLevel = 80): void {
+function setup(
+  members: RoomMemberDetail[],
+  ownPowerLevel = 80,
+  levels: { readOnlyLevel: number; defaultLevel: number } = {
+    readOnlyLevel: -1,
+    defaultLevel: 0
+  }
+): void {
   const rooms = new InMemoryRoomManagement(ME)
   rooms.members.set(ROOM, members)
   // The user sits at 80: those at 80 and the creator cannot be changed
   rooms.permissions.set(ROOM, {
     ...NO_PERMISSIONS,
     canSetLevels: true,
-    ownPowerLevel
+    ownPowerLevel,
+    ...levels
   })
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
@@ -103,6 +112,26 @@ describe('RoomPermissions, Assign roles', () => {
   })
 })
 
+describe('RoomPermissions, Assign roles, in a Broadcast', () => {
+  it('names a follower, who cannot post, Read only and not Member', async () => {
+    // The user is a plain member too: Carol is at their level, so her role is
+    // greyed and told
+    setup(
+      [
+        member(ME, 'Me', { isReadOnly: true }),
+        member('@carol:test', 'Carol', { isReadOnly: true })
+      ],
+      0,
+      { readOnlyLevel: 49, defaultLevel: 0 }
+    )
+
+    const dialog = await openAssignRoles()
+
+    expect(within(dialog).getAllByText('Read only').length).toBeGreaterThan(0)
+    expect(within(dialog).queryByText('Member')).toBeNull()
+  })
+})
+
 describe('RoomPermissions, Assign roles, step of the role', () => {
   it('draws a line between the roles only, none after the last one', async () => {
     // At 100 the user may give both roles: moderator and admin
@@ -116,6 +145,39 @@ describe('RoomPermissions, Assign roles, step of the role', () => {
       within(dialog).getAllByTestId(/^assign-(moderator|admin)$/)
     ).toHaveLength(2)
     expect(within(dialog).getAllByRole('separator')).toHaveLength(1)
+  })
+
+  const openRoleStep = async (): Promise<HTMLElement> => {
+    setup([member(ME, 'Me'), member('@swann:test', 'Swann')], 100)
+    const dialog = await openAssignRoles()
+    fireEvent.click(await within(dialog).findByText('Swann'))
+    fireEvent.click(screen.getByTestId('assign-next'))
+    await screen.findByTestId('assign-done')
+    return dialog
+  }
+
+  it('starts the chips of the picked people at the inset of « Select role » (16 px)', async () => {
+    const dialog = await openRoleStep()
+
+    const chips = within(dialog).getByTestId('assign-picked')
+    // 2 theme units = 16 px (the e2e measures the pixels)
+    const css = emittedCss(chips)
+    expect(css).toMatch(/padding-left:\s*calc\(2 \*/)
+    expect(css).toMatch(/padding-right:\s*calc\(2 \*/)
+    expect(within(chips).getByText('Swann')).toBeTruthy()
+  })
+
+  it('gives each role row 8 px above and below', async () => {
+    const dialog = await openRoleStep()
+
+    const rows = within(dialog).getAllByTestId('assign-role-row')
+    expect(rows).toHaveLength(2)
+    for (const row of rows) {
+      // 1 theme unit = 8 px (the e2e measures the pixels)
+      const css = emittedCss(row)
+      expect(css).toMatch(/padding-top:\s*var\(--twake-spacing\)/)
+      expect(css).toMatch(/padding-bottom:\s*var\(--twake-spacing\)/)
+    }
   })
 })
 

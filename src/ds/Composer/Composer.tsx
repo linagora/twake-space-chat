@@ -30,6 +30,7 @@ import { EmojiButton, ScheduledButton, Trailing } from './ComposerTools'
 import { type FormattingLabels, type ScribeProps } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
+import { ComposerPreview, PreviewToggle, usePreview } from './Preview'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -42,12 +43,15 @@ import {
   writeCode,
   type Segment
 } from './segments'
+import { slashActionsOf } from './slashActions'
+import { withSlashFormats } from './slashFormats'
 import { closedFence, fenceClosing } from './typedFence'
 import {
   type ComposerLayout,
   type ComposerSuggestion,
   type ComposerTrigger
 } from './types'
+import { useCollapsedOnPhone } from './useCollapsedOnPhone'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { isImeEnter, isSubmitEnter } from '../imeEnter'
@@ -167,6 +171,18 @@ export interface ComposerProps {
   /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
   meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
+   * The app actions « / » offers after the block formats (2026-12-09), with
+   * the items of the « + » above: « Associate a meeting » (its menu opens
+   * under the field `onClick` gets), « Create a task » and « Create a task
+   * with the assistant » (`onClick` gets the text typed besides the
+   * « /query », and the composer is cleared). Absent: not listed.
+   */
+  associateMeeting?: { label: string; onClick: (anchor: HTMLElement) => void }
+  task?: { label: string; onClick: (event: MouseEvent) => void }
+  taskWithAssistant?: { label: string; onClick: (text: string) => void }
+  /** The group label of those actions in the list of « / »: « Actions ». */
+  actionsLabel?: string
+  /**
    * Records a voice message (D54): the microphone, at the end of the row of
    * tools, takes the place of Send while there is nothing to send. `disabledReason`: why it cannot record here.
    */
@@ -209,6 +225,14 @@ export interface ComposerProps {
    * as they will be sent and erased whole by Backspace; absent: no mark.
    */
   mentionPattern?: (names: readonly string[]) => RegExp | null
+  /**
+   * The HTML the message will be sent as (null: a plain text). With it, an
+   * eye beside « Aa » (at the end of the formats bar, classic) shows the
+   * message rendered, read-only, in place of the field; absent: no eye.
+   */
+  toHtml?: (markdown: string) => string | null
+  /** Names the eye: « Preview ». */
+  previewLabel?: string
 }
 
 // The `id` of each insertion done, for the life of the page
@@ -241,6 +265,10 @@ export function Composer({
   drive,
   poll,
   meeting,
+  associateMeeting,
+  task,
+  taskWithAssistant,
+  actionsLabel = 'Actions',
   voice,
   emoji,
   formatting,
@@ -248,6 +276,9 @@ export function Composer({
   focusKey,
   focusRef,
   mentionPattern,
+  toHtml,
+  // ponytail: the screens always name it; the default keeps the eye named
+  previewLabel = 'Preview',
   layout = 'new'
 }: ComposerProps): ReactElement {
   const theme = useTheme()
@@ -283,6 +314,16 @@ export function Composer({
       element?.setSelectionRange(from, to)
     })
   }
+  // The caret at the end of the message, whose last segment is text
+  const focusEnd = (): void => {
+    const element = fieldRefs.current[segments.length - 1]
+    element?.focus()
+    element?.setSelectionRange(element.value.length, element.value.length)
+  }
+  const preview = usePreview(focusEnd)
+  // The eye can go while the preview shows (« Markdown preview » turned off
+  // in the settings): the text is back at once, as it was
+  const isPreviewing = preview.isOn && toHtml !== undefined
   // The edge of the field, as the typing bar of Figma (« Input typing bar »,
   // border/main): the divider colour
   const edge = theme.vars.palette.divider
@@ -393,8 +434,60 @@ export function Composer({
     openCard,
     replaceText
   })
+  // « / » at the start of a line offers the block formats first, then the
+  // app actions (`slashActions`)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const withoutQuery = (from: number, to: number): string =>
+    text.slice(0, from) + text.slice(to)
+  const rest = (from: number, to: number): string =>
+    serializeSegments(
+      segments.map((segment, index) =>
+        index === editing
+          ? { ...segment, value: withoutQuery(from, to) }
+          : segment
+      )
+    ).trim()
+  const actions = {
+    label: actionsLabel,
+    hasText: (from: number, to: number) => rest(from, to) !== '',
+    items: slashActionsOf(
+      {
+        computer: onAttach
+          ? { label: computerLabel ?? attachLabel }
+          : undefined,
+        drive,
+        poll,
+        meeting,
+        associateMeeting,
+        task,
+        taskWithAssistant
+      },
+      {
+        remove: (from, to) => {
+          changeText(withoutQuery(from, to), from)
+          focusField(editing, from)
+        },
+        rest,
+        clear: () => {
+          clear()
+        },
+        openFile: () => fileInput.current?.click(),
+        anchor: fieldBox
+      }
+    )
+  }
+  const allTriggers = formatting
+    ? withSlashFormats(
+        triggers,
+        formatting,
+        formats.format,
+        actions,
+        text,
+        caret
+      )
+    : triggers
   const suggestions = useSuggestions({
-    triggers,
+    triggers: allTriggers,
     text,
     caret,
     apply: (next, position) => {
@@ -449,16 +542,20 @@ export function Composer({
     element?.setSelectionRange(element.value.length, element.value.length)
   }, [contextText])
 
-  const submit = (options?: { isSilent: true }): void => {
-    if (!canSend) return
-    if (options) onSend(message, picked, options)
-    else onSend(message, picked)
-    // The field empties without `changeSegments`: the draft is told too
+  // The field empties without `changeSegments`: the draft is told too
+  const clear = (): void => {
     onTextChange?.('')
     setSegments([{ kind: 'text', value: '' }])
     setEditing(0)
     setPicked(() => [])
     setCaret(0)
+    preview.reset()
+  }
+  const submit = (options?: { isSilent: true }): void => {
+    if (!canSend) return
+    if (options) onSend(message, picked, options)
+    else onSend(message, picked)
+    clear()
   }
   const send = (): void => {
     submit()
@@ -535,6 +632,22 @@ export function Composer({
     }
   }
 
+  const eye = toHtml ? (
+    <PreviewToggle
+      layout={layout}
+      label={previewLabel}
+      isOn={isPreviewing}
+      disabled={disabled || message.trim() === ''}
+      onToggle={preview.toggle}
+    />
+  ) : null
+  // A phone shows one row until the field is used or holds something
+  const collapse = useCollapsedOnPhone({
+    isClassic,
+    hasContent:
+      hasContent || Boolean(context) || isPreviewing || formats.tool !== null
+  })
+  const { isCollapsed } = collapse
   const attachProps = {
     attachLabel,
     computerLabel,
@@ -542,16 +655,19 @@ export function Composer({
     onAttach,
     drive,
     poll,
-    meeting
+    meeting,
+    fileInput
   }
   return (
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
-      // the send button, a field rounded as a pill (D167)
+      // the send button, a field rounded as a pill (D167); 8 px above, the
+      // fade of the timeline is the edge
       sx={theme => {
         const padding = theme.spacing(isDense ? 1 : 2)
         return {
           p: padding,
+          pt: theme.spacing(1),
           // The last thing of a room on a phone, with no bottom bar under it:
           // clear of the home indicator (viewport-fit=cover, D634); 0 elsewhere
           pb: `calc(${padding} + env(safe-area-inset-bottom, 0px))`,
@@ -559,6 +675,7 @@ export function Composer({
         }
       }}
       data-testid="composer"
+      {...collapse.handlers}
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
         <Box
@@ -569,7 +686,9 @@ export function Composer({
             flex: 1,
             minWidth: 0,
             display: 'flex',
-            flexDirection: 'column',
+            flexDirection: isCollapsed ? 'row' : 'column',
+            alignItems: isCollapsed ? 'center' : undefined,
+            px: isCollapsed ? 0.5 : undefined,
             border: 1,
             borderColor: edge,
             borderRadius: isClassic ? '22px' : '14px',
@@ -650,6 +769,7 @@ export function Composer({
               formats={formats}
               disabled={disabled}
               isTextEmpty={message.trim() === ''}
+              preview={eye}
             />
           ) : null}
           <Box
@@ -668,9 +788,12 @@ export function Composer({
                     // Text on top, the row of tools under it (mockup of
                     // 2026-11-13)
                     display: 'flex',
+                    // Collapsed, the field is the middle of the row
+                    flex: isCollapsed ? 1 : undefined,
+                    minWidth: 0,
                     px: isDense ? 1 : 1.75,
                     pt: isDense ? 0.5 : 1,
-                    pb: 0.25
+                    pb: isCollapsed ? 0.5 : 0.25
                   }
             }
           >
@@ -686,7 +809,16 @@ export function Composer({
                 gap: 0.5
               }}
             >
-              {segments.map((segment, index) =>
+              {isPreviewing ? (
+                <ComposerPreview
+                  html={toHtml(message)}
+                  text={message}
+                  isCompact={!isClassic}
+                  onEdit={preview.edit}
+                />
+              ) : null}
+              {/* The fields leave while the preview shows */}
+              {(isPreviewing ? [] : segments).map((segment, index) =>
                 segment.kind === 'code' ? (
                   <CodeCard
                     key={`code-${String(index)}`}
@@ -746,7 +878,7 @@ export function Composer({
                       // A text box that offers people after « @ », commands
                       // after « / » or emojis after « : »; the list and its
                       // active option are linked while it shows
-                      ...(triggers.length > 0 && {
+                      ...(allTriggers.length > 0 && {
                         'aria-autocomplete': 'list',
                         ...(suggestions.suggestions.length > 0 && {
                           'aria-controls': suggestions.listId,
@@ -840,6 +972,8 @@ export function Composer({
               formats={formats}
               scribe={formatting && scribe ? scribe : undefined}
               isTextEmpty={message.trim() === ''}
+              preview={eye}
+              isCollapsed={isCollapsed}
               emoji={emoji}
               onEmoji={insertEmoji}
               voice={voice}

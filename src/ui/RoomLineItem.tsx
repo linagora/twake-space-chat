@@ -1,8 +1,8 @@
 import { useState, type ReactElement } from 'react'
 
-import { Box, Button } from '@linagora/twake-mui'
+import { Box, Button, Typography } from '@linagora/twake-mui'
 
-import { type RoomLine as Line } from '@/domain/roomLine'
+import { type EventLine, type RoomLine as Line } from '@/domain/roomLine'
 import { RoomLine } from '@/ds/RoomLine/RoomLine'
 
 import { useI18n } from './useI18n'
@@ -14,12 +14,25 @@ import { useI18n } from './useI18n'
 export function RoomLineItem({ line }: { line: Line }): ReactElement {
   const { t } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
-  const text = (one: Exclude<Line, { kind: 'group' }>): string =>
+  const text = (one: EventLine): string =>
     t(`roomLine.${one.kind}`, {
       actor: one.actorName,
       target: one.targetName ?? '',
       name: one.name ?? ''
     })
+  if (line.kind === 'identity')
+    return (
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        role="status"
+        data-testid="identity-line"
+        align="center"
+        component="p"
+      >
+        {t('profile.identityLine', { name: line.name })}
+      </Typography>
+    )
   return (
     <RoomLine>
       {line.kind === 'group' ? (
@@ -36,11 +49,7 @@ export function RoomLineItem({ line }: { line: Line }): ReactElement {
             {t(isOpen ? 'roomLine.showLess' : 'roomLine.showMore')}
           </Button>
           {isOpen
-            ? line.lines.map(one =>
-                one.kind === 'group' ? null : (
-                  <Box key={one.id}>{text(one)}</Box>
-                )
-              )
+            ? line.lines.map(one => <Box key={one.id}>{text(one)}</Box>)
             : null}
         </>
       ) : (

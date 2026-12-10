@@ -188,10 +188,13 @@ describe('Move to a Space dialog: look', () => {
         repository,
         management
       )
+      // 41 rows under a loaded CI runner take more than the 1 s default
+      // (CI run 46196887076): wait longer, the need is unchanged.
+      const slow = { timeout: 10_000 }
       fireEvent.click(
-        await screen.findByRole('button', { name: 'Move to a Space' })
+        await screen.findByRole('button', { name: 'Move to a Space' }, slow)
       )
-      return screen.findByRole('dialog', { name: 'Move to a Space' })
+      return screen.findByRole('dialog', { name: 'Move to a Space' }, slow)
     }
 
     function scrollZones(dialog: HTMLElement): HTMLElement[] {

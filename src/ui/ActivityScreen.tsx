@@ -30,6 +30,7 @@ import { DoneAll } from '@/ds/icons'
 
 import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
+import { useHasCalls } from './calls/useHasCalls'
 import { useChatApp } from './chatAppContext'
 import { createBase } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
@@ -41,10 +42,10 @@ const FILTERS: FeedFilter[] = ['all', 'unread', 'mentions', 'replies', 'saved']
 
 const roomPath = (item: FeedItem): string => {
   const base = `/rooms/${encodeURIComponent(item.roomId)}`
-  if (item.target === null) return base
-  return 'event' in item.target
-    ? `${base}?event=${encodeURIComponent(item.target.event)}`
-    : `${base}?thread=${encodeURIComponent(item.target.thread)}`
+  // The keys of the target are the query: `event`, `thread`, or both (a reply in a thread)
+  return item.target === null
+    ? base
+    : `${base}?${new URLSearchParams(item.target).toString()}`
 }
 
 /** Opens the screen before the call of the room: nothing rings before a press there (D91). */
@@ -75,6 +76,7 @@ function CallBackAction({ item }: { item: FeedItem }): ReactElement {
 function RowAction({ item }: { item: FeedItem }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const hasCalls = useHasCalls()
   const queryClient = useQueryClient()
   if (item.kind === 'unread') {
     return (
@@ -90,7 +92,7 @@ function RowAction({ item }: { item: FeedItem }): ReactElement | null {
       </IconAction>
     )
   }
-  if (item.canCallBack) return <CallBackAction item={item} />
+  if (item.canCallBack && hasCalls) return <CallBackAction item={item} />
   if (item.kind !== 'saved') return null
   return (
     <IconAction
@@ -250,7 +252,15 @@ function ActivityBody({
       ? emptyText
       : t('activity.found', { smart_count: shown.length })
   return (
-    <Stack grow scroll paddingY={1} gap={2}>
+    // The scroller of the room list: same gutters, so the same margins
+    <Stack
+      grow
+      scroll
+      barOnScroll
+      scrollbarGutter="stable both-edges"
+      paddingY={1}
+      gap={2}
+    >
       {/* What a search or a chip leaves, said when it changes (WCAG 4.1.3) */}
       <LiveStatus text={!hasSearch && filter === 'all' ? '' : statusText} />
       {shown.length === 0 ? (

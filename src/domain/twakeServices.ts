@@ -39,6 +39,12 @@ export interface TwakeServices {
    * do not offer one (D768).
    */
   quietHoursEnabled: boolean
+  /**
+   * `app.twake.chat.scribe_plans`: the side service serves `GET /features`,
+   * the Scribe of the plan of each user; off when absent, and then
+   * SCRIBE_ENABLED decides alone.
+   */
+  scribePlans: boolean
   supportContact: string | null
   /**
    * `app.twake.chat.suggestions_user_id`: the Matrix user that listens to

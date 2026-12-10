@@ -1,3 +1,4 @@
+import { escapeHtml, markdownToHtml } from '@/domain/markdown'
 import {
   EVERYONE_MENTION,
   isEveryoneMention,
@@ -7,8 +8,7 @@ import {
   type Mention
 } from '@/domain/mention'
 import { roomPermalink, userPermalink } from '@/domain/permalink'
-
-import { escapeHtml, markdownToHtml } from './markdown'
+import { safeDecode } from '@/domain/safeDecode'
 
 const permalinkOf = (userId: string, name: string): string =>
   isRoomMention({ userId, name })
@@ -122,26 +122,18 @@ const unescapeHtml = (html: string): string =>
     entity => UNESCAPED[entity] ?? entity
   )
 
-const decoded = (text: string): string | null => {
-  try {
-    return decodeURIComponent(text)
-    // eslint-disable-next-line no-restricted-syntax -- expected: a text that is no percent-encoding, as « 100% »
-  } catch {
-    return null
-  }
-}
-
 /** The mention a matrix.to link holds; a pasted link shows its address and names nobody. */
 function mentionOfLink(
   href: string,
   id: string,
   label: string
 ): Mention | null {
-  const userId = decoded(id)
+  const userId = safeDecode(id)
   if (userId === null || !/^[@#!]/.test(userId)) return null
   const name = unescapeHtml(label)
-  const shown = decoded(name)
-  const isAddress = shown !== null && shown === decoded(unescapeHtml(href))
+  // A text that is no percent-encoding, as « 100% », decodes to null
+  const shown = safeDecode(name)
+  const isAddress = shown !== null && shown === safeDecode(unescapeHtml(href))
   return isAddress ? null : { userId, name }
 }
 

@@ -1,6 +1,7 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { watchConversationScroll } from '@/app/twakeSpace'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
 
@@ -9,7 +10,7 @@ import { type PlacedMessage } from './scrollMemory'
 import { useFarBack } from './useFarBack'
 import { useOlderPages, useReadOlderPage } from './useOlderPages'
 import { pageAtReaderScroll, useReaderMoves } from './useReaderMoves'
-import { dayStartOf, useDateJump, useLinkJump } from './useTimelineJumps'
+import { useDateJump, useLinkJump, windowSinceOf } from './useTimelineJumps'
 import { lastIdOf, useTimelinePlace } from './useTimelinePlace'
 import { useTimelineWindow, type ShownTimeline } from './useTimelineWindow'
 
@@ -19,8 +20,9 @@ const ignoreAnchor = (): undefined => undefined
 /**
  * The scroll of the message list: stays at the bottom while messages
  * arrive, counts those that come below a reader who went up, reads older
- * pages back (by the button, by the reader scrolling up, to reach a date)
- * and keeps the reader where they were.
+ * pages back (by the button, by the reader scrolling up, to reach a date),
+ * keeps the reader where they were and tells Twake Space whether the list
+ * left its top (D900).
  *
  * How it works: it puts together hooks that share three refs (the list,
  * whether the reader is at the bottom, the message kept in place):
@@ -102,6 +104,12 @@ export function useTimelineHistory({
   const place = useRef<PlacedMessage | null>(null)
   const refs = { scroller, atBottomRef: atBottom, placeRef: place }
   const movedByReaderAt = useReaderMoves(scroller, place)
+  // Put away, the list fires no scroll: it would keep the header folded over
+  // the call thread
+  useEffect(() => {
+    const element = scroller.current
+    return element && !isHidden ? watchConversationScroll(element) : undefined
+  }, [scroller, isHidden])
 
   const messages = view?.messages ?? []
   // « Go to a date »: the window reaches its first message held at once
@@ -109,7 +117,10 @@ export function useTimelineHistory({
   const timelineWindow = useTimelineWindow({
     roomId,
     shown: listed ?? { messages, lines: view?.lines },
-    reach: { ids: [firstUnreadId, focusEventId], since: dayStartOf(focusDate) },
+    reach: {
+      ids: [firstUnreadId, focusEventId],
+      since: windowSinceOf(focusDate)
+    },
     anchor: anchorEventId
   })
   const { hiddenAbove, showOlder } = timelineWindow

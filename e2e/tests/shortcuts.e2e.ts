@@ -97,3 +97,34 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T 
     })
   }
 })
+
+test('a second click on « Change » gives up the recording and keeps the old key', async fixtures => {
+  const { screen, browser } = fixtures
+  try {
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+    await screen.getByTestId('open-settings').click()
+    await screen.getByTestId('open-shortcuts').click()
+    const row = screen.getByTestId('shortcut-nextRoom')
+    const oldKey = await row.textContent()
+    const change = screen.getByRole('button', { name: 'Change: Next channel' })
+    await change.click()
+    const recorder = screen.getByRole('textbox', { name: 'Next channel' })
+    await expect(recorder).toBeFocused()
+    // A letter alone is refused: the refusal shows in the field
+    await browser.keyboard.press('a')
+    await expect(recorder).toHaveAttribute('aria-invalid', 'true')
+    // The second click on « Change » gives up: no field, no refusal, same key
+    await change.click()
+    await expect(recorder).toHaveCount(0)
+    await expect(screen.getByRole('textbox')).toHaveCount(0)
+    await expect(row).toHaveText(oldKey ?? '')
+  } finally {
+    await browser.evaluate(() => {
+      localStorage.removeItem('twake-chat.shortcuts')
+      return true
+    })
+  }
+})

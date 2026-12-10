@@ -185,9 +185,7 @@ export function QuickSwitcher(): ReactElement | null {
   const persons: Option[] = found
     .filter(contact => !withRoom.has(contact.userId))
     .map(contact => ({ kind: 'person', roomId: contact.userId, contact }))
-  const roomNames = new Map(
-    entries.map(entry => [entry.room.id, roomLabel(entry)])
-  )
+  const roomEntries = new Map(entries.map(entry => [entry.room.id, entry]))
   // A whole address of another server: its preview offers the join (D581),
   // no request here
   const address = parseRoomAddress(query, userId.slice(userId.indexOf(':') + 1))
@@ -293,6 +291,18 @@ export function QuickSwitcher(): ReactElement | null {
     })
   }
 
+  // The photo of the room, as in the room list; none keeps the initials
+  const roomPhoto = (
+    entry: RoomListEntry | undefined
+  ): ReactElement | undefined =>
+    entry?.room.avatarUrl ? (
+      <PersonAvatar
+        name={roomLabel(entry)}
+        mxcUrl={entry.room.avatarUrl}
+        size={roomAvatarSize(0, isDense)}
+      />
+    ) : undefined
+
   const row = (option: Option, index: number): ReactElement => {
     const shared = {
       optionId: optionId(index),
@@ -305,11 +315,13 @@ export function QuickSwitcher(): ReactElement | null {
     }
     if (option.kind === 'message') {
       const { message } = option
+      const messageRoom = roomEntries.get(message.roomId)
       return (
         <RoomRow
           key={message.messageId}
           {...shared}
-          name={roomNames.get(message.roomId) ?? message.roomId}
+          name={messageRoom ? roomLabel(messageRoom) : message.roomId}
+          avatar={roomPhoto(messageRoom)}
           previewQuery={deferredQuery}
           time={new Date(message.sentAt).toLocaleDateString(lang)}
           preview={`${message.senderName}: ${message.text}`}
@@ -382,6 +394,7 @@ export function QuickSwitcher(): ReactElement | null {
         key={option.roomId}
         {...shared}
         name={roomLabel(entry)}
+        avatar={roomPhoto(entry)}
         query={deferredQuery}
         time={describeTime(entry, lang, clock)}
         {...describeLastMessage(entry, t, lang)}

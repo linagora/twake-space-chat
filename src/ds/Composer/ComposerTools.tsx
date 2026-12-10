@@ -9,11 +9,17 @@ import { Popover } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { Arriving } from '../Arriving/Arriving'
-import { Mic, Schedule, Smiley } from '../icons'
+import { Mic, MicOutlined, Schedule, Smiley } from '../icons'
 import { EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { RoundButton } from './RoundButton'
 import { SendButton, type ScheduleEntry } from './SendButton'
-import { ROW_BUTTON, ROW_ICON, rowButtonSx } from './rowButton'
+import {
+  ROW_BUTTON,
+  ROW_ICON,
+  rowButtonSx,
+  useIsPhone,
+  useRowColor
+} from './rowButton'
 import { type ComposerLayout } from './types'
 
 export interface EmojiProps {
@@ -40,6 +46,7 @@ export function EmojiButton({
 }): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const isClassic = layout === 'classic'
+  const rowColor = useRowColor()
   const side = isClassic ? 'right' : 'left'
   const close = (): void => {
     setAnchor(null)
@@ -52,7 +59,7 @@ export function EmojiButton({
         aria-haspopup="dialog"
         data-testid="composer-emoji"
         disabled={disabled}
-        sx={isClassic ? undefined : { ...rowButtonSx, color: 'text.secondary' }}
+        sx={isClassic ? undefined : { ...rowButtonSx, color: rowColor }}
         onClick={event => {
           setAnchor(event.currentTarget)
         }}
@@ -104,12 +111,13 @@ export function ScheduledButton({
   layout?: ComposerLayout
 }): ReactElement {
   const isClassic = layout === 'classic'
+  const rowColor = useRowColor()
   return (
     <IconAction
       size="small"
       label={label}
       data-testid="composer-scheduled"
-      sx={isClassic ? undefined : { ...rowButtonSx, color: 'text.secondary' }}
+      sx={isClassic ? undefined : { ...rowButtonSx, color: rowColor }}
       onClick={onClick}
     >
       <Icon icon={Schedule} size={isClassic ? 24 : ROW_ICON} />
@@ -154,6 +162,8 @@ function MicButton({
   isClassic: boolean
   swapped: (icon: ReactElement) => ReactElement
 }): ReactElement {
+  const rowColor = useRowColor()
+  const isPhone = useIsPhone()
   const props = {
     label: voice.label,
     tooltip: voice.disabledReason ?? undefined,
@@ -169,9 +179,9 @@ function MicButton({
     <IconAction
       size="small"
       {...props}
-      sx={{ ...rowButtonSx, color: 'text.secondary' }}
+      sx={{ ...rowButtonSx, color: rowColor }}
     >
-      {swapped(<Icon icon={Mic} size={ROW_ICON} />)}
+      {swapped(<Icon icon={isPhone ? MicOutlined : Mic} size={ROW_ICON} />)}
     </IconAction>
   )
 }

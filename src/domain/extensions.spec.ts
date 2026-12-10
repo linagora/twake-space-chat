@@ -45,6 +45,7 @@ describe('the registry of extensions', () => {
       shortcuts: 'twake-chat.shortcuts',
       foldedSpaces: 'twake-chat.folded-spaces',
       foldedSections: 'twake-chat.folded-sections',
+      roomListView: 'twake-chat.room-list-view',
       driveReopen: 'twake-chat.drive-reopen',
       question: 'twake-chat.question',
       answered: 'twake-chat.answered:',
@@ -57,6 +58,7 @@ describe('the registry of extensions', () => {
       recentEmojis: 'twake-chat.recent-emojis',
       personalized: 'twake-chat.personalized',
       seenDevices: 'twake-chat.seenDevices:',
+      verifyBannerDismissed: 'twake-chat.verify-banner-dismissed:',
       callDevice: 'twake-chat.call-device.',
       callBackground: 'twake-chat.call-background',
       answerCall: 'twake-chat.answer-call',
@@ -68,12 +70,15 @@ describe('the registry of extensions', () => {
       takeOver: 'twake-chat.take-over',
       twakeSsoTried: 'twake-chat.twake-sso-tried',
       notifications: 'twake-chat.notifications',
+      notificationPromptSnoozed: 'twake-chat.notification-prompt-snoozed',
       openRoom: 'twake-chat.open-room',
       closeCall: 'twake-chat.close-call',
       mediaToken: 'twake-chat.media-token',
       mediaTokenRequest: 'twake-chat.media-token-request',
       thumbnailCache: 'twake-chat.thumbnails:',
-      ring: 'twake-chat.ring'
+      ring: 'twake-chat.ring',
+      analyticsVisit: 'twake-chat.analytics-visit',
+      analyticsSnapshot: 'twake-chat.analytics-snapshot'
     })
   })
 

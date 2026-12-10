@@ -10,7 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
 import { joinChoice, useCallUpdates } from './calls/useCall'
-import { useJoinCall } from './calls/useJoinCall'
+import { useCallWindowAtClick, useJoinCall } from './calls/useJoinCall'
 import { useChatApp } from './chatAppContext'
 import { callQuery, membersQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -38,6 +38,8 @@ export function useVoiceCalls(
  * One press on the row of a voice room joins its call (audio first: the
  * camera stays off, `join` opens the chosen microphone) or
  * leaves it. Nobody is rung: the call is always open (the use case knows the room).
+ * The press that joins asks for the window of the call when the user chose
+ * so (`useCallWindowAtClick`).
  */
 export function useToggleVoiceRoom(): {
   toggle: (roomId: string, isJoined: boolean) => void
@@ -45,11 +47,16 @@ export function useToggleVoiceRoom(): {
 } {
   const { app } = useChatApp()
   const join = useJoinCall()
+  const openCallWindow = useCallWindowAtClick()
   const navigate = useNavigate()
   const [error, setError] = useState<CallError | null>(null)
   const toggle = (roomId: string, isJoined: boolean): void => {
     const controls = app.calls.callControls
-    if (!controls) return
+    // Without calls (D855) the row opens the room like any other
+    if (!controls) {
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+      return
+    }
     app.tracking.trackUiAction({
       name: 'voice_room_toggled',
       roomId,
@@ -61,6 +68,8 @@ export function useToggleVoiceRoom(): {
       void controls.leave('pointer')
       return
     }
+    // Within the press, before any wait: the browser opens it only then
+    openCallWindow()
     // The call shows in the room: the user lands in it
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     void (async (): Promise<void> => {

@@ -1,10 +1,17 @@
 import { type LoginResponse, type MatrixClient } from 'matrix-js-sdk'
 
+import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
+
 // The SDK is loaded when a sign-in needs it: the page does not run the
 // client (the shared worker does), so it stays out of the first bundle.
+// A homeserver that never answers the login fails it, so that the sign-in
+// is offered again instead of the splash staying on (#1360)
 async function sdkClient(homeserverUrl: string): Promise<MatrixClient> {
   const { createClient } = await import('matrix-js-sdk')
-  return createClient({ baseUrl: homeserverUrl })
+  return createClient({
+    baseUrl: homeserverUrl,
+    localTimeoutMs: REQUEST_TIMEOUT_MS
+  })
 }
 
 /**
@@ -168,9 +175,11 @@ export async function loginWithToken(
 /**
  * The session of `loginToken` at `homeserverUrl`, or null when that server
  * did not issue it (403). A login token does not say which server issued
- * it: the add-account flow asks the deployment before handing a token to
- * another server, so that a bounce through its SSO never gives that server
- * the main account (docs/research/security-audit-multi-account-2026-10-26.md).
+ * it: the add-account flow asks the deployment and the server of every
+ * account already here before handing a token to another server, so that a
+ * bounce through their SSO never gives that server one of those accounts
+ * (`refuseForeignLoginToken`, #1447;
+ * docs/research/security-audit-multi-account-2026-10-26.md).
  * Any other answer throws: the caller must not hand the token on.
  */
 export async function claimLoginToken(

@@ -69,7 +69,13 @@ function EmailMenu({
   onClose: () => void
 }): ReactElement {
   return (
-    <Menu open={target !== null} anchorEl={target?.link} onClose={onClose}>
+    <Menu
+      open={target !== null}
+      anchorEl={target?.link}
+      onClose={onClose}
+      // A right click: the menu is just there (D633)
+      transitionDuration={0}
+    >
       <MenuItem
         data-testid="message-email-compose"
         onClick={() => {

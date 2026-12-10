@@ -59,6 +59,7 @@ function makeInner(): {
     fetchPresence: () => Promise.resolve(null),
     saveStatus: () => Promise.resolve({ ok: true }),
     savePreset: () => Promise.resolve({ ok: true }),
+    syncDoNotDisturb: () => Promise.resolve(),
     subscribeShown: (...watch: unknown[]) => {
       watches.push(watch)
       shown += 1

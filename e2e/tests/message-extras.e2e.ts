@@ -6,6 +6,7 @@ import { openRoom, showRoomInfo, signIn } from './flows'
 import {
   alicePins,
   aliceSays,
+  aliceSaysFormatted,
   bobBroadcastAliceJoined,
   bobReacts,
   bobReads,
@@ -77,21 +78,30 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   expect(menu).toEqual({ opacity: '1', pin: 1 })
   await screen.getByTestId('message-pin').click()
 
-  // Under the header, as the Flutter Twake Chat: « Pinned message », its
-  // text, and the list of them all on the right
+  // Under the header: « Pinned message », its text, one segment on the
+  // left, no counter (A3, Clément, 2026-11-28), and the list icon on the
+  // right again (Clément, 2026-11-29)
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('remember this')
+  await expect(banner).not.toContainText('1/1')
+  await expect(banner.getByTestId('pinned-segment')).toHaveCount(1)
+  await expect(
+    screen.getByRole('button', { name: 'All pinned messages' })
+  ).toBeVisible()
   // A pin before the time, inside the bubble (D183)
   await expect(message.getByTestId('message-pin-mark')).toBeVisible()
-  await screen.getByTestId('pinned-list').click()
-  await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'remember this'
-  )
   await expectNoAxeViolations(browser)
-  await browser.keyboard.press('Escape')
+  // One pin too: a click on the banner opens the pane of the pins, no menu
+  // (Clément, 2026-11-29); a click on its card goes to the message
   await banner.click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
+  const card = screen.getByTestId('pinned-view-item')
+  await expect(card).toHaveCount(1, { timeout: 30_000 })
+  await card.getByText('remember this').click()
   await expect(message).toHaveAttribute('data-highlighted', 'true')
+  await screen.getByTestId('pinned-view-back').click()
+  await expect(card).toHaveCount(0)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     'remember this'
@@ -129,18 +139,53 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(row('second').getByTestId('message-pin-mark')).toBeVisible()
   await expect(row('third').getByTestId('message-pin-mark')).toHaveCount(0)
   const banner = screen.getByTestId('pinned-banner')
-  // The last pinned first; with several, a click opens them all, each in
-  // full, in the side pane (D499); a click there shows the message
+  // The last pinned first, « Pinned message » and « 1/2 », a segment per
+  // pin, the first active (A3, Clément, 2026-11-28)
   await expect(banner).toContainText(`second ${stamp}`)
-  await expect(banner).toContainText('Pinned message 1 of 2')
+  await expect(banner).toContainText('Pinned message')
+  await expect(banner).toContainText('1/2')
+  const segments = banner.getByTestId('pinned-segment')
+  await expect(segments).toHaveCount(2)
+  await expect(segments.nth(0)).toHaveAttribute('aria-current', 'true')
+  // Several: a click on the banner opens every pin in the side pane, no
+  // quick menu (Clément, 2026-11-29, reverses M1)
   await banner.click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
   const items = screen.getByTestId('pinned-view-item')
   await expect(items).toHaveCount(2, { timeout: 30_000 })
-  await items.filter({ hasText: `first ${stamp}` }).click()
+  await expectNoAxeViolations(fixtures.browser)
+  // One card per pin, the count in the title, each numbered as in the
+  // banner: the last pinned is 1 (option A, Clément, 2026-11-28)
+  await expect(
+    screen.getByTestId('pane-header').getByRole('heading', { level: 1 })
+  ).toHaveText('Pinned · 2')
+  const card = (text: string) => items.filter({ hasText: `${text} ${stamp}` })
+  await expect(card('second').getByText('1', { exact: true })).toBeVisible()
+  await expect(card('first').getByText('2', { exact: true })).toBeVisible()
+  await expect(card('first')).toContainText(/alice/i)
+  // A click on the card itself goes to its message: the banner follows
+  // (Clément, 2026-11-29)
+  await card('first').getByText(`first ${stamp}`).click()
   await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
+  await expect(banner).toContainText(`first ${stamp}`)
+  await expect(banner).toContainText('2/2')
+  await expect(segments.nth(1)).toHaveAttribute('aria-current', 'true')
+  // « Go to message » of a card: the banner follows too (ui-auditor,
+  // 2026-11-28)
+  await card('second').getByRole('button', { name: 'Go to message' }).click()
+  await expect(row('second')).toHaveAttribute('data-highlighted', 'true')
+  await expect(banner).toContainText(`second ${stamp}`)
+  await expect(banner).toContainText('1/2')
+  await expect(segments.nth(0)).toHaveAttribute('aria-current', 'true')
+  // Back closes the pane: the user never opened the Group info
   await screen.getByTestId('pinned-view-back').click()
-  await expect(screen.getByTestId('pinned-messages')).toBeVisible()
-  await screen.getByTestId('info-back').click()
+  await expect(items).toHaveCount(0)
+  await expect(screen.getByTestId('pinned-messages')).toHaveCount(0)
+  // The list icon on the right of the banner opens the pane again
+  await screen.getByRole('button', { name: 'All pinned messages' }).click()
+  await expect(items).toHaveCount(2, { timeout: 30_000 })
+  await screen.getByTestId('pinned-view-back').click()
+  await expect(items).toHaveCount(0)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     new RegExp(`first ${stamp}`, 'i')
@@ -181,10 +226,16 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText(`the answer ${stamp}`)
 
-  // Closed, the thread opens again from the banner, at the reply
+  // Closed, the thread opens again from the banner, at the reply: the
+  // banner opens the pane, its card goes to the reply (Clément, 2026-11-29)
   await thread.getByLabel('Close').click()
   await expect(thread).toHaveCount(0)
   await banner.click()
+  await screen
+    .getByTestId('pinned-view-item')
+    .filter({ hasText: `the answer ${stamp}` })
+    .getByText(`the answer ${stamp}`)
+    .click()
   await expect(reply).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
@@ -199,7 +250,7 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   await expect(reply.getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
-test('a click on the pinned banner scrolls to a message far back, each time', async fixtures => {
+test('a pin far back is scrolled to from the pane of the pins, each time', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Far pin ${stamp}`
@@ -237,7 +288,17 @@ test('a click on the pinned banner scrolls to a message far back, each time', as
     expect(await onScreen()).toBe(true)
   }
 
-  await banner.click()
+  // The banner opens the pane of the pins, its card goes to the message
+  // (Clément, 2026-11-29); the pane may give way once it is shown
+  const goToPin = async (): Promise<void> => {
+    const card = screen
+      .getByTestId('pinned-view-item')
+      .filter({ hasText: `the far pin ${stamp}` })
+    if ((await card.count()) === 0) await banner.click()
+    await card.getByText(`the far pin ${stamp}`).click()
+  }
+
+  await goToPin()
   await staysOnScreen()
 
   // The reader goes back down; the same pin brings them back to it
@@ -247,7 +308,7 @@ test('a click on the pinned banner scrolls to a message far back, each time', as
     return true
   })
   await expect.poll(onScreen).toBe(false)
-  await banner.click()
+  await goToPin()
   await staysOnScreen()
 })
 
@@ -632,6 +693,50 @@ test('who has read shows under the newest message each one read, in the style of
   await openRoom(fixtures, name)
   await expect(message('read me next')).toBeVisible()
   await expect(screen.getByTestId('seen-by')).toHaveCount(0)
+})
+
+test('with all on the left, the read tick and the seen avatars share one left line under the message', async fixtures => {
+  const { browser, screen, app } = fixtures
+  const name = `SeenLeft ${String(Date.now())}`
+  const roomId = await createRoom(name, 'say something')
+  await signIn(fixtures)
+  await browser.evaluate(() => {
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ doNotDisturb: true, bubbleAlign: 'left' })
+    )
+    return true
+  })
+  await app.open('/')
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('seen-style-avatars').click()
+  await openRoom(fixtures, name)
+  const mine = screen.getByTestId('message').filter({ hasText: 'left ticks' })
+  await screen.getByTestId('composer-input').fill('left ticks')
+  await browser.keyboard.press('Enter')
+  await expect(mine).toBeVisible()
+  await bobReadsAll(roomId)
+
+  const seen = mine.getByTestId('seen-by')
+  const ticks = mine.getByTestId('read-ticks')
+  await expect(seen).toBeVisible({ timeout: 30_000 })
+  // The tick is not in the header, with the time
+  await expect(
+    mine.getByTestId('message-header').getByTestId('read-ticks')
+  ).toHaveCount(0)
+  // One line under the text, on the left: same row, tick first
+  const text = (await mine.getByText('left ticks').boundingBox())!
+  const tick = (await ticks.boundingBox())!
+  const avatars = (await seen.boundingBox())!
+  const row = (await mine.boundingBox())!
+  expect(tick.y).toBeGreaterThanOrEqual(text.y + text.height - 1)
+  expect(
+    Math.abs(tick.y + tick.height / 2 - (avatars.y + avatars.height / 2))
+  ).toBeLessThan(12)
+  expect(tick.x).toBeLessThan(avatars.x)
+  expect(avatars.x).toBeLessThan(row.x + row.width / 2)
+  await expectNoAxeViolations(browser)
 })
 
 test('the « … » of a short message stays inside the conversation, from either side', async fixtures => {
@@ -1187,23 +1292,31 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
 })
 
-test('the pinned banner and list show a formatted message as plain text', async fixtures => {
+test('the pinned banner shows a formatted message as plain text, and its pane shows it too', async fixtures => {
   const { screen } = fixtures
   const name = `PinMd ${String(Date.now())}`
-  await createRoom(name, '_alpha_ beta **gamma**')
+  const roomId = await createRoom(name, '_alpha_ beta **gamma**')
+  await aliceSays(roomId, 'another one')
   await signIn(fixtures)
   await openRoom(fixtures, name)
-  const message = screen.getByTestId('message').filter({ hasText: 'gamma' })
-  await expect(message).toBeVisible({ timeout: 30_000 })
-  await message.getByTestId('message-hover').hover()
-  await message.getByTestId('message-more').click()
-  await screen.getByTestId('message-pin').click()
+  const pinIt = async (text: string): Promise<void> => {
+    const message = screen.getByTestId('message').filter({ hasText: text })
+    await expect(message).toBeVisible({ timeout: 30_000 })
+    await message.getByTestId('message-hover').hover()
+    await message.getByTestId('message-more').click()
+    await screen.getByTestId('message-pin').click()
+    await expect(message.getByTestId('message-pin-mark')).toBeVisible()
+  }
+  await pinIt('another one')
+  // The last pinned shows first
+  await pinIt('gamma')
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('alpha beta gamma')
-  await screen.getByTestId('pinned-list').click()
-  await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'alpha beta gamma'
-  )
+  // The banner opens the pane of the pins (Clément, 2026-11-29)
+  await banner.click()
+  await expect(
+    screen.getByTestId('pinned-view-item').filter({ hasText: 'gamma' })
+  ).toContainText('alpha beta gamma', { timeout: 30_000 })
 })
 
 test('one emoji alone is drawn big, several emoji or a text are not (D226, D499)', async fixtures => {
@@ -1363,4 +1476,212 @@ test('a panel that does not load says so, the app stays, and Retry brings it bac
   await screen.getByTestId('composer-emoji').click({ timeout: 30_000 })
   await expect(screen.getByTestId('emoji-picker')).toBeVisible()
   await browser.keyboard.press('Escape')
+})
+
+// Clément, 2026-11-25: on hover, the initials of the avatar of an author got
+// underlined. The round avatar is the target as a whole: nothing of it is
+// underlined. The name keeps its own hover for now (a new design is coming):
+// this test says nothing of it.
+test('the avatar of an author under the pointer underlines nothing', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Avatar hover ${stamp}`
+  await createRoom(name, `Hello ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: `Hello ${stamp}` })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+
+  // The avatar comes first in the row, before the name
+  await message.getByTestId('message-author').first().hover()
+
+  const underlined = await browser.evaluate(text => {
+    const row = [...document.querySelectorAll('[data-testid="message"]')].find(
+      each => each.textContent?.includes(text)
+    )
+    const avatar = row?.querySelector(
+      '[data-testid="message-author"][aria-hidden="true"]'
+    )
+    if (!avatar) return null
+    // The avatar is the one under the pointer
+    if (!avatar.matches(':hover')) return null
+    return [avatar, ...avatar.querySelectorAll('*')].some(element =>
+      getComputedStyle(element).textDecorationLine.includes('underline')
+    )
+  }, `Hello ${stamp}`)
+  expect(underlined).toBe(false)
+})
+
+test('the pinned pane shows each pin as a card: a daily plan keeps its form, folds to 3 lines, and unpins from there', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Pinned cards ${stamp}`
+  const roomId = await createRoom(name, `hello ${stamp}`)
+  const tasks = Array.from(
+    { length: 8 },
+    (_, i) => `[ ] Task ${String(i + 1)} ${stamp}`
+  )
+  const planId = await aliceSaysFormatted(
+    roomId,
+    [`### Plan ${stamp}`, ...tasks.map(task => `- ${task}`)].join('\n'),
+    `<h3>Plan ${stamp}</h3><ul>${tasks.map(task => `<li>${task}</li>`).join('')}</ul>`
+  )
+  const shortId = await aliceSays(roomId, `short ${stamp}`)
+  // The last pinned last: the banner, and the pane, show it first
+  await alicePins(roomId, [planId, shortId])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  // The banner opens the side pane directly (Clément, 2026-11-29)
+  await screen.getByTestId('pinned-banner').click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
+  const items = screen.getByTestId('pinned-view-item')
+  await expect(items).toHaveCount(2, { timeout: 30_000 })
+  const title = screen
+    .getByTestId('pane-header')
+    .getByRole('heading', { level: 1 })
+  await expect(title).toHaveText('Pinned · 2')
+  const plan = items.filter({ hasText: `Plan ${stamp}` })
+  const short = items.filter({ hasText: `short ${stamp}` })
+  await expect(short.getByText('1', { exact: true })).toBeVisible()
+  await expect(plan.getByText('2', { exact: true })).toBeVisible()
+
+  // Drawn as its bubble: a heading and a list, not markdown line by line
+  await expect(
+    plan.getByRole('heading', { name: `Plan ${stamp}` })
+  ).toBeVisible()
+  await expect(plan.getByText('###')).toHaveCount(0)
+  // Drawn with the styles of the bubble: the heading at its size, the list
+  // with its bullets and indent, not those of a list nested in the list of
+  // cards (ui-auditor, 2026-11-28)
+  const styles = await browser.evaluate(text => {
+    const holding = (selector: string) =>
+      [...document.querySelectorAll(selector)].find(each =>
+        each.textContent?.includes(text)
+      )
+    const bubble = holding('[data-testid="message"]')
+    const card = holding('[data-testid="pinned-view-item"]')
+    const of = (root: Element | undefined) => {
+      const heading = root?.querySelector('h3')
+      const list = root?.querySelector('ul')
+      const item = root?.querySelector('li')
+      return {
+        headingSize: heading ? getComputedStyle(heading).fontSize : null,
+        bullet: list ? getComputedStyle(list).listStyleType : null,
+        indent: list ? getComputedStyle(list).paddingLeft : null,
+        // The body text, not a bold title of the card
+        weight: item ? getComputedStyle(item).fontWeight : null
+      }
+    }
+    return { bubble: of(bubble), card: of(card) }
+  }, `Plan ${stamp}`)
+  expect(styles.bubble.headingSize).not.toBeNull()
+  expect(styles.card).toEqual(styles.bubble)
+  expect(styles.card.bullet).toBe('disc')
+  expect(styles.card.weight).toBe('400')
+  // Clamped to 3 lines; « Read all » opens it in place, « Show less » folds it
+  // (a clipped line still counts as visible: the card's height tells)
+  const planHeight = (): Promise<number> =>
+    browser.evaluate(text => {
+      const card = [
+        ...document.querySelectorAll('[data-testid="pinned-view-item"]')
+      ].find(each => each.textContent?.includes(text))
+      return card?.getBoundingClientRect().height ?? 0
+    }, `Plan ${stamp}`)
+  const folded = await planHeight()
+  const planMessage = screen
+    .getByTestId('message')
+    .filter({ hasText: `Plan ${stamp}` })
+  await plan.getByRole('button', { name: 'Read all' }).click()
+  await expect(plan.getByRole('button', { name: 'Show less' })).toBeVisible()
+  // « Read all » keeps its own action: it does not go to the message
+  await expect(planMessage).not.toHaveAttribute('data-highlighted', 'true')
+  // Ten lines take more than twice the room of three
+  expect(await planHeight()).toBeGreaterThan(folded * 1.5)
+  await expect(items).toHaveCount(2)
+  await plan.getByRole('button', { name: 'Show less' }).click()
+  await expect(plan.getByRole('button', { name: 'Read all' })).toBeVisible()
+  expect(await planHeight()).toBe(folded)
+  // A short message has nothing more to read
+  await expect(short.getByRole('button', { name: 'Read all' })).toHaveCount(0)
+
+  // Unpin from the pane: that card goes, the count follows, the other stays;
+  // the Unpin icon does not go to the message (Clément, 2026-11-29)
+  const shortMessage = screen
+    .getByTestId('message')
+    .filter({ hasText: `short ${stamp}` })
+  await short.getByRole('button', { name: 'Unpin' }).click()
+  await expect(items).toHaveCount(1, { timeout: 30_000 })
+  await expect(title).toHaveText('Pinned · 1')
+  await expect(items).toContainText(`Plan ${stamp}`)
+  await expect(shortMessage).not.toHaveAttribute('data-highlighted', 'true')
+
+  // The whole card goes to its message, as « Go to message » does
+  await plan.getByRole('heading', { name: `Plan ${stamp}` }).click()
+  await expect(planMessage).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
+})
+
+// Clément, 2026-11-29: the quick menu is gone; at 320 px the list icon
+// stays inside the screen and the banner opens the pane of the pins
+test('at 320 px, the list icon of the pins stays inside the screen and the banner opens their pane', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Narrow pins ${stamp}`
+  const roomId = await createRoom(name, `hello ${stamp}`)
+  const firstId = await aliceSays(roomId, `first ${stamp}`)
+  const secondId = await aliceSays(roomId, `second ${stamp}`)
+  await alicePins(roomId, [firstId, secondId])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await browser.setViewport({ width: 320, height: 640 })
+
+  const list = screen.getByRole('button', { name: 'All pinned messages' })
+  await expect(list).toBeVisible({ timeout: 30_000 })
+  const box = await list.boundingBox()
+  const width = await browser.evaluate(() => window.innerWidth)
+  expect(box).not.toBeNull()
+  expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)
+  expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(width)
+
+  await screen.getByTestId('pinned-banner').click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
+  await expect(screen.getByTestId('pinned-view-item')).toHaveCount(2, {
+    timeout: 30_000
+  })
+  await browser.setViewport({ width: 1280, height: 720 })
+})
+
+test('nested lists in a bubble keep the bullets of the browser: square at the third level, circle under a numbered list', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Nested lists ${stamp}`
+  const roomId = await createRoom(name, `hello ${stamp}`)
+  await aliceSaysFormatted(
+    roomId,
+    `- one ${stamp}\n  - two\n    - three\n1. first\n   - under`,
+    `<ul><li>one ${stamp}<ul><li>two<ul><li>three</li></ul></li></ul></li></ul>` +
+      '<ol><li>first<ul><li>under</li></ul></li></ol>'
+  )
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `one ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // The defaults main relied on before the bubble styled its lists
+  const bullets = await browser.evaluate(text => {
+    const bubble = [
+      ...document.querySelectorAll('[data-testid="message"]')
+    ].find(each => each.textContent?.includes(text))
+    const type = (selector: string) => {
+      const list = bubble?.querySelector(selector)
+      return list ? getComputedStyle(list).listStyleType : null
+    }
+    return { third: type('ul ul ul'), underNumbered: type('ol ul') }
+  }, `one ${stamp}`)
+  expect(bullets).toEqual({ third: 'square', underNumbered: 'circle' })
 })

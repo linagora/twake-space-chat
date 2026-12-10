@@ -1,5 +1,4 @@
 import {
-  createContext,
   useContext,
   useEffect,
   useMemo,
@@ -8,6 +7,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { clearContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
@@ -51,6 +51,7 @@ import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { reportCspBlock } from './cspBlocked'
 import {
+  probeWorkerOnShow,
   reloadIfStartFailed,
   reloadIfWorkerDead,
   runningWithin,
@@ -66,12 +67,15 @@ import {
 } from './embedSignIn'
 import { reportDiagnostic } from './errorReporting'
 import { watchKeysStore } from './keysStoreWatch'
+import { refuseForeignLoginToken } from './loginTokenGuard'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
 import { assignPage, replacePage } from './navigatePage'
 import { roomIdOfPath } from './openRoom'
 import { reloadPage } from './reloadPage'
 import { toLocalPath } from './returnTo'
+import { planAllowsScribe } from './scribeOffered'
+import { SessionContext } from './sessionContext'
 import {
   transition,
   type ReadyAccount,
@@ -82,6 +86,7 @@ import {
 import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
+import { markOnce, START_MARKS } from './startMarks'
 import { reloadForClosedStore } from './storeClosedReload'
 import { holdStoreLock } from './storeLock'
 import { clearThumbnailCache } from './thumbnailCache'
@@ -120,7 +125,7 @@ const sessionVault = indexedDbSessionVault()
 
 export type { ReadyAccount } from './sessionMachine'
 
-interface SessionApi {
+export interface SessionApi {
   state: SessionState
   signIn: () => void
   /** Signs the account on screen out; the others stay. */
@@ -149,8 +154,6 @@ interface SessionApi {
     password: string
   ) => Promise<void>
 }
-
-const SessionContext = createContext<SessionApi | null>(null)
 
 // What signs each account out, and its app, by user id
 const stops = new Map<string, () => Promise<void>>()
@@ -352,8 +355,9 @@ async function onSessionEvent(
   credentials: MatrixCredentials,
   reason: Exclude<SharedSessionEvent, 'started'>
 ): Promise<void> {
-  // Nothing ended: the account stays, the page loads again
-  if (reason === 'store-closed') {
+  // Nothing ended: the account stays, the page loads again (one window of
+  // 10 minutes for both)
+  if (reason === 'store-closed' || reason === 'sync-stopped') {
     onStoreClosed()
     return
   }
@@ -510,6 +514,7 @@ async function startAccountNow(
     workerAccounts.set(started.userId, started)
     if (!isListeningToWorker) {
       isListeningToWorker = true
+      probeWorkerOnShow(shared.control, () => [...workerAccounts.values()])
       shared.control.subscribeEvents((userId, event) => {
         if (event === 'started') {
           void joinStartedElsewhere(config, userId)
@@ -536,6 +541,9 @@ async function startAccountNow(
     matrix.session.subscribeEnd(event => {
       void onSessionEvent(config, credentials, event)
     })
+    // ponytail: a stopped sync is not watched here (subscribeSyncStopped):
+    // a page runs the client only without a shared worker. Wire it as the
+    // worker does if reports show it.
     watchPageStore()
     saveDeviceId(localStorage, credentials)
   }
@@ -558,8 +566,17 @@ async function startAccountNow(
     config.twakeDriveUrl && sso
       ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
       : null
+  // An OpenID token, not the access token: the side service is another service
+  const sideServiceOpenId = new OpenIdFetch(() =>
+    matrix.session.getOpenIdToken()
+  )
   const { app, stop } = wireChatApp(config, started, matrix, services, {
     workplace,
+    sideServiceOpenId,
+    isScribeOffered: await planAllowsScribe(
+      { workplace, config, services },
+      sideServiceOpenId
+    ),
     isDeployment,
     // Of the browser: the other tabs' accounts run in the shared worker.
     // Its stop leaves the map before it runs (signOut, signOutAll)
@@ -680,9 +697,11 @@ async function startAccounts(
     else failed = credentials.userId
   }
   sessionStorage.removeItem(TAKE_OVER_KEY)
+  markOnce(START_MARKS.accountsStarted)
   if (await leaveForTwakeSso?.()) {
     return { status: 'loading', homeserverUrl: config.homeserverUrl }
   }
+  markOnce(START_MARKS.sessionReady)
   // One that ended while the others started is gone from `stops` already
   ready = ready.filter(account => stops.has(account.userId))
   const [first] = ready
@@ -1148,15 +1167,19 @@ export function SessionProvider({
         const loginToken = readLoginToken(callback)
         if (!loginToken) throw new Error('sign-in-rejected')
         // The state of the popup went to that server, which may have sent
-        // it on to the SSO of the deployment: a token the deployment issued
-        // is the main account's, never handed to another server
-        if (!sameHomeserver(choices.homeserverUrl, config.homeserverUrl)) {
-          const ours = await claimLoginToken(config.homeserverUrl, loginToken)
-          if (ours) {
-            await signOutCredentials(ours).catch(() => undefined)
-            throw new Error('sign_in_hijacked')
-          }
-        }
+        // it on to the SSO of the deployment or of another account here: a
+        // token one of those servers issued is that account's, never handed
+        // to the new server (#1447)
+        await refuseForeignLoginToken({
+          loginToken,
+          homeserverUrl: choices.homeserverUrl,
+          knownHomeserverUrls: [
+            config.homeserverUrl,
+            ...accounts.map(account => account.homeserverUrl)
+          ],
+          claim: claimLoginToken,
+          signOut: signOutCredentials
+        })
         const credentials = await loginWithToken(
           choices.homeserverUrl,
           loginToken,

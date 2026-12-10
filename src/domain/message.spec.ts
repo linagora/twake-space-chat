@@ -7,6 +7,7 @@ import {
   isEditable,
   isSameDay,
   isSelectable,
+  lastOwnSentId,
   isTranslatable,
   startsDay,
   startsGroup,
@@ -343,6 +344,32 @@ describe('groupAlbums', () => {
     )
   })
 
+  // An album bubble shows no shield: an image the encryption did not vouch
+  // for stays a message of its own, to show its mark (#1448)
+  it('keeps an image that came in the clear out of an album, on both sides', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('a'),
+          image('clear', { shield: 'not_encrypted', sentAt: T + 1_000 }),
+          image('c', { sentAt: T + 2_000 })
+        ])
+      )
+    ).toEqual([['a'], ['clear'], ['c']])
+  })
+
+  it('keeps an image from an unverified device out of an album (#1448)', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('unverified', { shield: 'unverified_device' }),
+          image('b', { sentAt: T + 1_000 }),
+          image('c', { sentAt: T + 2_000 })
+        ])
+      )
+    ).toEqual([['unverified'], ['b', 'c']])
+  })
+
   it('keeps a GIF out of an album where GIFs are off, for its notice (D146)', () => {
     const gif = image('gif', {
       attachment: {
@@ -425,5 +452,44 @@ describe('a message that is a call line', () => {
     ]
     expect(startsGroup(messages, 1)).toBe(true)
     expect(startsGroup(messages, 2)).toBe(true)
+  })
+})
+
+describe('lastOwnSentId', () => {
+  it('is null when no message is the user’s', () => {
+    expect(lastOwnSentId([aMessage({ id: '$a' })])).toBeNull()
+  })
+
+  it('is the newest own message that is sent', () => {
+    const messages = [
+      aMessage({ id: '$a', isOwn: true }),
+      aMessage({ id: '$b', isOwn: true })
+    ]
+    expect(lastOwnSentId(messages)).toBe('$b')
+  })
+
+  it('skips an own message still sending or failed', () => {
+    const messages = [
+      aMessage({ id: '$a', isOwn: true }),
+      aMessage({ id: '$b', isOwn: true, sendStatus: 'sending' }),
+      aMessage({ id: '$c', isOwn: true, sendStatus: 'failed' })
+    ]
+    expect(lastOwnSentId(messages)).toBe('$a')
+  })
+
+  it('skips a deleted message, which shows no status', () => {
+    const messages = [
+      aMessage({ id: '$a', isOwn: true }),
+      aMessage({ id: '$b', isOwn: true, notice: 'deleted' })
+    ]
+    expect(lastOwnSentId(messages)).toBe('$a')
+  })
+
+  it('ignores the messages of others after the own one', () => {
+    const messages = [
+      aMessage({ id: '$a', isOwn: true }),
+      aMessage({ id: '$b' })
+    ]
+    expect(lastOwnSentId(messages)).toBe('$a')
   })
 })

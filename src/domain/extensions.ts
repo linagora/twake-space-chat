@@ -100,6 +100,9 @@ export interface RoomNotificationPrefsContent {
   rooms: Record<string, unknown>
 }
 
+/** Account data. `{ room_id }` of the notes room of the user, found again on every device. Read by: notesRoom. */
+export const NOTES_ROOM_ACCOUNT_DATA = 'app.twake.chat.notes_room'
+
 /** Account data. The rooms the user left (D76). */
 export const ARCHIVE_TYPE = 'app.twake.chat.archived_rooms'
 export interface ArchiveContent {
@@ -123,6 +126,12 @@ export interface AnalyticsConsentContent {
   granted: boolean
   at: string
 }
+
+/**
+ * Profile field (MSC4133, spec v1.16): `true` while Do not disturb is on
+ * (D652, D893), absent otherwise. Read by: the others, for the moon.
+ */
+export const DO_NOT_DISTURB_PROFILE_FIELD = 'app.twake.chat.do_not_disturb'
 
 /* ------------------------------- room state ------------------------------- */
 
@@ -189,6 +198,9 @@ export const BOT_COMMANDS_TYPE = 'org.matrix.msc4332.commands'
 /** The `type` of the `m.room.create` of a voice room (D61). */
 export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
 
+/** The `type` of the `m.room.create` of the notes room of the user, alone in it (« My notes (you) »). Read by: notesRoom. */
+export const NOTES_ROOM_TYPE = 'app.twake.chat.notes'
+
 /** The `type` of the `m.room.create` of a Broadcast (D90). Read by: ToM. */
 export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 
@@ -249,6 +261,17 @@ export interface MeetingContent {
    * which every member reads. A key of v1 has none: read as nobody.
    */
   attendees: { user_id: string | null; name: string | null }[]
+  /** A series picked in Calendar; absent for a meeting that happens once. */
+  recurrence?: {
+    rrule: string
+    exdates: string[]
+    overrides: {
+      recurrence_id: string
+      start: string
+      end: string
+      cancelled: boolean
+    }[]
+  }
 }
 /** Key of a message content: sent without a notification (silent message). */
 export const SILENT_KEY = 'app.twake.chat.silent'
@@ -310,6 +333,8 @@ export const STORAGE_KEYS = {
   shortcuts: 'twake-chat.shortcuts',
   foldedSpaces: 'twake-chat.folded-spaces',
   foldedSections: 'twake-chat.folded-sections',
+  /** The chip of the room list chosen in this tab, per account: `all`, a built-in or `folder:<name>` (sessionStorage). */
+  roomListView: 'twake-chat.room-list-view',
   driveReopen: 'twake-chat.drive-reopen',
   question: 'twake-chat.question',
   answered: 'twake-chat.answered:',
@@ -326,6 +351,8 @@ export const STORAGE_KEYS = {
   recentEmojis: 'twake-chat.recent-emojis',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',
+  /** The « verify this device » banner was closed, per account: `'true'`. */
+  verifyBannerDismissed: 'twake-chat.verify-banner-dismissed:',
   /** One per kind of device: what a call starts on (D573). */
   callDevice: 'twake-chat.call-device.',
   /**
@@ -343,10 +370,16 @@ export const STORAGE_KEYS = {
   takeOver: 'twake-chat.take-over',
   twakeSsoTried: 'twake-chat.twake-sso-tried',
   notifications: 'twake-chat.notifications',
+  /** Epoch ms until which the notification prompt stays hidden on this device. */
+  notificationPromptSnoozed: 'twake-chat.notification-prompt-snoozed',
   openRoom: 'twake-chat.open-room',
   closeCall: 'twake-chat.close-call',
   mediaToken: 'twake-chat.media-token',
   mediaTokenRequest: 'twake-chat.media-token-request',
   thumbnailCache: 'twake-chat.thumbnails:',
-  ring: 'twake-chat.ring'
+  ring: 'twake-chat.ring',
+  /** The anonymous visit of the analytics, shared by the tabs: `{ id, lastAt }` (D805). */
+  analyticsVisit: 'twake-chat.analytics-visit',
+  /** The ISO week this browser last told its options, `2026-W48`. */
+  analyticsSnapshot: 'twake-chat.analytics-snapshot'
 } as const

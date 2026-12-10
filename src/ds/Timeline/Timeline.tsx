@@ -10,24 +10,40 @@ import {
   useRef
 } from 'react'
 
-import { Badge, Box } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
 
 import { hasCommandModifier } from '@/ds/commandModifier'
-import { CANNOT_HOVER } from '@/ds/hover'
 
-import {
-  FLOATING_WINDOWS_GAP,
-  FloatingWindowsGap
-} from '../FloatingWindow/FloatingWindowsGap'
-import { IconAction } from '../IconAction/IconAction'
+import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
-import { ExpandMore } from '../icons'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { wallpaper } from '../wallpaper'
+import { type FloatingAction, FloatingButtons } from './FloatingButtons'
 
 // A zoomed screen scrolls by fractions of a pixel; a reader a few pixels
 // above the last message still reads it
 const AT_BOTTOM_PX = 16
+
+// Messages fade out over this height above the composer, instead of being cut
+// by a hard edge that reads as a line
+const EDGE_FADE_PX = 16
+
+// How far a message starts below a floating header, under its own height
+const BELOW_HEADER_PX = 16
+
+// On a phone the composer floats over the bottom of the timeline: its height
+// is set by the pane in this variable (`FloatingComposer`), 0 elsewhere
+export const COMPOSER_HEIGHT_VAR = '--composer-height'
+/** Set on the parent by `FloatingComposer` while the composer floats. */
+export const COMPOSER_FLOATS_ATTR = 'data-composer-floats'
+const FLOATS = `[${COMPOSER_FLOATS_ATTR}]`
+const COMPOSER_HEIGHT = `var(${COMPOSER_HEIGHT_VAR}, 0px)`
+
+/** Marks the list `data-faded` while it is not at its very bottom (no render). */
+function markFaded(element: HTMLElement): void {
+  const below = element.scrollHeight - element.scrollTop - element.clientHeight
+  element.toggleAttribute('data-faded', below > 1)
+}
 
 export interface TimelineProps {
   /** « Messages », with how to move: for screen readers. */
@@ -35,8 +51,10 @@ export interface TimelineProps {
   scroller: RefObject<HTMLDivElement | null>
   /**
    * Whether the reader is at the bottom: the list follows what grows under
-   * them only then. Set it before a scroll to the bottom: the scroll event
-   * comes a frame after the messages that take their height.
+   * them only then. The owner moves the list to the bottom with
+   * `moveToBottom`, never by its `scrollTop`: the scroll event comes a frame
+   * after the messages that take their height, and the list must know the
+   * move was not the reader's.
    */
   atBottom: RefObject<boolean>
   onScroll?: (isAtBottom: boolean) => void
@@ -53,12 +71,13 @@ export interface TimelineProps {
    * A reader who went up: a button goes down. Once messages came below, it
    * shows their count and `countLabel` joins its name.
    */
-  newBelow?: {
-    label: string
-    count: number
-    countLabel: string
-    onClick: () => void
-  }
+  newBelow?: FloatingAction
+  /**
+   * Unread messages that name the reader: a button above the one that goes
+   * down, at the bottom too. Once it goes, the keyboard it held is back on
+   * the list.
+   */
+  mentionJump?: FloatingAction
   /**
    * The last message received, said by screen readers (« bob: hello »):
    * only it, not the page of older ones a scroll back loads.
@@ -66,6 +85,12 @@ export interface TimelineProps {
   announcement?: string
   /** Content in the middle, not at the bottom: a card with no messages. */
   isCentered?: boolean
+  /**
+   * The height in px of a header that floats over the top of the list: the
+   * list starts below it; the header draws a background behind its content
+   * alone, the messages show everywhere else (a room).
+   */
+  topInset?: number
   children: ReactNode
 }
 
@@ -78,10 +103,81 @@ const MESSAGE_STEPS: Record<string, (index: number, count: number) => number> =
     End: (_index, count) => count - 1
   }
 
-/** Down to the last message; where that left the scroll. */
-function pin(element: HTMLElement): number {
+/**
+ * Where the list last was, and whether the scroll event of a move to the
+ * bottom (its own or its owner's) is still to come.
+ */
+interface Place {
+  top: number
+  isPinPending: boolean
+}
+
+// ponytail: module-level, keyed by the scrolling element, so that
+// moveToBottom, called by the owner with the element alone, notes its move
+// where that element's Timeline reads it; the entry goes with the element
+const places = new WeakMap<HTMLElement, Place>()
+
+function placeOf(element: HTMLElement): Place {
+  let place = places.get(element)
+  if (!place) {
+    place = { top: 0, isPinPending: false }
+    places.set(element, place)
+  }
+  return place
+}
+
+/** Down to the last message, noted as the place the next scroll event lands. */
+function pin(element: HTMLElement): void {
+  const place = placeOf(element)
+  const before = element.scrollTop
   element.scrollTop = element.scrollHeight
-  return element.scrollTop
+  place.top = element.scrollTop
+  // A scroll event follows a move only: a pin already at the bottom has
+  // none, and keeps waiting for the event of an earlier move of the frame
+  place.isPinPending ||= place.top !== before
+}
+
+/**
+ * Down to the last message, for the owner of the list (a room opening, a
+ * message arriving, the reader's own reply): unlike a bare `scrollTop`, the
+ * Timeline knows the move is not the reader's.
+ *
+ * How it works: sets `atBottom` first, then moves like the Timeline's own
+ * pin and notes where it left the list, so the scroll event a frame later
+ * keeps the reader at the bottom even when the messages grew meanwhile.
+ *
+ * Used by: useTimelinePlace (toBottom), ThreadConversation.
+ */
+export function moveToBottom(
+  element: HTMLElement,
+  atBottom: RefObject<boolean>
+): void {
+  atBottom.current = true
+  pin(element)
+}
+
+/**
+ * Whether the reader is at the bottom after a scroll event; keeps them there
+ * when the event is the late echo of a move to the bottom.
+ *
+ * How it works: the event of a move to the bottom comes a frame late and
+ * reads the height of the messages laid out since (a « New messages »
+ * separator, a message at its own height). While `atBottom` holds, the
+ * echo of a pin (the list's own or the owner's `moveToBottom`) lands where
+ * the pin left it: it keeps the reader at the bottom and goes down again if
+ * the content grew. Any other place while it is awaited is the reader's.
+ *
+ * Used by: Timeline (its onScroll).
+ */
+function followScroll(element: HTMLElement, wasAtBottom: boolean): boolean {
+  const place = placeOf(element)
+  const top = element.scrollTop
+  const fromBottom = element.scrollHeight - top - element.clientHeight
+  const isMoveDown = wasAtBottom && place.isPinPending && top === place.top
+  place.top = top
+  place.isPinPending = false
+  if (isMoveDown && fromBottom >= AT_BOTTOM_PX) pin(element)
+  return isMoveDown || fromBottom < AT_BOTTOM_PX
 }
 
 function moveBetweenMessages(event: KeyboardEvent<HTMLDivElement>): void {
@@ -118,13 +214,13 @@ export function Timeline({
   isHidden = false,
   onPress,
   newBelow,
+  mentionJump,
   announcement,
   isCentered = false,
+  topInset,
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
-  // Where the list itself last went down to the bottom
-  const pinnedTop = useRef<number | null>(null)
   const told = useRef(onScroll)
   told.current = onScroll
   const resized = useRef(onResize)
@@ -140,7 +236,7 @@ export function Timeline({
       // reader has not moved
       if (element.clientHeight === 0) return
       if (atBottom.current) {
-        pinnedTop.current = pin(element)
+        pin(element)
         return
       }
       resized.current?.()
@@ -166,13 +262,18 @@ export function Timeline({
   return (
     // The button stays over the list, out of what scrolls
     <Box
-      sx={{
+      sx={theme => ({
         flex: 1,
         minHeight: 0,
         position: 'relative',
+        // Runs under the composer that floats over it
+        [`${FLOATS} > &`]: { mb: `calc(-1 * ${COMPOSER_HEIGHT})` },
         display: isHidden ? 'none' : 'flex',
-        flexDirection: 'column'
-      }}
+        flexDirection: 'column',
+        // The mask of the scroller fades its own wallpaper too: this one,
+        // fixed like it, shows through the faded band
+        ...wallpaper(theme)
+      })}
     >
       <Box
         ref={scroller}
@@ -188,24 +289,30 @@ export function Timeline({
         onKeyDown={moveBetweenMessages}
         onPointerDown={onPress}
         onScroll={event => {
-          const element = event.currentTarget
-          const fromBottom =
-            element.scrollHeight - element.scrollTop - element.clientHeight
-          // The event of a scroll to the bottom comes a frame late and reads
-          // the height of the messages laid out since (after a resize): it
-          // never moves the reader away
-          const isOwnPin =
-            atBottom.current && element.scrollTop === pinnedTop.current
-          pinnedTop.current =
-            isOwnPin && fromBottom >= AT_BOTTOM_PX ? pin(element) : null
-          atBottom.current = isOwnPin || fromBottom < AT_BOTTOM_PX
+          atBottom.current = followScroll(event.currentTarget, atBottom.current)
+          markFaded(event.currentTarget)
           onScroll?.(atBottom.current)
         }}
         sx={theme => ({
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
-          py: 2,
+          // Faded only while more lies below: at the very bottom nothing is
+          // cut, and the 8 px under the last message stay as they are
+          '&[data-faded]': {
+            maskImage: `linear-gradient(to bottom, #000 calc(100% - ${String(EDGE_FADE_PX)}px), transparent)`
+          },
+          // The composer floats over the bottom: the fade starts above it
+          // and ends at the bottom edge, the messages faint behind it
+          [`${FLOATS} &[data-faded]`]: {
+            maskImage: `linear-gradient(to bottom, #000 calc(100% - ${COMPOSER_HEIGHT} - ${String(EDGE_FADE_PX)}px), transparent)`
+          },
+          pt:
+            topInset === undefined
+              ? 2
+              : `${String(topInset + BELOW_HEADER_PX)}px`,
+          // As much as the top, so that a centred card stays in the middle
+          pb: isCentered ? 2 : 0,
           // The scroll bar keeps its place and its width, painted only while
           // the list scrolls: a bar that came and went moved the messages
           ...barShownOnScroll,
@@ -225,10 +332,19 @@ export function Timeline({
         {/* Few messages sit at the bottom, near the composer */}
         <Box sx={{ flex: 1 }} />
         {/* Never squeezed: a message off screen would shrink to nothing */}
-        {/* The bottom margin on the content: a scrolling flex box may drop
-          its own padding at the end, and the last bubble would touch the
-          composer */}
-        <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
+        {/* The space under the last message is the content's alone: a
+          scrolling flex box may drop its own padding at the end */}
+        <Box
+          ref={content}
+          // Under the last message: 8 px, and the composer that floats over
+          sx={theme => ({
+            flexShrink: 0,
+            pb: 1,
+            [`${FLOATS} &`]: {
+              pb: `calc(${theme.spacing(1)} + ${COMPOSER_HEIGHT})`
+            }
+          })}
+        >
           {children}
           {/* Inside the observed content: a reader at the bottom stays
             there when the tabs of the thread windows take their room */}
@@ -237,57 +353,11 @@ export function Timeline({
         {isCentered ? <Box sx={{ flex: 1 }} /> : null}
         <LiveStatus text={announcement ?? ''} />
       </Box>
-      {/* A round arrow down, bottom right (workshop 2026-10-22) */}
-      {newBelow ? (
-        <Box
-          sx={{
-            position: 'absolute',
-            // Above the tabs of the thread windows, when they cover the list
-            bottom: `calc(16px + var(${FLOATING_WINDOWS_GAP}, 0px))`,
-            right: 16
-          }}
-        >
-          <Badge
-            // A zero would stay in the page, hidden
-            badgeContent={newBelow.count || undefined}
-            max={99}
-            color="primary"
-            // The name of the button says it
-            slotProps={{ badge: { 'aria-hidden': true } }}
-            // Apart from the pill, of the same colour
-            sx={theme => ({
-              '& .MuiBadge-badge': {
-                border: `2px solid ${theme.vars.palette.background.paper}`
-              }
-            })}
-          >
-            <IconAction
-              // Filled, as in Twake Space: unreadable over messages otherwise
-              // The name starts with what the pill says (WCAG 2.5.3). Always
-              // set: the icon has no text to name it
-              label={
-                newBelow.count > 0
-                  ? `${newBelow.label}, ${newBelow.countLabel}`
-                  : newBelow.label
-              }
-              tooltip={newBelow.label}
-              data-testid="jump-to-latest"
-              onClick={newBelow.onClick}
-              sx={theme => ({
-                bgcolor: theme.vars.palette.primary.main,
-                color: theme.vars.palette.primary.contrastText,
-                boxShadow: 2,
-                '&:hover': {
-                  bgcolor: theme.vars.palette.primary.dark,
-                  [CANNOT_HOVER]: { bgcolor: theme.vars.palette.primary.main }
-                }
-              })}
-            >
-              <ExpandMore width={24} height={24} fill="currentColor" />
-            </IconAction>
-          </Badge>
-        </Box>
-      ) : null}
+      <FloatingButtons
+        newBelow={newBelow}
+        mentionJump={mentionJump}
+        scroller={scroller}
+      />
     </Box>
   )
 }

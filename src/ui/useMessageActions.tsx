@@ -17,9 +17,12 @@ import {
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
+import { type AskedMessage } from '@/application/useCases/assistant'
+import { type Attachment } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import { findLocalCommand } from '@/domain/botCommand'
 import { autoTranslationOf } from '@/domain/languageGuess'
+import { hasMeetingUid } from '@/domain/meetingFields'
 import { type Mention } from '@/domain/mention'
 import {
   isEditable,
@@ -29,7 +32,9 @@ import {
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { offersScribe, type Room } from '@/domain/room'
+import { type RoomMeeting } from '@/domain/roomMeetings'
 import { type ScribePrompt } from '@/domain/scribe'
+import { extractLinks } from '@/domain/sharedContent'
 import {
   type ComposerContext,
   type ComposerSuggestion
@@ -63,10 +68,12 @@ import {
   permissionsQuery,
   pinsQuery,
   roomListQuery,
+  roomMeetingsQuery,
   savedQuery
 } from './queries'
 import { showToast } from './toasts'
 import { toggleReactionAtOnce } from './toggleReactionAtOnce'
+import { useCreateTask } from './useCreateTask'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
@@ -78,6 +85,12 @@ export interface MessageActions {
   /** Absent for a message without text. */
   onCopy?: () => void
   onCopyLink: () => void
+  /** The web addresses in the text; absent or empty: no « Copy link » item. */
+  webLinks?: readonly string[]
+  /** Copies one of `webLinks` (« Copy link » of the menu). */
+  onCopyWebLink?: (url: string) => void
+  /** Only for a message with a file, where the app has Twake Drive. */
+  onSaveToDrive?: () => void
   /** Only for a message with a file or media. */
   onDownload?: () => void
   onReact: (key: string) => void
@@ -92,6 +105,8 @@ export interface MessageActions {
   onForwardMany?: (messages: readonly Message[]) => void
   /** Absent without an assistant, and in its own room (D74). */
   onAskAssistant?: (task?: AssistantTask) => void
+  /** The form of Twake Tasks, prefilled with the message (`useCreateTask`). */
+  onCreateTask?: (event: MouseEvent) => void
   onReport?: () => void
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
@@ -116,6 +131,11 @@ export interface MessageActions {
   pin?: { isPinned: boolean; onToggle: () => void }
   /** Saved for the user alone (D59). */
   save: { isSaved: boolean; onToggle: () => void }
+  /**
+   * A meeting card not yet associated with the room, for who may change its
+   * meetings (lot 3 of Meetings in Chat): « Associate with the room ».
+   */
+  onAssociateMeeting?: () => void
 }
 
 /**
@@ -176,7 +196,7 @@ function notifySaved(
 /**
  * Reply, edit, delete and react, for one list of messages (a room or a
  * thread) and its composer. `send` posts a new message, `replyToId` set when
- * it answers one; null when the list has no replies (a thread). `draft`:
+ * it answers one; `canReply` false where the user may not post. `draft`:
  * where the composer keeps what the user started to write (`draftKey`).
  */
 export function useMessageActions(
@@ -221,6 +241,14 @@ export function useMessageActions(
     stop: () => void
   }
   dialog: ReactElement
+  /**
+   * « Create a task with the assistant » from the composer (« / »): the text
+   * typed, with the user as its author; null where the assistant is not
+   * offered (none, its own room, Twake Space).
+   */
+  askTask: ((text: string) => void) | null
+  /** « Create a task » from the composer: an empty form; undefined without Tasks. */
+  onNewTask: ((event: MouseEvent) => void) | undefined
 } {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -238,6 +266,12 @@ export function useMessageActions(
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
+  const { data: meetings } = useQuery(
+    roomMeetingsQuery(app, accountKey, roomId)
+  )
+  // Kept by TanStack Query while the meetings are the same, so the memo below
+  // changes only when they do; null when the user may not associate one
+  const associated = meetings?.canChange ? meetings.meetings : null
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -251,6 +285,11 @@ export function useMessageActions(
     hasAssistant && !isAssistantRoom && !isEmbedded()
       ? app.assistant.askAssistant
       : null
+  const {
+    actionFor: createTaskFor,
+    onNew: onNewTask,
+    dialog: taskDialog
+  } = useCreateTask(roomId)
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the room changes what it
   // lets the Scribe do, not on every change of the room list
@@ -288,6 +327,20 @@ export function useMessageActions(
     },
     [report, t]
   )
+  // The request of a task (or an e-mail, a meeting) to the assistant, then
+  // the user goes to its room. Null where the assistant is not offered.
+  const askAbout = useCallback(
+    (message: AskedMessage, task?: AssistantTask): void => {
+      if (!askAssistant) return
+      void askAssistant(roomId, message, 'pointer', task).then(result => {
+        reportFailure(result)
+        if (!result.ok) return undefined
+        queryClient.setQueryData(assistantRoomKey(accountKey), result.roomId)
+        return navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
+      })
+    },
+    [accountKey, askAssistant, navigate, queryClient, reportFailure, roomId]
+  )
   const cancel = (): void => {
     setReplyTo(null)
     setEditing(null)
@@ -324,8 +377,56 @@ export function useMessageActions(
     [app, roomId, t]
   )
 
+  const driveFiles = app.driveFiles
+  // Within the click: the sign-in to the Twake SSO is silent, as the Scribe's
+  const saveToDrive = useCallback(
+    async (messageId: string, attachment: Attachment): Promise<void> => {
+      if (!driveFiles) return
+      try {
+        if (!driveFiles.isSignedIn()) await driveFiles.signIn()
+        const opened = await app.attachments.openAttachment(
+          roomId,
+          messageId,
+          'pointer'
+        )
+        if (!opened.ok) throw new Error('attachment not opened')
+        await driveFiles.saveFile({
+          name: attachment.name,
+          mimeType: attachment.mimeType,
+          data: new Uint8Array(opened.data).buffer
+        })
+        app.tracking.trackUiAction({
+          name: 'attachment_saved_to_drive',
+          roomId,
+          input: 'pointer'
+        })
+        notifyMessage(t('chat.savedToDrive'))
+      } catch {
+        notifyMessageFailed(t('chat.saveToDriveFailed'))
+      }
+    },
+    [app, driveFiles, roomId, t]
+  )
+
+  const copyWebLink = useCallback(
+    async (url: string): Promise<void> => {
+      try {
+        await navigator.clipboard.writeText(url)
+        app.tracking.trackUiAction({
+          name: 'message_web_link_copied',
+          roomId,
+          input: 'pointer'
+        })
+        notifyMessage(t('chat.linkCopied'))
+      } catch {
+        notifyMessageFailed(t('chat.copyRefused'))
+      }
+    },
+    [app, roomId, t]
+  )
+
   // As the Scribe of the composer (useScribe): the sign-in to the Twake SSO
-  // starts within the click, so that its popup is not blocked
+  // is silent, in a hidden frame, never a popup
   const translateText = useCallback(
     async (prompt: ScribePrompt, text: string): Promise<string | null> => {
       if (!scribe) return null
@@ -385,6 +486,23 @@ export function useMessageActions(
       })
     },
     [accountKey, app, navigate, queryClient, reportFailure, roomId, t]
+  )
+
+  // The card stays as it is: only the room's state changes
+  const associateMeeting = useCallback(
+    async (messageId: string): Promise<void> => {
+      const result = await app.meetings.associateMeeting(
+        roomId,
+        messageId,
+        'pointer'
+      )
+      reportFailure(result)
+      if (result.ok) notifyMessage(t('meeting.associatedToast'))
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.roomMeetings(accountKey, roomId)
+      })
+    },
+    [accountKey, app, queryClient, reportFailure, roomId, t]
   )
 
   // One object per message, kept while the message is the same: the
@@ -454,6 +572,17 @@ export function useMessageActions(
         onCopyLink: () => {
           void copyLink(message.id)
         },
+        webLinks: message.undecryptable ? [] : extractLinks(message.text),
+        onCopyWebLink: url => {
+          void copyWebLink(url)
+        },
+        onSaveToDrive:
+          driveFiles && message.attachment
+            ? () => {
+                if (message.attachment)
+                  void saveToDrive(message.id, message.attachment)
+              }
+            : undefined,
         onDownload: message.attachment
           ? () => {
               if (message.attachment) {
@@ -489,8 +618,7 @@ export function useMessageActions(
           !askAssistant || message.undecryptable || message.notice
             ? undefined
             : (task?: AssistantTask) => {
-                void askAssistant(
-                  roomId,
+                askAbout(
                   {
                     senderId: message.senderId,
                     senderName: message.senderName,
@@ -499,18 +627,10 @@ export function useMessageActions(
                         ? (message.attachment?.name ?? '')
                         : message.text
                   },
-                  'pointer',
                   task
-                ).then(result => {
-                  reportFailure(result)
-                  if (!result.ok) return undefined
-                  queryClient.setQueryData(
-                    assistantRoomKey(accountKey),
-                    result.roomId
-                  )
-                  return navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
-                })
+                )
               },
+        onCreateTask: createTaskFor(message),
         onReport: message.isOwn
           ? undefined
           : () => {
@@ -555,6 +675,11 @@ export function useMessageActions(
                   .then(reportFailure)
               }
             }
+          : undefined,
+        onAssociateMeeting: canAssociate(message, associated)
+          ? () => {
+              void associateMeeting(message.id)
+            }
           : undefined
       }
       cache.set(message, actions)
@@ -563,20 +688,26 @@ export function useMessageActions(
   }, [
     app,
     accountKey,
+    associateMeeting,
+    associated,
     autoPrompt,
     autoTranslateText,
     canReply,
     askAssistant,
+    askAbout,
     canPin,
     canRedact,
     copyLink,
     copyText,
+    copyWebLink,
+    createTaskFor,
+    driveFiles,
     isScribeReady,
-    navigate,
     pinnedKey,
     queryClient,
     reportFailure,
     roomId,
+    saveToDrive,
     savedKey,
     scribe,
     toggleSaved,
@@ -654,6 +785,12 @@ export function useMessageActions(
 
   return {
     actionsFor,
+    askTask: askAssistant
+      ? (text: string): void => {
+          askAbout({ senderId: userId, senderName: userId, text }, 'task')
+        }
+      : null,
+    onNewTask,
     selection: {
       ids: selected,
       toggle: (id, isRange, ordered) => {
@@ -719,6 +856,7 @@ export function useMessageActions(
     },
     dialog: (
       <>
+        {taskDialog}
         <MessageDialogs
           roomId={roomId}
           dialog={messageDialog}
@@ -777,4 +915,18 @@ export function useMessageActions(
       </>
     )
   }
+}
+
+/**
+ * Whether « Associate with the room » is offered on a message: a meeting
+ * card, for who may change the meetings (`associated` not null), whose
+ * meeting (by its uid of Calendar) is not associated yet.
+ */
+function canAssociate(
+  message: Message,
+  associated: readonly RoomMeeting[] | null
+): boolean {
+  const uid = message.calendarEvent?.uid
+  if (uid === undefined || associated === null) return false
+  return !hasMeetingUid(associated, uid)
 }

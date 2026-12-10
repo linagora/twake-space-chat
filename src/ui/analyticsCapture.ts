@@ -206,3 +206,49 @@ function matches(pattern: string, pathname: string): boolean {
 export function viewOf(pathname: string): string {
   return VIEWS.find(pattern => matches(pattern, pathname)) ?? '*'
 }
+
+export interface RageBurst {
+  target: string
+  /** The route pattern of the first click. */
+  view: string
+  count: number
+}
+
+/** A burst is the clicks on one control within this time of its first. */
+export const RAGE_WINDOW_MS = 1000
+const RAGE_MIN_CLICKS = 3
+
+/**
+ * Finds rage clicks: one control clicked again and again because it seems to
+ * do nothing. `click` counts a click and returns the burst it ended, if told;
+ * `flush` ends the burst under way. A burst is told from 3 clicks, once. A
+ * click on a control without a static id is ignored: it neither counts nor
+ * ends a burst.
+ *
+ * Used by: usePageCapture.
+ */
+export function createRageDetector(): {
+  click: (target: string, view: string, at: number) => RageBurst | null
+  flush: () => RageBurst | null
+} {
+  let burst: (RageBurst & { firstAt: number }) | null = null
+  const flush = (): RageBurst | null => {
+    const ended = burst
+    burst = null
+    if (!ended || ended.count < RAGE_MIN_CLICKS) return null
+    return { target: ended.target, view: ended.view, count: ended.count }
+  }
+  return {
+    click: (target, view, at) => {
+      if (target === 'unknown') return null
+      if (burst?.target === target && at - burst.firstAt <= RAGE_WINDOW_MS) {
+        burst.count += 1
+        return null
+      }
+      const told = flush()
+      burst = { target, view, count: 1, firstAt: at }
+      return told
+    },
+    flush
+  }
+}

@@ -24,6 +24,7 @@ export function BubbleAlignPreview({
       <Stack padding={1}>
         <PreviewMessage
           isOwn={false}
+          isAllLeft={isAllLeft}
           author="Alice"
           text="Are we on for lunch?"
           time="12:02"

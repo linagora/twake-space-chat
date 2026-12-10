@@ -23,6 +23,7 @@ const mockRooms = {
   leaveRoom: jest.fn(),
   deleteChat: jest.fn(),
   markRoomAsRead: jest.fn(),
+  markSpaceAsRead: jest.fn(),
   markRoomAsUnread: jest.fn(),
   undeleteChat: jest.fn()
 }
@@ -117,5 +118,33 @@ describe('the toasts of the « … » of a row', () => {
       'pointer'
     )
     expect(screen.queryByText('header.deleted')).toBe(null)
+  })
+})
+
+describe('« Mark as read » of a row', () => {
+  it('on a space, reads every room of the space', () => {
+    mockRooms.markSpaceAsRead.mockResolvedValue({ ok: true })
+    renderWithTheme(
+      <ul>
+        <li>
+          <RoomRowMenu
+            entry={{
+              ...entryOf(false),
+              room: aRoom({ id: '!space:localhost', isSpace: true }),
+              unread: { unreadCount: 4, mentionCount: 0 }
+            }}
+            onSelect={() => undefined}
+            onLeft={() => undefined}
+          />
+        </li>
+      </ul>
+    )
+    fireEvent.click(screen.getByTestId('room-row-menu'))
+    fireEvent.click(screen.getByTestId('mark-read'))
+    expect(mockRooms.markSpaceAsRead).toHaveBeenCalledWith(
+      '!space:localhost',
+      'pointer'
+    )
+    expect(mockRooms.markRoomAsRead).not.toHaveBeenCalled()
   })
 })

@@ -95,6 +95,18 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
   // the backdrop that would take the next click) (D633)
   motion: { reducedMotion: 'system' },
   components: {
+    // 16 px at least on a touch screen, under which iOS zooms the page into
+    // a field and never zooms back (mobile-native §4, D635). `pxToRem(16)`
+    // follows the text size of the settings (`TextScale`)
+    MuiInputBase: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          '@media (pointer: coarse)': {
+            fontSize: `max(16px, ${theme.typography.pxToRem(16)})`
+          }
+        })
+      }
+    },
     MuiOutlinedInput: {
       styleOverrides: {
         // The choice of a select field shows the icon of its option beside
@@ -134,6 +146,13 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         // An icon whose drawing touches its box (Copy) loses its edge at a
         // fractional position: never clip it
         '.twake-icon': { overflow: 'visible' },
+        // A touch screen: no grey flash on a tap and no wait for a double
+        // tap on the controls (mobile-native §3); a control that sets its
+        // own `touch-action` (the call window, sliders) comes later and wins
+        'button, a, [role="button"]': {
+          WebkitTapHighlightColor: 'transparent',
+          touchAction: 'manipulation'
+        },
         '.capitalised-name::first-letter': {
           textTransform: 'uppercase'
         },

@@ -251,6 +251,24 @@ describe('fetchRoomPreview', () => {
     ])
   })
 
+  it('carries the picture of the room, null without one', async () => {
+    const client = clientWith()
+    const spy = jest.spyOn(client, 'getRoomSummary')
+    spy.mockResolvedValue({
+      ...summary,
+      avatar_url: 'mxc://other.org/club'
+    } as never)
+
+    await expect(
+      new MatrixRoomManagement(client).fetchRoomPreview('!r:other.org', [])
+    ).resolves.toMatchObject({ avatarUrl: 'mxc://other.org/club' })
+
+    spy.mockResolvedValue(summary as never)
+    await expect(
+      new MatrixRoomManagement(client).fetchRoomPreview('!r:other.org', [])
+    ).resolves.toMatchObject({ avatarUrl: null })
+  })
+
   it('tells a room the user is in', async () => {
     const client = clientWith()
     jest.spyOn(client, 'getRoomSummary').mockResolvedValue(summary as never)

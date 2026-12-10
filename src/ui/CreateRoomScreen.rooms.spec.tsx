@@ -79,7 +79,7 @@ async function chooseSpace(name: string): Promise<void> {
   fireEvent.click(await screen.findByRole('option', { name }))
 }
 
-async function chooseAccess(label: string): Promise<void> {
+async function chooseAccess(label: string | RegExp): Promise<void> {
   fireEvent.mouseDown(screen.getByTestId('create-page-access-select'))
   fireEvent.click(await screen.findByRole('option', { name: label }))
 }
@@ -141,8 +141,18 @@ describe('the title and the fields of each kind', () => {
     show('page')
     await chooseAccess('Only people I invite')
     expect(screen.queryByTestId('create-page-address')).toBeNull()
-    await chooseAccess('Anyone, with a public web page')
+    await chooseAccess(/^Anyone(?!.*(approves|web page))/)
     expect(screen.getByTestId('create-page-address')).toBeTruthy()
+  })
+
+  it('a new open Broadcast does not promise a public web page, it is turned on later', async () => {
+    show('page')
+    fireEvent.mouseDown(screen.getByTestId('create-page-access-select'))
+    const options = await screen.findAllByRole('option')
+    expect(options.map(o => o.textContent).join(' | ')).not.toMatch(/web page/i)
+    options.slice(0, 1).forEach(o => fireEvent.click(o))
+    await chooseAccess(/^Anyone(?!.*(approves|web page))/)
+    expect(screen.queryByRole('textbox', { name: /public page/i })).toBeNull()
   })
 
   it('a form is submitted by its « Create » button, which is a submit', () => {
@@ -392,15 +402,11 @@ describe('a group', () => {
   it('goes back from the details to the people, who stay picked', async () => {
     show('group')
     fireEvent.click(await firstPerson())
-    expect(screen.getByTestId('create-people-count').textContent).toBe(
-      'Selected users: 1'
-    )
+    expect(screen.getByTestId('create-group-next').textContent).toBe('Next (1)')
     fireEvent.click(screen.getByTestId('create-group-next'))
     fireEvent.click(screen.getByTestId('create-cancel'))
     expect(screen.getByRole('heading', { name: 'Add people' })).toBeTruthy()
-    expect(screen.getByTestId('create-people-count').textContent).toBe(
-      'Selected users: 1'
-    )
+    expect(screen.getByTestId('create-group-next').textContent).toBe('Next (1)')
   })
 
   it('goes back from the details by the Cancel button too', () => {
@@ -444,8 +450,8 @@ describe('a group', () => {
 
   it('invites the people picked once the group exists', async () => {
     const management = show('group')
-    await screen.findAllByTestId('create-people-option')
-    fireEvent.click(screen.getByTestId('create-people-select-all'))
+    for (const option of await screen.findAllByTestId('create-people-option'))
+      fireEvent.click(option)
     fireEvent.click(screen.getByTestId('create-group-next'))
     typeName('Friends')
     fireEvent.click(submit())

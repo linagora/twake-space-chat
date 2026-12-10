@@ -1,6 +1,6 @@
 {
   "name": "twake-chat",
-  "version": "0.17.2",
+  "version": "0.30.2",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "release": "npm version -m \"chore: bump version to %s\"",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package --error-on-fail"
   },
   "engines": {
     "node": "24.x"
@@ -26,9 +26,10 @@
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@linagora/twake-bar": "^1.1.2",
+    "@linagora/twake-app-skeleton": "^1.0.0",
+    "@linagora/twake-bar": "^1.4.1",
     "@linagora/twake-css": "^1.2.1",
-    "@linagora/twake-embed": "^3.7.0",
+    "@linagora/twake-embed": "^3.8.0",
     "@linagora/twake-feedback": "^1.1.2",
     "@linagora/twake-icons": "^3.0.0",
     "@linagora/twake-mui": "^19.7.0",
@@ -44,7 +45,7 @@
     "@tanstack/react-query": "^5.107.1",
     "cozy-intent": "^2.31.1",
     "cozy-interapp": "0.24.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "emojibase-data": "^18.0.0",
     "jsqr": "^1.4.0",
     "livekit-client": "^2.23.0",
@@ -59,6 +60,7 @@
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
+    "@jest/test-sequencer": "^30.5.2",
     "@rsbuild/core": "^2.3.2",
     "@rsbuild/plugin-react": "^2.1.1",
     "@tanstack/eslint-plugin-query": "^5.107.1",

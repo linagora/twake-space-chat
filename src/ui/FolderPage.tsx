@@ -258,7 +258,8 @@ export function FolderPage({
                 label={t('folders.name')}
                 value={name}
                 error={isTaken}
-                helperText={isTaken ? t('folders.taken') : undefined}
+                // A space when fine: the line is reserved, the list does not jump
+                helperText={isTaken ? t('folders.taken') : ' '}
                 slotProps={{
                   htmlInput: { maxLength: 60, 'data-testid': 'folder-name' }
                 }}

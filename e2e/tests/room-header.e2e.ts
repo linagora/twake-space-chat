@@ -1,6 +1,6 @@
 // The header of a conversation (D75, D186): its « … » menu, blocking the
-// other person of a direct message, deleting a chat for oneself, and the
-// banner that adds the other person to the contacts.
+// other person of a direct message, deleting a chat for oneself, and adding
+// the other person to the contacts.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -131,27 +131,43 @@ test('Undo on the Chat deleted notice brings the chat and its history back (D374
   })
 })
 
-test('a direct message with someone outside the contacts offers to add them', async fixtures => {
+test('a user adds the other person of a direct message from their Contact info, with no banner, then removes them', async fixtures => {
   const { screen, app } = fixtures
   const { roomId } = await aliceDirectRoomWithStranger()
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
 
-  const banner = screen.getByTestId('add-contact-banner')
-  await expect(banner).toContainText('to contacts', { timeout: 30_000 })
-  await screen.getByTestId('add-contact').click()
-  await expect(banner).toHaveCount(0, { timeout: 30_000 })
+  // A row of the card, just above « Share contact », as in a profile
+  const panel = screen.getByTestId('info-panel')
+  const contact = panel.getByTestId('profile-contact')
+  await expect(contact).toHaveText('Add to contacts', { timeout: 30_000 })
+  const contactBox = await contact.boundingBox()
+  const shareBox = await panel.getByTestId('share-contact').boundingBox()
+  if (!contactBox || !shareBox) throw new Error('a row of the card has no box')
+  expect(Math.abs(contactBox.y + contactBox.height - shareBox.y)).toBeLessThan(
+    2
+  )
+  await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
+
+  // On a large screen the « … » of the header does not offer it (D586)
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-view-contact')).toBeVisible()
+  await expect(screen.getByTestId('menu-add-contact')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('menu-view-contact')).toHaveCount(0)
+
+  await contact.click()
   // A toast confirms it (#571)
   await expect(screen.getByTestId('contact-added')).toContainText(
     'added to your contacts'
   )
+  await expect(contact).toHaveText('Remove from contacts', { timeout: 30_000 })
 
-  // The trimmed menu (D231) no longer holds contacts: the banner did it; a
-  // direct message is deleted from its row only (D317)
-  await screen.getByTestId('header-more').click()
-  await expect(screen.getByTestId('menu-view-contact')).toBeVisible()
-  await expect(screen.getByTestId('menu-contact')).toHaveCount(0)
+  await contact.click()
+  await expect(contact).toHaveText('Add to contacts', { timeout: 30_000 })
+  await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
 })
 
 test('on a phone, « Add to contacts » is in the « … » menu of the header, with no banner (D473)', async fixtures => {
@@ -183,7 +199,7 @@ test('on a phone, « Add to contacts » is in the « … » menu of the header, 
   await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
 })
 
-test('the header menu holds Report, Room info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (D231)', async fixtures => {
+test('the header menu holds Report, Group info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (D231)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Menus ${stamp}`
@@ -288,46 +304,6 @@ test('a direct room with a blocked person says so, not « Congratulations on you
   ).toBeVisible()
 })
 
-test('the « add to contacts » banner is a full-width grey bar with a close button', async fixtures => {
-  const { screen, app, browser } = fixtures
-  const { roomId } = await aliceDirectRoomWithStranger()
-  await signIn(fixtures)
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-
-  const banner = screen.getByTestId('add-contact-banner')
-  await expect(banner).toBeVisible({ timeout: 30_000 })
-  // The neutral grey of the banner of Library Twake, no colour of an alert
-  const [red, green, blue] = await browser.evaluate(() =>
-    (
-      getComputedStyle(
-        document.querySelector('[data-testid="add-contact-banner"]') ??
-          document.body
-      ).backgroundColor.match(/[\d.]+/g) ?? []
-    ).map(Number)
-  )
-  expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThan(
-    16
-  )
-  await banner.getByRole('button', { name: 'Close' }).click()
-  await expect(banner).toHaveCount(0)
-})
-
-test('the « add to contacts » banner says « Add to contacts » without the name of the person', async fixtures => {
-  const { screen, app } = fixtures
-  const { roomId, strangerId } = await aliceDirectRoomWithStranger()
-  await signIn(fixtures)
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-
-  const banner = screen.getByTestId('add-contact-banner')
-  await expect(banner).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('add-contact')).toHaveText('Add to contacts')
-  // The person is named by the header; the banner never repeats it
-  const localpart = strangerId.slice(1).split(':')[0] ?? strangerId
-  await expect(banner).not.toContainText(localpart)
-})
-
 test('a new room, or one with a short history, offers no « Load earlier messages »', async fixtures => {
   const { screen } = fixtures
   const stamp = Date.now()
@@ -403,7 +379,18 @@ test('« Jump to the beginning » of a long room reaches the first message in a 
   await expect(
     screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
   ).toHaveAttribute('data-highlighted', 'true', { timeout: 30_000 })
-  // One /messages?dir=f for the first event; a page of 30 a time would be 4
+  // Exactly one press, exactly one request for the first message (issue
+  // #1357: a loop sent hundreds), still one once the jump has settled. The
+  // view then loads the next page around that message, with a `from`: normal.
+  // No fixed alternative in docs/e2e.md; nothing to wait for when the thing
+  // to prove is that no more request comes.
+  await new Promise(resolve => setTimeout(resolve, 1_000))
+  const forward = pagings
+    .map(url => new URL(url).searchParams)
+    .filter(params => params.get('dir') === 'f')
+  expect(forward.filter(params => !params.has('from'))).toHaveLength(1)
+  // The first message plus the next page of the view: two requests, where a
+  // page of 30 at a time from the bottom would be 4
   expect(pagings.length).toBeLessThanOrEqual(2)
 })
 
@@ -479,4 +466,35 @@ test('a direct room whose other person left shows a ghost and « Discussion with
   await expect(
     header.getByRole('heading', { level: 1, name: hereName })
   ).toBeVisible()
+})
+
+test('a user mutes a room from the header once the Unread filter has dropped its row (#1546)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Mute header ${String(Date.now())}`
+  await createRoom(name, 'Read me, then mute me')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+
+  // From /, the Unread chip is kept while the row opens
+  const unread = screen.getByTestId('room-view-unread')
+  await unread.click()
+  await expect(row).toBeVisible()
+  await row.click()
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Read me, then mute me',
+    { timeout: 30_000 }
+  )
+  // Read, the row leaves the filter, and its row menu with it
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
+  await expect(unread).toHaveAttribute('aria-pressed', 'true')
+
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-toggle-mute')).toHaveText('Mute')
+  await screen.getByTestId('menu-toggle-mute').click()
+  await expect(screen.getByTestId('menu-toggle-mute')).toHaveCount(0)
+
+  // The menu offers the opposite at once
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-toggle-mute')).toHaveText('Unmute')
 })

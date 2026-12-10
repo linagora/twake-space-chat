@@ -15,13 +15,26 @@ declare global {
     TWAKE_MAIL_URL?: string
     /** Twake Calendar: « Schedule a meeting » of a room opens its form. */
     TWAKE_CALENDAR_URL?: string
+    /** Twake Tasks: « Create a task » of a message opens its form. */
+    TWAKE_TASKS_URL?: string
     PUBLIC_PAGES_URL?: string
     SSO_URL?: string
     SSO_CLIENT_ID?: string
     SENTRY_DSN?: string
     SENTRY_ENVIRONMENT?: string
     SENTRY_FEEDBACK_ENABLED?: string
+    /** Calls (MatrixRTC, LiveKit): `false` turns them off. */
+    CALLS_ENABLED?: string
+    /** The Scribe (AI) of the stack of the workplace: `false` turns it off. */
+    SCRIBE_ENABLED?: string
     ASSISTANT_CREATOR_USER_ID?: string
+    /** The Release notes room (`!id:server` or `#alias:server`) « Reload » opens. */
+    RELEASE_NOTES_ROOM?: string
+    /**
+     * The request of `/config.json` that public/preconnect.js sent before
+     * the bundle ran (#1364); `loadConfig` takes it once.
+     */
+    twakeChatConfigRequest?: Promise<Response>
   }
 }
 
@@ -46,10 +59,26 @@ export interface AppConfig {
   /** Twake Mail, where « Send an e-mail » of a profile opens; null: none. */
   twakeMailUrl: string | null
   twakeCalendarUrl: string | null
+  twakeTasksUrl: string | null
+  /**
+   * The Release notes room of the deployment, an id or an alias with its
+   * server, where « Reload » of the new version dialog lands; null: none.
+   */
+  releaseNotesRoom: string | null
   /** The service of the public pages of the Broadcasts (D90); null: no link. */
   publicPagesUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
   sso: { url: string; clientId: string } | null
+  /**
+   * Calls, on unless the deployment turns them off: then the screens offer no
+   * call and never ring, even when the well-known names a LiveKit focus.
+   */
+  isCallsEnabled: boolean
+  /**
+   * The Scribe, on top of the stack of the workplace, on unless the deployment
+   * turns it off: the Drive picker and the Mail composer stay without it.
+   */
+  isScribeEnabled: boolean
   /** Errors and user feedback in Sentry (D40); null without a DSN: no Sentry. */
   sentry: SentryConfig | null
   /** Help, from `support_url` of `config.json` (as Flutter); null: none. */
@@ -115,11 +144,20 @@ function readAssistantCreatorId(value: string | undefined): string | null {
   return userId
 }
 
+// A room id or an alias, with its server: `!notes:server`, `#notes:server`
+const ROOM_ID_OR_ALIAS = /^[!#][^:\s]+:\S+$/
+
+/** The Release notes room, trimmed, or null when it names no room. */
+function readRoomIdOrAlias(value: string | undefined): string | null {
+  const room = value?.trim() ?? ''
+  return ROOM_ID_OR_ALIAS.test(room) ? room : null
+}
+
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
 // The Sygnal gateway of Twake, and the app it serves (as the Flutter web client)
 const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
 
-function readSentry(source: Window): SentryConfig | null {
+export function readSentry(source: Window): SentryConfig | null {
   const dsn = readSentryDsn(source.SENTRY_DSN)
   if (!dsn) return null
   const environment = source.SENTRY_ENVIRONMENT?.trim() ?? ''
@@ -157,11 +195,15 @@ export function readConfig(
     twakeProxyUrl: readServiceUrl(source.TWAKE_PROXY_URL),
     twakeMailUrl: readBaseUrl(source.TWAKE_MAIL_URL),
     twakeCalendarUrl: readBaseUrl(source.TWAKE_CALENDAR_URL),
+    twakeTasksUrl: readBaseUrl(source.TWAKE_TASKS_URL),
     publicPagesUrl: readBaseUrl(source.PUBLIC_PAGES_URL),
+    releaseNotesRoom: readRoomIdOrAlias(source.RELEASE_NOTES_ROOM),
     sso:
       ssoUrl && source.SSO_CLIENT_ID
         ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }
         : null,
+    isCallsEnabled: source.CALLS_ENABLED?.trim() !== 'false',
+    isScribeEnabled: source.SCRIBE_ENABLED?.trim() !== 'false',
     sentry: readSentry(source),
     assistantCreatorId: readAssistantCreatorId(
       source.ASSISTANT_CREATOR_USER_ID
@@ -201,6 +243,49 @@ export async function fetchClientConfig(
   }
 }
 
+/** How long the page waits for `/config.json` before it offers a retry (#1360). */
+const CONFIG_TIMEOUT_MS = 10_000
+
+/** Rejects when `signal` aborts. */
+const whenAborted = (signal: AbortSignal): Promise<never> =>
+  new Promise((_resolve, reject) => {
+    signal.addEventListener(
+      'abort',
+      () => {
+        reject(signal.reason as Error)
+      },
+      { once: true }
+    )
+  })
+
+/**
+ * A fetch of `/config.json` that takes the request public/preconnect.js
+ * sent before the bundle (#1364), once, and asks again only when that one
+ * failed or is not there; its own request aborts with `signal`.
+ */
+function takeEarlyRequest(signal: AbortSignal): typeof fetch {
+  const early = window.twakeChatConfigRequest
+  delete window.twakeChatConfigRequest
+  return (input, init) => {
+    const own = (): Promise<Response> => fetch(input, { ...init, signal })
+    return early ? early.catch(own) : own()
+  }
+}
+
+/**
+ * The configuration of the page: `/.env.js` (on `window`) over
+ * `/config.json`. A `/config.json` absent or broken is no config; one that
+ * does not answer within `CONFIG_TIMEOUT_MS` throws, so that main.tsx shows
+ * a retry instead of a blank page (#1360). Used by: main.tsx.
+ */
 export async function loadConfig(): Promise<AppConfig> {
-  return readConfig(window, await fetchClientConfig())
+  const signal = AbortSignal.timeout(CONFIG_TIMEOUT_MS)
+  // The whole read, the body too, is bounded: the early request does not
+  // take the signal, and a body may stall after its headers
+  const clientConfig = await Promise.race([
+    fetchClientConfig(takeEarlyRequest(signal)),
+    whenAborted(signal)
+  ])
+  signal.throwIfAborted()
+  return readConfig(window, clientConfig)
 }

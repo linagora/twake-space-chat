@@ -84,7 +84,7 @@ export function SuggestionList({
           // About seven rows, less on a short window, so that the list never
           // runs past the top of the screen; it scrolls inside its rounded
           // corners
-          maxHeight: 'min(360px, 50vh)',
+          maxHeight: 'min(360px, 50dvh)',
           overflowY: 'auto'
         }}
       >
@@ -94,7 +94,7 @@ export function SuggestionList({
             id={`${id}-${String(index)}`}
             role="option"
             aria-selected={index === activeIndex}
-            data-testid={`${kind}-suggestion`}
+            data-testid={suggestion.testId ?? `${kind}-suggestion`}
             // Keeps the focus in the text while clicking
             onMouseDown={event => {
               event.preventDefault()

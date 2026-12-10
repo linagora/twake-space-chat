@@ -15,6 +15,7 @@ import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { aRoom } from '@/test/builders'
 import { px } from '@/test/cssPx'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
+import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -97,10 +98,20 @@ interface Setup {
   permissions?: Partial<RoomPermissions>
   status?: string
   isOnline?: boolean
+  /** Away, with Do not disturb on (the moon, D652). */
+  isDoNotDisturb?: boolean
   contacts?: readonly Contact[]
   myBot?: boolean
+  /**
+   * What the encryption of this device says of the device of the assistant
+   * (D212): verified on the word of the harness, signed by its owner but not
+   * verified, or nothing done yet. Nothing done unless said.
+   */
+  botDevice?: 'verified' | 'unsigned' | 'untouched'
   sharedGroup?: boolean
   commonSettingsUrl?: string
+  /** Off: a deployment without CALLS_ENABLED (D855). */
+  hasCalls?: boolean
   /** ToM, when a spec reads it back; else one with `contacts`. */
   directory?: InMemoryDirectory
 }
@@ -152,17 +163,37 @@ function renderPanel(setup: Setup = {}): Rendered {
     presence.presences.set(userId, {
       isOnline: true,
       isAway: false,
+      isDoNotDisturb: false,
       lastActiveAt: null
     })
+  }
+  if (setup.isDoNotDisturb) {
+    presence.presences.set(userId, {
+      isOnline: false,
+      isAway: true,
+      isDoNotDisturb: true,
+      lastActiveAt: null
+    })
+  }
+  const encryption = new InMemoryEncryption({ validKey: 'k' })
+  if (setup.botDevice === 'unsigned') {
+    encryption.unsignedDevices.add(`${BOT}/BOTDEVICE`)
+  }
+  if (setup.botDevice && setup.botDevice !== 'untouched') {
+    // What opening the room of the assistant does (D98, D212)
+    void encryption.saveTrustedDevice(BOT, 'BOTDEVICE', 'master')
   }
   const app = createChatApp({
     ...chatPorts(repository),
     roomManagement: rooms,
-    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    encryption,
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     presence,
     commonSettingsUrl: setup.commonSettingsUrl ?? null,
+    ...(setup.hasCalls === false
+      ? {}
+      : { calls: new InMemoryCalls(), callMedia: new InMemoryCallMedia() }),
     ...(setup.directory
       ? { directory: setup.directory }
       : setup.contacts
@@ -372,6 +403,20 @@ describe('Profile of an author in a group', () => {
     ).toBe('profile.online')
   })
 
+  it('says Do not disturb under the name of a person who has it on, with the moon on the avatar', async () => {
+    renderPanel({ isDoNotDisturb: true })
+
+    const panel = await shown()
+    expect(
+      (await within(panel).findByTestId('profile-presence')).textContent
+    ).toBe('status.dnd')
+    expect(
+      (await within(panel).findAllByTestId('presence-dot'))
+        .at(0)
+        ?.getAttribute('data-state')
+    ).toBe('dnd')
+  })
+
   // No « More » tile on the profile of a member (D646)
   it('offers Message, Video and Search, and no « More »', async () => {
     renderPanel({ contacts: [bobContact({ emails: ['bob@example.org'] })] })
@@ -398,6 +443,18 @@ describe('Profile of an author in a group', () => {
       )
     })
     expect(rooms.directWith).toContain(BOB)
+  })
+
+  it('offers no Video without calls (D855)', async () => {
+    renderPanel({ hasCalls: false })
+
+    const panel = await shown()
+    expect(
+      within(panel).getByRole('button', { name: 'info.message' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
   })
 
   it('Video opens the direct message on the screen before the call', async () => {
@@ -581,6 +638,72 @@ describe('Profile of an author in a group', () => {
   })
 })
 
+// Clément, 2026-11-25: a bot is told apart from a person on its profile, and
+// offers neither a call nor a direct message
+describe('Profile of a bot that is not the assistant of the user', () => {
+  const helper = (): Setup => ({
+    userId: '@cguyon-bot:localhost',
+    shown: member('@cguyon-bot:localhost', 'IA de Clément', { isBot: true })
+  })
+
+  it('says under its name that it is an automated account, beside the « Bot » badge', async () => {
+    renderPanel(helper())
+
+    const panel = await shown('IA de Clément')
+    expect(await within(panel).findByTestId('bot-badge')).toBeTruthy()
+    const note = within(panel).getByText('profile.botNote')
+    expect(note.closest('[data-testid="profile-bot-note"]')).toBeTruthy()
+  })
+
+  it('offers no Message and no Video, only Search', async () => {
+    renderPanel(helper())
+
+    const panel = await shown('IA de Clément')
+    expect(
+      await within(panel).findByRole('button', { name: 'info.search' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.message' })
+    ).toBeNull()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
+  })
+
+  it('offers no Video in a direct message with it either', async () => {
+    renderPanel({ ...helper(), isDirect: true })
+
+    const panel = await shown('IA de Clément')
+    expect(
+      await within(panel).findByRole('button', { name: 'info.search' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
+  })
+
+  it('offers no Message even with an assistant of the user set up, when it is not that one', async () => {
+    renderPanel({ ...helper(), myBot: true })
+
+    const panel = await shown('IA de Clément')
+    await within(panel).findByRole('button', { name: 'info.search' })
+    // Long enough for the assistant of the user to be read
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(
+      within(panel).queryByRole('button', { name: 'info.message' })
+    ).toBeNull()
+  })
+
+  it('a person has no such note', async () => {
+    renderPanel()
+
+    const panel = await shown()
+    await within(panel).findByRole('button', { name: 'info.video' })
+    expect(within(panel).queryByText('profile.botNote')).toBeNull()
+    expect(within(panel).queryByTestId('profile-bot-note')).toBeNull()
+  })
+})
+
 describe('Profile of an author in a direct message', () => {
   it('offers no Message and no role: the user already writes to that person', async () => {
     renderPanel({
@@ -656,12 +779,17 @@ describe('Own profile', () => {
   })
 })
 
+// Issue #1448: « Verified by Twake » followed the user id alone. It is
+// shown only once the encryption of this device verified the device the
+// harness attests (D212; AGENTS.md: never a « verified » state the
+// encryption did not confirm)
 describe('Profile of the assistant of the user', () => {
-  it('is marked verified by Twake, and still offers Video', async () => {
+  it('is marked verified by Twake once its device is verified', async () => {
     renderPanel({
       userId: BOT,
       shown: member(BOT, 'Assistant', { isBot: true }),
-      myBot: true
+      myBot: true,
+      botDevice: 'verified'
     })
 
     const panel = await shown('Assistant')
@@ -672,9 +800,64 @@ describe('Profile of the assistant of the user', () => {
     expect(
       within(panel).getByRole('heading', { name: 'Assistant' })
     ).toBeTruthy()
+  })
+
+  // Clément, 2026-11-25: no call with a bot; the user does write to their own
+  // assistant, so its Message tile stays
+  it('offers Message and Search, never Video', async () => {
+    renderPanel({
+      userId: BOT,
+      shown: member(BOT, 'Assistant', { isBot: true }),
+      myBot: true
+    })
+
+    const panel = await shown('Assistant')
     expect(
-      within(panel).getByRole('button', { name: 'info.video' })
+      await within(panel).findByRole('button', { name: 'info.message' })
     ).toBeTruthy()
+    expect(
+      within(panel).getByRole('button', { name: 'info.search' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
+  })
+
+  it.each([
+    ['its owner did not sign its device', 'unsigned' as const],
+    ['its device was never verified', 'untouched' as const]
+  ])(
+    'is not marked verified by Twake when %s, only as a bot',
+    async (_case, botDevice) => {
+      renderPanel({
+        userId: BOT,
+        shown: member(BOT, 'Assistant', { isBot: true }),
+        myBot: true,
+        botDevice
+      })
+
+      const panel = await shown('Assistant')
+      await waitFor(() => {
+        expect(saidTimes(panel, 'profile.bot')).toBe(1)
+      })
+      // Long enough for an answer of the encryption to show the badge
+      await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+      expect(within(panel).queryByTestId('verified-by-twake')).toBeNull()
+      expect(saidTimes(panel, 'assistant.verifiedByTwake')).toBe(0)
+    }
+  )
+
+  it('never marks another bot verified by Twake, whatever its device', async () => {
+    renderPanel({
+      userId: '@bot_other:localhost',
+      shown: member('@bot_other:localhost', 'Helper', { isBot: true }),
+      myBot: true,
+      botDevice: 'verified'
+    })
+
+    const panel = await shown('Helper')
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(within(panel).queryByTestId('verified-by-twake')).toBeNull()
   })
 })
 

@@ -1,6 +1,11 @@
 /** @jest-environment jsdom */
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
+import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import { sso } from '@/adapters/drive/testing'
+import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type TwakeServices } from '@/domain/twakeServices'
+import { InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 
 import { type AppConfig } from './config'
 import { wireChatApp } from './wireChatApp'
@@ -18,7 +23,10 @@ const config = {
     dsn: 'https://key@sentry.test/7',
     environment: 'test',
     isFeedbackEnabled: false
-  }
+  },
+  // What readConfig gives without CALLS_ENABLED nor SCRIBE_ENABLED
+  isCallsEnabled: true,
+  isScribeEnabled: true
 } as Partial<AppConfig>
 
 const services = {
@@ -35,18 +43,23 @@ const consentStore: ConsentStore = {
 
 function wire(
   appConfig: Partial<AppConfig>,
-  twakeServices: Partial<TwakeServices> = {}
+  twakeServices: Partial<TwakeServices> = {},
+  workplace: WorkplaceStack | null = null,
+  isScribeOffered = true
 ): ReturnType<typeof wireChatApp>['app'] {
   const { app } = wireChatApp(
     { ...config, ...appConfig } as AppConfig,
     { userId: '@a:hs.test', accessToken: 't' } as never,
     {
       consentStore,
-      session: { getOpenIdToken: jest.fn() }
+      session: { getOpenIdToken: jest.fn() },
+      calls: new InMemoryCalls()
     } as never,
     { ...services, ...twakeServices } as TwakeServices,
     {
-      workplace: null,
+      workplace,
+      sideServiceOpenId: new OpenIdFetch(jest.fn()),
+      isScribeOffered,
       isDeployment: true,
       isLastAccount: () => Promise.resolve(true),
       leaveOtherCalls: () => Promise.resolve()
@@ -69,5 +82,60 @@ describe('the consent of a deployment', () => {
 
     expect(withSentry.settings.analyticsConsent).not.toBeNull()
     expect(without.settings.analyticsConsent).not.toBeNull()
+  })
+})
+
+// ToM-Private#13: the stack of the workplace sends « Create a task » to Tasks
+describe('the form of Twake Tasks', () => {
+  it('is served by the stack of the workplace', () => {
+    const workplace = new WorkplaceStack(
+      'https://{workplaceFqdn}',
+      sso,
+      'alice'
+    )
+
+    expect(wire({}, {}, workplace).taskCreator).toBeInstanceOf(TwakeTaskCreator)
+  })
+
+  it('is none without it: Tasks opens in a tab', () => {
+    expect(wire({}).taskCreator).toBeNull()
+  })
+})
+
+// On unless the deployment turns them off, whatever the well-known names
+describe('the calls', () => {
+  it('are on by default', () => {
+    expect(wire({}).calls.callControls).not.toBeNull()
+  })
+
+  it('are off with CALLS_ENABLED false: no call controls', () => {
+    expect(wire({ isCallsEnabled: false }).calls.callControls).toBeNull()
+  })
+})
+
+describe('the Scribe', () => {
+  const workplace = new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
+
+  it('is on by default with the stack of the workplace', () => {
+    expect(wire({}, {}, workplace).scribe).not.toBeNull()
+  })
+
+  it('is off with SCRIBE_ENABLED false, the Drive picker and the Mail composer kept', () => {
+    const app = wire({ isScribeEnabled: false }, {}, workplace)
+
+    expect(app.scribe).toBeNull()
+    expect(app.drivePicker).not.toBeNull()
+    expect(app.mailComposer).not.toBeNull()
+  })
+
+  it('stays off without the stack of the workplace', () => {
+    expect(wire({}).scribe).toBeNull()
+  })
+
+  it('is off when the plan of the user does not offer it', () => {
+    const app = wire({}, {}, workplace, false)
+
+    expect(app.scribe).toBeNull()
+    expect(app.drivePicker).not.toBeNull()
   })
 })

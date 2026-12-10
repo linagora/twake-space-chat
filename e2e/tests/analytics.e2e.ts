@@ -2,8 +2,13 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
-import { bobRoomAliceJoined } from './rooms'
+import { type Fixtures, bobIsTheAssistant, openRoom, signIn } from './flows'
+import {
+  aliceMarksDirectWithBob,
+  bobAsks,
+  bobRoomAliceJoined,
+  createRoom
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -410,4 +415,226 @@ test('with consent, a switch reports the state chosen and a dialog closed report
   // Back as it was, for the other tests
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('toggle-grayscale').click()
+})
+
+/**
+ * Alice signed in with the analytics endpoint answered here, and her yes
+ * given: the events it receives, read as they come.
+ */
+async function signInConsenting(
+  fixtures: Fixtures
+): Promise<() => Batch['events']> {
+  const { browser, screen } = fixtures
+  const batches: Batch[] = []
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `window.HOMESERVER_URL = '${HOMESERVER}'`,
+        `window.ANALYTICS_URL = '${ANALYTICS_URL}'`
+      ].join('\n')
+    })
+  )
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-methods': 'POST'
+  }
+  await browser.route(`${ANALYTICS_URL}/**`, async route => {
+    if (route.request.method === 'POST' && route.request.postData) {
+      batches.push(JSON.parse(route.request.postData) as Batch)
+    }
+    await route.fulfill({ status: 202, headers: cors, json: {} })
+  })
+  await forgetConsent()
+
+  await signIn(fixtures)
+  await expect(screen.getByTestId('consent-bar')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('analytics-accept').click()
+  await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
+  return () => batches.flatMap(batch => batch.events)
+}
+
+// Need of 2026-11-25 (analytics plan, « The weekly snapshot »): once per ISO
+// week, each browser that consented tells the options of Personalization,
+// the browser and the system coarse, never the user agent
+test('after consent, one settings snapshot tells the options of Personalization, and a reload in the same week tells none again', async fixtures => {
+  const { browser, screen } = fixtures
+  const sent = await signInConsenting(fixtures)
+  const snapshots = (): Batch['events'] =>
+    sent().filter(event => event.name === 'settings_snapshot')
+
+  await expect
+    .poll(() => snapshots().length, { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  const snapshot = snapshots()[0]?.properties as Record<string, unknown>
+  for (const key of ['themeMode', 'language', 'textSize', 'browser', 'os']) {
+    expect(Object.keys(snapshot)).toContain(key)
+  }
+  expect(['light', 'dark', 'system']).toContain(snapshot.themeMode)
+  expect(['small', 'normal', 'large']).toContain(snapshot.textSize)
+  expect(['chrome', 'edge', 'firefox', 'safari', 'other']).toContain(
+    snapshot.browser
+  )
+  expect(['mac', 'windows', 'linux', 'ios', 'android', 'other']).toContain(
+    snapshot.os
+  )
+  // The browser named coarsely, never its user agent
+  expect(Object.keys(snapshot)).not.toContain('userAgent')
+  const userAgent = await browser.evaluate(() => navigator.userAgent)
+  expect(JSON.stringify(sent())).not.toContain(userAgent)
+
+  // The same browser, the same week: the page loads again, no second one
+  await browser.reload()
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('room-list-search').fill('after-reload')
+  await expect
+    .poll(
+      () => sent().filter(event => event.name === 'room_list_filtered').length,
+      { timeout: 15_000 }
+    )
+    .toBeGreaterThan(0)
+  // The choices of the account data answered long before: the time of a
+  // batch more for a late snapshot to show
+  await new Promise(resolve => setTimeout(resolve, 5_000))
+  expect(snapshots().length).toBe(1)
+})
+
+// Need of 2026-11-25 (analytics plan, « Rage click »): three clicks or more on
+// one control within one second are told once, with the control and the count
+test('three quick clicks on one control are told as one rage click with its target and count', async fixtures => {
+  const { screen } = fixtures
+  const sent = await signInConsenting(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // A button of the sidebar: clicked again, it stays on the same view
+  const target = screen.getByTestId('nav-activity')
+  await target.click()
+  await target.click()
+  await target.click()
+
+  const rages = (): Batch['events'] =>
+    sent().filter(
+      event =>
+        event.name === 'ui_rage_clicked' &&
+        (event.properties as { target?: string }).target === 'nav-activity'
+    )
+  await expect
+    .poll(() => rages().length, { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  expect(rages().length).toBe(1)
+  expect(
+    (rages()[0]?.properties as { count: number }).count
+  ).toBeGreaterThanOrEqual(3)
+})
+
+// Need of 2026-11-25 (analytics plan: « How many DMs, rooms, threads does a
+// visit open? »): an opening says the kind of the conversation. D805,
+// 2026-12-03: and no event leaves with a room id, so the opening is found by
+// what follows the click, never by the id of the room
+test('opening a direct conversation is told as a room opened of kind direct, and no event carries a room id', async fixtures => {
+  const name = `Direct analytics ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Hello Alice')
+  await aliceMarksDirectWithBob(roomId)
+  const sent = await signInConsenting(fixtures)
+  const before = sent().length
+
+  await openRoom(fixtures, name)
+
+  const opened = (): Batch['events'] =>
+    sent()
+      .slice(before)
+      .filter(event => event.name === 'room_opened')
+  await expect
+    .poll(() => opened().length, { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  expect((opened()[0]?.properties as { kind?: string }).kind).toBe('direct')
+  for (const event of sent()) {
+    expect(Object.keys(event.properties)).not.toContain('roomId')
+    expect(Object.keys(event.properties)).not.toContain('toRoomId')
+  }
+  expect(JSON.stringify(sent())).not.toContain(roomId)
+})
+
+// Need of 2026-12-03 (assistant analytics plan, C1 and C2): « Oui » / « Non »
+// under the message count as an answer, once, with where it was given and the
+// kind of the question, and nothing of the question itself
+test('answering a question of the assistant under its message tells one inline answer of kind other', async fixtures => {
+  const { screen } = fixtures
+  const name = `Inline answer ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Hello')
+  await bobIsTheAssistant(fixtures)
+  await bobAsks(roomId, 'Shall I tell the others?')
+  const sent = await signInConsenting(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByTestId('message')
+    .filter({ hasText: 'Shall I tell the others?' })
+    .getByRole('button', { name: 'Yes' })
+    .click({ timeout: 30_000 })
+
+  const answers = (): Batch['events'] =>
+    sent().filter(event => event.name === 'assistant_question_answered')
+  await expect
+    .poll(() => answers().length, { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  expect(answers().length).toBe(1)
+  const answer = answers()[0]?.properties as Record<string, unknown>
+  expect(answer.answer).toBe('yes')
+  expect(answer.input).toBe('pointer')
+  expect(answer.surface).toBe('inline')
+  expect(answer.kind).toBe('other')
+  expect(JSON.stringify(answer)).not.toContain('Shall I tell the others?')
+})
+
+// Need of 2026-12-02: the time to the room list says where it goes, the start
+// of the accounts, the wait for the Twake SSO (D511) or the first rooms. The
+// four measures leave together, when the page is hidden
+test('after consent, a page put away tells the time to the room list and the three durations it is made of', async fixtures => {
+  const { browser, screen } = fixtures
+  const sent = await signInConsenting(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  // The runner cannot put a tab away: the page is told it is hidden
+  await browser.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'hidden'
+    })
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+  })
+
+  const valuesOf = (metric: string): number[] =>
+    sent()
+      .filter(event => event.name === 'performance_measured')
+      .map(event => event.properties as { metric: string; value: number })
+      .filter(properties => properties.metric === metric)
+      .map(properties => properties.value)
+  const parts = ['accounts_start', 'sso_wait', 'first_rooms']
+  for (const metric of ['room_list', ...parts]) {
+    await expect
+      .poll(() => valuesOf(metric).length, { timeout: 15_000 })
+      .toBe(1)
+  }
+  const values = parts.map(metric => valuesOf(metric)[0] ?? -1)
+  for (const value of values) expect(value).toBeGreaterThanOrEqual(0)
+  // Each is rounded on its own: 2 ms at most between the sum and the whole
+  const sum = values.reduce((total, value) => total + value, 0)
+  expect(Math.abs(sum - (valuesOf('room_list')[0] ?? -1))).toBeLessThan(3)
+
+  // Shown again, as the checks that follow expect it
+  await browser.evaluate(() => {
+    Reflect.deleteProperty(document, 'visibilityState')
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+  })
 })

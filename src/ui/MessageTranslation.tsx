@@ -6,27 +6,31 @@ import {
   type ReactNode
 } from 'react'
 
-import { Button, Typography } from '@linagora/twake-mui'
+import { Assistant, Icon } from '@linagora/twake-icons'
+import { Typography } from '@linagora/twake-mui'
 
 import { type ScribePrompt } from '@/domain/scribe'
+import { TimeMark } from '@/ds/MessageBubble/TimeMark'
 import { RichText } from '@/ds/RichText/RichText'
-import { Stack } from '@/ds/Stack/Stack'
 
 import {
-  keepOriginal,
+  keepChoice,
   readAutoTranslation,
   requestAutoTranslation,
   subscribeAutoTranslations,
   watchOnScreen,
-  type AutoTranslateJob
+  type AutoTranslateJob,
+  type AutoTranslation,
+  type MessageTranslationState
 } from './autoTranslate'
 import { useI18n } from './useI18n'
 import { isUserThere, subscribeUserThere } from './useReadOnScreen'
 
-/** The translation of one text: asked, or there. */
-export type MessageTranslationState =
-  | { status: 'working'; text: string }
-  | { status: 'done'; text: string; translation: string }
+type Answered = Exclude<MessageTranslationState, { status: 'working' }>
+
+/** Asked by hand; while working, `last` is the answer to offer if it fails. */
+type ManualTranslation =
+  Answered | { status: 'working'; text: string; last: Answered | null }
 
 const subscribeNothing = (): (() => void) => () => undefined
 const never = (): boolean => false
@@ -72,10 +76,67 @@ function useAutoTranslation(
       requestAutoTranslation(eventId, text, job)
     }
   }, [eventId, text, job, isOnScreen, isThere])
-  // Edited since: the new original shows, never translated again by itself
-  return entry && entry.status !== 'original' && entry.text === text
-    ? entry
-    : null
+  return translationOf(entry, text)
+}
+
+/**
+ * The translation the store holds for the text as it is now. Edited since:
+ * the new original shows, never translated again by itself.
+ */
+function translationOf(
+  entry: AutoTranslation | undefined,
+  text: string
+): MessageTranslationState | null {
+  return entry && entry.status !== 'none' && entry.text === text ? entry : null
+}
+
+/**
+ * What a request leaves: its translation, or, when it failed, the previous one
+ * (`last`) put aside.
+ */
+function answerOf(
+  text: string,
+  translation: string | null,
+  last: Answered | null
+): Answered | null {
+  if (translation !== null) return { status: 'done', text, translation }
+  return last && { ...last, status: 'original' }
+}
+
+/**
+ * The translation asked by hand, for useMessageTranslation: kept in a
+ * `useState`, so it lives as long as the bubble.
+ *
+ * How it works: the answer is kept only while its request is still the last
+ * one (a later pick wins); a request that fails puts the previous translation
+ * aside, still offered. `own` is derived during render: a translation of
+ * another text (the message was edited since) is dropped.
+ *
+ * @returns `own`, the translation of this text; `ask`, which requests one;
+ * `keep`, which shows it or puts it aside.
+ */
+function useManualTranslation(text: string): {
+  own: ManualTranslation | null
+  ask: (request: () => Promise<string | null>) => Promise<void>
+  keep: (status: Answered['status']) => void
+} {
+  const [state, setState] = useState<ManualTranslation | null>(null)
+  const own = state?.text === text ? state : null
+  return {
+    own,
+    ask: async request => {
+      const last = own?.status === 'working' ? own.last : own
+      const working: ManualTranslation = { status: 'working', text, last }
+      setState(working)
+      const translation = await request()
+      const answered = answerOf(text, translation, last)
+      // A later pick came first: this answer is dropped
+      setState(current => (current === working ? answered : current))
+    },
+    keep: status => {
+      if (own && own.status !== 'working') setState({ ...own, status })
+    }
+  }
 }
 
 /**
@@ -83,16 +144,15 @@ function useAutoTranslation(
  * the state of its bubble, so that a translation redraws that bubble only,
  * never the list, and is gone once the bubble is (another room, a reload).
  *
- * How it works: `pick` keeps what it asked for in a `useState`; the answer is
- * kept only while that request is still the last one (a later pick or « Show
- * original » wins). `shown` is derived during render: a translation of
- * another text (the message was edited since) is dropped, the new original
- * shows.
+ * How it works: a translation asked by hand (useManualTranslation) wins over
+ * the automatic one (useAutoTranslation). « Original » only puts it aside:
+ * `showTranslation` shows it again without asking the Scribe.
  *
- * Used by: MessageItem.
+ * Used by: MessageItem; ImageAlbum, once for its caption.
  *
- * The automatic translation (D617) comes from useAutoTranslation; « Show
- * original » ends it for that message.
+ * The choice between the automatic translation (D617) and the original is
+ * kept by its store for the tab: it is never shown again by itself after
+ * « Original ».
  *
  * @param text The text of the message as it is now.
  * @param translate `MessageActions.translate`; absent, nothing to pick.
@@ -108,99 +168,110 @@ export function useMessageTranslation(
   shown: MessageTranslationState | null
   pick: ((prompt: ScribePrompt) => void) | undefined
   showOriginal: () => void
+  showTranslation: () => void
 } {
-  const [state, setState] = useState<MessageTranslationState | null>(null)
-  const run = async (
-    prompt: ScribePrompt,
-    ask: (prompt: ScribePrompt) => Promise<string | null>
-  ): Promise<void> => {
-    const working: MessageTranslationState = { status: 'working', text }
-    setState(working)
-    const translation = await ask(prompt)
-    // A later pick, or « Show original », came first: this answer is dropped
-    setState(current =>
-      current !== working
-        ? current
-        : translation === null
-          ? null
-          : { status: 'done', text, translation }
-    )
-  }
+  const manual = useManualTranslation(text)
   const pick = translate
     ? (prompt: ScribePrompt): void => {
-        void run(prompt, translate)
+        void manual.ask(() => translate(prompt))
       }
     : undefined
   const auto = useAutoTranslation(eventId, text, autoTranslate)
+  const choose = (status: Answered['status']): void => {
+    manual.keep(status)
+    // Also when it was never translated by itself: kept in its language
+    if (autoTranslate) keepChoice(eventId, text, status)
+  }
   return {
     // A translation asked by hand wins over the automatic one
-    shown: (state?.text === text ? state : null) ?? auto,
+    shown: manual.own ?? auto,
     pick,
     showOriginal: () => {
-      setState(null)
-      // Kept in its language, also when it was never translated by itself
-      if (autoTranslate) keepOriginal(eventId, text)
+      choose('original')
+    },
+    showTranslation: () => {
+      choose('done')
     }
   }
 }
 
 /**
- * The text of a bubble, or its translation: in italics in place of the text,
- * « Translated by Scribe » and a button back to the original under it; while
- * the Scribe works, the original with « Translating… » under it.
+ * The text of a bubble, or its translation: upright, in place of the text, as
+ * any message (its way back is `TranslationMark`, in the row of the time);
+ * while the Scribe works, the original with « Scribe is translating… » under
+ * it.
  *
- * Used by: MessageItem, around its RichText.
+ * Used by: MessageItem and AlbumCaption, around their RichText.
  *
  * @param children The original text, as the bubble draws it.
  */
 export function TranslatedText({
   translation,
-  onShowOriginal,
   children
 }: {
   translation: MessageTranslationState | null
-  onShowOriginal: () => void
   children: ReactNode
 }): ReactElement {
   const { t } = useI18n()
-  if (translation?.status !== 'done') {
-    return (
-      <>
-        {children}
-        {translation ? (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            role="status"
-            component="div"
-          >
-            {t('scribe.translating')}
-          </Typography>
-        ) : null}
-      </>
-    )
+  if (translation?.status === 'done') {
+    // Its lines and web links as those of a text; never its HTML
+    return <RichText html={null} text={translation.translation} />
   }
   return (
     <>
-      {/* A bare <em>, italics, as a browser shows a page it translated: the
-          `inherit` variant of Typography sets `font: inherit`, which would
-          take the italics back */}
-      <em>
-        {/* Its lines and web links as those of a text; never its HTML */}
-        <RichText html={null} text={translation.translation} />
-      </em>
-      <Stack direction="row" align="center" gap={1} wrap>
-        <Typography variant="caption" color="text.secondary">
-          {t('scribe.translatedBy')}
-        </Typography>
-        <Button
-          size="small"
-          data-testid="message-show-original"
-          onClick={onShowOriginal}
+      {children}
+      {translation?.status === 'working' ? (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          role="status"
+          component="div"
         >
-          {t('scribe.showOriginal')}
-        </Button>
-      </Stack>
+          {t('scribe.translating')}
+        </Typography>
+      ) : null}
     </>
+  )
+}
+
+/**
+ * The mark of a message that has a translation: the icon of the Scribe (the
+ * one of the composer, in its primary blue) and one word, in one button named
+ * by its tooltip too (D826). While the translation shows, « Original »
+ * (« Translated by Scribe · Show original ») brings the original back; then
+ * « Translate » (« Translate · Show translation by Scribe ») shows the same
+ * translation again. Nothing without a translation.
+ *
+ * How it works: both are the same element at the same place, so React keeps
+ * the button, and the keyboard focus on it, from one to the other.
+ *
+ * Used by: MessageItem and ImageAlbum, as the `beforeTime` of their
+ * MessageBubble.
+ */
+export function TranslationMark({
+  translation,
+  onShowOriginal,
+  onShowTranslation
+}: {
+  translation: MessageTranslationState | null
+  onShowOriginal: () => void
+  onShowTranslation: () => void
+}): ReactElement | null {
+  const { t } = useI18n()
+  if (!translation || translation.status === 'working') return null
+  const isShown = translation.status === 'done'
+  return (
+    <TimeMark
+      label={t(
+        isShown ? 'scribe.originalTooltip' : 'scribe.translateAgainTooltip'
+      )}
+      icon={<Icon icon={Assistant} size={14} />}
+      data-testid={
+        isShown ? 'message-show-original' : 'message-show-translation'
+      }
+      onClick={isShown ? onShowOriginal : onShowTranslation}
+    >
+      {t(isShown ? 'scribe.original' : 'scribe.translateAgain')}
+    </TimeMark>
   )
 }
