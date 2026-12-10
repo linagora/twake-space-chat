@@ -304,3 +304,51 @@ test('a picker of Drive that never shows closes on Escape, and is given up after
     'Here is the report'
   )
 })
+
+// « Save to Drive », then « Organize » (#952): Drive stores the file through
+// its UPLOAD intent, then moves it through its MOVE intent (the folder picker).
+// One fake page serves both: the data of MOVE carries `fileIds`.
+const ORGANIZE_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><script>
+window.addEventListener('message', event => {
+  const moving = JSON.stringify(event.data || {}).includes('fileIds')
+  parent.postMessage({ type: '${INTENT}:done', document: [moving
+    ? { _id: 'f1', name: 'photo.png', path: '/Projects/photo.png' }
+    : { _id: 'f1', attributes: { name: 'photo.png' } }] }, '*')
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></body></html>`
+
+test('a file saved to Twake Drive can be organized: the popup offers it, and says where the file went', async fixtures => {
+  const { browser, screen } = fixtures
+  const services = await routeTwakeServices(browser, ORGANIZE_PICKER)
+  const name = `Drive organize ${String(Date.now())}`
+  await createRoom(name, 'a picture follows')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+  await screen.getByTestId('composer-send').click()
+  await expect(screen.getByTestId('image-preview')).toBeVisible({
+    timeout: 30_000
+  })
+
+  const photo = screen.getByTestId('message').last()
+  await photo.getByTestId('message-hover').hover()
+  await photo.getByTestId('message-more').click()
+  await screen.getByTestId('message-download').hover()
+  await screen.getByTestId('message-download-drive').click()
+
+  // The popup offers « Organize » beside « Saved to Drive »
+  const saved = screen.getByTestId('message-notice')
+  await expect(saved).toContainText('Saved to Drive', { timeout: 30_000 })
+  await saved.getByRole('button', { name: 'Organize' }).click()
+
+  // The folder picker of Drive (MOVE) opened, and what it chose is told
+  await expect(
+    screen.getByTestId('message-notice').filter({ hasText: 'moved to' })
+  ).toContainText('photo.png moved to /Projects/photo.png', {
+    timeout: 30_000
+  })
+  expect(services.intent).toContain('MOVE')
+})

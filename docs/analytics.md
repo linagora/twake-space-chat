@@ -241,6 +241,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
 | `message_web_link_copied` | A web link found in the text of a message is copied, from its menu | `roomId`, `input` |
 | `attachment_saved_to_drive` | The file of a message is saved in the Twake Drive of the user, from its menu | `roomId`, `input` |
+| `attachment_organized_in_drive` | « Organize » of the popup after « Save to Drive » is clicked, which opens the folder picker of Drive for the saved file | `roomId`, `input` |
 | `message_scheduled` | A message is scheduled (the server sends it later, MSC4140) | `roomId`, `input` |
 | `message_schedule_failed` | A message could not be scheduled, or its new time or words could not | `roomId`, `errorCode` |
 | `scheduled_message_cancelled` | A scheduled message is cancelled | `roomId`, `input` |
