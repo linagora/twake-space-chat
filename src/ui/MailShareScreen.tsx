@@ -4,6 +4,7 @@ import { useRef, useState, type ReactElement } from 'react'
 import { Alert, Button, List, TextField, Typography } from '@linagora/twake-mui'
 
 import { type InputMethod } from '@/application/analytics/events'
+import { type ShareMailResult } from '@/application/useCases/shareMail'
 import { type MailShare } from '@/domain/mailShare'
 import { KeyScope } from '@/ds/KeyScope/KeyScope'
 import { Loading } from '@/ds/Loading/Loading'
@@ -16,7 +17,7 @@ import { describeError } from './describeError'
 import { formatShortDate } from './format'
 import { mailTargetRows, type MailTargetRow as Row } from './mailShareRows'
 import { mailSenderQuery, roomListQuery } from './queries'
-import { useI18n } from './useI18n'
+import { useI18n, type Translate } from './useI18n'
 
 /** What Twake Mail is given back once the e-mail is posted. */
 export interface MailShareDone {
@@ -46,6 +47,17 @@ function useMailTargets(
     isFailed: rooms.isError,
     retry: () => void rooms.refetch()
   }
+}
+
+/** What the user reads when the send was refused, or failed: null if it did not. */
+function problemOf(
+  t: Translate,
+  result: ShareMailResult | undefined,
+  isError: boolean
+): string | null {
+  if (result?.ok !== false && !isError) return null
+  const code = result?.ok === false ? result.error : null
+  return t('chat.actionFailed', { reason: describeError(t, code) })
 }
 
 /**
@@ -85,11 +97,7 @@ function useSendMail(
       isSending.current = result?.ok === true
     }
   })
-  const refused = mutation.data?.ok === false ? mutation.data.error : null
-  const problem =
-    refused === null && !mutation.isError
-      ? null
-      : t('chat.actionFailed', { reason: describeError(t, refused) })
+  const problem = problemOf(t, mutation.data, mutation.isError)
   return {
     send: (target, comment) => {
       if (isSending.current) return
