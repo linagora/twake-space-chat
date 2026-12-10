@@ -414,7 +414,9 @@ describe('the Twake apps button of the local bar (#991)', () => {
     const button = screen.getByTestId('app-bar-apps')
     expect(button.hasAttribute('disabled')).toBe(true)
     // A disabled button gets no pointer event: the box around it does
-    fireEvent.mouseOver(button.parentElement as HTMLElement)
+    const box = button.parentElement
+    if (!box) throw new Error('the button has no box around it')
+    fireEvent.mouseOver(box)
     expect((await screen.findByRole('tooltip')).textContent).toBe(
       'frame.appsUnavailable'
     )
