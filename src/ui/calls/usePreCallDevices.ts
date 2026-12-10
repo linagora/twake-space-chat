@@ -5,6 +5,7 @@ import { type ChatApp } from '@/app/createChatApp'
 import { type CallDeviceKind, type CallDevices } from '@/domain/call'
 
 import { useChatApp } from '../chatAppContext'
+import { chatKeys } from '../queries'
 
 const DEVICE_KINDS: readonly CallDeviceKind[] = [
   'audioinput',
@@ -17,7 +18,7 @@ const NONE: CallDevices = { devices: [], activeId: null }
 const devicesQuery = (
   app: ChatApp
 ): UseQueryOptions<Record<CallDeviceKind, CallDevices>> => ({
-  queryKey: ['pre-call-devices'],
+  queryKey: chatKeys.preCallDevices(),
   gcTime: 0,
   networkMode: 'always',
   queryFn: async () => {
