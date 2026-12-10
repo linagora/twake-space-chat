@@ -78,7 +78,7 @@ function renderSetting(store: ContactsVisibilityStore): void {
 }
 
 const choice = (name: string): HTMLInputElement =>
-  screen.getByRole('radio', { name }) as HTMLInputElement
+  screen.getByRole<HTMLInputElement>('radio', { name })
 
 describe('ContactsVisibilitySetting, the list does not jump (#1256)', () => {
   beforeEach(() => {
