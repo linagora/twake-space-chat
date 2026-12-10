@@ -495,30 +495,6 @@ checked by hand.
   room that is not encrypted (a channel, D17) the media is encrypted to the
   LiveKit server only (DTLS), as its messages are.
 
-## D26. Analytics go through ToM, which publishes them (decided by Clément, 2026-10-05; replaces the PostHog part of D24)
-
-- Rule of twake-react-app §12 (linagora/twake-guidelines#63): no app talks to
-  PostHog; the server publishes. For Chat the server is **ToM**: it is the
-  Twake server Chat already calls with the identity of the user (Bearer =
-  Matrix token, as the directory and the recovery vault), found by the
-  well-known (`t.server`); the Flutter client has no PostHog at all.
-- The app sends `POST {t.server}/_twake/v1/analytics/events` in batches
-  (`docs/analytics.md`: format, catalogue, what ToM must do). `ANALYTICS_URL`
-  in `/.env.js` overrides the base. Without ToM and without it, nothing is
-  asked nor sent.
-- **That endpoint does not exist in ToM yet**: the ToM team builds it from
-  `docs/analytics.md`. Until then the requests fail and are dropped; the app
-  works the same.
-- The choice also covers the error reports of Sentry when it is configured
-  (D40): the bar is shown for an endpoint or a DSN.
-- No `identify()`: ToM derives a pseudonym of the user from the session. The
-  SHA-256 id of D24 is gone, and so is posthog-js (ESLint bans it).
-- The consent lives in the account data `app.twake.chat.analytics_consent`
-  (`{ granted, at }`): it follows the user, and ToM reads it before publishing.
-- Found on the way: the native `fetch`, called as a method of the adapter,
-  threw « Illegal invocation » in a timer: nothing was ever sent, silently.
-  A unit test now calls it as the browser does.
-
 ## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D98, and by D386, 2026-10-23)
 
 > The assistants are accounts of the application service twake-harness,
@@ -1777,35 +1753,6 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   to what had it in the frame, not to where its own code sends it (the
   link dialog sends it to the composer while Twake Space still holds the
   frame inert).
-
-## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90; updated by D388, 2026-10-23, and D398, 2026-10-26)
-
-> Since D388 ToM no longer serves the pages, and since D398
-> twake-chat-side-service does, under `PUBLIC_PAGES_URL`.
-
-> Which rooms have a page is changed by D178 (opt-in per room).
-
-Asked by Clément: « Copier le lien public » beside « Inviter des abonnés » in
-the empty broadcast channel, and beside « Rechercher » in its info. The
-public link is the web page of the room for people without a Twake Chat
-account, and ToM serves it.
-
-- **Only a room already public has one** (Clément's choice): its history is
-  `world_readable`, it is not encrypted and not a space. The button never
-  changes the room; a channel kept to its members shows none. No setting
-  makes a channel `world_readable` yet.
-- **ToM serves the pages**: the module `public-pages` of ToM-Server replaces
-  the service `broadcast-pages/` of D90, which is gone with its container of
-  the e2e stack (Clément's choice). ToM reads the room with the admin API of
-  Synapse and checks the history itself: it is the only gate between a
-  private room and the web.
-- **The address**: `/b/<slug>` for a room with an address (`#slug`), else
-  `/b/<room id>`, encoded. `PUBLIC_PAGES_URL` is now the public base of
-  ToM.
-- Every page of D90 keeps its behaviour, a broadcast channel too: escaped
-  text, only the media the page shows, sitemap and robots.
-- Analytics: `page_link_copied` counts the three buttons (empty channel,
-  info, settings of a Broadcast).
 
 ## D113. Synapse invites the listener of the suggestions to every room in the clear (decided by Clément, 2026-10-08; completes D102)
 
@@ -4665,3 +4612,12 @@ Issues #737, #739, #743. Same rule as D582: today's sites are frozen in `eslint-
 - **`ratchets/no-literal-query-key`** (`src/ui/`, but `queries.ts`): no site frozen; the three that existed moved into `chatKeys` (`preCallDevices`, `mediaAttachmentStream`, `chatViewAll`), same arrays. `pre-call-devices` is listed `false` in `FOLLOWS_SYNC`, as before (it had no account at `[1]`, so no refresh took it).
 - **Warnings of the SDK** (issue #738): `quietLogger.warn` also goes to the page, as the first text argument cut to 200 characters, with operation `warn`; Sentry keeps it as a breadcrumb, never an issue.
 - **Matrix spec** (D418): not concerned. **Risk**: none at run time; a new `let`, `as never`, storage access or literal key fails the lint.
+
+## D918. Meetings in Chat: share, associate, remind, join (asked by Clément, 2026-11-20)
+
+Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis Chat ». The plan is `docs/meetings-in-chat-plan.md`; each lot records its own Dnn when built.
+
+- **Asked**: send an event of Twake Calendar into a room as a card; associate meetings, one-off or recurring, with a channel or a direct room from its info pane; at the time of a meeting, a banner in the room and a floating card over the whole app, and « Join » from Chat.
+- **Decided by Clément**: the video is the Meet link of the event when it has one, else the call of the room; events already in Calendar and new ones; every member of the room sees the associations; only moderators associate; an association follows its event in Calendar (moved, cancelled); no reminder with the app closed in v1; we write the pull requests of Twake Calendar (intents) and tell its team.
+- **Decided by Clément, 2026-11-25**: in an encrypted room the state points to an encrypted event that holds the meeting; in a public room the association is allowed and as public as any message, its Meet link included; both people of a direct room may associate; a moderator may « Share again » a meeting for members who cannot read an encrypted association.
+- **Matrix spec (D418)**: MSC4496 and MSC4569 keep a calendar in Matrix and are not followed, as for D769; see the plan.
