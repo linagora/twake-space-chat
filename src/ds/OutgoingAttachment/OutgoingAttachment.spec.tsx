@@ -54,7 +54,7 @@ describe('OutgoingAttachment, a file with a long name', () => {
 
 // Need of 2026-12-04: with « All on the left » a file going up stands where
 // its message will land: at the start, at the left edge of the content of a
-// flat row (row padding 16 + avatar 32 + gap 8 = 56 px), so it never jumps
+// flat row (row padding 16 + avatar 32 + gap 16 = 64 px), so it never jumps
 // sideways once sent.
 describe('OutgoingAttachment, the side it stands on', () => {
   const labels = {
@@ -64,7 +64,7 @@ describe('OutgoingAttachment, the side it stands on', () => {
     retry: 'Retry',
     discard: 'Discard'
   }
-  const FLAT_CONTENT_EDGE = '56px'
+  const FLAT_CONTENT_EDGE = '64px'
 
   const draw = (
     kind: 'image' | 'video' | 'file',

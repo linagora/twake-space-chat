@@ -279,6 +279,7 @@ function MessageBubbleView({
       time={time}
       // Flat: the status stands under the message with the seen avatars
       status={isFlat ? null : status}
+      isSecondary={isFlat}
     />
   )
   // A following flat row has no time: the marks go after the text

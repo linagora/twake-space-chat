@@ -17,7 +17,8 @@ import { type Quote } from './ReplyQuote'
  * `@mui/system/createTheme/createSpacing.js`.)
  */
 export const ROW_PADDING_PX = 16
-const AVATAR_GAP_PX = 8
+// 16 px: designer request, 2026-12-10 (was 8, from Figma)
+const AVATAR_GAP_PX = 16
 /**
  * Widest the content column of a flat row grows, in px: past it a line of text
  * is too long to read, on a wide screen. The tint of the row hover stays full
@@ -206,7 +207,8 @@ export function FlatColumn({
       {isFirstOfGroup ? (
         <Box
           data-testid="message-header"
-          sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
+          // baseline: the name and the time share one text line (designer, 2026-12-10)
+          sx={{ display: 'flex', alignItems: 'baseline', gap: 1, minWidth: 0 }}
         >
           {authorName}
           {/* Right after the name; a block box, so that the auto margin of the
