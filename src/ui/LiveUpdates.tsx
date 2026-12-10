@@ -97,9 +97,11 @@ export function LiveUpdates(): null {
       .then(() => {
         if (!isCurrent) return undefined
         return Promise.all(
-          (['rooms', 'chat-view', 'contactNames'] as const).map(head =>
-            queryClient.invalidateQueries({ queryKey: [head, accountKey] })
-          )
+          [
+            chatKeys.rooms(accountKey),
+            chatKeys.chatViewAll(accountKey),
+            chatKeys.contactNames(accountKey)
+          ].map(queryKey => queryClient.invalidateQueries({ queryKey }))
         )
       })
       .catch(() => undefined)

@@ -1,4 +1,10 @@
-import { captureException, flush, init, reactErrorHandler } from '@sentry/react'
+import {
+  addBreadcrumb,
+  captureException,
+  flush,
+  init,
+  reactErrorHandler
+} from '@sentry/react'
 
 import {
   attachFeedback,
@@ -68,6 +74,11 @@ function captureDiagnostic(
   operation: string,
   cause?: DiagnosticCause
 ): void {
+  // A warning of the SDK is the trail of a later error, not an issue
+  if (operation === 'warn') {
+    addBreadcrumb({ category: area, level: 'warning', message: error.message })
+    return
+  }
   const { errcode, httpStatus, errorClass, eventType, storageLeft } =
     cause ?? {}
   const status = httpStatus === undefined ? undefined : String(httpStatus)

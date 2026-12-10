@@ -8,6 +8,8 @@ import oxlint from 'eslint-plugin-oxlint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
+import ratchets from './scripts/eslint-ratchets.js'
+
 // Hexagonal boundaries (twake-react-app §4): dependencies point inwards.
 // Local imports go through the `@/` alias so that the layer is visible.
 const PARENT_RELATIVE = {
@@ -248,6 +250,48 @@ export default defineConfig(
         { max: 300, skipBlankLines: true, skipComments: true }
       ]
     }
+  },
+
+  {
+    // Ratchets of issues 737, 739 and 743: today's sites are frozen in
+    // eslint-suppressions.json, which may only shrink. Production code only.
+    // A module-level `let`; web storage outside the browser adapters; a
+    // literal query key outside src/ui/queries.ts; `as never` in an adapter.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/test/**', '**/*.spec.{ts,tsx}'],
+    plugins: { ratchets },
+    rules: {
+      'ratchets/no-module-let': 'error',
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'localStorage',
+          message:
+            'Web storage is read and written by an adapter (src/adapters/browser/), with its key in STORAGE_KEYS.'
+        },
+        {
+          name: 'sessionStorage',
+          message:
+            'Web storage is read and written by an adapter (src/adapters/browser/), with its key in STORAGE_KEYS.'
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/adapters/browser/**/*.ts'],
+    rules: { 'no-restricted-globals': 'off' }
+  },
+  {
+    files: ['src/adapters/**/*.ts'],
+    ignores: ['src/test/**', '**/*.spec.ts', 'src/adapters/**/integration/**'],
+    plugins: { ratchets },
+    rules: { 'ratchets/no-as-never': 'error' }
+  },
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    ignores: ['**/*.spec.{ts,tsx}', 'src/ui/queries.ts'],
+    plugins: { ratchets },
+    rules: { 'ratchets/no-literal-query-key': 'error' }
   },
 
   {

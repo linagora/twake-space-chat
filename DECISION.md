@@ -4654,3 +4654,14 @@ once on the fade, which reads as a cut.
   specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## D917. Four more lint ratchets: module `let`, literal query key, `as never`, web storage (asked by Clément, 2026-12-10; extends D582, D445, D443, D447)
+
+Issues #737, #739, #743. Same rule as D582: today's sites are frozen in `eslint-suppressions.json`, a count may only shrink (`scripts/check-suppressions.mjs`, `npx eslint . --prune-suppressions`). Production code only: specs and `src/test/` are out.
+
+- **`ratchets/no-module-let`** (`src/`): a `let` at the top of a module, exported or not, is state shared by every test and every account. 54 sites frozen. The rule lives in `scripts/eslint-ratchets.js`, a small local plugin, because `no-restricted-syntax` is already in the baseline and a second selector would have grown its count.
+- **`ratchets/no-as-never`** (`src/adapters/`, not the integration helpers): 11 sites frozen.
+- **`no-restricted-globals`** on `localStorage` and `sessionStorage` (`src/`, but `src/adapters/browser/`, which owns web storage): 97 sites frozen, in `ui/`, `app/` and `adapters/livekit`, `adapters/analytics`.
+- **`ratchets/no-literal-query-key`** (`src/ui/`, but `queries.ts`): no site frozen; the three that existed moved into `chatKeys` (`preCallDevices`, `mediaAttachmentStream`, `chatViewAll`), same arrays. `pre-call-devices` is listed `false` in `FOLLOWS_SYNC`, as before (it had no account at `[1]`, so no refresh took it).
+- **Warnings of the SDK** (issue #738): `quietLogger.warn` also goes to the page, as the first text argument cut to 200 characters, with operation `warn`; Sentry keeps it as a breadcrumb, never an issue.
+- **Matrix spec** (D418): not concerned. **Risk**: none at run time; a new `let`, `as never`, storage access or literal key fails the lint.

@@ -360,3 +360,34 @@ describe('the reads in flight when the first sync is read', () => {
     expect({ pins, chatView }).toEqual({ pins: 1, chatView: 1 })
   })
 })
+
+describe('the keys of the pre-call devices, the attachment stream and the chat views', () => {
+  it('reads the devices of the machine under one key, no account', () => {
+    expect(chatKeys.preCallDevices()).toEqual(['pre-call-devices'])
+  })
+
+  it('keys the stream of an attachment as the attachment, plus whether it is off', () => {
+    expect(chatKeys.mediaAttachmentStream('a', '!r', '$m', true)).toEqual([
+      ...chatKeys.mediaAttachment('a', '!r', '$m'),
+      true
+    ])
+    expect(chatKeys.mediaAttachmentStream('a', '!r', '$m', false)).toEqual([
+      ...chatKeys.mediaAttachment('a', '!r', '$m'),
+      false
+    ])
+  })
+
+  it('keys every chat view of an account by the account alone', () => {
+    expect(chatKeys.chatViewAll('a')).toEqual(['chat-view', 'a'])
+  })
+
+  it('is a prefix of the key of any chat view of that account, and of no other', () => {
+    const all = chatKeys.chatViewAll('a')
+    const prefixOf = (key: readonly unknown[]): boolean =>
+      all.every((part, index) => key[index] === part)
+
+    expect(prefixOf(chatKeys.chatView('a', '!r'))).toBe(true)
+    expect(prefixOf(chatKeys.chatView('a', '!r', '$anchor'))).toBe(true)
+    expect(prefixOf(chatKeys.chatView('b', '!r'))).toBe(false)
+  })
+})
