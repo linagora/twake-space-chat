@@ -30,7 +30,12 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
 }))
 
-it('retries a failed avatar as a blob in the separate overlay document', async () => {
+const AVATAR = 'mxc://matrix.test/overlay-avatar'
+
+it.each([
+  ['cannot be fetched', 'unavailable-avatar'],
+  ['cannot be decoded', 'undecodable-avatar']
+])('retries on reopen when the fallback %s', async (failure, mediaId) => {
   stubMediaBrowser()
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
@@ -48,7 +53,7 @@ it('retries a failed avatar as a blob in the separate overlay document', async (
     getBody: () => frame.contentDocument?.body ?? null,
     subscribe: () => () => undefined
   }
-  const avatar = 'mxc://matrix.test/overlay-avatar'
+  const avatar = `${AVATAR}-${mediaId}`
   const userId = '@alice:matrix.test'
   const repository = new InMemoryChatRepository({ rooms: [], messages: {} })
   jest.spyOn(repository, 'fetchMediaAuth').mockResolvedValue({
@@ -56,10 +61,13 @@ it('retries a failed avatar as a blob in the separate overlay document', async (
     accessToken: 'test-token',
     userId
   })
-  repository.media.set(avatar, {
-    data: new Uint8Array([0]),
-    mimeType: 'image/png'
-  })
+  const fetchMedia = jest.spyOn(repository, 'fetchMedia')
+  if (failure === 'cannot be decoded') {
+    repository.media.set(avatar, {
+      data: new Uint8Array([0]),
+      mimeType: 'image/png'
+    })
+  }
   const encryption = new InMemoryEncryption({ validKey: 'key' })
   const app = createChatApp({
     ...chatPorts(repository),
@@ -91,20 +99,45 @@ it('retries a failed avatar as a blob in the separate overlay document', async (
     fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
     const body = overlay.getBody()
     if (!body) throw new Error('The overlay frame has no document body')
-    const viewer = within(await within(body).findByRole('dialog'))
+    const overlayScreen = within(body)
+    const viewer = within(await overlayScreen.findByRole('dialog'))
     const image = await viewer.findByRole('img', { name: 'Alice' })
     expect(image.ownerDocument).toBe(frame.contentDocument)
     expect(image.getAttribute('src')).toContain('/_matrix/client/v1/media/')
 
     fireEvent.error(image)
 
-    await waitFor(() => {
-      expect(
-        viewer.getByRole('img', { name: 'Alice' }).getAttribute('src')
-      ).toBe('blob:image/png')
+    if (failure === 'cannot be decoded') {
+      await waitFor(() => {
+        expect(
+          viewer.getByRole('img', { name: 'Alice' }).getAttribute('src')
+        ).toBe('blob:image/png')
+      })
+      fireEvent.error(viewer.getByRole('img', { name: 'Alice' }))
+    }
+    expect((await viewer.findByRole('alert')).textContent).toBe(
+      'errors.unknown'
+    )
+    expect(fetchMedia).toHaveBeenCalledTimes(1)
+    fireEvent.click(viewer.getByRole('button', { name: 'common.close' }))
+
+    repository.media.set(avatar, {
+      data: new Uint8Array([1]),
+      mimeType: 'image/jpeg'
     })
-    fireEvent.error(viewer.getByRole('img', { name: 'Alice' }))
-    expect(viewer.getByRole('alert').textContent).toBe('errors.unknown')
+    fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
+    const reopened = within(await overlayScreen.findByRole('dialog'))
+    const recovered = await reopened.findByRole('img', { name: 'Alice' })
+    expect(recovered.getAttribute('src')).toBe('blob:image/jpeg')
+    expect(fetchMedia).toHaveBeenCalledTimes(2)
+    fireEvent.click(reopened.getByRole('button', { name: 'common.close' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
+    const cached = within(await overlayScreen.findByRole('dialog'))
+    expect(
+      (await cached.findByRole('img', { name: 'Alice' })).getAttribute('src')
+    ).toBe('blob:image/jpeg')
+    expect(fetchMedia).toHaveBeenCalledTimes(2)
   } finally {
     unmount()
     frame.remove()

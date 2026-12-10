@@ -74,6 +74,7 @@ test('a room avatar opens above its info without shifting the panel', async fixt
   await expect(viewer).toHaveCount(0)
   await expect(avatar).toBeFocused()
   await avatar.click()
+  await expect(viewer).toBeVisible()
   await browser.mouse.click(1, 1)
   await expect(viewer).toHaveCount(0)
   await avatar.click()
