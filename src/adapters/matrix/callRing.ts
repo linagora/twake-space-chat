@@ -2,6 +2,7 @@ import { EventType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 import { DEFAULT_EXPIRE_DURATION } from 'matrix-js-sdk/lib/matrixrtc'
 
 import { RING_FALLBACK_GRACE_MS } from '@/domain/call'
+
 import { isRoomCallMembership } from './callEncryption'
 import { liveState } from './liveState'
 
