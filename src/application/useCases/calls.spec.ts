@@ -699,15 +699,15 @@ describe('callControls.leave and incoming calls', () => {
     const { calls, controls } = setup()
     const now = Date.now()
     calls.members.set('!dm', [
-      { userId: '@bob:t', deviceId: 'B', joinedAt: now - 2000 }
+      { userId: '@bob:t', deviceId: 'B', joinedAt: now - 20_000 }
     ])
-    calls.leftAt.set('!dm', now - 1000)
+    calls.leftAt.set('!dm', now - 10_000)
 
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
 
     // Bob calls again after: a new call, it rings
     calls.members.set('!dm', [
-      { userId: '@bob:t', deviceId: 'B', joinedAt: now }
+      { userId: '@bob:t', deviceId: 'B', joinedAt: now - 3_000 }
     ])
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
   })
