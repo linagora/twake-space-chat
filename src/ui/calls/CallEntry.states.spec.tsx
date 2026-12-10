@@ -106,13 +106,13 @@ describe('the call button', () => {
     expect(screen.queryByTestId('pre-call-dialog')).toBeNull()
   })
 
-  it('nobody in the call: the press opens the screen with « Start a call »', async () => {
+  it('nobody in the call: the press opens the screen with « Call »', async () => {
     show(button())
     fireEvent.click(screen.getByTestId('start-call'))
 
     const dialog = await screen.findByTestId('pre-call-dialog')
     expect(dialog.textContent).not.toContain('call.prepare')
-    expect(screen.getByTestId('join-call').textContent).toBe('call.start')
+    expect(screen.getByTestId('join-call').textContent).toBe('call.ring')
   })
 
   it.each([1, 2])(

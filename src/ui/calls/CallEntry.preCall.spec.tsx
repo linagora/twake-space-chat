@@ -324,10 +324,10 @@ describe('the screen before a call: what it says', () => {
     expect(screen.getByRole('dialog', { name: 'call.title' })).toBeTruthy()
   })
 
-  it('nobody in the call: « Start a call », and no line about people', async () => {
+  it('nobody in the call: « Call », and no line about people', async () => {
     const dialog = await openDialog()
 
-    expect(screen.getByTestId('join-call').textContent).toBe('call.start')
+    expect(screen.getByTestId('join-call').textContent).toBe('call.ring')
     expect(dialog.textContent).not.toContain('call.ongoing')
   })
 

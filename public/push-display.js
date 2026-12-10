@@ -7,10 +7,17 @@
  */
 /** The ring of a call (MSC4075), as matrix-js-sdk sends it (D106). */
 const RING_TYPE = 'org.matrix.msc4075.rtc.notification'
+/** The earlier name of the same event (`notify_type`): it never rings either. */
+const LEGACY_RING_TYPE = 'org.matrix.msc4075.call.notify'
 /** The request to bring an assistant in, a state event (D132). */
 const ASSISTANT_REQUEST_TYPE = 'app.twake.chat.assistant_request'
 /** A ring lasts its lifetime, never more than 2 min (MSC4075); same cap in MatrixCalls.ts. */
 const MAX_RING_MS = 120000
+
+const quietCall = (n, title) => ({
+  title,
+  body: n.quiet_call_body || 'started a call'
+})
 
 function pushDisplay(n, now = Date.now()) {
   const sender = n.sender_display_name || n.sender
@@ -24,6 +31,8 @@ function pushDisplay(n, now = Date.now()) {
   // A call rings while its ring lasts: a late push tells nothing
   if (n.type === RING_TYPE) {
     const ring = n.content || {}
+    // A call started without ringing tells itself as a message does
+    if (ring.notification_type === 'notification') return quietCall(n, title)
     if (ring.notification_type !== 'ring') return null
     // A deployment without calls (D855); a pusher saved before says nothing
     if (n.rings_calls === false) return null
@@ -41,6 +50,12 @@ function pushDisplay(n, now = Date.now()) {
       answer: n.call_answer || 'Answer',
       decline: n.call_decline || 'Decline'
     }
+  }
+  if (
+    n.type === LEGACY_RING_TYPE &&
+    (n.content || {}).notify_type === 'notify'
+  ) {
+    return quietCall(n, title)
   }
   if (n.type === ASSISTANT_REQUEST_TYPE) {
     return { title, body: n.assistant_body || 'Wants to bring an assistant in' }
@@ -81,6 +96,8 @@ function windowToOpen(windows) {
 }
 
 globalThis.RING_TYPE = RING_TYPE
+globalThis.isRingPush = n =>
+  n.type === RING_TYPE && (n.content || {}).notification_type !== 'notification'
 globalThis.pushDisplay = pushDisplay
 globalThis.isToldByWindow = isToldByWindow
 globalThis.windowToOpen = windowToOpen

@@ -1,6 +1,8 @@
 import { EventType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 import { DEFAULT_EXPIRE_DURATION } from 'matrix-js-sdk/lib/matrixrtc'
 
+import { RING_FALLBACK_GRACE_MS } from '@/domain/call'
+
 import { isRoomCallMembership } from './callEncryption'
 import { liveState } from './liveState'
 
@@ -13,6 +15,22 @@ export const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
   EventType.CallNotify
 ])
+/** A call started without ringing (MSC4075 `notification`, legacy `notify`). */
+export function isQuietCall(event: MatrixEvent): boolean {
+  if (!RING_EVENT_TYPES.has(event.getType())) return false
+  const content = event.getContent<{
+    notification_type?: unknown
+    notify_type?: unknown
+  }>()
+  const type = content.notification_type ?? content.notify_type
+  return type === 'notification' || type === 'notify'
+}
+/** When a quiet call ends being news: as long as a ring could last. */
+export function readQuietCall(event: MatrixEvent): { until: number } | null {
+  if (!isQuietCall(event)) return null
+  const { sender_ts: senderTs } = event.getContent<{ sender_ts?: unknown }>()
+  return { until: ringStart(senderTs, event.getTs()) + MAX_RING_MS }
+}
 /** The decline of a ring (MSC4075): sent as the SDK names it, read under both. */
 const DECLINE_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCDecline,
@@ -123,10 +141,22 @@ export function liveMemberEvents(
   })
 }
 
-/** When the first membership of these rooms to expire does, or null. */
-export function nextMemberExpiry(rooms: Room[], now: number): number | null {
+/**
+ * When the first membership of these rooms expires, or the grace of the ring
+ * fallback of one of another user ends (RING_FALLBACK_GRACE_MS), or null.
+ */
+export function nextMemberExpiry(
+  rooms: Room[],
+  now: number,
+  ownUserId: string
+): number | null {
   const times = rooms.flatMap(room =>
-    liveMemberEvents(room, now).map(({ endsAt }) => endsAt)
+    liveMemberEvents(room, now).flatMap(({ userId, createdAt, endsAt }) => {
+      const graceEnd = createdAt + RING_FALLBACK_GRACE_MS
+      return userId !== ownUserId && graceEnd > now
+        ? [endsAt, graceEnd]
+        : [endsAt]
+    })
   )
   return times.length > 0 ? Math.min(...times) : null
 }

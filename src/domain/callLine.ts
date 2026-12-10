@@ -10,9 +10,12 @@ export interface CallLine {
   isVideo: boolean
   /**
    * Not answered: missed for the one rung, canceled for the caller. Ongoing:
-   * the call of a call thread root still goes on (D806).
+   * the call of a call thread root still goes on (D806). Ended: a call
+   * started without ringing, now over.
    */
-  outcome: 'answered' | 'missed' | 'canceled' | 'ongoing'
+  outcome: 'answered' | 'missed' | 'canceled' | 'ongoing' | 'ended'
+  /** A call started without ringing: a card, no ring, never missed. */
+  isQuiet?: true
   /** Answered calls only: from the answer to the end. */
   durationMs?: number
 }

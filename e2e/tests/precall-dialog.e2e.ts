@@ -80,7 +80,7 @@ test('the screen before a call: room name, camera shown in a 16:9 tile with its 
   const dialog = screen.getByTestId('pre-call-dialog')
   const tile = screen.getByTestId('precall-preview')
   await expect(dialog.getByText(name, { exact: true })).toBeVisible()
-  await expect(screen.getByTestId('join-call')).toHaveText('Start a call')
+  await expect(screen.getByTestId('join-call')).toHaveText('Call')
   // Both on when the screen opens, and no name asked
   await expect(
     tile.getByRole('button', { name: 'Microphone', exact: true })

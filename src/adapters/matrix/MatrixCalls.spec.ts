@@ -490,3 +490,49 @@ describe('a call membership with a huge expiry', () => {
     expect(await calls.fetchActiveCallRoomIds()).toEqual([ROOM_ID])
   })
 })
+
+// Real run, 2026-12-10: Bob got Alice's membership ~60 ms before her quiet
+// notification, and the fallback « a direct call rings » flashed. It waits
+// a grace (RING_FALLBACK_GRACE_MS = 2 s) after the other joined, and nothing
+// else wakes the client then: the adapter tells its listeners.
+describe('a call membership of another user, just created, with no ring', () => {
+  const fresh = new MatrixEvent({
+    type: CALL_MEMBER_TYPE,
+    sender: ALICE,
+    state_key: `_${ALICE}_PHONE`,
+    room_id: ROOM_ID,
+    event_id: '$fresh',
+    origin_server_ts: NOW - 500,
+    content: {
+      application: 'm.call',
+      call_id: '',
+      device_id: 'PHONE',
+      created_ts: NOW - 500
+    }
+  })
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  test('tells the screens when the 2 s grace of the fallback ends, once', () => {
+    const { calls, client } = callsOfRoom([fresh])
+    const listener = jest.fn()
+    calls.subscribe(listener)
+    client.emit(RoomStateEvent.Events, fresh)
+    listener.mockClear()
+
+    // created 500 ms ago: the grace ends in 1 500 ms
+    jest.advanceTimersByTime(1_499)
+    expect(listener).not.toHaveBeenCalled()
+
+    jest.advanceTimersByTime(1)
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    jest.advanceTimersByTime(60 * 60 * 1000)
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+})

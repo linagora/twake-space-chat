@@ -170,7 +170,10 @@
       "missed": "Manqué",
       "canceled": "Annulé",
       "ongoing": "En cours",
-      "join": "Rejoindre"
+      "join": "Rejoindre",
+      "startedBy": "%{name} a lancé un appel",
+      "startedByYou": "Vous avez lancé un appel",
+      "ended": "Appel terminé"
     },
     "thread": "Fil de discussion",
     "commentCount": "%{smart_count} commentaire |||| %{smart_count} commentaires",
@@ -936,6 +939,7 @@
     "pushInRoom": "dans",
     "pushEncryptedBody": "Vous avez un message chiffré",
     "pushAssistantRequest": "demande à faire venir son assistant dans la conversation",
+    "pushCallStarted": "a démarré un appel",
     "closedTab": {
       "on": "Les notifications arrivent aussi quand Twake Chat est fermé. Un message chiffré s’affiche sans son texte.",
       "off": "Les notifications n'arrivent que lorsque Twake Chat est ouvert."
@@ -1101,6 +1105,8 @@
   "call": {
     "title": "Appel",
     "start": "Démarrer un appel",
+    "startQuiet": "Sans sonnerie",
+    "ring": "Appeler",
     "join": "Rejoindre l’appel (%{smart_count} personne) |||| Rejoindre l’appel (%{smart_count} personnes)",
     "preCall": {
       "encrypted": "Cet appel est chiffré de bout en bout",

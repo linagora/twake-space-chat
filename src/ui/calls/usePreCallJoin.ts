@@ -43,21 +43,27 @@ export function usePreCallJoin({
   preview: ReturnType<typeof usePreCallPreview>
   devices: ReturnType<typeof usePreCallDevices>
   onClose: () => void
-}): { mutate: () => void; isPending: boolean } {
+}): { mutate: (withoutRing?: true) => void; isPending: boolean } {
   const { t, lang } = useI18n()
   const { clock } = useDisplayPreferences()
   const { app } = useChatApp()
   const join = useJoinCall()
   const openCallWindow = useCallWindowAtClick()
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (withoutRing?: true) => {
       // The wish of the switch, not `withCamera`: a camera the browser
       // refused this time is asked for again at the next meeting
       keepCameraChoice(isCameraOn)
       preview.release()
       const result = await join(
         roomId,
-        { ...joinChoice(), withMicrophone: isMicrophoneOn, withCamera },
+        {
+          ...joinChoice(),
+          withMicrophone: isMicrophoneOn,
+          withCamera,
+          // MSC4075 `notification`: the call starts with no ring
+          ...(withoutRing && { withoutRing })
+        },
         isDirect,
         'pointer',
         // Opens the thread of a call it starts in a channel (D105)
@@ -86,9 +92,9 @@ export function usePreCallJoin({
     }
   })
   return {
-    mutate: () => {
+    mutate: withoutRing => {
       openCallWindow()
-      mutation.mutate()
+      mutation.mutate(withoutRing)
     },
     isPending: mutation.isPending
   }

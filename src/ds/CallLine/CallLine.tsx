@@ -32,8 +32,8 @@ export interface CallLineProps {
   title: string
   /** « Missed », « Canceled », « Ongoing » or a duration. */
   status: string
-  /** `error`: nobody answered (red); `success`: a duration or a call that goes on (green). */
-  tone: 'error' | 'success'
+  /** `error`: nobody answered (red); `success`: a duration or a call that goes on (green); `muted`: a call over that nobody missed. */
+  tone: 'error' | 'success' | 'muted'
   time: string
   /** `id` of the row, so that the timeline finds it (`message-<id>`). */
   anchorId?: string
@@ -72,6 +72,18 @@ function JoinButton({
       </Button>
     </Box>
   )
+}
+
+/** The colour of the status line: `muted` is the grey of secondary text. */
+function statusColor(
+  palette: {
+    text: { secondary: string }
+    success: { main: string }
+    error: { main: string }
+  },
+  tone: CallLineProps['tone']
+): string {
+  return tone === 'muted' ? palette.text.secondary : palette[tone].main
 }
 
 /**
@@ -165,7 +177,7 @@ export function CallLine({
               display: 'flex',
               alignItems: 'center',
               gap: 0.5,
-              color: palette[tone].main
+              color: statusColor(palette, tone)
             }}
           >
             <Box

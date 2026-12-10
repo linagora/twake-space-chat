@@ -533,6 +533,8 @@ export type AnalyticsEvent =
       name: 'call_started'
       roomId: string
       isVideo: boolean
+      /** Started without ringing; absent otherwise. */
+      isQuiet?: true
       input: InputMethod
     }
   | { name: 'call_joined'; roomId: string }

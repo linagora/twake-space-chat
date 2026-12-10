@@ -170,7 +170,10 @@
       "missed": "Persa",
       "canceled": "Annullata",
       "ongoing": "In corso",
-      "join": "Partecipa"
+      "join": "Partecipa",
+      "startedBy": "%{name} ha avviato una chiamata",
+      "startedByYou": "Hai avviato una chiamata",
+      "ended": "Chiamata terminata"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} commento |||| %{smart_count} commenti",
@@ -936,6 +939,7 @@
     "pushInRoom": "in",
     "pushEncryptedBody": "Hai un messaggio cifrato",
     "pushAssistantRequest": "vuole portare il suo assistente nella conversazione",
+    "pushCallStarted": "ha avviato una chiamata",
     "closedTab": {
       "on": "Le notifiche arrivano anche con Twake Chat chiuso. Un messaggio cifrato appare senza il suo testo.",
       "off": "Le notifiche arrivano solo mentre Twake Chat è aperto."
@@ -1101,6 +1105,8 @@
   "call": {
     "title": "Chiamata",
     "start": "Avvia una chiamata",
+    "startQuiet": "Senza squillo",
+    "ring": "Chiama",
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
     "preCall": {
       "encrypted": "Questa chiamata è cifrata end-to-end",
