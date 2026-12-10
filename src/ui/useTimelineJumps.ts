@@ -25,6 +25,16 @@ export function dayStartOf(date: string | null): number | null {
 }
 
 /**
+ * The `since` the timeline window reaches for `?date=`: none for the
+ * beginning, which is reached through `?event=` (the first message the server
+ * names). A `since` of 1970 would mount every kept message while that answer
+ * is pending (#1357).
+ */
+export function windowSinceOf(date: string | null): number | null {
+  return date === BEGINNING_DATE ? null : dayStartOf(date)
+}
+
+/**
  * A linked message (`?event=`: a pin, a search result, a link): scrolled
  * to when it is held, else reached by one jump (`onAnchor`: ChatPane reads
  * the view around it). Each link counts, even to the message already linked
