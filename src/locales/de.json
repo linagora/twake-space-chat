@@ -170,7 +170,10 @@
       "missed": "Verpasst",
       "canceled": "Abgebrochen",
       "ongoing": "Läuft",
-      "join": "Beitreten"
+      "join": "Beitreten",
+      "startedBy": "%{name} hat einen Anruf gestartet",
+      "startedByYou": "Du hast einen Anruf gestartet",
+      "ended": "Anruf beendet"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} Kommentar |||| %{smart_count} Kommentare",
@@ -1087,6 +1090,7 @@
   "call": {
     "title": "Anruf",
     "start": "Anruf starten",
+    "startQuiet": "Ohne Klingeln starten",
     "join": "Dem Anruf beitreten (%{smart_count} Person) |||| Dem Anruf beitreten (%{smart_count} Personen)",
     "preCall": {
       "encrypted": "Dieser Anruf ist Ende-zu-Ende-verschlüsselt",

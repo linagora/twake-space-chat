@@ -170,7 +170,10 @@
       "missed": "Nhỡ",
       "canceled": "Đã hủy",
       "ongoing": "Đang diễn ra",
-      "join": "Tham gia"
+      "join": "Tham gia",
+      "startedBy": "%{name} đã bắt đầu cuộc gọi",
+      "startedByYou": "Bạn đã bắt đầu cuộc gọi",
+      "ended": "Cuộc gọi đã kết thúc"
     },
     "thread": "Chuỗi",
     "commentCount": "%{smart_count} bình luận",
@@ -1087,6 +1090,7 @@
   "call": {
     "title": "Cuộc gọi",
     "start": "Bắt đầu cuộc gọi",
+    "startQuiet": "Bắt đầu không đổ chuông",
     "join": "Tham gia cuộc gọi (%{smart_count} người)",
     "preCall": {
       "encrypted": "Cuộc gọi này được mã hóa đầu cuối",

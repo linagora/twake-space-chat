@@ -170,7 +170,10 @@
       "missed": "Missed",
       "canceled": "Canceled",
       "ongoing": "Ongoing",
-      "join": "Join"
+      "join": "Join",
+      "startedBy": "%{name} started a call",
+      "startedByYou": "You started a call",
+      "ended": "Call ended"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} comment |||| %{smart_count} comments",
@@ -1087,6 +1090,7 @@
   "call": {
     "title": "Call",
     "start": "Start a call",
+    "startQuiet": "Start without ringing",
     "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
     "preCall": {
       "encrypted": "This call is end-to-end encrypted",

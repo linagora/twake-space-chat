@@ -170,7 +170,10 @@
       "missed": "Persa",
       "canceled": "Annullata",
       "ongoing": "In corso",
-      "join": "Partecipa"
+      "join": "Partecipa",
+      "startedBy": "%{name} ha avviato una chiamata",
+      "startedByYou": "Hai avviato una chiamata",
+      "ended": "Chiamata terminata"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} commento |||| %{smart_count} commenti",
@@ -1087,6 +1090,7 @@
   "call": {
     "title": "Chiamata",
     "start": "Avvia una chiamata",
+    "startQuiet": "Avvia senza squillare",
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
     "preCall": {
       "encrypted": "Questa chiamata è cifrata end-to-end",

@@ -170,7 +170,10 @@
       "missed": "Perdida",
       "canceled": "Cancelada",
       "ongoing": "En curso",
-      "join": "Unirse"
+      "join": "Unirse",
+      "startedBy": "%{name} inició una llamada",
+      "startedByYou": "Iniciaste una llamada",
+      "ended": "Llamada finalizada"
     },
     "thread": "Hilo",
     "commentCount": "%{smart_count} comentario |||| %{smart_count} comentarios",
@@ -1087,6 +1090,7 @@
   "call": {
     "title": "Llamada",
     "start": "Iniciar una llamada",
+    "startQuiet": "Iniciar sin sonar",
     "join": "Unirse a la llamada (%{smart_count} persona) |||| Unirse a la llamada (%{smart_count} personas)",
     "preCall": {
       "encrypted": "Esta llamada está cifrada de extremo a extremo",

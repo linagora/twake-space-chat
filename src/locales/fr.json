@@ -170,7 +170,10 @@
       "missed": "Manqué",
       "canceled": "Annulé",
       "ongoing": "En cours",
-      "join": "Rejoindre"
+      "join": "Rejoindre",
+      "startedBy": "%{name} a lancé un appel",
+      "startedByYou": "Vous avez lancé un appel",
+      "ended": "Appel terminé"
     },
     "thread": "Fil de discussion",
     "commentCount": "%{smart_count} commentaire |||| %{smart_count} commentaires",
@@ -1087,6 +1090,7 @@
   "call": {
     "title": "Appel",
     "start": "Démarrer un appel",
+    "startQuiet": "Démarrer sans sonner",
     "join": "Rejoindre l’appel (%{smart_count} personne) |||| Rejoindre l’appel (%{smart_count} personnes)",
     "preCall": {
       "encrypted": "Cet appel est chiffré de bout en bout",
