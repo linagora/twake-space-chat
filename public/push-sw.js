@@ -137,7 +137,7 @@ self.addEventListener('push', event => {
   if (!eventId) return
 
   // A call has the tag of its room, as the tab that rings shows it (D106)
-  const isCall = notification.type === self.RING_TYPE
+  const isCall = self.isRingPush(notification)
   const tag = isCall ? `call:${roomId}` : eventId
 
   event.waitUntil(
