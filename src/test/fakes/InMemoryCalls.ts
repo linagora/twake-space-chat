@@ -39,6 +39,7 @@ export class InMemoryCalls implements Calls {
     roomId: string
     isVideo: boolean
     isRinging: boolean
+    isQuiet?: true
     isEncrypted: boolean
   }[] = []
   readonly left: string[] = []
@@ -107,7 +108,12 @@ export class InMemoryCalls implements Calls {
   saveJoin(
     roomId: string,
     _focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
+    options: {
+      isVideo: boolean
+      isRinging: boolean
+      isQuiet?: true
+      isEncrypted: boolean
+    }
   ): Promise<Result<CallError>> {
     if (this.joinError) {
       return Promise.resolve({ ok: false, error: this.joinError })

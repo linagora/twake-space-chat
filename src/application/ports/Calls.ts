@@ -29,12 +29,18 @@ export interface Calls {
   /**
    * Announces the user in the call of the room, until `saveLeave`.
    * `isRinging`: whoever starts the call rings everyone of the room
-   * (MSC4075); nothing is sent when the call already goes on.
+   * (MSC4075); nothing is sent when the call already goes on. `isQuiet`
+   * (present only when true) notifies without ringing (`notification`).
    */
   saveJoin(
     roomId: string,
     focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
+    options: {
+      isVideo: boolean
+      isRinging: boolean
+      isQuiet?: true
+      isEncrypted: boolean
+    }
   ): Promise<Result<CallError>>
   /**
    * Whether the call of the room is encrypted: when its room is (D430), and

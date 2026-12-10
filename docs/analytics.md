@@ -438,7 +438,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `call_started` | Join is pressed, before the call | `roomId`, `isVideo`: boolean, `input` |
+| `call_started` | Join is pressed, before the call | `roomId`, `isVideo`: boolean, `isQuiet`: `true` only when the call starts without ringing, `input` |
 | `call_joined` | The user is in the call | `roomId` |
 | `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `token_refused`, `token_bad_response`, `token_timeout`, `media_failed`, `connection_failed`, `joined_elsewhere`, `frame_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |

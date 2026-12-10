@@ -120,6 +120,15 @@ const startSession = (d: JoinDeps, call: Announce): void => {
   d.state.notify()
 }
 
+/** The call really starts, in a room that is no voice room (for a choice without ring). */
+const startsQuietly = async (
+  d: JoinDeps,
+  roomId: string,
+  choice: CallChoice
+): Promise<boolean> =>
+  (await d.calls.fetchCallMembers(roomId)).length === 0 &&
+  !(await isVoiceRoom(d, roomId))
+
 /**
  * Announces the user in the call, native or in a frame, and starts the
  * session. A voice room never rings: its call is always open (D61). The
@@ -133,12 +142,14 @@ export const announceJoin = async (
   const { roomId } = call
   const isVoice = await isVoiceRoom(d, roomId)
   const isStarting = (await d.calls.fetchCallMembers(roomId)).length === 0
+  const isQuiet = call.choice.withoutRing === true && isStarting && !isVoice
   if (call.isStale?.()) return frameFailed()
   const joined = await d.calls.saveJoin(roomId, call.focusUrl, {
     isVideo: call.choice.withCamera,
     // Whoever starts the call rings, never who joins it: the SDK alone may
     // take a call for empty (its people not loaded as members of the room)
-    isRinging: isStarting && !isVoice,
+    isRinging: isStarting && !isVoice && !isQuiet,
+    ...(isQuiet && { isQuiet }),
     isEncrypted: call.encrypted
   })
   if (!joined.ok) return joined
@@ -212,7 +223,10 @@ export const joinNow = async (
     name: 'call_started',
     roomId,
     isVideo: choice.withCamera,
-    input
+    input,
+    ...(choice.withoutRing && (await startsQuietly(d, roomId, choice))
+      ? { isQuiet: true }
+      : {})
   })
   // Held by another tab of this device: joining here would drop it
   if (
