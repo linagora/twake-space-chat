@@ -145,3 +145,32 @@ export function makeUnlockDevice(deps: {
     )
   }
 }
+
+/**
+ * - `matches`: the key the vault keeps opens the secret storage.
+ * - `stale`: it does not: the encryption was reset elsewhere (#1571).
+ * - `unknown`: no key, the vault cannot answer, or the check cannot run.
+ */
+export type KeptKeyMatch = 'matches' | 'stale' | 'unknown'
+
+export type CheckKeptKey = () => Promise<KeptKeyMatch>
+
+/**
+ * Tells whether the key the vault keeps (D14) still opens the secret storage
+ * of the account, so that Settings never offers a stale one to copy. Only
+ * reads: the device is not verified by it.
+ */
+export function makeCheckKeptKey(deps: {
+  encryption: Pick<Encryption, 'fetchKeyOpensStorage'>
+  recoveryVault: RecoveryVault
+}): CheckKeptKey {
+  return async () => {
+    const key = await deps.recoveryVault.fetchRecoveryKey().catch(() => null)
+    if (!key) return 'unknown'
+    const opens = await deps.encryption
+      .fetchKeyOpensStorage(key)
+      .catch(() => null)
+    if (opens === null) return 'unknown'
+    return opens ? 'matches' : 'stale'
+  }
+}

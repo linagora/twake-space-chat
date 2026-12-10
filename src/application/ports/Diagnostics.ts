@@ -24,7 +24,7 @@ export interface DiagnosticCause {
 export interface DiagnosticContext {
   /** Where: `worker`, `sdk`... */
   area: string
-  /** What was going on: `unhandledrejection`, `error`... */
+  /** What was going on: `unhandledrejection`, `error`..., `warn` (a breadcrumb). */
   operation: string
   cause?: DiagnosticCause
 }

@@ -43,7 +43,12 @@ export function isFreeEscape(
 ): boolean {
   if (event.key !== 'Escape' || event.defaultPrevented || isImeKey(event))
     return false
-  const target = event.target instanceof Element ? event.target : null
+  // Not `instanceof Element`: the overlay page of Twake Space is another
+  // window, with its own Element class
+  const target =
+    event.target !== null && 'closest' in event.target
+      ? (event.target as Element)
+      : null
   // A dialog that is not modal (a thread window) is part of the page, not a
   // layer over it: the side pane floating beside it still closes from there
   const layer = target?.closest(

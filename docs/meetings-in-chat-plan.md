@@ -2,9 +2,9 @@
 
 **Status (2026-11-25)**: decided. Clément validated its outline on
 2026-11-20 (« OK j'aime tes idées go ») and decided the two tables below on
-2026-11-20 and 2026-11-25. Lot 1 is built in Chat (D769, D775); its Twake
+2026-11-20 and 2026-11-25. Lot 1 is built in Chat (D769; D775, archived in `docs/decisions-archive.md`); its Twake
 Calendar side is linagora/twake-calendar-frontend#2218 and
-cozy/cozy-twakecalendar#22. Lots 2 to 4 are not built. The request is recorded in DECISION.md (D917 of this
+cozy/cozy-twakecalendar#22. Lots 2 to 4 are not built. The request is recorded in DECISION.md (D918 of this
 pull request); each lot records its own Dnn when built.
 
 Goal (Clément, 2026-11-20): « pas avoir besoin d'aller sur Calendar pour
@@ -243,7 +243,7 @@ cozy/cozy-twakecalendar, the Calendar team told in one message:
 
 ## Decisions to record
 
-The request and the decided table: the D917 of this pull request. Then one
+The request and the decided table: the D918 of this pull request. Then one
 Dnn per lot when it is built: the card v2 (updates D769), the share
 (lot 2), the association and its storage (lot 3: `app.twake.chat.meeting`,
 its two forms, the client rules above, no deviation from D418, MSC4362 set

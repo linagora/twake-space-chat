@@ -361,7 +361,10 @@ export function SecuritySettings(): ReactElement {
 /**
  * The recovery key ToM keeps (D14), as in the Flutter client: masked, copied
  * after a warning. Only whether there is one is kept in memory; the key
- * itself is fetched again for the copy and dropped at once.
+ * itself is fetched again for the copy and dropped at once. A key that no
+ * longer opens the secret storage is not offered: the row says so (#1571);
+ * while the check runs, or when it cannot tell, the copy stays.
+ * Used by: SecuritySettings.
  */
 function RecoveryKeyRow({
   onProblem
@@ -380,7 +383,29 @@ function RecoveryKeyRow({
       fetchRecoveryKey ? (await fetchRecoveryKey()) !== null : false,
     enabled: fetchRecoveryKey !== null
   })
+  // Whether that key still opens the secret storage (#1571): a reset by
+  // another client leaves ToM a key that opens nothing. Under the key above,
+  // so that it follows the sync too and a reset elsewhere shows up
+  const checkKeptKey = app.encryption.checkKeptKey
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- checkKeptKey comes from app, which accountKey already names
+  const { data: match } = useQuery({
+    queryKey: [...chatKeys.recoveryKeyKept(accountKey), 'match'],
+    queryFn: () => (checkKeptKey ? checkKeptKey() : 'unknown'),
+    enabled: hasKey && checkKeptKey !== null
+  })
   if (!fetchRecoveryKey || !hasKey) return null
+  if (match === 'stale') {
+    // Neither the key nor its copy: pasted in « Verify this device », it
+    // would only be refused
+    return (
+      <SettingsSection
+        title={t('recoveryKey.title')}
+        data-testid="recovery-key"
+      >
+        <SettingHelper>{t('recoveryKey.stale')}</SettingHelper>
+      </SettingsSection>
+    )
+  }
 
   const copy = async (): Promise<void> => {
     try {

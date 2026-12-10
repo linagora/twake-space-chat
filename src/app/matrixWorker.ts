@@ -5,7 +5,6 @@
 // find it running.
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type StoreKeyDevice } from '@/adapters/matrix/persistentSession'
-import { setSdkErrorSink } from '@/adapters/matrix/quietLogger'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
 
@@ -19,7 +18,7 @@ import {
 import { connectRpc } from './rpc'
 import { holdStoreLock } from './storeLock'
 import { trackJoins } from './trackJoins'
-import { createWorkerDiagnostics } from './workerDiagnostics'
+import { createWorkerDiagnostics, wireSdkSinks } from './workerDiagnostics'
 
 /**
  * Sent to the tabs: the session ended, another owner took the keys, an
@@ -121,13 +120,7 @@ let lastTab: SharedSessionTab | null = null
 
 // What the worker met that nobody caught goes to the page, which reports it
 const diagnostics = createWorkerDiagnostics()
-setSdkErrorSink((message, cause) => {
-  diagnostics.report(new Error(message), {
-    area: 'sdk',
-    operation: 'error',
-    cause
-  })
-})
+wireSdkSinks(diagnostics)
 self.addEventListener('error', event => {
   diagnostics.report(event.error ?? new Error('error event'), {
     area: 'worker',
@@ -361,7 +354,7 @@ function serveTab(port: MessagePort): void {
     probe: probeServer,
     stopAll: stopAllSessions
   }
-  const rpc = connectRpc<{ tab: SharedSessionTab }>(port, target => {
+  const serve = (target: string): object | undefined => {
     if (target === 'control') return control
     const space = target.indexOf(' ')
     const service = target.slice(0, space)
@@ -380,7 +373,14 @@ function serveTab(port: MessagePort): void {
       tracked.set(userId, calls)
     }
     return calls.calls
-  })
+  }
+  const rpc = connectRpc<{ tab: SharedSessionTab }>(
+    port,
+    serve,
+    (error, target, method) => {
+      diagnostics.reportServed(error, target, method)
+    }
+  )
   const remoteTab = rpc.remote('tab')
   tab = remoteTab
   const detach = diagnostics.attach({

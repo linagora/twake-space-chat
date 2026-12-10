@@ -88,10 +88,12 @@ export function useAttachmentPreview(
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The type of the file of a message never changes
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)
-    queryKey: [
-      ...chatKeys.mediaAttachment(accountKey, roomId, messageId),
+    queryKey: chatKeys.mediaAttachmentStream(
+      accountKey,
+      roomId,
+      messageId,
       isOff
-    ],
+    ),
     enabled: isImage && (isWanted || attachment.kind !== 'video'),
     staleTime: Infinity,
     // The blob URL is revoked with the query (revokeMediaUrls)

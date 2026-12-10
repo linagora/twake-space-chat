@@ -164,6 +164,30 @@ Twake app passes.
   test checks that nothing leaves before the yes and that posthog-js starts
   after it, not the events themselves.
 
+## D26. Analytics go through ToM, which publishes them (decided by Clément, 2026-10-05; replaces the PostHog part of D24)
+
+- Rule of twake-react-app §12 (linagora/twake-guidelines#63): no app talks to
+  PostHog; the server publishes. For Chat the server is **ToM**: it is the
+  Twake server Chat already calls with the identity of the user (Bearer =
+  Matrix token, as the directory and the recovery vault), found by the
+  well-known (`t.server`); the Flutter client has no PostHog at all.
+- The app sends `POST {t.server}/_twake/v1/analytics/events` in batches
+  (`docs/analytics.md`: format, catalogue, what ToM must do). `ANALYTICS_URL`
+  in `/.env.js` overrides the base. Without ToM and without it, nothing is
+  asked nor sent.
+- **That endpoint does not exist in ToM yet**: the ToM team builds it from
+  `docs/analytics.md`. Until then the requests fail and are dropped; the app
+  works the same.
+- The choice also covers the error reports of Sentry when it is configured
+  (D40): the bar is shown for an endpoint or a DSN.
+- No `identify()`: ToM derives a pseudonym of the user from the session. The
+  SHA-256 id of D24 is gone, and so is posthog-js (ESLint bans it).
+- The consent lives in the account data `app.twake.chat.analytics_consent`
+  (`{ granted, at }`): it follows the user, and ToM reads it before publishing.
+- Found on the way: the native `fetch`, called as a method of the adapter,
+  threw « Illegal invocation » in a timer: nothing was ever sent, silently.
+  A unit test now calls it as the browser does.
+
 ## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
 
 Element verifies a device with a QR code either way; so does Chat. When
@@ -657,6 +681,35 @@ a room's type is fixed at its creation.
   info; it shows the other person.
 - Analytics: `app_frame_used` loses the target `broadcasts`;
   `room_list_view_chosen` gains the view `broadcasts`.
+
+## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90; updated by D388, 2026-10-23, and D398, 2026-10-26)
+
+> Since D388 ToM no longer serves the pages, and since D398
+> twake-chat-side-service does, under `PUBLIC_PAGES_URL`.
+
+> Which rooms have a page is changed by D178 (opt-in per room).
+
+Asked by Clément: « Copier le lien public » beside « Inviter des abonnés » in
+the empty broadcast channel, and beside « Rechercher » in its info. The
+public link is the web page of the room for people without a Twake Chat
+account, and ToM serves it.
+
+- **Only a room already public has one** (Clément's choice): its history is
+  `world_readable`, it is not encrypted and not a space. The button never
+  changes the room; a channel kept to its members shows none. No setting
+  makes a channel `world_readable` yet.
+- **ToM serves the pages**: the module `public-pages` of ToM-Server replaces
+  the service `broadcast-pages/` of D90, which is gone with its container of
+  the e2e stack (Clément's choice). ToM reads the room with the admin API of
+  Synapse and checks the history itself: it is the only gate between a
+  private room and the web.
+- **The address**: `/b/<slug>` for a room with an address (`#slug`), else
+  `/b/<room id>`, encoded. `PUBLIC_PAGES_URL` is now the public base of
+  ToM.
+- Every page of D90 keeps its behaviour, a broadcast channel too: escaped
+  text, only the media the page shows, sitemap and robots.
+- Analytics: `page_link_copied` counts the three buttons (empty channel,
+  info, settings of a Broadcast).
 
 ## D117. The badge of a space counts its own timeline only (decided by Clément, 2026-10-08; updates D66; updated by D129)
 

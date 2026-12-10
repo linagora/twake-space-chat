@@ -4,6 +4,11 @@
       "count": 1
     }
   },
+  "src/adapters/analytics/visit.ts": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
   "src/adapters/browser/BrowserNotifier.ts": {
     "complexity": {
       "count": 1
@@ -29,8 +34,16 @@
     "max-lines": {
       "count": 1
     },
+    "no-restricted-globals": {
+      "count": 2
+    },
     "no-restricted-syntax": {
       "count": 4
+    }
+  },
+  "src/adapters/livekit/background/backgroundChoice.ts": {
+    "no-restricted-globals": {
+      "count": 3
     }
   },
   "src/adapters/matrix/MatrixAccountPrefs.ts": {
@@ -47,6 +60,9 @@
     },
     "no-restricted-syntax": {
       "count": 2
+    },
+    "ratchets/no-as-never": {
+      "count": 1
     }
   },
   "src/adapters/matrix/MatrixChatRepository.ts": {
@@ -79,6 +95,9 @@
     },
     "no-restricted-syntax": {
       "count": 2
+    },
+    "ratchets/no-as-never": {
+      "count": 5
     }
   },
   "src/adapters/matrix/MatrixNotificationSettings.ts": {
@@ -102,11 +121,19 @@
     },
     "no-restricted-syntax": {
       "count": 3
+    },
+    "ratchets/no-as-never": {
+      "count": 1
     }
   },
   "src/adapters/matrix/MatrixPresence.ts": {
     "no-restricted-syntax": {
       "count": 2
+    }
+  },
+  "src/adapters/matrix/MatrixPushPusher.ts": {
+    "ratchets/no-as-never": {
+      "count": 1
     }
   },
   "src/adapters/matrix/MatrixRoomListReader.ts": {
@@ -118,6 +145,11 @@
     },
     "no-restricted-syntax": {
       "count": 5
+    }
+  },
+  "src/adapters/matrix/MatrixScheduledMessages.ts": {
+    "ratchets/no-as-never": {
+      "count": 1
     }
   },
   "src/adapters/matrix/MatrixTimelines.ts": {
@@ -163,6 +195,9 @@
     },
     "max-lines": {
       "count": 1
+    },
+    "ratchets/no-as-never": {
+      "count": 1
     }
   },
   "src/adapters/matrix/messageReaders.ts": {
@@ -186,6 +221,16 @@
   "src/adapters/matrix/polls.ts": {
     "complexity": {
       "count": 1
+    }
+  },
+  "src/adapters/matrix/publicRooms.ts": {
+    "ratchets/no-as-never": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/quietLogger.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
     }
   },
   "src/adapters/matrix/readMessages.ts": {
@@ -290,9 +335,24 @@
       "count": 1
     }
   },
+  "src/app/deadWorker.ts": {
+    "no-restricted-globals": {
+      "count": 4
+    }
+  },
+  "src/app/errorReporting.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
   "src/app/matrixSession.ts": {
     "no-restricted-syntax": {
       "count": 4
+    }
+  },
+  "src/app/matrixWorker.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
     }
   },
   "src/app/rpc.ts": {
@@ -309,6 +369,12 @@
     },
     "max-lines": {
       "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 26
+    },
+    "ratchets/no-module-let": {
+      "count": 5
     }
   },
   "src/app/sessionMachine.ts": {
@@ -316,19 +382,54 @@
       "count": 1
     }
   },
+  "src/app/sharedSession.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    },
+    "ratchets/no-module-let": {
+      "count": 1
+    }
+  },
+  "src/app/ssoFallbackWindow.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/app/storeClosedReload.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    },
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
   "src/app/storeLock.ts": {
     "no-restricted-syntax": {
       "count": 1
     }
   },
+  "src/app/twakeSpace.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
   "src/app/twakeSso.ts": {
+    "no-restricted-globals": {
+      "count": 3
+    },
     "no-restricted-syntax": {
+      "count": 2
+    },
+    "ratchets/no-module-let": {
       "count": 2
     }
   },
   "src/app/wireChatApp.ts": {
     "complexity": {
       "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 3
     },
     "no-restricted-syntax": {
       "count": 1
@@ -470,6 +571,11 @@
       "count": 1
     }
   },
+  "src/ds/MessageBubble/engagedMessage.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
   "src/ds/MessageToolbar/MessageToolbar.tsx": {
     "max-lines": {
       "count": 1
@@ -508,6 +614,16 @@
   },
   "src/ds/StatusLine/StatusLine.tsx": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/VideoPreview/MiniPlayer.tsx": {
+    "ratchets/no-module-let": {
+      "count": 1
+    }
+  },
+  "src/ds/playAlone.ts": {
+    "ratchets/no-module-let": {
       "count": 1
     }
   },
@@ -586,6 +702,11 @@
       "count": 1
     }
   },
+  "src/ui/MailCompose.tsx": {
+    "ratchets/no-module-let": {
+      "count": 1
+    }
+  },
   "src/ui/MessageItem.tsx": {
     "complexity": {
       "count": 2
@@ -604,6 +725,11 @@
       "count": 1
     }
   },
+  "src/ui/NotificationPrompt.tsx": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
   "src/ui/NotificationsWatcher.tsx": {
     "complexity": {
       "count": 1
@@ -612,6 +738,11 @@
   "src/ui/PeopleSelect.tsx": {
     "complexity": {
       "count": 1
+    }
+  },
+  "src/ui/PersonalizeDialog.tsx": {
+    "no-restricted-globals": {
+      "count": 2
     }
   },
   "src/ui/PollDialog.tsx": {
@@ -661,6 +792,9 @@
     },
     "max-lines": {
       "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 2
     }
   },
   "src/ui/RoomListRow.tsx": {
@@ -722,6 +856,9 @@
   "src/ui/SecurityBanner.tsx": {
     "complexity": {
       "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 2
     }
   },
   "src/ui/SecuritySettings.tsx": {
@@ -758,6 +895,16 @@
       "count": 1
     }
   },
+  "src/ui/answerGuard.ts": {
+    "no-restricted-globals": {
+      "count": 6
+    }
+  },
+  "src/ui/autoTranslate.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
   "src/ui/calls/CallView.tsx": {
     "complexity": {
       "count": 2
@@ -766,8 +913,82 @@
       "count": 1
     }
   },
+  "src/ui/calls/answerRequest.ts": {
+    "ratchets/no-module-let": {
+      "count": 1
+    }
+  },
+  "src/ui/calls/callPlacement.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/ui/calls/callWindowStorage.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "src/ui/calls/declinedCalls.ts": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "src/ui/calls/popOut.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/ui/calls/preCallCameraChoice.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "src/ui/devFlags.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
   "src/ui/displayPreferences.ts": {
     "complexity": {
+      "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 2
+    },
+    "ratchets/no-module-let": {
+      "count": 1
+    }
+  },
+  "src/ui/drafts.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    },
+    "ratchets/no-module-let": {
+      "count": 3
+    }
+  },
+  "src/ui/emojiSupport.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/ui/emojis.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/ui/format.ts": {
+    "ratchets/no-module-let": {
+      "count": 1
+    }
+  },
+  "src/ui/keyboardLayout.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/ui/mediaWorker.ts": {
+    "ratchets/no-module-let": {
       "count": 1
     }
   },
@@ -776,13 +997,51 @@
       "count": 1
     }
   },
+  "src/ui/recentEmojis.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "src/ui/roomOpenTiming.ts": {
+    "ratchets/no-module-let": {
+      "count": 3
+    }
+  },
   "src/ui/roomRowText.ts": {
     "complexity": {
       "count": 1
     }
   },
+  "src/ui/seenDevices.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "src/ui/sendTiming.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/ui/shortcutPreferences.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    },
+    "ratchets/no-module-let": {
+      "count": 1
+    }
+  },
+  "src/ui/toasts.tsx": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
   "src/ui/useAttachmentPreview.ts": {
     "complexity": {
+      "count": 2
+    }
+  },
+  "src/ui/useComposerStyle.ts": {
+    "no-restricted-globals": {
       "count": 2
     }
   },
@@ -792,6 +1051,9 @@
     }
   },
   "src/ui/useDrivePicker.tsx": {
+    "no-restricted-globals": {
+      "count": 5
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
@@ -801,12 +1063,37 @@
       "count": 1
     }
   },
+  "src/ui/useKeptView.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
   "src/ui/useMessageActions.tsx": {
     "complexity": {
       "count": 2
     },
     "max-lines": {
       "count": 1
+    }
+  },
+  "src/ui/useReadOnScreen.ts": {
+    "ratchets/no-module-let": {
+      "count": 2
+    }
+  },
+  "src/ui/useSettingsSnapshot.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "src/ui/useSharedOverride.ts": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "src/ui/useThemeMode.ts": {
+    "no-restricted-globals": {
+      "count": 3
     }
   }
 }

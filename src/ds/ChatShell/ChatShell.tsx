@@ -10,12 +10,18 @@
 import {
   useEffect,
   useRef,
+  useState,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode
 } from 'react'
 
-import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  OverlayPortal,
+  useMediaQuery,
+  useTheme
+} from '@linagora/twake-mui'
 
 import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
 import { claimsEscape, isFreeEscape } from '../escapeKey'
@@ -83,6 +89,22 @@ function cycleRegions(
   next?.focus()
 }
 
+/**
+ * Draws its children on the overlay page of Twake Space while `isModal`
+ * (OverlayPortal: in place when there is no overlay), in place otherwise.
+ *
+ * Used by: ChatShell (the side pane on a phone)
+ */
+function PanePortal({
+  isModal,
+  children
+}: {
+  isModal: boolean
+  children: ReactNode
+}): ReactElement {
+  return isModal ? <OverlayPortal>{children}</OverlayPortal> : <>{children}</>
+}
+
 export function ChatShell({
   appBar,
   banner,
@@ -120,6 +142,10 @@ export function ChatShell({
   // (#1033, D710), the rest of the page is inert behind it
   const isEndModal = isNarrow && narrowPane === 'end' && hasEnd
   const behind = isEndModal ? { inert: true } : {}
+  // The document the side pane is drawn in: the overlay page of Twake Space
+  // when it is a phone modal there, which is another document than the app's,
+  // so its keys never reach `document`
+  const [endDocument, setEndDocument] = useState<Document | null>(null)
   const closesOnEscape =
     (isOverlaid || isEndModal) && hasEnd && onEndClose !== undefined
   useEffect(() => {
@@ -129,11 +155,19 @@ export function ChatShell({
       // (the pane itself is a dialog on a phone: it does not count)
       if (isFreeEscape(event, regions.current[4] ?? null)) onEndClose()
     }
-    document.addEventListener('keydown', close)
+    const page = endDocument ?? document
+    page.addEventListener('keydown', close)
     return () => {
-      document.removeEventListener('keydown', close)
+      page.removeEventListener('keydown', close)
     }
-  }, [closesOnEscape, onEndClose])
+  }, [closesOnEscape, onEndClose, endDocument])
+  // A phone modal takes the focus when it opens, unless its content (the
+  // title of the pane) already did
+  useEffect(() => {
+    const pane = regions.current[4]
+    if (isEndModal && pane && !pane.contains(pane.ownerDocument.activeElement))
+      pane.focus()
+  }, [isEndModal, endDocument])
   // The side pane shows its scroll bar while it scrolls. An Effect, not its
   // ref: that ref is made again at each render, which would drop the bar
   const showsEnd = Boolean(end)
@@ -359,60 +393,66 @@ export function ChatShell({
           {main}
         </Box>
         {end ? (
-          <Box
-            role={isEndModal ? 'dialog' : 'complementary'}
-            aria-modal={isEndModal ? true : undefined}
-            aria-label={labels.end}
-            // Over the conversation, its Escape comes before the one of
-            // whatever it covers (an expanded thread)
-            {...(closesOnEscape ? claimsEscape : {})}
-            tabIndex={-1}
-            ref={(element: HTMLElement | null) => {
-              regions.current[4] = element
-            }}
-            sx={{
-              ...sidePane,
-              ...barShownOnScroll,
-              // Scrolls down only: what arrives from the side, or a title
-              // read by screen readers, never adds a bar across
-              overflowX: 'hidden',
-              // Room under the last row at the end of the scroll
-              pb: 2,
-              width: PANE_WIDTH,
-              ...card,
-              ...(overlayBelow > 0 && {
-                [`@media ${overlayQuery}`]: {
-                  position: 'absolute',
-                  top: 0,
-                  right: 0,
-                  bottom: 0,
-                  zIndex: 2,
-                  backgroundColor: palette.background.paper,
-                  boxShadow: 8
-                }
-              }),
-              // Inside Twake Space what scrolls keeps 16 px from the right
-              // and bottom edges of the frame, and a line sets it apart from
-              // the conversation, as the members panel beside the Feed.
-              // `&&`: a key of its own, over the `EMBEDDED` one of `card`
-              [`${EMBEDDED}&`]: {
-                [wide]: {
-                  mr: 2,
-                  mb: 2,
-                  borderLeft: 1,
-                  borderColor: palette.divider
-                }
-              },
-              // Slides in when it opens; changing what it shows does not
-              // replay it
-              ...arriving('translateX(16px)', 200, EASE_DRAWER),
-              ...shownWhenNarrow('end', fullScreen)
-            }}
-          >
-            {end}
-            {/* Its end clears the tabs of the thread windows */}
-            <FloatingWindowsGap />
-          </Box>
+          // On a phone inside Twake Space `fixed` is relative to the frame,
+          // under its top bar: the modal is drawn on the overlay page, which
+          // Twake Space makes full (#1033). Elsewhere it stays in place.
+          <PanePortal isModal={isEndModal}>
+            <Box
+              role={isEndModal ? 'dialog' : 'complementary'}
+              aria-modal={isEndModal ? true : undefined}
+              aria-label={labels.end}
+              // Over the conversation, its Escape comes before the one of
+              // whatever it covers (an expanded thread)
+              {...(closesOnEscape ? claimsEscape : {})}
+              tabIndex={-1}
+              ref={(element: HTMLElement | null) => {
+                regions.current[4] = element
+                setEndDocument(element?.ownerDocument ?? null)
+              }}
+              sx={{
+                ...sidePane,
+                ...barShownOnScroll,
+                // Scrolls down only: what arrives from the side, or a title
+                // read by screen readers, never adds a bar across
+                overflowX: 'hidden',
+                // Room under the last row at the end of the scroll
+                pb: 2,
+                width: PANE_WIDTH,
+                ...card,
+                ...(overlayBelow > 0 && {
+                  [`@media ${overlayQuery}`]: {
+                    position: 'absolute',
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 2,
+                    backgroundColor: palette.background.paper,
+                    boxShadow: 8
+                  }
+                }),
+                // Inside Twake Space what scrolls keeps 16 px from the right
+                // and bottom edges of the frame, and a line sets it apart from
+                // the conversation, as the members panel beside the Feed.
+                // `&&`: a key of its own, over the `EMBEDDED` one of `card`
+                [`${EMBEDDED}&`]: {
+                  [wide]: {
+                    mr: 2,
+                    mb: 2,
+                    borderLeft: 1,
+                    borderColor: palette.divider
+                  }
+                },
+                // Slides in when it opens; changing what it shows does not
+                // replay it
+                ...arriving('translateX(16px)', 200, EASE_DRAWER),
+                ...shownWhenNarrow('end', fullScreen)
+              }}
+            >
+              {end}
+              {/* Its end clears the tabs of the thread windows */}
+              <FloatingWindowsGap />
+            </Box>
+          </PanePortal>
         ) : null}
       </Box>
     </Box>
