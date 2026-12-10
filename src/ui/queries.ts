@@ -163,6 +163,9 @@ export const chatKeys = {
     ['privateReceipts', accountKey] as const,
   recoveryKeyKept: (accountKey: string) =>
     ['recovery-key-kept', accountKey] as const,
+  // same prefix as recoveryKeyKept so the sync invalidation covers it too
+  recoveryKeyMatch: (accountKey: string) =>
+    ['recovery-key-kept', accountKey, 'match'] as const,
   ownDeviceKey: (accountKey: string) => ['own-device-key', accountKey] as const,
   analyticsConsent: (accountKey: string, syncState: unknown) =>
     ['analytics-consent', accountKey, syncState] as const,
