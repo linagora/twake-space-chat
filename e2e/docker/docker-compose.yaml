@@ -86,12 +86,12 @@ services:
 
   # Receives the emails of ToM (invitations); its API is at :8025
   mailpit:
-    image: axllent/mailpit:latest@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
     ports:
       - '127.0.0.1:8025:8025'
 
   dex:
-    image: dexidp/dex:latest@sha256:a135fff4ad28653fcf64557662132d529ab4f223d6c72f54e24ed110540daaf5
+    image: dexidp/dex@sha256:a135fff4ad28653fcf64557662132d529ab4f223d6c72f54e24ed110540daaf5
     command: ['dex', 'serve', '/etc/dex/config.yaml']
     volumes:
       - ./dex/config.yaml:/etc/dex/config.yaml:ro
@@ -137,7 +137,7 @@ services:
   # (SYNAPSE_SYNC_WORKERS=1, which sets COMPOSE_PROFILES=sync-workers): see
   # synapse/sync-worker.yaml and synapse-router/nginx.conf
   synapse-sync-1:
-    image: ghcr.io/element-hq/synapse:latest
+    image: ghcr.io/element-hq/synapse:v1.162.0@sha256:6b84a7bbac36f080b2d2e51e0289cf1b08b349598ea44a558df38d558f2c2311
     profiles: [sync-workers]
     user: '${E2E_UID:-1000}:${E2E_GID:-1000}'
     entrypoint:
@@ -158,7 +158,7 @@ services:
       retries: 40
 
   synapse-router:
-    image: nginx:1.27-alpine
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     profiles: [sync-workers]
     depends_on:
       synapse:
@@ -280,7 +280,7 @@ services:
   # browsers reach it on 127.0.0.1 as they reach Synapse. The MatrixRTC token
   # service is ToM (`livekit` of docker/tom/config.yaml), Meet behind it.
   livekit:
-    image: livekit/livekit-server:latest@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20
+    image: livekit/livekit-server:v1.13.11@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20
     network_mode: 'service:synapse'
     command: ['--config', '/etc/livekit.yaml']
     volumes:
@@ -314,7 +314,7 @@ services:
   # Where the recordings go. The Bitnami image: the ones of MinIO itself are
   # no longer published where Docker pulls them; it makes the bucket itself
   minio:
-    image: bitnamilegacy/minio:latest@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+    image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
     environment:
       MINIO_ROOT_USER: meet
       MINIO_ROOT_PASSWORD: password

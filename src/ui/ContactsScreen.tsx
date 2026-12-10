@@ -4,7 +4,12 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import {
+  useCallback,
+  useDeferredValue,
+  useState,
+  type ReactElement
+} from 'react'
 import { useNavigate } from 'react-router'
 
 import {
@@ -145,16 +150,27 @@ export function ContactsList(): ReactElement {
     }
   })
 
+  const { mutate: openContact } = open
+  const pick = useCallback(
+    (contact: Contact) => {
+      openContact(contact)
+    },
+    [openContact]
+  )
   const needle = query
     .trim()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
   // The address book, then the directory from 2 letters, as the Create page
-  const shown = useContactChoices(query)
+  // The filter follows the typing at low priority: the field stays urgent
+  const deferredQuery = useDeferredValue(query)
+  const shown = useContactChoices(deferredQuery)
   // « No match » only once the directory answered, as `ContactSections`
   const isSearching =
-    useIsFetching({ queryKey: contactSearchKey(accountKey, query.trim()) }) > 0
+    useIsFetching({
+      queryKey: contactSearchKey(accountKey, deferredQuery.trim())
+    }) > 0
   const canInvite =
     invitation !== null &&
     app.contacts.inviteContact !== null &&
@@ -270,13 +286,11 @@ export function ContactsList(): ReactElement {
                 key={contact.userId}
                 data-testid="contact"
                 contact={contact}
-                query={query}
+                query={deferredQuery}
                 // The row being opened alone: a server that never answers
                 // must not hold the whole list (D365)
                 disabled={open.isPending && open.variables === contact}
-                onClick={() => {
-                  open.mutate(contact)
-                }}
+                onPick={pick}
               />
             ))}
           </ListRows>

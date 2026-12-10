@@ -3102,8 +3102,8 @@ now the room's.
   and GitHub Actions, weekly; minor and patch updates grouped in one PR,
   security updates stay separate. `matrix-js-sdk` major and minor bumps are
   ignored: it is patched (D87).
-- The CI runs `npm audit --omit=dev --audit-level=high`, without blocking
-  (`continue-on-error`) while an advisory has no fix.
+- The CI runs `npm audit --omit=dev --audit-level=high` (and the same on `e2e/`), and it blocks the `check` job
+  (no `continue-on-error`).
 - The base images of the `Dockerfile` are pinned by digest, keeping the
   `mirror.gcr.io` prefix.
 - `matrix-js-sdk` (patch-package depends on it), `e2e` and `@e2e-dev/web` are
@@ -3185,6 +3185,9 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 - **Rule.** A bug from a gap between a fake and its adapter adds a case to the
   contract; a case the fake fails is fixed in the fake, the adapter being the
   truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
+  `src/test/fakeContracts.spec.ts` fails when a fake of `src/test/fakes/` has
+  no `<Fake>.contract.spec.ts`; the fakes listed there (a ratchet that may only
+  shrink) are the ones left.
 
 ## D447. One registry of the Matrix extensions and of the browser keys (decided by Clément, 2026-10-28)
 

@@ -1,6 +1,6 @@
 {
   "name": "twake-chat",
-  "version": "0.30.1",
+  "version": "0.30.2",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "release": "npm version -m \"chore: bump version to %s\"",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package --error-on-fail"
   },
   "engines": {
     "node": "24.x"

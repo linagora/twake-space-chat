@@ -10,7 +10,7 @@ import { type PlacedMessage } from './scrollMemory'
 import { useFarBack } from './useFarBack'
 import { useOlderPages, useReadOlderPage } from './useOlderPages'
 import { pageAtReaderScroll, useReaderMoves } from './useReaderMoves'
-import { dayStartOf, useDateJump, useLinkJump } from './useTimelineJumps'
+import { useDateJump, useLinkJump, windowSinceOf } from './useTimelineJumps'
 import { lastIdOf, useTimelinePlace } from './useTimelinePlace'
 import { useTimelineWindow, type ShownTimeline } from './useTimelineWindow'
 
@@ -117,7 +117,10 @@ export function useTimelineHistory({
   const timelineWindow = useTimelineWindow({
     roomId,
     shown: listed ?? { messages, lines: view?.lines },
-    reach: { ids: [firstUnreadId, focusEventId], since: dayStartOf(focusDate) },
+    reach: {
+      ids: [firstUnreadId, focusEventId],
+      since: windowSinceOf(focusDate)
+    },
     anchor: anchorEventId
   })
   const { hiddenAbove, showOlder } = timelineWindow
