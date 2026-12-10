@@ -64,6 +64,11 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve(this.#security)
   }
 
+  /** Read only, as the adapter: no key kept, the device never verified. */
+  fetchKeyOpensStorage(recoveryKey: string): Promise<boolean | null> {
+    return Promise.resolve(recoveryKey === this.#validKey)
+  }
+
   saveDeviceVerification(
     recoveryKey: string,
     options?: { createMissingBackup: boolean }

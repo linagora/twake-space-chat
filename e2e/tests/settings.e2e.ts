@@ -37,6 +37,30 @@ test('a user copies the recovery key ToM keeps, after a warning', async fixtures
   )
 })
 
+// Issue #1571: another client reset the identity, ToM keeps a key that opens
+// nothing. Not run here (nightly): ToM is given a key of another account
+test('the recovery key ToM keeps is not offered when it no longer opens the encryption', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await browser.route('**/_twake/recoveryWords**', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ words: 'not the key of this account' })
+    })
+  )
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+
+  const row = screen.getByTestId('recovery-key')
+  await expect(row).toContainText('no longer opens your encrypted messages', {
+    timeout: 30_000
+  })
+  await expect(row.getByTestId('recovery-key-copy')).toHaveCount(0)
+})
+
 test('the recovery key row fits a 360 px window, Copy included', async fixtures => {
   const { screen, browser } = fixtures
   await browser.setViewport({ width: 360, height: 700 })
