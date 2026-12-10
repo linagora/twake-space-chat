@@ -166,7 +166,11 @@ export class MatrixCalls implements Calls {
     clearTimeout(this.#expiryTimer)
     this.#expiryTimer = undefined
     const now = Date.now()
-    const next = nextMemberExpiry(this.#client.getRooms(), now)
+    const next = nextMemberExpiry(
+      this.#client.getRooms(),
+      now,
+      this.#client.getUserId() ?? ''
+    )
     if (next === null) return
     // setTimeout caps at 2^31 ms: a later expiry re-arms at the cap
     this.#expiryTimer = setTimeout(

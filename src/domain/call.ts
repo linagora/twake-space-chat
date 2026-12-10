@@ -168,6 +168,12 @@ export function countCallPeople(members: readonly CallMember[]): number {
 /** How long a ring lasts when this app starts one (D579). */
 export const RING_MS = 60_000
 
+/**
+ * A client that sends no ring is waited for this long after the other joined
+ * before a direct call asks: the ring of the others comes a moment later.
+ */
+export const RING_FALLBACK_GRACE_MS = 2_000
+
 /** The ring of a call someone else started (MSC4075). */
 export interface CallRing {
   roomId: string
@@ -182,7 +188,8 @@ export interface CallRing {
 
 /**
  * Whether a call still asks for the user. Its ring decides; a direct call
- * started by a client that sends none asks for as long as a ring would last.
+ * started by a client that sends none asks from a short grace after the other
+ * joined until a ring would have ended.
  */
 export function ringAsks(
   ring: CallRing | undefined,
@@ -196,7 +203,10 @@ export function ringAsks(
     isDirect &&
     members.some(
       member =>
-        member.userId !== ownUserId && (member.joinedAt ?? now) + RING_MS > now
+        member.userId !== ownUserId &&
+        (member.joinedAt === undefined ||
+          (member.joinedAt + RING_FALLBACK_GRACE_MS <= now &&
+            member.joinedAt + RING_MS > now))
     )
   )
 }

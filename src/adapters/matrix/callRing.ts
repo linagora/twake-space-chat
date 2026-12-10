@@ -1,6 +1,7 @@
 import { EventType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 import { DEFAULT_EXPIRE_DURATION } from 'matrix-js-sdk/lib/matrixrtc'
 
+import { RING_FALLBACK_GRACE_MS } from '@/domain/call'
 import { isRoomCallMembership } from './callEncryption'
 import { liveState } from './liveState'
 
@@ -139,10 +140,22 @@ export function liveMemberEvents(
   })
 }
 
-/** When the first membership of these rooms to expire does, or null. */
-export function nextMemberExpiry(rooms: Room[], now: number): number | null {
+/**
+ * When the first membership of these rooms expires, or the grace of the ring
+ * fallback of one of another user ends (RING_FALLBACK_GRACE_MS), or null.
+ */
+export function nextMemberExpiry(
+  rooms: Room[],
+  now: number,
+  ownUserId: string
+): number | null {
   const times = rooms.flatMap(room =>
-    liveMemberEvents(room, now).map(({ endsAt }) => endsAt)
+    liveMemberEvents(room, now).flatMap(({ userId, createdAt, endsAt }) => {
+      const graceEnd = createdAt + RING_FALLBACK_GRACE_MS
+      return userId !== ownUserId && graceEnd > now
+        ? [endsAt, graceEnd]
+        : [endsAt]
+    })
   )
   return times.length > 0 ? Math.min(...times) : null
 }
