@@ -6,6 +6,15 @@ import {
 
 const isText = (value: unknown): value is string => typeof value === 'string'
 
+/** The names of the assignees, whatever else the answer holds. */
+function namesOf(assignees: unknown): TaskSummary['assignees'] {
+  if (!Array.isArray(assignees)) return []
+  return assignees
+    .map((who: { displayName?: unknown } | null) => who?.displayName)
+    .filter(isText)
+    .map(displayName => ({ displayName }))
+}
+
 /** The answer of Tasks, read as untrusted: a task, or null for any other shape. */
 function readSummary(body: unknown): TaskSummary | null {
   if (typeof body !== 'object' || body === null) return null
@@ -19,10 +28,7 @@ function readSummary(body: unknown): TaskSummary | null {
     title,
     status: isText(status) ? status : null,
     done,
-    assignees: (Array.isArray(assignees) ? assignees : [])
-      .map((who: { displayName?: unknown } | null) => who?.displayName)
-      .filter(isText)
-      .map(displayName => ({ displayName })),
+    assignees: namesOf(assignees),
     dueDate: isText(dueDate) ? dueDate : null
   }
 }
