@@ -566,8 +566,9 @@ export class LiveKitCallMedia implements CallMedia {
           attributes()['lk.transcription_final'] === 'true'
         )
       }
-    } catch {
+    } catch (error) {
       // The stream broke: what was read stays as the last version.
+      console.warn('[calls] Caption stream broke', error)
     }
     this.#addCaption(
       id,
