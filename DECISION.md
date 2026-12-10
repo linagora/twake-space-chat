@@ -4626,4 +4626,5 @@ Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis C
 
 With the avatars style, an older own message kept its blue double tick while the avatars of the readers sat under a later one, some readers missing: two signals that disagreed. When « Read receipts under messages » is Avatars or Names, no own message or album shows a tick, sent or read; the readers under the messages say who read, as on Messenger. The clock of a message being sent stays. Ticks only (the default) keeps its ticks and colours. The ticks of the room list do not change.
 
+- All on the left (reverses the rule of PR #1613, 2026-12-08): the tick of an own message stands right after its text, as the marks, no longer on a line under the message; it shared that line with the avatars, which no longer show beside a tick. A message with no text (an attachment alone) keeps its tick under the attachment. The seen avatars stay under the message.
 - **Matrix spec** (D418): not concerned, the same `m.read` receipts. **Risk**: with avatars or names, a sent message nobody read shows no mark once its clock goes.

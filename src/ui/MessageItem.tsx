@@ -1266,6 +1266,7 @@ function MessageItemView({
       time={time}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
+      hasText={shown.text !== '' && !message.poll}
       jumboEmoji={
         !message.attachment &&
         !message.location &&
