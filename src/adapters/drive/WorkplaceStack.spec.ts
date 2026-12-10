@@ -144,4 +144,80 @@ describe('WorkplaceStack', () => {
       global.fetch = realFetch
     }
   })
+
+  describe('a token exchange the stack answers 400 « invalid token » (#1466, #1257, #1073)', () => {
+    const invalid = (): Promise<Partial<Response>> =>
+      Promise.resolve({
+        ok: false,
+        status: 400,
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+        json: () => Promise.resolve({ error: 'invalid token' })
+      })
+
+    /** A stack that refuses the first `refusals` exchanges; every ID token sent is kept. */
+    function aRefusingStack(refusals: number) {
+      const sent: string[] = []
+      let answered = 0
+      const exchange = jest.fn((_url: string, init?: RequestInit) => {
+        sent.push(String(init?.body) + JSON.stringify(init?.headers ?? {}))
+        answered += 1
+        return answered <= refusals ? invalid() : stackAnswer(TOKEN_EXCHANGE)
+      })
+      global.fetch = exchange as never
+      // Each renewal gives a new ID token: id2, id3...
+      let n = 1
+      const renew = jest.fn(() => {
+        n += 1
+        return Promise.resolve()
+      })
+      const stack = new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        {
+          ...sso,
+          getIdToken: () => `id${String(n)}`,
+          startLoginSilently: renew
+        },
+        'alice'
+      )
+      return { stack, exchange, renew, sent }
+    }
+
+    const realFetch = global.fetch
+    afterEach(() => {
+      global.fetch = realFetch
+    })
+
+    it('renews the ID token silently and exchanges again once with the new one', async () => {
+      const { stack, exchange, renew, sent } = aRefusingStack(1)
+
+      const sdk = await stack.sdk()
+
+      expect(sdk.status).toBe('ready')
+      expect(renew).toHaveBeenCalledTimes(1)
+      expect(exchange).toHaveBeenCalledTimes(2)
+      expect(sent[0]).toContain('id1')
+      expect(sent[1]).toContain('id2')
+    })
+
+    it('renews once only when the new token is refused too, then throws', async () => {
+      const { stack, exchange, renew } = aRefusingStack(2)
+
+      await expect(stack.sdk()).rejects.toThrow()
+
+      expect(renew).toHaveBeenCalledTimes(1)
+      expect(exchange).toHaveBeenCalledTimes(2)
+    })
+
+    it('never sends a refused ID token again: the next call renews before it exchanges', async () => {
+      const { stack, sent } = aRefusingStack(2)
+      await expect(stack.sdk()).rejects.toThrow()
+
+      const sdk = await stack.sdk()
+
+      expect(sdk.status).toBe('ready')
+      expect(sent).toHaveLength(3)
+      expect(sent[2]).not.toContain('id1')
+      expect(sent[2]).not.toContain('id2')
+    })
+  })
 })

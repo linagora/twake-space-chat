@@ -124,6 +124,34 @@ describe('a pick that fails says at which stage', () => {
   })
 
   it.each([
+    [400, 'invalid token'],
+    [403, 'origin not allowed']
+  ])(
+    '« token » carries the status %i and the short text of the stack, never the ID token',
+    async (status, text) => {
+      aStack({
+        exchange: () =>
+          Promise.resolve({
+            ok: false,
+            status,
+            headers: new Headers({ 'Content-Type': 'application/json' }),
+            json: () => Promise.resolve({ error: text })
+          })
+      })
+
+      const error: unknown = await aPicker()
+        .pick(document.createElement('div'), options())
+        .catch((caught: unknown) => caught)
+
+      expect(error).toMatchObject({ stage: 'token' })
+      const { message } = error as Error
+      expect(message).toContain(String(status))
+      expect(message).toContain(text)
+      expect(message).not.toContain(ID_TOKEN)
+    }
+  )
+
+  it.each([
     ['refuses the intent', refused(403)],
     ['breaks on the intent', refused(500)],
     [
