@@ -1,6 +1,13 @@
+import { MatrixError } from 'matrix-js-sdk'
+
+import {
+  quietLogger,
+  setSdkErrorSink,
+  setSdkWarnSink
+} from '@/adapters/matrix/quietLogger'
 import { InMemoryDiagnostics } from '@/adapters/memory/InMemoryDiagnostics'
 
-import { createWorkerDiagnostics } from './workerDiagnostics'
+import { createWorkerDiagnostics, wireSdkSinks } from './workerDiagnostics'
 
 const context = { area: 'worker', operation: 'error' }
 
@@ -60,5 +67,50 @@ describe('createWorkerDiagnostics', () => {
     const tab = new InMemoryDiagnostics()
     diagnostics.attach(tab)
     expect(tab.reports[0]?.context.cause).toEqual(cause)
+  })
+})
+
+describe('wireSdkSinks', () => {
+  afterEach(() => {
+    setSdkErrorSink(() => undefined)
+    setSdkWarnSink(() => undefined)
+    jest.restoreAllMocks()
+  })
+
+  const wired = (): InMemoryDiagnostics => {
+    const diagnostics = new InMemoryDiagnostics()
+    wireSdkSinks(diagnostics)
+    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    return diagnostics
+  }
+
+  it('reports an error of the SDK with its cause', () => {
+    const diagnostics = wired()
+
+    quietLogger.error(
+      'Error sending event',
+      new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+    )
+
+    const [report] = diagnostics.reports
+    expect((report?.error as Error).message).toBe('Error sending event')
+    expect(report?.context).toMatchObject({
+      area: 'sdk',
+      operation: 'error',
+      cause: { errcode: 'M_FORBIDDEN', httpStatus: 403 }
+    })
+  })
+
+  it('reports a warning of the SDK as a warn, with no cause', () => {
+    const diagnostics = wired()
+
+    quietLogger.warn('Sync is slow', { roomId: '!r:hs' })
+
+    expect(diagnostics.reports).toHaveLength(1)
+    const [report] = diagnostics.reports
+    expect(report?.error).toBeInstanceOf(Error)
+    expect((report?.error as Error).message).toBe('Sync is slow')
+    expect(report?.context).toEqual({ area: 'sdk', operation: 'warn' })
   })
 })

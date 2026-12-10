@@ -559,6 +559,8 @@
     "key": "Khóa khôi phục hoặc cụm từ bảo mật",
     "submit": "Xác minh",
     "invalid": "Đây không phải khóa khôi phục hay cụm từ bảo mật của tài khoản bạn.",
+    "invalidKey": "Khóa hoặc cụm từ bảo mật này không mở được mã hóa của tài khoản bạn: có thể nó có từ trước một lần đặt lại. Nhập khóa hoặc cụm từ của lần đặt lại gần nhất, xác minh từ thiết bị khác, hoặc đặt lại danh tính của bạn.",
+    "backupNotReady": "Bản sao lưu tin nhắn của bạn chưa sẵn sàng. Hãy thử lại sau giây lát hoặc dùng thiết bị khác.",
     "failed": "Xác minh không thành công, hãy thử lại.",
     "done": "Đã xác minh thiết bị.",
     "noBackup": "Tài khoản của bạn không có khóa khôi phục lẫn bản sao lưu khóa. Nếu không thiết bị nào khác xác minh được thiết bị này, hãy đặt lại danh tính.",
@@ -1062,6 +1064,7 @@
     "chat": "Trò chuyện",
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
+    "appsUnavailable": "Không có không gian làm việc Twake cho tài khoản này",
     "account": "Tài khoản của tôi",
     "otherAccountsUnread": "Tài khoản · %{smart_count} tin nhắn chưa đọc ở tài khoản khác",
     "myProfile": "Hồ sơ của tôi"
@@ -1463,7 +1466,8 @@
     "copy": "Sao chép",
     "warning": "Bí mật này cho phép bất kỳ ai sử dụng nó truy cập mọi tin nhắn mã hóa của bạn. Hãy giữ an toàn và không chia sẻ.",
     "copied": "Đã sao chép khóa khôi phục vào bộ nhớ tạm.",
-    "failed": "Không thể sao chép khóa khôi phục."
+    "failed": "Không thể sao chép khóa khôi phục.",
+    "stale": "Khóa mà tài khoản Twake giữ không còn mở được tin nhắn mã hóa của bạn: mã hóa đã được đặt lại ở nơi khác. Hãy dùng khóa của lần đặt lại gần nhất, hoặc xác minh thiết bị này từ một thiết bị khác."
   },
   "contactsVisibility": {
     "title": "Ai có thể xem e-mail và số điện thoại của tôi",

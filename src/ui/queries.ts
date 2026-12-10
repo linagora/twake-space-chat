@@ -23,6 +23,8 @@ export const chatKeys = {
     anchorEventId
       ? (['chat-view', accountKey, roomId, anchorEventId] as const)
       : (['chat-view', accountKey, roomId] as const),
+  // Every chat view of the account, whatever the room
+  chatViewAll: (accountKey: string) => ['chat-view', accountKey] as const,
   shared: (accountKey: string, roomId: string) =>
     ['shared', accountKey, roomId] as const,
   roomListProgress: (accountKey: string) =>
@@ -161,6 +163,9 @@ export const chatKeys = {
     ['privateReceipts', accountKey] as const,
   recoveryKeyKept: (accountKey: string) =>
     ['recovery-key-kept', accountKey] as const,
+  // same prefix as recoveryKeyKept so the sync invalidation covers it too
+  recoveryKeyMatch: (accountKey: string) =>
+    ['recovery-key-kept', accountKey, 'match'] as const,
   ownDeviceKey: (accountKey: string) => ['own-device-key', accountKey] as const,
   analyticsConsent: (accountKey: string, syncState: unknown) =>
     ['analytics-consent', accountKey, syncState] as const,
@@ -198,7 +203,16 @@ export const chatKeys = {
           messageId,
           'thumbnail'
         ] as const)
-      : (['media', accountKey, 'attachment', roomId, messageId] as const)
+      : (['media', accountKey, 'attachment', roomId, messageId] as const),
+  // The attachment of a message, by whether its stream is off
+  mediaAttachmentStream: (
+    accountKey: string,
+    roomId: string,
+    messageId: string,
+    isOff: boolean
+  ) => ['media', accountKey, 'attachment', roomId, messageId, isOff] as const,
+  // Not per account: the devices of this machine
+  preCallDevices: () => ['pre-call-devices'] as const
 }
 
 /** How long a media stays in memory once no screen shows it. */
@@ -235,6 +249,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   threads: true,
   permissions: true,
   'room-access': false,
+  // The devices of the machine, no account: read when the pre-call opens
+  'pre-call-devices': false,
   // Read once per opening of the room: the read may ask the server for the
   // first events of each room of two with the person (is_direct)
   'conversation-of': false,

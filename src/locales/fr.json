@@ -559,6 +559,8 @@
     "key": "Clé de récupération ou phrase de sécurité",
     "submit": "Vérifier",
     "invalid": "Ce n'est ni la clé de récupération ni la phrase de sécurité de votre compte.",
+    "invalidKey": "Cette clé ou phrase de sécurité n'ouvre pas le chiffrement de votre compte : elle date peut-être d'avant une réinitialisation. Saisissez la clé ou la phrase de la dernière réinitialisation, vérifiez depuis un autre appareil ou réinitialisez votre identité.",
+    "backupNotReady": "La sauvegarde de vos messages n'est pas encore prête. Réessayez dans un instant ou utilisez un autre appareil.",
     "failed": "La vérification a échoué, réessayez.",
     "done": "Appareil vérifié.",
     "noBackup": "Votre compte n’a ni clé de récupération ni sauvegarde de clés. Si aucun autre appareil ne peut vérifier celui-ci, réinitialisez votre identité.",
@@ -1062,6 +1064,7 @@
     "chat": "Chat",
     "help": "Aide",
     "apps": "Applications Twake",
+    "appsUnavailable": "Aucun espace Twake pour ce compte",
     "account": "Mon compte",
     "otherAccountsUnread": "Compte · %{smart_count} non lu dans un autre compte |||| Compte · %{smart_count} non lus dans un autre compte",
     "myProfile": "Mon profil"
@@ -1463,7 +1466,8 @@
     "copy": "Copier",
     "warning": "Ce secret donne accès à tous vos messages chiffrés à quiconque l'utilise. Gardez-le en lieu sûr et ne le partagez pas.",
     "copied": "Clé de récupération copiée dans le presse-papiers.",
-    "failed": "La clé de récupération n'a pas pu être copiée."
+    "failed": "La clé de récupération n'a pas pu être copiée.",
+    "stale": "La clé gardée par votre compte Twake n'ouvre plus vos messages chiffrés : le chiffrement a été réinitialisé ailleurs. Utilisez la clé de la dernière réinitialisation ou vérifiez cet appareil depuis un autre."
   },
   "contactsVisibility": {
     "title": "Qui peut voir mon e-mail et mon téléphone",

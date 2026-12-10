@@ -19,6 +19,17 @@ import { describeError } from './describeError'
 import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
+/**
+ * What each refusal tells the user, with what to do next (#1571): a key that
+ * opens nothing is often one from before a reset by another client.
+ */
+const ERROR_TEXT = {
+  empty_key: 'security.invalid',
+  invalid_key: 'security.invalidKey',
+  backup_not_ready: 'security.backupNotReady',
+  request_failed: 'security.failed'
+} as const
+
 export function VerifyDeviceDialog({
   open,
   onClose
@@ -47,11 +58,7 @@ export function VerifyDeviceDialog({
         await refreshAccount(queryClient, accountKey)
         return
       }
-      setError(
-        result.error === 'invalid_key' || result.error === 'empty_key'
-          ? t('security.invalid')
-          : t('security.failed')
-      )
+      setError(t(ERROR_TEXT[result.error]))
     }
   })
   const isBusy = verify.isPending

@@ -84,7 +84,9 @@ function isSubscription(method: string): boolean {
 export function connectRpc<Remote>(
   port: RpcPort,
   /** The object this side serves under a name, looked up at each call. */
-  served: (target: string) => object | undefined
+  served: (target: string) => object | undefined,
+  /** A method this side serves threw: the caller gets the rejection anyway. */
+  onServedError?: (error: unknown, target: string, method: string) => void
 ): Rpc<Remote> {
   let nextId = 1
   const pending = new Map<
@@ -160,6 +162,7 @@ export function connectRpc<Remote>(
         BYTE_METHODS.has(message.method) ? byteBuffers(value) : undefined
       )
     } catch (error) {
+      onServedError?.(error, message.target, message.method)
       post({ kind: 'error', id: message.id, error: serializeError(error) })
     }
   }

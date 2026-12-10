@@ -495,30 +495,6 @@ checked by hand.
   room that is not encrypted (a channel, D17) the media is encrypted to the
   LiveKit server only (DTLS), as its messages are.
 
-## D26. Analytics go through ToM, which publishes them (decided by Clément, 2026-10-05; replaces the PostHog part of D24)
-
-- Rule of twake-react-app §12 (linagora/twake-guidelines#63): no app talks to
-  PostHog; the server publishes. For Chat the server is **ToM**: it is the
-  Twake server Chat already calls with the identity of the user (Bearer =
-  Matrix token, as the directory and the recovery vault), found by the
-  well-known (`t.server`); the Flutter client has no PostHog at all.
-- The app sends `POST {t.server}/_twake/v1/analytics/events` in batches
-  (`docs/analytics.md`: format, catalogue, what ToM must do). `ANALYTICS_URL`
-  in `/.env.js` overrides the base. Without ToM and without it, nothing is
-  asked nor sent.
-- **That endpoint does not exist in ToM yet**: the ToM team builds it from
-  `docs/analytics.md`. Until then the requests fail and are dropped; the app
-  works the same.
-- The choice also covers the error reports of Sentry when it is configured
-  (D40): the bar is shown for an endpoint or a DSN.
-- No `identify()`: ToM derives a pseudonym of the user from the session. The
-  SHA-256 id of D24 is gone, and so is posthog-js (ESLint bans it).
-- The consent lives in the account data `app.twake.chat.analytics_consent`
-  (`{ granted, at }`): it follows the user, and ToM reads it before publishing.
-- Found on the way: the native `fetch`, called as a method of the adapter,
-  threw « Illegal invocation » in a timer: nothing was ever sent, silently.
-  A unit test now calls it as the browser does.
-
 ## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D98, and by D386, 2026-10-23)
 
 > The assistants are accounts of the application service twake-harness,
@@ -1777,35 +1753,6 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   to what had it in the frame, not to where its own code sends it (the
   link dialog sends it to the composer while Twake Space still holds the
   frame inert).
-
-## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90; updated by D388, 2026-10-23, and D398, 2026-10-26)
-
-> Since D388 ToM no longer serves the pages, and since D398
-> twake-chat-side-service does, under `PUBLIC_PAGES_URL`.
-
-> Which rooms have a page is changed by D178 (opt-in per room).
-
-Asked by Clément: « Copier le lien public » beside « Inviter des abonnés » in
-the empty broadcast channel, and beside « Rechercher » in its info. The
-public link is the web page of the room for people without a Twake Chat
-account, and ToM serves it.
-
-- **Only a room already public has one** (Clément's choice): its history is
-  `world_readable`, it is not encrypted and not a space. The button never
-  changes the room; a channel kept to its members shows none. No setting
-  makes a channel `world_readable` yet.
-- **ToM serves the pages**: the module `public-pages` of ToM-Server replaces
-  the service `broadcast-pages/` of D90, which is gone with its container of
-  the e2e stack (Clément's choice). ToM reads the room with the admin API of
-  Synapse and checks the history itself: it is the only gate between a
-  private room and the web.
-- **The address**: `/b/<slug>` for a room with an address (`#slug`), else
-  `/b/<room id>`, encoded. `PUBLIC_PAGES_URL` is now the public base of
-  ToM.
-- Every page of D90 keeps its behaviour, a broadcast channel too: escaped
-  text, only the media the page shows, sitemap and robots.
-- Analytics: `page_link_copied` counts the three buttons (empty channel,
-  info, settings of a Broadcast).
 
 ## D113. Synapse invites the listener of the suggestions to every room in the clear (decided by Clément, 2026-10-08; completes D102)
 
@@ -3102,8 +3049,8 @@ now the room's.
   and GitHub Actions, weekly; minor and patch updates grouped in one PR,
   security updates stay separate. `matrix-js-sdk` major and minor bumps are
   ignored: it is patched (D87).
-- The CI runs `npm audit --omit=dev --audit-level=high`, without blocking
-  (`continue-on-error`) while an advisory has no fix.
+- The CI runs `npm audit --omit=dev --audit-level=high` (and the same on `e2e/`), and it blocks the `check` job
+  (no `continue-on-error`).
 - The base images of the `Dockerfile` are pinned by digest, keeping the
   `mirror.gcr.io` prefix.
 - `matrix-js-sdk` (patch-package depends on it), `e2e` and `@e2e-dev/web` are
@@ -3185,6 +3132,9 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 - **Rule.** A bug from a gap between a fake and its adapter adds a case to the
   contract; a case the fake fails is fixed in the fake, the adapter being the
   truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
+  `src/test/fakeContracts.spec.ts` fails when a fake of `src/test/fakes/` has
+  no `<Fake>.contract.spec.ts`; the fakes listed there (a ratchet that may only
+  shrink) are the ones left.
 
 ## D447. One registry of the Matrix extensions and of the browser keys (decided by Clément, 2026-10-28)
 
@@ -4651,3 +4601,30 @@ once on the fade, which reads as a cut.
   specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## D917. Four more lint ratchets: module `let`, literal query key, `as never`, web storage (asked by Clément, 2026-12-10; extends D582, D445, D443, D447)
+
+Issues #737, #739, #743. Same rule as D582: today's sites are frozen in `eslint-suppressions.json`, a count may only shrink (`scripts/check-suppressions.mjs`, `npx eslint . --prune-suppressions`). Production code only: specs and `src/test/` are out.
+
+- **`ratchets/no-module-let`** (`src/`): a `let` at the top of a module, exported or not, is state shared by every test and every account. 54 sites frozen. The rule lives in `scripts/eslint-ratchets.js`, a small local plugin, because `no-restricted-syntax` is already in the baseline and a second selector would have grown its count.
+- **`ratchets/no-as-never`** (`src/adapters/`, not the integration helpers): 11 sites frozen.
+- **`no-restricted-globals`** on `localStorage` and `sessionStorage` (`src/`, but `src/adapters/browser/`, which owns web storage): 97 sites frozen, in `ui/`, `app/` and `adapters/livekit`, `adapters/analytics`.
+- **`ratchets/no-literal-query-key`** (`src/ui/`, but `queries.ts`): no site frozen; the three that existed moved into `chatKeys` (`preCallDevices`, `mediaAttachmentStream`, `chatViewAll`), same arrays. `pre-call-devices` is listed `false` in `FOLLOWS_SYNC`, as before (it had no account at `[1]`, so no refresh took it).
+- **Warnings of the SDK** (issue #738): `quietLogger.warn` also goes to the page, as the first text argument cut to 200 characters, with operation `warn`; Sentry keeps it as a breadcrumb, never an issue.
+- **Matrix spec** (D418): not concerned. **Risk**: none at run time; a new `let`, `as never`, storage access or literal key fails the lint.
+
+## D918. Meetings in Chat: share, associate, remind, join (asked by Clément, 2026-11-20)
+
+Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis Chat ». The plan is `docs/meetings-in-chat-plan.md`; each lot records its own Dnn when built.
+
+- **Asked**: send an event of Twake Calendar into a room as a card; associate meetings, one-off or recurring, with a channel or a direct room from its info pane; at the time of a meeting, a banner in the room and a floating card over the whole app, and « Join » from Chat.
+- **Decided by Clément**: the video is the Meet link of the event when it has one, else the call of the room; events already in Calendar and new ones; every member of the room sees the associations; only moderators associate; an association follows its event in Calendar (moved, cancelled); no reminder with the app closed in v1; we write the pull requests of Twake Calendar (intents) and tell its team.
+- **Decided by Clément, 2026-11-25**: in an encrypted room the state points to an encrypted event that holds the meeting; in a public room the association is allowed and as public as any message, its Meet link included; both people of a direct room may associate; a moderator may « Share again » a meeting for members who cannot read an encrypted association.
+- **Matrix spec (D418)**: MSC4496 and MSC4569 keep a calendar in Matrix and are not followed, as for D769; see the plan.
+
+## D919. With avatars or names under the messages, no read ticks at all (asked by Clément, 2026-12-10; updates D470)
+
+With the avatars style, an older own message kept its blue double tick while the avatars of the readers sat under a later one, some readers missing: two signals that disagreed. When « Read receipts under messages » is Avatars or Names, no own message or album shows a tick, sent or read; the readers under the messages say who read, as on Messenger. The clock of a message being sent stays. Ticks only (the default) keeps its ticks and colours. The ticks of the room list do not change.
+
+- All on the left (reverses the rule of PR #1613, 2026-12-08): the tick of an own message stands right after its text, as the marks, no longer on a line under the message; it shared that line with the avatars, which no longer show beside a tick. A message with no text (an attachment alone) keeps its tick under the attachment. The seen avatars stay under the message.
+- **Matrix spec** (D418): not concerned, the same `m.read` receipts. **Risk**: with avatars or names, a sent message nobody read shows no mark once its clock goes.

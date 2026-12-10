@@ -50,6 +50,13 @@ export interface Encryption {
     recoveryKey: string,
     options?: { createMissingBackup: boolean }
   ): Promise<Result<VerifyDeviceError>>
+  /**
+   * Whether `recoveryKey` (a key or a Security Phrase) opens the secret
+   * storage of the account, as `saveDeviceVerification` would check it, but
+   * only reading: nothing is verified, held or written. Null when it cannot
+   * be told (no crypto, no secret storage, an unreadable key description).
+   */
+  fetchKeyOpensStorage(recoveryKey: string): Promise<boolean | null>
   /** A new recovery key, encoded for the user; nothing is set up yet. */
   createRecoveryKey(): Promise<string>
   /**

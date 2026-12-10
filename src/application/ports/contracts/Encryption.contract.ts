@@ -69,6 +69,32 @@ export function describeEncryptionContract(
     expect(again).toEqual({ ok: false, error: 'already_set_up' })
   })
 
+  // Issue #1571: Settings tells a stale key kept by ToM from a good one
+  it('says the key of its own setup opens the secret storage', async () => {
+    const key = await port.createRecoveryKey()
+    await port.saveRecoverySetup(key)
+
+    expect(await port.fetchKeyOpensStorage(key)).toBe(true)
+  })
+
+  it('says a key that is not the one of the account does not open the secret storage', async () => {
+    await port.saveRecoverySetup(await port.createRecoveryKey())
+
+    expect(await port.fetchKeyOpensStorage('not the key of this account')).toBe(
+      false
+    )
+  })
+
+  it('checks a key without verifying the device', async () => {
+    const key = await port.createRecoveryKey()
+    const before = await port.fetchDeviceSecurity()
+
+    await port.fetchKeyOpensStorage(key)
+
+    expect(await port.fetchDeviceSecurity()).toEqual(before)
+    expect(before.isDeviceVerified).toBe(false)
+  })
+
   it('knows the key of its own device', async () => {
     expect(await port.fetchOwnDeviceKey()).not.toBeNull()
   })

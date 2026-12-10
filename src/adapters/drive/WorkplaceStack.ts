@@ -1,6 +1,8 @@
 import { createSdk, type Sdk } from '@linagora/twake-sdk'
 import Intents, { type StartedIntent } from 'cozy-interapp'
 
+import { exchangeRenewing } from './tokenExchange'
+
 /** What the stack of the workplace needs of the Twake SSO session. */
 export interface DriveSso {
   getIdToken: () => string | null
@@ -44,6 +46,8 @@ export class WorkplaceStack {
   readonly #fallbackLocalpart: string
   #sdk: Sdk | null = null
   #login: Promise<void> | null = null
+  /** The ID token the stack refused: never sent again, renewed first. */
+  #refused = { token: null as string | null }
 
   constructor(
     /** A template as `TWAKE_DRIVE_URL`. */
@@ -100,10 +104,9 @@ export class WorkplaceStack {
     }
     const sdk = this.#sdk
     if (sdk.status !== 'ready') {
-      const idToken = this.#sso.getIdToken()
-      if (!idToken) throw new Error('not_signed_in')
       // Two adapters asking at once share one exchange
-      const login = this.#login ?? sdk.login(idToken)
+      const login =
+        this.#login ?? exchangeRenewing(sdk, this.#sso, this.#refused)
       this.#login = login
       try {
         await login

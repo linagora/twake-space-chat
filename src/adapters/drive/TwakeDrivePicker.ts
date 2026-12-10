@@ -8,6 +8,7 @@ import {
 } from '@/application/ports/DrivePicker'
 
 import { NOT_READY, ShownIntent, type WorkplaceStack } from './WorkplaceStack'
+import { TokenExchangeError } from './tokenExchange'
 
 /** One file the picker of Drive gives back (twake-drive file-picker-intent). */
 interface FilePickerEntry {
@@ -149,10 +150,14 @@ export class TwakeDrivePicker implements DrivePicker {
     } catch (error: unknown) {
       const stage = stageOf(error, phase)
       if (stage === null) throw error
-      // Only the reasons of `sdk` are ours to say; any other may echo a token
+      // Only the reasons of `sdk` and the status of the exchange
+      // (`TokenExchangeError`) are ours to say; any other may echo a token
+      const says =
+        stage === 'sdk' ||
+        (stage === 'token' && error instanceof TokenExchangeError)
       throw new DrivePickError(
         stage,
-        stage === 'sdk' && error instanceof Error ? error.message : undefined
+        says && error instanceof Error ? error.message : undefined
       )
     }
     return Array.isArray(result)

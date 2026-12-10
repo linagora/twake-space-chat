@@ -35,7 +35,7 @@ const refused = (status: number): Answer => {
       ok: false,
       status,
       headers: new Headers({ 'Content-Type': 'application/json' }),
-      json: () => Promise.resolve({ error: 'refused' })
+      json: () => Promise.resolve({})
     })
 }
 const INTENT_WITH_DRIVE: Answer = () =>
@@ -122,6 +122,23 @@ describe('a pick that fails says at which stage', () => {
     expect(error).toMatchObject({ stage: 'token' })
     expect(`${String(error)} ${JSON.stringify(error)}`).not.toContain(ID_TOKEN)
   })
+
+  // twake-sdk's SdkAuthError keeps the status only: the message promises that.
+  it.each([400, 403])(
+    '« token » carries the status %i, never the ID token',
+    async status => {
+      aStack({ exchange: refused(status) })
+
+      const error: unknown = await aPicker()
+        .pick(document.createElement('div'), options())
+        .catch((caught: unknown) => caught)
+
+      expect(error).toMatchObject({ stage: 'token' })
+      const { message } = error as Error
+      expect(message).toBe(`token_exchange ${String(status)}`)
+      expect(message).not.toContain(ID_TOKEN)
+    }
+  )
 
   it.each([
     ['refuses the intent', refused(403)],

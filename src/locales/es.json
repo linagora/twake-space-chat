@@ -559,6 +559,8 @@
     "key": "Clave de recuperación o frase de seguridad",
     "submit": "Verificar",
     "invalid": "No es la clave de recuperación ni la frase de seguridad de tu cuenta.",
+    "invalidKey": "Esta clave o frase de seguridad no abre el cifrado de tu cuenta: puede ser de antes de un restablecimiento. Introduce la clave o la frase del último restablecimiento, verifica desde otro dispositivo o restablece tu identidad.",
+    "backupNotReady": "La copia de seguridad de tus mensajes aún no está lista. Vuelve a intentarlo en un momento o usa otro dispositivo.",
     "failed": "La verificación ha fallado, inténtalo de nuevo.",
     "done": "Dispositivo verificado.",
     "noBackup": "Tu cuenta no tiene clave de recuperación ni copia de seguridad de claves. Si ningún otro dispositivo puede verificar este, restablece tu identidad.",
@@ -1062,6 +1064,7 @@
     "chat": "Chat",
     "help": "Ayuda",
     "apps": "Aplicaciones Twake",
+    "appsUnavailable": "Ninguna área de trabajo de Twake para esta cuenta",
     "account": "Mi cuenta",
     "otherAccountsUnread": "Cuenta · %{smart_count} mensaje sin leer en otra cuenta |||| Cuenta · %{smart_count} mensajes sin leer en otra cuenta",
     "myProfile": "Mi perfil"
@@ -1463,7 +1466,8 @@
     "copy": "Copiar",
     "warning": "Este secreto da acceso a todos tus mensajes cifrados a quien lo use. Guárdalo en un lugar seguro y no lo compartas.",
     "copied": "Clave de recuperación copiada al portapapeles.",
-    "failed": "No se pudo copiar la clave de recuperación."
+    "failed": "No se pudo copiar la clave de recuperación.",
+    "stale": "La clave que guarda tu cuenta Twake ya no abre tus mensajes cifrados: el cifrado se restableció en otro lugar. Usa la clave del último restablecimiento o verifica este dispositivo desde otro."
   },
   "contactsVisibility": {
     "title": "Quién puede ver mi correo y mi teléfono",

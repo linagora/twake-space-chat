@@ -159,6 +159,11 @@ export interface MessageBubbleProps {
   /** Attachment, link preview... under the text. */
   children?: ReactNode
   /**
+   * The message has text of its own (false: an attachment alone). Defaults to
+   * whether `content` is set, so an empty caption counts as no text.
+   */
+  hasText?: boolean
+  /**
    * The row of the thread of a root message: at the very foot of the
    * bubble, under the time, edge to edge (Figma 40528:51342).
    */
@@ -227,6 +232,7 @@ function MessageBubbleView({
   pinnedLabel,
   footer,
   children,
+  hasText = Boolean(content),
   thread,
   isOneLine = false,
   isDense = false,
@@ -277,7 +283,7 @@ function MessageBubbleView({
       editedLabel={editedLabel}
       beforeTime={beforeTime}
       time={time}
-      // Flat: the status stands under the message with the seen avatars
+      // Flat: the status stands at the end of the text line (FlatColumn)
       status={isFlat ? null : status}
     />
   )
@@ -611,6 +617,7 @@ function MessageBubbleView({
               footer={footer}
               seen={seen}
               status={status}
+              hasText={hasText}
               avatarSize={AVATAR_SIZE}
             >
               {children}

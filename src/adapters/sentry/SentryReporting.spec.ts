@@ -1,5 +1,11 @@
 /** @jest-environment jsdom */
-import { captureException, flush, init, reactErrorHandler } from '@sentry/react'
+import {
+  addBreadcrumb,
+  captureException,
+  flush,
+  init,
+  reactErrorHandler
+} from '@sentry/react'
 
 import {
   attachFeedback,
@@ -10,6 +16,7 @@ import { startSentry } from './SentryReporting'
 import { makeShrinkingTransport } from './shrinkScreenshots'
 
 jest.mock('@sentry/react', () => ({
+  addBreadcrumb: jest.fn(),
   init: jest.fn(),
   captureException: jest.fn(),
   flush: jest.fn(),
@@ -336,6 +343,42 @@ describe('report of an error met out of the page', () => {
 // chat-ng, 2026-11-21: the page reloads when the browser closed the keys
 // store (D781); the report of the closure must have left before. The page
 // asks Sentry to send what it holds and waits for it.
+describe('a warning of the SDK', () => {
+  beforeEach(() => {
+    jest.mocked(addBreadcrumb).mockClear()
+    jest.mocked(captureException).mockClear()
+  })
+
+  it('is kept as a breadcrumb, the trail of a later error', () => {
+    startSentry(options).report(new Error('Sync is slow'), 'sdk', 'warn')
+
+    expect(addBreadcrumb).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'sdk',
+        level: 'warning',
+        message: 'Sync is slow'
+      })
+    )
+  })
+
+  it('is never an issue of its own', () => {
+    startSentry(options).report(new Error('Sync is slow'), 'sdk', 'warn')
+
+    expect(captureException).not.toHaveBeenCalled()
+  })
+
+  it('leaves an error of the SDK an issue, not a breadcrumb', () => {
+    startSentry(options).report(
+      new Error('Error sending event'),
+      'sdk',
+      'error'
+    )
+
+    expect(captureException).toHaveBeenCalledTimes(1)
+    expect(addBreadcrumb).not.toHaveBeenCalled()
+  })
+})
+
 describe('asked to send what it holds', () => {
   // Not written yet: read by its name, so that the older cases still compile
   const flushOf = (

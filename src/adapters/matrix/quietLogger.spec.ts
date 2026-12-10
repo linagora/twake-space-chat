@@ -2,7 +2,7 @@ import { ConnectionError, HTTPError, MatrixError } from 'matrix-js-sdk'
 
 import { type DiagnosticCause } from '@/application/ports/Diagnostics'
 
-import { quietLogger, setSdkErrorSink } from './quietLogger'
+import { quietLogger, setSdkErrorSink, setSdkWarnSink } from './quietLogger'
 
 // What a send that failed leaves in the log of the SDK: the message, the URL
 // and the data carry room ids and text, none of it may leave
@@ -34,6 +34,51 @@ describe('quietLogger', () => {
     expect(warn).toHaveBeenCalledWith('w')
     expect(error).toHaveBeenCalledWith('e')
     jest.restoreAllMocks()
+  })
+
+  // Issue #738: a warning is the trail of the error that follows. Its text
+  // goes to the page, never the ids and data of the other arguments.
+  describe('warnings go to the warn sink (issue #738)', () => {
+    let sink: jest.Mock<undefined, [string]>
+    let warn: jest.SpyInstance
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      sink = jest.fn<undefined, [string]>()
+      setSdkWarnSink(sink)
+    })
+    afterEach(() => {
+      setSdkWarnSink(() => undefined)
+      jest.restoreAllMocks()
+    })
+
+    it('hands the first text alone to the sink, not the data after it', () => {
+      quietLogger.warn('text', { id: '@a:b' })
+
+      expect(sink).toHaveBeenCalledTimes(1)
+      expect(sink).toHaveBeenCalledWith('text')
+    })
+
+    it('cuts a text of more than 200 characters', () => {
+      quietLogger.warn('x'.repeat(500))
+
+      expect(sink).toHaveBeenCalledWith('x'.repeat(200))
+    })
+
+    it('hands nothing when the first argument is no text', () => {
+      quietLogger.warn({ id: '@a:b' }, 'text')
+      quietLogger.warn(new Error('boom'))
+      quietLogger.warn()
+
+      expect(sink).not.toHaveBeenCalled()
+    })
+
+    it('still gives the console every argument', () => {
+      const data = { id: '@a:b' }
+
+      quietLogger.warn('text', data, 3)
+
+      expect(warn).toHaveBeenCalledWith('text', data, 3)
+    })
   })
 
   describe('reports to the diagnostics sink (issue #1101)', () => {
