@@ -4616,7 +4616,6 @@ Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis C
 
 ## D919. Fine notifications of a room (asked by Clément, 2026-12-10; updates D22, D770)
 
-- « Advanced settings » adds the level (D22), « Mute duration » (15 min to 24 h, or until changed) and « Suppress @room ».
-- Timed mute: `mute_until` in `app.twake.chat.room_notification_prefs`; at the end an open client sets « All messages » back. Deviation (D418): push rules have no end, so with no client open the server stays muted.
-- Suppress @room: override rule `app.twake.chat.suppress_room_mention.<roomId>` on `content.m\.mentions.room`, as a plain message at « All ».
-- No role mentions nor highlights: none in Matrix.
+- « Advanced settings » adds the level, a mute duration (15 min to 24 h) and « Suppress @room ».
+- `mute_until` in `app.twake.chat.room_notification_prefs`: an open client lifts it. Deviation (D418): push rules have no end; no client open, still muted.
+- Suppress: override rule `app.twake.chat.suppress_room_mention.<roomId>` on `content.m\.mentions.room`, put `after` the user's rules.
