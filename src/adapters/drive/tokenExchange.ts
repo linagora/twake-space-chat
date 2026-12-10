@@ -1,11 +1,11 @@
-import type { Sdk } from '@linagora/twake-sdk'
+import { SdkAuthError, type Sdk } from '@linagora/twake-sdk'
 
-/** The stack refused the exchange: its status and short text, never the ID token. */
+/** The stack refused the exchange: its status, never the ID token. */
 export class TokenExchangeError extends Error {
   readonly status: number
 
-  constructor(status: number, text: string) {
-    super(`token_exchange ${String(status)}${text ? `: ${text}` : ''}`)
+  constructor(status: number) {
+    super(`token_exchange ${String(status)}`)
     this.name = 'TokenExchangeError'
     this.status = status
   }
@@ -16,42 +16,17 @@ export class TokenExchangeError extends Error {
   }
 }
 
-const isExchange = (input: unknown): boolean =>
-  String(input).endsWith('/auth/token_exchange')
-
-/** The short `error` the stack gives, as text; empty when it gives none. */
-async function shortText(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: unknown }
-    return typeof body.error === 'string' ? body.error.slice(0, 100) : ''
-    // eslint-disable-next-line no-restricted-syntax -- expected: a body that is no JSON gives no text
-  } catch {
-    return ''
-  }
-}
-
 /**
- * `sdk.login`, which keeps only the status of a refusal: while it runs, the
- * body of a refused exchange is read here, since the SDK does not use it.
+ * `sdk.login`; a refusal becomes a `TokenExchangeError` with its status alone:
+ * twake-sdk's `SdkAuthError` keeps only the status, not the server's text.
  */
 async function exchange(sdk: Sdk, idToken: string): Promise<void> {
-  const real = globalThis.fetch
-  const refusals: TokenExchangeError[] = []
-  globalThis.fetch = async (input, init) => {
-    const response = await real(input, init)
-    if (!response.ok && isExchange(input)) {
-      refusals.push(
-        new TokenExchangeError(response.status, await shortText(response))
-      )
-    }
-    return response
-  }
   try {
     await sdk.login(idToken)
   } catch (error: unknown) {
-    throw refusals[0] ?? error
-  } finally {
-    globalThis.fetch = real
+    throw error instanceof SdkAuthError
+      ? new TokenExchangeError(error.status)
+      : error
   }
 }
 

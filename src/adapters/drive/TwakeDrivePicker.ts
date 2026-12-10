@@ -150,7 +150,7 @@ export class TwakeDrivePicker implements DrivePicker {
     } catch (error: unknown) {
       const stage = stageOf(error, phase)
       if (stage === null) throw error
-      // Only the reasons of `sdk` and the status and short text of the exchange
+      // Only the reasons of `sdk` and the status of the exchange
       // (`TokenExchangeError`) are ours to say; any other may echo a token
       const says =
         stage === 'sdk' ||
