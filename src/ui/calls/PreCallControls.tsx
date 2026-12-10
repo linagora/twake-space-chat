@@ -232,7 +232,8 @@ export function PreCallActions({
       >
         {isOngoing
           ? t('call.join', { smart_count: peopleCount })
-          : t('call.start')}
+          : // With the quiet button beside it, « Start a call » would wrap at 390 px.
+            t(onStartQuiet ? 'call.ring' : 'call.start')}
       </Button>
     </>
   )
