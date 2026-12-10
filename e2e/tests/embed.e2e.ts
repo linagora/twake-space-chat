@@ -999,7 +999,7 @@ test('on a phone, the side panel of the frame covers the whole page of Twake Spa
   expect(box.height).toBeGreaterThanOrEqual(843)
 
   // Escape closes it, and the frame is back
-  await browser.press('Escape')
+  await browser.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
   await expect(chat.getByTestId('timeline')).toBeVisible()
 
