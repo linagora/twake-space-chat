@@ -6,6 +6,7 @@ import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
 import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
+import { TwakeCalendarAvailability } from '@/adapters/calendar/TwakeCalendarAvailability'
 import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
 import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
@@ -34,6 +35,7 @@ import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
 import { type MatrixServices } from './matrixSession'
 import { pickCallFrame } from './pickCallFrame'
+import { twakeSsoOf } from './twakeSso'
 
 export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
@@ -204,6 +206,15 @@ export function wireChatApp(
     supportContact: services.supportContact,
     bansEnabled: services.bansEnabled,
     quietHoursEnabled: services.quietHoursEnabled,
+    // The busy time of the people, with the access token of the Twake SSO
+    calendarAvailability: config.twakeCalendarApiUrl
+      ? new TwakeCalendarAvailability(
+          config.twakeCalendarApiUrl,
+          () =>
+            twakeSsoOf(config)?.getAuthorizationHeader() ??
+            Promise.resolve(null)
+        )
+      : undefined,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
     ownProfile: matrix.ownProfile,
