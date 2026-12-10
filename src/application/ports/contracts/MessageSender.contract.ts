@@ -421,6 +421,15 @@ export function describeMessageSenderContract(
     expect(copy.calendarEvent).toEqual(meeting)
   })
 
+  // The permalink of a shared e-mail needs the id of the event sent (the
+  // intent SHARE of Twake Mail gives it back, contract C4)
+  it('gives the id of the message it sent', async () => {
+    const result = await sender.saveMessage(subject.roomId, 'share me')
+    const message = await shown(each => each.text === 'share me')
+
+    expect(result).toEqual({ ok: true, eventId: message.id })
+  })
+
   // Real on the adapter (`room_not_found`), absent from the fake: its writes
   // never look at the room, and the use case specs send to any id (sendMessage,
   // assistant, messageActions: about 40 cases break when it refuses). Issue #740.
