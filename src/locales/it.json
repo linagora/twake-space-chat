@@ -925,6 +925,7 @@
     "pushInRoom": "in",
     "pushEncryptedBody": "Hai un messaggio cifrato",
     "pushAssistantRequest": "vuole portare il suo assistente nella conversazione",
+    "pushCallStarted": "ha avviato una chiamata",
     "closedTab": {
       "on": "Le notifiche arrivano anche con Twake Chat chiuso. Un messaggio cifrato appare senza il suo testo.",
       "off": "Le notifiche arrivano solo mentre Twake Chat è aperto."
@@ -1090,7 +1091,7 @@
   "call": {
     "title": "Chiamata",
     "start": "Avvia una chiamata",
-    "startQuiet": "Avvia senza squillare",
+    "startQuiet": "Senza squillo",
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
     "preCall": {
       "encrypted": "Questa chiamata è cifrata end-to-end",

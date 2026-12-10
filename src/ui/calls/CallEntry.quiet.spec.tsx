@@ -89,7 +89,7 @@ beforeEach(() => {
 })
 
 describe('the screen before a call that starts', () => {
-  it('offers « Call » and « Start without ringing »', async () => {
+  it('offers « Call » and « Without ringing »', async () => {
     await openTheScreen()
 
     expect(screen.getByTestId('join-call').textContent).toBe('call.start')
@@ -109,7 +109,7 @@ describe('the screen before a call that starts', () => {
     expect(mockJoin.mock.calls[0]?.[1]).not.toHaveProperty('withoutRing', true)
   })
 
-  it('« Start without ringing » starts the call with the choice not to ring, the switches kept', async () => {
+  it('« Without ringing » starts the call with the choice not to ring, the switches kept', async () => {
     await openTheScreen()
 
     fireEvent.click(screen.getByTestId('start-call-quiet'))
@@ -134,13 +134,12 @@ describe('the screen before a call that starts', () => {
     fireEvent.click(screen.getByTestId('start-call-quiet'))
 
     await waitFor(() => {
-      expect(
-        (screen.getByTestId('start-call-quiet') as HTMLButtonElement).disabled
-      ).toBe(true)
+      expect(screen.getByTestId('start-call-quiet')).toHaveProperty(
+        'disabled',
+        true
+      )
     })
-    expect(
-      (screen.getByTestId('join-call') as HTMLButtonElement).disabled
-    ).toBe(true)
+    expect(screen.getByTestId('join-call')).toHaveProperty('disabled', true)
   })
 
   it('has no quiet button for a call that goes on: its single « Join »', async () => {
@@ -156,7 +155,9 @@ describe('the screen before a call that starts', () => {
     await openTheScreen()
 
     expect(screen.getByTestId('join-call')).toBeTruthy()
-    expect(screen.queryByTestId('start-call-quiet')).toBeNull()
+    await waitFor(() => {
+      expect(screen.queryByTestId('start-call-quiet')).toBeNull()
+    })
   })
 
   it('« Cancel » closes the screen without starting anything', async () => {

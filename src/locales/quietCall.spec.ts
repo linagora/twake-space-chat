@@ -36,8 +36,8 @@ describe('the words of a call started without ringing', () => {
   })
 
   it('say it in English and in French', () => {
-    expect(read(en, 'call.startQuiet')).toBe('Start without ringing')
-    expect(read(fr, 'call.startQuiet')).toBe('Démarrer sans sonner')
+    expect(read(en, 'call.startQuiet')).toBe('Without ringing')
+    expect(read(fr, 'call.startQuiet')).toBe('Sans sonnerie')
     expect(read(en, 'chat.call.startedBy')).toBe('%{name} started a call')
     expect(read(fr, 'chat.call.startedBy')).toBe('%{name} a lancé un appel')
     expect(read(en, 'chat.call.startedByYou')).toBe('You started a call')

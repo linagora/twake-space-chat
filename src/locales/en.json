@@ -925,6 +925,7 @@
     "pushInRoom": "in",
     "pushEncryptedBody": "You have an encrypted message",
     "pushAssistantRequest": "wants to bring their assistant into the conversation",
+    "pushCallStarted": "started a call",
     "closedTab": {
       "on": "Notifications also arrive when Twake Chat is closed. Encrypted messages show without their text.",
       "off": "Notifications arrive only while Twake Chat is open."
@@ -1090,7 +1091,7 @@
   "call": {
     "title": "Call",
     "start": "Start a call",
-    "startQuiet": "Start without ringing",
+    "startQuiet": "Without ringing",
     "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
     "preCall": {
       "encrypted": "This call is end-to-end encrypted",

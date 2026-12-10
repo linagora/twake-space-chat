@@ -925,6 +925,7 @@
     "pushInRoom": "trong",
     "pushEncryptedBody": "Bạn có một tin nhắn được mã hóa",
     "pushAssistantRequest": "muốn đưa trợ lý của họ vào cuộc trò chuyện",
+    "pushCallStarted": "đã bắt đầu một cuộc gọi",
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
@@ -1090,7 +1091,7 @@
   "call": {
     "title": "Cuộc gọi",
     "start": "Bắt đầu cuộc gọi",
-    "startQuiet": "Bắt đầu không đổ chuông",
+    "startQuiet": "Không đổ chuông",
     "join": "Tham gia cuộc gọi (%{smart_count} người)",
     "preCall": {
       "encrypted": "Cuộc gọi này được mã hóa đầu cuối",
