@@ -53,6 +53,12 @@ export interface TwakeServices {
    */
   suggestionsUserId: string | null
   /**
+   * `app.twake.chat.side_service.user_id`: the appservice account of the side
+   * service, which posts the outputs of Meet in the thread of a call; invited
+   * to the room when a call starts there. Null without it.
+   */
+  sideServiceUserId: string | null
+  /**
    * `app.twake.chat.common_settings`: the settings shared by the Twake apps
    * (D38); null when the homeserver has none.
    */
