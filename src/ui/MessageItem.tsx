@@ -86,7 +86,14 @@ import { SeenBy } from '@/ds/SeenBy/SeenBy'
 import { Stack } from '@/ds/Stack/Stack'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
-import { DoneAll, ExpandMore, Forward, Smiley, ThreadFramed } from '@/ds/icons'
+import {
+  DoneAll,
+  ExpandMore,
+  Forward,
+  Smiley,
+  TasksApp,
+  ThreadFramed
+} from '@/ds/icons'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useLongPressAround } from '@/ds/watchLongPress'
 
@@ -449,7 +456,7 @@ export function MessageToolbarFor({
       // Twake Tasks form: a plain item, not an AI action (D903)
       ...item(
         t('chat.assistantTask'),
-        Task,
+        TasksApp,
         'message-create-task',
         actions.onCreateTask
       )

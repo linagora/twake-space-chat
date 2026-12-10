@@ -10,7 +10,7 @@ import {
   type RefObject
 } from 'react'
 
-import { CalendarApp, Drive, Icon, Laptop, Task } from '@linagora/twake-icons'
+import { CalendarApp, Drive, Icon, Laptop } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -19,7 +19,7 @@ import {
   type MessageToolbarMenuItem
 } from '@/ds/MessageToolbar/MessageToolbar'
 
-import { AddCircle, Poll } from '../icons'
+import { AddCircle, Poll, TasksApp } from '../icons'
 import { ROW_ICON, rowButtonSx, useRowColor } from './rowButton'
 import { type ComposerLayout } from './types'
 
@@ -104,7 +104,7 @@ export function AttachMenu({
     ...dialogItem(drive, Drive, 'composer-drive'),
     ...dialogItem(poll, Poll, 'composer-poll'),
     ...dialogItem(meeting, CalendarApp, 'composer-meeting'),
-    ...dialogItem(task, Task, 'composer-task')
+    ...dialogItem(task, TasksApp, 'composer-task')
   ]
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = dialogItems.length > 0

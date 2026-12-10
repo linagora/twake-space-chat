@@ -11,6 +11,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
+import {
+  TASKS_GREEN,
+  hasNoGradient,
+  hasNoGreenGradient,
+  paintsWithOwnGradient
+} from '@/test/tasksAppIcon'
 
 import { Composer, type ComposerProps, type ComposerTrigger } from './Composer'
 
@@ -214,6 +220,16 @@ describe('« / » lists the app actions of the composer', () => {
       'slash-action-associate-meeting',
       'slash-action-task'
     ])
+  })
+
+  it('shows the green icon of Twake Tasks on « Create a task », the other rows keeping theirs', () => {
+    renderComposer()
+    typeInto('/')
+
+    expect(paintsWithOwnGradient(option(/^Create a task/), TASKS_GREEN)).toBe(
+      true
+    )
+    expect(hasNoGreenGradient(option(/^Schedule a meeting/))).toBe(true)
   })
 
   it('keeps the listbox and option roles', () => {
@@ -454,6 +470,13 @@ describe('« Create a task with the assistant »', () => {
     typeInto('Call the plumber\n/')
 
     expect(offered()).not.toContain(WITH)
+  })
+
+  it('keeps the plain Task glyph, not the green icon of Twake Tasks', () => {
+    renderComposer(withAssistant().props)
+    typeInto('Call the plumber\n/')
+
+    expect(hasNoGradient(option(new RegExp(`^${WITH}`)))).toBe(true)
   })
 
   it('has its own static test id, distinct from the form of Tasks', () => {

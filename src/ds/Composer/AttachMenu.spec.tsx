@@ -2,6 +2,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { TASKS_GREEN, paintsWithOwnGradient } from '@/test/tasksAppIcon'
 
 import { AttachMenu } from './AttachMenu'
 
@@ -67,6 +68,26 @@ describe('the « + » of the composer', () => {
     expect(item.getAttribute('aria-haspopup')).toBe('dialog')
     fireEvent.click(item)
     expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the green icon of Twake Tasks on « Create a task », drawn with its own gradient', () => {
+    renderWithTheme(
+      <AttachMenu
+        attachLabel="Attach"
+        disabled={false}
+        meeting={{ label: 'Schedule a meeting', onClick: () => undefined }}
+        task={{ label: 'Create a task', onClick: () => undefined }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+
+    expect(
+      paintsWithOwnGradient(
+        screen.getByRole('menuitem', { name: 'Create a task' }),
+        TASKS_GREEN
+      )
+    ).toBe(true)
   })
 
   it('offers no task without one', () => {
