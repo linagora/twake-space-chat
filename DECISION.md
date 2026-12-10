@@ -4593,3 +4593,10 @@ With the avatars style, an older own message kept its blue double tick while the
 - The others get a push with the sound of a message, « <name> started a call », by two underride rules (`app.twake.chat.call_quiet`, and `call_quiet_legacy` for `m.call.notify` with `notify_type: "notify"`), and a call card in the conversation: « Join » while the call goes on, « Call ended » after. In a channel the thread root of the call (D105) stays its only card.
 - A direct call whose starter sent no ring (another client) still rings, from 2 s after the other joined (`RING_FALLBACK_GRACE_MS`): the membership arrives before the notification, and would ring a call started without ringing.
 - **Matrix spec (D418)**: MSC4075 as is; sent in the clear like the ring (D108), for the same reason.
+
+## D922. A link to a Twake Tasks task shows a live card under its message (asked by Clément, 2026-12-10)
+
+- A message that links to `<TWAKE_TASKS_URL>/boards/<board>?task=<key>` shows, under it, a card with the title, the status (« Completed » when done), the assignees and the due date, read from Tasks by the reader with their Twake SSO token (`GET /api/boards/<board>/task?key=`, linagora/twake-tasks#1070). Three cards at most per message; only the exact origin of Tasks counts. A reader who cannot see the task, or any failure, gets no card, never a sign-in.
+- Encrypted rooms too: the reader asks Tasks, the homeserver sees nothing. A task link is never sent to `/preview_url`.
+- Read once per account, board and key (60 s), not on every sync. Without `TWAKE_TASKS_URL` or the Twake SSO, nothing changes.
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: Tasks must list the origin of Chat in `TASK_ALLOWED_ORIGINS`, else no card shows.
