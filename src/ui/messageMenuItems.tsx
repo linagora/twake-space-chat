@@ -1,4 +1,4 @@
-import { Download, Icon, Link } from '@linagora/twake-icons'
+import { Download, Drive, Icon, Laptop, Link } from '@linagora/twake-icons'
 
 import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
 
@@ -78,12 +78,14 @@ export function downloadItems(
           {
             key: 'drive',
             label: t('chat.downloadToDrive'),
+            avatar: <Icon icon={Drive} size={16} />,
             'data-testid': 'message-download-drive',
             onClick: onSaveToDrive
           },
           {
             key: 'device',
             label: t('chat.downloadToDevice'),
+            avatar: <Icon icon={Laptop} size={16} />,
             'data-testid': 'message-download-device',
             onClick: onDownload
           }
