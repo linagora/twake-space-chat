@@ -2,11 +2,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Directory } from '@/application/ports/Directory'
 import { type Contact } from '@/domain/contact'
-import {
-  mailShareText,
-  parseMailShare,
-  type MailShare
-} from '@/domain/mailShare'
+import { mailShareText, parseMailShare } from '@/domain/mailShare'
 import { messageLink } from '@/domain/permalink'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -16,13 +12,15 @@ import { makeFindMailSender, makeShareMail } from './shareMail'
 
 const ORIGIN = 'https://chat.twake.app'
 
-const SHARE = parseMailShare({
+const parsed = parseMailShare({
   subject: 'Quarterly report',
   from: { name: 'Alice Martin', email: 'Alice@Twake.app' },
   date: '2026-12-10T09:30:00.000Z',
   excerpt: 'The numbers are in.',
   mailUrl: 'https://mail.twake.app/#/mailbox/inbox/42'
-}) as MailShare
+})
+if (!parsed) throw new Error('the e-mail of the specs is not one')
+const SHARE = parsed
 
 const ALICE: Contact = {
   userId: '@alice:twake.app',
@@ -34,26 +32,27 @@ const ALICE: Contact = {
   avatarUrl: null
 }
 
+type Sent = { ok: true; eventId: string } | { ok: false; error: string }
+
 const setup = (
-  sent: { ok: true; eventId: string } | { ok: false; error: string } = {
+  sent: Sent = {
     ok: true,
     eventId: '$mail1'
   }
 ): {
   shareMail: ReturnType<typeof makeShareMail>
-  saveMessage: jest.Mock
+  saveMessage: jest.Mock<Promise<Sent>, [string, string]>
   roomManagement: InMemoryRoomManagement
   analytics: InMemoryAnalytics
 } => {
-  const saveMessage = jest.fn(() => Promise.resolve(sent))
+  const saveMessage = jest.fn<Promise<Sent>, [string, string]>(() =>
+    Promise.resolve(sent)
+  )
   const roomManagement = new InMemoryRoomManagement()
   const analytics = new InMemoryAnalytics()
   const shareMail = makeShareMail({
     messageSender: { saveMessage } as never,
-    startDirectChat: makeStartDirectChat({
-      roomManagement,
-      analytics
-    } as never),
+    startDirectChat: makeStartDirectChat({ roomManagement, analytics }),
     analytics
   })
   return { shareMail, saveMessage, roomManagement, analytics }
@@ -216,6 +215,12 @@ describe('findMailSender', () => {
       emails: ['alice@other.org']
     }
     const find = makeFindMailSender({ directory: directoryAnswering([other]) })
+
+    expect(await find('alice@twake.app')).toBeNull()
+  })
+
+  it('finds nobody when ToM knows nobody of that e-mail', async () => {
+    const find = makeFindMailSender({ directory: directoryAnswering([]) })
 
     expect(await find('alice@twake.app')).toBeNull()
   })

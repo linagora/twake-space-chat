@@ -5,30 +5,32 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { I18nProvider } from '@/app/i18n'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
+import { I18nProvider } from '@/app/i18n'
 import { type Directory } from '@/application/ports/Directory'
 import { type Contact } from '@/domain/contact'
-import { parseMailShare, type MailShare } from '@/domain/mailShare'
+import { parseMailShare } from '@/domain/mailShare'
 import { messageLink } from '@/domain/permalink'
+import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
-import { aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { MailShareScreen } from './MailShareScreen'
+import { MailShareScreen, type MailShareDone } from './MailShareScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-const SHARE = parseMailShare({
+const parsed = parseMailShare({
   subject: 'Quarterly report',
   from: { name: 'Alice Martin', email: 'alice@twake.app' },
   date: '2026-12-10T09:30:00.000Z',
   excerpt: 'The numbers are in.',
   mailUrl: 'https://mail.twake.app/#/mailbox/inbox/42'
-}) as MailShare
+})
+if (!parsed) throw new Error('the e-mail of the specs is not one')
+const SHARE = parsed
 
 const ALICE: Contact = {
   userId: '@alice:twake.app',
@@ -58,7 +60,7 @@ function renderScreen(options: Options = {}): {
   repository: InMemoryChatRepository
   roomManagement: InMemoryRoomManagement
   analytics: InMemoryAnalytics
-  onDone: jest.Mock
+  onDone: jest.Mock<undefined, [MailShareDone]>
   onCancel: jest.Mock
 } {
   const repository = new InMemoryChatRepository({
@@ -86,7 +88,7 @@ function renderScreen(options: Options = {}): {
     ...(directory ? { directory } : {})
   })
   options.prepare?.(app, repository)
-  const onDone = jest.fn()
+  const onDone = jest.fn<undefined, [MailShareDone]>()
   const onCancel = jest.fn()
   renderWithTheme(
     <I18nProvider lang="en">
@@ -278,7 +280,7 @@ describe('the screen of a shared e-mail', () => {
     expect(onDone).not.toHaveBeenCalled()
     expect(onCancel).not.toHaveBeenCalled()
     expect(
-      (screen.getByRole('textbox', { name: /comment/i }) as HTMLTextAreaElement)
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: /comment/i })
         .value
     ).toBe('hello')
 
@@ -321,7 +323,7 @@ describe('the screen of a shared e-mail', () => {
     const { onCancel } = renderScreen()
     await screen.findByRole('radio', { name: 'General' })
 
-    await act(async () => {
+    act(() => {
       fireEvent.keyDown(document.activeElement ?? document.body, {
         key: 'Escape'
       })

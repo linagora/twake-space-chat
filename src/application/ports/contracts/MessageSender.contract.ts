@@ -227,7 +227,7 @@ export function describeMessageSenderContract(
       await sender.saveMessage(subject.roomId, 'at noon, downstairs', {
         replyToId: quoted.id
       })
-    ).toEqual({ ok: true })
+    ).toMatchObject({ ok: true })
     const reply = await shown(
       message =>
         message.text === 'at noon, downstairs' && message.replyTo !== null
@@ -268,7 +268,7 @@ export function describeMessageSenderContract(
       await sender.saveMessage(subject.roomId, 'I book the seats', {
         replyToId: inThread.id
       })
-    ).toEqual({ ok: true })
+    ).toMatchObject({ ok: true })
     // Wherever the client draws a reply to a message of a thread
     const reply = await subject.settle(async () =>
       [...(await messages()), ...(await threadOf(root.id))].find(
@@ -383,9 +383,9 @@ export function describeMessageSenderContract(
     }
     const text = '📅 Contract review'
 
-    expect(await sender.saveMessage(subject.roomId, text, { meeting })).toEqual(
-      { ok: true }
-    )
+    expect(
+      await sender.saveMessage(subject.roomId, text, { meeting })
+    ).toMatchObject({ ok: true })
     const sent = await shown(
       message => message.text === text && message.calendarEvent !== undefined
     )

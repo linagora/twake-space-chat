@@ -1,4 +1,4 @@
-import { type MatrixClient } from 'matrix-js-sdk'
+import { createClient } from 'matrix-js-sdk'
 
 import { mailShareText } from '@/domain/mailShare'
 
@@ -6,10 +6,10 @@ import { buildOutgoingContent } from './outgoingContent'
 
 // DECISION.md D418: the message of a shared e-mail is a plain `m.text` with
 // `formatted_body`; nothing custom (no `app.twake.*` key) is needed.
-const client = {
-  getRoom: () => null,
-  getUserId: () => '@me:twake.app'
-} as unknown as MatrixClient
+const client = createClient({
+  baseUrl: 'https://matrix.twake.app',
+  userId: '@me:twake.app'
+})
 
 const text = mailShareText(
   {
@@ -18,7 +18,7 @@ const text = mailShareText(
     date: '2026-12-10T09:30:00.000Z',
     excerpt: 'The numbers are in.',
     mailUrl: 'https://mail.twake.app/#/mailbox/inbox/42'
-  } as never,
+  },
   'FYI'
 )
 

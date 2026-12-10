@@ -2,8 +2,8 @@
 // intent SHARE on `io.cozy.mails` with `{ subject, from: { name?, email },
 // date, excerpt, mailUrl }`; Chat posts one message in a room: the comment
 // when there is one, a blank line, then the mail as a quote block.
-import { markdownToHtml } from './markdown'
 import { mailShareText, parseMailShare } from './mailShare'
+import { markdownToHtml } from './markdown'
 
 const DATA = {
   subject: 'Quarterly report',
@@ -28,8 +28,26 @@ describe('parseMailShare', () => {
   it('accepts a sender without a name', () => {
     const parsed = parseMailShare({ ...DATA, from: { email: 'a@twake.app' } })
 
-    expect(parsed?.from.email).toBe('a@twake.app')
-    expect(parsed?.from.name ?? null).toBeNull()
+    expect(parsed?.from).toEqual({ name: null, email: 'a@twake.app' })
+  })
+
+  it.each([
+    ['empty', ''],
+    ['blank', '  \n '],
+    ['not text', 42]
+  ])('takes a sender whose name is %s as one without a name', (_kind, name) => {
+    const parsed = parseMailShare({
+      ...DATA,
+      from: { name, email: 'a@twake.app' }
+    })
+
+    expect(parsed?.from).toEqual({ name: null, email: 'a@twake.app' })
+  })
+
+  it('accepts a link to a page in http as well as https', () => {
+    expect(
+      parseMailShare({ ...DATA, mailUrl: 'http://mail.twake.app/42' })?.mailUrl
+    ).toBe('http://mail.twake.app/42')
   })
 
   it.each([
@@ -42,6 +60,7 @@ describe('parseMailShare', () => {
     ['an e-mail that is not one', { ...DATA, from: { email: 'alice' } }],
     ['an e-mail that is not text', { ...DATA, from: { email: 42 } }],
     ['no date', { ...DATA, date: undefined }],
+    ['a date that is no date', { ...DATA, date: 'last Tuesday' }],
     ['no link to the mail', { ...DATA, mailUrl: undefined }],
     ['a link that runs a script', { ...DATA, mailUrl: 'javascript:alert(1)' }],
     ['a link that is no web page', { ...DATA, mailUrl: 'ftp://mail/42' }],
@@ -85,7 +104,16 @@ describe('mailShareText', () => {
   it('names the sender by e-mail when the mail has no name', () => {
     const text = mailShareText(share({ from: { email: 'a@twake.app' } }), '')
 
-    expect(text).toContain('a@twake.app')
+    expect(text.split('\n')[0]).toBe('> a@twake.app · 2026-12-10')
+  })
+
+  it('names the sender by e-mail too when the name is only blanks', () => {
+    const text = mailShareText(
+      share({ from: { name: '   ', email: 'a@twake.app' } }),
+      ''
+    )
+
+    expect(text.split('\n')[0]).toBe('> a@twake.app · 2026-12-10')
   })
 
   it('puts the comment first, a blank line, then the quote: one message', () => {
