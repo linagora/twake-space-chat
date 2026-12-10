@@ -1,8 +1,11 @@
 import {
+  RING_MS,
   currentDeviceId,
   findCallThread,
   recordingModeOf,
-  shouldMirror
+  ringAsks,
+  shouldMirror,
+  type CallRing
 } from './call'
 import { type Message } from './message'
 
@@ -94,5 +97,35 @@ describe('the mode of a recording', () => {
     '{"recording_mode":"other"}'
   ])('takes %j for a plain recording while one runs', metadata => {
     expect(recordingModeOf(true, metadata)).toBe('screen_recording')
+  })
+})
+
+describe('ringAsks: a call started without ringing', () => {
+  const justJoined = [
+    { userId: '@bob:t', deviceId: 'B', joinedAt: NOW - 1_000 }
+  ]
+  const ring = (extra: Partial<CallRing> = {}): CallRing => ({
+    roomId: '!dm',
+    eventId: '$r',
+    until: NOW + RING_MS,
+    isDeclined: false,
+    ...extra
+  })
+
+  it('does not ask for the user in a direct room, though the other just joined', () => {
+    expect(
+      ringAsks(ring({ isQuiet: true }), justJoined, '@me:t', true, NOW)
+    ).toBe(false)
+  })
+
+  it('still asks when no ring is known: a client that sends none', () => {
+    expect(ringAsks(undefined, justJoined, '@me:t', true, NOW)).toBe(true)
+  })
+
+  it('asks while a real ring lasts, until declined', () => {
+    expect(ringAsks(ring(), justJoined, '@me:t', true, NOW)).toBe(true)
+    expect(
+      ringAsks(ring({ isDeclined: true }), justJoined, '@me:t', true, NOW)
+    ).toBe(false)
   })
 })

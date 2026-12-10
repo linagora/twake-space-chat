@@ -733,6 +733,27 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
   })
 
+  it('does not ring for a direct call started without ringing', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [
+      { userId: '@bob:t', deviceId: 'B', joinedAt: Date.now() - 1_000 }
+    ])
+    const rings = await calls.fetchRings()
+    calls.fetchRings = () =>
+      Promise.resolve([
+        ...rings,
+        {
+          roomId: '!dm',
+          eventId: '$quiet',
+          until: Date.now() + 120_000,
+          isDeclined: false,
+          isQuiet: true
+        }
+      ])
+
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+  })
+
   it('stops ringing once the user declined, on any device, a direct call too', async () => {
     const { calls, controls } = setup()
     calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
