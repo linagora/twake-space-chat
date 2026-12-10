@@ -45,4 +45,41 @@ describe('the « + » of the composer', () => {
       screen.getAllByRole('menuitem').map(item => item.textContent)
     ).toEqual(['From the computer', 'Schedule a meeting'])
   })
+
+  it('offers « Create a task » after the meeting, as a dialog opener', () => {
+    const onClick = jest.fn()
+    renderWithTheme(
+      <AttachMenu
+        attachLabel="Attach"
+        disabled={false}
+        meeting={{ label: 'Schedule a meeting', onClick: () => undefined }}
+        task={{ label: 'Create a task', onClick }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+
+    expect(
+      screen.getAllByRole('menuitem').map(item => item.textContent)
+    ).toEqual(['Schedule a meeting', 'Create a task'])
+    const item = screen.getByRole('menuitem', { name: 'Create a task' })
+    expect(item.getAttribute('data-testid')).toBe('composer-task')
+    expect(item.getAttribute('aria-haspopup')).toBe('dialog')
+    fireEvent.click(item)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers no task without one', () => {
+    renderWithTheme(
+      <AttachMenu
+        attachLabel="Attach"
+        disabled={false}
+        meeting={{ label: 'Schedule a meeting', onClick: () => undefined }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+
+    expect(screen.queryByRole('menuitem', { name: 'Create a task' })).toBeNull()
+  })
 })

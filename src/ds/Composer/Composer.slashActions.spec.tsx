@@ -367,6 +367,15 @@ describe('picking an action after « / »', () => {
     expect(field().textContent).toBe('')
   })
 
+  it('the « + » offers the same Create a task, and runs its action', () => {
+    const own = renderComposer()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Create a task' }))
+
+    expect(own.task).toHaveBeenCalledTimes(1)
+  })
+
   it('the file of the computer opens the picker of the browser, as the « + » does', () => {
     renderComposer()
     const picker = jest.fn()

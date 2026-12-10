@@ -2,6 +2,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useEffect, useState, type ReactElement } from 'react'
 
+import { CalendarToday, Icon } from '@linagora/twake-icons'
+
 import { declared, rulesForReducedTransparency } from '@/test/cssRules'
 import { fadesAndMovesOf, withAncestors } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
@@ -15,6 +17,33 @@ import {
 } from './MessageToolbar'
 
 describe('MessageToolbarMenu', () => {
+  it('draws the icon of a destructive item without filling its transparent box', () => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        placement="below"
+        onClose={jest.fn()}
+        items={[
+          {
+            label: 'Remove',
+            icon: <Icon icon={CalendarToday} />,
+            isDestructive: true,
+            onClick: jest.fn()
+          }
+        ]}
+      />
+    )
+
+    const box = screen
+      .getByRole('menuitem', { name: 'Remove' })
+      .querySelector('svg path[fill="none"]')
+
+    if (!box) throw new Error('the empty box path is missing')
+    expect(getComputedStyle(box).fill).toBe('none')
+  })
+
   it('puts the keyboard on its first item when it has no toolbar', async () => {
     const anchor = document.createElement('button')
     document.body.append(anchor)

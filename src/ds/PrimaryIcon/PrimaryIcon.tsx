@@ -19,7 +19,10 @@ export function PrimaryIcon({
       sx={{
         display: 'inline-flex',
         color: 'primary.main',
-        '& svg, & svg *': { fill: 'currentColor' }
+        '& svg, & svg *': { fill: 'currentColor' },
+        // Keep fill="none" on the transparent box of some icons (CalendarToday),
+        // or it turns into a coloured square
+        '& svg [fill="none"]': { fill: 'none' }
       }}
     >
       {children}
