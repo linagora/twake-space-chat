@@ -17,6 +17,7 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibility'
 import { type Directory } from '@/application/ports/Directory'
+import { type DocsIntents } from '@/application/ports/DocsIntents'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
@@ -409,6 +410,8 @@ export function createChatApp(deps: {
   taskCreator?: TaskCreator
   /** Absent without Twake Tasks and the Twake SSO: no card of a task. */
   taskReader?: TaskReader
+  /** Absent without the stack of the workplace and TWAKE_DOCS_URL. */
+  docs?: DocsIntents
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
   callFrame?: CallFrame
   /** Absent without the API of Twake Calendar: no busy line. */
@@ -463,6 +466,7 @@ export function createChatApp(deps: {
     meetingScheduler,
     taskCreator,
     taskReader,
+    docs,
     callFrame,
     calendarAvailability,
     presence,
@@ -567,6 +571,8 @@ export function createChatApp(deps: {
     taskCreator: taskCreator ?? null,
     /** Null without Twake Tasks and the Twake SSO: no card of a task. */
     taskReader: taskReader ?? null,
+    /** Null without the stack of the workplace and Twake Docs: no document action. */
+    docs: docs ?? null,
     /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
