@@ -33,6 +33,7 @@ describe('parseTwakeServices', () => {
       liveKitUrl: 'https://meet.twake.app',
       meet: null,
       sideServiceUrl: null,
+      sideServiceUserId: null,
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       bansEnabled: false,
@@ -172,6 +173,7 @@ describe('parseTwakeServices', () => {
       liveKitUrl: null,
       meet: null,
       sideServiceUrl: null,
+      sideServiceUserId: null,
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
       bansEnabled: false,
@@ -260,6 +262,22 @@ describe('parseTwakeServices', () => {
     expect(read('twake-assistant')).toBe(null)
     expect(read(42)).toBe(null)
     expect(parseTwakeServices({}).suggestionsUserId).toBe(null)
+  })
+
+  it('reads the account of the side service, a valid Matrix id only (calls, 2026-12-10)', () => {
+    const read = (value: unknown): string | null =>
+      parseTwakeServices({
+        'app.twake.chat': {
+          side_service: { base_url: 'https://side.a.org', user_id: value }
+        }
+      }).sideServiceUserId
+    expect(read(' @twake-chat-side:example.com ')).toBe(
+      '@twake-chat-side:example.com'
+    )
+    expect(read('twake-chat-side')).toBe(null)
+    expect(read(42)).toBe(null)
+    expect(read(undefined)).toBe(null)
+    expect(parseTwakeServices({}).sideServiceUserId).toBe(null)
   })
 
   it('gives no service for something that is not a document', () => {

@@ -141,4 +141,53 @@ describe('fetchChatView', () => {
     expect(view?.messages.map(message => message.id)).toEqual(['$new'])
     expect(view?.deletedBefore).toBe(20)
   })
+
+  // The account of the side service is invited to a room when a call starts
+  // there (2026-12-10): no person, so no line « X invited it » in the history,
+  // as for the listener of the suggestions (D102)
+  it('draws no line for the account of the side service, as for the listener', async () => {
+    const side = '@twake-chat-side:t'
+    const chatRepository = new InMemoryChatRepository({
+      infos: [INFO],
+      messages: { '!a': [MESSAGE] }
+    })
+    chatRepository.roomEvents['!a'] = [
+      {
+        id: '$e1',
+        at: 1,
+        kind: 'invited',
+        actorId: '@alice:t',
+        actorName: 'Alice',
+        targetId: side,
+        targetName: 'Chat service'
+      },
+      {
+        id: '$e2',
+        at: 2,
+        kind: 'joined',
+        actorId: side,
+        actorName: 'Chat service',
+        targetId: side,
+        targetName: 'Chat service'
+      },
+      {
+        id: '$e3',
+        at: 3,
+        kind: 'invited',
+        actorId: '@alice:t',
+        actorName: 'Alice',
+        targetId: '@carol:t',
+        targetName: 'Carol'
+      }
+    ]
+
+    const view = await makeFetchChatView({
+      ...chatPorts(chatRepository),
+      sideServiceUserId: side
+    })('!a')
+
+    expect(view?.lines).toEqual([
+      expect.objectContaining({ id: '$e3', targetId: '@carol:t' })
+    ])
+  })
 })
