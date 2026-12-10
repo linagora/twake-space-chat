@@ -23,6 +23,7 @@ export function useSyncWebPush(): () => Promise<boolean | undefined> {
       inRoom: t('notifications.pushInRoom'),
       encryptedBody: t('notifications.pushEncryptedBody'),
       callBody: t('call.isCalling'),
+      quietCallBody: t('notifications.pushCallStarted'),
       callAnswer: t('call.joinTitle'),
       callDecline: t('call.decline'),
       assistantBody: t('notifications.pushAssistantRequest')
