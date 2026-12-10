@@ -147,6 +147,24 @@ describe('« Download » of a message with a file', () => {
     expect(actions.onDownload).not.toHaveBeenCalled()
   })
 
+  it('each row has an icon: the Twake Drive app icon, and a device icon', async () => {
+    renderMenu({ onDownload: jest.fn(), onSaveToDrive: jest.fn() })
+    await openMenu()
+
+    rest('message-download')
+    const drive = screen.getByTestId('message-download-drive')
+    const device = screen.getByTestId('message-download-device')
+    const driveSvg = drive.querySelector('svg')
+    const deviceSvg = device.querySelector('svg')
+    expect(driveSvg).not.toBeNull()
+    expect(deviceSvg).not.toBeNull()
+    expect(driveSvg?.getAttribute('aria-hidden')).toBe('true')
+    expect(deviceSvg?.getAttribute('aria-hidden')).toBe('true')
+    // The Drive app icon of twake-icons is the one with this gradient
+    expect(drive.innerHTML).toContain('drive_svg__a')
+    expect(device.innerHTML).not.toContain('drive_svg__a')
+  })
+
   it('« To my device » downloads to the device only', async () => {
     const actions = renderMenu({
       onDownload: jest.fn(),
