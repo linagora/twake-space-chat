@@ -20,6 +20,7 @@ import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
+import { type IntentFetch } from '@/application/ports/IntentFetch'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
@@ -292,6 +293,10 @@ import {
 } from '@/application/useCases/search'
 import { makeSendMessage } from '@/application/useCases/sendMessage'
 import {
+  makeFindMailSender,
+  makeShareMail
+} from '@/application/useCases/shareMail'
+import {
   makeFetchPresence,
   makeFetchStatus,
   makeSetPreset,
@@ -389,6 +394,8 @@ export function createChatApp(deps: {
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
+  /** Absent without the stack of the workplace: the page `/intents` cannot read its intent. */
+  intentFetch?: IntentFetch
   /** Absent without the stack of the workplace and the Twake SSO (D672). */
   meetingScheduler?: MeetingScheduler
   /** Absent without the stack of the workplace and the Twake SSO. */
@@ -440,6 +447,7 @@ export function createChatApp(deps: {
     driveFiles,
     scribe,
     mailComposer,
+    intentFetch,
     meetingScheduler,
     taskCreator,
     callFrame,
@@ -526,6 +534,8 @@ export function createChatApp(deps: {
      * an e-mail » opens Twake Mail in a tab.
      */
     mailComposer: mailComposer ?? null,
+    /** Null without the stack of the workplace: `/intents` serves no intent. */
+    intentFetch: intentFetch ?? null,
     /**
      * Null without the stack of the workplace (D672): « Schedule a meeting »
      * opens Twake Calendar in a tab.
@@ -659,6 +669,12 @@ export function createChatApp(deps: {
         suggestionsUserId
       }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
+      /** An e-mail shared from Twake Mail, posted in a room (contract C4). */
+      shareMail: makeShareMail({
+        messageSender,
+        startDirectChat: makeStartDirectChat(manage),
+        analytics
+      }),
       editMessage: makeEditMessage({ messageSender, analytics }),
       deleteMessage: makeDeleteMessage({ messageSender, analytics }),
       moveToThread: makeMoveToThread({ messageSender, analytics }),
@@ -821,6 +837,8 @@ export function createChatApp(deps: {
         : null,
       /** Null without ToM: no contacts screen to fill. */
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
+      /** Null without ToM: the person of Chat whose e-mail is the sender's. */
+      findMailSender: directory ? makeFindMailSender({ directory }) : null,
       fetchPerson: directory ? makeFetchPerson({ directory }) : null,
       addContact: directory
         ? renames(makeAddContact({ directory, analytics }))
