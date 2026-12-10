@@ -3,22 +3,29 @@ import '@/test/textEncoderGlobal'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { Profiler, type ReactElement, useEffect, useState } from 'react'
+import { Profiler, type ReactElement, useRef, useState } from 'react'
 import { BrowserRouter, useSearchParams } from 'react-router'
 
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp } from '@/app/createChatApp'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { TIMELINE_PAGE } from '@/domain/timelineWindow'
 import { aMessage } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
-import { BEGINNING_DATE, dayStartOf, useDateJump } from './useTimelineJumps'
-import { useTimelineWindow } from './useTimelineWindow'
+import { ChatAppProvider } from './chatAppContext'
+import { useTimelineHistory } from './useTimelineHistory'
+import { BEGINNING_DATE } from './useTimelineJumps'
 
 /**
  * « Jump to the beginning » then « Jump to latest » (issue #1357): while the
  * server has not named the first message, the date 1970-01-01 must not widen
  * the window over the ~300 messages kept: the room keeps mounting one page
- * (TIMELINE_PAGE), as it did before the press. The real window
- * (useTimelineWindow) and the real jump (useDateJump) on the real router.
+ * (TIMELINE_PAGE), as it did before the press. The real hook of the list
+ * (useTimelineHistory: window, jumps) on the real router.
  *
  * `BENCH_JUMP=1 npx jest src/ui/useDateJump.window.spec.tsx` prints the
  * peak of mounted rows and the render time of 5 round trips (median).
@@ -50,10 +57,28 @@ const LATEST = viewOf(
   T0
 )
 /** The view around the first message of the room, as the jump loads it. */
-const AROUND_FIRST = viewOf(
-  [FIRST, ...Array.from({ length: 19 }, (_, index) => `$f${String(index)}`)],
-  Date.UTC(2020, 0, 1)
-)
+const AROUND_FIRST: ChatView = {
+  ...viewOf(
+    [FIRST, ...Array.from({ length: 19 }, (_, index) => `$f${String(index)}`)],
+    Date.UTC(2020, 0, 1)
+  ),
+  hasOlderMessages: false,
+  // Far back: the latest messages are below it
+  hasNewerMessages: true
+}
+
+if (typeof PointerEvent === 'undefined') {
+  Object.assign(window, { PointerEvent: class extends MouseEvent {} })
+}
+
+const repository = new InMemoryChatRepository({})
+const app = createChatApp({
+  ...chatPorts(repository),
+  roomManagement: new InMemoryRoomManagement(),
+  encryption: new InMemoryEncryption({ validKey: 'k' }),
+  verification: new InMemoryEncryption({ validKey: 'k' }),
+  analytics: new InMemoryAnalytics()
+})
 
 const stats = { peak: 0, ms: 0 }
 const onRender = (
@@ -76,31 +101,17 @@ function Row({ id }: { id: string }): ReactElement {
   return <p data-row data-testid={`row-${id}`} />
 }
 
-function Room({
-  firstMessage
-}: {
-  firstMessage: Promise<string | null>
-}): ReactElement {
+function Room(): ReactElement {
   const [params, setParams] = useSearchParams()
   const [anchor, setAnchor] = useState<string | null>(null)
-  const view = anchor ? AROUND_FIRST : LATEST
-  const event = params.get('event')
-  const focusDate = params.get('date')
-  useDateJump({
-    focusDate,
-    view,
-    readOlderPage: () => Promise.resolve(),
-    readFirstMessageId: () => firstMessage
-  })
-  // The link jump: a message not held is reached by a view around it
-  useEffect(() => {
-    if (event === FIRST) setAnchor(FIRST)
-  }, [event])
-  const { shown } = useTimelineWindow({
+  const scroller = useRef(document.createElement('div'))
+  const { shown } = useTimelineHistory({
     roomId: info.roomId,
-    shown: { messages: view.messages, lines: view.lines },
-    reach: { ids: [event], since: dayStartOf(focusDate) },
-    anchor
+    view: anchor ? AROUND_FIRST : LATEST,
+    focusEventId: params.get('event'),
+    anchorEventId: anchor,
+    onAnchor: setAnchor,
+    scroller
   })
   return (
     <Profiler id="room" onRender={onRender}>
@@ -139,11 +150,16 @@ async function roundTrip(): Promise<{ peak: number; ms: number }> {
     name = resolve
   })
   window.history.replaceState(null, '', '/')
+  jest
+    .spyOn(repository, 'fetchFirstMessageId')
+    .mockImplementation(() => firstMessage)
   const { unmount } = render(
     <QueryClientProvider client={new QueryClient()}>
-      <BrowserRouter>
-        <Room firstMessage={firstMessage} />
-      </BrowserRouter>
+      <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+        <BrowserRouter>
+          <Room />
+        </BrowserRouter>
+      </ChatAppProvider>
     </QueryClientProvider>
   )
   expect(screen.getByTestId('row-$m299')).toBeTruthy()
