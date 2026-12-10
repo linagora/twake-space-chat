@@ -1,4 +1,4 @@
-import { type MatrixClient } from 'matrix-js-sdk'
+import { type MatrixClient, MatrixEvent } from 'matrix-js-sdk'
 
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 
@@ -78,13 +78,15 @@ describe('the push rules of a call', () => {
     const addPushRule = jest.fn().mockResolvedValue({})
     const client = {
       addPushRule,
-      getAccountData: () => ({
-        getContent: () => ({
-          global: {
-            underride: first.map(({ id }) => ({ rule_id: id }))
+      getAccountData: () =>
+        new MatrixEvent({
+          type: 'm.push_rules',
+          content: {
+            global: {
+              underride: first.map(({ id }) => ({ rule_id: id }))
+            }
           }
         })
-      })
     } as Partial<MatrixClient> as MatrixClient
 
     await new MatrixNotificationSettings(client).saveCallRingRule()
