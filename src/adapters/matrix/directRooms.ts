@@ -112,9 +112,9 @@ async function reuseOrAsk(
 export async function readDirectRoomId(
   client: MatrixClient,
   userId: string,
-  listenerId: string | null
+  quietIds: readonly string[]
 ): Promise<string | null> {
-  const existing = await existingDirectRoom(client, userId, listenerId)
+  const existing = await existingDirectRoom(client, userId, quietIds)
   return existing && !existing.isPeerGone ? existing.roomId : null
 }
 
@@ -127,7 +127,7 @@ export async function readDirectRoomId(
 function peerOf(
   client: MatrixClient,
   roomId: string,
-  listenerId: string | null,
+  quietIds: readonly string[],
   world?: DirectWorld
 ): string | undefined {
   const room = client.getRoom(roomId)
@@ -137,30 +137,42 @@ function peerOf(
   const named =
     directUserByRoom(world?.direct ?? readDirectRooms(client)).get(roomId) ??
     readDirectFromInvites(client).get(roomId)
-  return named ?? pairPeer(client, room, listenerId, world)
+  return named ?? pairPeer(client, room, quietIds, world)
 }
 
 /** The other of an unnamed room of two no space lists as a channel. */
 function pairPeer(
   client: MatrixClient,
   room: Room,
-  listenerId: string | null,
+  quietIds: readonly string[],
   world?: DirectWorld
 ): string | undefined {
   const guess = directPeerGuess(room, client.getSafeUserId())
   const isChannel =
     spaceChildren(client).has(room.roomId) || !!world?.channels.has(room.roomId)
-  return guess && !isChannel && isUnnamedPairWith(room, guess, listenerId)
+  return guess && !isChannel && isUnnamedPairWith(room, guess, quietIds)
     ? guess
     : undefined
 }
 
 /** Who is no person, and the index and subscriptions of the account. */
 export interface DirectScope {
-  listenerId: string | null
+  quietIds: readonly string[]
   /** Without it, the client is taken to hold every room. */
   discovery?: RoomDiscovery
 }
+
+/** The scope of an account: the listener and the side service are no person. */
+export const directScopeOf = (options: {
+  suggestionsUserId?: string | null
+  sideServiceUserId?: string | null
+  repository?: DirectScope['discovery']
+}): DirectScope => ({
+  quietIds: [options.suggestionsUserId, options.sideServiceUserId].filter(
+    (id): id is string => !!id
+  ),
+  discovery: options.repository
+})
 
 /** Throws nothing: a failure to read the index or the sync is the error. */
 async function prepareWorld(
@@ -186,9 +198,9 @@ async function prepareWorld(
 function isNoPair(
   client: MatrixClient,
   roomId: string,
-  listenerId: string | null
+  quietIds: readonly string[]
 ): boolean {
-  return !!client.getRoom(roomId) && !peerOf(client, roomId, listenerId)
+  return !!client.getRoom(roomId) && !peerOf(client, roomId, quietIds)
 }
 
 /**
@@ -212,13 +224,13 @@ function readBackgroundWorld(
 async function conversationOf(
   client: MatrixClient,
   roomId: string,
-  { listenerId, discovery }: DirectScope
+  { quietIds, discovery }: DirectScope
 ): Promise<{ peerId: string; found: ExistingRoom } | null> {
   // What is no room of two waits for nothing; the others, for the index the
   // list asks (not forced: a click and a search alone do)
-  if (isNoPair(client, roomId, listenerId)) return null
+  if (isNoPair(client, roomId, quietIds)) return null
   const world = await readBackgroundWorld(client, discovery)
-  const guess = peerOf(client, roomId, listenerId, world)
+  const guess = peerOf(client, roomId, quietIds, world)
   if (!guess) return null
   if (world && discovery) {
     // The rooms are waited for from the answer of the index, not the open
@@ -229,9 +241,9 @@ async function conversationOf(
       Date.now() + CLICK_DEADLINE_MS
     )
   }
-  const peerId = peerOf(client, roomId, listenerId, world)
+  const peerId = peerOf(client, roomId, quietIds, world)
   const found = peerId
-    ? await existingDirectRoom(client, peerId, listenerId, world)
+    ? await existingDirectRoom(client, peerId, quietIds, world)
     : null
   return peerId && found && !found.isPeerGone ? { peerId, found } : null
 }
@@ -288,7 +300,7 @@ export async function createDirectRoom(
   client: MatrixClient,
   userId: string,
   options: { isEncrypted?: boolean },
-  { listenerId, discovery }: DirectScope
+  { quietIds, discovery }: DirectScope
 ): Promise<CreateRoomResult<RoomManagementError>> {
   // Chosen on every candidate the client holds: a failure is an error, never
   // a reason to open a room on part of them or to make a second one
@@ -297,7 +309,7 @@ export async function createDirectRoom(
   const existing = await existingDirectRoom(
     client,
     userId,
-    listenerId,
+    quietIds,
     prepared.world
   )
   // Listed in m.direct: little by little, the old groups of two become the

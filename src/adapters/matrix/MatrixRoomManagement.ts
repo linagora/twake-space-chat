@@ -32,6 +32,7 @@ import { RoomArchiveKeeper } from './RoomArchiveKeeper'
 import {
   adoptConversation,
   createDirectRoom,
+  directScopeOf,
   readConversationOf,
   readDirectRoomId,
   type DirectScope
@@ -97,15 +98,14 @@ export class MatrixRoomManagement implements RoomManagement {
     client: MatrixClient,
     options: {
       suggestionsUserId?: string | null
+      /** `side_service.user_id` of the well-known: no person either. */
+      sideServiceUserId?: string | null
       /** The repository of the same client. */
       repository?: DirectScope['discovery']
     } = {}
   ) {
     this.#client = client
-    this.#direct = {
-      listenerId: options.suggestionsUserId ?? null,
-      discovery: options.repository
-    }
+    this.#direct = directScopeOf(options)
     this.#archive = new RoomArchiveKeeper(client)
     this.#assistant = new AssistantRequests(client)
   }
@@ -139,7 +139,7 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   fetchDirectRoomId(userId: string): Promise<string | null> {
-    return readDirectRoomId(this.#client, userId, this.#direct.listenerId)
+    return readDirectRoomId(this.#client, userId, this.#direct.quietIds)
   }
 
   fetchConversationOf(roomId: string): Promise<ConversationLink | null> {
