@@ -145,13 +145,13 @@ describe('WorkplaceStack', () => {
     }
   })
 
-  describe('a token exchange the stack answers 400 « invalid token » (#1466, #1257, #1073)', () => {
+  describe('a token exchange the stack refuses 400 (#1466, #1257, #1073)', () => {
     const invalid = (): Promise<Partial<Response>> =>
       Promise.resolve({
         ok: false,
         status: 400,
         headers: new Headers({ 'Content-Type': 'application/json' }),
-        json: () => Promise.resolve({ error: 'invalid token' })
+        json: () => Promise.resolve({})
       })
 
     /** A stack that refuses the first `refusals` exchanges; every ID token sent is kept. */
@@ -207,10 +207,23 @@ describe('WorkplaceStack', () => {
     it('renews once only when the new token is refused too, then throws', async () => {
       const { stack, exchange, renew } = aRefusingStack(2)
 
-      await expect(stack.sdk()).rejects.toThrow()
+      await expect(stack.sdk()).rejects.toThrow('token_exchange 400')
 
       expect(renew).toHaveBeenCalledTimes(1)
       expect(exchange).toHaveBeenCalledTimes(2)
+    })
+
+    it('lets an error that is no refusal of the stack through, without renewing', async () => {
+      const { stack, renew } = aRefusingStack(0)
+      const down = new TypeError('network down')
+      global.fetch = jest.fn(() => Promise.reject(down)) as never
+
+      const error: unknown = await stack
+        .sdk()
+        .catch((caught: unknown) => caught)
+
+      expect(error).toBe(down)
+      expect(renew).not.toHaveBeenCalled()
     })
 
     it('never sends a refused ID token again: the next call renews before it exchanges', async () => {

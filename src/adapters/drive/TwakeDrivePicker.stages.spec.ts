@@ -35,7 +35,7 @@ const refused = (status: number): Answer => {
       ok: false,
       status,
       headers: new Headers({ 'Content-Type': 'application/json' }),
-      json: () => Promise.resolve({ error: 'refused' })
+      json: () => Promise.resolve({})
     })
 }
 const INTENT_WITH_DRIVE: Answer = () =>
@@ -123,23 +123,11 @@ describe('a pick that fails says at which stage', () => {
     expect(`${String(error)} ${JSON.stringify(error)}`).not.toContain(ID_TOKEN)
   })
 
-  // The client cannot read the text of the stack cleanly (SdkAuthError keeps
-  // the status only), so the message promises the status, not the text.
-  it.each([
-    [400, 'invalid token'],
-    [403, 'origin not allowed']
-  ])(
+  // twake-sdk's SdkAuthError keeps the status only: the message promises that.
+  it.each([400, 403])(
     '« token » carries the status %i, never the ID token',
-    async (status, text) => {
-      aStack({
-        exchange: () =>
-          Promise.resolve({
-            ok: false,
-            status,
-            headers: new Headers({ 'Content-Type': 'application/json' }),
-            json: () => Promise.resolve({ error: text })
-          })
-      })
+    async status => {
+      aStack({ exchange: refused(status) })
 
       const error: unknown = await aPicker()
         .pick(document.createElement('div'), options())
@@ -147,7 +135,7 @@ describe('a pick that fails says at which stage', () => {
 
       expect(error).toMatchObject({ stage: 'token' })
       const { message } = error as Error
-      expect(message).toContain(String(status))
+      expect(message).toBe(`token_exchange ${String(status)}`)
       expect(message).not.toContain(ID_TOKEN)
     }
   )
