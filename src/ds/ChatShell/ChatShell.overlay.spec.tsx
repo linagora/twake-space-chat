@@ -7,10 +7,7 @@
 import { fireEvent, render, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
-import {
-  SpaceOverlayProvider,
-  TwakeMuiThemeProvider
-} from '@linagora/twake-mui'
+import { SpaceOverlayProvider } from '@linagora/twake-mui'
 
 import { themed } from '@/test/renderWithTheme'
 

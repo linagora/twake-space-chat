@@ -989,7 +989,7 @@ test('on a phone, the side panel of the frame covers the whole page of Twake Spa
 
   // #1033: the panel is on the overlay page, not in the frame under the top
   // bar of Twake Space, and covers the viewport edge to edge
-  const panel = overlay.getByRole('dialog', { name: 'Room info' })
+  const panel = overlay.getByRole('dialog', { name: 'Details' })
   await expect(panel).toBeVisible({ timeout: 15_000 })
   await expect(chat.getByTestId('info-panel')).toHaveCount(0)
   const box = (await panel.boundingBox())!
