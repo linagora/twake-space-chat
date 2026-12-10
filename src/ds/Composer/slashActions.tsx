@@ -12,7 +12,7 @@ import {
   Task
 } from '@linagora/twake-icons'
 
-import { Poll } from '../icons'
+import { Poll, TasksApp } from '../icons'
 import { ROW_ICON } from './rowButton'
 
 /** One action of the list: what it shows, and what picking it does. */
@@ -106,7 +106,7 @@ export function slashActionsOf(
         if (edit.anchor) associateMeeting.onClick(edit.anchor)
       }),
     task &&
-      action('task', task.label, Task, input => {
+      action('task', task.label, TasksApp, input => {
         task.onClick(clickOf(input))
       }),
     assistant && {

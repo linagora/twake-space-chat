@@ -38,6 +38,11 @@ import { InMemoryTaskCreator } from '@/test/fakes/InMemoryTaskCreator'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { linkTo, stubTabs } from '@/test/stubTabs'
+import {
+  TASKS_GREEN,
+  hasNoGradient,
+  paintsWithOwnGradient
+} from '@/test/tasksAppIcon'
 import { withToasts } from '@/test/withToasts'
 
 import { ChatPane } from './ChatPane'
@@ -306,6 +311,20 @@ describe('« Create a task » on a message', () => {
       expect(items()[0]?.dataset.testid).toBe('message-create-task')
       const asking = screen.getByRole('menuitem', { name: WITH_ASSISTANT })
       expect(asking.dataset.testid).toBe('assistant-task')
+    })
+
+    it('shows the green icon of Twake Tasks on the form, the plain Task glyph on the assistant', async () => {
+      renderPane({ bot: BOT })
+
+      await openMenu()
+      await openAi()
+
+      expect(
+        paintsWithOwnGradient(items()[0] ?? document.body, TASKS_GREEN)
+      ).toBe(true)
+      expect(
+        hasNoGradient(screen.getByRole('menuitem', { name: WITH_ASSISTANT }))
+      ).toBe(true)
     })
 
     it('offers the request to the assistant alone, as before, without Twake Tasks', async () => {

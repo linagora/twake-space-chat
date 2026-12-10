@@ -128,3 +128,22 @@ test('the menu of a message offers « Create a task », and no request to an ass
   await expect(screen.getByTestId('message-create-task')).toBeVisible()
   await expect(screen.getByTestId('assistant-task')).toHaveCount(0)
 })
+
+test('the « + » of the composer offers « Create a task » and opens the form of Tasks', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const services = await routeTwakeServices(browser, FORM, ENV)
+  await createRoom(`Plus task ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Plus task ${stamp}`)
+
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-task').click()
+
+  await expect(
+    screen.getByRole('dialog', { name: 'Create a task' })
+  ).toBeVisible({ timeout: 30_000 })
+  expect(JSON.parse(services.intent)).toMatchObject({
+    data: { attributes: { action: 'CREATE', type: 'com.twake.tasks' } }
+  })
+})

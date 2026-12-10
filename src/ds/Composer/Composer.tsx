@@ -172,12 +172,14 @@ export interface ComposerProps {
   meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
    * The app actions « / » offers after the block formats (2026-12-09), with
-   * the items of the « + » above: « Associate a meeting » (its menu opens
-   * under the field `onClick` gets), « Create a task » and « Create a task
-   * with the assistant » (`onClick` gets the text typed besides the
+   * the items of the « + » above (the task is in both): « Associate a
+   * meeting » (its menu opens under the field `onClick` gets), « Create a
+   * task » and « Create a task with the assistant » (`onClick` gets the
+   * text typed besides the
    * « /query », and the composer is cleared). Absent: not listed.
    */
   associateMeeting?: { label: string; onClick: (anchor: HTMLElement) => void }
+  /** « Create a task »: in the « + » after the meeting, and in « / ». */
   task?: { label: string; onClick: (event: MouseEvent) => void }
   taskWithAssistant?: { label: string; onClick: (text: string) => void }
   /** The group label of those actions in the list of « / »: « Actions ». */
@@ -656,6 +658,7 @@ export function Composer({
     drive,
     poll,
     meeting,
+    task,
     fileInput
   }
   return (
