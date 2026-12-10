@@ -1,0 +1,181 @@
+// The adapter of the card of a task: Twake Tasks asked with the access token
+// of the Twake SSO of the reader, from their own browser (never through the
+// homeserver, D211 is about /preview_url). The route is the one of Tasks
+// (`GET /api/boards/{boardId}/task?key={key}`, contract of twake-tasks:
+// 200 `{ key, title, status (column name or null), done, assignees
+// [{ displayName }], dueDate (null or YYYY-MM-DD) }`, 404 for a board the
+// reader is not a member of or an unknown key, 401 without a token): when it
+// changes, `TASK_URL` below and the constant of the adapter are the two
+// places to change.
+import { describeTaskReaderContract } from '@/application/ports/contracts/TaskReader.contract'
+import { type TaskSummary } from '@/application/ports/TaskReader'
+
+import { TwakeTaskReader } from './TwakeTaskReader'
+
+const TASKS = 'https://tasks.twake.test'
+const TASK_URL = (boardId: string, key: string): string =>
+  `${TASKS}/api/boards/${boardId}/task?key=${key}`
+
+const TASK: TaskSummary = {
+  key: 'CHAT-12',
+  title: 'Fix the login',
+  status: 'In progress',
+  done: false,
+  assignees: [{ displayName: 'Alice Martin' }],
+  dueDate: '2026-12-24'
+}
+const REF = { boardId: 'b1', key: 'CHAT-12' }
+
+const json = (status: number, body: unknown = {}): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' }
+  })
+
+const session = (header: string | null = 'Bearer sso-access') => ({
+  getAuthorizationHeader: jest.fn(() => Promise.resolve(header)),
+  // Reading a card must never send the reader back to sign in
+  onUnauthorized: jest.fn(() => Promise.resolve(false))
+})
+
+/** Twake Tasks, answering what `answer` says of the address asked. */
+function tasksAnswers(answer: (url: string) => Response | Promise<Response>): {
+  calls: { url: string; init: RequestInit | undefined }[]
+} {
+  const calls: { url: string; init: RequestInit | undefined }[] = []
+  global.fetch = jest.fn(
+    (input: string | URL | Request, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : input.toString()
+      calls.push({ url, init })
+      return Promise.resolve(answer(url))
+    }
+  ) as never
+  return { calls }
+}
+
+const readerOf = (
+  tasksUrl: string | null = TASKS,
+  s: ReturnType<typeof session> = session()
+): TwakeTaskReader => new TwakeTaskReader(tasksUrl, s)
+
+describe('TwakeTaskReader as TaskReader', () => {
+  describeTaskReaderContract(() => {
+    tasksAnswers(url => {
+      if (url === TASK_URL('b1', 'CHAT-12')) return json(200, TASK)
+      return json(404)
+    })
+    return Promise.resolve({
+      port: readerOf(),
+      known: { ref: REF, task: TASK },
+      unknown: { boardId: 'b9', key: 'NOPE-1' },
+      forbidden: { boardId: 'secret', key: 'CHAT-1' }
+    })
+  })
+})
+
+describe('TwakeTaskReader', () => {
+  it('asks Tasks for the task of the board, with the token of the SSO', async () => {
+    const { calls } = tasksAnswers(() => json(200, TASK))
+
+    await readerOf().readTask(REF)
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.url).toBe(TASK_URL('b1', 'CHAT-12'))
+    expect(new Headers(calls[0]?.init?.headers).get('authorization')).toBe(
+      'Bearer sso-access'
+    )
+    expect(calls[0]?.init?.method ?? 'GET').toBe('GET')
+  })
+
+  it('writes the board and the key as one part of the path each', async () => {
+    const { calls } = tasksAnswers(() => json(404))
+
+    await readerOf().readTask({ boardId: 'a/../b', key: 'X?y=1' })
+
+    const url = new URL(calls[0]?.url ?? '')
+    expect(url.origin).toBe(TASKS)
+    // The board is one part of the path, the key the one parameter `key`
+    expect(url.pathname.split('/')).toHaveLength(5)
+    expect([...url.searchParams.keys()]).toEqual(['key'])
+    expect(url.searchParams.get('key')).toBe('X?y=1')
+  })
+
+  it('gives the task as Tasks tells it', async () => {
+    tasksAnswers(() =>
+      json(200, { ...TASK, done: true, assignees: [], dueDate: null })
+    )
+
+    expect(await readerOf().readTask(REF)).toEqual({
+      ...TASK,
+      done: true,
+      assignees: [],
+      dueDate: null
+    })
+  })
+
+  it('gives a task that is in no column (status null)', async () => {
+    tasksAnswers(() => json(200, { ...TASK, status: null }))
+
+    expect(await readerOf().readTask(REF)).toEqual({ ...TASK, status: null })
+  })
+
+  it('asks nothing without the address of Tasks', async () => {
+    const { calls } = tasksAnswers(() => json(200, TASK))
+
+    expect(await readerOf(null).readTask(REF)).toBeNull()
+    expect(calls).toEqual([])
+  })
+
+  it('asks nothing when the reader is not signed in to the Twake SSO', async () => {
+    const { calls } = tasksAnswers(() => json(200, TASK))
+
+    expect(await readerOf(TASKS, session(null)).readTask(REF)).toBeNull()
+    expect(calls).toEqual([])
+  })
+
+  it.each([401, 403, 404, 500, 503])(
+    'says null, and does not fail, when Tasks answers %i',
+    async status => {
+      tasksAnswers(() => json(status))
+
+      expect(await readerOf().readTask(REF)).toBeNull()
+    }
+  )
+
+  it('never sends the reader back to sign in because of a card', async () => {
+    tasksAnswers(() => json(401))
+    const s = session()
+
+    await readerOf(TASKS, s).readTask(REF)
+
+    expect(s.onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it('says null when Tasks cannot be reached', async () => {
+    global.fetch = jest.fn(() =>
+      Promise.reject(new TypeError('Failed to fetch'))
+    ) as never
+
+    expect(await readerOf().readTask(REF)).toBeNull()
+  })
+
+  it.each([
+    ['not JSON', new Response('<html>login</html>', { status: 200 })],
+    ['a list', json(200, [TASK])],
+    ['a task without a title', json(200, { ...TASK, title: undefined })],
+    ['a title that is no text', json(200, { ...TASK, title: 42 })],
+    ['a done state that is no boolean', json(200, { ...TASK, done: 'yes' })]
+  ])('says null for an answer that is %s', async (_, answer) => {
+    tasksAnswers(() => answer.clone())
+
+    expect(await readerOf().readTask(REF)).toBeNull()
+  })
+
+  it('does not ask the homeserver nor any other host', async () => {
+    const { calls } = tasksAnswers(() => json(200, TASK))
+
+    await readerOf().readTask(REF)
+
+    expect(calls.map(({ url }) => new URL(url).origin)).toEqual([TASKS])
+  })
+})
