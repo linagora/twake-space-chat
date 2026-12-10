@@ -354,7 +354,7 @@ function serveTab(port: MessagePort): void {
     probe: probeServer,
     stopAll: stopAllSessions
   }
-  const rpc = connectRpc<{ tab: SharedSessionTab }>(port, target => {
+  const serve = (target: string): object | undefined => {
     if (target === 'control') return control
     const space = target.indexOf(' ')
     const service = target.slice(0, space)
@@ -373,7 +373,14 @@ function serveTab(port: MessagePort): void {
       tracked.set(userId, calls)
     }
     return calls.calls
-  })
+  }
+  const rpc = connectRpc<{ tab: SharedSessionTab }>(
+    port,
+    serve,
+    (error, target, method) => {
+      diagnostics.reportServed(error, target, method)
+    }
+  )
   const remoteTab = rpc.remote('tab')
   tab = remoteTab
   const detach = diagnostics.attach({

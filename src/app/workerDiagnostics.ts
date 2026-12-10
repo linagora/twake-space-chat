@@ -14,22 +14,35 @@ const MAX_WAITING = 100
  */
 export function createWorkerDiagnostics(): Diagnostics & {
   attach(tab: Diagnostics): () => void
+  /**
+   * A method the worker serves threw: the page reports it too, though its
+   * caller may swallow the rejection. The method name alone, never the
+   * account or the arguments (D40).
+   */
+  reportServed(error: unknown, target: string, method: string): void
 } {
   const tabs = new Set<Diagnostics>()
   const waiting: [Error, DiagnosticContext][] = []
+  const report = (error: unknown, context: DiagnosticContext): void => {
+    const plain = new Error(
+      error instanceof Error ? error.message : 'non-error thrown'
+    )
+    plain.name = error instanceof Error ? error.name : 'NonError'
+    const tab = [...tabs].at(-1)
+    if (tab) {
+      tab.report(plain, context)
+      return
+    }
+    waiting.push([plain, context])
+    if (waiting.length > MAX_WAITING) waiting.shift()
+  }
   return {
-    report: (error, context) => {
-      const plain = new Error(
-        error instanceof Error ? error.message : 'non-error thrown'
-      )
-      plain.name = error instanceof Error ? error.name : 'NonError'
-      const tab = [...tabs].at(-1)
-      if (tab) {
-        tab.report(plain, context)
-        return
-      }
-      waiting.push([plain, context])
-      if (waiting.length > MAX_WAITING) waiting.shift()
+    report,
+    reportServed: (error, target, method) => {
+      report(error, {
+        area: 'worker',
+        operation: `${target.replace(/ .*/, '')}.${method}`
+      })
     },
     attach: tab => {
       tabs.add(tab)
