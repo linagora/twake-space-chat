@@ -155,11 +155,16 @@ describe('WorkplaceStack', () => {
       })
 
     /** A stack that refuses the first `refusals` exchanges; every ID token sent is kept. */
-    function aRefusingStack(refusals: number) {
+    function aRefusingStack(refusals: number): {
+      stack: WorkplaceStack
+      exchange: jest.Mock
+      renew: jest.Mock
+      sent: string[]
+    } {
       const sent: string[] = []
       let answered = 0
       const exchange = jest.fn((_url: string, init?: RequestInit) => {
-        sent.push(String(init?.body) + JSON.stringify(init?.headers ?? {}))
+        sent.push(JSON.stringify([init?.body, init?.headers]))
         answered += 1
         return answered <= refusals ? invalid() : stackAnswer(TOKEN_EXCHANGE)
       })
