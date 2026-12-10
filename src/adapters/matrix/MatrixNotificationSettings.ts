@@ -15,6 +15,8 @@ import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import {
   ASSISTANT_REQUEST_RULE,
+  CALL_QUIET_LEGACY_RULE,
+  CALL_QUIET_RULE,
   CALL_RING_LEGACY_RULE,
   CALL_RING_RULE,
   PUSH_OFF_RULE_PREFIX
@@ -263,10 +265,37 @@ export class MatrixNotificationSettings implements NotificationRules {
     const rules = this.pushRules() as
       { global?: { underride?: { rule_id: string }[] } } | undefined
     // The ring under its two names, one rule each: MSC4075 names its type
-    // and its field differently in the older one (`call.notify`)
-    for (const [ruleId, type, field] of [
-      [CALL_RING_RULE, EventType.RTCNotification, 'notification_type'],
-      [CALL_RING_LEGACY_RULE, EventType.CallNotify, 'notify_type']
+    // and its field differently in the older one (`call.notify`). A call
+    // started without ringing notifies with the default sound, no ring.
+    for (const [ruleId, type, field, pattern, sound] of [
+      [
+        CALL_RING_RULE,
+        EventType.RTCNotification,
+        'notification_type',
+        'ring',
+        'ring'
+      ],
+      [
+        CALL_RING_LEGACY_RULE,
+        EventType.CallNotify,
+        'notify_type',
+        'ring',
+        'ring'
+      ],
+      [
+        CALL_QUIET_RULE,
+        EventType.RTCNotification,
+        'notification_type',
+        'notification',
+        'default'
+      ],
+      [
+        CALL_QUIET_LEGACY_RULE,
+        EventType.CallNotify,
+        'notify_type',
+        'notify',
+        'default'
+      ]
     ] as const) {
       if (rules?.global?.underride?.some(rule => rule.rule_id === ruleId))
         continue
@@ -274,14 +303,14 @@ export class MatrixNotificationSettings implements NotificationRules {
         .addPushRule('global', PushRuleKind.Underride, ruleId, {
           actions: [
             PushRuleActionName.Notify,
-            { set_tweak: TweakName.Sound, value: 'ring' }
+            { set_tweak: TweakName.Sound, value: sound }
           ],
           conditions: [
             { kind: ConditionKind.EventMatch, key: 'type', pattern: type },
             {
               kind: ConditionKind.EventMatch,
               key: `content.${field}`,
-              pattern: 'ring'
+              pattern
             }
           ]
         })

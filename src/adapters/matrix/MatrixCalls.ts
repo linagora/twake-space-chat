@@ -297,7 +297,12 @@ export class MatrixCalls implements Calls {
   saveJoin(
     roomId: string,
     focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
+    options: {
+      isVideo: boolean
+      isRinging: boolean
+      isQuiet?: true
+      isEncrypted: boolean
+    }
   ): Promise<Result<CallError>> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
@@ -356,7 +361,9 @@ export class MatrixCalls implements Calls {
               notificationType: 'ring' as const,
               notificationLifetimeMs: RING_MS
             }
-          : {})
+          : options.isQuiet
+            ? { notificationType: 'notification' as const }
+            : {})
       }
     )
     return Promise.resolve({ ok: true })

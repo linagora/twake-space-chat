@@ -289,6 +289,10 @@ export const TWAKE_KEY_PREFIX = 'app.twake.'
 export const CALL_RING_RULE = 'app.twake.chat.call_ring'
 /** Push rule id. The ring rule of before: removed where found. */
 export const CALL_RING_LEGACY_RULE = 'app.twake.chat.call_ring_legacy'
+/** Push rule id. Notifies, no ring, for a call started without ringing. */
+export const CALL_QUIET_RULE = 'app.twake.chat.call_quiet'
+/** Push rule id. The same under the legacy `call.notify` names. */
+export const CALL_QUIET_LEGACY_RULE = 'app.twake.chat.call_quiet_legacy'
 /** Push rule id. A request to bring an assistant in. */
 export const ASSISTANT_REQUEST_RULE = 'app.twake.chat.assistant_request'
 /** Prefix of the push rule id of a thread (D60); the thread id follows. */
