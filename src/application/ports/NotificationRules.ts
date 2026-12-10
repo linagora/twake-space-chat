@@ -13,6 +13,11 @@ export interface NotificationRules {
     roomId: string,
     level: NotificationLevel
   ): Promise<Result<RoomRequestError>>
+  /** « Suppress @room » of a room: its override push rule, written or deleted. */
+  saveSuppressRoomMention(
+    roomId: string,
+    isOn: boolean
+  ): Promise<Result<RoomRequestError>>
   /** The defaults of the account for direct and group rooms. */
   fetchNotificationSettings(): Promise<NotificationSettings>
   saveNotificationSettings(

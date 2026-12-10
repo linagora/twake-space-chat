@@ -51,14 +51,6 @@ So a space can carry messages. The domain does not treat "space" and "channel"
 as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
 says who can post in it.
 
-### D2a. The messages of a space live in the space room itself (decided, 2026-10-05; replaced by D170 in Chat alone)
-
-In Matrix a space is a room, so its timeline can hold the messages of its
-channel: no extra room, no link to keep in sync. The cost: other Matrix
-clients (Element) hide the timeline of a space. To confirm with the Twake
-Space team: the alternative is a dedicated child room flagged as the channel
-of the space.
-
 ### D2b. A child project is a sub-space (decided, 2026-10-05)
 
 The mockups offer "Add subspace" under a space, and each child project has its
@@ -4621,3 +4613,10 @@ Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis C
 - **Decided by Clément**: the video is the Meet link of the event when it has one, else the call of the room; events already in Calendar and new ones; every member of the room sees the associations; only moderators associate; an association follows its event in Calendar (moved, cancelled); no reminder with the app closed in v1; we write the pull requests of Twake Calendar (intents) and tell its team.
 - **Decided by Clément, 2026-11-25**: in an encrypted room the state points to an encrypted event that holds the meeting; in a public room the association is allowed and as public as any message, its Meet link included; both people of a direct room may associate; a moderator may « Share again » a meeting for members who cannot read an encrypted association.
 - **Matrix spec (D418)**: MSC4496 and MSC4569 keep a calendar in Matrix and are not followed, as for D769; see the plan.
+
+## D919. Fine notifications of a room (asked by Clément, 2026-12-10; updates D22, D770)
+
+- « Advanced settings » adds the level (D22), « Mute duration » (15 min to 24 h, or until changed) and « Suppress @room ».
+- Timed mute: `mute_until` in `app.twake.chat.room_notification_prefs`; at the end an open client sets « All messages » back. Deviation (D418): push rules have no end, so with no client open the server stays muted.
+- Suppress @room: override rule `app.twake.chat.suppress_room_mention.<roomId>` on `content.m\.mentions.room`, as a plain message at « All ».
+- No role mentions nor highlights: none in Matrix.

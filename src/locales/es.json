@@ -548,7 +548,21 @@
     "followAllThreads": "Seguir todos los hilos",
     "followAllThreadsHelp": "Recibe avisos de cada hilo nuevo y de sus respuestas.",
     "badgeEveryMessage": "Insignia para cada mensaje nuevo",
-    "badgeEveryMessageHelp": "Mostrar una insignia en la sala por cada mensaje nuevo."
+    "badgeEveryMessageHelp": "Mostrar una insignia en la sala por cada mensaje nuevo.",
+    "levelAll": "Todos los mensajes",
+    "levelMentions": "Solo @menciones",
+    "levelNone": "Nada",
+    "notificationLevel": "Nivel de notificación",
+    "muteDuration": "Duración del silencio",
+    "mute15m": "Durante 15 minutos",
+    "mute1h": "Durante 1 hora",
+    "mute3h": "Durante 3 horas",
+    "mute8h": "Durante 8 horas",
+    "mute24h": "Durante 24 horas",
+    "muteUntilBackOn": "Hasta que lo reactive",
+    "muteUntilTime": "Hasta las %{time}",
+    "suppressRoomMention": "Suprimir @room",
+    "suppressRoomMentionHelp": "Un @room de esta sala cuenta como un mensaje normal."
   },
   "security": {
     "banner": "Has iniciado sesión, pero este dispositivo aún no puede leer tus mensajes cifrados. Verifícalo para leerlos.",

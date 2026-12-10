@@ -222,6 +222,7 @@ describe('the advanced settings of a room', () => {
     const repository = setup()
     await repository.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -270,6 +271,7 @@ describe('the advanced settings of a room', () => {
     const repository = setup()
     await repository.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
@@ -319,6 +321,7 @@ describe('the advanced settings of a room', () => {
     await act(async () => {
       await repository.saveRoomNotificationPrefs(ROOM, {
         followAllThreads: true,
+        suppressRoomMention: false,
         badgeEveryMessage: false,
         desktop: true,
         mobile: true

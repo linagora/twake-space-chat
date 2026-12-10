@@ -30,6 +30,11 @@ export interface RoomList {
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]>
   /** Muted, marked unread: unknown rooms have no flag. */
   fetchRoomFlags(roomId: string): Promise<RoomFlags>
+  /**
+   * The end of the timed mute of every room that has one, epoch ms: a read of
+   * the account data alone, light enough for a timer.
+   */
+  fetchMuteEnds(): Promise<Readonly<Record<string, number>>>
   /** Files the room as a favourite or low priority (`m.tag`); null: neither. */
   saveRoomTag(
     roomId: string,

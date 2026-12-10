@@ -25,6 +25,7 @@ import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { ROOM_LIST_AUTO_MAX } from '@/domain/roomListProgress'
 import {
+  muteEnds,
   readRoomNotificationPrefs,
   withRoomNotificationPrefs,
   type RoomNotificationPrefs,
@@ -65,6 +66,7 @@ import {
   readDirectRooms,
   readDirectFromInvites,
   readMobilePush,
+  readSuppressRoomMention,
   readNotificationLevel,
   readRoomFolders,
   readRoomTag
@@ -120,6 +122,8 @@ export class MatrixRoomListReader implements RoomList {
   >()
   /** « Mobile notifications » saved here, until the sync brings the rule. */
   readonly #mobileHere = new Map<string, boolean>()
+  /** « Suppress @room » saved here, until the sync brings the rule. */
+  readonly #suppressHere = new Map<string, boolean>()
   /** By room, the last message past the sync window: null while asked or none. */
   readonly #lastBeyondSync = new Map<string, MatrixEvent | null>()
   /** One request at a time: a large account would send them all at once. */
@@ -398,15 +402,22 @@ export class MatrixRoomListReader implements RoomList {
     roomId: string
   ): Pick<
     RoomFlags,
-    'followAllThreads' | 'badgeEveryMessage' | 'desktop' | 'mobile'
+    | 'followAllThreads'
+    | 'badgeEveryMessage'
+    | 'desktop'
+    | 'mobile'
+    | 'suppressRoomMention'
+    | 'muteUntil'
   > {
-    const { followAllThreads, badgeEveryMessage, desktop } =
+    const { followAllThreads, badgeEveryMessage, desktop, muteUntil } =
       this.#notificationPrefs(roomId)
     return {
       ...(followAllThreads && { followAllThreads }),
       ...(badgeEveryMessage && { badgeEveryMessage }),
       ...(!desktop && { desktop }),
-      ...(!this.#mobile(roomId) && { mobile: false })
+      ...(!this.#mobile(roomId) && { mobile: false }),
+      ...(this.#suppress(roomId) && { suppressRoomMention: true }),
+      ...(muteUntil !== undefined && { muteUntil })
     }
   }
 
@@ -420,6 +431,16 @@ export class MatrixRoomListReader implements RoomList {
     return value
   }
 
+  /** « Suppress @room »: saved here, until the sync brings the rule. */
+  #suppress(roomId: string): boolean {
+    const { value, isEchoed } = localEcho(
+      this.#suppressHere.get(roomId),
+      readSuppressRoomMention(this.#notifications.pushRules(), roomId)
+    )
+    if (isEchoed) this.#suppressHere.delete(roomId)
+    return value
+  }
+
   /** The advanced settings of the room: saved here, until the sync echoes them. */
   #notificationPrefs(roomId: string): StoredRoomNotificationPrefs {
     const { value, isEchoed } = localEcho(
@@ -429,6 +450,18 @@ export class MatrixRoomListReader implements RoomList {
     )
     if (isEchoed) this.#notificationPrefsHere.delete(roomId)
     return value
+  }
+
+  fetchMuteEnds(): Promise<Readonly<Record<string, number>>> {
+    const ends = new Map(
+      Object.entries(muteEnds(this.#syncedNotificationPrefs()))
+    )
+    // What was saved here wins until the sync brings it back
+    for (const [roomId, { muteUntil }] of this.#notificationPrefsHere) {
+      if (muteUntil === undefined) ends.delete(roomId)
+      else ends.set(roomId, muteUntil)
+    }
+    return Promise.resolve(Object.fromEntries(ends))
   }
 
   #syncedNotificationPrefs(): unknown {
@@ -462,6 +495,15 @@ export class MatrixRoomListReader implements RoomList {
       )
       if (!pushed.ok) return pushed
       this.#mobileHere.set(roomId, prefs.mobile)
+      this.#notify()
+    }
+    if (prefs.suppressRoomMention !== this.#suppress(roomId)) {
+      const pushed = await this.#notifications.saveSuppressRoomMention(
+        roomId,
+        prefs.suppressRoomMention
+      )
+      if (!pushed.ok) return pushed
+      this.#suppressHere.set(roomId, prefs.suppressRoomMention)
       this.#notify()
     }
     return this.#saveStoredPrefs(roomId, prefs)

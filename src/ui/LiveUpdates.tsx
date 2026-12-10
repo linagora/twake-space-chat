@@ -5,6 +5,7 @@ import { type Change } from '@/application/ports/ChatRepository'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys, refreshAccount, refreshChanges } from './queries'
+import { useLiftExpiredMutes } from './useLiftExpiredMutes'
 import { myBotKey, useMyAssistantRoomId, useMyBot } from './useMyBot'
 
 const REFETCH_DELAY_MS = 150
@@ -134,6 +135,9 @@ export function LiveUpdates(): null {
       }),
     [app, accountKey, queryClient]
   )
+
+  // A mute whose end has passed is lifted by any open client
+  useLiftExpiredMutes()
 
   // Do not disturb goes out as the presence of the user: the others see the
   // moon (D652)

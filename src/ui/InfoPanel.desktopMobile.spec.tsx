@@ -66,6 +66,7 @@ const MOBILE_HELP = /^Your phone is told about new messages\.$/
 
 const ALL_ON = {
   followAllThreads: false,
+  suppressRoomMention: false,
   badgeEveryMessage: false,
   desktop: true,
   mobile: true
@@ -129,15 +130,16 @@ const expectChecked = async (name: string, checked: boolean): Promise<void> => {
 }
 
 describe('the advanced settings of a room, Desktop and Mobile', () => {
-  it('show four switches, in the order Desktop, Mobile, Follow every thread, Badge every new message', async () => {
+  it('show five switches, in the order Suppress @room, Desktop, Mobile, Follow every thread, Badge every new message', async () => {
     setup()
 
     const dialog = await openAdvancedSettings()
     await switchNamed(DESKTOP)
     const switches = within(dialog).getAllByRole('switch')
 
-    expect(switches).toHaveLength(4)
+    expect(switches).toHaveLength(5)
     expect(switches).toEqual([
+      within(dialog).getByRole('switch', { name: 'Suppress @room' }),
       within(dialog).getByRole('switch', { name: DESKTOP }),
       within(dialog).getByRole('switch', { name: MOBILE }),
       within(dialog).getByRole('switch', { name: FOLLOW }),

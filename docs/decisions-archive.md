@@ -8010,3 +8010,11 @@ the full-width band of D914 also looked cut sharply where it faded.
   specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+### D2a. The messages of a space live in the space room itself (decided, 2026-10-05; replaced by D170 in Chat alone)
+
+In Matrix a space is a room, so its timeline can hold the messages of its
+channel: no extra room, no link to keep in sync. The cost: other Matrix
+clients (Element) hide the timeline of a space. To confirm with the Twake
+Space team: the alternative is a dedicated child room flagged as the channel
+of the space.

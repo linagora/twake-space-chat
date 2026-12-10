@@ -548,7 +548,21 @@
     "followAllThreads": "Suivre tous les fils",
     "followAllThreadsHelp": "Soyez notifié de chaque nouveau fil et de ses réponses.",
     "badgeEveryMessage": "Badge pour chaque nouveau message",
-    "badgeEveryMessageHelp": "Afficher un badge sur le salon pour chaque nouveau message."
+    "badgeEveryMessageHelp": "Afficher un badge sur le salon pour chaque nouveau message.",
+    "levelAll": "Tous les messages",
+    "levelMentions": "@mentions seulement",
+    "levelNone": "Rien",
+    "notificationLevel": "Niveau de notification",
+    "muteDuration": "Durée de la sourdine",
+    "mute15m": "Pendant 15 minutes",
+    "mute1h": "Pendant 1 heure",
+    "mute3h": "Pendant 3 heures",
+    "mute8h": "Pendant 8 heures",
+    "mute24h": "Pendant 24 heures",
+    "muteUntilBackOn": "Jusqu’à ma réactivation",
+    "muteUntilTime": "Jusqu’à %{time}",
+    "suppressRoomMention": "Ignorer @room",
+    "suppressRoomMentionHelp": "Un @room de ce salon compte comme un message ordinaire."
   },
   "security": {
     "banner": "Vous êtes connecté, mais cet appareil ne peut pas encore lire vos messages chiffrés. Vérifiez-le pour les lire.",

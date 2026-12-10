@@ -597,6 +597,8 @@ export type AnalyticsEvent =
       badgeEveryMessage: boolean
       desktop: boolean
       mobile: boolean
+      suppressRoomMention: boolean
+      isTimedMute: boolean
       input: InputMethod
     }
   | {
