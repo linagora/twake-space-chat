@@ -43,10 +43,13 @@ const photo: Attachment = {
 
 const saveFile = jest.fn()
 const organizeFile = jest.fn()
+const tracked: { name: string; roomId?: string; input?: string }[] = []
 // Plain functions: `resetMocks` of the Jest config empties every jest.fn
 const mockApp: Record<string, unknown> = {
   scribe: null,
-  tracking: { trackUiAction: () => undefined },
+  tracking: {
+    trackUiAction: (event: (typeof tracked)[number]) => tracked.push(event)
+  },
   assistant: { askAssistant: () => Promise.resolve({ ok: true }) },
   notifications: {
     fetchActivity: () =>
@@ -149,6 +152,7 @@ async function saved(): Promise<void> {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  tracked.length = 0
   saveFile.mockResolvedValue({ id: 'saved-1', name: 'holiday.png' })
   organizeFile.mockResolvedValue({
     name: 'holiday.png',
@@ -202,9 +206,38 @@ describe('the popup after « Save to Drive »', () => {
     })
     expect(organizeFile).not.toHaveBeenCalled()
   })
+
+  it('counts « Organize » only when it is clicked, not on Close nor on auto-dismiss', async () => {
+    jest.useFakeTimers()
+    await saved()
+    await click('Close')
+    await saved()
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000)
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('Saved to Drive')).toBeNull()
+    })
+
+    expect(tracked.map(e => e.name)).not.toContain(
+      'attachment_organized_in_drive'
+    )
+  })
 })
 
 describe('« Organize »', () => {
+  it('sends attachment_organized_in_drive with the room and the pointer', async () => {
+    await saved()
+
+    await click('Organize')
+
+    expect(tracked).toContainEqual({
+      name: 'attachment_organized_in_drive',
+      roomId: ROOM,
+      input: 'pointer'
+    })
+  })
+
   it('opens the folder picker for the saved file, with « Save to » on its button', async () => {
     await saved()
 
