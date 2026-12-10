@@ -127,7 +127,11 @@ describe('the registry of keys and the sync', () => {
     // message reaches it (the specs of ScheduledMessagesView and of the
     // composer), whether the server schedules does not change
     'canSchedule',
-    'scheduled'
+    'scheduled',
+    // The sender of a shared mail and the service of the intent: read once
+    // per opening of the screen, a sync does not change them
+    'mail-sender',
+    'intent-service'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

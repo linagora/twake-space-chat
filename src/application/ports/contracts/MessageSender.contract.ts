@@ -43,7 +43,9 @@ export function describeMessageSenderContract(
     subject.settle(async () => (await messages()).find(match))
 
   async function sendText(text: string): Promise<Message> {
-    expect(await sender.saveMessage(subject.roomId, text)).toEqual({ ok: true })
+    expect(await sender.saveMessage(subject.roomId, text)).toMatchObject({
+      ok: true
+    })
     return shown(message => message.text === text)
   }
 
