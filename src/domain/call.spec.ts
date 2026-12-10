@@ -6,6 +6,7 @@ import {
   recordingModeOf,
   ringAsks,
   shouldMirror,
+  type CallMember,
   type CallRing
 } from './call'
 import { type Message } from './message'
@@ -119,7 +120,7 @@ describe('ringAsks: a call started without ringing', () => {
     ).toBe(false)
   })
 
-  const joined = (msAgo: number) => [
+  const joined = (msAgo: number): CallMember[] => [
     { userId: '@bob:t', deviceId: 'B', joinedAt: NOW - msAgo }
   ]
 
