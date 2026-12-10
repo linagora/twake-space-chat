@@ -1373,7 +1373,8 @@
     "away": "Ausente",
     "dnd": "No molestar",
     "vacation": "De vacaciones",
-    "offline": "Sin conexión"
+    "offline": "Sin conexión",
+    "busyUntil": "En una reunión hasta las %{time}"
   },
   "drive": {
     "organize": "Organizar",

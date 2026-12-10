@@ -18,6 +18,7 @@ import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { CallButton } from './calls/CallEntry'
 import { type Translate, useI18n } from './useI18n'
 import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
+import { useBusyText } from './useStatus'
 
 /** The button about the user's assistant, or nothing to offer. */
 type AssistantAction = { label: string; onClick: (() => void) | null } | null
@@ -155,16 +156,25 @@ function subtitleOf(
   info: RoomInfo,
   t: Translate
 ): ReactNode {
-  if (props.isDirect)
-    return (
-      <StatusLine
-        typing={props.typingLabel}
-        status={props.peerStatus}
-        presence={props.peerPresence}
-      />
-    )
+  if (props.isDirect) return <DirectSubtitle {...props} />
   return (
     props.typingLabel ?? t('info.members', { smart_count: info.memberCount })
+  )
+}
+
+/**
+ * Under the name of a direct message: what is typed, else the status, the
+ * meeting the person is in (Twake Calendar) and their presence.
+ */
+function DirectSubtitle(props: ChatPaneHeaderProps): ReactElement {
+  const busy = useBusyText(props.peerId)
+  return (
+    <StatusLine
+      typing={props.typingLabel}
+      status={props.peerStatus}
+      busy={busy}
+      presence={props.peerPresence}
+    />
   )
 }
 

@@ -1373,7 +1373,8 @@
     "away": "Abwesend",
     "dnd": "Nicht stören",
     "vacation": "Im Urlaub",
-    "offline": "Offline"
+    "offline": "Offline",
+    "busyUntil": "In einer Besprechung bis %{time}"
   },
   "drive": {
     "organize": "Ordnen",
