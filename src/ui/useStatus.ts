@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { type PresenceState } from '@/application/ports/Presence'
 
 import { useChatApp } from './chatAppContext'
-import { formatAge } from './format'
+import { formatAge, formatTime } from './format'
 import { chatKeys } from './queries'
 import { type Translate, useI18n } from './useI18n'
 
@@ -108,4 +108,46 @@ export function useStatus(
       userId === null ? null : (app.profile.fetchStatus?.(userId) ?? null)
   })
   return data ?? null
+}
+
+// The calendar is read again as often as the status of a person shown at the
+// slowest (D474)
+const BUSY_REFETCH_MS = 60_000
+
+/**
+ * The end (epoch ms) of the meeting a person is in now, from Twake Calendar;
+ * null when free, unknown, or without the calendar of the deployment. A
+ * TanStack query read again every minute while a screen shows the person.
+ * Used by: useBusyText.
+ */
+function useBusyUntil(userId: string | null): number | null {
+  const { app, accountKey } = useChatApp()
+  const fetchBusyUntil = app.profile.fetchBusyUntil
+  const { data } = useQuery({
+    queryKey: chatKeys.busy(accountKey, userId),
+    enabled: userId !== null && fetchBusyUntil !== null,
+    refetchInterval: BUSY_REFETCH_MS,
+    queryFn: () => (userId === null ? null : (fetchBusyUntil?.(userId) ?? null))
+  })
+  return data ?? null
+}
+
+/**
+ * « In a meeting until 15:00 » for a person who is, null otherwise.
+ * Used by: PersonHero and useConversationRoom (direct messages).
+ */
+export function useBusyText(userId: string | null): string | null {
+  const { t, lang } = useI18n()
+  return describeBusy(useBusyUntil(userId), t, lang)
+}
+
+/** The words of a busy time already read, the time in the reader's language. */
+export function describeBusy(
+  until: number | null,
+  t: Translate,
+  lang: string
+): string | null {
+  return until === null
+    ? null
+    : t('status.busyUntil', { time: formatTime(until, lang) })
 }

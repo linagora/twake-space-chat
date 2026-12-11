@@ -15,6 +15,7 @@ import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { aRoom } from '@/test/builders'
 import { px } from '@/test/cssPx'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
+import { InMemoryCalendarAvailability } from '@/test/fakes/InMemoryCalendarAvailability'
 import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
@@ -114,6 +115,8 @@ interface Setup {
   hasCalls?: boolean
   /** ToM, when a spec reads it back; else one with `contacts`. */
   directory?: InMemoryDirectory
+  /** The calendar of the people (busy blocks by address); none: no feature. */
+  calendar?: InMemoryCalendarAvailability
 }
 
 interface Rendered {
@@ -190,6 +193,7 @@ function renderPanel(setup: Setup = {}): Rendered {
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     presence,
+    ...(setup.calendar && { calendarAvailability: setup.calendar }),
     commonSettingsUrl: setup.commonSettingsUrl ?? null,
     ...(setup.hasCalls === false
       ? {}
@@ -313,6 +317,98 @@ describe('ProfilePanel', () => {
 
     await screen.findByTestId('profile-status')
     expect(watched).toContainEqual([BOB, { priority: true }])
+  })
+
+  // « In a meeting until 15:00 » (Twake Calendar): where a person is shown,
+  // when they are busy now in their calendar. Free, unknown, no address, no
+  // calendar: nothing changes
+  describe('the busy line', () => {
+    const H = 3_600_000
+    const busyNow = (): InMemoryCalendarAvailability => {
+      const calendar = new InMemoryCalendarAvailability()
+      calendar.setBusy('bob@twake.test', [
+        { start: Date.now() - H, end: Date.now() + H }
+      ])
+      return calendar
+    }
+    const withAddress = [bobContact({ emails: ['bob@twake.test'] })]
+
+    it('says that the person is in a meeting, with the time it ends', async () => {
+      renderPanel({ contacts: withAddress, calendar: busyNow() })
+
+      const line = await screen.findByTestId('profile-busy')
+      expect(line.textContent).toBe('status.busyUntil')
+    })
+
+    it('says nothing of a person who is free now', async () => {
+      const calendar = new InMemoryCalendarAvailability()
+      calendar.setBusy('bob@twake.test', [
+        { start: Date.now() + H, end: Date.now() + 2 * H }
+      ])
+      renderPanel({ contacts: withAddress, calendar, status: 'Lunch' })
+
+      await screen.findByTestId('profile-status')
+      await waitFor(() => {
+        expect(calendar.asked.length).toBeGreaterThan(0)
+      })
+      expect(screen.queryByTestId('profile-busy')).toBeNull()
+    })
+
+    it('says nothing of a person with no address, and asks the calendar nothing', async () => {
+      const calendar = busyNow()
+      renderPanel({
+        contacts: [bobContact({ emails: [] })],
+        calendar,
+        status: 'Lunch'
+      })
+
+      await screen.findByTestId('profile-status')
+      expect(screen.queryByTestId('profile-busy')).toBeNull()
+      expect(calendar.asked).toEqual([])
+    })
+
+    it('changes nothing without the calendar of the deployment', async () => {
+      renderPanel({ contacts: withAddress, status: 'Lunch' })
+
+      expect((await screen.findByTestId('profile-status')).textContent).toBe(
+        'Lunch'
+      )
+      expect(screen.queryByTestId('profile-busy')).toBeNull()
+    })
+
+    it('shows no error when the calendar cannot be reached', async () => {
+      const calendar = busyNow()
+      calendar.breakService()
+      renderPanel({ contacts: withAddress, calendar, status: 'Lunch' })
+
+      await screen.findByTestId('profile-status')
+      await waitFor(() => {
+        expect(calendar.asked.length).toBeGreaterThan(0)
+      })
+      expect(screen.queryByTestId('profile-busy')).toBeNull()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    // D474: read again as the status is, once a minute at the slowest
+    it('reads the calendar again while the person stays shown', async () => {
+      jest.useFakeTimers({ advanceTimers: true })
+      try {
+        const calendar = busyNow()
+        renderPanel({ contacts: withAddress, calendar })
+        await screen.findByTestId('profile-busy')
+        const before = calendar.asked.length
+
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(60_000)
+        })
+
+        await waitFor(() => {
+          expect(calendar.asked.length).toBeGreaterThan(before)
+        })
+      } finally {
+        jest.useRealTimers()
+      }
+    })
   })
 
   // Feedback 2026-11-18: « Role » showed as text, though the user may change

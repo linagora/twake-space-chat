@@ -1331,7 +1331,9 @@
     "created": "Tarea creada",
     "open": "Abrir tarea",
     "unavailable": "No se pudo abrir Twake Tasks aquí.",
-    "openTasks": "Abrir Twake Tasks"
+    "openTasks": "Abrir Twake Tasks",
+    "done": "Completada",
+    "due": "Vence %{date}"
   },
   "meeting": {
     "schedule": "Programar una reunión",
@@ -1373,7 +1375,8 @@
     "away": "Ausente",
     "dnd": "No molestar",
     "vacation": "De vacaciones",
-    "offline": "Sin conexión"
+    "offline": "Sin conexión",
+    "busyUntil": "En una reunión hasta las %{time}"
   },
   "drive": {
     "organize": "Organizar",
@@ -1787,5 +1790,15 @@
     "reserved": "Esta tecla es del navegador o de la aplicación",
     "taken": "Ya la usa «%{action}»",
     "help": "Estas teclas valen solo en este dispositivo."
+  },
+  "mailShare": {
+    "title": "Comentar en Chat",
+    "to": "Enviar a",
+    "comment": "Añadir un comentario",
+    "noMatch": "Ningún chat coincide.",
+    "none": "Aún no tienes chats.",
+    "loadFailed": "No se pudieron cargar tus chats.",
+    "retry": "Reintentar",
+    "unavailable": "Este correo no se puede compartir."
   }
 }

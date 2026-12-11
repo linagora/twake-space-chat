@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL TWAKE_TASKS_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED CALLS_ENABLED SCRIBE_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL TWAKE_TASKS_URL TWAKE_CALENDAR_API_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED CALLS_ENABLED SCRIBE_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -34,7 +34,7 @@ dsn_origin() {
 # D210): an account may be on any homeserver (D373), and each homeserver
 # names its own services (ToM, LiveKit, Meet). The tokens still go only to
 # https services (isServiceUrl, D210). The homeserver, analytics,
-# twake-common-proxy (D63), Sentry and CSP_CONNECT_SRC (space separated) are
+# twake-common-proxy (D63), the API of Twake Calendar, Sentry and CSP_CONNECT_SRC (space separated) are
 # added for an http origin, in dev.
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.
 # 'unsafe-inline' styles: MUI (emotion) injects its styles at run time.
@@ -45,7 +45,7 @@ homeserver=$(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagor
 # The homeserver the app will use, for the preconnect of public/preconnect.js
 # (the one of config.json when HOMESERVER_URL is unset)
 [ -n "$homeserver" ] && printf 'window.HOMESERVER_ORIGIN = %s\n' "$(js_string "$homeserver")" >>"$out"
-connect="'self' https: wss: $homeserver $(origin "${ANALYTICS_URL:-}") $(origin "${TWAKE_PROXY_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
+connect="'self' https: wss: $homeserver $(origin "${ANALYTICS_URL:-}") $(origin "${TWAKE_PROXY_URL:-}") $(origin "${TWAKE_CALENDAR_API_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
 for url in ${CSP_CONNECT_SRC:-}; do
   connect="$connect $(origin "$url")"
 done
@@ -99,11 +99,23 @@ EOF
 # on that document after the sign in: the bar needs the same images
 space_origin=$(origin "${TWAKE_SPACE_URL:-}")
 embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${SSO_URL:-}")"
+# The pages that are framed differ by their frame-ancestors alone
+framed_policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 cat >/tmp/nginx/csp-embed.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+add_header Content-Security-Policy "$framed_policy $space_origin" always;
+EOF
+# /intents (intents-headers.conf): the page Twake Mail frames for the intent
+# SHARE of an e-mail, which signs in as /embed/ does. Twake Mail may itself
+# sit in Twake Space: every ancestor of the chain must be allowed
+mail_origin=$(origin "${TWAKE_MAIL_URL:-}")
+cat >/tmp/nginx/csp-intents.conf <<EOF
+add_header Content-Security-Policy "$framed_policy $mail_origin $space_origin" always;
 EOF
 if [ -z "$space_origin" ]; then
   echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"
+fi
+if [ -z "$mail_origin" ]; then
+  echo "twake-chat: TWAKE_MAIL_URL unset, Twake Mail cannot frame /intents"
 fi
 
 echo "twake-chat: runtime configuration and CSP written for ${HOMESERVER_URL:-the default homeserver}"

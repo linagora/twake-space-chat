@@ -17,7 +17,7 @@ import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 import { useIsMyAssistant, useMyBot } from './useMyBot'
-import { usePresenceText, useStatus } from './useStatus'
+import { useBusyText, usePresenceText, useStatus } from './useStatus'
 
 /**
  * The avatar of a person with its presence dot, the name with the bot and
@@ -235,12 +235,18 @@ function PersonBadges({
  */
 function StatusLines({ userId }: { userId: string | null }): ReactElement {
   const status = useStatus(userId, true)
+  const busy = useBusyText(userId)
   const presenceText = usePresenceText(userId, true)
   return (
     <>
       {status ? (
         <Typography variant="body2" data-testid="profile-status">
           {status}
+        </Typography>
+      ) : null}
+      {busy ? (
+        <Typography variant="body2" data-testid="profile-busy">
+          {busy}
         </Typography>
       ) : null}
       {presenceText ? (

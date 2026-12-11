@@ -1331,7 +1331,9 @@
     "created": "Đã tạo công việc",
     "open": "Mở công việc",
     "unavailable": "Không thể mở Twake Tasks tại đây.",
-    "openTasks": "Mở Twake Tasks"
+    "openTasks": "Mở Twake Tasks",
+    "done": "Hoàn thành",
+    "due": "Hạn %{date}"
   },
   "meeting": {
     "schedule": "Lên lịch họp",
@@ -1373,7 +1375,8 @@
     "away": "Vắng mặt",
     "dnd": "Không làm phiền",
     "vacation": "Đang đi nghỉ",
-    "offline": "Ngoại tuyến"
+    "offline": "Ngoại tuyến",
+    "busyUntil": "Đang họp đến %{time}"
   },
   "drive": {
     "organize": "Sắp xếp",
@@ -1787,5 +1790,15 @@
     "reserved": "Phím này thuộc về trình duyệt hoặc ứng dụng",
     "taken": "Đã dùng cho “%{action}”",
     "help": "Các phím này chỉ áp dụng trên thiết bị này."
+  },
+  "mailShare": {
+    "title": "Thảo luận trong Chat",
+    "to": "Gửi đến",
+    "comment": "Thêm bình luận",
+    "noMatch": "Không có cuộc trò chuyện nào khớp.",
+    "none": "Bạn chưa có cuộc trò chuyện nào.",
+    "loadFailed": "Không thể tải các cuộc trò chuyện của bạn.",
+    "retry": "Thử lại",
+    "unavailable": "Không thể chia sẻ e-mail này."
   }
 }

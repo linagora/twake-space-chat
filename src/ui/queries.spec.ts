@@ -121,13 +121,22 @@ describe('the registry of keys and the sync', () => {
     'meeting-attendees',
     // Its read may send one uncached `/messages` per room of two with the
     // person: read when a room opens, never at each sync (D774)
+    // The devices of the machine, no account: read when the pre-call opens
+    'pre-call-devices',
     'conversation-of',
     // The server's list of delayed events (#1185): a refresh at each sync
     // would cost a GET each time. The list of a room is read again when a
     // message reaches it (the specs of ScheduledMessagesView and of the
     // composer), whether the server schedules does not change
     'canSchedule',
-    'scheduled'
+    'scheduled',
+    // The sender of a shared mail and the service of the intent: read once
+    // per opening of the screen, a sync does not change them
+    'mail-sender',
+    'intent-service',
+    // The card of a task a message links to: read once when shown, Tasks is
+    // not refetched at each sync
+    'task'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

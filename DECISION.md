@@ -4594,6 +4594,37 @@ With the avatars style, an older own message kept its blue double tick while the
 - A direct call whose starter sent no ring (another client) still rings, from 2 s after the other joined (`RING_FALLBACK_GRACE_MS`): the membership arrives before the notification, and would ring a call started without ringing.
 - **Matrix spec (D418)**: MSC4075 as is; sent in the clear like the ring (D108), for the same reason.
 
+## D922. A pull request plays the unit specs of the files it changes (asked by Clément, 2026-12-10; updates D412)
+
+On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by side left mocks, fakes and expectations behind the code (#1646, #1648, #1655, #1659, #1660, #1661). No run of a pull request played a spec (D412), so nothing failed before the merge, and the dev and ng deploys waited for a repair.
+
+- **Now**: the `test` job of `ci.yml` also runs on a pull request, on its eight runners: `scripts/test-changed.sh` plays the specs that import, directly or not, a file of `src/` that differs from `main` (`jest --findRelatedTests`). A change to the test setup (jest config and setup files, `package.json`, the lockfile, `tsconfig`, `ci.yml`, the script) plays every spec. No changed source: no spec.
+- **Checked**: the change of #1648 to `src/adapters/matrix/quietLogger.ts` selects `matrixWorkerStoreClosed.spec.ts`, the spec its stale mock broke.
+- **Unchanged**: every spec on `main` every night, by hand and for a tag (D411); the typecheck, the build and the budgets stay off pull requests.
+- **Risk**: two pull requests that are each green can still break `main` together when neither touches the files of the other's specs; the night still catches them. A pull request touching a central file plays most specs (242 for `quietLogger.ts`), as long as a nightly shard.
+- **Matrix spec** (D418): not concerned, CI only.
+- `scripts/test-changed.sh`, `.github/workflows/ci.yml`.
+
+## D923. A link to a Twake Tasks task shows a live card under its message (asked by Clément, 2026-12-10)
+
+- A message that links to `<TWAKE_TASKS_URL>/boards/<board>?task=<key>` shows, under it, a card with the title, the status (« Completed » when done), the assignees and the due date, read from Tasks by the reader with their Twake SSO token (`GET /api/boards/<board>/task?key=`, linagora/twake-tasks#1070). Three cards at most per message; only the exact origin of Tasks counts. A reader who cannot see the task, or any failure, gets no card, never a sign-in.
+- Encrypted rooms too: the reader asks Tasks, the homeserver sees nothing. A task link is never sent to `/preview_url`.
+- Read once per account, board and key (60 s), not on every sync. Without `TWAKE_TASKS_URL` or the Twake SSO, nothing changes.
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: Tasks must list the origin of Chat in `TASK_ALLOWED_ORIGINS`, else no card shows.
+
+## D924. Twake Mail shares an e-mail in Chat by the intent SHARE (asked by Clément, 2026-12-10)
+
+- « Discuss in Chat » of Twake Mail opens the cozy intent `SHARE` of `io.cozy.mails`, served by Chat at `/intents` (declared in its manifest). Its screen offers the direct chat with the sender (found by e-mail through ToM, when known) and the rooms of the user; the e-mail goes out as a quote (subject, sender, excerpt) with a link back to Mail, and the intent answers with the permalink of the message.
+- `/intents` may be framed by Twake Mail and Twake Space alone (`docker/nginx/intents-headers.conf`), like `/embed/`; it signs in in a hidden frame, then a popup.
+- **Matrix spec** (D418): not concerned, the message is an `m.text` with its `formatted_body`. **Risk**: the content of the e-mail excerpt reaches the room, in the clear where the room is.
+
+## D925. A person in a meeting shows « In a meeting until 15:00 » (asked by Clément, 2026-12-10)
+
+- The profile of a person and the header of a direct chat show « In a meeting until <end> » while Twake Calendar has the person busy now: the address of the person from ToM (the first one), their calendar user (`GET /api/users?email=`), then `POST /dav/calendars/freebusy` from now to now + 12 h, with the Twake SSO token of the reader. Read again every minute while shown.
+- Only busy or free, never the title of a meeting: free/busy is what Calendar shows to anyone.
+- Any failure, an unknown person or an answer of another shape shows nothing. Off without `TWAKE_CALENDAR_API_URL`, ToM or the Twake SSO.
+- **Matrix spec** (D418): the presence and `status_msg` are untouched; the busy time is read beside them, never written to the homeserver. **Risk**: a time without a zone in the answer is read as UTC, to check against the Calendar of dev.
+
 ## D926. A call started in a room invites the account of the side service (asked by Clément, 2026-12-10)
 
 - Whoever starts a call in a room (any room but a voice room, never an encrypted call) invites `app.twake.chat.side_service.user_id` of the well-known, when set, so that the side service can post the recording, the transcript and the summary of Meet in the thread of the call (linagora/twake-chat-side-service#24, linto-ai/meet#23). Never awaited: a refused invitation changes nothing for the call.

@@ -52,11 +52,13 @@ export type SendMessageError =
   | 'too_large'
 
 /**
- * A message sent, or why not. `unsentId`: the message the timeline keeps
- * as not sent, to send again (`saveResend`); absent when it keeps none.
+ * A message sent, with its server id (the permalink of a shared e-mail
+ * needs it), or why not. `unsentId`: the message the timeline keeps as not
+ * sent, to send again (`saveResend`); absent when it keeps none.
  */
 export type SendMessageResult =
-  { ok: true } | { ok: false; error: SendMessageError; unsentId?: string }
+  | { ok: true; eventId: string }
+  | { ok: false; error: SendMessageError; unsentId?: string }
 
 export interface RoomListItem {
   room: Room

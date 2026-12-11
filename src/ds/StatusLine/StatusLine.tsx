@@ -12,10 +12,13 @@ import { EASE_OUT } from '../motion'
 export function StatusLine({
   typing,
   status,
+  busy,
   presence
 }: {
   typing?: string | null
   status?: string | null
+  /** « In a meeting until 15:00 », ready from the screen. */
+  busy?: string | null
   presence?: string | null
 }): ReactElement | null {
   const theme = useTheme()
@@ -26,7 +29,7 @@ export function StatusLine({
   useEffect(() => {
     previous.current = kind
   }, [kind])
-  if (!typing && !status && !presence) return null
+  if (!typing && !status && !busy && !presence) return null
   return (
     <Box
       component="span"
@@ -65,11 +68,18 @@ export function StatusLine({
               </Box>
             </Tooltip>
           ) : null}
-          {status && presence ? (
-            <Box component="span" aria-hidden sx={{ flexShrink: 0, px: 0.5 }}>
-              ·
+          {status && busy ? <Dot /> : null}
+          {busy ? (
+            // « In a meeting until 15:00 », from the calendar (D466 line)
+            <Box
+              component="span"
+              data-testid="status-line-busy"
+              sx={{ minWidth: 0, ...oneLine }}
+            >
+              {busy}
             </Box>
           ) : null}
+          {(status || busy) && presence ? <Dot /> : null}
           {presence ? (
             <Box
               component="span"
@@ -77,8 +87,9 @@ export function StatusLine({
               sx={{
                 flexShrink: 0,
                 whiteSpace: 'nowrap',
-                // Lighter than the status
-                color: status ? theme.vars.palette.text.disabled : undefined
+                // Lighter than what comes before it
+                color:
+                  status || busy ? theme.vars.palette.text.disabled : undefined
               }}
             >
               {presence}
@@ -86,6 +97,15 @@ export function StatusLine({
           ) : null}
         </>
       )}
+    </Box>
+  )
+}
+
+/** The dot between two parts of the line. */
+function Dot(): ReactElement {
+  return (
+    <Box component="span" aria-hidden sx={{ flexShrink: 0, px: 0.5 }}>
+      ·
     </Box>
   )
 }

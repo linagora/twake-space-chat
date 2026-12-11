@@ -29,7 +29,7 @@ describe('the menu of a message, in English', () => {
   it('names the two places a file goes to, and says how the save to Drive ended', () => {
     expect(en.chat.downloadToDrive).toBe('To Twake Drive')
     expect(en.chat.downloadToDevice).toBe('To my device')
-    expect(en.chat.savedToDrive).toBe('Saved to Twake Drive')
+    expect(en.chat.savedToDrive).toBe('Saved to Drive')
     expect(en.chat.saveToDriveFailed).toBe('Could not save to Twake Drive')
   })
 })

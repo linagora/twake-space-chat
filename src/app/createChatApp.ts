@@ -5,6 +5,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AssistantSuggestions } from '@/application/ports/AssistantSuggestions'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
+import { type CalendarAvailability } from '@/application/ports/CalendarAvailability'
 import { type CallFrame } from '@/application/ports/CallFrame'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
@@ -20,6 +21,7 @@ import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
+import { type IntentFetch } from '@/application/ports/IntentFetch'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
@@ -42,6 +44,7 @@ import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ServerSearch } from '@/application/ports/ServerSearch'
 import { type TaskCreator } from '@/application/ports/TaskCreator'
+import { type TaskReader } from '@/application/ports/TaskReader'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type UserSettings } from '@/application/ports/UserSettings'
 import { type Verification } from '@/application/ports/Verification'
@@ -84,6 +87,7 @@ import {
   makeSendAttachment
 } from '@/application/useCases/attachments'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
+import { makeFetchBusyUntil } from '@/application/useCases/busy'
 import { makeCallControls } from '@/application/useCases/calls'
 import {
   makeContactNames,
@@ -292,6 +296,10 @@ import {
 } from '@/application/useCases/search'
 import { makeSendMessage } from '@/application/useCases/sendMessage'
 import {
+  makeFindMailSender,
+  makeShareMail
+} from '@/application/useCases/shareMail'
+import {
   makeFetchPresence,
   makeFetchStatus,
   makeSetPreset,
@@ -319,6 +327,8 @@ import { makeVerification } from '@/application/useCases/verification'
 import { makeSyncWebPush } from '@/application/useCases/webPush'
 import { type MeetFeatures } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
+
+import { startIntentService } from './startIntentService'
 
 /** The only place where the use cases get their ports. */
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- its return type is ChatApp
@@ -391,12 +401,18 @@ export function createChatApp(deps: {
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
+  /** Absent without the stack of the workplace: the page `/intents` cannot read its intent. */
+  intentFetch?: IntentFetch
   /** Absent without the stack of the workplace and the Twake SSO (D672). */
   meetingScheduler?: MeetingScheduler
   /** Absent without the stack of the workplace and the Twake SSO. */
   taskCreator?: TaskCreator
+  /** Absent without Twake Tasks and the Twake SSO: no card of a task. */
+  taskReader?: TaskReader
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
   callFrame?: CallFrame
+  /** Absent without the API of Twake Calendar: no busy line. */
+  calendarAvailability?: CalendarAvailability
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
@@ -443,9 +459,12 @@ export function createChatApp(deps: {
     driveFiles,
     scribe,
     mailComposer,
+    intentFetch,
     meetingScheduler,
     taskCreator,
+    taskReader,
     callFrame,
+    calendarAvailability,
     presence,
     polls,
     scheduledMessages,
@@ -514,6 +533,10 @@ export function createChatApp(deps: {
   const openQuietly = botProvisioning
     ? makeOpenMyAssistantUntracked({ ...openingDeps, botProvisioning })
     : null
+  const requestIntent: IntentFetch = (method, path, body) =>
+    intentFetch
+      ? intentFetch(method, path, body)
+      : Promise.reject(new Error('no_workplace'))
   return {
     meetUrl,
     bansEnabled,
@@ -530,12 +553,20 @@ export function createChatApp(deps: {
      */
     mailComposer: mailComposer ?? null,
     /**
+     * The service of the intent the page `/intents` serves, its requests made
+     * with the token of the stack of the workplace; rejects (`no_workplace`)
+     * without it.
+     */
+    startIntentService: () => startIntentService(requestIntent),
+    /**
      * Null without the stack of the workplace (D672): « Schedule a meeting »
      * opens Twake Calendar in a tab.
      */
     meetingScheduler: meetingScheduler ?? null,
     /** Null without the stack of the workplace: Twake Tasks opens in a tab. */
     taskCreator: taskCreator ?? null,
+    /** Null without Twake Tasks and the Twake SSO: no card of a task. */
+    taskReader: taskReader ?? null,
     /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
@@ -663,6 +694,12 @@ export function createChatApp(deps: {
         sideServiceUserId
       }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
+      /** An e-mail shared from Twake Mail, posted in a room (contract C4). */
+      shareMail: makeShareMail({
+        messageSender,
+        startDirectChat: makeStartDirectChat(manage),
+        analytics
+      }),
       editMessage: makeEditMessage({ messageSender, analytics }),
       deleteMessage: makeDeleteMessage({ messageSender, analytics }),
       moveToThread: makeMoveToThread({ messageSender, analytics }),
@@ -827,6 +864,8 @@ export function createChatApp(deps: {
         : null,
       /** Null without ToM: no contacts screen to fill. */
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
+      /** Null without ToM: the person of Chat whose e-mail is the sender's. */
+      findMailSender: directory ? makeFindMailSender({ directory }) : null,
       fetchPerson: directory ? makeFetchPerson({ directory }) : null,
       addContact: directory
         ? renames(makeAddContact({ directory, analytics }))
@@ -1059,6 +1098,11 @@ export function createChatApp(deps: {
       fetchStatus: presence ? makeFetchStatus({ presence }) : null,
       /** Online state and last activity of a person (profile panel). */
       fetchPresence: presence ? makeFetchPresence({ presence }) : null,
+      /** The end of the meeting a person is in now; null without ToM and the calendar. */
+      fetchBusyUntil:
+        directory && calendarAvailability
+          ? makeFetchBusyUntil({ directory, calendarAvailability })
+          : null,
       /** Live statuses; the unsubscribe function. */
       subscribeStatuses: presence
         ? (listener: StatusListener) => presence.subscribe(listener)
