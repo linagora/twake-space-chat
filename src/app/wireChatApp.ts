@@ -11,15 +11,18 @@ import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarSchedul
 import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import { stackFetch } from '@/adapters/drive/stackFetch'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
 import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { type TwakeOidcSession } from '@/adapters/oidc/TwakeOidcSession'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
 import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
+import { TwakeTaskReader } from '@/adapters/tasks/TwakeTaskReader'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
@@ -40,6 +43,8 @@ import { twakeSsoOf } from './twakeSso'
 export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
   workplace: WorkplaceStack | null
+  /** The Twake SSO of this account, whose token Tasks takes; null without it. */
+  sso?: Pick<TwakeOidcSession, 'getAuthorizationHeader'> | null
   /** For the side service alone: a token of the side service goes nowhere else. */
   sideServiceOpenId: OpenIdFetch
   /** From `/features` of the side service. */
@@ -88,6 +93,7 @@ export function wireChatApp(
   services: TwakeServices,
   {
     workplace,
+    sso,
     sideServiceOpenId,
     isScribeOffered,
     isDeployment,
@@ -227,12 +233,19 @@ export function wireChatApp(
         : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
     mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined,
+    // and answers the intent of Twake Mail that Chat serves (SHARE e-mails)
+    intentFetch: workplace ? stackFetch(workplace) : undefined,
     // and the one of the form of a new event to Twake Calendar (D672)
     meetingScheduler: workplace
       ? new TwakeCalendarScheduler(workplace)
       : undefined,
     // and the one of the form of a new task to Twake Tasks (ToM-Private#13)
-    taskCreator: workplace ? new TwakeTaskCreator(workplace) : undefined
+    taskCreator: workplace ? new TwakeTaskCreator(workplace) : undefined,
+    // and the cards of tasks read Tasks with the token of the SSO
+    taskReader:
+      sso && config.twakeTasksUrl
+        ? new TwakeTaskReader(config.twakeTasksUrl, sso)
+        : undefined
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()

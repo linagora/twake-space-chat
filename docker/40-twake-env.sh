@@ -99,11 +99,23 @@ EOF
 # on that document after the sign in: the bar needs the same images
 space_origin=$(origin "${TWAKE_SPACE_URL:-}")
 embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${SSO_URL:-}")"
+# The pages that are framed differ by their frame-ancestors alone
+framed_policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 cat >/tmp/nginx/csp-embed.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+add_header Content-Security-Policy "$framed_policy $space_origin" always;
+EOF
+# /intents (intents-headers.conf): the page Twake Mail frames for the intent
+# SHARE of an e-mail, which signs in as /embed/ does. Twake Mail may itself
+# sit in Twake Space: every ancestor of the chain must be allowed
+mail_origin=$(origin "${TWAKE_MAIL_URL:-}")
+cat >/tmp/nginx/csp-intents.conf <<EOF
+add_header Content-Security-Policy "$framed_policy $mail_origin $space_origin" always;
 EOF
 if [ -z "$space_origin" ]; then
   echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"
+fi
+if [ -z "$mail_origin" ]; then
+  echo "twake-chat: TWAKE_MAIL_URL unset, Twake Mail cannot frame /intents"
 fi
 
 echo "twake-chat: runtime configuration and CSP written for ${HOMESERVER_URL:-the default homeserver}"

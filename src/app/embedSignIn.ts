@@ -13,6 +13,8 @@
  */
 const EMBED_PREFIX = '/embed/'
 const EMBED_CALLBACK_PATH = '/embed/callback'
+/** The service page of the intents Twake Mail starts (cozy-interapp). */
+export const INTENTS_PATH = '/intents'
 // Also in public/embed/relay.js, which nginx serves on /oidc/callback (D511)
 const CHANNEL = 'twake-chat:embed-sso'
 const STATE_PREFIX = 'embed-'
@@ -25,8 +27,12 @@ export const PROMPT_NONE_TIMEOUT_MS = 3_000
 /** The window of a sign-in, or of a re-authentication of the SSO. */
 export const POPUP_FEATURES = 'popup,width=520,height=680'
 
+/**
+ * The pages a host frames: `/embed/` (Twake Space) and `/intents` (the intent
+ * SHARE of Twake Mail). Both sign in in a hidden frame, then a popup.
+ */
 export function isEmbedded(path: string = window.location.pathname): boolean {
-  return path.startsWith(EMBED_PREFIX)
+  return path.startsWith(EMBED_PREFIX) || path === INTENTS_PATH
 }
 
 /**

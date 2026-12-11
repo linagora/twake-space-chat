@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 
 import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
@@ -60,20 +60,29 @@ describe('a room muted for a while, with a screen open', () => {
   })
 
   it('is set back when the end passes while the screen stays open', async () => {
-    const repository = await setup(Date.now() + 400)
-    expect((await repository.fetchRoomFlags(ROOM)).notificationLevel).toBe(
-      'mentions'
-    )
+    // The end is passed by the fake clock, not raced against a slow machine.
+    jest.useFakeTimers({
+      now: new Date(2026, 5, 15, 12, 0),
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask']
+    })
+    try {
+      const repository = await setup(Date.now() + 400)
+      await act(() => jest.advanceTimersByTimeAsync(399))
+      expect((await repository.fetchRoomFlags(ROOM)).notificationLevel).toBe(
+        'mentions'
+      )
 
-    await waitFor(
-      async () => {
+      await act(() => jest.advanceTimersByTimeAsync(1))
+
+      await waitFor(async () => {
         expect((await repository.fetchRoomFlags(ROOM)).notificationLevel).toBe(
           'all'
         )
-      },
-      { timeout: 4000 }
-    )
-    expect((await repository.fetchRoomFlags(ROOM)).muteUntil).toBeUndefined()
+      })
+      expect((await repository.fetchRoomFlags(ROOM)).muteUntil).toBeUndefined()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('stays muted while its end is far', async () => {

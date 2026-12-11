@@ -16,6 +16,10 @@ const mockSetMicrophoneEnabled = jest.fn<Promise<void>, [boolean]>()
 const mockSetCameraEnabled = jest.fn<Promise<void>, [boolean]>()
 const mockRoomConnect = jest.fn<Promise<void>, []>()
 const mockRoomDisconnect = jest.fn<Promise<void>, []>()
+const mockTextStreamHandlers = new Map<
+  string,
+  (reader: unknown, sender: { identity: string }) => void
+>()
 const mockHandlers = new Map<unknown, ((...args: unknown[]) => void)[]>()
 const mockEmit = (event: string, ...args: unknown[]): void => {
   mockHandlers.get(event)?.forEach(handler => {
@@ -69,6 +73,12 @@ jest.mock('livekit-client', () => ({
     }
     on = (event: unknown, handler: (...args: unknown[]) => void): void => {
       mockHandlers.set(event, [...(mockHandlers.get(event) ?? []), handler])
+    }
+    registerTextStreamHandler = (
+      topic: string,
+      handler: (reader: unknown, sender: { identity: string }) => void
+    ): void => {
+      mockTextStreamHandlers.set(topic, handler)
     }
     setE2EEEnabled = (): Promise<void> => Promise.resolve()
     connect = mockRoomConnect
@@ -650,5 +660,94 @@ describe('a disconnection of the media the user did not ask for', () => {
     mockEmit('disconnected', ROOM_DELETED)
 
     expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+describe('the captions of a call', () => {
+  // A text stream of LiveKit: a segment's text arrives chunk by chunk
+  const stream = (
+    id: string,
+    chunks: string[],
+    attributes: Record<string, string> = {}
+  ): unknown => ({
+    info: {
+      id: `stream-${id}`,
+      attributes: { 'lk.segment_id': id, ...attributes }
+    },
+    async *[Symbol.asyncIterator]() {
+      for (const chunk of chunks) yield await Promise.resolve(chunk)
+    }
+  })
+  const speak = async (
+    reader: unknown,
+    identity = '@ana:x.org'
+  ): Promise<void> => {
+    mockTextStreamHandlers.get('lk.transcription')?.(reader, { identity })
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+  }
+
+  beforeEach(() => {
+    jest.resetAllMocks()
+    mockHandlers.clear()
+    mockTextStreamHandlers.clear()
+    mockRoomConnect.mockResolvedValue()
+  })
+
+  test('a segment shows its text grown chunk by chunk, once', async () => {
+    const media = await inCall()
+
+    await speak(stream('s1', ['Hel', 'lo ', 'all']))
+
+    expect(media.captions()).toEqual([
+      expect.objectContaining({ id: 's1', text: 'Hello all', isFinal: true })
+    ])
+  })
+
+  test('a segment said again replaces the first version, the others stay', async () => {
+    const media = await inCall()
+
+    await speak(stream('s1', ['Hello']))
+    await speak(stream('s2', ['Bye']))
+    await speak(stream('s1', ['Hello all']))
+
+    expect(media.captions().map(c => [c.id, c.text])).toEqual([
+      ['s2', 'Bye'],
+      ['s1', 'Hello all']
+    ])
+  })
+
+  test('a segment marked not final stays not final', async () => {
+    const media = await inCall()
+
+    await speak(stream('s1', ['Hel'], { 'lk.transcription_final': 'false' }))
+
+    expect(media.captions()[0]).toMatchObject({ text: 'Hel', isFinal: false })
+  })
+
+  test('keeps the last ten lines only', async () => {
+    const media = await inCall()
+
+    for (let i = 0; i < 12; i++)
+      await speak(stream(`s${String(i)}`, [`line ${String(i)}`]))
+
+    expect(media.captions()).toHaveLength(10)
+    expect(media.captions()[9]?.text).toBe('line 11')
+  })
+
+  test('a stream that breaks keeps what was read', async () => {
+    const media = await inCall()
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const broken = {
+      info: { id: 'b', attributes: { 'lk.segment_id': 'b' } },
+      async *[Symbol.asyncIterator]() {
+        yield await Promise.resolve('Half')
+        throw new Error('cut')
+      }
+    }
+
+    await speak(broken)
+
+    expect(media.captions()[0]).toMatchObject({ id: 'b', text: 'Half' })
+    warn.mockRestore()
   })
 })

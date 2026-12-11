@@ -191,3 +191,14 @@ export function describeTyping(
   if (names.length === 2) return t('chat.typingTwo', { first, second })
   return t('chat.typingMany')
 }
+
+/**
+ * « Dec 24 », in the language of the interface, from the `YYYY-MM-DD` of a
+ * task; the day as written, whatever the zone of the reader.
+ */
+export function formatDueDate(date: string, locale: string): string {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
+  return dateFormat(locale, { day: 'numeric', month: 'short' }).format(
+    new Date(year, month - 1, day)
+  )
+}

@@ -417,9 +417,10 @@ describe('the Twake apps button of the local bar (#991)', () => {
     const box = button.parentElement
     if (!box) throw new Error('the button has no box around it')
     fireEvent.mouseOver(box)
-    expect((await screen.findByRole('tooltip')).textContent).toBe(
-      'frame.appsUnavailable'
-    )
+    // jsdom has no layout: IconAction hides a tip whose button looks clipped
+    expect(
+      (await screen.findByRole('tooltip', { hidden: true })).textContent
+    ).toBe('frame.appsUnavailable')
   })
 })
 

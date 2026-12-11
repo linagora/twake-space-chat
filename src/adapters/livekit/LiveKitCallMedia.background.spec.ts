@@ -118,6 +118,7 @@ jest.mock('livekit-client', () => ({
         mockCameraTrack ? { track: mockCameraTrack } : undefined
     }
     on = (): void => undefined
+    registerTextStreamHandler = (): void => undefined
     setE2EEEnabled = (): Promise<void> => Promise.resolve()
     connect = (): Promise<void> => Promise.resolve()
     disconnect = (): Promise<void> => Promise.resolve()

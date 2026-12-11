@@ -1331,7 +1331,9 @@
     "created": "Attività creata",
     "open": "Apri attività",
     "unavailable": "Impossibile aprire Twake Tasks qui.",
-    "openTasks": "Apri Twake Tasks"
+    "openTasks": "Apri Twake Tasks",
+    "done": "Completata",
+    "due": "Scadenza %{date}"
   },
   "meeting": {
     "schedule": "Pianifica una riunione",
@@ -1788,5 +1790,15 @@
     "reserved": "Questo tasto appartiene al browser o all’app",
     "taken": "Già usato da «%{action}»",
     "help": "Questi tasti valgono solo su questo dispositivo."
+  },
+  "mailShare": {
+    "title": "Discuti in Chat",
+    "to": "Invia a",
+    "comment": "Aggiungi un commento",
+    "noMatch": "Nessuna chat corrisponde.",
+    "none": "Non hai ancora chat.",
+    "loadFailed": "Impossibile caricare le tue chat.",
+    "retry": "Riprova",
+    "unavailable": "Questa e-mail non può essere condivisa."
   }
 }

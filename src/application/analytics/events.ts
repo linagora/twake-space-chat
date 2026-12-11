@@ -94,6 +94,7 @@ export type UiActionEvent =
       durationMs: number
     }
   | { name: 'session_started' }
+  | { name: 'mail_share_cancelled'; input: InputMethod }
   | {
       name: 'ui_rage_clicked'
       /** The static `data-testid` of the control clicked again and again. */
@@ -637,6 +638,13 @@ export type AnalyticsEvent =
   | { name: 'room_create_failed'; errorCode: string }
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
+  | {
+      name: 'mail_shared'
+      roomId: string
+      hasComment: boolean
+      input: InputMethod
+    }
+  | { name: 'mail_share_failed'; errorCode: string }
   | { name: 'notes_room_opened'; input: InputMethod }
   | { name: 'notes_room_open_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }

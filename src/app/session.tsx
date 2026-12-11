@@ -572,6 +572,7 @@ async function startAccountNow(
   )
   const { app, stop } = wireChatApp(config, started, matrix, services, {
     workplace,
+    sso,
     sideServiceOpenId,
     isScribeOffered: await planAllowsScribe(
       { workplace, config, services },

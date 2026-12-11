@@ -1331,7 +1331,9 @@
     "created": "Aufgabe erstellt",
     "open": "Aufgabe öffnen",
     "unavailable": "Twake Tasks konnte hier nicht geöffnet werden.",
-    "openTasks": "Twake Tasks öffnen"
+    "openTasks": "Twake Tasks öffnen",
+    "done": "Erledigt",
+    "due": "Fällig %{date}"
   },
   "meeting": {
     "schedule": "Besprechung planen",
@@ -1788,5 +1790,15 @@
     "reserved": "Diese Taste gehört dem Browser oder der App",
     "taken": "Bereits belegt durch „%{action}“",
     "help": "Diese Tasten gelten nur auf diesem Gerät."
+  },
+  "mailShare": {
+    "title": "In Chat besprechen",
+    "to": "Senden an",
+    "comment": "Kommentar hinzufügen",
+    "noMatch": "Kein Chat passt.",
+    "none": "Sie haben noch keine Chats.",
+    "loadFailed": "Ihre Chats konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "unavailable": "Diese E-Mail kann nicht geteilt werden."
   }
 }

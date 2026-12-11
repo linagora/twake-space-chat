@@ -1331,7 +1331,9 @@
     "created": "Tâche créée",
     "open": "Ouvrir la tâche",
     "unavailable": "Twake Tasks n’a pas pu s’ouvrir ici.",
-    "openTasks": "Ouvrir Twake Tasks"
+    "openTasks": "Ouvrir Twake Tasks",
+    "done": "Terminée",
+    "due": "Échéance %{date}"
   },
   "meeting": {
     "schedule": "Planifier une réunion",
@@ -1788,5 +1790,15 @@
     "reserved": "Cette touche appartient au navigateur ou à l’application",
     "taken": "Déjà prise par « %{action} »",
     "help": "Ces touches valent pour cet appareil seulement."
+  },
+  "mailShare": {
+    "title": "Discuter dans Chat",
+    "to": "Envoyer à",
+    "comment": "Ajouter un commentaire",
+    "noMatch": "Aucune conversation ne correspond.",
+    "none": "Vous n'avez pas encore de conversation.",
+    "loadFailed": "Vos conversations n'ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "unavailable": "Cet e-mail ne peut pas être partagé."
   }
 }
