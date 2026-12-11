@@ -43,6 +43,8 @@ export interface CallLineProps {
   isDense?: boolean
   /** « Join » of a call that goes on, before the time; absent: no button. */
   join?: { label: string; onClick: () => void }
+  /** « All on the left »: the thread button sits inside the padding of the bubble, as FlatThreadCard expects. */
+  isFlat?: boolean
   /** Under the call, across the bubble: the card of its thread. */
   children?: ReactNode
 }
@@ -72,6 +74,26 @@ function JoinButton({
       </Button>
     </Box>
   )
+}
+
+/** Thread slot of the flat button: inside the padding of the bubble. */
+const FLAT_SLOT = { flexBasis: '100%' }
+
+/** Thread slot of the edge-to-edge row card: out to the edges and the round foot. */
+const EDGE_SLOT = {
+  // The width of the bubble plus the two paddings it covers
+  flexBasis: 'calc(100% + 32px)',
+  mx: -2,
+  mb: -1,
+  overflow: 'hidden',
+  borderRadius: '0 0 16px 16px'
+}
+
+/** The style of the thread slot: flat button or edge-to-edge row card. */
+function threadSlot(
+  isFlat: boolean | undefined
+): Record<string, string | number> {
+  return isFlat ? FLAT_SLOT : EDGE_SLOT
 }
 
 /** The colour of the status line: `muted` is the grey of secondary text. */
@@ -107,6 +129,7 @@ export function CallLine({
   isHighlighted,
   isDense = false,
   join,
+  isFlat,
   children
 }: CallLineProps): ReactElement {
   const palette = useTheme().vars.palette
@@ -202,20 +225,11 @@ export function CallLine({
           {time}
         </Typography>
         {/* Its own line under the call, as the thread slot of MessageBubble:
-            out to the edges (16 px of padding) and down to the round foot, so
-            that the line above the row runs across; without a thread it
-            takes no space */}
-        <Box
-          sx={{
-            // The width of the bubble plus the two paddings it covers
-            flexBasis: 'calc(100% + 32px)',
-            mx: -2,
-            mb: -1,
-            overflow: 'hidden',
-            borderRadius: '0 0 16px 16px',
-            '&:empty': { display: 'none' }
-          }}
-        >
+            the edge-to-edge row card runs out to the edges (16 px of padding)
+            and down to the round foot, so that the line above the row runs
+            across; the flat button (`isFlat`) stays inside the padding; without
+            a thread it takes no space */}
+        <Box sx={[{ '&:empty': { display: 'none' } }, threadSlot(isFlat)]}>
           {children}
         </Box>
       </Box>

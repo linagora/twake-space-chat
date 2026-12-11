@@ -131,6 +131,7 @@ export function CallMessage({
         tone={toneOf(call.outcome)}
         time={formatTime(message.sentAt, lang, display.clock)}
         join={join}
+        isFlat={display.bubbleAlign === 'left'}
       >
         {thread && onOpenThread ? (
           <MessageThreadCard thread={thread} onOpenThread={onOpenThread} />
