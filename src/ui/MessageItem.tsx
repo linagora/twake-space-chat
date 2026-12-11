@@ -26,6 +26,7 @@ import {
   Label,
   LabelOutlined,
   Link,
+  NoteText,
   Email,
   Pen,
   Pin,
@@ -138,6 +139,7 @@ import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
+import { useMessageSelection } from './useMessageSelection'
 import { useIsMyAssistant } from './useMyBot'
 import { useParseLink } from './useParseLink'
 import { useStillFrame } from './useStillFrame'
@@ -320,10 +322,12 @@ export function MessageToolbarFor({
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
+  const selection = useMessageSelection(moreButton)
   // A touch screen has no hover and iOS sends no contextmenu: a finger held
   // on the message opens this menu where it is (D634), as on a room row; the
   // menu of an image of an album, on its tile alone
   useLongPressAround(moreButton, `${TILE}, [data-message-hover]`, place => {
+    selection.capture()
     setPoint(place)
     setMoreAnchor(moreButton.current)
   })
@@ -409,6 +413,7 @@ export function MessageToolbarFor({
   // What the assistant can do with the message (D201): in the menu, its
   // placement is to discuss (D234)
   const ask = actions.onAskAssistant
+  const createDocument = actions.onCreateDocument
   // The menu gives the click to its item: never as the task asked
   const asking = (task?: AssistantTask): (() => void) | undefined =>
     ask &&
@@ -471,6 +476,15 @@ export function MessageToolbarFor({
         TasksApp,
         'message-create-task',
         actions.onCreateTask
+      ),
+      ...item(
+        t('docs.create'),
+        NoteText,
+        'message-create-document',
+        createDocument &&
+          (event => {
+            createDocument(event, selection.text())
+          })
       )
     ],
     [
@@ -623,7 +637,10 @@ export function MessageToolbarFor({
         data-testid="message-more"
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null || menuAnchor !== null}
+        // Read at the press: the click may have cleared the selection
+        onPointerDown={selection.capture}
         onClick={event => {
+          if (event.detail === 0) selection.capture()
           setIsPointer(event.detail > 0)
           setPoint(null)
           setMoreAnchor(event.currentTarget)
@@ -632,6 +649,7 @@ export function MessageToolbarFor({
         onContextMenu={event => {
           event.preventDefault()
           event.stopPropagation()
+          selection.capture()
           setIsPointer(true)
           setPoint({ top: event.clientY, left: event.clientX })
           setMoreAnchor(event.currentTarget)
@@ -1152,6 +1170,7 @@ function MessageItemView({
                       closeLabel: t('common.close')
                     }}
                     onWebLinkClick={href =>
+                      actions?.onOpenDocsLink?.(href) === true ||
                       openCallInTwakeSpace(href, app.meetUrl)
                     }
                     parseLink={parseLink}

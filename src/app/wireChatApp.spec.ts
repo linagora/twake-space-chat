@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { OpenIdFetch } from '@/adapters/OpenIdFetch'
+import { TwakeDocs } from '@/adapters/docs/TwakeDocs'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { sso } from '@/adapters/drive/testing'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
@@ -160,6 +161,25 @@ describe('the form of Twake Tasks', () => {
 
   it('is none without it: Tasks opens in a tab', () => {
     expect(wire({}).taskCreator).toBeNull()
+  })
+})
+
+// Twake Docs: CREATE and OPEN, with the stack of the workplace and its address
+describe('Twake Docs', () => {
+  const workplace = new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
+
+  it('is served by the stack of the workplace once its address is known', () => {
+    expect(
+      wire({ twakeDocsUrl: 'https://docs.twake.test' }, {}, workplace).docs
+    ).toBeInstanceOf(TwakeDocs)
+  })
+
+  it('is none without its address', () => {
+    expect(wire({}, {}, workplace).docs).toBeNull()
+  })
+
+  it('is none without the stack of the workplace', () => {
+    expect(wire({ twakeDocsUrl: 'https://docs.twake.test' }).docs).toBeNull()
   })
 })
 

@@ -8,6 +8,7 @@ import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { TwakeCalendarAvailability } from '@/adapters/calendar/TwakeCalendarAvailability'
 import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
+import { TwakeDocs } from '@/adapters/docs/TwakeDocs'
 import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
@@ -247,6 +248,11 @@ export function wireChatApp(
     taskReader:
       sso && config.twakeTasksUrl
         ? new TwakeTaskReader(config.twakeTasksUrl, sso)
+        : undefined,
+    // and the pages of Twake Docs (CREATE, OPEN) once its address is known
+    docs:
+      workplace && config.twakeDocsUrl
+        ? new TwakeDocs(workplace, config.twakeDocsUrl)
         : undefined
   })
   const stop = async (): Promise<void> => {

@@ -149,6 +149,18 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  it('reads Twake Docs as an http(s) URL only', () => {
+    expect(
+      readConfig({ TWAKE_DOCS_URL: 'https://docs.twake.app/' } as Window)
+        .twakeDocsUrl
+    ).toBe('https://docs.twake.app')
+    expect(readConfig({} as Window).twakeDocsUrl).toBe(null)
+    expect(
+      readConfig({ TWAKE_DOCS_URL: 'javascript:alert(1)' } as Window)
+        .twakeDocsUrl
+    ).toBe(null)
+  })
+
   // Need of 2026-11-25 (Clément): « Reload » of the new version dialog lands
   // on the Release notes room of the deployment, named by its id or alias
   describe('the Release notes room', () => {
