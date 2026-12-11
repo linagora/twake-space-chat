@@ -1,4 +1,4 @@
 {
-  "en": "- Room header: the messages under it are blurred, most at the top and less and less below, with no visible edge. The room name has no box any more and the buttons are see-through glass.",
-  "fr": "- En-tête du salon : les messages dessous sont floutés, plus en haut et de moins en moins vers le bas, sans bord visible. Le nom du salon n'est plus dans une boîte et les boutons sont en verre translucide."
+  "en": "- Notifications: each room has its own settings (all messages, mentions only or nothing), can be muted for a while and can stop « @room » from notifying you.\n- Calls: start a call without making everyone's phone ring.\n- Twake Drive: the Download menu saves a file to Drive, then lets you move it to the folder of your choice.\n- Lists and messages: names easier to read, times lined up, and no read ticks when you already see who read.",
+  "fr": "- Notifications : chaque salon a ses propres réglages (tous les messages, mentions seulement ou rien), peut être mis en sourdine un moment et peut ignorer « @room ».\n- Appels : lancer un appel sans faire sonner le téléphone de tout le monde.\n- Twake Drive : le menu Télécharger enregistre un fichier dans Drive, puis permet de le ranger dans le dossier de votre choix.\n- Listes et messages : noms plus lisibles, heures alignées, et plus de coches de lecture quand on voit déjà qui a lu."
 }

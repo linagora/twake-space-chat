@@ -4594,6 +4594,17 @@ With the avatars style, an older own message kept its blue double tick while the
 - A direct call whose starter sent no ring (another client) still rings, from 2 s after the other joined (`RING_FALLBACK_GRACE_MS`): the membership arrives before the notification, and would ring a call started without ringing.
 - **Matrix spec (D418)**: MSC4075 as is; sent in the clear like the ring (D108), for the same reason.
 
+## D922. A pull request plays the unit specs of the files it changes (asked by Clément, 2026-12-10; updates D412)
+
+On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by side left mocks, fakes and expectations behind the code (#1646, #1648, #1655, #1659, #1660, #1661). No run of a pull request played a spec (D412), so nothing failed before the merge, and the dev and ng deploys waited for a repair.
+
+- **Now**: the `test` job of `ci.yml` also runs on a pull request, on its eight runners: `scripts/test-changed.sh` plays the specs that import, directly or not, a file of `src/` that differs from `main` (`jest --findRelatedTests`). A change to the test setup (jest config and setup files, `package.json`, the lockfile, `tsconfig`, `ci.yml`, the script) plays every spec. No changed source: no spec.
+- **Checked**: the change of #1648 to `src/adapters/matrix/quietLogger.ts` selects `matrixWorkerStoreClosed.spec.ts`, the spec its stale mock broke.
+- **Unchanged**: every spec on `main` every night, by hand and for a tag (D411); the typecheck, the build and the budgets stay off pull requests.
+- **Risk**: two pull requests that are each green can still break `main` together when neither touches the files of the other's specs; the night still catches them. A pull request touching a central file plays most specs (242 for `quietLogger.ts`), as long as a nightly shard.
+- **Matrix spec** (D418): not concerned, CI only.
+- `scripts/test-changed.sh`, `.github/workflows/ci.yml`.
+
 ## D923. A link to a Twake Tasks task shows a live card under its message (asked by Clément, 2026-12-10)
 
 - A message that links to `<TWAKE_TASKS_URL>/boards/<board>?task=<key>` shows, under it, a card with the title, the status (« Completed » when done), the assignees and the due date, read from Tasks by the reader with their Twake SSO token (`GET /api/boards/<board>/task?key=`, linagora/twake-tasks#1070). Three cards at most per message; only the exact origin of Tasks counts. A reader who cannot see the task, or any failure, gets no card, never a sign-in.

@@ -170,19 +170,22 @@ describe('ChatPane', () => {
       it(
         '« Jump to the beginning » reads no view far back when the first message is held already',
         async () => {
-          routerState.address = 'date=1970-01-01'
-          const pane = renderHolding({
-            events: ROOM_EVENTS,
-            messages: daily(200)
-          })
-          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
-          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+          const reads: jest.SpyInstance[] = []
+          // The beginning is reached through ?event= (#1646): the pane names
+          // the first message, the router follows it, then m0 shows
+          const { pane, older } = await goToDate(
+            { messages: daily(200) },
+            '1970-01-01',
+            repository => {
+              reads.push(jest.spyOn(repository, 'fetchRoomMessages'))
+            }
+          )
 
           expect(await screen.findByText('m0')).toBeTruthy()
           await pane.settled()
 
           expect(older).not.toHaveBeenCalled()
-          expect(anchoredReads(read)).toEqual([])
+          expect(reads.flatMap(anchoredReads)).toEqual([])
         },
         SLOWER
       )

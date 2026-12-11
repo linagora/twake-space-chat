@@ -215,7 +215,7 @@ describe('the mutes whose end has passed', () => {
 
     const back = await app.rooms.applyExpiredMutes(NOW)
 
-    expect(back.toSorted()).toEqual([ROOM, OTHER])
+    expect(back.toSorted()).toEqual([OTHER, ROOM])
     expect((await repository.fetchRoomFlags(THIRD)).notificationLevel).toBe(
       'mentions'
     )

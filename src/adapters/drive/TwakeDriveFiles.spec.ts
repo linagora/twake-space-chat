@@ -124,9 +124,14 @@ describe('TwakeDriveFiles.saveFile', () => {
     expect(file).toBeInstanceOf(File)
     expect(file?.name).toBe('report.pdf')
     expect(file?.type).toBe('application/pdf')
-    expect(
-      Array.from(new Uint8Array(await new Response(file).arrayBuffer()))
-    ).toEqual([1, 2, 3])
+    const bytes = await new Promise<ArrayBuffer>(resolve => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        resolve(reader.result as ArrayBuffer)
+      }
+      reader.readAsArrayBuffer(file ?? new Blob())
+    })
+    expect(Array.from(new Uint8Array(bytes))).toEqual([1, 2, 3])
   })
 
   it('resolves the id and the name Drive stored', async () => {

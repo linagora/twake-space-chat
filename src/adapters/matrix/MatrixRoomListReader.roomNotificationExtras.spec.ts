@@ -114,6 +114,32 @@ function setUp(
         return Promise.resolve({})
       }
     ),
+    // « Suppress @room » is a PUT of the rule `after` the user's rules (D920)
+    http: {
+      authedRequest: jest.fn(
+        (
+          _method: string,
+          path: string,
+          query: { after?: string } | undefined,
+          body: { actions: unknown[]; conditions?: unknown[] }
+        ) => {
+          const ruleId = decodeURIComponent(path.split('/').pop() ?? '')
+          const list = kindOf('override')
+          const at = list.findIndex(rule => rule.rule_id === ruleId)
+          const previous = at >= 0 ? list[at] : undefined
+          const rule = {
+            rule_id: ruleId,
+            default: false,
+            enabled: previous?.enabled ?? true,
+            ...body
+          }
+          if (at >= 0) list.splice(at, 1)
+          const after = list.findIndex(r => r.rule_id === query?.after)
+          list.splice(after + 1, 0, rule)
+          return Promise.resolve({})
+        }
+      )
+    },
     deletePushRule: jest.fn((_scope: string, kind: string, ruleId: string) => {
       const list = kindOf(kind)
       const at = list.findIndex(rule => rule.rule_id === ruleId)

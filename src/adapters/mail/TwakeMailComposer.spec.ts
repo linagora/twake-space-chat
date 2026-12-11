@@ -138,16 +138,25 @@ describe('TwakeMailComposer', () => {
 
   describe('when Twake Mail does not show', () => {
     const realFetch = global.fetch
-    let release: () => void = () => undefined
+    let released = false
+    let answer: (() => void) | null = null
+    // Letting it go before the exchange asks is as good as after
+    const release = (): void => {
+      released = true
+      answer?.()
+    }
 
     beforeEach(() => {
+      released = false
+      answer = null
       // The token exchange answers when the test lets it
       global.fetch = jest.fn(
         () =>
           new Promise(resolve => {
-            release = () => {
+            answer = () => {
               resolve(stackAnswer(TOKEN_EXCHANGE))
             }
+            if (released) answer()
           })
       ) as never
     })
