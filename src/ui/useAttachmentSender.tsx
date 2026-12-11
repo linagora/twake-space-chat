@@ -1,6 +1,7 @@
 import { type ReactElement, type RefObject } from 'react'
 
 import { type Mention } from '@/domain/mention'
+import { randomId } from '@/domain/randomId'
 import { type ComposerAttachments } from '@/ds/Composer/AttachmentStrip'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
@@ -42,7 +43,7 @@ function queueBatch(
   mentions: Mention[],
   replyToId: string | null
 ): void {
-  const batch = crypto.randomUUID()
+  const batch = randomId()
   const last = staged.length - 1
   staged.forEach((item, index) => {
     queue(

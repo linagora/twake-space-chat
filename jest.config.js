@@ -37,6 +37,8 @@ export default {
   globals: { __MEDIAPIPE_VERSION__: '0.10.14' },
   resetMocks: true,
   setupFilesAfterEnv: [
+    // jsdom has no TextEncoder: openid-client and react-router read it at import
+    '<rootDir>/src/test/textEncoderGlobal.ts',
     '<rootDir>/src/test/resetStagedFiles.ts',
     '<rootDir>/src/test/asyncUtilTimeout.ts',
     '<rootDir>/src/test/snoozeNotificationPrompt.ts'

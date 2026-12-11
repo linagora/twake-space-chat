@@ -186,6 +186,23 @@ export default defineConfig(
   { settings: { 'import/internal-regex': '^@/' } },
 
   {
+    // Safari before 15.4 and pages outside a secure context have no
+    // crypto.randomUUID: the app broke there (Sentry, staging-b2c, 2026-12-11)
+    files: ['src/**/*.{ts,tsx}', 'public/**/*.js'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'crypto',
+          property: 'randomUUID',
+          message:
+            'Missing in Safari < 15.4 and outside a secure context: use randomId of src/domain/randomId (getRandomValues in a service worker).'
+        }
+      ]
+    }
+  },
+
+  {
     files: ['**/*.{ts,tsx}'],
     // The type-aware rules run in Oxlint (.oxlintrc.json): ESLint parses
     // without the types, which took it four minutes in the CI

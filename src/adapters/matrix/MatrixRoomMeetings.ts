@@ -17,6 +17,7 @@ import {
   readMeetingContent,
   toMeetingContent
 } from '@/domain/meeting'
+import { randomId } from '@/domain/randomId'
 import { type Result } from '@/domain/result'
 import { type RoomMeeting, type RoomMeetings } from '@/domain/roomMeetings'
 
@@ -160,7 +161,7 @@ export class MatrixRoomMeetings {
       if (!eventId || !meeting) return { ok: false, error: 'request_failed' }
       return this.#write(
         roomId,
-        crypto.randomUUID(),
+        randomId(),
         stateOf(await isRoomEncrypted(this.#client, roomId), meeting, eventId)
       )
     })
@@ -179,7 +180,7 @@ export class MatrixRoomMeetings {
       if (!sent.ok) return sent
       return this.#write(
         roomId,
-        crypto.randomUUID(),
+        randomId(),
         stateOf(
           await isRoomEncrypted(this.#client, roomId),
           meeting,

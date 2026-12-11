@@ -1,3 +1,5 @@
+import { randomId } from '@/domain/randomId'
+
 /**
  * Sign-in of Chat inside Twake Space (ADR 010, DECISION.md D39). The frame
  * never leaves its page: the identity provider refuses to show its portal
@@ -95,7 +97,7 @@ export async function signInInFrame(
   authorize: (state: string) => Promise<string> | string,
   timeoutMs = SILENT_TIMEOUT_MS
 ): Promise<URL> {
-  const state = STATE_PREFIX + crypto.randomUUID()
+  const state = STATE_PREFIX + randomId()
   const src = await authorize(state)
   const answer = callbackFor(state, timeoutMs)
   const frame = document.createElement('iframe')
@@ -129,7 +131,7 @@ export async function signInInPopup(
   // The pages of the SSO, maybe of a server the user just typed, never
   // reach this tab: the callback comes back over the channel
   popup.opener = null
-  const state = STATE_PREFIX + crypto.randomUUID()
+  const state = STATE_PREFIX + randomId()
   // ponytail: a popup closed by the user leaves its channel open until the
   // page goes; `popup.closed` lies once the popup lost its opener
   const answer = callbackFor(state)

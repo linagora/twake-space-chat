@@ -1,6 +1,7 @@
 import { useState, type RefObject } from 'react'
 
 import { computeAttachmentKind, inferMimeType } from '@/domain/attachment'
+import { randomId } from '@/domain/randomId'
 
 import { useChatApp } from './chatAppContext'
 import { draftKey } from './drafts'
@@ -67,7 +68,7 @@ export function useStagedFiles(
     if (files.length === 0) return
     report(null)
     const added = files.map(file => ({
-      id: crypto.randomUUID(),
+      id: randomId(),
       file,
       previewUrl: hasPreview(file) ? URL.createObjectURL(file) : null,
       info: readMediaInfo(file)
