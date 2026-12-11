@@ -11,8 +11,9 @@ import { Box } from '@linagora/twake-mui'
  * How it works: a box of height 0 in the column holds the content, placed
  * with `position: absolute`; a `ResizeObserver` reports the height of the
  * content (the header and the bars under it) to `onHeight`, which the list
- * uses for its top padding and the start of its top fade (D916 replaced the
- * blur by that mask, Swann 2026-12-11). Used by: ChatPaneTop.
+ * uses for its top padding and the start of its top fade. No blur layer: the
+ * list is transparent down to the header foot, then opaque 48 px below (D930,
+ * Swann's mockup 2026-12-11). Used by: ChatPaneTop.
  */
 export function FloatingTop({
   onHeight,
