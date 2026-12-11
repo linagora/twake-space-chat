@@ -19,6 +19,8 @@ import { makeShrinkingTransport } from './shrinkScreenshots'
 interface SentryOptions {
   dsn: string
   environment: string
+  /** A path of the own origin the envelopes go through, or null. */
+  tunnel: string | null
   release: string
   /** Adds the feedback integration, without Sentry's own button. */
   isFeedbackEnabled: boolean
@@ -111,6 +113,7 @@ export function startSentry(options: SentryOptions): StartedSentry {
   init({
     dsn: options.dsn,
     environment: options.environment,
+    ...(options.tunnel && { tunnel: options.tunnel }),
     release: options.release,
     transport: makeShrinkingTransport,
     initialScope: { tags: { app: 'twake-chat' } },

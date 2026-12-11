@@ -111,6 +111,37 @@ mail_origin=$(origin "${TWAKE_MAIL_URL:-}")
 cat >/tmp/nginx/csp-intents.conf <<EOF
 add_header Content-Security-Policy "$framed_policy $mail_origin $space_origin" always;
 EOF
+# The Sentry tunnel: the app sends its reports to /errors, on its own origin,
+# and nginx passes them to the envelope endpoint of the project of the DSN.
+# Ad and privacy blockers drop requests to the Sentry host itself (EasyPrivacy
+# `/?sentry_version=`). Only that project: never an open relay. The host is
+# resolved at each request (a variable in proxy_pass), so a Sentry down at
+# start never stops nginx
+dsn_part() {
+  printf '%s' "${SENTRY_DSN:-}" | sed -n -E "s#^https://[^@/]+@([A-Za-z0-9.-]+(:[0-9]+)?)/([0-9]+)/?\$#\\$1#p"
+}
+sentry_host=$(dsn_part 1)
+sentry_project=$(dsn_part 3)
+resolver=$(awk '/^nameserver/ { print ($2 ~ /:/) ? "[" $2 "]" : $2; exit }' /etc/resolv.conf 2>/dev/null)
+if [ -n "$sentry_host" ] && [ -n "$sentry_project" ] && [ -n "$resolver" ]; then
+  printf 'window.SENTRY_TUNNEL = %s\n' "$(js_string /errors)" >>"$out"
+  cat >/tmp/nginx/sentry-tunnel.conf <<EOF
+location = /errors {
+    limit_except POST { deny all; }
+    resolver $resolver valid=300s;
+    set \$sentry_upstream https://$sentry_host;
+    client_max_body_size 20m;
+    proxy_pass \$sentry_upstream/api/$sentry_project/envelope/;
+    proxy_set_header Host ${sentry_host%%:*};
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_ssl_server_name on;
+    proxy_ssl_name ${sentry_host%%:*};
+}
+EOF
+else
+  : >/tmp/nginx/sentry-tunnel.conf
+fi
+
 if [ -z "$space_origin" ]; then
   echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"
 fi

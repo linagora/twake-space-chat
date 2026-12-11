@@ -109,10 +109,11 @@ export function wireChatApp(
   const sideServiceUrl = services.sideServiceUrl
   // The events go to the side service, which publishes them to the user
   // activity bridge (D404); ANALYTICS_URL overrides for the account of the
-  // deployment
+  // deployment. `/activity`, not `/analytics`: content blockers drop
+  // `/analytics/event` (EasyPrivacy)
   const analyticsUrl =
     (isDeployment ? config.analyticsUrl : null) ??
-    (sideServiceUrl ? `${sideServiceUrl}/analytics` : null)
+    (sideServiceUrl ? `${sideServiceUrl}/activity` : null)
   const pushSubscriber = new BrowserPushSubscriber()
   const app = createChatApp({
     chatRepository: matrix.chatRepository,

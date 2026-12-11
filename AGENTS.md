@@ -348,7 +348,8 @@ Synapse (DECISION.md D4), not from this token.
 
 The app never talks to PostHog (twake-react-app §12, DECISION.md D404):
 `HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
-`POST {side service}/analytics/events` in batches, with an OpenID token; the
+`POST {side service}/activity/events` in batches (never `/analytics/`, which
+content blockers drop), with an OpenID token; the
 side service publishes them to twake-user-activity, which records them in
 PostHog. Every click on a control (its static test id, and `checked` for a
 choice), every screen and its visible time, every dialog closed
