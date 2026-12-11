@@ -165,6 +165,21 @@ describe('Composer, the Markdown preview', () => {
     expect(document.activeElement).toBe(field())
   })
 
+  it('stays on the preview when a click ends a text selection inside it', () => {
+    renderComposer()
+    typeInto('Salut **ça va** ?')
+    fireEvent.click(eye())
+    document.getSelection()?.selectAllChildren(preview())
+
+    fireEvent.click(preview())
+
+    expect(eye().getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('composer-preview')).toBeTruthy()
+    expect(
+      document.querySelector('[contenteditable]:not([contenteditable="false"])')
+    ).toBeNull()
+  })
+
   it('is off after a send: the emptied field is back and the eye disabled', () => {
     const onSend = jest.fn()
     renderComposer({ onSend })
