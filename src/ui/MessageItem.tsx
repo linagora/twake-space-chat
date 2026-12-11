@@ -58,6 +58,7 @@ import {
 } from '@/domain/message'
 import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
+import { taskLinksOf } from '@/domain/task'
 import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
@@ -114,6 +115,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
 import { ReactionPickerPopover } from './ReactionPickerPopover'
+import { TaskCards } from './TaskCards'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
@@ -873,7 +875,7 @@ function MessageItemView({
   const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
-  const { app, accountKey, userId: ownUserId } = useChatApp()
+  const { app, accountKey, userId: ownUserId, twakeTasksUrl } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
     useRoomFacts(roomId)
@@ -922,8 +924,12 @@ function MessageItemView({
   const linkedMessage = findMessageLink(links, parseLink)
   // The card of a message wins over the one of a room
   const linkedRoom = linkedMessage ? null : findRoomLink(links, parseLink)
+  // A link to a task has its card instead (D211: the homeserver never sees it)
   const previewHref = links.find(
-    href => !href.startsWith('https://matrix.to/') && parseLink(href) === null
+    href =>
+      !href.startsWith('https://matrix.to/') &&
+      parseLink(href) === null &&
+      taskLinksOf(href, twakeTasksUrl ?? '').length === 0
   )
   // The servers of the link join a room of another server
   const openRoomLink = (
@@ -1173,6 +1179,7 @@ function MessageItemView({
             !linkedRoom ? (
               <LinkPreview roomId={roomId} href={previewHref} />
             ) : null}
+            <TaskCards text={shown.text} />
           </>
         )
       }

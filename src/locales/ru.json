@@ -1331,7 +1331,9 @@
     "created": "Задача создана",
     "open": "Открыть задачу",
     "unavailable": "Не удалось открыть Twake Tasks здесь.",
-    "openTasks": "Открыть Twake Tasks"
+    "openTasks": "Открыть Twake Tasks",
+    "done": "Выполнено",
+    "due": "Срок: %{date}"
   },
   "meeting": {
     "schedule": "Запланировать встречу",
