@@ -99,6 +99,8 @@ export const chatKeys = {
     ['status', accountKey, userId] as const,
   presence: (accountKey: string, userId: string | null) =>
     ['presence', accountKey, userId] as const,
+  busy: (accountKey: string, userId: string | null) =>
+    ['busy', accountKey, userId] as const,
   thread: (accountKey: string, roomId: string, threadId: string) =>
     ['thread', accountKey, roomId, threadId] as const,
   threadResolution: (accountKey: string, roomId: string, threadId: string) =>
@@ -288,6 +290,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   spaceChildren: false,
   status: false,
   presence: false,
+  // The calendar is read again by its own timer, not at each sync
+  busy: false,
   thread: true,
   'thread-resolution': true,
   'thread-follow': true,

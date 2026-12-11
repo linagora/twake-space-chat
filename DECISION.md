@@ -4617,3 +4617,10 @@ On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by s
 - « Discuss in Chat » of Twake Mail opens the cozy intent `SHARE` of `io.cozy.mails`, served by Chat at `/intents` (declared in its manifest). Its screen offers the direct chat with the sender (found by e-mail through ToM, when known) and the rooms of the user; the e-mail goes out as a quote (subject, sender, excerpt) with a link back to Mail, and the intent answers with the permalink of the message.
 - `/intents` may be framed by Twake Mail and Twake Space alone (`docker/nginx/intents-headers.conf`), like `/embed/`; it signs in in a hidden frame, then a popup.
 - **Matrix spec** (D418): not concerned, the message is an `m.text` with its `formatted_body`. **Risk**: the content of the e-mail excerpt reaches the room, in the clear where the room is.
+
+## D925. A person in a meeting shows « In a meeting until 15:00 » (asked by Clément, 2026-12-10)
+
+- The profile of a person and the header of a direct chat show « In a meeting until <end> » while Twake Calendar has the person busy now: the address of the person from ToM (the first one), their calendar user (`GET /api/users?email=`), then `POST /dav/calendars/freebusy` from now to now + 12 h, with the Twake SSO token of the reader. Read again every minute while shown.
+- Only busy or free, never the title of a meeting: free/busy is what Calendar shows to anyone.
+- Any failure, an unknown person or an answer of another shape shows nothing. Off without `TWAKE_CALENDAR_API_URL`, ToM or the Twake SSO.
+- **Matrix spec** (D418): the presence and `status_msg` are untouched; the busy time is read beside them, never written to the homeserver. **Risk**: a time without a zone in the answer is read as UTC, to check against the Calendar of dev.

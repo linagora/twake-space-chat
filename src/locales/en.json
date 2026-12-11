@@ -1375,7 +1375,8 @@
     "away": "Away",
     "dnd": "Do not disturb",
     "vacation": "On holiday",
-    "offline": "Offline"
+    "offline": "Offline",
+    "busyUntil": "In a meeting until %{time}"
   },
   "drive": {
     "organize": "Organize",

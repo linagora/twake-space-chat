@@ -1375,7 +1375,8 @@
     "away": "Vắng mặt",
     "dnd": "Không làm phiền",
     "vacation": "Đang đi nghỉ",
-    "offline": "Ngoại tuyến"
+    "offline": "Ngoại tuyến",
+    "busyUntil": "Đang họp đến %{time}"
   },
   "drive": {
     "organize": "Sắp xếp",

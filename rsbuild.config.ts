@@ -89,6 +89,7 @@ export default defineConfig({
                 'TWAKE_MAIL_URL',
                 'TWAKE_CALENDAR_URL',
                 'TWAKE_TASKS_URL',
+                'TWAKE_CALENDAR_API_URL',
                 'PUBLIC_PAGES_URL',
                 'SSO_URL',
                 'SSO_CLIENT_ID',

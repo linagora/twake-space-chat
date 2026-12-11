@@ -120,6 +120,21 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  // The busy status of a person (« In a meeting until 15:00 »): without the
+  // API of Twake Calendar, no feature and no request
+  it('reads the API of Twake Calendar as an http(s) URL only', () => {
+    expect(
+      readConfig({
+        TWAKE_CALENDAR_API_URL: 'https://calendar-api.twake.app/'
+      } as Window).twakeCalendarApiUrl
+    ).toBe('https://calendar-api.twake.app')
+    expect(readConfig({} as Window).twakeCalendarApiUrl).toBe(null)
+    expect(
+      readConfig({ TWAKE_CALENDAR_API_URL: 'javascript:alert(1)' } as Window)
+        .twakeCalendarApiUrl
+    ).toBe(null)
+  })
+
   // ToM-Private#13: « Create a task » opens the form of Twake Tasks
   it('reads Twake Tasks as an http(s) URL only', () => {
     expect(

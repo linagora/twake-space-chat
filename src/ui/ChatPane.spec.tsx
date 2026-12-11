@@ -50,6 +50,7 @@ import {
 } from '@/test/chatPaneSpec'
 import { hoverOn } from '@/test/engageMessage'
 import { type InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryCalendarAvailability } from '@/test/fakes/InMemoryCalendarAvailability'
 import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { formatShortDate } from '@/ui/format'
 import { setRoomSearchMatches } from '@/ui/roomSearchMatches'
@@ -213,6 +214,80 @@ describe('ChatPane', () => {
           expect(watched.map(watch => watch[0])).toContain(PEER)
         })
         expect(watched).not.toContainEqual([PEER, { priority: true }])
+      })
+    })
+
+    // « In a meeting until 15:00 » under the name of the person of a direct
+    // message, when they are busy now in Twake Calendar (D466 line)
+    describe('the busy line of a direct message', () => {
+      const H = 3_600_000
+      const book = [{ ...aContact(PEER, 'Peer'), emails: ['peer@twake.test'] }]
+      const calendarBusyNow = (): InMemoryCalendarAvailability => {
+        const calendar = new InMemoryCalendarAvailability()
+        calendar.setBusy('peer@twake.test', [
+          { start: Date.now() - H, end: Date.now() + H }
+        ])
+        return calendar
+      }
+
+      it('says that the person is in a meeting, next to their status', async () => {
+        const presence = new InMemoryPresence()
+        presence.statuses.set(PEER, 'Lunch')
+        renderPane({
+          ...DIRECT,
+          presence,
+          contacts: book,
+          calendar: calendarBusyNow()
+        })
+
+        await opened('Peer')
+        const line = await screen.findByTestId('status-line-busy')
+        expect(line.textContent).toContain('status.busyUntil')
+        expect(screen.getByTestId('pane-subtitle').textContent).toContain(
+          'Lunch'
+        )
+      })
+
+      it('says nothing when the person is free', async () => {
+        const calendar = new InMemoryCalendarAvailability()
+        const presence = new InMemoryPresence()
+        presence.statuses.set(PEER, 'Lunch')
+        renderPane({ ...DIRECT, presence, contacts: book, calendar })
+
+        await opened('Peer')
+        await waitFor(() => {
+          expect(calendar.asked.length).toBeGreaterThan(0)
+        })
+        expect(screen.queryByTestId('status-line-busy')).toBeNull()
+      })
+
+      it('says nothing without the calendar of the deployment', async () => {
+        const presence = new InMemoryPresence()
+        presence.statuses.set(PEER, 'Lunch')
+        renderPane({ ...DIRECT, presence, contacts: book })
+
+        await opened('Peer')
+        await waitFor(() => {
+          expect(screen.getByTestId('pane-subtitle').textContent).toContain(
+            'Lunch'
+          )
+        })
+        expect(screen.queryByTestId('status-line-busy')).toBeNull()
+      })
+
+      it('says nothing in a channel, where no one is the person in focus', async () => {
+        const calendar = calendarBusyNow()
+        renderPane({
+          room: channel(),
+          info: anInfo(),
+          memberIds: [ME, PEER],
+          contacts: book,
+          calendar
+        })
+
+        await opened()
+        expect(screen.queryByTestId('status-line-busy')).toBeNull()
+        expect(calendar.asked).toEqual([])
       })
     })
 
