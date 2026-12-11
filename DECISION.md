@@ -4581,3 +4581,12 @@ Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is so
 - **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.
+
+## D931. A task created from the composer is sent to the room as its link (asked by Clément, 2026-12-11; updates D837, D903)
+
+Clément: a task created from Chat should show in the conversation, with its card, as a meeting does.
+
+- **What**: « Create a task » of the « + » or the « / » of the room composer, once Tasks gives back the saved task, sends one `m.text` as the user: the title of the task, a line break, its link. The link shows the card of the task under the message (D923). The toast « Task created » stays.
+- **Where not**: « Create a task » on a message keeps D837, a toast only (the task notes a message, it is not news for the room). Nothing on a cancel, when Tasks cannot show its form, or when the address Tasks gives back is not a task link of `TWAKE_TASKS_URL`. A thread composer offers no task (D903).
+- **Matrix spec** (D418): a plain `m.text` with its link, readable by every client; no custom field.
+- `src/ui/useCreateTask.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/useRoomComposer.tsx`; specs `CreateTask.spec.tsx`, `ChatPane.slashActions.spec.tsx`; `e2e/tests/create-task.e2e.ts` (nightly).

@@ -1083,3 +1083,103 @@ describe('« Create a task » on a message', () => {
     })
   })
 })
+
+describe('« Create a task » from the composer tells the room (updates D837, D931)', () => {
+  const BOARD_TASK = `${TASKS}/boards/b1?task=CHAT-12`
+
+  beforeEach(() => {
+    stubMediaBrowser()
+    Element.prototype.scrollIntoView = () => undefined
+  })
+
+  /** « Create a task » of the « + » of the composer, its form shown. */
+  async function openFromPlus(creator: InMemoryTaskCreator): Promise<void> {
+    fireEvent.click(await screen.findByTestId('composer-attach'))
+    await settle()
+    fireEvent.click(await screen.findByTestId('composer-task'), { detail: 1 })
+    await waitFor(() => {
+      expect(creator.asked).toHaveLength(1)
+    })
+    await fromTasks(() => {
+      creator.ready()
+    })
+  }
+
+  it('sends one message, the title then the link of the task, once saved from the « + »', async () => {
+    const { creator, repository } = renderPane()
+    await openFromPlus(creator)
+
+    await fromTasks(() => {
+      creator.save({ ...TASK, url: BOARD_TASK })
+    })
+
+    await waitFor(() => {
+      expect(repository.sentMessages).toHaveLength(1)
+    })
+    expect(repository.sentMessages[0]).toMatchObject({
+      roomId: ROOM,
+      text: `${TASK.title}\n${BOARD_TASK}`,
+      replyToId: null,
+      command: null,
+      isEmote: false
+    })
+    expect(await screen.findByText(/task (created|saved)/i)).toBeTruthy()
+  })
+
+  it('sends nothing when the address is not a task of Twake Tasks', async () => {
+    const { creator, repository } = renderPane()
+    await openFromPlus(creator)
+
+    await fromTasks(() => {
+      creator.save({ ...TASK, url: 'https://evil.test/boards/b1?task=CHAT-12' })
+    })
+
+    await isClosed()
+    await settle()
+    expect(repository.sentMessages).toEqual([])
+  })
+
+  it('sends nothing when the form is closed in Tasks without saving', async () => {
+    const { creator, repository } = renderPane()
+    await openFromPlus(creator)
+
+    await fromTasks(() => {
+      creator.cancel()
+    })
+
+    await isClosed()
+    await settle()
+    expect(repository.sentMessages).toEqual([])
+  })
+
+  it('sends nothing when Tasks is unavailable', async () => {
+    stubTabs()
+    const { creator, repository } = renderPane()
+    await openFromPlus(creator)
+
+    await fromTasks(() => {
+      creator.fail()
+    })
+
+    await isClosed()
+    await settle()
+    expect(repository.sentMessages).toEqual([])
+  })
+
+  it('still sends nothing when the task is made from the menu of a message', async () => {
+    const { creator, repository } = renderPane()
+    await openTaskForm(creator)
+    await fromTasks(() => {
+      creator.ready()
+    })
+
+    await fromTasks(() => {
+      creator.save({ ...TASK, url: BOARD_TASK })
+    })
+
+    await isClosed()
+    await settle()
+    expect(repository.sentMessages).toEqual([])
+    expect(await screen.findByText(/task (created|saved)/i)).toBeTruthy()
+  })
+})

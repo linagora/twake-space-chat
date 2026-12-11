@@ -27,7 +27,9 @@ type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
  * The form of Tasks served for the intent: shows the title and the
  * description it got, draws its own « Cancel » and « Save ».
  */
-const TASKS_FORM = `<!doctype html><html lang="en"><title>Twake Tasks</title><body><main><script>
+const tasksForm = (
+  url: string
+): string => `<!doctype html><html lang="en"><title>Twake Tasks</title><body><main><script>
 let started = false
 window.addEventListener('message', event => {
   const data = event.data
@@ -40,7 +42,7 @@ window.addEventListener('message', event => {
   description.textContent = data.description
   const save = document.createElement('button')
   save.textContent = 'Save'
-  save.onclick = () => parent.postMessage({ type: '${INTENT}:done', document: { id: 't1', key: 'CHAT-1', title: data.title, url: '${TASKS}/tasks/CHAT-1' } }, '*')
+  save.onclick = () => parent.postMessage({ type: '${INTENT}:done', document: { id: 't1', key: 'CHAT-1', title: data.title || 'Task from the composer', url: '${url}' } }, '*')
   const cancel = document.createElement('button')
   cancel.textContent = 'Cancel'
   cancel.onclick = () => parent.postMessage({ type: '${INTENT}:cancel' }, '*')
@@ -65,7 +67,11 @@ test('a user without an assistant creates a task from a message, in the form of 
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const text = `Fix the login page ${stamp}`
-  const services = await routeTwakeServices(browser, TASKS_FORM, ENV)
+  const services = await routeTwakeServices(
+    browser,
+    tasksForm(`${TASKS}/tasks/CHAT-1`),
+    ENV
+  )
   const roomId = await createRoom(`Task ${stamp}`, text)
   await signIn(fixtures)
   await openRoom(fixtures, `Task ${stamp}`)
@@ -95,4 +101,24 @@ test('a user without an assistant creates a task from a message, in the form of 
   const link = screen.getByRole('link', { name: 'Open task' })
   await expect(link).toHaveAttribute('href', `${TASKS}/tasks/CHAT-1`)
   await expect(link).toHaveAttribute('target', '_blank')
+})
+
+test('a task created from the « + » of the composer is told to the room, with its link', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const url = `${TASKS}/boards/b1?task=CHAT-1`
+  await routeTwakeServices(browser, tasksForm(url), ENV)
+  await createRoom(`Task message ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Task message ${stamp}`)
+
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-task').click()
+  const tasks = browser.frameLocator('[data-testid="task-picker"] iframe')
+  await tasks.getByRole('button', { name: 'Save' }).click()
+
+  // The user's own message: the title, then the link of the task
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'Task from the composer' })
+  ).toBeVisible({ timeout: 30_000 })
 })

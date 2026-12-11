@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState, type ReactElement } from 'react'
+import { useCallback, useRef, useState, type ReactElement } from 'react'
 
 import { Button } from '@linagora/twake-mui'
 
@@ -46,7 +46,7 @@ export interface CreateTask {
  * « Create a task » from a message (ToM-Private#13), only with
  * TWAKE_TASKS_URL: the form of Twake Tasks in a dialog (`TaskDialog`), a
  * cozy-stack intent, prefilled with the message and a link back to it.
- * Nothing is sent to the room nor to an assistant; a saved task is confirmed
+ * From a message, nothing is sent to the room nor to an assistant; a saved task is confirmed
  * by a toast, with « Open task » when its address is on Twake Tasks. Not
  * signed in to the Twake SSO in this page, the click signs in first, as
  * « Schedule a meeting » does (D672); without the stack of the workplace, when that
@@ -57,20 +57,28 @@ export interface CreateTask {
  * How it works: keeps the draft of the open dialog, built at the click, and
  * tracks the opening and the end, never the content of the message.
  *
- * `onNew` opens the same form with an empty draft, for the « / » of the
- * composer (D903).
+ * `onNew` opens the same form with an empty draft, for the « + » and « / » of
+ * the composer (D903). Once saved there, the title and the link of the task go
+ * to the room through `tell` (the composer's send, D837 updated by D931), when the
+ * link is on Twake Tasks.
  *
  * Used by: useMessageActions (the timeline and the threads).
  */
-export function useCreateTask(roomId: string): CreateTask {
+export function useCreateTask(
+  roomId: string,
+  tell?: (text: string) => void
+): CreateTask {
   const { t } = useI18n()
   const { app, accountKey, twakeTasksUrl } = useChatApp()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<TaskDraft | null>(null)
   const tabOfTasks = useTabOfTasks()
+  // Whether the open form came from the composer, read when it ends
+  const fromComposer = useRef(false)
   const open = useCallback(
-    (event: MouseEvent, draftFor: () => TaskDraft): void => {
+    (event: MouseEvent, draftFor: () => TaskDraft, isNew = false): void => {
       if (!twakeTasksUrl) return
+      fromComposer.current = isNew
       app.tracking.trackUiAction({
         name: 'task_form_opened',
         input: inputOf(event)
@@ -93,13 +101,13 @@ export function useCreateTask(roomId: string): CreateTask {
       if (!twakeTasksUrl || !canBecomeTask(message)) return undefined
       return (event: MouseEvent): void => {
         open(event, () => {
-          const rooms = queryClient.getQueryData(
-            roomListQuery(app, accountKey).queryKey
-          )
           return draftOf(
             message,
             roomId,
-            rooms?.find(entry => entry.room.id === roomId)?.room.name
+            roomNameOf(
+              queryClient.getQueryData(roomListQuery(app, accountKey).queryKey),
+              roomId
+            )
           )
         })
       }
@@ -108,7 +116,7 @@ export function useCreateTask(roomId: string): CreateTask {
   )
   const onNew = twakeTasksUrl
     ? (event: MouseEvent): void => {
-        open(event, () => ({ title: '', description: '' }))
+        open(event, () => ({ title: '', description: '' }), true)
       }
     : undefined
 
@@ -116,8 +124,11 @@ export function useCreateTask(roomId: string): CreateTask {
     setDraft(null)
     app.tracking.trackUiAction({ name: 'task_form_closed', outcome })
     if (!twakeTasksUrl) return
-    if (task) notifyCreated(t, taskLinkOf(task.url, twakeTasksUrl))
-    else if (outcome === 'unavailable') tabOfTasks(twakeTasksUrl)
+    if (task) {
+      const link = taskLinkOf(task.url, twakeTasksUrl)
+      notifyCreated(t, link)
+      tellRoom(task, link, fromComposer.current, tell)
+    } else if (outcome === 'unavailable') tabOfTasks(twakeTasksUrl)
   }
   return {
     actionFor,
@@ -177,6 +188,35 @@ function notifyCreated(t: Translate, link: string | null): void {
             </Button>
           )
   })
+}
+
+/**
+ * Sends the title and the link of a saved task to the room through `tell`
+ * (the composer's send). Only for the composer's paths (`fromComposer`) and a
+ * link of Tasks (`link` not null) (D837, updated).
+ *
+ * Used by: useCreateTask.
+ */
+function tellRoom(
+  task: CreatedTask,
+  link: string | null,
+  fromComposer: boolean,
+  tell?: (text: string) => void
+): void {
+  if (link !== null && fromComposer) tell?.(`${task.title}\n${link}`)
+}
+
+/**
+ * The name of room `roomId` in the cached room list, undefined while the list
+ * is not loaded or has no such room.
+ *
+ * Used by: useCreateTask.
+ */
+function roomNameOf(
+  rooms: readonly { room: { id: string; name: string } }[] | undefined,
+  roomId: string
+): string | undefined {
+  return rooms?.find(entry => entry.room.id === roomId)?.room.name
 }
 
 function canBecomeTask(message: Message): boolean {

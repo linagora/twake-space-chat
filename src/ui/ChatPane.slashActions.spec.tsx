@@ -339,6 +339,27 @@ describe('« / » offers the app actions in a room', () => {
       ).toHaveLength(1)
     })
 
+    it('sends the title and the link of the task to the room once saved (updates D837, D931)', async () => {
+      const { creator, repository } = renderPane({ tasksUrl: TASKS })
+      await typeInto('/cre')
+      fireEvent.click(option(CREATE))
+      await waitFor(() => {
+        expect(creator.asked).toHaveLength(1)
+      })
+      const url = `${TASKS}/boards/b1?task=CHAT-12`
+
+      await act(async () => {
+        creator.ready()
+        creator.save({ id: 't1', key: 'CHAT-12', title: 'Fix login', url })
+        await Promise.resolve()
+      })
+
+      await waitFor(() => {
+        expect(repository.sentMessages).toHaveLength(1)
+      })
+      expect(repository.sentMessages[0]?.text).toBe(`Fix login\n${url}`)
+    })
+
     it('is picked from the keyboard', async () => {
       const { creator } = renderPane({ tasksUrl: TASKS })
       const input = await typeInto('/cre')

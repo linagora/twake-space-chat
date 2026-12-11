@@ -200,6 +200,8 @@ function notifySaved(
  * thread) and its composer. `send` posts a new message, `replyToId` set when
  * it answers one; `canReply` false where the user may not post. `draft`:
  * where the composer keeps what the user started to write (`draftKey`).
+ * `tellTask`: sends the title and link of a task saved from the « + » or « / »
+ * of the room composer (`useCreateTask`); absent in a thread (D903).
  */
 export function useMessageActions(
   roomId: string,
@@ -211,7 +213,8 @@ export function useMessageActions(
     isSilent?: boolean
   ) => Promise<'refused' | undefined>,
   canReply: boolean,
-  draft: string
+  draft: string,
+  tellTask?: (text: string) => void
 ): {
   actionsFor: (message: Message) => MessageActions
   composer: {
@@ -291,7 +294,7 @@ export function useMessageActions(
     actionFor: createTaskFor,
     onNew: onNewTask,
     dialog: taskDialog
-  } = useCreateTask(roomId)
+  } = useCreateTask(roomId, tellTask)
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the room changes what it
   // lets the Scribe do, not on every change of the room list

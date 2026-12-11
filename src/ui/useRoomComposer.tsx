@@ -131,7 +131,13 @@ export function useRoomComposer({
     },
     // No reply, nor thread, where the user may not post
     room.mayPost,
-    draftKey(roomId)
+    draftKey(roomId),
+    // « Create a task » of the composer tells the room: plain text, never a command
+    text => {
+      report(null)
+      stickToBottom()
+      void send(text, { input: 'pointer' })
+    }
   )
   const uploads = useConversationUploads({
     roomId,
