@@ -10,7 +10,6 @@ import {
   OverTimeline,
   useIsFloating
 } from '@/ds/Composer/FloatingComposer'
-import { useIsPhone } from '@/ds/Composer/rowButton'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -52,13 +51,13 @@ export function ChatPaneFooter({
   addFollowers: ReactElement | null
   footer: Footer | null
 } & FooterBarProps): ReactElement | null {
-  const isPhone = useIsPhone()
+  const isFloating = useIsFloating(useComposerStyle())
   if (isHidden) return null
   return (
     <>
       {addFollowers}
-      {/* On a phone the timeline runs under the footer: the bar stays over it */}
-      <OverTimeline isOver={isPhone}>
+      {/* The timeline runs under the footer wherever the composer floats (the `new` layout, any width, D930): the bar stays over it */}
+      <OverTimeline isOver={isFloating}>
         {bar.composer.uploads.progress}
       </OverTimeline>
       {/* The header shows it; a screen reader hears it */}

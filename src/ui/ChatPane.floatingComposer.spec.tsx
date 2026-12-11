@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { aMessage } from '@/test/builders'
 
 import type * as Mocks from '@/test/chatPaneMocks'
@@ -30,6 +31,10 @@ jest.mock(
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').i18nMock
 )
 
+jest.mock('./useGifPicker', () => ({
+  useGifPicker: () => ({ tab: undefined, isSending: true, progress: 40 })
+}))
+
 describe('ChatPane, the composer over the conversation', () => {
   setUpChatPaneSpec()
 
@@ -55,6 +60,59 @@ describe('ChatPane, the composer over the conversation', () => {
       .closest('[data-composer-floats]')
     expect(marked).not.toBeNull()
     expect(marked?.contains(screen.getByTestId('timeline'))).toBe(true)
+  })
+
+  describe('the upload progress while the composer floats (Swann, 2026-12-11, D930)', () => {
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    /** A GIF goes out and never finishes: its bar stays on screen. */
+    async function sendingAGif(style: 'new' | 'classic'): Promise<HTMLElement> {
+      jest
+        .spyOn(InMemoryChatRepository.prototype, 'fetchComposerStyle')
+        .mockResolvedValue(style)
+      renderPane({ room: channel(), info: anInfo() })
+      await opened()
+      return screen.findByTestId('upload-progress')
+    }
+    /** The bar or one of its ancestors is above the timeline: positioned, z-index 1. */
+    const isAboveTimeline = (bar: HTMLElement): boolean => {
+      for (
+        let node: HTMLElement | null = bar;
+        node && !node.hasAttribute('data-composer-floats');
+        node = node.parentElement
+      ) {
+        const style = getComputedStyle(node)
+        if (style.position === 'relative' && style.zIndex === '1') return true
+      }
+      return false
+    }
+
+    it.each([
+      ['from 769 px up', DESKTOP],
+      ['on a phone', PHONE]
+    ])(
+      'stays above the timeline %s, as the composer does',
+      async (_l, width) => {
+        atWidth(width)
+        const bar = await sendingAGif('new')
+
+        expect(isAboveTimeline(bar)).toBe(true)
+      }
+    )
+
+    it('stays in the flow, under the timeline, with the classic composer', async () => {
+      atWidth(DESKTOP)
+      const bar = await sendingAGif('classic')
+
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('timeline').closest('[data-composer-floats]')
+        ).toBeNull()
+      })
+      expect(isAboveTimeline(bar)).toBe(false)
+    })
   })
 
   describe('as the real browser lays it out (a room with messages, the composer measured)', () => {
