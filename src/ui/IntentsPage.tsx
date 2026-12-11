@@ -55,6 +55,7 @@ export function IntentsPage(): ReactElement {
       </Alert>
       {service ? (
         <Button
+          data-testid="intents-close"
           onClick={() => {
             service.cancel()
           }}
