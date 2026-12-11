@@ -4564,7 +4564,7 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 
 ## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927)
 
-Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere. The other elements of the mockup are only there for the demo.
+Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
 
 - **Top**: no blur layer in `FloatingTop`. The timeline is masked: transparent down to the foot of the header, then opaque 48 px below. No line of a message shows behind the title. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
 - **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 32 px from the sides and 24 px from the bottom, rounded 24 px, with a light shadow; its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades.
