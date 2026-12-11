@@ -24,7 +24,7 @@ describe('sendMessage', () => {
 
     const result = await sendMessage('!a', '  hello  ', { input: 'keyboard' })
 
-    expect(result).toEqual({ ok: true })
+    expect(result).toEqual({ ok: true, eventId: '$sent1' })
     expect(chatRepository.sentMessages).toEqual([
       {
         roomId: '!a',

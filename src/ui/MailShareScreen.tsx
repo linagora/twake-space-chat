@@ -131,7 +131,9 @@ function TargetList({
         <Alert severity="error" role="alert">
           {t('mailShare.loadFailed')}
         </Alert>
-        <Button onClick={targets.retry}>{t('mailShare.retry')}</Button>
+        <Button data-testid="mail-share-retry" onClick={targets.retry}>
+          {t('mailShare.retry')}
+        </Button>
       </Stack>
     )
   }
@@ -220,6 +222,7 @@ export function MailShareScreen({
           <TextField
             type="search"
             size="small"
+            slotProps={{ htmlInput: { 'data-testid': 'mail-share-filter' } }}
             label={t('rooms.search')}
             value={filter}
             onChange={event => {
@@ -236,6 +239,7 @@ export function MailShareScreen({
           <TextField
             multiline
             minRows={2}
+            slotProps={{ htmlInput: { 'data-testid': 'mail-share-comment' } }}
             label={t('mailShare.comment')}
             value={comment}
             onChange={event => {
@@ -250,6 +254,7 @@ export function MailShareScreen({
         </Stack>
         <Stack direction="row" gap={1} justify="end" padding={2}>
           <Button
+            data-testid="mail-share-cancel"
             onClick={() => {
               cancel('pointer')
             }}
@@ -258,6 +263,7 @@ export function MailShareScreen({
           </Button>
           <Button
             variant="contained"
+            data-testid="mail-share-send"
             disabled={picked === null || isLocked}
             onClick={() => {
               if (picked) send(picked.target, comment)

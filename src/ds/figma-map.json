@@ -624,6 +624,10 @@
     "status": "no-figma",
     "note": "Layout only"
   },
+  "TaskCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (live card of a Twake Tasks link, D923)"
+  },
   "ThreadCard": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake: the « Comments » row of the Twake Chat mockups (uLw3iWnOEGaRlJnfPz4Pv0, 40528:51342)"

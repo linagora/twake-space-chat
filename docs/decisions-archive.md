@@ -8070,3 +8070,151 @@ The LiveKit server of the calls is named by the token service, not by the
 well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
 now adds its origins to those of the well-known instead of replacing them, so
 the Helm values only name that host.
+
+## D892. The stack of the workplace never opens the SSO popup (reported by Clément, 2026-12-04; reverses D469)
+
+A click on a Scribe option opened the Twake SSO in a popup: `WorkplaceStack.signIn`
+tried the hidden frame, then fell back to a popup, and the stack token was
+only asked for after that sign-in.
+
+- **Now**: `WorkplaceStack.signIn` (Scribe, Drive, Mail) signs in silently in a hidden frame (`startLoginSilently`, `prompt=none`), then exchanges the fresh OIDC ID token for the stack token at once. Never a popup. The intents of Drive and the Scribe call the stack with that token.
+- **When the SSO session is gone**: the silent sign-in fails and the action shows its error toast; the user signs in again from the page, not from a popup.
+- **Matrix spec** (D418): not concerned, the Twake SSO is no Matrix API.
+- `src/adapters/drive/WorkplaceStack.ts`, `src/ui/useDrivePicker.tsx`.
+
+## D894. Verify with the Security Phrase, and close the banner of an unverified device (reported by a tester of ng, 2026-12-04)
+
+A tester could not verify a device with what they had, and could not close the
+warning banner. On ng every failure of the last 30 days was `invalid_key`:
+the phrase of Element was refused, only the base58 recovery key was read.
+
+- **Key or phrase**: `normalizeKeyOrPhrase` reads 48 base58 characters (spaces removed) as a recovery key; anything else is a Security Phrase, trimmed only. The adapter derives the key of a phrase from the `m.pbkdf2` `passphrase` of the default secret storage key, as the Matrix spec defines it (Client-Server API, « Secret storage », key passphrase); another algorithm, or no passphrase, is `invalid_key`.
+- **Banner**: the warning of an unverified device has « Dismiss »; closed, it stays closed for that account on this device (`STORAGE_KEYS.verifyBannerDismissed`). The banner that shows a new recovery key to keep never closes.
+- **Settings › Security**: « Verify this device » while the device is not verified and the account has a key backup or a secret storage, so that the closed banner never takes away the way to verify.
+- **Matrix spec** (D418): follows it, no custom name on the server; the closed banner is a local browser key.
+- `src/domain/encryption.ts`, `src/adapters/matrix/MatrixEncryption.ts`, `src/ui/SecurityBanner.tsx`, `src/ui/SecuritySettings.tsx`.
+
+## D897. A reply in a thread dates its room in the list (reported on ng, 2026-12-04)
+
+The room list ranked a room by the last message of its main timeline only: a
+reply in a thread left the room where it was, while its unread count grew.
+Reproduced on ng: a thread reply in a direct room left it 43rd, dated three
+days before.
+
+- **Now**: the date that orders the list (`lastActivityAt`) is the newest of
+  the last message of the main timeline and the last reply of each thread
+  the client holds (`findLastActivityTs`), with the same filters (a shown or
+  deleted message, never from an ignored person).
+- **Not changed**: the line under the name stays the last message of the main
+  timeline; a reaction, an edit or a state event still never moves a room.
+- **Limit**: a thread the client has not loaded does not count until the sync
+  brings one of its replies.
+- **Matrix spec** (D418): `m.thread` relations of the spec, nothing new.
+
+## D898. The room opened is in view in the room list (asked by Clément, 2026-12-04; completes D890)
+
+A room opened from the quick switcher, a link or the way back was selected
+in the room list, but the list never scrolled to it, and a chip could hide
+it.
+
+- **Now**: once per navigation, the list scrolls to the row of the room
+  opened, as little as possible (`block: 'nearest'`: nothing moves when it
+  is on screen), as soon as the row is drawn. A room inside a folded space:
+  the row of the space, which stays folded.
+- **Chip**: when no row of the room is drawn and the chosen chip hides it,
+  the chip goes back to « All » (and is kept so, D890). Only a navigation
+  does it: a chip the user picks afterwards stays, even when it hides the
+  room opened. A room drawn whatever the chip (the assistant) keeps the chip.
+- **Not changed**: a text typed in the search, a folded section.
+- **Matrix spec** (D418): not concerned, display only, nothing sent.
+- `src/ui/useOpenRoomInView.ts`, `src/ui/RoomList.tsx`; e2e
+  `room-list-selected-in-view.e2e.ts` (nightly).
+
+## D900. The header of Twake Space folds once the conversation leaves its top (decided, 2026-12-08; issue #1616)
+
+On a phone Twake Space folds the header of a space to one line once its
+content has scrolled. Chat scrolls in its frame, so it tells Space
+(`twake-embed:scroll`, `@linagora/twake-embed` 3.8.0).
+
+- **Rule**: the conversation is scrolled whenever it is not at its oldest
+  loaded message. One that opens at its bottom with history above folds the
+  header at once; one that fits keeps it unfolded.
+- **Not chosen**: folding only once the reader moves up from the latest
+  message, which keeps the full header on every long conversation.
+- **How**: `watchScroll` on the timeline, whose `scrollTop` says it (the list
+  is not reversed). Only the conversation of a room reports; the other views
+  leave the header unfolded.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- `src/app/twakeSpace.ts`, `src/ui/useTimelineHistory.ts`.
+
+## D902. « All on the left » follows the Figma: name in bold, count and add button on the reactions, no time on hover (asked by Clément, 2026-12-09; updates D782 in that mode)
+
+Clément compared the flat rows with the Figma « left alignment » and asked to follow it on every point. Only the flat rows change (`bubbleAlign: 'left'`); the bubbles stay as they are.
+
+- **Name**: the author's name of a flat row is in bold (600) in the colour of the text, not the primary blue of the bubbles.
+- **Reactions**: a pill shows its count even for one person (« 😊 1 »); D782 keeps « 👍 » alone in the bubbles. After the pills, an « Add a reaction » pill with a smiley opens the emoji picker of the message (`MessageReactions`, shared by a message and an album).
+- **Time**: a following message of a group shows no time, not even on hover in the avatar column (the gutter time of the flat rows is gone); its pin and « edited » stay after the text. The first message keeps its time beside the name.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`, `MessageParts.tsx`, `src/ds/ReactionChips/ReactionChips.tsx`, `src/ui/MessageReactions.tsx`, `src/ui/ReactionPickerPopover.tsx`; specs beside them, `e2e/tests/all-left-figma.e2e.ts` (nightly).
+
+## D913. Under the floating room header the messages show, except behind its content (asked by Clément, 2026-12-09; updates D910)
+
+Clément, on the dev app: the band under the header hid the messages across
+the whole width, even right of the room name where nothing is drawn. The
+mockup he showed has the messages beside the name and the pills.
+
+- **No mask** on the list under the header (D910 « Fade » removed,
+  `ds/Timeline/underHeader.ts` deleted). The first message still starts
+  16 px under the floating block.
+- **The title zone** (avatar, name, subtitle) is a pill, as wide as its
+  content, with the look of the actions pill (`pillSurface` of
+  `ds/PaneHeader/ActionPill`). Its hover is drawn over the paper, never in
+  place of it.
+- **The pills** (title, actions, pins) are opaque: the paper of the theme,
+  no longer at 85 %.
+- **The bars** under the header (notices, ongoing call, problem, search)
+  sit on the opaque paper (`FloatingBars` of `ds/FloatingTop`), hidden when
+  none shows.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- **Risk**: between the pills a message shows under the header and may meet
+  them; the pills keep it readable, not the gap.
+- `src/ds/Timeline/Timeline.tsx`, `src/ds/PaneHeader/`, `src/ds/PinnedPill/`,
+  `src/ds/FloatingTop/FloatingTop.tsx`, `src/ui/ChatPaneTop.tsx`; specs in
+  `src/ds/Timeline/Timeline.spec.tsx`, `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+  `src/ui/ChatPane.floatingHeader.spec.tsx`.
+
+## D916. The floating room header blurs the whole line, progressively (asked by Clément, 2026-12-09; replaces D915)
+
+Clément found the veil behind the name alone (D915) ugly and asked for the
+full line again, most blurred at the top, sharp below, with no edge. One
+blur layer faded by a mask (D914) shows the blurred and the sharp text at
+once on the fade, which reads as a cut.
+
+- **Progressive blur**: `floating-blur` of `ds/FloatingTop`, full width,
+  32 px below the header: five stacked layers blurred 1, 2, 4, 8 and 16 px,
+  each masked to an overlapping band (`linear-gradient(to top, …)`), the
+  strongest at the top; a tint of the background fades to nothing.
+- **Title** without pill, with a text shadow; **pills** in translucent
+  glass (`glassSurface`); **bars** under the header opaque (D913).
+- **Measure**: scrolling a room of the dev account, 120 fps with and
+  without the layers.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: five backdrop filters cost more on a weak GPU; a browser without
+  `backdrop-filter` shows the tint alone.
+- `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`;
+  specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+  `src/ui/ChatPane.floatingHeader.spec.tsx`,
+  `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## D927. The phone composer: a 28 px pill, keyboard first, folded by the back key, the Scribe blue; the message of an open menu is tinted (asked by Clément and the designer, 2026-12-11; updates D906)
+
+Feedback of the designer on D906: the two states did not flow into each other, and nothing said which message a long-press menu acted on.
+
+- **Shape**: below 769 px, in the `new` layout, the field is rounded 28 px in both states (a pill when collapsed), the radius easing between them (150 ms). From 769 px up it keeps 14 px.
+- **Collapsed**: « Message » is centred vertically; 12 px between « + » and it. « + » and the microphone keep the inset the expanded row gives them: they do not move on expand.
+- **Keyboard first**: a tap on the field opens the keyboard, and the composer expands once the visual viewport shrinks (the keyboard is up), or after 350 ms without a visual viewport or a change (`useCollapsedOnPhone`).
+- **Back key**: the Android back key hides the keyboard and leaves the focus: when the visual viewport grows back and nothing is in the composer, the field is blurred and the composer collapses. A tap outside folds it as before.
+- **Scribe**: its icon is `primary.main` on a phone too, as on a computer (reverses the `text.primary` of D906 for the Scribe alone).
+- **Open menu**: while the menu of a message is open (long press, right click, « … »), the message is tinted (`data-menu-open`, `text.primary` at 8 %).
+- **Matrix spec** (D418): not concerned.
+- `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.

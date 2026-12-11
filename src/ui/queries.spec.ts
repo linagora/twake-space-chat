@@ -124,6 +124,8 @@ describe('the registry of keys and the sync', () => {
     // The devices of the machine, no account: read when the pre-call opens
     'pre-call-devices',
     'conversation-of',
+    // The calendar is read again by its own timer, not at each sync (#1667, D925)
+    'busy',
     // The server's list of delayed events (#1185): a refresh at each sync
     // would cost a GET each time. The list of a room is read again when a
     // message reaches it (the specs of ScheduledMessagesView and of the

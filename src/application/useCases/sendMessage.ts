@@ -11,7 +11,7 @@ export type SendMessageUseCaseError =
 
 /** `unsentId`: the message the timeline keeps as not sent, to send again. */
 export type SendMessageUseCaseResult =
-  | { ok: true }
+  | { ok: true; eventId: string }
   | { ok: false; error: SendMessageUseCaseError; unsentId?: string }
 
 export interface SendMessageOptions {
