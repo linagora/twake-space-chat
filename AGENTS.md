@@ -183,6 +183,8 @@ settled in silence (D620).
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
   connected before the user is announced in the call (DECISION.md D25).
+  Whoever starts a call in a room in the clear invites the account of
+  `side_service.user_id` there, never awaited (`inviteSideService`): it posts what Meet finishes.
   The arrows of the microphone and the camera choose the devices during the
   call (D570; `switchDevice`), and the next calls of the browser start on
   them (D573).

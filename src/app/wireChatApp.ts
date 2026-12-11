@@ -141,6 +141,7 @@ export function wireChatApp(
       ? new SideServiceBotProvisioning(sideServiceUrl, sideServiceOpenId)
       : undefined,
     suggestionsUserId: services.suggestionsUserId,
+    sideServiceUserId: services.sideServiceUserId,
     assistantSuggestions: sideServiceUrl
       ? new SideServiceAssistantSuggestions(sideServiceUrl, sideServiceOpenId)
       : undefined,

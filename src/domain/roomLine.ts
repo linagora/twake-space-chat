@@ -38,15 +38,16 @@ const BRIDGE_ID_PATTERN = /^@twakespace(:|$)/
 
 /**
  * Who a conversation does not open on: the listener of the suggestions
- * (D102), the bots (D27) and the bridge of Space.
+ * (D102), the side service of the calls, the bots (D27) and the bridge of
+ * Space.
  */
 function isQuiet(
   userId: string | undefined,
-  listenerId: string | null
+  quietIds: readonly (string | null)[]
 ): boolean {
   return (
     userId !== undefined &&
-    (userId === listenerId ||
+    (quietIds.includes(userId) ||
       BOT_ID_PATTERN.test(userId) ||
       BRIDGE_ID_PATTERN.test(userId))
   )
@@ -61,15 +62,16 @@ function isQuiet(
 export function toRoomLines(
   events: readonly RoomEvent[],
   messageTimes: readonly number[],
-  listenerId: string | null,
+  quietIds: string | null | readonly (string | null)[],
   deleted: DeletedChats,
   roomId: string
 ): RoomLine[] {
+  const quiet = [quietIds].flat()
   const kept = events.filter(
     event =>
       isAfterDeletion(deleted, roomId, event.at) &&
-      !isQuiet(event.actorId, listenerId) &&
-      !isQuiet(event.targetId, listenerId)
+      !isQuiet(event.actorId, quiet) &&
+      !isQuiet(event.targetId, quiet)
   )
   const merged: EventLine[] = []
   for (const event of kept) {

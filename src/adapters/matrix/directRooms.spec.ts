@@ -388,7 +388,10 @@ async function makeRoom(
  */
 const RoomManagement = MatrixRoomManagement as new (
   client: MatrixClient,
-  options?: { suggestionsUserId?: string | null }
+  options?: {
+    suggestionsUserId?: string | null
+    sideServiceUserId?: string | null
+  }
 ) => MatrixRoomManagement
 
 /**
@@ -407,6 +410,8 @@ async function account(
     migrated?: object
     /** `suggestions_user_id` of the well-known: the listener (D74). */
     listener?: string
+    /** `side_service.user_id` of the well-known (invited when a call starts). */
+    sideService?: string
   } = {}
 ): Promise<{
   rooms: MatrixRoomManagement
@@ -507,7 +512,8 @@ async function account(
   jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({})
   return {
     rooms: new RoomManagement(fake, {
-      suggestionsUserId: server.listener ?? null
+      suggestionsUserId: server.listener ?? null,
+      sideServiceUserId: server.sideService ?? null
     }),
     history,
     create,
@@ -2185,6 +2191,36 @@ describe('a bot or the listener is never the person of a room of two (review of 
       roomId: '!botdm:t'
     })
     expect(create).not.toHaveBeenCalled()
+  })
+})
+
+// The account of the side service is invited to the room of a call that
+// starts, direct rooms included: it must never turn a room of two into a room
+// of three that is not the conversation, nor be the person of one (2026-12-10)
+const SIDE_SERVICE = '@twake-chat-side:t'
+
+describe('the account of the side service is no person of a room of two', () => {
+  it.each([['join'], ['invite']] as [Membership][])(
+    'leads an unnamed room of the user and it (%s) to no conversation',
+    async membership => {
+      const { rooms } = await account(
+        [pairWith(SIDE_SERVICE, membership)],
+        undefined,
+        { sideService: SIDE_SERVICE }
+      )
+
+      await expect(rooms.fetchConversationOf('!botpair:t')).resolves.toBeNull()
+    }
+  )
+
+  it('never takes an unnamed room of the user and it for the conversation with it', async () => {
+    const { rooms } = await account(
+      [pairWith(SIDE_SERVICE)],
+      { [CAROL]: ['!carolroom:t'] },
+      { sideService: SIDE_SERVICE }
+    )
+
+    await expect(rooms.fetchDirectRoomId(SIDE_SERVICE)).resolves.toBeNull()
   })
 })
 
