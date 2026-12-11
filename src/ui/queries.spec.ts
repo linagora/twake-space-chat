@@ -103,6 +103,8 @@ describe('the registry of keys and the sync', () => {
     // From Twake Calendar, not the sync (D925)
     'busy',
     'myBot',
+    // Asks Drive, not the sync: fresh 60 s, a save updates it in place (D904)
+    'drive-saves',
     'spaceChildren',
     // The directory listing is not in the sync: Edit reads it, a save refreshes it (D516)
     'room-access',

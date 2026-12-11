@@ -76,6 +76,7 @@ import {
 import { showToast } from './toasts'
 import { toggleReactionAtOnce } from './toggleReactionAtOnce'
 import { useCreateTask } from './useCreateTask'
+import { useDriveSaves } from './useDriveSaves'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
@@ -93,6 +94,8 @@ export interface MessageActions {
   onCopyWebLink?: (url: string) => void
   /** Only for a message with a file, where the app has Twake Drive. */
   onSaveToDrive?: () => void
+  /** Only for an attachment saved to Drive and still there: opens it in Drive. */
+  onSeeInDrive?: () => void
   /** Only for a message with a file or media. */
   onDownload?: () => void
   onReact: (key: string) => void
@@ -383,6 +386,12 @@ export function useMessageActions(
   )
 
   const driveFiles = app.driveFiles
+  const {
+    fileIdOf: driveFileIdOf,
+    recordSave: recordDriveSave,
+    open: openInDrive,
+    dialog: driveDialog
+  } = useDriveSaves(roomId)
   // Within the click: the sign-in to the Twake SSO is silent, as the Scribe's
   // A save in flight ignores further clicks: one file, not three
   const isSaving = useRef(false)
@@ -399,16 +408,18 @@ export function useMessageActions(
         )
         if (!opened.ok) throw new Error('attachment not opened')
         const saved = await driveFiles.saveFile({
+          reference: messageId,
           name: attachment.name,
           mimeType: attachment.mimeType,
           data: new Uint8Array(opened.data).buffer
         })
+        await recordDriveSave(messageId, saved.fileId)
         app.tracking.trackUiAction({
           name: 'attachment_saved_to_drive',
           roomId,
           input: 'pointer'
         })
-        showSavedToDrive(driveFiles, saved.id, t, () => {
+        showSavedToDrive(driveFiles, saved.fileId, t, () => {
           app.tracking.trackUiAction({
             name: 'attachment_organized_in_drive',
             roomId,
@@ -421,7 +432,7 @@ export function useMessageActions(
         isSaving.current = false
       }
     },
-    [app, driveFiles, roomId, t]
+    [app, driveFiles, recordDriveSave, roomId, t]
   )
 
   const copyWebLink = useCallback(
@@ -592,11 +603,18 @@ export function useMessageActions(
         onCopyWebLink: url => {
           void copyWebLink(url)
         },
+        // « See in Drive » takes the place of « To Twake Drive »
         onSaveToDrive:
-          driveFiles && message.attachment
+          driveFiles && message.attachment && !driveFileIdOf(message.id)
             ? () => {
                 if (message.attachment)
                   void saveToDrive(message.id, message.attachment)
+              }
+            : undefined,
+        onSeeInDrive:
+          message.attachment && driveFileIdOf(message.id)
+            ? () => {
+                openInDrive(message.id)
               }
             : undefined,
         onDownload: message.attachment
@@ -717,6 +735,8 @@ export function useMessageActions(
     copyText,
     copyWebLink,
     createTaskFor,
+    driveFileIdOf,
+    openInDrive,
     driveFiles,
     isScribeReady,
     pinnedKey,
@@ -873,6 +893,7 @@ export function useMessageActions(
     dialog: (
       <>
         {taskDialog}
+        {driveDialog}
         <MessageDialogs
           roomId={roomId}
           dialog={messageDialog}

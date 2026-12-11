@@ -153,7 +153,7 @@ async function saved(): Promise<void> {
 beforeEach(() => {
   jest.clearAllMocks()
   tracked.length = 0
-  saveFile.mockResolvedValue({ id: 'saved-1', name: 'holiday.png' })
+  saveFile.mockResolvedValue({ name: 'holiday.png', fileId: 'saved-1' })
   organizeFile.mockResolvedValue({
     name: 'holiday.png',
     path: '/Projects/holiday.png'
@@ -207,13 +207,23 @@ describe('the popup after « Save to Drive »', () => {
     expect(organizeFile).not.toHaveBeenCalled()
   })
 
-  it('counts « Organize » only when it is clicked, not on Close nor on auto-dismiss', async () => {
-    jest.useFakeTimers()
+  it('does not count « Organize » when the popup is closed', async () => {
     await saved()
     await click('Close')
+    await waitFor(() => {
+      expect(screen.queryByText('Saved to Drive')).toBeNull()
+    })
+
+    expect(tracked.map(e => e.name)).not.toContain(
+      'attachment_organized_in_drive'
+    )
+  })
+
+  it('does not count « Organize » when the popup goes by itself', async () => {
+    jest.useFakeTimers()
     await saved()
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(10_000)
+      await jest.advanceTimersByTimeAsync(12_000)
     })
     await waitFor(() => {
       expect(screen.queryByText('Saved to Drive')).toBeNull()
@@ -298,7 +308,8 @@ describe('a save that does not go through', () => {
   })
 
   it('saves once however many times it is clicked while it saves', async () => {
-    let finish: (saved: { id: string; name: string }) => void = () => undefined
+    let finish: (saved: { name: string; fileId: string | null }) => void = () =>
+      undefined
     saveFile.mockReturnValue(
       new Promise(resolve => {
         finish = resolve
@@ -314,7 +325,7 @@ describe('a save that does not go through', () => {
       await Promise.resolve()
     })
     await act(async () => {
-      finish({ id: 'saved-1', name: 'holiday.png' })
+      finish({ name: 'holiday.png', fileId: 'saved-1' })
       await Promise.resolve()
     })
 

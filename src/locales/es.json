@@ -260,6 +260,8 @@
     "copyMessageLink": "Copiar enlace del mensaje",
     "copyWebLink": "Copiar enlace",
     "downloadToDrive": "A Twake Drive",
+    "seeInDrive": "Ver en Drive",
+    "openInDriveFailed": "No se pudo abrir el archivo en Twake Drive",
     "downloadToDevice": "A mi dispositivo",
     "savedToDrive": "Guardado en Drive",
     "saveToDriveFailed": "No se pudo guardar en Twake Drive",

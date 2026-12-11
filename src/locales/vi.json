@@ -260,6 +260,8 @@
     "copyMessageLink": "Sao chép liên kết tin nhắn",
     "copyWebLink": "Sao chép liên kết",
     "downloadToDrive": "Vào Twake Drive",
+    "seeInDrive": "Xem trong Drive",
+    "openInDriveFailed": "Không thể mở tệp trong Twake Drive",
     "downloadToDevice": "Vào thiết bị của tôi",
     "savedToDrive": "Đã lưu vào Drive",
     "saveToDriveFailed": "Không thể lưu vào Twake Drive",

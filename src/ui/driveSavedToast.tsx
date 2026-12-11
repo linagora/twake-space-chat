@@ -40,7 +40,7 @@ async function organize(
  */
 export function showSavedToDrive(
   driveFiles: DriveFiles,
-  fileId: string,
+  fileId: string | null,
   t: Translate,
   onOrganize: () => void
 ): void {
@@ -48,19 +48,23 @@ export function showSavedToDrive(
     message: t('chat.savedToDrive'),
     testId: 'message-notice',
     autoHideMs: SAVED_TOAST_MS,
-    action: close => (
-      <Button
-        size="small"
-        color="inherit"
-        data-testid="message-notice-organize"
-        onClick={() => {
-          close()
-          onOrganize()
-          void organize(driveFiles, fileId, t)
-        }}
-      >
-        {t('drive.organize')}
-      </Button>
-    )
+    // Without the id of the file there is nothing to move: no « Organize »
+    action:
+      fileId === null
+        ? undefined
+        : close => (
+            <Button
+              size="small"
+              color="inherit"
+              data-testid="message-notice-organize"
+              onClick={() => {
+                close()
+                onOrganize()
+                void organize(driveFiles, fileId, t)
+              }}
+            >
+              {t('drive.organize')}
+            </Button>
+          )
   })
 }

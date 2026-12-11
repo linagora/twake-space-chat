@@ -19,6 +19,7 @@ import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibi
 import { type Directory } from '@/application/ports/Directory'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
+import { type DriveSaves } from '@/application/ports/DriveSaves'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type IntentFetch } from '@/application/ports/IntentFetch'
@@ -130,6 +131,7 @@ import {
 } from '@/application/useCases/directory'
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
 import { makeWatchDoNotDisturbPresence } from '@/application/useCases/doNotDisturbPresence'
+import { makeDriveSaves } from '@/application/useCases/driveSaves'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
@@ -397,6 +399,8 @@ export function createChatApp(deps: {
   drivePicker?: DrivePicker
   /** Absent without Twake Drive and the Twake SSO: no « To Twake Drive ». */
   driveFiles?: DriveFiles
+  /** Absent in tests: no message was saved to Drive. */
+  driveSaves?: DriveSaves
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
@@ -457,6 +461,7 @@ export function createChatApp(deps: {
     quietHoursEnabled = false,
     drivePicker,
     driveFiles,
+    driveSaves,
     scribe,
     mailComposer,
     intentFetch,
@@ -793,6 +798,7 @@ export function createChatApp(deps: {
       votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
       endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
       editPoll: polls ? makeEditPoll({ polls, analytics }) : null,
+      ...makeDriveSaves({ driveSaves }),
       sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
     },
     /** The meetings associated with a room (lot 3 of Meetings in Chat). */

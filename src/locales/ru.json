@@ -260,6 +260,8 @@
     "copyMessageLink": "Копировать ссылку на сообщение",
     "copyWebLink": "Копировать ссылку",
     "downloadToDrive": "В Twake Drive",
+    "seeInDrive": "Показать в Drive",
+    "openInDriveFailed": "Не удалось открыть файл в Twake Drive",
     "downloadToDevice": "На моё устройство",
     "savedToDrive": "Сохранено в Drive",
     "saveToDriveFailed": "Не удалось сохранить в Twake Drive",

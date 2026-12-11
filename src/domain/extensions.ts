@@ -76,6 +76,15 @@ export interface SavedMessagesContent {
 /** Account data. The chats the user deleted for themselves (D186). */
 export const DELETED_CHATS_TYPE = 'app.twake.chat.deleted_chats'
 
+/**
+ * Room account data. The messages whose file Chat saved to Twake Drive, event
+ * ids only, the newest last, 500 at most (D904).
+ */
+export const DRIVE_SAVES_TYPE = 'app.twake.chat.drive_saves'
+export interface DriveSavesContent {
+  event_ids: string[]
+}
+
 /** Account data. The folders of the user, in order (D348). */
 export const FOLDERS_TYPE = 'app.twake.chat.folders'
 export interface FoldersContent {

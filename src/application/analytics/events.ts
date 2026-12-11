@@ -375,6 +375,7 @@ export type UiActionEvent =
   | { name: 'message_copied'; roomId: string; input: InputMethod }
   | { name: 'message_web_link_copied'; roomId: string; input: InputMethod }
   | { name: 'attachment_saved_to_drive'; roomId: string; input: InputMethod }
+  | { name: 'attachment_opened_in_drive'; roomId: string; input: InputMethod }
   | {
       name: 'attachment_organized_in_drive'
       roomId: string
