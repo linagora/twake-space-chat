@@ -107,7 +107,9 @@ jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
 }))
 
 const MINUTE = 60_000
-const now = Date.now()
+// Midday of a fixed local day: « minutes ago » stays today whatever the real
+// clock and zone (at 00:00 the rooms of 2 minutes ago were « Thu »).
+const now = new Date(2026, 5, 15, 12, 0).getTime()
 let nextIndex = 0
 
 const listed = (
@@ -220,8 +222,10 @@ beforeEach(() => {
   mockRoute.path = '/rooms/!room0'
   mockPermissions.canAddChildren = true
   mockNavigate.mockClear()
+  jest.spyOn(Date, 'now').mockReturnValue(now)
 })
 afterEach(() => {
+  jest.restoreAllMocks()
   localStorage.clear()
 })
 
