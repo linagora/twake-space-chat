@@ -4,7 +4,8 @@
 //   « Link copied »;
 // - « Download › To Twake Drive » opens the file (decrypted), signs in to the
 //   Twake SSO within the click when the user is not, saves it in Drive and
-//   says « Saved to Twake Drive », or « Could not save to Twake Drive ».
+//   says « Saved to Drive » (a popup, see useMessageActions.organize.spec), or
+//   « Could not save to Twake Drive ».
 //   Without Twake Drive in the app, or without a file, there is no such action;
 // - See in Drive (Clément, 2026-12-10): an attachment saved to Drive and found
 //   again there offers « See in Drive » in place of « To Twake Drive », which
@@ -178,6 +179,9 @@ async function click(name: string): Promise<void> {
 const writeText = jest.fn()
 beforeEach(() => {
   jest.clearAllMocks()
+  mockApp.attachments = {
+    openAttachment: () => Promise.resolve({ ok: true, data: BYTES })
+  }
   signedIn = true
   writeText.mockResolvedValue(undefined)
   Object.assign(navigator, { clipboard: { writeText } })
@@ -251,9 +255,7 @@ describe('« Download › To Twake Drive »', () => {
     expect(file.name).toBe('holiday.png')
     expect(file.mimeType).toBe('image/png')
     expect(Array.from(new Uint8Array(file.data))).toEqual([1, 2, 3])
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Saved to Twake Drive'
-    )
+    expect(await screen.findByText('Saved to Drive')).toBeTruthy()
     expect(trackUiAction).toHaveBeenCalledWith({
       name: 'attachment_saved_to_drive',
       roomId: ROOM,
@@ -291,7 +293,7 @@ describe('« Download › To Twake Drive »', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Could not save to Twake Drive'
     )
-    expect(screen.queryByText('Saved to Twake Drive')).toBeNull()
+    expect(screen.queryByText('Saved to Drive')).toBeNull()
     expect(trackUiAction).not.toHaveBeenCalledWith(
       expect.objectContaining({ name: 'attachment_saved_to_drive' })
     )
@@ -433,6 +435,8 @@ describe('« Download › See in Drive »', () => {
     marked(['$p'], { $p: 'file-1' })
     render(withPhoto)
     await screen.findByRole('button', { name: 'see in drive' })
+    // the port resolves when the viewer closes: keep it open
+    openFile.mockReturnValue(new Promise<void>(() => undefined))
 
     await click('see in drive')
 
@@ -525,15 +529,13 @@ describe('« To Twake Drive » marks what it saves', () => {
     ).toBe('file-1')
   })
 
-  it('still says « Saved to Twake Drive »', async () => {
+  it('still says « Saved to Drive »', async () => {
     saveFile.mockResolvedValue({ name: 'holiday.png', fileId: 'file-1' })
     render(withPhoto)
 
     await click('to drive')
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Saved to Twake Drive'
-    )
+    expect(await screen.findByText('Saved to Drive')).toBeTruthy()
   })
 
   it('a save that gives no file id is marked, and keeps « To Twake Drive » until Drive is asked again', async () => {
@@ -554,9 +556,7 @@ describe('« To Twake Drive » marks what it saves', () => {
 
     await click('to drive')
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Saved to Twake Drive'
-    )
+    expect(await screen.findByText('Saved to Drive')).toBeTruthy()
   })
 
   it('a failed save writes no mark and keeps « To Twake Drive »', async () => {

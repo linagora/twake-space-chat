@@ -62,8 +62,7 @@ export interface SharedSessionControl {
    * its network and still answer everything else (issue #1210).
    */
   probe(homeserverUrl: string): Promise<boolean>
-  /** Stops every session here, locally, with no network; the page then
-   * moves to a new worker. */
+  /** Stops every session here, locally, with no network; then the page moves to a new worker. */
   stopAll(): Promise<void>
 }
 
@@ -71,6 +70,8 @@ export interface StartOptions {
   liveKitUrl: string | null
   /** The listener of the suggestions, from the well-known (D74). */
   suggestionsUserId?: string | null
+  /** The side service account, from the well-known (invited when a call starts). */
+  sideServiceUserId?: string | null
   /** The room on screen in the tab that starts the client. */
   openRoomId?: string | null
   /**
@@ -207,9 +208,8 @@ async function startRunning(
         lastTab
           ? lastTab.openSsoFallback(url)
           : Promise.reject(new Error('reauthentication_cancelled')),
-      liveKitUrl: options.liveKitUrl,
-      suggestionsUserId: options.suggestionsUserId ?? null,
-      openRoomId: options.openRoomId ?? null,
+      // liveKitUrl, the listener, the side service, the room on screen
+      ...options,
       diagnostics,
       // Made only here, under the lock: two tabs never make two
       storeKey: {

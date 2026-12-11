@@ -13,13 +13,20 @@ export interface RoomNotificationPrefs {
   followAllThreads: boolean
   /** A « mentions only » or « nothing » room counts its messages. */
   badgeEveryMessage: boolean
+  /** « Suppress @room »: a room mention is an ordinary message (a push rule). */
+  suppressRoomMention: boolean
+  /** End of a timed mute, epoch ms; absent: until turned back on. */
+  muteUntil?: number
 }
 
 /**
  * The part kept in `app.twake.chat.room_notification_prefs`: the phone is
  * told by a push rule of the server, so `mobile` is never stored there.
  */
-export type StoredRoomNotificationPrefs = Omit<RoomNotificationPrefs, 'mobile'>
+export type StoredRoomNotificationPrefs = Omit<
+  RoomNotificationPrefs,
+  'mobile' | 'suppressRoomMention'
+>
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -28,6 +35,40 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 function roomsOf(content: unknown): Record<string, unknown> {
   const rooms = isPlainObject(content) ? content.rooms : undefined
   return isPlainObject(rooms) ? rooms : {}
+}
+
+const isEnd = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+
+/** The end of the timed mute of every room that has one, epoch ms. */
+export function muteEnds(content: unknown): Readonly<Record<string, number>> {
+  return Object.fromEntries(
+    Object.entries(roomsOf(content)).flatMap(([id, entry]) => {
+      const end = isPlainObject(entry) ? entry.mute_until : undefined
+      return isEnd(end) ? [[id, end]] : []
+    })
+  )
+}
+
+/** The rooms whose timed mute ended at `now` or before. */
+export function expiredMutes(content: unknown, now: number): string[] {
+  return Object.entries(muteEnds(content))
+    .filter(([, end]) => end <= now)
+    .map(([id]) => id)
+}
+
+/** The nearest end after `now` among `ends`; null: none is running. */
+export function nextEnd(
+  ends: Readonly<Record<string, number>>,
+  now: number
+): number | null {
+  const later = Object.values(ends).filter(end => end > now)
+  return later.length > 0 ? Math.min(...later) : null
+}
+
+/** The nearest end of a timed mute after `now`; null: none is running. */
+export function nextMuteEnd(content: unknown, now: number): number | null {
+  return nextEnd(muteEnds(content), now)
 }
 
 /**
@@ -44,7 +85,8 @@ export function readRoomNotificationPrefs(
   return {
     followAllThreads: room.follow_all_threads === true,
     badgeEveryMessage: room.badge_every_message === true,
-    desktop: room.desktop !== false
+    desktop: room.desktop !== false,
+    ...(isEnd(room.mute_until) && { muteUntil: room.mute_until })
   }
 }
 
@@ -66,13 +108,15 @@ export function withRoomNotificationPrefs(
     follow_all_threads: _follow,
     badge_every_message: _badge,
     desktop: _desktop,
+    mute_until: _muteUntil,
     ...kept
   } = isPlainObject(current) ? current : {}
   const entry = {
     ...kept,
     ...(prefs.followAllThreads && { follow_all_threads: true }),
     ...(prefs.badgeEveryMessage && { badge_every_message: true }),
-    ...(!prefs.desktop && { desktop: false })
+    ...(!prefs.desktop && { desktop: false }),
+    ...(prefs.muteUntil !== undefined && { mute_until: prefs.muteUntil })
   }
   return {
     rooms: Object.fromEntries(

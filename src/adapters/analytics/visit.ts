@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/domain/extensions'
+import { randomId } from '@/domain/randomId'
 
 const KEY = STORAGE_KEYS.analyticsVisit
 const IDLE_MS = 30 * 60_000
@@ -40,8 +41,7 @@ export const touchVisit = (now: number, memory: Visit | null): Visit => {
   } catch {
     // a private window: the id lives in memory
   }
-  const id =
-    known && now - known.lastAt <= IDLE_MS ? known.id : crypto.randomUUID()
+  const id = known && now - known.lastAt <= IDLE_MS ? known.id : randomId()
   const visit = { id, lastAt: now }
   try {
     localStorage.setItem(KEY, JSON.stringify(visit))

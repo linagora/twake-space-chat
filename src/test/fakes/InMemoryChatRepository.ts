@@ -672,6 +672,18 @@ export class InMemoryChatRepository
     return Promise.resolve(null)
   }
 
+  saveSuppressRoomMention(
+    roomId: string,
+    isOn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      suppressRoomMention: isOn
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   saveNotificationLevel(
     roomId: string,
     level: NotificationLevel
@@ -909,7 +921,7 @@ export class InMemoryChatRepository
   /** The message a failed `saveMessage` leaves as not sent; null: none. */
   #unsentId: string | null = null
 
-  saveMessage(
+  async saveMessage(
     roomId: string,
     text: string,
     {
@@ -922,13 +934,14 @@ export class InMemoryChatRepository
     }: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     if (this.#sendError && this.#unsentId) {
-      return Promise.resolve({
+      return {
         ok: false,
         error: this.#sendError,
         unsentId: this.#unsentId
-      })
+      }
     }
-    return this.#send(() => {
+    let eventId = ''
+    const result = await this.#send(() => {
       this.sentMessages.push({
         roomId,
         text,
@@ -939,13 +952,14 @@ export class InMemoryChatRepository
         ...(isSilent ? { isSilent } : {})
       })
       // As the adapter reads its key back (D769)
-      this.#showSent(
+      eventId = this.#showSent(
         roomId,
         text,
         replyToId,
         meeting ? { calendarEvent: meeting } : {}
       )
     })
+    return result.ok ? { ok: true, eventId } : result
   }
 
   /** Commands per room: set by the tests. */
@@ -1115,13 +1129,11 @@ export class InMemoryChatRepository
     text: string,
     replyToId: string | null = null,
     extra: Pick<Message, 'calendarEvent'> = {}
-  ): void {
+  ): string {
+    const echo = this.#echo(roomId, text, replyToId, extra)
     const messages = this.#messages[roomId]
-    if (!messages) return
-    this.#messages[roomId] = [
-      ...messages,
-      this.#echo(roomId, text, replyToId, extra)
-    ]
+    if (messages) this.#messages[roomId] = [...messages, echo]
+    return echo.id
   }
 
   /** A message of the user, just sent. */
@@ -1472,6 +1484,16 @@ export class InMemoryChatRepository
     return Promise.resolve(this.flags.get(roomId) ?? NO_FLAGS)
   }
 
+  fetchMuteEnds(): Promise<Readonly<Record<string, number>>> {
+    return Promise.resolve(
+      Object.fromEntries(
+        [...this.flags].flatMap(([id, { muteUntil }]) =>
+          muteUntil === undefined ? [] : [[id, muteUntil]]
+        )
+      )
+    )
+  }
+
   saveMarkedUnread(
     roomId: string,
     isMarkedUnread: boolean
@@ -1505,6 +1527,8 @@ export class InMemoryChatRepository
       badgeEveryMessage: boolean
       desktop: boolean
       mobile: boolean
+      suppressRoomMention: boolean
+      muteUntil?: number
     }
   ): Promise<Result<RoomRequestError>> {
     const before = this.flags.get(roomId) ?? NO_FLAGS
@@ -1515,12 +1539,15 @@ export class InMemoryChatRepository
     ) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
+    const { muteUntil: _end, ...kept } = before
     this.flags.set(roomId, {
-      ...before,
+      ...kept,
       followAllThreads: prefs.followAllThreads,
       badgeEveryMessage: prefs.badgeEveryMessage,
       desktop: prefs.desktop,
-      mobile: prefs.mobile
+      mobile: prefs.mobile,
+      suppressRoomMention: prefs.suppressRoomMention,
+      ...(prefs.muteUntil !== undefined && { muteUntil: prefs.muteUntil })
     })
     this.notifyChange()
     return Promise.resolve({ ok: true })

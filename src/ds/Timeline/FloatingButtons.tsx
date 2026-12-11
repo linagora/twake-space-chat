@@ -159,7 +159,7 @@ export function FloatingButtons({
         position: 'absolute',
         // Above the tabs of the thread windows, when they cover the list
         bottom: `calc(${String(STACK_BOTTOM)}px + var(${FLOATING_WINDOWS_GAP}, 0px))`,
-        // Above the composer where it floats over the list (a phone). The
+        // Above the composer where it floats over the list (the `new` layout, D930). The
         // literals are `COMPOSER_FLOATS_ATTR` and `COMPOSER_HEIGHT_VAR` of
         // Timeline.tsx, which imports this file: no import back (a cycle).
         '[data-composer-floats] &': {

@@ -22,6 +22,7 @@ import { aRoom } from '@/test/builders'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { type InMemoryCalendarAvailability } from '@/test/fakes/InMemoryCalendarAvailability'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { type InMemoryPresence } from '@/test/fakes/InMemoryPresence'
@@ -146,6 +147,8 @@ export interface Seed {
   isPinsPending?: boolean
   /** The presence of the people; none: no presence. */
   presence?: InMemoryPresence
+  /** The calendar of the people (busy blocks by address); none: no feature. */
+  calendar?: InMemoryCalendarAvailability
   /** Members whose identity changed (new device, new sign-in) and wait. */
   changedIdentities?: readonly string[]
 }
@@ -271,6 +274,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     }),
     ...(hasBook && { directory }),
     ...(seed.presence && { presence: seed.presence }),
+    ...(seed.calendar && { calendarAvailability: seed.calendar }),
     ...(seed.hasScribe && {
       scribe: {
         isSignedIn: () => true,

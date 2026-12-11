@@ -66,11 +66,12 @@ test('Desktop and Mobile notifications of a room: on by default, saved off, and 
     const mobile = dialog.getByRole('switch', { name: 'Mobile notifications' })
     // Above the two switches of before, in this order
     const switches = dialog.getByRole('switch')
-    await expect(switches).toHaveCount(4)
-    await expect(switches.nth(0)).toHaveAccessibleName('Desktop notifications')
-    await expect(switches.nth(1)).toHaveAccessibleName('Mobile notifications')
-    await expect(switches.nth(2)).toHaveAccessibleName('Follow every thread')
-    await expect(switches.nth(3)).toHaveAccessibleName(
+    await expect(switches).toHaveCount(5)
+    await expect(switches.nth(0)).toHaveAccessibleName('Suppress @room')
+    await expect(switches.nth(1)).toHaveAccessibleName('Desktop notifications')
+    await expect(switches.nth(2)).toHaveAccessibleName('Mobile notifications')
+    await expect(switches.nth(3)).toHaveAccessibleName('Follow every thread')
+    await expect(switches.nth(4)).toHaveAccessibleName(
       'Badge every new message'
     )
     await expect(

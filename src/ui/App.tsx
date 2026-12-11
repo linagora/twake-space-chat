@@ -4,12 +4,14 @@ import { BrowserRouter } from 'react-router'
 import { Button } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
+import { INTENTS_PATH } from '@/app/embedSignIn'
 import { useSession } from '@/app/session'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
 import { AddAccountDialog } from './AddAccountDialog'
 import { BackgroundAccount } from './BackgroundAccount'
+import { IntentsPage } from './IntentsPage'
 import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
@@ -116,7 +118,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         <SharedTheme />
         <SharedLanguage />
         <BrowserRouter>
-          <RoomsScreen />
+          <Screen />
         </BrowserRouter>
         {/* Its user id is there, so the sign-in reuses its device */}
         {addAgain ? (
@@ -129,6 +131,18 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         ) : null}
       </ChatAppProvider>
     </>
+  )
+}
+
+/**
+ * What the page shows: the intents Twake Mail frames (`/intents`) have no
+ * frame of Chat around them, every other path is the rooms screen.
+ */
+function Screen(): ReactElement {
+  return window.location.pathname === INTENTS_PATH ? (
+    <IntentsPage />
+  ) : (
+    <RoomsScreen />
   )
 }
 

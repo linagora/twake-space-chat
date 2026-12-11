@@ -14,7 +14,8 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   → twake-user-activity (bridge) → PostHog
 ```
 
-- **Endpoint**: `POST {side service}/analytics/events`, the base of the side
+- **Endpoint**: `POST {side service}/activity/events` (never `/analytics/`:
+  content blockers drop `/analytics/event`, EasyPrivacy), the base of the side
   service from the well-known of the homeserver
   (`app.twake.chat.side_service.base_url`, or the former
   `assistants.base_url`, D405).
@@ -242,6 +243,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_web_link_copied` | A web link found in the text of a message is copied, from its menu | `roomId`, `input` |
 | `attachment_saved_to_drive` | The file of a message is saved in the Twake Drive of the user, from its menu | `roomId`, `input` |
 | `attachment_opened_in_drive` | The file of a message already saved is opened in Twake Drive (« See in Drive »), from its menu | `roomId`, `input` |
+| `attachment_organized_in_drive` | « Organize » of the popup after « Save to Drive » is clicked, which opens the folder picker of Drive for the saved file | `roomId`, `input` |
 | `message_scheduled` | A message is scheduled (the server sends it later, MSC4140) | `roomId`, `input` |
 | `message_schedule_failed` | A message could not be scheduled, or its new time or words could not | `roomId`, `errorCode` |
 | `scheduled_message_cancelled` | A scheduled message is cancelled | `roomId`, `input` |
@@ -303,7 +305,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_marked_unread_failed` | | `roomId`, `errorCode` |
 | `room_tag_changed` | A room filed among the favourites, at the bottom (low priority), or back by its kind | `roomId`, `tag`: `favourite`, `low_priority`, `none`, `input` |
 | `room_tag_failed` | | `roomId`, `errorCode` |
-| `room_notification_prefs_changed` | « Advanced settings » of a room saved: « Desktop notifications », « Mobile notifications », « Follow every thread », « Badge every new message » | `roomId`, `desktop`, `mobile`, `followAllThreads`, `badgeEveryMessage`: booleans, `input` |
+| `room_notification_prefs_changed` | « Advanced settings » of a room saved: « Desktop notifications », « Mobile notifications », « Follow every thread », « Badge every new message », « Suppress @room », a timed mute (only whether one is set, never its end) | `roomId`, `desktop`, `mobile`, `followAllThreads`, `badgeEveryMessage`, `suppressRoomMention`, `isTimedMute`: booleans, `input` |
 | `room_notification_prefs_failed` | | `roomId`, `errorCode` |
 | `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D237) | `roomId`, `isIn`: boolean, `input` |
 | `room_folder_failed` | | `roomId`, `errorCode` |
@@ -346,6 +348,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
+| `mail_shared` | An e-mail of Twake Mail is posted in a room (the intent SHARE, contract C4); never its content | `roomId`, `hasComment`: boolean, `input` |
+| `mail_share_failed` | | `errorCode` |
+| `mail_share_cancelled` | The user closes the share without posting | `input` |
 | `notes_room_opened` | « My notes (you) » is opened, made on the first time | `input` |
 | `notes_room_open_failed` | | `errorCode` |
 | `assistant_opened` | The user opens the direct room with their assistant (D27); not when a message is asked about nor when the assistant is activated | `input` |
@@ -439,7 +444,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `call_started` | Join is pressed, before the call | `roomId`, `isVideo`: boolean, `input` |
+| `call_started` | Join is pressed, before the call | `roomId`, `isVideo`: boolean, `isQuiet`: `true` only when the call starts without ringing, `input` |
 | `call_joined` | The user is in the call | `roomId` |
 | `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `token_refused`, `token_bad_response`, `token_timeout`, `media_failed`, `connection_failed`, `joined_elsewhere`, `frame_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |

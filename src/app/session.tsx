@@ -501,6 +501,7 @@ async function startAccountNow(
       shared.control.start(credentials, {
         liveKitUrl: services.liveKitUrl,
         suggestionsUserId: services.suggestionsUserId,
+        sideServiceUserId: services.sideServiceUserId,
         openRoomId: roomIdOfPath(window.location.pathname),
         ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
       }),
@@ -536,6 +537,7 @@ async function startAccountNow(
       openSsoFallback: openSsoFallbackWindow,
       liveKitUrl: services.liveKitUrl,
       suggestionsUserId: services.suggestionsUserId,
+      sideServiceUserId: services.sideServiceUserId,
       openRoomId: roomIdOfPath(window.location.pathname)
     })
     matrix.session.subscribeEnd(event => {
@@ -572,6 +574,7 @@ async function startAccountNow(
   )
   const { app, stop } = wireChatApp(config, started, matrix, services, {
     workplace,
+    sso,
     sideServiceOpenId,
     isScribeOffered: await planAllowsScribe(
       { workplace, config, services },

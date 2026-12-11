@@ -47,12 +47,15 @@ export function makeFetchChatView(deps: {
   contactNames?: () => Promise<ContactNames>
   /** The listener of the suggestions (D102), none without one. */
   suggestionsUserId?: string | null
+  /** The side service account, quiet like the listener. */
+  sideServiceUserId?: string | null
 }): FetchChatView {
   const {
     timelines,
     accountPrefs,
     contactNames,
-    suggestionsUserId = null
+    suggestionsUserId = null,
+    sideServiceUserId = null
   } = deps
 
   return async (roomId, anchorEventId) => {
@@ -94,7 +97,7 @@ export function makeFetchChatView(deps: {
           lines: toRoomLines(
             events,
             messages.map(message => message.sentAt),
-            suggestionsUserId,
+            [suggestionsUserId, sideServiceUserId],
             deleted,
             roomId
           ),

@@ -170,7 +170,10 @@
       "missed": "Verpasst",
       "canceled": "Abgebrochen",
       "ongoing": "Läuft",
-      "join": "Beitreten"
+      "join": "Beitreten",
+      "startedBy": "%{name} hat einen Anruf gestartet",
+      "startedByYou": "Du hast einen Anruf gestartet",
+      "ended": "Anruf beendet"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} Kommentar |||| %{smart_count} Kommentare",
@@ -260,7 +263,7 @@
     "seeInDrive": "In Drive anzeigen",
     "openInDriveFailed": "Die Datei konnte nicht in Twake Drive geöffnet werden",
     "downloadToDevice": "Auf mein Gerät",
-    "savedToDrive": "In Twake Drive gespeichert",
+    "savedToDrive": "In Drive gespeichert",
     "saveToDriveFailed": "Speichern in Twake Drive fehlgeschlagen",
     "aiSection": "KI",
     "linkCopied": "Link kopiert",
@@ -550,7 +553,21 @@
     "followAllThreads": "Allen Threads folgen",
     "followAllThreadsHelp": "Bei jedem neuen Thread und seinen Antworten benachrichtigt werden.",
     "badgeEveryMessage": "Badge für jede neue Nachricht",
-    "badgeEveryMessageHelp": "Für jede neue Nachricht ein Badge am Raum anzeigen."
+    "badgeEveryMessageHelp": "Für jede neue Nachricht ein Badge am Raum anzeigen.",
+    "levelAll": "Alle Nachrichten",
+    "levelMentions": "Nur @Erwähnungen",
+    "levelNone": "Nichts",
+    "notificationLevel": "Benachrichtigungsstufe",
+    "muteDuration": "Dauer der Stummschaltung",
+    "mute15m": "Für 15 Minuten",
+    "mute1h": "Für 1 Stunde",
+    "mute3h": "Für 3 Stunden",
+    "mute8h": "Für 8 Stunden",
+    "mute24h": "Für 24 Stunden",
+    "muteUntilBackOn": "Bis ich es wieder einschalte",
+    "muteUntilTime": "Bis %{time}",
+    "suppressRoomMention": "@room unterdrücken",
+    "suppressRoomMentionHelp": "Ein @room in diesem Raum zählt als normale Nachricht."
   },
   "security": {
     "banner": "Sie sind angemeldet, aber dieses Gerät kann Ihre verschlüsselten Nachrichten noch nicht lesen. Verifizieren Sie es, um sie zu lesen.",
@@ -924,6 +941,7 @@
     "pushInRoom": "in",
     "pushEncryptedBody": "Sie haben eine verschlüsselte Nachricht",
     "pushAssistantRequest": "möchte seinen Assistenten in die Unterhaltung holen",
+    "pushCallStarted": "hat einen Anruf gestartet",
     "closedTab": {
       "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist. Verschlüsselte Nachrichten erscheinen ohne Text.",
       "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."
@@ -1089,6 +1107,8 @@
   "call": {
     "title": "Anruf",
     "start": "Anruf starten",
+    "startQuiet": "Ohne Klingeln",
+    "ring": "Anrufen",
     "join": "Dem Anruf beitreten (%{smart_count} Person) |||| Dem Anruf beitreten (%{smart_count} Personen)",
     "preCall": {
       "encrypted": "Dieser Anruf ist Ende-zu-Ende-verschlüsselt",
@@ -1313,7 +1333,9 @@
     "created": "Aufgabe erstellt",
     "open": "Aufgabe öffnen",
     "unavailable": "Twake Tasks konnte hier nicht geöffnet werden.",
-    "openTasks": "Twake Tasks öffnen"
+    "openTasks": "Twake Tasks öffnen",
+    "done": "Erledigt",
+    "due": "Fällig %{date}"
   },
   "meeting": {
     "schedule": "Besprechung planen",
@@ -1355,9 +1377,14 @@
     "away": "Abwesend",
     "dnd": "Nicht stören",
     "vacation": "Im Urlaub",
-    "offline": "Offline"
+    "offline": "Offline",
+    "busyUntil": "In einer Besprechung bis %{time}"
   },
   "drive": {
+    "organize": "Ordnen",
+    "saveTo": "Speichern unter",
+    "movedTo": "%{name} nach %{path} verschoben",
+    "moveFailed": "Die Datei konnte nicht verschoben werden. Sie bleibt dort, wo sie gespeichert wurde.",
     "title": "Twake Drive",
     "open": "Aus Twake Drive hinzufügen",
     "attach": "Anhängen",
@@ -1765,5 +1792,15 @@
     "reserved": "Diese Taste gehört dem Browser oder der App",
     "taken": "Bereits belegt durch „%{action}“",
     "help": "Diese Tasten gelten nur auf diesem Gerät."
+  },
+  "mailShare": {
+    "title": "In Chat besprechen",
+    "to": "Senden an",
+    "comment": "Kommentar hinzufügen",
+    "noMatch": "Kein Chat passt.",
+    "none": "Sie haben noch keine Chats.",
+    "loadFailed": "Ihre Chats konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "unavailable": "Diese E-Mail kann nicht geteilt werden."
   }
 }

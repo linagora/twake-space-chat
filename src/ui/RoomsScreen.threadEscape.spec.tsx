@@ -137,7 +137,7 @@ jest.mock('@/app/errorReporting', () => ({
 }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
-  FeedbackButton: () => null
+  FeedbackBarButton: () => null
 }))
 jest.mock('@linagora/twake-bar', () => ({
   SdkProvider: ({ children }: { children: unknown }) => children,

@@ -43,7 +43,7 @@ export function spaceChildren(client: MatrixClient): Set<string> {
 
 /**
  * A room of the two of us, class B of D679: a conversation, not a group.
- * Never with a bot nor the listener of the suggestions (`listenerId`): they
+ * Never with a bot, the listener of the suggestions nor the side service (`quietIds`): they
  * are no person; their rooms count only as m.direct or an invitation names
  * them (D98). Made by one of the two, and its history kept among its members
  * (#1445): a third person's room, left behind, is never the conversation.
@@ -51,10 +51,10 @@ export function spaceChildren(client: MatrixClient): Set<string> {
 export function isUnnamedPairWith(
   room: Room,
   userId: string,
-  listenerId: string | null
+  quietIds: readonly string[]
 ): boolean {
   return (
-    userId !== listenerId &&
+    !quietIds.includes(userId) &&
     !isBotMember(room, userId) &&
     isPlainRoom(room) &&
     isMadeByOneOf(room, [userId, room.myUserId]) &&

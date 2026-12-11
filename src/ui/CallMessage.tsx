@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
 import { type Message } from '@/domain/message'
@@ -9,6 +10,7 @@ import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatCallDuration, formatTime } from './format'
+import { roomListQuery } from './queries'
 import { type Translate, useI18n } from './useI18n'
 
 type Call = NonNullable<Message['call']>
@@ -21,10 +23,25 @@ function statusOf(call: Call, t: Translate, lang: string): string {
   return t(`chat.call.${call.outcome}`)
 }
 
+/** « Bob started a call » for a call started without ringing, else its kind. */
+function titleOf(call: Call, message: Message, t: Translate): string {
+  if (!call.isQuiet) {
+    return t(`chat.call.${call.direction}${call.isVideo ? 'Video' : ''}`)
+  }
+  return message.isOwn
+    ? t('chat.call.startedByYou')
+    : t('chat.call.startedBy', { name: message.senderName })
+}
+
+function toneOf(outcome: Call['outcome']): 'error' | 'success' | 'muted' {
+  if (outcome === 'ended') return 'muted'
+  return outcome === 'ongoing' || outcome === 'answered' ? 'success' : 'error'
+}
+
 /** The arrow: the user's own call, a received one answered or going on, or missed. */
 function arrowOf(call: Call, isOwn: boolean): 'out' | 'in' | 'missed' {
   if (isOwn) return 'out'
-  return call.outcome === 'answered' || call.outcome === 'ongoing'
+  return call.outcome !== 'missed' && call.outcome !== 'canceled'
     ? 'in'
     : 'missed'
 }
@@ -36,14 +53,15 @@ function arrowOf(call: Call, isOwn: boolean): 'out' | 'in' | 'missed' {
  * call button of the room header opens (`usePreCall`), so there is a single
  * way to join. `useIsInCall` subscribes to the call controls
  * (useSyncExternalStore): the button goes as soon as the user is in the call.
- * The card of a call thread lives in a channel only (D105), never in a direct
- * room, hence `isDirect` false.
+ * `isDirect` is the one of the room: a quiet call card also lives in a direct
+ * room.
  *
  * Used by: CallMessage.
  */
 function useJoinOngoing(
   roomId: string,
-  isGoingOn: boolean
+  isGoingOn: boolean,
+  isDirect: boolean
 ): {
   join: { label: string; onClick: () => void } | undefined
   dialog: ReactElement | null
@@ -51,7 +69,7 @@ function useJoinOngoing(
   const { t } = useI18n()
   const { app } = useChatApp()
   const isInCall = useIsInCall(roomId)
-  const preCall = usePreCall(roomId, false, true)
+  const preCall = usePreCall(roomId, isDirect, true)
   const canJoin = isGoingOn && !!app.calls.callControls && !isInCall
   return {
     join: canJoin
@@ -92,7 +110,13 @@ export function CallMessage({
   const display = useDisplayPreferences()
   const { thread } = message
   const isGoingOn = call.outcome === 'ongoing'
-  const { join, dialog } = useJoinOngoing(roomId, isGoingOn)
+  const { app, accountKey } = useChatApp()
+  const { data: isDirect = false } = useQuery({
+    ...roomListQuery(app, accountKey),
+    select: rooms =>
+      rooms.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
+  })
+  const { join, dialog } = useJoinOngoing(roomId, isGoingOn, isDirect)
   return (
     <>
       <CallLine
@@ -102,11 +126,12 @@ export function CallMessage({
         isOwn={message.isOwn}
         isVideo={call.isVideo}
         direction={arrowOf(call, message.isOwn)}
-        title={t(`chat.call.${call.direction}${call.isVideo ? 'Video' : ''}`)}
+        title={titleOf(call, message, t)}
         status={statusOf(call, t, lang)}
-        tone={isGoingOn || call.outcome === 'answered' ? 'success' : 'error'}
+        tone={toneOf(call.outcome)}
         time={formatTime(message.sentAt, lang, display.clock)}
         join={join}
+        isFlat={display.bubbleAlign === 'left'}
       >
         {thread && onOpenThread ? (
           <MessageThreadCard thread={thread} onOpenThread={onOpenThread} />

@@ -3,7 +3,7 @@
 // description, markdown, quotes the message, names its author and its room,
 // and links back to it. The text of a message is written by anyone: whatever
 // it holds stays inside the quote.
-import { taskDraftOf } from './task'
+import { taskDraftOf, taskLinksOf } from './task'
 
 const LINK = 'https://chat.twake.test/rooms/!r%3At?event=%24m'
 
@@ -249,5 +249,98 @@ describe('the description of a task made from a huge message', () => {
     expect(kept.startsWith(`${start}${emoji}`)).toBe(true)
     // Nothing but whole emojis after the start
     expect(kept.slice(shift).split(emoji).join('')).toBe('')
+  })
+})
+
+// A card under a message for each link to a task of Twake Tasks: the board and
+// the key are in the link, `<TWAKE_TASKS_URL>/boards/<boardId>?task=<key>`.
+// A message is written by anyone: only a link on the origin of Tasks counts,
+// and no more than three cards go under one message.
+describe('the tasks a text links to', () => {
+  const TASKS = 'https://tasks.twake.test'
+  const link = (boardId: string, key: string): string =>
+    `${TASKS}/boards/${boardId}?task=${key}`
+
+  it('reads the board and the key of a link to a task', () => {
+    expect(taskLinksOf(`Look at ${link('b1', 'CHAT-12')}`, TASKS)).toEqual([
+      { boardId: 'b1', key: 'CHAT-12', href: link('b1', 'CHAT-12') }
+    ])
+  })
+
+  it('reads a link followed by punctuation or between brackets', () => {
+    expect(
+      taskLinksOf(`(${link('b1', 'CHAT-12')}), thanks.`, TASKS).map(
+        ({ key }) => key
+      )
+    ).toEqual(['CHAT-12'])
+    expect(
+      taskLinksOf(`see ${link('b1', 'CHAT-13')}.`, TASKS).map(({ key }) => key)
+    ).toEqual(['CHAT-13'])
+  })
+
+  it('finds nothing in a text without a link to a task', () => {
+    expect(taskLinksOf('No link here', TASKS)).toEqual([])
+    expect(
+      taskLinksOf('See https://example.org/boards/b1?task=A-1', TASKS)
+    ).toEqual([])
+  })
+
+  it.each([
+    ['a board without a task', `${TASKS}/boards/b1`],
+    ['a task without a board', `${TASKS}/boards?task=A-1`],
+    ['an empty key', `${TASKS}/boards/b1?task=`],
+    ['the home of Tasks', `${TASKS}/`],
+    ['a task page that is no board', `${TASKS}/tasks/CHAT-1`]
+  ])('shows no card for %s', (_, url) => {
+    expect(taskLinksOf(`See ${url}`, TASKS)).toEqual([])
+  })
+
+  it.each([
+    ['another site', 'https://example.org/boards/b1?task=A-1'],
+    [
+      'a host that only starts like Tasks',
+      'https://tasks.twake.test.evil.test/boards/b1?task=A-1'
+    ],
+    [
+      'a host that only ends like Tasks',
+      'https://eviltasks.twake.test/boards/b1?task=A-1'
+    ],
+    ['Tasks in clear text', 'http://tasks.twake.test/boards/b1?task=A-1'],
+    ['another port', 'https://tasks.twake.test:8443/boards/b1?task=A-1'],
+    [
+      'an address inside another address',
+      'https://evil.test/https://tasks.twake.test/boards/b1?task=A-1'
+    ]
+  ])('never reads %s as a task of Tasks', (_, url) => {
+    expect(
+      taskLinksOf(`See ${url}`, TASKS).filter(
+        ({ href }) => !href.startsWith(TASKS)
+      )
+    ).toEqual([])
+    expect(taskLinksOf(`See ${url}`, TASKS)).toEqual([])
+  })
+
+  it('reads every link, in the order of the text, once each', () => {
+    const text = `${link('b1', 'A-1')} then ${link('b2', 'B-2')} and ${link('b1', 'A-1')} again`
+
+    expect(
+      taskLinksOf(text, TASKS).map(({ boardId, key }) => `${boardId}/${key}`)
+    ).toEqual(['b1/A-1', 'b2/B-2'])
+  })
+
+  it('keeps the first three links of a text', () => {
+    const text = ['A-1', 'A-2', 'A-3', 'A-4', 'A-5']
+      .map(key => link('b1', key))
+      .join('\n')
+
+    expect(taskLinksOf(text, TASKS).map(({ key }) => key)).toEqual([
+      'A-1',
+      'A-2',
+      'A-3'
+    ])
+  })
+
+  it('reads nothing without the address of Tasks', () => {
+    expect(taskLinksOf(`See ${link('b1', 'A-1')}`, '')).toEqual([])
   })
 })

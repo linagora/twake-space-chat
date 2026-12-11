@@ -94,6 +94,7 @@ export type UiActionEvent =
       durationMs: number
     }
   | { name: 'session_started' }
+  | { name: 'mail_share_cancelled'; input: InputMethod }
   | {
       name: 'ui_rage_clicked'
       /** The static `data-testid` of the control clicked again and again. */
@@ -375,6 +376,11 @@ export type UiActionEvent =
   | { name: 'message_web_link_copied'; roomId: string; input: InputMethod }
   | { name: 'attachment_saved_to_drive'; roomId: string; input: InputMethod }
   | { name: 'attachment_opened_in_drive'; roomId: string; input: InputMethod }
+  | {
+      name: 'attachment_organized_in_drive'
+      roomId: string
+      input: InputMethod
+    }
   | { name: 'help_opened'; input: InputMethod }
   | { name: 'help_menu_opened'; input: InputMethod }
   | {
@@ -529,6 +535,8 @@ export type AnalyticsEvent =
       name: 'call_started'
       roomId: string
       isVideo: boolean
+      /** Started without ringing; absent otherwise. */
+      isQuiet?: true
       input: InputMethod
     }
   | { name: 'call_joined'; roomId: string }
@@ -598,6 +606,8 @@ export type AnalyticsEvent =
       badgeEveryMessage: boolean
       desktop: boolean
       mobile: boolean
+      suppressRoomMention: boolean
+      isTimedMute: boolean
       input: InputMethod
     }
   | {
@@ -629,6 +639,13 @@ export type AnalyticsEvent =
   | { name: 'room_create_failed'; errorCode: string }
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
+  | {
+      name: 'mail_shared'
+      roomId: string
+      hasComment: boolean
+      input: InputMethod
+    }
+  | { name: 'mail_share_failed'; errorCode: string }
   | { name: 'notes_room_opened'; input: InputMethod }
   | { name: 'notes_room_open_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }

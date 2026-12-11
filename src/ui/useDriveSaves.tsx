@@ -54,6 +54,8 @@ export function useDriveSaves(roomId: string): {
   const recordSave = useCallback(
     async (eventId: string, fileId: string | null): Promise<void> => {
       if (fileId !== null) {
+        // A read still in flight would overwrite the entry when it lands
+        await queryClient.cancelQueries({ queryKey: key })
         queryClient.setQueryData<ReadonlyMap<string, string>>(key, previous =>
           new Map(previous).set(eventId, fileId)
         )

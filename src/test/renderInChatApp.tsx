@@ -9,6 +9,7 @@ import { type Calls } from '@/application/ports/Calls'
 import { type Directory } from '@/application/ports/Directory'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
+import { type TaskReader } from '@/application/ports/TaskReader'
 import { ChatAppProvider } from '@/ui/chatAppContext'
 
 import { type InMemoryChatRepository } from './fakes/InMemoryChatRepository'
@@ -28,6 +29,8 @@ export function renderInChatApp(
   services: {
     meetUrl?: string | null
     twakeCalendarUrl?: string | null
+    /** Twake Tasks: where the cards of tasks read; absent: none. */
+    twakeTasksUrl?: string | null
     releaseNotesRoom?: string | null
     twakeMailUrl?: string | null
     publicPagesUrl?: string
@@ -40,6 +43,8 @@ export function renderInChatApp(
     directory?: Directory
     meetingScheduler?: MeetingScheduler
     mailComposer?: MailComposer
+    /** Twake Tasks, read for the cards of tasks; absent: none. */
+    taskReader?: TaskReader
     analytics?: Analytics
     /** The calls and their media; absent: no call. */
     calls?: Calls
@@ -65,6 +70,7 @@ export function renderInChatApp(
           accountKey: '@a:localhost',
           userId: '@a:localhost',
           twakeCalendarUrl: services.twakeCalendarUrl ?? null,
+          twakeTasksUrl: services.twakeTasksUrl ?? null,
           releaseNotesRoom: services.releaseNotesRoom ?? null,
           twakeMailUrl: services.twakeMailUrl ?? null,
           ...(services.publicPagesUrl && {

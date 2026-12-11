@@ -88,3 +88,31 @@ test('« Download » of an image is one plain item without Twake Drive', async f
   await expect(screen.getByTestId('message-download-drive')).toHaveCount(0)
   await expect(screen.getByTestId('message-download-device')).toHaveCount(0)
 })
+
+test('the rows of « Download » with Twake Drive each show an icon', async fixtures => {
+  // Twake Drive is not in the stack: the rows are only there when it is.
+  // Written for the nightly run, not run locally (docs/e2e.md).
+  const { screen } = fixtures
+  const name = `Download icons ${String(Date.now())}`
+  await createRoom(name, 'a picture follows')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+  await screen.getByTestId('composer-send').click()
+  await expect(screen.getByTestId('image-preview')).toBeVisible({
+    timeout: 30_000
+  })
+  const photo = screen.getByTestId('message').last()
+  await photo.getByTestId('message-hover').hover()
+  await photo.getByTestId('message-more').click()
+  await screen.getByTestId('message-download').hover()
+
+  await expect(
+    screen.getByTestId('message-download-drive').locator('svg')
+  ).toBeVisible()
+  await expect(
+    screen.getByTestId('message-download-device').locator('svg')
+  ).toBeVisible()
+})

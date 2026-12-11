@@ -833,6 +833,8 @@ export function InfoPanel({
       {isAdvancedOpen ? (
         <RoomNotificationPrefsDialog
           roomId={roomId}
+          level={notifications.level}
+          onChooseLevel={notifications.choose}
           onClose={() => {
             setIsAdvancedOpen(false)
           }}

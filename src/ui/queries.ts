@@ -55,6 +55,12 @@ export const chatKeys = {
   person: (accountKey: string, userId: string) =>
     ['person', accountKey, userId] as const,
   ownProfile: (accountKey: string) => ['ownProfile', accountKey] as const,
+  // The person of Chat behind the sender of a shared e-mail
+  mailSender: (accountKey: string, email: string) =>
+    ['mail-sender', accountKey, email] as const,
+  // The service of the intent the page `/intents` answers: one per page
+  intentService: (accountKey: string) =>
+    ['intent-service', accountKey] as const,
   ownProfileEditable: (accountKey: string) =>
     ['ownProfileEditable', accountKey] as const,
   pins: (accountKey: string, roomId: string) =>
@@ -95,6 +101,8 @@ export const chatKeys = {
     ['status', accountKey, userId] as const,
   presence: (accountKey: string, userId: string | null) =>
     ['presence', accountKey, userId] as const,
+  busy: (accountKey: string, userId: string | null) =>
+    ['busy', accountKey, userId] as const,
   thread: (accountKey: string, roomId: string, threadId: string) =>
     ['thread', accountKey, roomId, threadId] as const,
   threadResolution: (accountKey: string, roomId: string, threadId: string) =>
@@ -141,6 +149,8 @@ export const chatKeys = {
     ['identityWarnings', accountKey, roomId] as const,
   linkPreview: (accountKey: string, roomId: string, href: string) =>
     ['link-preview', accountKey, roomId, href] as const,
+  task: (accountKey: string, boardId: string, key: string) =>
+    ['task', accountKey, boardId, key] as const,
   linkedMessage: (accountKey: string, roomId: string, eventId: string) =>
     ['linked-message', accountKey, roomId, eventId] as const,
   botCommands: (accountKey: string, roomId: string) =>
@@ -262,6 +272,9 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   person: false,
   ownProfile: true,
   ownProfileEditable: false,
+  // ToM, asked once per page; the service of an intent is made once
+  'mail-sender': false,
+  'intent-service': false,
   pins: true,
   'room-meetings': true,
   contactsVisibility: true,
@@ -281,6 +294,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   spaceChildren: false,
   status: false,
   presence: false,
+  // The calendar is read again by its own timer, not at each sync
+  busy: false,
   thread: true,
   'thread-resolution': true,
   'thread-follow': true,
@@ -307,6 +322,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   messageVersions: true,
   identityWarnings: true,
   'link-preview': false,
+  // Another service's page, read when shown and after a minute (not per sync)
+  task: false,
   // A message of another room, maybe asked to the server: once per page, as
   // the preview of a web link, never one request per card at each sync
   'linked-message': false,
@@ -1131,4 +1148,35 @@ export const scheduledMessagesQuery = (
       (await app.scheduled?.fetchScheduledMessages(roomId)) ?? [],
     // One more try, then the screen says it failed and offers Retry
     retry: 1
+  })
+
+/**
+ * The person of Chat whose e-mail is the sender's (ToM), or null: none, or
+ * no ToM.
+ */
+export const mailSenderQuery = (
+  app: ChatApp,
+  accountKey: string,
+  email: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.mailSender(accountKey, email),
+    queryFn: async () => (await app.contacts.findMailSender?.(email)) ?? null
+  })
+
+/**
+ * The service of the intent of Twake Mail this page answers, and the e-mail
+ * it was given (null when that is not an e-mail of the contract). Made once
+ * per page: cozy-interapp tells Twake Mail that the service is ready, and
+ * asking twice would tell it twice. Reads the intent with the token of the
+ * stack of the workplace, and rejects without it.
+ */
+export const intentServiceQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.intentService(accountKey),
+    queryFn: () => app.startIntentService(),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    structuralSharing: false,
+    retry: false
   })

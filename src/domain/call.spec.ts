@@ -1,8 +1,13 @@
 import {
+  RING_FALLBACK_GRACE_MS,
+  RING_MS,
   currentDeviceId,
   findCallThread,
   recordingModeOf,
-  shouldMirror
+  ringAsks,
+  shouldMirror,
+  type CallMember,
+  type CallRing
 } from './call'
 import { type Message } from './message'
 
@@ -94,5 +99,63 @@ describe('the mode of a recording', () => {
     '{"recording_mode":"other"}'
   ])('takes %j for a plain recording while one runs', metadata => {
     expect(recordingModeOf(true, metadata)).toBe('screen_recording')
+  })
+})
+
+describe('ringAsks: a call started without ringing', () => {
+  const justJoined = [
+    { userId: '@bob:t', deviceId: 'B', joinedAt: NOW - 1_000 }
+  ]
+  const ring = (extra: Partial<CallRing> = {}): CallRing => ({
+    roomId: '!dm',
+    eventId: '$r',
+    until: NOW + RING_MS,
+    isDeclined: false,
+    ...extra
+  })
+
+  it('does not ask for the user in a direct room, though the other just joined', () => {
+    expect(
+      ringAsks(ring({ isQuiet: true }), justJoined, '@me:t', true, NOW)
+    ).toBe(false)
+  })
+
+  const joined = (msAgo: number): CallMember[] => [
+    { userId: '@bob:t', deviceId: 'B', joinedAt: NOW - msAgo }
+  ]
+
+  it('still asks when no ring is known: a client that sends none, once the grace is over', () => {
+    expect(RING_FALLBACK_GRACE_MS).toBe(2_000)
+    expect(ringAsks(undefined, joined(2_500), '@me:t', true, NOW)).toBe(true)
+  })
+
+  it('waits for the ring before it asks: the other joined 500 ms ago, none known', () => {
+    expect(ringAsks(undefined, joined(500), '@me:t', true, NOW)).toBe(false)
+  })
+
+  it('asks at once for a known real ring, though the other joined 100 ms ago', () => {
+    expect(ringAsks(ring(), joined(100), '@me:t', true, NOW)).toBe(true)
+  })
+
+  it('never asks for a quiet ring, in or after the grace', () => {
+    expect(
+      ringAsks(ring({ isQuiet: true }), joined(500), '@me:t', true, NOW)
+    ).toBe(false)
+    expect(
+      ringAsks(ring({ isQuiet: true }), joined(2_500), '@me:t', true, NOW)
+    ).toBe(false)
+  })
+
+  it('stops asking once a ring would have ended, with no ring known', () => {
+    expect(ringAsks(undefined, joined(RING_MS + 1), '@me:t', true, NOW)).toBe(
+      false
+    )
+  })
+
+  it('asks while a real ring lasts, until declined', () => {
+    expect(ringAsks(ring(), justJoined, '@me:t', true, NOW)).toBe(true)
+    expect(
+      ringAsks(ring({ isDeclined: true }), justJoined, '@me:t', true, NOW)
+    ).toBe(false)
   })
 })

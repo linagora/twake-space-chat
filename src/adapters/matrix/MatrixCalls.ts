@@ -41,6 +41,7 @@ import {
   liveMemberEvents,
   nextMemberExpiry,
   readDeclinedRing,
+  readQuietCall,
   readRing
 } from './callRing'
 import { CALL_THREAD_KEY } from './callThread'
@@ -90,7 +91,10 @@ export class MatrixCalls implements Calls {
   readonly #diagnostics: Diagnostics | undefined
   readonly #listeners = new Set<() => void>()
   /** The rooms someone else rang for, the ring and until when it lasts. */
-  readonly #rings = new Map<string, { eventId: string; until: number }>()
+  readonly #rings = new Map<
+    string,
+    { eventId: string; until: number; isQuiet?: true }
+  >()
   /** The ring this user last sent, by room. */
   readonly #sentRings = new Map<string, string>()
   /** The calls this user rings, until they leave (their call event). */
@@ -162,7 +166,11 @@ export class MatrixCalls implements Calls {
     clearTimeout(this.#expiryTimer)
     this.#expiryTimer = undefined
     const now = Date.now()
-    const next = nextMemberExpiry(this.#client.getRooms(), now)
+    const next = nextMemberExpiry(
+      this.#client.getRooms(),
+      now,
+      this.#client.getUserId() ?? ''
+    )
     if (next === null) return
     // setTimeout caps at 2^31 ms: a later expiry re-arms at the cap
     this.#expiryTimer = setTimeout(
@@ -297,7 +305,12 @@ export class MatrixCalls implements Calls {
   saveJoin(
     roomId: string,
     focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
+    options: {
+      isVideo: boolean
+      isRinging: boolean
+      isQuiet?: true
+      isEncrypted: boolean
+    }
   ): Promise<Result<CallError>> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
@@ -356,7 +369,9 @@ export class MatrixCalls implements Calls {
               notificationType: 'ring' as const,
               notificationLifetimeMs: RING_MS
             }
-          : {})
+          : options.isQuiet
+            ? { notificationType: 'notification' as const }
+            : {})
       }
     )
     return Promise.resolve({ ok: true })
@@ -489,12 +504,32 @@ export class MatrixCalls implements Calls {
       return isHeard
     }
     if (event.getSender() === ownUserId) return false
-    const ring = readRing(event)
-    const eventId = event.getId()
+    const quiet = readQuietCall(event)
+    return this.#keepRing(
+      roomId,
+      event.getId(),
+      quiet ?? readRing(event),
+      quiet
+    )
+  }
+
+  #keepRing(
+    roomId: string,
+    eventId: string | undefined,
+    ring: { until: number } | null,
+    quiet: { until: number } | null
+  ): boolean {
     if (!ring || !eventId || ring.until <= Date.now()) return false
     const known = this.#rings.get(roomId)
-    if (known && known.until >= ring.until) return false
-    this.#rings.set(roomId, { eventId, until: ring.until })
+    // A real ring replaces a quiet notification, never the other way round
+    const isLater =
+      !known || known.until < ring.until || (known.isQuiet && !quiet)
+    if (!isLater) return false
+    this.#rings.set(roomId, {
+      eventId,
+      until: ring.until,
+      ...(quiet ? { isQuiet: true as const } : {})
+    })
     return true
   }
 
@@ -514,7 +549,7 @@ export class MatrixCalls implements Calls {
 
   async saveDecline(roomId: string): Promise<void> {
     const ring = this.#rings.get(roomId)
-    if (!ring) return
+    if (!ring || ring.isQuiet) return
     this.#declined.add(ring.eventId)
     await this.#sendInClear(roomId, EventType.RTCDecline, {
       'm.relates_to': {
@@ -546,11 +581,12 @@ export class MatrixCalls implements Calls {
       if (until <= now) this.#rings.delete(roomId)
     }
     return Promise.resolve(
-      [...this.#rings].map(([roomId, { eventId, until }]) => ({
+      [...this.#rings].map(([roomId, { eventId, until, isQuiet }]) => ({
         roomId,
         eventId,
         until,
-        isDeclined: this.#declined.has(eventId)
+        isDeclined: this.#declined.has(eventId),
+        ...(isQuiet ? { isQuiet } : {})
       }))
     )
   }

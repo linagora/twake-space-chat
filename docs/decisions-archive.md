@@ -5885,6 +5885,22 @@ A real browser, after D622, found three faults in an album that jsdom could not 
 - **The grid shrinks with its bubble**: two columns of `minmax(0, 158px)`, and one track of `minmax(0, 1fr)` inside each tile, so that the image (max width 100%, its aspect ratio kept) follows its column: square tiles, the wide last tile as high as one tile.
 - `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/ImagePreview/ImagePreview.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
 
+## D628. An open room mounts its latest 50 messages, then widens as the reader goes up (bug relayed by Clément, 2026-11-09; updates D575, D605)
+
+> « Quand on lançait la visio dans un canal et qu'on changeait de canal, quand on voulait revenir dans le canal, c'était très très lent. […] l'objectif, c'est que quand on change de canal avec une visio lancée dans un autre, qu'il n'y ait pas de bug, pas de ralentissement et que ce soit à peu près instantané. »
+
+Users of ng found the room of a call slow to open again; a reload cured it. Not the call: the client keeps every message it received since the page loaded, and a room opened again mounted them all. The room of a meeting is the one written in during it, so it grew the most. On a bench (production build, 8 messages written per visit, 12 visits), the room went from 37 to 213 bubbles and from 106 ms to 413–624 ms to show; the call itself costs about 30 % of CPU, not a bug.
+
+Clément: « la fenêtre de messages est importante parce qu'on veut que les chats soient les plus rapides possibles tout en préservant la recherche par message dans des messages non chargés » — the very first message of the room, a message far back, a search result and « load more » must still work.
+
+- **Window**: an open room mounts its latest 50 messages (`TIMELINE_PAGE`, `timelineWindowOf` in `src/domain/timelineWindow.ts`), reaching back to what it must show: the first unread (D575), where the reader left the room, a linked message (D605) and the first message of a day gone to (`?date=`). Its start lives in the conversation pane, keyed by room: each open starts again from the latest page. It never shrinks while the room stays open.
+- **Going up**: « load more » shows the next 50 messages held in memory first, then pages the server as before; a room shows from its creation once every page came.
+- **Reader's moves only**: a wheel, a touch or a key aimed at the list counts as the reader scrolling; one over the room list does not, so opening a room no longer widens its window. A list without height (behind the column of a call) asks for no page.
+- **Go to date**: only pages from the server count in its 20 (`MAX_DATE_PAGES`), and the 20th is used.
+- **A new view** (a jump far back, then « Jump to latest ») starts from its latest page, not from where the room was left.
+- Bench after: 37, 53, then 58 to 59 bubbles on every visit; 131 to 184 ms with a call, with no climb over the visits.
+- Risk: the messages stay held in memory (the SDK keeps them, D605); only what is mounted is bounded. A reader who comes back without ever scrolling the list keeps the place they left, and the window covers everything that came below it.
+
 ## D629. The call window follows the pointer without redrawing; 24 px edges on touch (Emil skills audit, asked by Clément, 2026-11-09)
 
 The audit of the motion of the app (Emil Kowalski's skills) found the window of D571 redrawn by React at each move of the pointer, over a live video, and its edges too thin for a finger.
@@ -8007,6 +8023,140 @@ the full-width band of D914 also looked cut sharply where it faded.
 - **Matrix spec** (D418): not concerned.
 - **Risk**: a browser without `backdrop-filter` shows the tint alone.
 - `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`;
+  specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+  `src/ui/ChatPane.floatingHeader.spec.tsx`,
+  `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+### D2a. The messages of a space live in the space room itself (decided, 2026-10-05; replaced by D170 in Chat alone)
+
+In Matrix a space is a room, so its timeline can hold the messages of its
+channel: no extra room, no link to keep in sync. The cost: other Matrix
+clients (Element) hide the timeline of a space. To confirm with the Twake
+Space team: the alternative is a dedicated child room flagged as the channel
+of the space.
+
+## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+
+The Matrix access token is sent to the ToM URL that the well-known of the
+homeserver gives, and `connect-src` fell back to `https: wss:` without
+`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
+the token.
+
+- `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
+  `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
+  well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
+  `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
+  service is absent.
+- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
+  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
+  LiveKit and Meet are blocked and the log says so. A deployment sets
+  `CSP_CONNECT_SRC` to their origins.
+
+### Services read from the well-known at start (asked by Clément, 2026-10-16)
+
+The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
+would have blocked ToM, LiveKit and Meet at the next restart. Now, without
+`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
+`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
+and adds every `https:` origin found in it, with its `wss:` counterpart, to
+`connect-src`. The well-known is as trusted as the homeserver (the operator
+controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
+fetch fails the CSP stays closed and the log warns; it never falls back to
+`https: wss:`.
+
+### CSP_CONNECT_SRC adds to the well-known (asked by Clément, 2026-10-16)
+
+The LiveKit server of the calls is named by the token service, not by the
+well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
+now adds its origins to those of the well-known instead of replacing them, so
+the Helm values only name that host.
+
+## D782. Reactions: one pill per emoji, the user's own shown everywhere, toggled at once; the time under the text, paler (asked by Clément, 2026-11-23; reverses the single pill and the total of D738 and D746; updates D168)
+
+Feedback from Clément and the product owner: « 💜 💪 2 » reads as one 💜 and two 💪 while each was given once; the quick reactions did not show the one the user gave; a reaction was slow to come and to go, and sometimes could never be taken back; the time weighed as much as the text and sat beside a short one.
+
+- **One pill per emoji** (`ds/ReactionChips`): each emoji is its own 24 px pill, a button, side by side with 4 px between them, still straddling the foot of the bubble (D738, D746). Its number shows only when more than one person gave that emoji (« 👍 2 »); there is no total across emojis anymore. A pill the user gave is tinted as in D746 and `aria-pressed`; a click anywhere on it toggles its emoji. Each pill names who gave that emoji on hover (each person once, up to 6, else 5 and « +N »). Past 12 emojis « +N » counts the others, as D632; an own emoji folded there is not shown.
+- **Quick reactions**: in the row of the hover and at the top of the « … » menu, an emoji the user already gave on the message is highlighted with the tint of an own pill and `aria-pressed` (`MessageToolbarAction.isPressed`); a click takes it back.
+- **Spellings of one emoji**: annotations whose keys differ only by U+FE0F (« 👍 », « 👍️ ») are one reaction (`readReactions`): the key of the first spelling met, the count and the people of both. The toggle takes back the user's own whichever spelling it uses (`makeToggleReaction` prefers the entry with `ownReactionId`). Before, Bob's « 👍 » listed first made a click on the pill send a second reaction instead of removing the user's « 👍️ »: it could never be taken back.
+- **At once**: a toggle writes the new state into the cached views and threads of the room before the server answers (`toggleReactionAtOnce`, pure `domain/reactionToggle`), and puts the kept data back when the send is refused. The read of the room follows it: a reaction whose redaction is on its way (status sending, queued, encrypting or sent but not yet synced) is no longer read, nor a reaction of the user that failed to send (its local id has no server id, a click could only fail). matrix-js-sdk, in the « chronological » pending order the app uses, never marks a reaction locally redacted (`room.ts`, `addPendingEvent`): a removal waited the server and the sync, and a refresh brought it back.
+- **Time**: always on its own line under the text, on the right, also after one word; in the disabled text colour (`color="textDisabled"`), normal weight, so it weighs less than the text. It had the colour of the text: MUI 9 dropped the system props of `Typography` (#48072), so `color="text.secondary"` matched no variant and the time inherited `text.primary`.
+
+- **Reason**: the feedback above; a count per emoji is what WhatsApp, Slack and Telegram show.
+- **Risk**: several emojis take more width than one pill and wrap on a narrow bubble. `text.disabled` is under the AA contrast (axe does not check contrast, D245). Until the next refresh a reaction just added names the user by their Matrix id on hover. An album of several images passes no reactions to its menu: its quick row highlights nothing.
+- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/toggleReactionAtOnce.ts`, `src/domain/reactionToggle.ts`, `src/adapters/matrix/readMessages.ts`, `src/application/useCases/messageActions.ts`; specs beside them, `ChatPane.reactionInstant.spec.tsx`, `MessageItem.quickReactionsOwn.spec.tsx`, `MessageBubble.time.spec.tsx`, `readMessages.reactions.spec.ts`; e2e `message-extras.e2e.ts` (nightly).
+
+## D897. A reply in a thread dates its room in the list (reported on ng, 2026-12-04)
+
+The room list ranked a room by the last message of its main timeline only: a
+reply in a thread left the room where it was, while its unread count grew.
+Reproduced on ng: a thread reply in a direct room left it 43rd, dated three
+days before.
+
+- **Now**: the date that orders the list (`lastActivityAt`) is the newest of
+  the last message of the main timeline and the last reply of each thread
+  the client holds (`findLastActivityTs`), with the same filters (a shown or
+  deleted message, never from an ignored person).
+- **Not changed**: the line under the name stays the last message of the main
+  timeline; a reaction, an edit or a state event still never moves a room.
+- **Limit**: a thread the client has not loaded does not count until the sync
+  brings one of its replies.
+- **Matrix spec** (D418): `m.thread` relations of the spec, nothing new.
+
+## D902. « All on the left » follows the Figma: name in bold, count and add button on the reactions, no time on hover (asked by Clément, 2026-12-09; updates D782 in that mode)
+
+Clément compared the flat rows with the Figma « left alignment » and asked to follow it on every point. Only the flat rows change (`bubbleAlign: 'left'`); the bubbles stay as they are.
+
+- **Name**: the author's name of a flat row is in bold (600) in the colour of the text, not the primary blue of the bubbles.
+- **Reactions**: a pill shows its count even for one person (« 😊 1 »); D782 keeps « 👍 » alone in the bubbles. After the pills, an « Add a reaction » pill with a smiley opens the emoji picker of the message (`MessageReactions`, shared by a message and an album).
+- **Time**: a following message of a group shows no time, not even on hover in the avatar column (the gutter time of the flat rows is gone); its pin and « edited » stay after the text. The first message keeps its time beside the name.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`, `MessageParts.tsx`, `src/ds/ReactionChips/ReactionChips.tsx`, `src/ui/MessageReactions.tsx`, `src/ui/ReactionPickerPopover.tsx`; specs beside them, `e2e/tests/all-left-figma.e2e.ts` (nightly).
+
+## D913. Under the floating room header the messages show, except behind its content (asked by Clément, 2026-12-09; updates D910)
+
+Clément, on the dev app: the band under the header hid the messages across
+the whole width, even right of the room name where nothing is drawn. The
+mockup he showed has the messages beside the name and the pills.
+
+- **No mask** on the list under the header (D910 « Fade » removed,
+  `ds/Timeline/underHeader.ts` deleted). The first message still starts
+  16 px under the floating block.
+- **The title zone** (avatar, name, subtitle) is a pill, as wide as its
+  content, with the look of the actions pill (`pillSurface` of
+  `ds/PaneHeader/ActionPill`). Its hover is drawn over the paper, never in
+  place of it.
+- **The pills** (title, actions, pins) are opaque: the paper of the theme,
+  no longer at 85 %.
+- **The bars** under the header (notices, ongoing call, problem, search)
+  sit on the opaque paper (`FloatingBars` of `ds/FloatingTop`), hidden when
+  none shows.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- **Risk**: between the pills a message shows under the header and may meet
+  them; the pills keep it readable, not the gap.
+- `src/ds/Timeline/Timeline.tsx`, `src/ds/PaneHeader/`, `src/ds/PinnedPill/`,
+  `src/ds/FloatingTop/FloatingTop.tsx`, `src/ui/ChatPaneTop.tsx`; specs in
+  `src/ds/Timeline/Timeline.spec.tsx`, `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+  `src/ui/ChatPane.floatingHeader.spec.tsx`.
+
+## D916. The floating room header blurs the whole line, progressively (asked by Clément, 2026-12-09; replaces D915)
+
+Clément found the veil behind the name alone (D915) ugly and asked for the
+full line again, most blurred at the top, sharp below, with no edge. One
+blur layer faded by a mask (D914) shows the blurred and the sharp text at
+once on the fade, which reads as a cut.
+
+- **Progressive blur**: `floating-blur` of `ds/FloatingTop`, full width,
+  32 px below the header: five stacked layers blurred 1, 2, 4, 8 and 16 px,
+  each masked to an overlapping band (`linear-gradient(to top, …)`), the
+  strongest at the top; a tint of the background fades to nothing.
+- **Title** without pill, with a text shadow; **pills** in translucent
+  glass (`glassSurface`); **bars** under the header opaque (D913).
+- **Measure**: scrolling a room of the dev account, 120 fps with and
+  without the layers.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: five backdrop filters cost more on a weak GPU; a browser without
+  `backdrop-filter` shows the tint alone.
+- `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`;
   specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).

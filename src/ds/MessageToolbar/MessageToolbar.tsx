@@ -280,7 +280,10 @@ function itemSx(isDestructive: boolean, isDense: boolean): SxProps<Theme> {
       // The icons of the library set their own colour and fill
       ...(isDestructive && {
         '& svg': { color: 'inherit' },
-        '& svg, & svg *': { fill: 'currentColor' }
+        '& svg, & svg *': { fill: 'currentColor' },
+        // Keep fill="none" on the transparent box of some icons (CalendarToday),
+        // or it turns into a coloured square
+        '& svg [fill="none"]': { fill: 'none' }
       })
     }
   }

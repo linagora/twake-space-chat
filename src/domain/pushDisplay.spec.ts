@@ -122,7 +122,7 @@ describe('pushDisplay', () => {
       ).toBeNull()
     })
 
-    it('tells nothing once the ring is over, or for a call that does not ring', () => {
+    it('tells nothing once the ring is over', () => {
       expect(
         pushDisplay(ring({ sender_ts: 1000, lifetime: 30_000 }), 31_000)
       ).toBeNull()
@@ -136,12 +136,16 @@ describe('pushDisplay', () => {
       expect(
         pushDisplay(ring({ sender_ts: 0, lifetime: 600_000 }), 121_000)
       ).toBeNull()
-      expect(
-        pushDisplay(
-          ring({ notification_type: 'notification', sender_ts: 0 }),
-          1
-        )
-      ).toBeNull()
+    })
+
+    it('tells a call started without ringing as a message, with no buttons', () => {
+      const quiet = pushDisplay(
+        { ...ring({ notification_type: 'notification', sender_ts: 0 }) },
+        1
+      )
+      expect(quiet).toEqual({ title: 'Alice', body: 'started a call' })
+      expect(quiet).not.toHaveProperty('answer')
+      expect(quiet).not.toHaveProperty('until')
     })
   })
 })

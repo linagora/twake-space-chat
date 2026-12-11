@@ -179,6 +179,56 @@ describe('FloatingComposer', () => {
   })
 })
 
+describe('FloatingComposer as a card from 769 px up', () => {
+  const inset = (box: CSSStyleDeclaration, side: string): number =>
+    (parseFloat(box.getPropertyValue(`margin-${side}`)) || 0) +
+    (parseFloat(box.getPropertyValue(`padding-${side}`)) || 0) +
+    (parseFloat(box.getPropertyValue(side)) || 0)
+
+  it('stands 32 px from the left and right edges of the pane and 24 px from the bottom', () => {
+    window.matchMedia = jest.fn().mockReturnValue(media(false))
+    renderWithTheme(
+      <div>
+        <FloatingComposer isFloating>
+          <div data-testid="composer-body" />
+        </FloatingComposer>
+      </div>
+    )
+    const box = getComputedStyle(
+      parentOf(screen.getByTestId('composer-body').parentElement)
+    )
+
+    expect(inset(box, 'left')).toBe(32)
+    expect(inset(box, 'right')).toBe(32)
+    expect(inset(box, 'bottom')).toBe(24)
+  })
+
+  // The timeline is told `offsetHeight` of this box (--composer-height) and
+  // runs under it. offsetHeight leaves margins out, so the 24 px under the
+  // card must be padding, or a band of plain background shows under it and
+  // the conversation stops short of the bottom of the page.
+  it('counts its 32 px / 24 px insets in the height the timeline is told, so the conversation reaches the bottom of the page', () => {
+    window.matchMedia = jest.fn().mockReturnValue(media(false))
+    renderWithTheme(
+      <div>
+        <FloatingComposer isFloating>
+          <div data-testid="composer-body" />
+        </FloatingComposer>
+      </div>
+    )
+    const box = getComputedStyle(
+      parentOf(screen.getByTestId('composer-body').parentElement)
+    )
+
+    for (const side of ['top', 'right', 'bottom', 'left'])
+      expect(parseFloat(box.getPropertyValue(`margin-${side}`)) || 0).toBe(0)
+    expect(box.paddingTop).toBe('0px')
+    expect(box.paddingRight).toBe('32px')
+    expect(box.paddingBottom).toBe('24px')
+    expect(box.paddingLeft).toBe('32px')
+  })
+})
+
 describe('useIsFloating', () => {
   function Probe({ layout }: { layout: 'new' | 'classic' }): ReactElement {
     return <p>{useIsFloating(layout) ? 'floats' : 'stays'}</p>
@@ -195,7 +245,10 @@ describe('useIsFloating', () => {
   it('does not float on a phone with the classic composer', () => {
     expect(shown('classic', true)).toBe('stays')
   })
-  it('does not float from 769 px up', () => {
-    expect(shown('new', false)).toBe('stays')
+  it('floats from 769 px up with the new composer (Swann, 2026-12-11)', () => {
+    expect(shown('new', false)).toBe('floats')
+  })
+  it('does not float from 769 px up with the classic composer', () => {
+    expect(shown('classic', false)).toBe('stays')
   })
 })

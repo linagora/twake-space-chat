@@ -27,6 +27,7 @@ interface StoredFile {
   id?: string
   _id?: string
   name?: string
+  path?: string
   attributes?: { name?: string }
 }
 
@@ -150,6 +151,30 @@ export class TwakeDriveFiles implements DriveFiles {
       return await Promise.race([started, timedOut])
     } finally {
       clearTimeout(timer)
+      started.stop()
+      container.remove()
+    }
+  }
+
+  async organizeFile(
+    fileId: string,
+    confirmLabel: string
+  ): Promise<{ name: string; path: string } | null> {
+    const sdk = await this.#stack.sdk()
+    // The picker of Drive shows over the whole page, as the one of PICK
+    const container = document.createElement('div')
+    container.style.cssText =
+      'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.4)'
+    document.body.appendChild(container)
+    const started = intentsOf(sdk)
+      .create('MOVE', 'io.cozy.files', { fileIds: [fileId], confirmLabel })
+      .start(container)
+    try {
+      // The picker owns the cancellation: no timeout, the user takes their time
+      const moved = (await started) as StoredFile[] | null
+      const [file] = moved ?? []
+      return file ? { name: file.name ?? '', path: file.path ?? '' } : null
+    } finally {
       started.stop()
       container.remove()
     }

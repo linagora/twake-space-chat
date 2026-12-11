@@ -1,6 +1,7 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
   memo,
+  useEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -58,6 +59,7 @@ import {
 } from '@/domain/message'
 import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
+import { taskLinksOf } from '@/domain/task'
 import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
@@ -86,7 +88,14 @@ import { SeenBy } from '@/ds/SeenBy/SeenBy'
 import { Stack } from '@/ds/Stack/Stack'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
-import { DoneAll, ExpandMore, Forward, Smiley, ThreadFramed } from '@/ds/icons'
+import {
+  DoneAll,
+  ExpandMore,
+  Forward,
+  Smiley,
+  TasksApp,
+  ThreadFramed
+} from '@/ds/icons'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useLongPressAround } from '@/ds/watchLongPress'
 
@@ -107,6 +116,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
 import { ReactionPickerPopover } from './ReactionPickerPopover'
+import { TaskCards } from './TaskCards'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
@@ -276,6 +286,7 @@ export function MessageToolbarFor({
   onOpenProfile,
   onTranslate,
   hoverAlign,
+  onMenuOpenChange,
   reactions
 }: {
   roomId: string
@@ -294,6 +305,8 @@ export function MessageToolbarFor({
   /** The edge the hover row holds: the inner one of an album tile, or
    * `bubble` or `safe-bubble` for a message (see `MessageHoverReactions`). */
   hoverAlign?: HoverAlign
+  /** Tells the message row when its menu opens or closes (it is highlighted). */
+  onMenuOpenChange?: (isOpen: boolean) => void
 }): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -318,6 +331,12 @@ export function MessageToolbarFor({
   const { isDirect } = useRoomFacts(roomId)
   // The menu, the picker: the message stays engaged while one is open
   useHoldEngaged(moreAnchor !== null || menuAnchor !== null || point !== null)
+  // The row lives above this lazily mounted toolbar: it learns of the menu here
+  const isMenuOpen = moreAnchor !== null || point !== null
+  useEffect(() => {
+    onMenuOpenChange?.(isMenuOpen)
+    return () => onMenuOpenChange?.(false)
+  }, [isMenuOpen, onMenuOpenChange])
   // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useMessageReaders(
     roomId,
@@ -449,7 +468,7 @@ export function MessageToolbarFor({
       // Twake Tasks form: a plain item, not an AI action (D903)
       ...item(
         t('chat.assistantTask'),
-        Task,
+        TasksApp,
         'message-create-task',
         actions.onCreateTask
       )
@@ -865,8 +884,9 @@ function MessageItemView({
   const [searchParams] = useSearchParams()
   const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { t, lang } = useI18n()
-  const { app, accountKey, userId: ownUserId } = useChatApp()
+  const { app, accountKey, userId: ownUserId, twakeTasksUrl } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
     useRoomFacts(roomId)
@@ -915,8 +935,12 @@ function MessageItemView({
   const linkedMessage = findMessageLink(links, parseLink)
   // The card of a message wins over the one of a room
   const linkedRoom = linkedMessage ? null : findRoomLink(links, parseLink)
+  // A link to a task has its card instead (D211: the homeserver never sees it)
   const previewHref = links.find(
-    href => !href.startsWith('https://matrix.to/') && parseLink(href) === null
+    href =>
+      !href.startsWith('https://matrix.to/') &&
+      parseLink(href) === null &&
+      taskLinksOf(href, twakeTasksUrl ?? '').length === 0
   )
   // The servers of the link join a room of another server
   const openRoomLink = (
@@ -1036,6 +1060,7 @@ function MessageItemView({
       author={message.senderName}
       anchorId={`message-${message.id}`}
       isHighlighted={isHighlighted}
+      isMenuOpen={isMenuOpen}
       selection={selection}
       onAuthorClick={
         onOpenProfile
@@ -1166,6 +1191,7 @@ function MessageItemView({
             !linkedRoom ? (
               <LinkPreview roomId={roomId} href={previewHref} />
             ) : null}
+            <TaskCards text={shown.text} />
           </>
         )
       }
@@ -1243,6 +1269,7 @@ function MessageItemView({
               }
               onMoveToThread={moveToThread.onMove}
               onTranslate={translation.pick}
+              onMenuOpenChange={setIsMenuOpen}
             />
             {/* Portalled to the body (or the overlay of Space): the hidden
               toolbar around it never hides it; the message stays engaged
@@ -1266,6 +1293,7 @@ function MessageItemView({
       time={time}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
+      hasText={shown.text !== '' && !message.poll}
       jumboEmoji={
         !message.attachment &&
         !message.location &&
@@ -1289,8 +1317,8 @@ function MessageItemView({
         ) : showsTicks &&
           message.isOwn &&
           message.sendStatus === 'sent' &&
-          // The seen readers already say it was read: no ticks beside them
-          !showsReaders(message.lastReadBy ?? [], display.seenStyle) ? (
+          // Avatars and names replace the ticks, the sent one included
+          display.seenStyle === 'ticks' ? (
           // The ticks of the room list too: one sent, two read
           <ReadTicks
             isRead={message.isReadByOthers}

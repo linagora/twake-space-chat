@@ -45,7 +45,7 @@ whichever room it is (D195). It is a route,
 never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
 its one room: another room opens in a tab of Chat (D144, `StayInFrame`). The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
-Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
+Only `/embed/` and `/intents` (D924) may be framed (`docker/nginx/embed-headers.conf`, `intents-headers.conf`), and
 `/oidc/callback`, whose popup Twake Space sandboxes: no COOP there. The
 history and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
@@ -183,6 +183,8 @@ settled in silence (D620).
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
   connected before the user is announced in the call (DECISION.md D25).
+  Whoever starts a call in a room in the clear invites the account of
+  `side_service.user_id` there, never awaited (`inviteSideService`): it posts what Meet finishes.
   The arrows of the microphone and the camera choose the devices during the
   call (D570; `switchDevice`), and the next calls of the browser start on
   them (D573).
@@ -204,6 +206,9 @@ settled in silence (D620).
   A voice room (D61) is typed in its `m.room.create` (`app.twake.chat.voice_room`,
   `Room.isVoice`): its row joins and leaves the call and shows who is in it;
   joining it never rings.
+  A call starts ringing or not (D921): « Without ringing » sends the
+  notification of MSC4075 (`notification_type: notification`): a push with
+  the sound of a message and a call card in the conversation, no ring.
   Whoever starts a call in a channel (not direct, not voice) sends a marked
   root (`app.twake.chat.call_thread`): the column beside the call is its
   thread, the channel a press away (D105, `findCallThread`).
@@ -343,7 +348,8 @@ Synapse (DECISION.md D4), not from this token.
 
 The app never talks to PostHog (twake-react-app §12, DECISION.md D404):
 `HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
-`POST {side service}/analytics/events` in batches, with an OpenID token; the
+`POST {side service}/activity/events` in batches (never `/analytics/`, which
+content blockers drop), with an OpenID token; the
 side service publishes them to twake-user-activity, which records them in
 PostHog. Every click on a control (its static test id, and `checked` for a
 choice), every screen and its visible time, every dialog closed

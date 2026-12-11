@@ -58,7 +58,9 @@ function renderAlbum(
   isShort: boolean,
   isOwn: boolean,
   isCompact: boolean,
-  seenStyle: 'avatars' | 'names' | 'ticks' = 'avatars'
+  seenStyle: 'avatars' | 'names' | 'ticks' = 'avatars',
+  withReaders = true,
+  isRead = true
 ): void {
   stubMediaBrowser()
   stubScreen(isShort)
@@ -72,10 +74,12 @@ function renderAlbum(
       id: `$i${String(index)}`,
       text: '',
       isOwn,
-      isReadByOthers: true,
+      isReadByOthers: isRead,
       attachment: { ...photo, name: `p-${String(index)}.png` },
       sentAt: index,
-      ...(index === 2 ? { lastReadBy: [reader('Ana'), reader('Ben')] } : {})
+      ...(withReaders && index === 2
+        ? { lastReadBy: [reader('Ana'), reader('Ben')] }
+        : {})
     })
   )
   renderInChatApp(
@@ -139,7 +143,33 @@ describe('the read tick of an own album', () => {
     }
   )
 
-  it('stays with the ticks style', () => {
+  it.each(['avatars', 'names'] as const)(
+    'is not shown on an album nobody read (%s)',
+    seen => {
+      renderAlbum(false, true, false, seen, false, false)
+
+      expect(within(album()).queryByTestId('read-ticks')).toBeNull()
+    }
+  )
+
+  it.each(['avatars', 'names'] as const)(
+    'is not shown when the album is read by others with no reader on it (%s)',
+    seen => {
+      renderAlbum(false, true, false, seen, false, true)
+
+      expect(within(album()).queryByTestId('read-ticks')).toBeNull()
+    }
+  )
+
+  it('stays with the ticks style, read or not', () => {
+    renderAlbum(false, true, false, 'ticks', false, false)
+
+    expect(
+      within(album()).getByTestId('read-ticks').getAttribute('data-read')
+    ).toBe('false')
+  })
+
+  it('stays read with the ticks style', () => {
     renderAlbum(false, true, false, 'ticks')
 
     expect(within(album()).getByTestId('read-ticks')).toBeTruthy()

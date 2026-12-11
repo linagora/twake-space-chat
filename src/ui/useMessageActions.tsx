@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactElement
 } from 'react'
@@ -60,6 +61,7 @@ import {
   saveDraft,
   saveDraftPicked
 } from './drafts'
+import { showSavedToDrive } from './driveSavedToast'
 import { neighbourOfMessage } from './focusMessage'
 import { pickedMentions } from './pickedMentions'
 import {
@@ -388,9 +390,12 @@ export function useMessageActions(
     dialog: driveDialog
   } = useDriveSaves(roomId)
   // Within the click: the sign-in to the Twake SSO is silent, as the Scribe's
+  // A save in flight ignores further clicks: one file, not three
+  const isSaving = useRef(false)
   const saveToDrive = useCallback(
     async (messageId: string, attachment: Attachment): Promise<void> => {
-      if (!driveFiles) return
+      if (!driveFiles || isSaving.current) return
+      isSaving.current = true
       try {
         if (!driveFiles.isSignedIn()) await driveFiles.signIn()
         const opened = await app.attachments.openAttachment(
@@ -411,9 +416,17 @@ export function useMessageActions(
           roomId,
           input: 'pointer'
         })
-        notifyMessage(t('chat.savedToDrive'))
+        showSavedToDrive(driveFiles, saved.fileId, t, () => {
+          app.tracking.trackUiAction({
+            name: 'attachment_organized_in_drive',
+            roomId,
+            input: 'pointer'
+          })
+        })
       } catch {
         notifyMessageFailed(t('chat.saveToDriveFailed'))
+      } finally {
+        isSaving.current = false
       }
     },
     [app, driveFiles, recordDriveSave, roomId, t]
@@ -587,8 +600,9 @@ export function useMessageActions(
         onCopyWebLink: url => {
           void copyWebLink(url)
         },
+        // « See in Drive » takes the place of « To Twake Drive »
         onSaveToDrive:
-          driveFiles && message.attachment
+          driveFiles && message.attachment && !driveFileIdOf(message.id)
             ? () => {
                 if (message.attachment)
                   void saveToDrive(message.id, message.attachment)

@@ -25,6 +25,8 @@ export interface WebPushContent {
   encryptedBody: string
   /** « is calling you », after the name of whoever calls (D106). */
   callBody: string
+  /** « started a call », after the name of whoever starts one without ringing. */
+  quietCallBody?: string
   /** The button of the notification of a call. */
   callAnswer: string
   /** The button that declines a call, in the language of the account. */

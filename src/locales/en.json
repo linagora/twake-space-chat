@@ -170,7 +170,10 @@
       "missed": "Missed",
       "canceled": "Canceled",
       "ongoing": "Ongoing",
-      "join": "Join"
+      "join": "Join",
+      "startedBy": "%{name} started a call",
+      "startedByYou": "You started a call",
+      "ended": "Call ended"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} comment |||| %{smart_count} comments",
@@ -260,7 +263,7 @@
     "seeInDrive": "See in Drive",
     "openInDriveFailed": "Could not open the file in Twake Drive",
     "downloadToDevice": "To my device",
-    "savedToDrive": "Saved to Twake Drive",
+    "savedToDrive": "Saved to Drive",
     "saveToDriveFailed": "Could not save to Twake Drive",
     "aiSection": "AI",
     "linkCopied": "Link copied",
@@ -550,7 +553,21 @@
     "followAllThreads": "Follow every thread",
     "followAllThreadsHelp": "Get notified about every new thread and its replies.",
     "badgeEveryMessage": "Badge every new message",
-    "badgeEveryMessageHelp": "Show a badge on the room for every new message."
+    "badgeEveryMessageHelp": "Show a badge on the room for every new message.",
+    "levelAll": "All messages",
+    "levelMentions": "Only @mentions",
+    "levelNone": "Nothing",
+    "notificationLevel": "Notification level",
+    "muteDuration": "Mute duration",
+    "mute15m": "For 15 minutes",
+    "mute1h": "For 1 hour",
+    "mute3h": "For 3 hours",
+    "mute8h": "For 8 hours",
+    "mute24h": "For 24 hours",
+    "muteUntilBackOn": "Until I turn it back on",
+    "muteUntilTime": "Until %{time}",
+    "suppressRoomMention": "Suppress @room",
+    "suppressRoomMentionHelp": "An @room of this room counts as an ordinary message."
   },
   "security": {
     "banner": "You are signed in, but this device can't read your encrypted messages yet. Verify it to read them.",
@@ -924,6 +941,7 @@
     "pushInRoom": "in",
     "pushEncryptedBody": "You have an encrypted message",
     "pushAssistantRequest": "wants to bring their assistant into the conversation",
+    "pushCallStarted": "started a call",
     "closedTab": {
       "on": "Notifications also arrive when Twake Chat is closed. Encrypted messages show without their text.",
       "off": "Notifications arrive only while Twake Chat is open."
@@ -1089,6 +1107,8 @@
   "call": {
     "title": "Call",
     "start": "Start a call",
+    "startQuiet": "Without ringing",
+    "ring": "Call",
     "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
     "preCall": {
       "encrypted": "This call is end-to-end encrypted",
@@ -1313,7 +1333,9 @@
     "created": "Task created",
     "open": "Open task",
     "unavailable": "Twake Tasks could not open here.",
-    "openTasks": "Open Twake Tasks"
+    "openTasks": "Open Twake Tasks",
+    "done": "Completed",
+    "due": "Due %{date}"
   },
   "meeting": {
     "schedule": "Schedule a meeting",
@@ -1355,9 +1377,14 @@
     "away": "Away",
     "dnd": "Do not disturb",
     "vacation": "On holiday",
-    "offline": "Offline"
+    "offline": "Offline",
+    "busyUntil": "In a meeting until %{time}"
   },
   "drive": {
+    "organize": "Organize",
+    "saveTo": "Save to",
+    "movedTo": "%{name} moved to %{path}",
+    "moveFailed": "Could not move the file. It stays where it was saved.",
     "title": "Twake Drive",
     "open": "Add from Twake Drive",
     "attach": "Attach",
@@ -1765,5 +1792,15 @@
     "reserved": "This key belongs to the browser or the app",
     "taken": "Already used by %{action}",
     "help": "These keys work on this device only."
+  },
+  "mailShare": {
+    "title": "Discuss in Chat",
+    "to": "Send to",
+    "comment": "Add a comment",
+    "noMatch": "No chat matches.",
+    "none": "You have no chats yet.",
+    "loadFailed": "Your chats could not be loaded.",
+    "retry": "Try again",
+    "unavailable": "This e-mail cannot be shared."
   }
 }

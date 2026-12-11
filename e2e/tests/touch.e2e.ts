@@ -73,8 +73,22 @@ test('on a touch screen a long press on a message opens its actions where the fi
   expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(16)
   // The click that ended the press closed nothing: the menu stays open
   await expect(menu).toBeVisible()
+  // The message the menu is about shows it while the menu is open
+  const openOnes = '[data-message][data-menu-open="true"]'
+  expect(
+    await browser.evaluate(
+      css => document.querySelectorAll(css).length,
+      openOnes
+    )
+  ).toBe(1)
   await browser.keyboard.press('Escape')
   await expect(menu).toBeHidden()
+  expect(
+    await browser.evaluate(
+      css => document.querySelectorAll(css).length,
+      openOnes
+    )
+  ).toBe(0)
 })
 
 test('on a touch screen a message under the finger keeps its toolbar hidden: the menu is a long press away', async fixtures => {

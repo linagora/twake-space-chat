@@ -210,6 +210,19 @@ describe('flat row: the strip above the row on hover', () => {
     expect(isAbove).toBe(true)
   })
 
+  it('anchors the toolbar to the content column, not to the whole row', () => {
+    render({
+      content: 'short',
+      toolbar: <button type="button">More</button>
+    })
+    const column = upToRow(screen.getByText('short')).find(
+      node => getComputedStyle(node).maxWidth === '900px'
+    )
+    if (!column) throw new Error('no content column of 900 px')
+    const bar = document.querySelector<HTMLElement>('[data-message-toolbar]')
+    expect(column.contains(bar)).toBe(true)
+  })
+
   it('leaves the toolbar slot out of the flow, so it adds no height to the row', () => {
     render({ toolbar: <button type="button">More</button> })
     expect(getComputedStyle(toolbarSlot()).position).toBe('absolute')

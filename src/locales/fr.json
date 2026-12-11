@@ -170,7 +170,10 @@
       "missed": "Manqué",
       "canceled": "Annulé",
       "ongoing": "En cours",
-      "join": "Rejoindre"
+      "join": "Rejoindre",
+      "startedBy": "%{name} a lancé un appel",
+      "startedByYou": "Vous avez lancé un appel",
+      "ended": "Appel terminé"
     },
     "thread": "Fil de discussion",
     "commentCount": "%{smart_count} commentaire |||| %{smart_count} commentaires",
@@ -260,7 +263,7 @@
     "seeInDrive": "Voir dans Drive",
     "openInDriveFailed": "Impossible d'ouvrir le fichier dans Twake Drive",
     "downloadToDevice": "Sur mon appareil",
-    "savedToDrive": "Enregistré dans Twake Drive",
+    "savedToDrive": "Enregistré dans Drive",
     "saveToDriveFailed": "Échec de l'enregistrement dans Twake Drive",
     "aiSection": "IA",
     "linkCopied": "Lien copié",
@@ -550,7 +553,21 @@
     "followAllThreads": "Suivre tous les fils",
     "followAllThreadsHelp": "Soyez notifié de chaque nouveau fil et de ses réponses.",
     "badgeEveryMessage": "Badge pour chaque nouveau message",
-    "badgeEveryMessageHelp": "Afficher un badge sur le salon pour chaque nouveau message."
+    "badgeEveryMessageHelp": "Afficher un badge sur le salon pour chaque nouveau message.",
+    "levelAll": "Tous les messages",
+    "levelMentions": "@mentions seulement",
+    "levelNone": "Rien",
+    "notificationLevel": "Niveau de notification",
+    "muteDuration": "Durée de la sourdine",
+    "mute15m": "Pendant 15 minutes",
+    "mute1h": "Pendant 1 heure",
+    "mute3h": "Pendant 3 heures",
+    "mute8h": "Pendant 8 heures",
+    "mute24h": "Pendant 24 heures",
+    "muteUntilBackOn": "Jusqu’à ma réactivation",
+    "muteUntilTime": "Jusqu’à %{time}",
+    "suppressRoomMention": "Ignorer @room",
+    "suppressRoomMentionHelp": "Un @room de ce salon compte comme un message ordinaire."
   },
   "security": {
     "banner": "Vous êtes connecté, mais cet appareil ne peut pas encore lire vos messages chiffrés. Vérifiez-le pour les lire.",
@@ -924,6 +941,7 @@
     "pushInRoom": "dans",
     "pushEncryptedBody": "Vous avez un message chiffré",
     "pushAssistantRequest": "demande à faire venir son assistant dans la conversation",
+    "pushCallStarted": "a démarré un appel",
     "closedTab": {
       "on": "Les notifications arrivent aussi quand Twake Chat est fermé. Un message chiffré s’affiche sans son texte.",
       "off": "Les notifications n'arrivent que lorsque Twake Chat est ouvert."
@@ -1089,6 +1107,8 @@
   "call": {
     "title": "Appel",
     "start": "Démarrer un appel",
+    "startQuiet": "Sans sonnerie",
+    "ring": "Appeler",
     "join": "Rejoindre l’appel (%{smart_count} personne) |||| Rejoindre l’appel (%{smart_count} personnes)",
     "preCall": {
       "encrypted": "Cet appel est chiffré de bout en bout",
@@ -1313,7 +1333,9 @@
     "created": "Tâche créée",
     "open": "Ouvrir la tâche",
     "unavailable": "Twake Tasks n’a pas pu s’ouvrir ici.",
-    "openTasks": "Ouvrir Twake Tasks"
+    "openTasks": "Ouvrir Twake Tasks",
+    "done": "Terminée",
+    "due": "Échéance %{date}"
   },
   "meeting": {
     "schedule": "Planifier une réunion",
@@ -1355,9 +1377,14 @@
     "away": "Absent",
     "dnd": "Ne pas déranger",
     "vacation": "En vacances",
-    "offline": "Hors-ligne"
+    "offline": "Hors-ligne",
+    "busyUntil": "En réunion jusqu’à %{time}"
   },
   "drive": {
+    "organize": "Organiser",
+    "saveTo": "Enregistrer ici",
+    "movedTo": "%{name} déplacé dans %{path}",
+    "moveFailed": "Impossible de déplacer le fichier. Il reste là où il a été enregistré.",
     "title": "Twake Drive",
     "open": "Ajouter depuis Twake Drive",
     "attach": "Joindre",
@@ -1765,5 +1792,15 @@
     "reserved": "Cette touche appartient au navigateur ou à l’application",
     "taken": "Déjà prise par « %{action} »",
     "help": "Ces touches valent pour cet appareil seulement."
+  },
+  "mailShare": {
+    "title": "Discuter dans Chat",
+    "to": "Envoyer à",
+    "comment": "Ajouter un commentaire",
+    "noMatch": "Aucune conversation ne correspond.",
+    "none": "Vous n'avez pas encore de conversation.",
+    "loadFailed": "Vos conversations n'ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "unavailable": "Cet e-mail ne peut pas être partagé."
   }
 }

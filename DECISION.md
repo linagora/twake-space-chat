@@ -51,14 +51,6 @@ So a space can carry messages. The domain does not treat "space" and "channel"
 as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
 says who can post in it.
 
-### D2a. The messages of a space live in the space room itself (decided, 2026-10-05; replaced by D170 in Chat alone)
-
-In Matrix a space is a room, so its timeline can hold the messages of its
-channel: no extra room, no link to keep in sync. The cost: other Matrix
-clients (Element) hide the timeline of a space. To confirm with the Twake
-Space team: the alternative is a dedicated child room flagged as the channel
-of the space.
-
 ### D2b. A child project is a sub-space (decided, 2026-10-05)
 
 The mockups offer "Add subspace" under a space, and each child project has its
@@ -2206,41 +2198,15 @@ their role without a word (Clément).
   the encryption, not the kind: hidden in an encrypted direct conversation
   only, as before.
 
-## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+## D210. Tokens go only to https services (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
 
-The Matrix access token is sent to the ToM URL that the well-known of the
-homeserver gives, and `connect-src` fell back to `https: wss:` without
-`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
-the token.
+> Its closed `connect-src` and the read of the well-known at start are reversed by D385; the full text is in `docs/decisions-archive.md`.
 
 - `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
   `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
   well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
   `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
   service is absent.
-- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
-  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
-  LiveKit and Meet are blocked and the log says so. A deployment sets
-  `CSP_CONNECT_SRC` to their origins.
-
-### Services read from the well-known at start (asked by Clément, 2026-10-16)
-
-The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
-would have blocked ToM, LiveKit and Meet at the next restart. Now, without
-`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
-`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
-and adds every `https:` origin found in it, with its `wss:` counterpart, to
-`connect-src`. The well-known is as trusted as the homeserver (the operator
-controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
-fetch fails the CSP stays closed and the log warns; it never falls back to
-`https: wss:`.
-
-### CSP_CONNECT_SRC adds to the well-known (asked by Clément, 2026-10-16)
-
-The LiveKit server of the calls is named by the token service, not by the
-well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
-now adds its origins to those of the well-known instead of replacing them, so
-the Helm values only name that host.
 
 ## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5; updated by D386, 2026-10-23)
 
@@ -3601,22 +3567,6 @@ In a study of Claude Code and Codex (Xu and Wu, arXiv 2610.30571, 2026-10-22), 9
 - `AGENTS.md` carries that sentence as tested: « When an instruction file and the existing code disagree, follow the conventions in the code, and point out each mismatch in your final reply. » Colleagues' agents read it without the user-level files.
 - A decision of this file that the code contradicts is reported too, never settled in silence: either the code has a bug or the decision is stale, and a person picks.
 
-## D628. An open room mounts its latest 50 messages, then widens as the reader goes up (bug relayed by Clément, 2026-11-09; updates D575, D605)
-
-> « Quand on lançait la visio dans un canal et qu'on changeait de canal, quand on voulait revenir dans le canal, c'était très très lent. […] l'objectif, c'est que quand on change de canal avec une visio lancée dans un autre, qu'il n'y ait pas de bug, pas de ralentissement et que ce soit à peu près instantané. »
-
-Users of ng found the room of a call slow to open again; a reload cured it. Not the call: the client keeps every message it received since the page loaded, and a room opened again mounted them all. The room of a meeting is the one written in during it, so it grew the most. On a bench (production build, 8 messages written per visit, 12 visits), the room went from 37 to 213 bubbles and from 106 ms to 413–624 ms to show; the call itself costs about 30 % of CPU, not a bug.
-
-Clément: « la fenêtre de messages est importante parce qu'on veut que les chats soient les plus rapides possibles tout en préservant la recherche par message dans des messages non chargés » — the very first message of the room, a message far back, a search result and « load more » must still work.
-
-- **Window**: an open room mounts its latest 50 messages (`TIMELINE_PAGE`, `timelineWindowOf` in `src/domain/timelineWindow.ts`), reaching back to what it must show: the first unread (D575), where the reader left the room, a linked message (D605) and the first message of a day gone to (`?date=`). Its start lives in the conversation pane, keyed by room: each open starts again from the latest page. It never shrinks while the room stays open.
-- **Going up**: « load more » shows the next 50 messages held in memory first, then pages the server as before; a room shows from its creation once every page came.
-- **Reader's moves only**: a wheel, a touch or a key aimed at the list counts as the reader scrolling; one over the room list does not, so opening a room no longer widens its window. A list without height (behind the column of a call) asks for no page.
-- **Go to date**: only pages from the server count in its 20 (`MAX_DATE_PAGES`), and the 20th is used.
-- **A new view** (a jump far back, then « Jump to latest ») starts from its latest page, not from where the room was left.
-- Bench after: 37, 53, then 58 to 59 bubbles on every visit; 131 to 184 ms with a call, with no climb over the visits.
-- Risk: the messages stay held in memory (the SDK keeps them, D605); only what is mounted is bounded. A reader who comes back without ever scrolling the list keeps the place they left, and the window covers everything that came below it.
-
 ## D633. Motion: no animation on keyboard and right-click actions, menus 150 ms, MUI follows reduced motion (Emil skills audit, asked by Clément, 2026-11-09)
 
 The audit of the motion against the Emil Kowalski skills found the defaults of MUI where D34 had chosen nothing: a fade on a palette opened from the keyboard, menus that grow for about 300 ms and make the next click wait for their exit, a search field that gets the keyboard only once its picker has entered.
@@ -3998,20 +3948,6 @@ Every send failed for a user until they reloaded the page, in a room in the clea
 - No e2e: the runner cannot close an IndexedDB connection held by the shared worker.
 - `src/app/keysStoreWatch.ts`, `storeClosedReload.ts`, `matrixWorker.ts`, `sessionMachine.ts`, `session.tsx`, `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `ports/Diagnostics.ts`; specs `keysStoreWatch.spec.ts`, `sessionStoreClosed.spec.tsx`, `matrixWorkerStoreClosed.spec.ts`, `sessionMachine.spec.ts`, `sendFailureReason.spec.ts`, `SentryReporting.spec.ts`, `ui/drafts.spec.ts`.
 
-## D782. Reactions: one pill per emoji, the user's own shown everywhere, toggled at once; the time under the text, paler (asked by Clément, 2026-11-23; reverses the single pill and the total of D738 and D746; updates D168)
-
-Feedback from Clément and the product owner: « 💜 💪 2 » reads as one 💜 and two 💪 while each was given once; the quick reactions did not show the one the user gave; a reaction was slow to come and to go, and sometimes could never be taken back; the time weighed as much as the text and sat beside a short one.
-
-- **One pill per emoji** (`ds/ReactionChips`): each emoji is its own 24 px pill, a button, side by side with 4 px between them, still straddling the foot of the bubble (D738, D746). Its number shows only when more than one person gave that emoji (« 👍 2 »); there is no total across emojis anymore. A pill the user gave is tinted as in D746 and `aria-pressed`; a click anywhere on it toggles its emoji. Each pill names who gave that emoji on hover (each person once, up to 6, else 5 and « +N »). Past 12 emojis « +N » counts the others, as D632; an own emoji folded there is not shown.
-- **Quick reactions**: in the row of the hover and at the top of the « … » menu, an emoji the user already gave on the message is highlighted with the tint of an own pill and `aria-pressed` (`MessageToolbarAction.isPressed`); a click takes it back.
-- **Spellings of one emoji**: annotations whose keys differ only by U+FE0F (« 👍 », « 👍️ ») are one reaction (`readReactions`): the key of the first spelling met, the count and the people of both. The toggle takes back the user's own whichever spelling it uses (`makeToggleReaction` prefers the entry with `ownReactionId`). Before, Bob's « 👍 » listed first made a click on the pill send a second reaction instead of removing the user's « 👍️ »: it could never be taken back.
-- **At once**: a toggle writes the new state into the cached views and threads of the room before the server answers (`toggleReactionAtOnce`, pure `domain/reactionToggle`), and puts the kept data back when the send is refused. The read of the room follows it: a reaction whose redaction is on its way (status sending, queued, encrypting or sent but not yet synced) is no longer read, nor a reaction of the user that failed to send (its local id has no server id, a click could only fail). matrix-js-sdk, in the « chronological » pending order the app uses, never marks a reaction locally redacted (`room.ts`, `addPendingEvent`): a removal waited the server and the sync, and a refresh brought it back.
-- **Time**: always on its own line under the text, on the right, also after one word; in the disabled text colour (`color="textDisabled"`), normal weight, so it weighs less than the text. It had the colour of the text: MUI 9 dropped the system props of `Typography` (#48072), so `color="text.secondary"` matched no variant and the time inherited `text.primary`.
-
-- **Reason**: the feedback above; a count per emoji is what WhatsApp, Slack and Telegram show.
-- **Risk**: several emojis take more width than one pill and wrap on a narrow bubble. `text.disabled` is under the AA contrast (axe does not check contrast, D245). Until the next refresh a reaction just added names the user by their Matrix id on hover. An album of several images passes no reactions to its menu: its quick row highlights nothing.
-- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/toggleReactionAtOnce.ts`, `src/domain/reactionToggle.ts`, `src/adapters/matrix/readMessages.ts`, `src/application/useCases/messageActions.ts`; specs beside them, `ChatPane.reactionInstant.spec.tsx`, `MessageItem.quickReactionsOwn.spec.tsx`, `MessageBubble.time.spec.tsx`, `readMessages.reactions.spec.ts`; e2e `message-extras.e2e.ts` (nightly).
-
 ## D791. A browser perf bench of every user action under server load (asked by Clément, 2026-11-21)
 
 Clément asked for a full performance test of every page and feature on a loaded environment, reported per action as twake-hotspot does.
@@ -4274,23 +4210,6 @@ turns it on.
 - Open Broadcasts made before keep their page on.
 - `src/adapters/matrix/roomCreation.ts`, `roomAccess.ts`, `src/ui/RoomAccessSettings.tsx`.
 
-## D897. A reply in a thread dates its room in the list (reported on ng, 2026-12-04)
-
-The room list ranked a room by the last message of its main timeline only: a
-reply in a thread left the room where it was, while its unread count grew.
-Reproduced on ng: a thread reply in a direct room left it 43rd, dated three
-days before.
-
-- **Now**: the date that orders the list (`lastActivityAt`) is the newest of
-  the last message of the main timeline and the last reply of each thread
-  the client holds (`findLastActivityTs`), with the same filters (a shown or
-  deleted message, never from an ignored person).
-- **Not changed**: the line under the name stays the last message of the main
-  timeline; a reaction, an edit or a state event still never moves a room.
-- **Limit**: a thread the client has not loaded does not count until the sync
-  brings one of its replies.
-- **Matrix spec** (D418): `m.thread` relations of the spec, nothing new.
-
 ## D898. The room opened is in view in the room list (asked by Clément, 2026-12-04; completes D890)
 
 A room opened from the quick switcher, a link or the way back was selected
@@ -4374,16 +4293,6 @@ Clément: « Associate a meeting » opened the form of a new event, not a choice
 - **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
 - `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
 
-## D902. « All on the left » follows the Figma: name in bold, count and add button on the reactions, no time on hover (asked by Clément, 2026-12-09; updates D782 in that mode)
-
-Clément compared the flat rows with the Figma « left alignment » and asked to follow it on every point. Only the flat rows change (`bubbleAlign: 'left'`); the bubbles stay as they are.
-
-- **Name**: the author's name of a flat row is in bold (600) in the colour of the text, not the primary blue of the bubbles.
-- **Reactions**: a pill shows its count even for one person (« 😊 1 »); D782 keeps « 👍 » alone in the bubbles. After the pills, an « Add a reaction » pill with a smiley opens the emoji picker of the message (`MessageReactions`, shared by a message and an album).
-- **Time**: a following message of a group shows no time, not even on hover in the avatar column (the gutter time of the flat rows is gone); its pin and « edited » stay after the text. The first message keeps its time beside the name.
-- **Matrix spec** (D418): not concerned, display only.
-- `src/ds/MessageBubble/FlatRow.tsx`, `MessageParts.tsx`, `src/ds/ReactionChips/ReactionChips.tsx`, `src/ui/MessageReactions.tsx`, `src/ui/ReactionPickerPopover.tsx`; specs beside them, `e2e/tests/all-left-figma.e2e.ts` (nightly).
-
 ## D903. « / » offers the app actions; a task by hand and by the assistant (asked by Clément, 2026-12-09; updates D837, D201, D164; builds on D901)
 
 Clément: « / » in the composer should also offer « Create a task », « Schedule a meeting », « Associate a meeting » and the other actions of the app; and both ways of making a task must be possible.
@@ -4392,6 +4301,7 @@ Clément: « / » in the composer should also offer « Create a task », « Sche
 - **Same action as the other entry point**: picking takes the « /query » out, the rest of the text stays, and runs what the « + », the room info or the message menu runs. « Associate a meeting » opens the menu « Pick from my calendar » / « New meeting » under the field, offered as in the room info (Calendar in Chat, and the user may change the meetings of the room, D901). « Create a task » opens the form of Tasks with an empty draft, only with `TWAKE_TASKS_URL`.
 - **« Create a task with the assistant »**: only with an assistant, never inside Twake Space (D164), never in the room of the assistant, and only while the composer holds a text besides the « /query ». It asks the assistant for a task of that text as the message menu does (D201, the quote marked with its author, here the user), clears the composer as after a send, sends nothing to the room, and goes to the assistant room.
 - **Message menu** (updates D837, « in place of the request to the assistant »): with `TWAKE_TASKS_URL` and an assistant, both items: « Create a task » (the form, `message-create-task`) and « Create a task with the assistant » (`assistant-task`). The assistant alone: « Create a task » asks it, as before. Tasks alone, or inside Twake Space: the form alone.
+- **« + »** (Clément, 2026-12-10): « Create a task » (the form of Tasks) is in the « + » too, after « Schedule a meeting » (`composer-task`), so that both entry points offer it.
 - **Test ids**: `slash-action-computer|drive|poll|meeting|associate-meeting|task|assistant-task` on each row.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/slashActions.tsx`, `slashFormats.tsx`, `src/ui/useMessageActions.tsx`, `useCreateTask.tsx`, `RoomMeetingAssociate.tsx`, `MessageItem.tsx`; specs `Composer.slashActions.spec.tsx`, `ChatPane.slashActions.spec.tsx`, `CreateTask.spec.tsx`, e2e `e2e/tests/slash-actions.e2e.ts` (nightly).
@@ -4554,55 +4464,6 @@ asked for the pin icon alone on a small screen, with no preview.
 - **Matrix spec** (D418): not concerned.
 - `scripts/check-budgets.mjs`.
 
-## D913. Under the floating room header the messages show, except behind its content (asked by Clément, 2026-12-09; updates D910)
-
-Clément, on the dev app: the band under the header hid the messages across
-the whole width, even right of the room name where nothing is drawn. The
-mockup he showed has the messages beside the name and the pills.
-
-- **No mask** on the list under the header (D910 « Fade » removed,
-  `ds/Timeline/underHeader.ts` deleted). The first message still starts
-  16 px under the floating block.
-- **The title zone** (avatar, name, subtitle) is a pill, as wide as its
-  content, with the look of the actions pill (`pillSurface` of
-  `ds/PaneHeader/ActionPill`). Its hover is drawn over the paper, never in
-  place of it.
-- **The pills** (title, actions, pins) are opaque: the paper of the theme,
-  no longer at 85 %.
-- **The bars** under the header (notices, ongoing call, problem, search)
-  sit on the opaque paper (`FloatingBars` of `ds/FloatingTop`), hidden when
-  none shows.
-- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
-- **Risk**: between the pills a message shows under the header and may meet
-  them; the pills keep it readable, not the gap.
-- `src/ds/Timeline/Timeline.tsx`, `src/ds/PaneHeader/`, `src/ds/PinnedPill/`,
-  `src/ds/FloatingTop/FloatingTop.tsx`, `src/ui/ChatPaneTop.tsx`; specs in
-  `src/ds/Timeline/Timeline.spec.tsx`, `src/ds/PaneHeader/PaneHeader.spec.tsx`,
-  `src/ui/ChatPane.floatingHeader.spec.tsx`.
-
-## D916. The floating room header blurs the whole line, progressively (asked by Clément, 2026-12-09; replaces D915)
-
-Clément found the veil behind the name alone (D915) ugly and asked for the
-full line again, most blurred at the top, sharp below, with no edge. One
-blur layer faded by a mask (D914) shows the blurred and the sharp text at
-once on the fade, which reads as a cut.
-
-- **Progressive blur**: `floating-blur` of `ds/FloatingTop`, full width,
-  32 px below the header: five stacked layers blurred 1, 2, 4, 8 and 16 px,
-  each masked to an overlapping band (`linear-gradient(to top, …)`), the
-  strongest at the top; a tint of the background fades to nothing.
-- **Title** without pill, with a text shadow; **pills** in translucent
-  glass (`glassSurface`); **bars** under the header opaque (D913).
-- **Measure**: scrolling a room of the dev account, 120 fps with and
-  without the layers.
-- **Matrix spec** (D418): not concerned.
-- **Risk**: five backdrop filters cost more on a weak GPU; a browser without
-  `backdrop-filter` shows the tint alone.
-- `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`;
-  specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
-  `src/ui/ChatPane.floatingHeader.spec.tsx`,
-  `e2e/tests/floating-room-header.e2e.ts` (nightly).
-
 ## D917. Four more lint ratchets: module `let`, literal query key, `as never`, web storage (asked by Clément, 2026-12-10; extends D582, D445, D443, D447)
 
 Issues #737, #739, #743. Same rule as D582: today's sites are frozen in `eslint-suppressions.json`, a count may only shrink (`scripts/check-suppressions.mjs`, `npx eslint . --prune-suppressions`). Production code only: specs and `src/test/` are out.
@@ -4622,3 +4483,102 @@ Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis C
 - **Decided by Clément**: the video is the Meet link of the event when it has one, else the call of the room; events already in Calendar and new ones; every member of the room sees the associations; only moderators associate; an association follows its event in Calendar (moved, cancelled); no reminder with the app closed in v1; we write the pull requests of Twake Calendar (intents) and tell its team.
 - **Decided by Clément, 2026-11-25**: in an encrypted room the state points to an encrypted event that holds the meeting; in a public room the association is allowed and as public as any message, its Meet link included; both people of a direct room may associate; a moderator may « Share again » a meeting for members who cannot read an encrypted association.
 - **Matrix spec (D418)**: MSC4496 and MSC4569 keep a calendar in Matrix and are not followed, as for D769; see the plan.
+
+## D919. With avatars or names under the messages, no read ticks at all (asked by Clément, 2026-12-10; updates D470)
+
+With the avatars style, an older own message kept its blue double tick while the avatars of the readers sat under a later one, some readers missing: two signals that disagreed. When « Read receipts under messages » is Avatars or Names, no own message or album shows a tick, sent or read; the readers under the messages say who read, as on Messenger. The clock of a message being sent stays. Ticks only (the default) keeps its ticks and colours. The ticks of the room list do not change.
+
+- All on the left (reverses the rule of PR #1613, 2026-12-08): the tick of an own message stands right after its text, as the marks, no longer on a line under the message; it shared that line with the avatars, which no longer show beside a tick. A message with no text (an attachment alone) keeps its tick under the attachment. The seen avatars stay under the message.
+- **Matrix spec** (D418): not concerned, the same `m.read` receipts. **Risk**: with avatars or names, a sent message nobody read shows no mark once its clock goes.
+
+## D920. Fine notifications of a room (asked by Clément, 2026-12-10; updates D22, D770)
+
+- « Advanced settings » adds the level, a mute duration (15 min to 24 h) and « Suppress @room ».
+- `mute_until` in `app.twake.chat.room_notification_prefs`: an open client lifts it. Deviation (D418): push rules have no end; no client open, still muted.
+- Suppress: override rule `app.twake.chat.suppress_room_mention.<roomId>` on `content.m\.mentions.room`, put `after` the user's rules.
+
+## D921. A call starts with or without ringing (asked by Clément, 2026-12-10; updates D579)
+
+- **Asked**: start a video call without stopping the other person in what they do: they join when they want.
+- **Decided**: the dialog before a call offers « Start a call » (rings, as before) and « Without ringing ». Without ringing, the call sends the notification of MSC4075 with `notification_type: "notification"` instead of `"ring"`: no ringing dialog, no missed call. Joining an ongoing call and a voice room (D61) send none.
+- The others get a push with the sound of a message, « <name> started a call », by two underride rules (`app.twake.chat.call_quiet`, and `call_quiet_legacy` for `m.call.notify` with `notify_type: "notify"`), and a call card in the conversation: « Join » while the call goes on, « Call ended » after. In a channel the thread root of the call (D105) stays its only card.
+- A direct call whose starter sent no ring (another client) still rings, from 2 s after the other joined (`RING_FALLBACK_GRACE_MS`): the membership arrives before the notification, and would ring a call started without ringing.
+- **Matrix spec (D418)**: MSC4075 as is; sent in the clear like the ring (D108), for the same reason.
+
+## D922. A pull request plays the unit specs of the files it changes (asked by Clément, 2026-12-10; updates D412)
+
+On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by side left mocks, fakes and expectations behind the code (#1646, #1648, #1655, #1659, #1660, #1661). No run of a pull request played a spec (D412), so nothing failed before the merge, and the dev and ng deploys waited for a repair.
+
+- **Now**: the `test` job of `ci.yml` also runs on a pull request, on its eight runners: `scripts/test-changed.sh` plays the specs that import, directly or not, a file of `src/` that differs from `main` (`jest --findRelatedTests`). A change to the test setup (jest config and setup files, `package.json`, the lockfile, `tsconfig`, `ci.yml`, the script) plays every spec. No changed source: no spec.
+- **Checked**: the change of #1648 to `src/adapters/matrix/quietLogger.ts` selects `matrixWorkerStoreClosed.spec.ts`, the spec its stale mock broke.
+- **Unchanged**: every spec on `main` every night, by hand and for a tag (D411); the typecheck, the build and the budgets stay off pull requests.
+- **Risk**: two pull requests that are each green can still break `main` together when neither touches the files of the other's specs; the night still catches them. A pull request touching a central file plays most specs (242 for `quietLogger.ts`), as long as a nightly shard.
+- **Matrix spec** (D418): not concerned, CI only.
+- `scripts/test-changed.sh`, `.github/workflows/ci.yml`.
+
+## D923. A link to a Twake Tasks task shows a live card under its message (asked by Clément, 2026-12-10)
+
+- A message that links to `<TWAKE_TASKS_URL>/boards/<board>?task=<key>` shows, under it, a card with the title, the status (« Completed » when done), the assignees and the due date, read from Tasks by the reader with their Twake SSO token (`GET /api/boards/<board>/task?key=`, linagora/twake-tasks#1070). Three cards at most per message; only the exact origin of Tasks counts. A reader who cannot see the task, or any failure, gets no card, never a sign-in.
+- Encrypted rooms too: the reader asks Tasks, the homeserver sees nothing. A task link is never sent to `/preview_url`.
+- Read once per account, board and key (60 s), not on every sync. Without `TWAKE_TASKS_URL` or the Twake SSO, nothing changes.
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: Tasks must list the origin of Chat in `TASK_ALLOWED_ORIGINS`, else no card shows.
+
+## D924. Twake Mail shares an e-mail in Chat by the intent SHARE (asked by Clément, 2026-12-10)
+
+- « Discuss in Chat » of Twake Mail opens the cozy intent `SHARE` of `io.cozy.mails`, served by Chat at `/intents` (declared in its manifest). Its screen offers the direct chat with the sender (found by e-mail through ToM, when known) and the rooms of the user; the e-mail goes out as a quote (subject, sender, excerpt) with a link back to Mail, and the intent answers with the permalink of the message.
+- `/intents` may be framed by Twake Mail and Twake Space alone (`docker/nginx/intents-headers.conf`), like `/embed/`; it signs in in a hidden frame, then a popup.
+- **Matrix spec** (D418): not concerned, the message is an `m.text` with its `formatted_body`. **Risk**: the content of the e-mail excerpt reaches the room, in the clear where the room is.
+
+## D925. A person in a meeting shows « In a meeting until 15:00 » (asked by Clément, 2026-12-10)
+
+- The profile of a person and the header of a direct chat show « In a meeting until <end> » while Twake Calendar has the person busy now: the address of the person from ToM (the first one), their calendar user (`GET /api/users?email=`), then `POST /dav/calendars/freebusy` from now to now + 12 h, with the Twake SSO token of the reader. Read again every minute while shown.
+- Only busy or free, never the title of a meeting: free/busy is what Calendar shows to anyone.
+- Any failure, an unknown person or an answer of another shape shows nothing. Off without `TWAKE_CALENDAR_API_URL`, ToM or the Twake SSO.
+- **Matrix spec** (D418): the presence and `status_msg` are untouched; the busy time is read beside them, never written to the homeserver. **Risk**: a time without a zone in the answer is read as UTC, to check against the Calendar of dev.
+
+## D926. A call started in a room invites the account of the side service (asked by Clément, 2026-12-10)
+
+- Whoever starts a call in a room (any room but a voice room, never an encrypted call) invites `app.twake.chat.side_service.user_id` of the well-known, when set, so that the side service can post the recording, the transcript and the summary of Meet in the thread of the call (linagora/twake-chat-side-service#24, linto-ai/meet#23). Never awaited: a refused invitation changes nothing for the call.
+- The account is quiet, like the listener of the suggestions (D74): its invitation and its arrival are no lines of the conversation, and it never makes a room look like a direct chat.
+- **Matrix spec** (D418): a plain `/invite`; the key lives under `app.twake.chat` of the well-known. **Risk**: the side service reads the room it joins; an encrypted call never invites it.
+
+## D927. The phone composer: a 28 px pill, keyboard first, folded by the back key, the Scribe blue; the message of an open menu is tinted (asked by Clément and the designer, 2026-12-11; updates D906)
+
+Feedback of the designer on D906: the two states did not flow into each other, and nothing said which message a long-press menu acted on.
+
+- **Shape**: below 769 px, in the `new` layout, the field is rounded 28 px in both states (a pill when collapsed), the radius easing between them (150 ms). From 769 px up it keeps 14 px.
+- **Collapsed**: « Message » is centred vertically; 12 px between « + » and it. « + » and the microphone keep the inset the expanded row gives them: they do not move on expand.
+- **Keyboard first**: a tap on the field opens the keyboard, and the composer expands once the visual viewport shrinks (the keyboard is up), or after 350 ms without a visual viewport or a change (`useCollapsedOnPhone`).
+- **Back key**: the Android back key hides the keyboard and leaves the focus: when the visual viewport grows back and nothing is in the composer, the field is blurred and the composer collapses. A tap outside folds it as before.
+- **Scribe**: its icon is `primary.main` on a phone too, as on a computer (reverses the `text.primary` of D906 for the Scribe alone).
+- **Open menu**: while the menu of a message is open (long press, right click, « … »), the message is tinted (`data-menu-open`, `text.primary` at 8 %).
+- **Matrix spec** (D418): not concerned.
+- `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.
+
+## D929. The feedback button sits in the top bar instead of floating (asked by Clément, 2026-12-09; reverses D40 and D848 on the place of the button)
+
+- **Why**: the draggable round button floated over the conversation and fought the composer and the « @ » and « ↓ » buttons (D848).
+- **What**: it is an icon button of the top bar, before Help: `slots.right` of `TwakeBar` (`PlatformBar`) and the `feedback` prop of `ds/AppBar` (`LocalAppBar`). Only when the feedback service is enabled (`getFeedbackService`), never on an embed route. No drag, no stored place, no bottom offset (D848 no longer applies).
+- **Dependency**: `FeedbackBarButton` of `@linagora/twake-feedback` 2.x, which no longer exports `FeedbackButton`.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/FeedbackButton.tsx`, `src/ui/AppFrame.tsx`, `src/ds/AppBar/AppBar.tsx`; specs beside them, `e2e/tests/feedback.e2e.ts` (nightly).
+
+## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927)
+
+Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
+
+- **Top**: no blur layer in `FloatingTop`. The timeline is masked: transparent down to the foot of the header, then opaque 48 px below. No line of a message shows behind the title. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
+- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 32 px from the sides and 24 px from the bottom, rounded 24 px, with a light shadow; its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades.
+- **Phone**: the field is rounded 28 px when collapsed and 22 px when open (was 28 px in both, D927), with the same easing.
+- The classic layout keeps D564.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
+- `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
+
+## Dxxx. In « All on the left », the hover toolbar holds the right edge of the content column (asked by Clément, 2026-12-11)
+
+- **Why**: the toolbar of a flat row (quick reactions, Reply, « … ») stood at the right edge of the whole row: on a wide screen, about 1000 px from a short message.
+- **Options**: the right edge of the row (Slack, Element: stable, far), the right edge of the content column (stable, closer), right after the text (closest, but it moves from one message to the next). Clément chose the column.
+- **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.

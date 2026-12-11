@@ -54,8 +54,8 @@ export interface PaneHeaderProps {
   isFloating?: boolean
   /**
    * The header floats over what scrolls under it (a room, D914, updated by
-   * D916): no background, no border, no title pill; the progressive blur
-   * under it is drawn by `FloatingTop`, and a text shadow keeps the title
+   * D930): no background, no border, no title pill; the messages fade out
+   * under it (mask of the list, no blur), and a text shadow keeps the title
    * readable; only what it holds takes the pointer, the rest lets it through
    * to the messages beneath.
    */
@@ -168,7 +168,7 @@ export function PaneHeader({
             display: 'flex',
             alignItems: 'center',
             gap: 1,
-            // Floating over the progressive blur of FloatingTop (D916): no
+            // Floating over the faded messages (mask of the list, D930): no
             // pill, a soft shadow on the text keeps it readable
             ...(isTransparent
               ? {

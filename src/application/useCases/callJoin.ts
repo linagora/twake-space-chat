@@ -3,6 +3,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type RoomList } from '@/application/ports/RoomList'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   type CallChoice,
   type CallError,
@@ -19,6 +20,9 @@ export interface JoinDeps {
   roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
   state: CallState
+  /** The account to invite where a call starts (`side_service.user_id`). */
+  sideServiceUserId?: string | null
+  roomManagement?: Pick<RoomManagement, 'fetchMembers' | 'saveMemberInvite'>
 }
 
 type Connected =
@@ -121,6 +125,42 @@ const startSession = (d: JoinDeps, call: Announce): void => {
 }
 
 /**
+ * Invites the account of the side service, which posts what Meet finishes
+ * (recording, transcript) in the thread of the call, unless it is already
+ * joined or invited. Never waited for and never fails: the call goes on.
+ */
+const inviteSideService = (
+  d: JoinDeps,
+  { roomId, encrypted }: Announce,
+  isStartingInTheOpen: boolean
+): void => {
+  const { sideServiceUserId: userId, roomManagement } = d
+  if (!userId || !roomManagement || encrypted || !isStartingInTheOpen) return
+  void roomManagement
+    .fetchMembers(roomId)
+    .then(members =>
+      members.some(member => member.userId === userId)
+        ? undefined
+        : roomManagement.saveMemberInvite(roomId, userId)
+    )
+    .catch(() => undefined)
+}
+
+/** The call really starts, in a room that is no voice room (for a start without ring). */
+const startsQuietly = async (d: JoinDeps, roomId: string): Promise<boolean> =>
+  (await d.calls.fetchCallMembers(roomId)).length === 0 &&
+  !(await isVoiceRoom(d, roomId))
+
+/** Who starts a call notifies the room: a ring, or a plain notification. */
+const notifyOf = (
+  choice: CallChoice,
+  isNotifying: boolean
+): { isRinging: boolean; isQuiet?: true } =>
+  isNotifying && choice.withoutRing
+    ? { isRinging: false, isQuiet: true }
+    : { isRinging: isNotifying }
+
+/**
  * Announces the user in the call, native or in a frame, and starts the
  * session. A voice room never rings: its call is always open (D61). The
  * chat of a call in a channel goes to a thread of its own (D105); a call
@@ -138,7 +178,7 @@ export const announceJoin = async (
     isVideo: call.choice.withCamera,
     // Whoever starts the call rings, never who joins it: the SDK alone may
     // take a call for empty (its people not loaded as members of the room)
-    isRinging: isStarting && !isVoice,
+    ...notifyOf(call.choice, isStarting && !isVoice),
     isEncrypted: call.encrypted
   })
   if (!joined.ok) return joined
@@ -149,6 +189,7 @@ export const announceJoin = async (
     return frameFailed()
   }
   await rememberThread(d, call, isVoice, isStarting)
+  inviteSideService(d, call, isStarting && !isVoice)
   startSession(d, call)
   return { ok: true }
 }
@@ -212,7 +253,10 @@ export const joinNow = async (
     name: 'call_started',
     roomId,
     isVideo: choice.withCamera,
-    input
+    input,
+    ...(choice.withoutRing && (await startsQuietly(d, roomId))
+      ? { isQuiet: true }
+      : {})
   })
   // Held by another tab of this device: joining here would drop it
   if (

@@ -60,6 +60,46 @@ describe('StatusLine, a status written right to left', () => {
   })
 })
 
+// « In a meeting until 15:00 » (Twake Calendar): the text comes ready from
+// the screen, the line only draws it
+describe('StatusLine, the busy line', () => {
+  it('draws the meeting the person is in', () => {
+    renderWithTheme(
+      <StatusLine busy="In a meeting until 15:00" presence="Online" />
+    )
+
+    expect(screen.getByTestId('status-line-busy').textContent).toBe(
+      'In a meeting until 15:00'
+    )
+    expect(screen.getByTestId('status-line-presence').textContent).toBe(
+      'Online'
+    )
+  })
+
+  it('draws it alone when the person wrote no status and has no presence', () => {
+    renderWithTheme(<StatusLine busy="In a meeting until 15:00" />)
+
+    expect(screen.getByTestId('status-line').textContent).toBe(
+      'In a meeting until 15:00'
+    )
+  })
+
+  it('lets what is typed win', () => {
+    renderWithTheme(
+      <StatusLine typing="Ana is typing…" busy="In a meeting until 15:00" />
+    )
+
+    expect(screen.getByTestId('status-line').textContent).toBe('Ana is typing…')
+  })
+
+  it('draws nothing more when the person is not busy', () => {
+    renderWithTheme(<StatusLine busy={null} presence="Online" />)
+
+    expect(screen.queryByTestId('status-line-busy')).toBeNull()
+    expect(screen.getByTestId('status-line').textContent).toBe('Online')
+  })
+})
+
 describe('StatusLine, its swap', () => {
   it('fades the line that replaces the typing on a curve of the app', () => {
     const { rerender } = renderWithTheme(

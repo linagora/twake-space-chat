@@ -187,6 +187,8 @@ export async function startMatrixChat(
     openRoomId?: string
     /** `suggestions_user_id` of the well-known: no person of a direct room. */
     suggestionsUserId?: string | null
+    /** The side service account, from the well-known. */
+    sideServiceUserId?: string | null
     /** Where an unexpected failure of the key backup is reported. */
     diagnostics?: Diagnostics
   } = {}
@@ -237,6 +239,7 @@ export async function startMatrixChat(
   if (options.openRoomId) void repository.saveOpenRoom(options.openRoomId)
   const roomManagement = new MatrixRoomManagement(client, {
     suggestionsUserId: options.suggestionsUserId ?? null,
+    sideServiceUserId: options.sideServiceUserId,
     repository
   })
   const useIndexedDB = options.useIndexedDB ?? true

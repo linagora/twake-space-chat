@@ -27,6 +27,11 @@ export interface Toast {
    * toast with an action stays until closed (WCAG 2.2.1).
    */
   action?: (close: () => void) => ReactNode
+  /**
+   * Goes by itself after this long, even with an action: for a popup that
+   * offers a follow-up but asks nothing (« Saved to Drive », « Organize »).
+   */
+  autoHideMs?: number
   /** An error stays until closed (WCAG 2.2.1). */
   isError?: boolean
   /** Toasts of one kind are closed together by `dismissToasts`. */
@@ -125,7 +130,7 @@ export function ToastHost(): ReactElement | null {
         // A new toast starts its own timer
         key={shown.id}
         open
-        autoHideDuration={isSticky ? null : TOAST_MS}
+        autoHideDuration={shown.autoHideMs ?? (isSticky ? null : TOAST_MS)}
         message={shown.message}
         data-testid={shown.testId}
         onClose={(_event, reason) => {

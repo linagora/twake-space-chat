@@ -3,6 +3,7 @@ import {
   indexedDbSessionVault,
   readStoreKey
 } from '@/adapters/matrix/persistentSession'
+import { randomId } from '@/domain/randomId'
 
 import { reportDiagnostic } from './errorReporting'
 import { type MatrixServices } from './matrixSession'
@@ -77,7 +78,7 @@ export function connectSharedSession(): SharedSession | null {
     )
   }
   // Held as long as the page lives: the worker learns so that it closed
-  const tabLock = `twake-chat-tab:${crypto.randomUUID()}`
+  const tabLock = `twake-chat-tab:${randomId()}`
   void navigator.locks.request(tabLock, () => {
     void control.attach(tabLock)
     return new Promise<void>(() => undefined)

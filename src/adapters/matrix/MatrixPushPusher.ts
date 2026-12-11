@@ -41,6 +41,7 @@ export class MatrixPushPusher implements PushPusher {
         in_room: content.inRoom,
         encrypted_body: content.encryptedBody,
         call_body: content.callBody,
+        quiet_call_body: content.quietCallBody,
         call_answer: content.callAnswer,
         call_decline: content.callDecline,
         // Off without calls (D855): the worker shows no ring

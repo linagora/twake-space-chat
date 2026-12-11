@@ -5,7 +5,7 @@
 // microphone while there is nothing to send, Send once there is. No bar of
 // formats above the field: « Aa » and Scribe unfold their tools in the row,
 // one at a time.
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { px } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -569,10 +569,11 @@ describe('Composer, on a phone', () => {
     window.matchMedia = matchMedia
   })
 
-  it('lets the row scroll sideways when it is too narrow, instead of wrapping or growing', () => {
+  it('lets the row scroll sideways when it is too narrow, instead of wrapping or growing', async () => {
     renderComposer(everything())
     // The row is the expanded composer: the field has the focus
     fireEvent.focus(field())
+    await waitFor(() => button('Emoji'))
 
     let row: HTMLElement | null = button('Attach')
     while (row && !row.contains(button('Emoji'))) row = row.parentElement
@@ -583,10 +584,11 @@ describe('Composer, on a phone', () => {
     expect(getComputedStyle(row as Element).flexWrap).not.toBe('wrap')
   })
 
-  it('keeps Send and the microphone out of the scrolling part: only the tools scroll', () => {
+  it('keeps Send and the microphone out of the scrolling part: only the tools scroll', async () => {
     renderComposer(everything())
     // The expanded composer: the field has the focus
     fireEvent.focus(field())
+    await waitFor(() => button('Scribe'))
     const scroller = scrollingAncestor(button('Attach'))
     expect(scroller).toBeTruthy()
     for (const tool of ['Scribe', 'Formatting', 'Emoji'])

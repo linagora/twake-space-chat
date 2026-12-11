@@ -170,7 +170,10 @@
       "missed": "Perdida",
       "canceled": "Cancelada",
       "ongoing": "En curso",
-      "join": "Unirse"
+      "join": "Unirse",
+      "startedBy": "%{name} inició una llamada",
+      "startedByYou": "Iniciaste una llamada",
+      "ended": "Llamada finalizada"
     },
     "thread": "Hilo",
     "commentCount": "%{smart_count} comentario |||| %{smart_count} comentarios",
@@ -260,7 +263,7 @@
     "seeInDrive": "Ver en Drive",
     "openInDriveFailed": "No se pudo abrir el archivo en Twake Drive",
     "downloadToDevice": "A mi dispositivo",
-    "savedToDrive": "Guardado en Twake Drive",
+    "savedToDrive": "Guardado en Drive",
     "saveToDriveFailed": "No se pudo guardar en Twake Drive",
     "aiSection": "IA",
     "linkCopied": "Enlace copiado",
@@ -550,7 +553,21 @@
     "followAllThreads": "Seguir todos los hilos",
     "followAllThreadsHelp": "Recibe avisos de cada hilo nuevo y de sus respuestas.",
     "badgeEveryMessage": "Insignia para cada mensaje nuevo",
-    "badgeEveryMessageHelp": "Mostrar una insignia en la sala por cada mensaje nuevo."
+    "badgeEveryMessageHelp": "Mostrar una insignia en la sala por cada mensaje nuevo.",
+    "levelAll": "Todos los mensajes",
+    "levelMentions": "Solo @menciones",
+    "levelNone": "Nada",
+    "notificationLevel": "Nivel de notificación",
+    "muteDuration": "Duración del silencio",
+    "mute15m": "Durante 15 minutos",
+    "mute1h": "Durante 1 hora",
+    "mute3h": "Durante 3 horas",
+    "mute8h": "Durante 8 horas",
+    "mute24h": "Durante 24 horas",
+    "muteUntilBackOn": "Hasta que lo reactive",
+    "muteUntilTime": "Hasta las %{time}",
+    "suppressRoomMention": "Suprimir @room",
+    "suppressRoomMentionHelp": "Un @room de esta sala cuenta como un mensaje normal."
   },
   "security": {
     "banner": "Has iniciado sesión, pero este dispositivo aún no puede leer tus mensajes cifrados. Verifícalo para leerlos.",
@@ -924,6 +941,7 @@
     "pushInRoom": "en",
     "pushEncryptedBody": "Tienes un mensaje cifrado",
     "pushAssistantRequest": "quiere traer a su asistente a la conversación",
+    "pushCallStarted": "ha iniciado una llamada",
     "closedTab": {
       "on": "Las notificaciones también llegan con Twake Chat cerrado. Un mensaje cifrado se muestra sin su texto.",
       "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
@@ -1089,6 +1107,8 @@
   "call": {
     "title": "Llamada",
     "start": "Iniciar una llamada",
+    "startQuiet": "Sin sonar",
+    "ring": "Llamar",
     "join": "Unirse a la llamada (%{smart_count} persona) |||| Unirse a la llamada (%{smart_count} personas)",
     "preCall": {
       "encrypted": "Esta llamada está cifrada de extremo a extremo",
@@ -1313,7 +1333,9 @@
     "created": "Tarea creada",
     "open": "Abrir tarea",
     "unavailable": "No se pudo abrir Twake Tasks aquí.",
-    "openTasks": "Abrir Twake Tasks"
+    "openTasks": "Abrir Twake Tasks",
+    "done": "Completada",
+    "due": "Vence %{date}"
   },
   "meeting": {
     "schedule": "Programar una reunión",
@@ -1355,9 +1377,14 @@
     "away": "Ausente",
     "dnd": "No molestar",
     "vacation": "De vacaciones",
-    "offline": "Sin conexión"
+    "offline": "Sin conexión",
+    "busyUntil": "En una reunión hasta las %{time}"
   },
   "drive": {
+    "organize": "Organizar",
+    "saveTo": "Guardar en",
+    "movedTo": "%{name} movido a %{path}",
+    "moveFailed": "No se pudo mover el archivo. Se queda donde se guardó.",
     "title": "Twake Drive",
     "open": "Añadir desde Twake Drive",
     "attach": "Adjuntar",
@@ -1765,5 +1792,15 @@
     "reserved": "Esta tecla es del navegador o de la aplicación",
     "taken": "Ya la usa «%{action}»",
     "help": "Estas teclas valen solo en este dispositivo."
+  },
+  "mailShare": {
+    "title": "Comentar en Chat",
+    "to": "Enviar a",
+    "comment": "Añadir un comentario",
+    "noMatch": "Ningún chat coincide.",
+    "none": "Aún no tienes chats.",
+    "loadFailed": "No se pudieron cargar tus chats.",
+    "retry": "Reintentar",
+    "unavailable": "Este correo no se puede compartir."
   }
 }

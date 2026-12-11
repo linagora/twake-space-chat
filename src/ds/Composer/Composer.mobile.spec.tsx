@@ -68,6 +68,7 @@ function Probes(): ReactElement {
     <>
       <i data-testid="primary" style={{ color: palette.text.primary }} />
       <i data-testid="secondary" style={{ color: palette.text.secondary }} />
+      <i data-testid="main" style={{ color: palette.primary.main }} />
     </>
   )
 }
@@ -301,7 +302,7 @@ describe('Composer on a phone', () => {
 
       const primary = colourOf(screen.getByTestId('primary'))
       expect(primary).not.toBe(colourOf(screen.getByTestId('secondary')))
-      for (const name of ['Attach', 'Scribe', 'Formatting', 'Emoji', 'Record'])
+      for (const name of ['Attach', 'Formatting', 'Emoji', 'Record'])
         expect(colourOf(button(name))).toBe(primary)
     })
 
@@ -323,12 +324,251 @@ describe('Composer on a phone', () => {
   })
 })
 
+/** The visual viewport of a phone: its height shrinks while the keyboard shows. */
+const FULL = 800
+const KEYBOARD = 400
+function mockVisualViewport(): EventTarget & { height: number } {
+  const viewport = Object.assign(new EventTarget(), { height: FULL })
+  Object.defineProperty(window, 'visualViewport', {
+    value: viewport,
+    configurable: true
+  })
+  return viewport
+}
+const resizeTo = (
+  viewport: EventTarget & { height: number },
+  height: number
+): void => {
+  act(() => {
+    viewport.height = height
+    viewport.dispatchEvent(new Event('resize'))
+  })
+}
+const elapse = (ms: number): void => {
+  act(() => {
+    jest.advanceTimersByTime(ms)
+  })
+}
+
+/** A computed length in px: the theme draws its spacing as `calc(n * var(--twake-spacing))`. */
+function px(value: string): number {
+  if (!value) return 0
+  const calc = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
+  if (calc) return parseFloat(calc[1] ?? '0') * 8
+  if (value === 'var(--twake-spacing)') return 8
+  return parseFloat(value) || 0
+}
+
+/** Offset of `node` from the edge of the field, by the paddings and margins above it. */
+function inset(node: HTMLElement, side: 'Left' | 'Right'): number {
+  const field = screen.getByTestId('composer-field')
+  let total = 0
+  for (let at = node.parentElement; at; at = at.parentElement) {
+    const style = getComputedStyle(at)
+    total += px(style[`padding${side}`]) + px(style[`margin${side}`])
+    if (at === field) break
+  }
+  return total
+}
+function parentOf(node: HTMLElement): HTMLElement {
+  if (!node.parentElement) throw new Error('no parent')
+  return node.parentElement
+}
+/** The box of the text, a direct child of the field. */
+function textBox(): HTMLElement {
+  let at: HTMLElement = field()
+  while (at.parentElement !== screen.getByTestId('composer-field'))
+    at = parentOf(at)
+  return at
+}
+const radiusOfField = (): string =>
+  getComputedStyle(screen.getByTestId('composer-field')).borderRadius
+
+describe('Composer on a phone, designer polish (2026-12-11)', () => {
+  const matchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockReturnValue(everyMedia)
+  })
+  afterEach(() => {
+    window.matchMedia = matchMedia
+  })
+
+  it('centres the placeholder vertically in the collapsed field', () => {
+    renderComposer()
+
+    const style = getComputedStyle(textBox())
+    expect(px(style.paddingTop)).toBe(px(style.paddingBottom))
+    expect(
+      getComputedStyle(screen.getByTestId('composer-field')).alignItems
+    ).toBe('center')
+  })
+
+  it('rounds the field as a 28 px pill when collapsed', () => {
+    renderComposer()
+
+    expect(radiusOfField()).toBe('28px')
+  })
+
+  it('rounds the field 22 px once expanded (Swann, 2026-12-11; updates D927)', async () => {
+    renderComposer()
+    focusField()
+    await waitFor(expectExpanded)
+
+    expect(radiusOfField()).toBe('22px')
+  })
+
+  it('leaves 12 px between « + » and the placeholder when collapsed', () => {
+    renderComposer()
+
+    // The gap of the flex row, plus what sits between « + » and the text
+    const fieldBox = screen.getByTestId('composer-field')
+    const gap = px(getComputedStyle(fieldBox).columnGap)
+    const between =
+      gap +
+      px(getComputedStyle(textBox()).paddingLeft) +
+      px(getComputedStyle(parentOf(button('Attach'))).marginRight)
+    expect(between).toBe(12)
+  })
+
+  // jsdom has no layout: this compares the paddings and margins from the
+  // button up to the edge of the field, not its pixel position.
+  it('keeps « + » and the microphone at the same inset from the edges once expanded', async () => {
+    renderComposer()
+    const before = {
+      left: inset(button('Attach'), 'Left'),
+      right: inset(button('Record'), 'Right')
+    }
+
+    focusField()
+    await waitFor(expectExpanded)
+
+    expect(inset(button('Attach'), 'Left')).toBe(before.left)
+    expect(inset(button('Record'), 'Right')).toBe(before.right)
+  })
+
+  it('keeps the same outer padding around the composer in both states', async () => {
+    renderComposer()
+    const outer = (): string[] => {
+      const style = getComputedStyle(screen.getByTestId('composer'))
+      return [style.paddingLeft, style.paddingRight, style.paddingTop]
+    }
+    const before = outer()
+
+    focusField()
+    await waitFor(expectExpanded)
+
+    expect(outer()).toEqual(before)
+  })
+
+  describe('keyboard first, then expansion', () => {
+    let viewport: EventTarget & { height: number }
+    beforeEach(() => {
+      jest.useFakeTimers()
+      viewport = mockVisualViewport()
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+      Reflect.deleteProperty(window, 'visualViewport')
+    })
+
+    it('does not expand in the tick of the focus', () => {
+      renderComposer()
+
+      focusField()
+
+      expectCollapsed()
+    })
+
+    it('expands once the keyboard is up (the visual viewport shrinks)', () => {
+      renderComposer()
+      focusField()
+
+      resizeTo(viewport, KEYBOARD)
+
+      expectExpanded()
+    })
+
+    it('expands after a short delay when the viewport never changes', () => {
+      renderComposer()
+      focusField()
+      elapse(100)
+      expectCollapsed()
+
+      elapse(500)
+
+      expectExpanded()
+    })
+
+    it('expands after a short delay when the browser has no visual viewport', () => {
+      Reflect.deleteProperty(window, 'visualViewport')
+      renderComposer()
+      focusField()
+      expectCollapsed()
+
+      elapse(600)
+
+      expectExpanded()
+    })
+
+    it('collapses and blurs when the keyboard is hidden by the back key, composer empty', () => {
+      renderComposer()
+      focusField()
+      resizeTo(viewport, KEYBOARD)
+      expectExpanded()
+
+      resizeTo(viewport, FULL)
+
+      expectCollapsed()
+      expect(document.activeElement).not.toBe(field())
+    })
+
+    it('collapses and blurs on the back key even when the keyboard came up after the fallback delay', () => {
+      renderComposer()
+      focusField()
+      elapse(600)
+      expectExpanded()
+      resizeTo(viewport, KEYBOARD)
+
+      resizeTo(viewport, FULL)
+
+      expectCollapsed()
+      expect(document.activeElement).not.toBe(field())
+    })
+
+    it('stays expanded when the keyboard is hidden while there is text', () => {
+      renderComposer()
+      typeInto('hello')
+      resizeTo(viewport, KEYBOARD)
+
+      resizeTo(viewport, FULL)
+
+      expectExpanded('Send')
+    })
+  })
+
+  it('draws the Scribe icon with the primary colour once expanded', async () => {
+    renderComposer()
+    focusField()
+    await waitFor(expectExpanded)
+
+    expect(colourOf(button('Scribe'))).toBe(
+      colourOf(screen.getByTestId('main'))
+    )
+  })
+})
+
 describe('Composer from 769 px up', () => {
   it('shows every tool without the focus', () => {
     renderComposer()
 
     expectExpanded()
     expect(screen.getByTestId('composer-bar')).toBeTruthy()
+  })
+
+  it('rounds its field as a 24 px card (Swann, 2026-12-11)', () => {
+    renderComposer()
+
+    expect(radiusOfField()).toBe('24px')
   })
 
   it('keeps the secondary text colour on its icons', () => {

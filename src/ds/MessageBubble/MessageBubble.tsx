@@ -97,6 +97,8 @@ export interface MessageBubbleProps {
   anchorId?: string
   /** The message a link points to: shown so that the eye finds it. */
   isHighlighted?: boolean
+  /** Its context menu is open: a soft tint shows which message it acts on. */
+  isMenuOpen?: boolean
   /**
    * Makes the avatar and the name buttons that open the profile of the
    * author; `authorLabel` names them (« View the profile of Pierre »).
@@ -159,6 +161,11 @@ export interface MessageBubbleProps {
   /** Attachment, link preview... under the text. */
   children?: ReactNode
   /**
+   * The message has text of its own (false: an attachment alone). Defaults to
+   * whether `content` is set, so an empty caption counts as no text.
+   */
+  hasText?: boolean
+  /**
    * The row of the thread of a root message: at the very foot of the
    * bubble, under the time, edge to edge (Figma 40528:51342).
    */
@@ -211,6 +218,7 @@ function MessageBubbleView({
   isHideAuthor = false,
   anchorId,
   isHighlighted = false,
+  isMenuOpen = false,
   onAuthorClick,
   authorLabel,
   botLabel,
@@ -227,6 +235,7 @@ function MessageBubbleView({
   pinnedLabel,
   footer,
   children,
+  hasText = Boolean(content),
   thread,
   isOneLine = false,
   isDense = false,
@@ -277,8 +286,9 @@ function MessageBubbleView({
       editedLabel={editedLabel}
       beforeTime={beforeTime}
       time={time}
-      // Flat: the status stands under the message with the seen avatars
+      // Flat: the status stands at the end of the text line (FlatColumn)
       status={isFlat ? null : status}
+      isSecondary={isFlat}
     />
   )
   // A following flat row has no time: the marks go after the text
@@ -391,6 +401,7 @@ function MessageBubbleView({
       data-testid={testId}
       id={anchorId}
       data-highlighted={isHighlighted || undefined}
+      data-menu-open={isMenuOpen || undefined}
       data-flat={isFlat || undefined}
       // One message at a time for the keyboard: the timeline moves the
       // focus between them with the arrows
@@ -452,6 +463,7 @@ function MessageBubbleView({
           ...(!selection?.isChecked &&
             tinted(theme.alpha(palette.text.primary, 0.06)))
         },
+        ...(isMenuOpen && tinted(theme.alpha(palette.text.primary, 0.08))),
         ...(isHighlighted && {
           ...tinted(theme.alpha(palette.warning.main, 0.12)),
           // Opacity only (D34), once, when the message is reached
@@ -520,7 +532,7 @@ function MessageBubbleView({
         // light a hover that stays (iOS) over a toolbar it did not see
         [CAN_HOVER]: {
           ...swap.hover,
-          // The whole flat row is tinted, the toolbar at its top right
+          // The whole flat row is tinted, the toolbar at the top right of its content column
           ...(isFlat && {
             [`&:has(${HOVER})`]: tinted(theme.alpha(palette.text.primary, 0.04))
           }),
@@ -611,6 +623,7 @@ function MessageBubbleView({
               footer={footer}
               seen={seen}
               status={status}
+              hasText={hasText}
               avatarSize={AVATAR_SIZE}
             >
               {children}
@@ -843,7 +856,7 @@ function ToolbarSlot({
   toolbar: ReactNode
   seen: ReactNode
   onRight: boolean
-  /** A flat row: the slot and its toolbar float at the top right of the row. */
+  /** A flat row: the slot and its toolbar float at the top right of its content column. */
   floating?: { slot: object; toolbar: object }
   /** A flat row: the box the quick reactions of the hover are drawn in, at the
    * start of the toolbar (`HoverReactionsHost`). */

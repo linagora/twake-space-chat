@@ -568,14 +568,27 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
     )
   })
 
-  it('fades above the composer, not above its own bottom', () => {
+  // Swann (2026-12-11): the conversation passes behind the composer and
+  // fades at the bottom of the page: the last 40 px of the list, whatever
+  // the height of the composer
+  it('fades the last 40 px of the page, behind the composer, not above it', () => {
     renderFloated(true)
     const scroller = screen.getByTestId('timeline')
     scroller.setAttribute('data-faded', '')
 
-    expect(getComputedStyle(scroller).maskImage).toContain(
-      'var(--composer-height, 0px)'
-    )
+    const mask = getComputedStyle(scroller).maskImage
+    expect(mask).toMatch(/#000 calc\(100% - 40px\), transparent/)
+    expect(mask).not.toContain('--composer-height')
+  })
+
+  it('keeps the usual 16 px fade where the composer does not float', () => {
+    renderFloated(false)
+    const scroller = screen.getByTestId('timeline')
+    scroller.setAttribute('data-faded', '')
+
+    const mask = getComputedStyle(scroller).maskImage
+    expect(mask).toMatch(/#000 calc\(100% - 16px\), transparent/)
+    expect(mask).not.toContain('--composer-height')
   })
 
   function renderWithJump(floats: boolean): HTMLElement {
@@ -661,31 +674,56 @@ describe('Timeline under a floating header', () => {
     return element
   }
 
-  it('hides no message across the width under the header: nothing is masked at the top', () => {
+  it('fades what scrolls under the header: the mask is transparent at the top, even at the bottom of the list', () => {
     const element = renderUnderHeader(true)
 
-    // At the bottom of the list nothing at all is cut
-    expect(getComputedStyle(element).getPropertyValue('mask-image')).toBe('')
+    const mask = getComputedStyle(element).getPropertyValue('mask-image')
+    expect(mask).toMatch(
+      /^linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
+    )
+    expect(mask).toMatch(/#000(000)?|black|rgb\(0, 0, 0\)|rgba\(0, 0, 0, 1\)/)
   })
 
-  it('has no transparent top layer in its mask while scrolled up', () => {
+  it('fades under the header and above the composer at once while scrolled up', () => {
     const element = renderUnderHeader(false)
 
     const mask = getComputedStyle(element).getPropertyValue('mask-image')
-    // Only the fade above the composer remains: it ends transparent at the
-    // bottom, never begins transparent at the top
+    expect(mask).toMatch(
+      /^linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
+    )
     expect(mask).toMatch(/calc\(100% - 16px\)|calc\(100% - 1rem\)/)
-    expect(mask).not.toMatch(/transparent 56px/)
-    expect(mask).not.toMatch(/linear-gradient\(to bottom, transparent/)
-    expect(mask).not.toMatch(/mask-composite/)
+    expect(mask).toMatch(/transparent\)|rgba\(0, 0, 0, 0\)\)/)
   })
 
-  it('still fades the bottom while scrolled up', () => {
-    const element = renderUnderHeader(false)
+  it('keeps a message unreadable behind the header: transparent down to its foot, opaque 48 px below it (Swann, 2026-12-11)', () => {
+    const element = renderUnderHeader(true)
 
-    const mask = getComputedStyle(element).getPropertyValue('mask-image')
-    expect(mask).toMatch(/linear-gradient\(to bottom, #000 calc\(100% - 16px\)/)
-    expect(mask).toMatch(/transparent\)/)
+    // topInset 56: transparent to 56 px, a soft band of 48 px, opaque at 104
+    expect(getComputedStyle(element).getPropertyValue('mask-image')).toMatch(
+      /^linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 56px,\s*#000(000)? 104px/
+    )
+  })
+
+  it('has no transparent band without a header (topInset 0)', () => {
+    const scroller = createRef<HTMLDivElement>()
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={{ current: true }}
+        topInset={0}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+
+    expect(
+      getComputedStyle(screen.getByTestId('timeline')).getPropertyValue(
+        'mask-image'
+      )
+    ).toMatch(
+      /^linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 0(px)?,\s*#000(000)? 48px/
+    )
   })
 
   it('starts the first message below the header, the 56 px of the header and 16 px more', () => {

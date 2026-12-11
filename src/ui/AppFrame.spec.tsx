@@ -1,10 +1,11 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { type Sdk } from '@linagora/twake-sdk'
 
+import { getFeedbackService } from '@/app/errorReporting'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { spaceBelow } from '@/test/spaceBelow'
 
@@ -41,9 +42,23 @@ jest.mock('@/app/session', () => ({
 }))
 jest.mock('@linagora/twake-bar', () => ({
   SdkProvider: ({ children }: { children: ReactElement }) => children,
-  TwakeBar: ({ onLogOut }: { onLogOut: () => void }) => (
-    <button data-testid="twake-bar" onClick={onLogOut} />
+  TwakeBar: ({
+    onLogOut,
+    slots
+  }: {
+    onLogOut: () => void
+    slots?: { right?: ReactElement }
+  }) => (
+    <div role="banner">
+      <button data-testid="twake-bar" onClick={onLogOut} />
+      {slots?.right}
+    </div>
   )
+}))
+jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
+jest.mock('@linagora/twake-feedback', () => ({
+  getFeedbackLabels: () => ({}),
+  FeedbackBarButton: () => <button>Something wrong?</button>
 }))
 
 interface MockApp {
@@ -114,7 +129,6 @@ jest.mock('./ShortcutsDialog', () => ({
 jest.mock('./QuickSwitcher', () => ({
   QuickSwitcher: () => <div data-testid="quick-switcher" />
 }))
-jest.mock('./FeedbackButton', () => ({ FeedbackButton: () => null }))
 jest.mock('./PersonalizeDialog', () => ({ PersonalizeDialog: () => null }))
 jest.mock('./OfflineBanner', () => ({ OfflineBanner: () => null }))
 jest.mock('./PersonAvatar', () => ({
@@ -237,6 +251,52 @@ describe('FramedShell', () => {
     expect(screen.queryByTestId('app-bar-help')).toBe(null)
     pick('twake-bar')
     expect(mockSignOut).toHaveBeenCalled()
+  })
+})
+
+describe('the feedback button', () => {
+  const feedbackOn = (): void => {
+    jest.mocked(getFeedbackService).mockReturnValue({
+      attach: jest.fn(() => jest.fn()),
+      setColorScheme: jest.fn()
+    })
+  }
+  const feedbackIn = (banner: HTMLElement): HTMLElement =>
+    within(banner).getByRole('button', { name: 'Something wrong?' })
+
+  it('is in the local app bar, before help', () => {
+    feedbackOn()
+    renderAt('/')
+
+    const feedback = feedbackIn(screen.getByRole('banner'))
+    expect(
+      feedback.compareDocumentPosition(screen.getByTestId('app-bar-help')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('is in the bar of the platform when there is one, and only there', () => {
+    feedbackOn()
+    mockPlatform = {} as Sdk
+    renderAt('/')
+
+    feedbackIn(screen.getByRole('banner'))
+    expect(
+      screen.getAllByRole('button', { name: 'Something wrong?' })
+    ).toHaveLength(1)
+  })
+
+  it.each([
+    ['the local bar', null],
+    ['the bar of the platform', {} as Sdk]
+  ])('is not in %s when the feedback is off', (_name, platform) => {
+    jest.mocked(getFeedbackService).mockReturnValue(null)
+    mockPlatform = platform
+    renderAt('/')
+
+    expect(screen.queryByRole('button', { name: 'Something wrong?' })).toBe(
+      null
+    )
   })
 })
 
@@ -417,9 +477,10 @@ describe('the Twake apps button of the local bar (#991)', () => {
     const box = button.parentElement
     if (!box) throw new Error('the button has no box around it')
     fireEvent.mouseOver(box)
-    expect((await screen.findByRole('tooltip')).textContent).toBe(
-      'frame.appsUnavailable'
-    )
+    // jsdom has no layout: IconAction hides a tip whose button looks clipped
+    expect(
+      (await screen.findByRole('tooltip', { hidden: true })).textContent
+    ).toBe('frame.appsUnavailable')
   })
 })
 

@@ -1,8 +1,8 @@
 name: CI
 
-# A pull request runs the lint alone (DECISION.md D412); the other checks and
-# the image run nightly from main, by hand, or for a tag, never on each merge
-# (DECISION.md D411)
+# A pull request runs the lint and the specs of its changed files (DECISION.md
+# D412, D922); the other checks and the image run nightly from main, by hand,
+# or for a tag, never on each merge (DECISION.md D411)
 on:
   pull_request:
     # closed: the run of a merged or closed pull request joins its group and
@@ -79,9 +79,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
 
-  # The runner plays one spec file at a time: eight runners share them
+  # The runner plays one spec file at a time: eight runners share them. A pull
+  # request plays the specs of the files it changes (DECISION.md D922)
   test:
-    if: github.event_name != 'pull_request'
+    if: github.event.action != 'closed'
     runs-on: linagora
     timeout-minutes: 20
     strategy:
@@ -97,7 +98,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test -- --shard=${{ matrix.shard }}/8
+      - if: github.event_name != 'pull_request'
+        run: npm test -- --shard=${{ matrix.shard }}/8
+      - if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin main
+          scripts/test-changed.sh ${{ matrix.shard }}/8
 
   image:
     # main or a tag only: a branch run by hand gets the checks, no image

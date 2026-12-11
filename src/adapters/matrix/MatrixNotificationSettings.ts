@@ -15,8 +15,6 @@ import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import {
   ASSISTANT_REQUEST_RULE,
-  CALL_RING_LEGACY_RULE,
-  CALL_RING_RULE,
   PUSH_OFF_RULE_PREFIX
 } from '@/domain/extensions'
 import {
@@ -26,21 +24,23 @@ import {
 import { type Result } from '@/domain/result'
 
 import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'
+import { saveCallPushRules } from './callPushRules'
 import { MASTER_RULE_ID } from './pushActionsWithoutMaster'
 import {
   DIRECT_RULES,
   EVENT_RULES,
   type EventSwitch,
   GROUP_RULES,
+  readNotificationLevel,
   readNotificationSettings
 } from './roomFlags'
+import {
+  followSuppressLevel,
+  unlessNotFound,
+  writeSuppressRoomMention
+} from './suppressRoomMentionRule'
 
 const PUSH_RULES_TYPE: string = EventType.PushRules
-
-/** A rule the server does not have (`M_NOT_FOUND`) is skipped; any other error is thrown. */
-function unlessNotFound(error: unknown): void {
-  if ((error as { errcode?: string }).errcode !== 'M_NOT_FOUND') throw error
-}
 
 /**
  * Mobile off: the push-off rule of the room, written and enabled. Written
@@ -120,6 +120,34 @@ export class MatrixNotificationSettings implements NotificationRules {
           { actions: [] }
         )
       }
+      await followSuppressLevel(
+        this.#client,
+        this.pushRules() as IPushRules | undefined,
+        roomId,
+        level
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  /**
+   * « Suppress @room » of a room: its rule, following the level of the room;
+   * off: the rule deleted.
+   */
+  async saveSuppressRoomMention(
+    roomId: string,
+    isOn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    try {
+      await writeSuppressRoomMention(
+        this.#client,
+        roomId,
+        isOn,
+        readNotificationLevel(this.pushRules(), roomId)
+      )
+      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -252,41 +280,9 @@ export class MatrixNotificationSettings implements NotificationRules {
     return { ok: true }
   }
 
-  /**
-   * Synapse has no rule for the ring of MSC4075: only `.m.rule.is_room_mention`
-   * matches it, for a caller with the power to mention the room. An underride
-   * rule rings whoever calls, after the rules of the rooms: a room at
-   * « mentions » or « nothing » stays silent. An encrypted ring is told by
-   * `.m.rule.encrypted`, as a message.
-   */
-  async saveCallRingRule(): Promise<void> {
-    const rules = this.pushRules() as
-      { global?: { underride?: { rule_id: string }[] } } | undefined
-    // The ring under its two names, one rule each: MSC4075 names its type
-    // and its field differently in the older one (`call.notify`)
-    for (const [ruleId, type, field] of [
-      [CALL_RING_RULE, EventType.RTCNotification, 'notification_type'],
-      [CALL_RING_LEGACY_RULE, EventType.CallNotify, 'notify_type']
-    ] as const) {
-      if (rules?.global?.underride?.some(rule => rule.rule_id === ruleId))
-        continue
-      await this.#client
-        .addPushRule('global', PushRuleKind.Underride, ruleId, {
-          actions: [
-            PushRuleActionName.Notify,
-            { set_tweak: TweakName.Sound, value: 'ring' }
-          ],
-          conditions: [
-            { kind: ConditionKind.EventMatch, key: 'type', pattern: type },
-            {
-              kind: ConditionKind.EventMatch,
-              key: `content.${field}`,
-              pattern: 'ring'
-            }
-          ]
-        })
-        .catch(() => undefined)
-    }
+  /** The underride rules of the calls of MSC4075 (`callPushRules.ts`). */
+  saveCallRingRule(): Promise<void> {
+    return saveCallPushRules(this.#client, this.pushRules())
   }
 
   /**

@@ -163,6 +163,8 @@ export async function startMatrixServices(
     liveKitUrl: string | null
     /** The listener of the suggestions, from the well-known (D74). */
     suggestionsUserId?: string | null
+    /** The side service account, from the well-known. */
+    sideServiceUserId?: string | null
     /** The room on screen when the page starts. */
     openRoomId?: string | null
     /** Where an unexpected failure of the calls is reported (the worker). */
@@ -203,6 +205,7 @@ export async function startMatrixServices(
     searchIndex: searchIndex.index,
     ...(options.openRoomId && { openRoomId: options.openRoomId }),
     suggestionsUserId: options.suggestionsUserId ?? null,
+    sideServiceUserId: options.sideServiceUserId,
     ...(options.diagnostics && { diagnostics: options.diagnostics }),
     reauthenticate: makeSsoReauthenticate(
       credentials.homeserverUrl,

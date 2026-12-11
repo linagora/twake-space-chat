@@ -15,6 +15,7 @@ import { type Result } from '@/domain/result'
 import { type ScribePrompt } from '@/domain/scribe'
 
 import { type MarkRoomAsRead } from './markRoomAsRead'
+import { dropMuteEnd } from './roomNotificationPrefs'
 import { tracked } from './tracked'
 
 // ponytail: the info panel still imports it from here; its lot moves it
@@ -28,15 +29,25 @@ export type SetNotificationLevel = (
 /** The notifications of a room: every message, mentions only, or nothing. */
 export function makeSetNotificationLevel(deps: {
   notificationRules: Pick<NotificationRules, 'saveNotificationLevel'>
+  roomList: Pick<RoomList, 'fetchRoomFlags' | 'saveRoomNotificationPrefs'>
   analytics: Analytics
 }): SetNotificationLevel {
-  const { notificationRules, analytics } = deps
+  const { notificationRules, roomList, analytics } = deps
 
   return (roomId, level, input) =>
     tracked(
       analytics,
       { name: 'room_notifications_changed', roomId, level, input },
-      () => notificationRules.saveNotificationLevel(roomId, level),
+      async () => {
+        const saved = await notificationRules.saveNotificationLevel(
+          roomId,
+          level
+        )
+        // « All messages » ends a timed mute
+        return saved.ok && level === 'all'
+          ? dropMuteEnd(roomList, roomId)
+          : saved
+      },
       errorCode => ({ name: 'room_notifications_failed', roomId, errorCode }),
       () => ({ name: 'room_notifications_succeeded', roomId })
     )

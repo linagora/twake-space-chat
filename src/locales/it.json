@@ -170,7 +170,10 @@
       "missed": "Persa",
       "canceled": "Annullata",
       "ongoing": "In corso",
-      "join": "Partecipa"
+      "join": "Partecipa",
+      "startedBy": "%{name} ha avviato una chiamata",
+      "startedByYou": "Hai avviato una chiamata",
+      "ended": "Chiamata terminata"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} commento |||| %{smart_count} commenti",
@@ -260,7 +263,7 @@
     "seeInDrive": "Mostra in Drive",
     "openInDriveFailed": "Impossibile aprire il file in Twake Drive",
     "downloadToDevice": "Sul mio dispositivo",
-    "savedToDrive": "Salvato in Twake Drive",
+    "savedToDrive": "Salvato in Drive",
     "saveToDriveFailed": "Impossibile salvare in Twake Drive",
     "aiSection": "IA",
     "linkCopied": "Link copiato",
@@ -550,7 +553,21 @@
     "followAllThreads": "Segui tutti i thread",
     "followAllThreadsHelp": "Ricevi una notifica per ogni nuovo thread e le sue risposte.",
     "badgeEveryMessage": "Badge per ogni nuovo messaggio",
-    "badgeEveryMessageHelp": "Mostra un badge sulla stanza per ogni nuovo messaggio."
+    "badgeEveryMessageHelp": "Mostra un badge sulla stanza per ogni nuovo messaggio.",
+    "levelAll": "Tutti i messaggi",
+    "levelMentions": "Solo @menzioni",
+    "levelNone": "Niente",
+    "notificationLevel": "Livello di notifica",
+    "muteDuration": "Durata del silenzio",
+    "mute15m": "Per 15 minuti",
+    "mute1h": "Per 1 ora",
+    "mute3h": "Per 3 ore",
+    "mute8h": "Per 8 ore",
+    "mute24h": "Per 24 ore",
+    "muteUntilBackOn": "Finché non lo riattivo",
+    "muteUntilTime": "Fino alle %{time}",
+    "suppressRoomMention": "Sopprimi @room",
+    "suppressRoomMentionHelp": "Un @room di questa stanza conta come un messaggio normale."
   },
   "security": {
     "banner": "Hai effettuato l'accesso, ma questo dispositivo non può ancora leggere i tuoi messaggi cifrati. Verificalo per leggerli.",
@@ -924,6 +941,7 @@
     "pushInRoom": "in",
     "pushEncryptedBody": "Hai un messaggio cifrato",
     "pushAssistantRequest": "vuole portare il suo assistente nella conversazione",
+    "pushCallStarted": "ha avviato una chiamata",
     "closedTab": {
       "on": "Le notifiche arrivano anche con Twake Chat chiuso. Un messaggio cifrato appare senza il suo testo.",
       "off": "Le notifiche arrivano solo mentre Twake Chat è aperto."
@@ -1089,6 +1107,8 @@
   "call": {
     "title": "Chiamata",
     "start": "Avvia una chiamata",
+    "startQuiet": "Senza squillo",
+    "ring": "Chiama",
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
     "preCall": {
       "encrypted": "Questa chiamata è cifrata end-to-end",
@@ -1313,7 +1333,9 @@
     "created": "Attività creata",
     "open": "Apri attività",
     "unavailable": "Impossibile aprire Twake Tasks qui.",
-    "openTasks": "Apri Twake Tasks"
+    "openTasks": "Apri Twake Tasks",
+    "done": "Completata",
+    "due": "Scadenza %{date}"
   },
   "meeting": {
     "schedule": "Pianifica una riunione",
@@ -1355,9 +1377,14 @@
     "away": "Assente",
     "dnd": "Non disturbare",
     "vacation": "In vacanza",
-    "offline": "Offline"
+    "offline": "Offline",
+    "busyUntil": "In riunione fino alle %{time}"
   },
   "drive": {
+    "organize": "Organizza",
+    "saveTo": "Salva in",
+    "movedTo": "%{name} spostato in %{path}",
+    "moveFailed": "Impossibile spostare il file. Resta dove è stato salvato.",
     "title": "Twake Drive",
     "open": "Aggiungi da Twake Drive",
     "attach": "Allega",
@@ -1765,5 +1792,15 @@
     "reserved": "Questo tasto appartiene al browser o all’app",
     "taken": "Già usato da «%{action}»",
     "help": "Questi tasti valgono solo su questo dispositivo."
+  },
+  "mailShare": {
+    "title": "Discuti in Chat",
+    "to": "Invia a",
+    "comment": "Aggiungi un commento",
+    "noMatch": "Nessuna chat corrisponde.",
+    "none": "Non hai ancora chat.",
+    "loadFailed": "Impossibile caricare le tue chat.",
+    "retry": "Riprova",
+    "unavailable": "Questa e-mail non può essere condivisa."
   }
 }

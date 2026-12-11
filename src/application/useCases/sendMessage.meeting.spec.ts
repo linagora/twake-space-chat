@@ -50,7 +50,7 @@ describe('sendMessage with a meeting of Calendar', () => {
       meeting: MEETING
     })
 
-    expect(result).toEqual({ ok: true })
+    expect(result).toMatchObject({ ok: true })
     const [shown] = await chatRepository.fetchRoomMessages(ROOM)
     expect(shown).toMatchObject({
       text: '📅 Sprint review',

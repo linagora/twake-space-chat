@@ -102,7 +102,7 @@
   },
   "src/adapters/matrix/MatrixNotificationSettings.ts": {
     "no-restricted-syntax": {
-      "count": 4
+      "count": 3
     }
   },
   "src/adapters/matrix/MatrixOwnProfile.ts": {

@@ -170,7 +170,10 @@
       "missed": "Nhỡ",
       "canceled": "Đã hủy",
       "ongoing": "Đang diễn ra",
-      "join": "Tham gia"
+      "join": "Tham gia",
+      "startedBy": "%{name} đã bắt đầu cuộc gọi",
+      "startedByYou": "Bạn đã bắt đầu cuộc gọi",
+      "ended": "Cuộc gọi đã kết thúc"
     },
     "thread": "Chuỗi",
     "commentCount": "%{smart_count} bình luận",
@@ -260,7 +263,7 @@
     "seeInDrive": "Xem trong Drive",
     "openInDriveFailed": "Không thể mở tệp trong Twake Drive",
     "downloadToDevice": "Vào thiết bị của tôi",
-    "savedToDrive": "Đã lưu vào Twake Drive",
+    "savedToDrive": "Đã lưu vào Drive",
     "saveToDriveFailed": "Không thể lưu vào Twake Drive",
     "aiSection": "AI",
     "linkCopied": "Đã sao chép liên kết",
@@ -550,7 +553,21 @@
     "followAllThreads": "Theo dõi mọi chuỗi",
     "followAllThreadsHelp": "Nhận thông báo về mọi chuỗi mới và các trả lời của nó.",
     "badgeEveryMessage": "Huy hiệu cho mọi tin nhắn mới",
-    "badgeEveryMessageHelp": "Hiện huy hiệu trên phòng cho mọi tin nhắn mới."
+    "badgeEveryMessageHelp": "Hiện huy hiệu trên phòng cho mọi tin nhắn mới.",
+    "levelAll": "Tất cả tin nhắn",
+    "levelMentions": "Chỉ @nhắc đến",
+    "levelNone": "Không có gì",
+    "notificationLevel": "Mức thông báo",
+    "muteDuration": "Thời gian tắt tiếng",
+    "mute15m": "Trong 15 phút",
+    "mute1h": "Trong 1 giờ",
+    "mute3h": "Trong 3 giờ",
+    "mute8h": "Trong 8 giờ",
+    "mute24h": "Trong 24 giờ",
+    "muteUntilBackOn": "Đến khi tôi bật lại",
+    "muteUntilTime": "Đến %{time}",
+    "suppressRoomMention": "Chặn @room",
+    "suppressRoomMentionHelp": "@room trong phòng này được tính như tin nhắn thường."
   },
   "security": {
     "banner": "Bạn đã đăng nhập, nhưng thiết bị này chưa thể đọc tin nhắn mã hóa của bạn. Hãy xác minh thiết bị để đọc chúng.",
@@ -924,6 +941,7 @@
     "pushInRoom": "trong",
     "pushEncryptedBody": "Bạn có một tin nhắn được mã hóa",
     "pushAssistantRequest": "muốn đưa trợ lý của họ vào cuộc trò chuyện",
+    "pushCallStarted": "đã bắt đầu một cuộc gọi",
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
@@ -1089,6 +1107,8 @@
   "call": {
     "title": "Cuộc gọi",
     "start": "Bắt đầu cuộc gọi",
+    "startQuiet": "Không đổ chuông",
+    "ring": "Gọi",
     "join": "Tham gia cuộc gọi (%{smart_count} người)",
     "preCall": {
       "encrypted": "Cuộc gọi này được mã hóa đầu cuối",
@@ -1313,7 +1333,9 @@
     "created": "Đã tạo công việc",
     "open": "Mở công việc",
     "unavailable": "Không thể mở Twake Tasks tại đây.",
-    "openTasks": "Mở Twake Tasks"
+    "openTasks": "Mở Twake Tasks",
+    "done": "Hoàn thành",
+    "due": "Hạn %{date}"
   },
   "meeting": {
     "schedule": "Lên lịch họp",
@@ -1355,9 +1377,14 @@
     "away": "Vắng mặt",
     "dnd": "Không làm phiền",
     "vacation": "Đang đi nghỉ",
-    "offline": "Ngoại tuyến"
+    "offline": "Ngoại tuyến",
+    "busyUntil": "Đang họp đến %{time}"
   },
   "drive": {
+    "organize": "Sắp xếp",
+    "saveTo": "Lưu vào",
+    "movedTo": "Đã chuyển %{name} đến %{path}",
+    "moveFailed": "Không thể chuyển tệp. Tệp vẫn ở nơi đã lưu.",
     "title": "Twake Drive",
     "open": "Thêm từ Twake Drive",
     "attach": "Đính kèm",
@@ -1765,5 +1792,15 @@
     "reserved": "Phím này thuộc về trình duyệt hoặc ứng dụng",
     "taken": "Đã dùng cho “%{action}”",
     "help": "Các phím này chỉ áp dụng trên thiết bị này."
+  },
+  "mailShare": {
+    "title": "Thảo luận trong Chat",
+    "to": "Gửi đến",
+    "comment": "Thêm bình luận",
+    "noMatch": "Không có cuộc trò chuyện nào khớp.",
+    "none": "Bạn chưa có cuộc trò chuyện nào.",
+    "loadFailed": "Không thể tải các cuộc trò chuyện của bạn.",
+    "retry": "Thử lại",
+    "unavailable": "Không thể chia sẻ e-mail này."
   }
 }

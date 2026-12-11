@@ -55,7 +55,7 @@ import { useCollapsedOnPhone } from './useCollapsedOnPhone'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { isImeEnter, isSubmitEnter } from '../imeEnter'
-import { arriving } from '../motion'
+import { arriving, EASE_OUT } from '../motion'
 import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
@@ -172,12 +172,14 @@ export interface ComposerProps {
   meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
    * The app actions « / » offers after the block formats (2026-12-09), with
-   * the items of the « + » above: « Associate a meeting » (its menu opens
-   * under the field `onClick` gets), « Create a task » and « Create a task
-   * with the assistant » (`onClick` gets the text typed besides the
+   * the items of the « + » above (the task is in both): « Associate a
+   * meeting » (its menu opens under the field `onClick` gets), « Create a
+   * task » and « Create a task with the assistant » (`onClick` gets the
+   * text typed besides the
    * « /query », and the composer is cleared). Absent: not listed.
    */
   associateMeeting?: { label: string; onClick: (anchor: HTMLElement) => void }
+  /** « Create a task »: in the « + » after the meeting, and in « / ». */
   task?: { label: string; onClick: (event: MouseEvent) => void }
   taskWithAssistant?: { label: string; onClick: (text: string) => void }
   /** The group label of those actions in the list of « / »: « Actions ». */
@@ -238,6 +240,21 @@ export interface ComposerProps {
 // The `id` of each insertion done, for the life of the page
 // ponytail: one number per « Mention » click, never pruned
 const inserted = new Set<number>()
+
+/**
+ * The radius of the field: 22 px in the classic bar, a 28 px pill on a phone
+ * while collapsed and 22 px once open, a 24 px card from 769 px up (Swann,
+ * 2026-12-11). Used by: Composer.
+ */
+function fieldRadius(
+  isClassic: boolean,
+  isPhone: boolean,
+  isCollapsed: boolean
+): string {
+  if (isClassic) return '22px'
+  if (!isPhone) return '24px'
+  return isCollapsed ? '28px' : '22px'
+}
 
 export function Composer({
   plain = false,
@@ -647,7 +664,7 @@ export function Composer({
     hasContent:
       hasContent || Boolean(context) || isPreviewing || formats.tool !== null
   })
-  const { isCollapsed } = collapse
+  const { isCollapsed, isPhone } = collapse
   const attachProps = {
     attachLabel,
     computerLabel,
@@ -656,6 +673,7 @@ export function Composer({
     drive,
     poll,
     meeting,
+    task,
     fileInput
   }
   return (
@@ -665,6 +683,9 @@ export function Composer({
       // fade of the timeline is the edge
       sx={theme => {
         const padding = theme.spacing(isDense ? 1 : 2)
+        // From 769 px a floating composer is a card: FloatingComposer gives
+        // it its 32 / 24 px, so it adds none
+        if (plain && !isPhone) return { p: 0 }
         return {
           p: padding,
           pt: theme.spacing(1),
@@ -688,11 +709,23 @@ export function Composer({
             display: 'flex',
             flexDirection: isCollapsed ? 'row' : 'column',
             alignItems: isCollapsed ? 'center' : undefined,
-            px: isCollapsed ? 0.5 : undefined,
+            // Collapsed: 12 px from « + » to the text (8 gap + 4 padding of
+            // the text); the inset of « + » and the microphone is the one the
+            // bar gives them expanded, so they do not move on expand
+            columnGap: isCollapsed ? 1 : undefined,
+            px: isCollapsed ? (isDense ? 0.5 : 1) : undefined,
             border: 1,
             borderColor: edge,
-            borderRadius: isClassic ? '22px' : '14px',
-            backgroundColor: 'background.paper'
+            // The radius eases between the shapes (the theme cuts it with
+            // « reduce motion »)
+            borderRadius: fieldRadius(isClassic, isPhone, isCollapsed),
+            transition: `border-radius 150ms ${EASE_OUT}`,
+            backgroundColor: 'background.paper',
+            // A composer over the conversation is a card above the messages.
+            // A literal black: the theme defines no Channel variable for
+            // common.black, so theme.alpha made Chrome drop the whole shadow
+            // (the border keeps the card's edge in the dark scheme)
+            boxShadow: plain ? '0 2px 12px rgba(0, 0, 0, 0.12)' : undefined
           }}
         >
           {attachments && attachments.items.length > 0 ? (
@@ -791,9 +824,11 @@ export function Composer({
                     // Collapsed, the field is the middle of the row
                     flex: isCollapsed ? 1 : undefined,
                     minWidth: 0,
-                    px: isDense ? 1 : 1.75,
+                    px: isCollapsed ? 0.5 : isDense ? 1 : 1.75,
                     pt: isDense ? 0.5 : 1,
-                    pb: isCollapsed ? 0.5 : 0.25
+                    // Collapsed: as high above the text as under it, so the
+                    // placeholder is centred
+                    pb: isCollapsed ? (isDense ? 0.5 : 1) : 0.25
                   }
             }
           >

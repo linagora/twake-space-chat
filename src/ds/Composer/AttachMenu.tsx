@@ -1,6 +1,6 @@
 // The « + » of the composer (first of its row of tools, or, classic, left of
 // the field): alone it picks a file of the computer; with
-// Drive, a poll or a meeting beside it, it opens a menu of them.
+// Drive, a poll, a meeting or a task beside it, it opens a menu of them.
 import {
   useId,
   useRef,
@@ -19,7 +19,7 @@ import {
   type MessageToolbarMenuItem
 } from '@/ds/MessageToolbar/MessageToolbar'
 
-import { AddCircle, Poll } from '../icons'
+import { AddCircle, Poll, TasksApp } from '../icons'
 import { ROW_ICON, rowButtonSx, useRowColor } from './rowButton'
 import { type ComposerLayout } from './types'
 
@@ -81,6 +81,7 @@ export function AttachMenu({
   drive,
   poll,
   meeting,
+  task,
   fileInput: given,
   layout = 'new'
 }: {
@@ -94,6 +95,7 @@ export function AttachMenu({
   drive?: Source
   poll?: Source
   meeting?: Source
+  task?: Source
 }): ReactElement {
   const fileInput = useFileInput(given)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -101,7 +103,8 @@ export function AttachMenu({
   const dialogItems = [
     ...dialogItem(drive, Drive, 'composer-drive'),
     ...dialogItem(poll, Poll, 'composer-poll'),
-    ...dialogItem(meeting, CalendarApp, 'composer-meeting')
+    ...dialogItem(meeting, CalendarApp, 'composer-meeting'),
+    ...dialogItem(task, TasksApp, 'composer-task')
   ]
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = dialogItems.length > 0

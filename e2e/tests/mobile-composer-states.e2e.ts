@@ -8,7 +8,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { cssOf, openRoom, signIn } from './flows'
 import { aliceSays, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -98,4 +98,89 @@ test('on a phone the composer is one row until the field is tapped, and the conv
   await input.fill('')
   await screen.getByTestId('timeline').click()
   await expect(screen.getByTestId('composer-emoji')).toHaveCount(0)
+})
+
+test('on a phone the collapsed field is a 28 px pill with a centred placeholder, and « + », the microphone and the Scribe icon keep their place and colour once expanded', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Mobile polish ${stamp}`
+  await createRoom(name, `Polish ${stamp}`)
+  await browser.setViewport({ width: 390, height: 844 })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await expect(input).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('composer-voice')).toBeVisible()
+
+  // Collapsed: radius 28 px, the placeholder centred in the height of the field
+  const pill = await browser.evaluate(() => {
+    const field = document.querySelector('[data-testid="composer-field"]')!
+    const text = document.querySelector('[data-testid="composer-input"]')!
+    const box = field.getBoundingClientRect()
+    const line = text.getBoundingClientRect()
+    return {
+      radius: getComputedStyle(field).borderTopLeftRadius,
+      offCentre: Math.abs(
+        line.top + line.height / 2 - (box.top + box.height / 2)
+      )
+    }
+  })
+  expect(pill.radius).toBe('28px')
+  expect(pill.offCentre).toBeLessThanOrEqual(1)
+  const plusBefore = (await screen
+    .getByTestId('composer-attach')
+    .boundingBox())!
+  const micBefore = (await screen.getByTestId('composer-voice').boundingBox())!
+
+  // Focused: the field is a 22 px card, not a 28 px pill (the radius eases)
+  await input.click()
+  await expect
+    .poll(
+      () =>
+        cssOf(
+          fixtures,
+          '[data-testid="composer-field"]',
+          'border-top-left-radius'
+        ),
+      {
+        timeout: 5000
+      }
+    )
+    .toBe('22px')
+  await browser.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await expect
+    .poll(
+      () =>
+        cssOf(
+          fixtures,
+          '[data-testid="composer-field"]',
+          'border-top-left-radius'
+        ),
+      {
+        timeout: 5000
+      }
+    )
+    .toBe('28px')
+
+  // Expanded: « + » and the microphone stay on the same x, the Scribe icon is primary
+  await input.click()
+  await expect(screen.getByTestId('scribe-toggle')).toBeVisible()
+  const plusAfter = (await screen.getByTestId('composer-attach').boundingBox())!
+  const micAfter = (await screen.getByTestId('composer-voice').boundingBox())!
+  expect(plusAfter.x).toBeCloseTo(plusBefore.x, 0)
+  expect(micAfter.x).toBeCloseTo(micBefore.x, 0)
+  const colours = await browser.evaluate(() => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--mui-palette-primary-main)'
+    document.body.append(probe)
+    const primary = getComputedStyle(probe).color
+    probe.remove()
+    return {
+      scribe: getComputedStyle(
+        document.querySelector('[data-testid="scribe-toggle"]')!
+      ).color,
+      primary
+    }
+  })
+  expect(colours.scribe).toBe(colours.primary)
 })

@@ -5,6 +5,7 @@ import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type RoomList } from '@/application/ports/RoomList'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   type CallChoice,
   type CallBackgroundEffect,
@@ -146,6 +147,9 @@ export function makeCallControls(deps: {
   meetUrl?: string | null
   /** How long the frame has to say the user is in; 30 s when absent. */
   frameJoinTimeoutMs?: number
+  /** `side_service.user_id` of the well-known: invited when a call starts. */
+  sideServiceUserId?: string | null
+  roomManagement?: Pick<RoomManagement, 'fetchMembers' | 'saveMemberInvite'>
 }): CallControls {
   const { calls, callMedia, roomList, analytics } = deps
   const listeners = new Set<() => void>()
@@ -160,7 +164,15 @@ export function makeCallControls(deps: {
       })
     }
   }
-  const join = { calls, callMedia, roomList, analytics, state }
+  const join = {
+    calls,
+    callMedia,
+    roomList,
+    analytics,
+    state,
+    sideServiceUserId: deps.sideServiceUserId,
+    roomManagement: deps.roomManagement
+  }
   const session = { calls, callMedia, analytics, state }
   const meetActions = makeMeetActions({
     ...session,

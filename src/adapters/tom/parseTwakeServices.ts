@@ -75,6 +75,12 @@ function readLiveKitUrl(value: unknown): string | null {
   return null
 }
 
+/** `side_service.user_id`: a valid Matrix id, else null. */
+function readSideServiceUserId(sideService: unknown): string | null {
+  const id = isRecord(sideService) ? sideService.user_id : undefined
+  return typeof id === 'string' ? parseMatrixUserId(id) : null
+}
+
 /**
  * The Twake services of a well-known document. Every part is optional: a
  * homeserver without ToM is a valid Matrix homeserver (twake-on-matrix does
@@ -112,6 +118,8 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
       typeof app.suggestions_user_id === 'string'
         ? parseMatrixUserId(app.suggestions_user_id)
         : null,
+    // Independent of base_url: only the account to invite when a call starts
+    sideServiceUserId: readSideServiceUserId(app.side_service),
     commonSettings: readCommonSettings(app.common_settings)
   }
 }

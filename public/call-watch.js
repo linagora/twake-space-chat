@@ -77,7 +77,8 @@ const authorized = session => ({
 
 /** False when it did not reach the room: the user is then shown the room. */
 async function sendDecline(session, roomId, ringEventId, send = fetch) {
-  const txn = `decline-${crypto.randomUUID()}`
+  // getRandomValues: Safari < 15.4 has no crypto.randomUUID
+  const txn = `decline-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`
   try {
     const response = await send(
       `${session.homeserverUrl}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/${DECLINE_TYPE}/${txn}`,

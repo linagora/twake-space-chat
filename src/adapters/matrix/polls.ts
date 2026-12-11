@@ -11,6 +11,7 @@ import {
 } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { tallyPoll, type Poll, type PollAnswer } from '@/domain/poll'
+import { randomId } from '@/domain/randomId'
 
 import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
@@ -170,7 +171,7 @@ export function buildPollStart(
   answers: readonly string[],
   maxSelections = 1,
   isAnonymous = false,
-  makeId: () => string = () => crypto.randomUUID()
+  makeId: () => string = () => randomId()
 ): Record<string, unknown> {
   return {
     [POLL_START]: {
@@ -195,7 +196,7 @@ export function buildPollEdit(
   answers: readonly string[],
   maxSelections = 1,
   isAnonymous = false,
-  makeId: () => string = () => crypto.randomUUID()
+  makeId: () => string = () => randomId()
 ): Record<string, unknown> {
   const content = buildPollStart(
     question,
