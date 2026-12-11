@@ -45,7 +45,7 @@ whichever room it is (D195). It is a route,
 never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
 its one room: another room opens in a tab of Chat (D144, `StayInFrame`). The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
-Only `/embed/` and `/intents` (D923) may be framed (`docker/nginx/embed-headers.conf`, `intents-headers.conf`), and
+Only `/embed/` and `/intents` (D924) may be framed (`docker/nginx/embed-headers.conf`, `intents-headers.conf`), and
 `/oidc/callback`, whose popup Twake Space sandboxes: no COOP there. The
 history and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
