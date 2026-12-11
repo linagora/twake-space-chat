@@ -702,7 +702,7 @@ export function Composer({
         <Box
           ref={setFieldBox}
           data-testid="composer-field"
-          sx={theme => ({
+          sx={{
             position: 'relative',
             flex: 1,
             minWidth: 0,
@@ -721,11 +721,12 @@ export function Composer({
             borderRadius: fieldRadius(isClassic, isPhone, isCollapsed),
             transition: `border-radius 150ms ${EASE_OUT}`,
             backgroundColor: 'background.paper',
-            // A composer over the conversation is a card above the messages
-            boxShadow: plain
-              ? `0 2px 12px ${theme.alpha(theme.vars.palette.common.black, 0.12)}`
-              : undefined
-          })}
+            // A composer over the conversation is a card above the messages.
+            // A literal black: the theme defines no Channel variable for
+            // common.black, so theme.alpha made Chrome drop the whole shadow
+            // (the border keeps the card's edge in the dark scheme)
+            boxShadow: plain ? '0 2px 12px rgba(0, 0, 0, 0.12)' : undefined
+          }}
         >
           {attachments && attachments.items.length > 0 ? (
             <AttachmentStrip {...attachments} />

@@ -695,6 +695,37 @@ describe('Timeline under a floating header', () => {
     expect(mask).toMatch(/transparent\)|rgba\(0, 0, 0, 0\)\)/)
   })
 
+  it('keeps a message unreadable behind the header: transparent down to its foot, opaque 48 px below it (Swann, 2026-12-11)', () => {
+    const element = renderUnderHeader(true)
+
+    // topInset 56: transparent to 56 px, a soft band of 48 px, opaque at 104
+    expect(getComputedStyle(element).getPropertyValue('mask-image')).toMatch(
+      /^linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 56px,\s*#000(000)? 104px/
+    )
+  })
+
+  it('has no transparent band without a header (topInset 0)', () => {
+    const scroller = createRef<HTMLDivElement>()
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={{ current: true }}
+        topInset={0}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+
+    expect(
+      getComputedStyle(screen.getByTestId('timeline')).getPropertyValue(
+        'mask-image'
+      )
+    ).toMatch(
+      /^linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 0(px)?,\s*#000(000)? 48px/
+    )
+  })
+
   it('starts the first message below the header, the 56 px of the header and 16 px more', () => {
     const element = renderUnderHeader(true)
 

@@ -121,6 +121,24 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     expect(mask).toMatch(/#000|black|rgb\(0, 0, 0\)/)
   })
 
+  it('keeps a message unreadable behind the title: transparent down to the foot of the header, opaque 48 px below it', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    // The header measures 56 px here: transparent to 56 px, opaque at 104 px
+    const mask = /mask-image\s*:\s*([^;}]+)/.exec(
+      emittedCss(screen.getByTestId('timeline'))
+    )?.[1]
+    expect(mask).toMatch(
+      /linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 56px,\s*#000 104px/
+    )
+  })
+
   it('fades the same on a phone', async () => {
     atWidth(PHONE)
     renderPane({

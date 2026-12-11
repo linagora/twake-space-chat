@@ -25,7 +25,8 @@ export function useIsFloating(layout: ComposerLayout): boolean {
 /**
  * The conversation scrolls behind the composer: this box keeps the composer
  * above the timeline and tells the timeline how tall it is. From 769 px up
- * it stands 32 px from the sides and 24 px from the bottom, a card.
+ * it stands 32 px from the sides and 24 px from the bottom, a card (padding
+ * of this box, so the timeline's room counts it).
  *
  * How it works: a ResizeObserver (not a scroll or render loop) writes the
  * height in a CSS variable of the parent, which the timeline, its sibling,
@@ -94,7 +95,16 @@ export function OverTimeline({
           ? {
               position: 'relative',
               zIndex: 1,
-              ...(isCard ? { mx: '32px', mb: '24px' } : {})
+              // Padding, not margin: offsetHeight (--composer-height) counts it,
+              // so the timeline runs down to the page bottom. The box lets
+              // pointer events through its strips; its children take them back
+              ...(isCard
+                ? {
+                    padding: '0 32px 24px 32px',
+                    pointerEvents: 'none',
+                    '& > *': { pointerEvents: 'auto' }
+                  }
+                : {})
             }
           : { display: 'contents' }
       }

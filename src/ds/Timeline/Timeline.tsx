@@ -31,9 +31,10 @@ const EDGE_FADE_PX = 16
 // How far a message starts below a floating header, under its own height
 const BELOW_HEADER_PX = 16
 
-// Under a floating header the messages fade in over this height, past the
-// header itself (Swann's mockup: opaque about 120 px down on a phone)
-const TOP_FADE_PX = 32
+// Under a floating header a message is never readable behind its content:
+// fully hidden down to the inset's end, then a soft band of 48 px
+// (TOP_FADE_PX) to opaque (Swann's mockup)
+const TOP_FADE_PX = 48
 
 /**
  * The mask of the list: transparent under the header, opaque below its fade
@@ -47,7 +48,7 @@ function fadeMask(
   const top =
     topInset === undefined
       ? ''
-      : `transparent 0, #000 ${String(topInset + TOP_FADE_PX)}px`
+      : `transparent 0, transparent ${String(topInset)}px, #000 ${String(topInset + TOP_FADE_PX)}px`
   const bottom =
     bottomFadePx === undefined
       ? ''

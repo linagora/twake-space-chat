@@ -202,6 +202,31 @@ describe('FloatingComposer as a card from 769 px up', () => {
     expect(inset(box, 'right')).toBe(32)
     expect(inset(box, 'bottom')).toBe(24)
   })
+
+  // The timeline is told `offsetHeight` of this box (--composer-height) and
+  // runs under it. offsetHeight leaves margins out, so the 24 px under the
+  // card must be padding, or a band of plain background shows under it and
+  // the conversation stops short of the bottom of the page.
+  it('counts its 32 px / 24 px insets in the height the timeline is told, so the conversation reaches the bottom of the page', () => {
+    window.matchMedia = jest.fn().mockReturnValue(media(false))
+    renderWithTheme(
+      <div>
+        <FloatingComposer isFloating>
+          <div data-testid="composer-body" />
+        </FloatingComposer>
+      </div>
+    )
+    const box = getComputedStyle(
+      parentOf(screen.getByTestId('composer-body').parentElement)
+    )
+
+    for (const side of ['top', 'right', 'bottom', 'left'])
+      expect(parseFloat(box.getPropertyValue(`margin-${side}`)) || 0).toBe(0)
+    expect(box.paddingTop).toBe('0px')
+    expect(box.paddingRight).toBe('32px')
+    expect(box.paddingBottom).toBe('24px')
+    expect(box.paddingLeft).toBe('32px')
+  })
 })
 
 describe('useIsFloating', () => {
