@@ -43,12 +43,15 @@ describe('ChatPane, the composer over the conversation', () => {
     expect(marked?.contains(screen.getByTestId('timeline'))).toBe(true)
   })
 
-  it('stays under the conversation from 769 px up', async () => {
+  it('floats over the conversation from 769 px up too, with the new composer (Swann, 2026-12-11)', async () => {
     atWidth(DESKTOP)
     renderPane({ room: channel(), info: anInfo() })
 
     await opened()
-    expect(screen.getByTestId('composer')).toBeTruthy()
-    expect(document.querySelector('[data-composer-floats]')).toBeNull()
+    const marked = screen
+      .getByTestId('composer')
+      .closest('[data-composer-floats]')
+    expect(marked).not.toBeNull()
+    expect(marked?.contains(screen.getByTestId('timeline'))).toBe(true)
   })
 })

@@ -179,6 +179,31 @@ describe('FloatingComposer', () => {
   })
 })
 
+describe('FloatingComposer as a card from 769 px up', () => {
+  const inset = (box: CSSStyleDeclaration, side: string): number =>
+    (parseFloat(box.getPropertyValue(`margin-${side}`)) || 0) +
+    (parseFloat(box.getPropertyValue(`padding-${side}`)) || 0) +
+    (parseFloat(box.getPropertyValue(side)) || 0)
+
+  it('stands 32 px from the left and right edges of the pane and 24 px from the bottom', () => {
+    window.matchMedia = jest.fn().mockReturnValue(media(false))
+    renderWithTheme(
+      <div>
+        <FloatingComposer isFloating>
+          <div data-testid="composer-body" />
+        </FloatingComposer>
+      </div>
+    )
+    const box = getComputedStyle(
+      parentOf(screen.getByTestId('composer-body').parentElement)
+    )
+
+    expect(inset(box, 'left')).toBe(32)
+    expect(inset(box, 'right')).toBe(32)
+    expect(inset(box, 'bottom')).toBe(24)
+  })
+})
+
 describe('useIsFloating', () => {
   function Probe({ layout }: { layout: 'new' | 'classic' }): ReactElement {
     return <p>{useIsFloating(layout) ? 'floats' : 'stays'}</p>
@@ -195,7 +220,10 @@ describe('useIsFloating', () => {
   it('does not float on a phone with the classic composer', () => {
     expect(shown('classic', true)).toBe('stays')
   })
-  it('does not float from 769 px up', () => {
-    expect(shown('new', false)).toBe('stays')
+  it('floats from 769 px up with the new composer (Swann, 2026-12-11)', () => {
+    expect(shown('new', false)).toBe('floats')
+  })
+  it('does not float from 769 px up with the classic composer', () => {
+    expect(shown('classic', false)).toBe('stays')
   })
 })

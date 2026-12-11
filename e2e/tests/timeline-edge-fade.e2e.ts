@@ -1,6 +1,7 @@
-// The messages fade out softly over the last 16 px above the composer instead
-// of ending on a hard edge, while more lies below; at the very bottom nothing
-// is cut.
+// The messages fade out softly at the bottom edge instead of ending on a hard
+// edge, while more lies below (16 px above the composer, the last 40 px of the
+// page while the composer floats); at the very bottom only the fade under the
+// header remains (Swann's mockup, 2026-12-11): one transparent stop, not two.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -30,21 +31,38 @@ test('messages fade out above the composer when scrolled up, and not at the bott
     { timeout: 30_000 }
   )
 
-  // At the very bottom: nothing is cut
+  // At the very bottom: no fade at the bottom edge, one transparent stop (top)
   await browser.evaluate(() => {
     const timeline = document.querySelector('[data-testid="timeline"]')
     if (timeline) timeline.scrollTop = timeline.scrollHeight
   })
   await expect
-    .poll(() => cssOf(fixtures, TIMELINE, 'mask-image'), { timeout: 10_000 })
-    .toBe('none')
+    .poll(
+      async () =>
+        transparentStops(await cssOf(fixtures, TIMELINE, 'mask-image')),
+      {
+        timeout: 10_000
+      }
+    )
+    .toBe(1)
 
-  // Scrolled up: the last 16 px fade to transparent
+  // Scrolled up: the bottom edge fades to transparent too
   await browser.evaluate(() => {
     const timeline = document.querySelector('[data-testid="timeline"]')
     if (timeline) timeline.scrollTop = 0
   })
   await expect
-    .poll(() => cssOf(fixtures, TIMELINE, 'mask-image'), { timeout: 10_000 })
-    .toMatch(/linear-gradient\(.*transparent/)
+    .poll(
+      async () =>
+        transparentStops(await cssOf(fixtures, TIMELINE, 'mask-image')),
+      {
+        timeout: 10_000
+      }
+    )
+    .toBe(2)
 })
+
+/** How many transparent colour stops a computed mask holds. */
+function transparentStops(mask: string): number {
+  return (mask.match(/transparent|rgba\(0, 0, 0, 0\)/g) ?? []).length
+}

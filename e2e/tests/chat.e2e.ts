@@ -401,28 +401,19 @@ test('a long conversation opens at its last message, and a reader at the bottom 
   })
   expect(await fromBottom()).toBe(0)
 
-  // Under the last message, its « seen by » included: 8 px of the timeline,
-  // then the padding of the composer, nothing more (Clément, 2026-12-02)
+  // The composer floats over the conversation (from 769 px, Swann 2026-12-11):
+  // under the last message, its « seen by » included, the list keeps room so
+  // the field never hides it
   const timelineSpace = await browser.evaluate(() => {
     const last = [
       ...document.querySelectorAll('[data-testid="timeline"] [data-message]')
     ].at(-1)
-    const composer = document.querySelector('[data-testid="composer"]')
     const field = document.querySelector('[data-testid="composer-field"]')
-    if (!last || !composer || !field) throw new Error('no message or composer')
-    // The room left to the tabs of thread windows (an unread thread of
-    // another test folds one here, D689) is no part of the band
-    const tabs = document.querySelector(
-      '[data-testid="timeline"] [data-testid="floating-windows-gap"]'
-    )
+    if (!last || !field) throw new Error('no message or composer')
     return (
-      field.getBoundingClientRect().top -
-      last.getBoundingClientRect().bottom -
-      parseFloat(getComputedStyle(composer).paddingTop) -
-      (tabs?.getBoundingClientRect().height ?? 0)
+      field.getBoundingClientRect().top - last.getBoundingClientRect().bottom
     )
   })
-  expect(timelineSpace).toBeLessThanOrEqual(9)
   // The last message never touches the composer
   expect(timelineSpace).toBeGreaterThanOrEqual(7)
 })

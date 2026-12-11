@@ -12,24 +12,25 @@ import { type ComposerLayout } from './types'
 import { COMPOSER_FLOATS_ATTR, COMPOSER_HEIGHT_VAR } from '../Timeline/Timeline'
 
 /**
- * Does the composer float over the conversation? On a phone, in the `new`
- * layout (as the designer draws it); never elsewhere.
+ * Does the composer float over the conversation? In the `new` layout, at
+ * every width (as the designer draws it, Swann 2026-12-11); the classic
+ * layout never floats.
  *
  * Used by: ChatPaneFooter.
  */
 export function useIsFloating(layout: ComposerLayout): boolean {
-  const isPhone = useIsPhone()
-  return isPhone && layout === 'new'
+  return layout === 'new'
 }
 
 /**
- * On a phone the conversation scrolls behind the composer: this box keeps the
- * composer above the timeline and tells the timeline how tall it is.
+ * The conversation scrolls behind the composer: this box keeps the composer
+ * above the timeline and tells the timeline how tall it is. From 769 px up
+ * it stands 32 px from the sides and 24 px from the bottom, a card.
  *
  * How it works: a ResizeObserver (not a scroll or render loop) writes the
  * height in a CSS variable of the parent, which the timeline, its sibling,
  * reads for the room it keeps under its last message and for its fade. The
- * variable is set only while `isFloating`, so a computer is untouched.
+ * variable is set only while `isFloating`, so a classic composer is untouched.
  *
  * Used by: ChatPaneFooter (the composer of the room).
  */
@@ -59,25 +60,29 @@ export function FloatingComposer({
       parent.removeAttribute(COMPOSER_FLOATS_ATTR)
     }
   }, [isFloating])
+  const isPhone = useIsPhone()
   return (
-    <OverTimeline isOver={isFloating} boxRef={box}>
+    <OverTimeline isOver={isFloating} boxRef={box} isCard={!isPhone}>
       {children}
     </OverTimeline>
   )
 }
 
 /**
- * Keeps its children above the timeline that runs under the footer on a
- * phone; no box of its own elsewhere.
+ * Keeps its children above the timeline that runs under the footer while
+ * the composer floats; no box of its own otherwise.
  *
  * Used by: FloatingComposer, ChatPaneFooter (the upload bar).
  */
 export function OverTimeline({
   isOver,
   boxRef,
+  isCard = false,
   children
 }: {
   isOver: boolean
+  /** Stands 32 px from the sides and 24 px from the bottom (from 769 px). */
+  isCard?: boolean
   boxRef?: React.Ref<HTMLDivElement>
   children: ReactNode
 }): ReactElement {
@@ -85,7 +90,13 @@ export function OverTimeline({
     <Box
       ref={boxRef}
       sx={
-        isOver ? { position: 'relative', zIndex: 1 } : { display: 'contents' }
+        isOver
+          ? {
+              position: 'relative',
+              zIndex: 1,
+              ...(isCard ? { mx: '32px', mb: '24px' } : {})
+            }
+          : { display: 'contents' }
       }
     >
       {children}

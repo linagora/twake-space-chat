@@ -8,7 +8,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { cssOf, openRoom, signIn } from './flows'
 import { aliceSays, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -131,6 +131,36 @@ test('on a phone the collapsed field is a 28 px pill with a centred placeholder,
     .getByTestId('composer-attach')
     .boundingBox())!
   const micBefore = (await screen.getByTestId('composer-voice').boundingBox())!
+
+  // Focused: the field is a 22 px card, not a 28 px pill (the radius eases)
+  await input.click()
+  await expect
+    .poll(
+      () =>
+        cssOf(
+          fixtures,
+          '[data-testid="composer-field"]',
+          'border-top-left-radius'
+        ),
+      {
+        timeout: 5000
+      }
+    )
+    .toBe('22px')
+  await browser.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await expect
+    .poll(
+      () =>
+        cssOf(
+          fixtures,
+          '[data-testid="composer-field"]',
+          'border-top-left-radius'
+        ),
+      {
+        timeout: 5000
+      }
+    )
+    .toBe('28px')
 
   // Expanded: « + » and the microphone stay on the same x, the Scribe icon is primary
   await input.click()

@@ -241,6 +241,21 @@ export interface ComposerProps {
 // ponytail: one number per « Mention » click, never pruned
 const inserted = new Set<number>()
 
+/**
+ * The radius of the field: 22 px in the classic bar, a 28 px pill on a phone
+ * while collapsed and 22 px once open, a 24 px card from 769 px up (Swann,
+ * 2026-12-11). Used by: Composer.
+ */
+function fieldRadius(
+  isClassic: boolean,
+  isPhone: boolean,
+  isCollapsed: boolean
+): string {
+  if (isClassic) return '22px'
+  if (!isPhone) return '24px'
+  return isCollapsed ? '28px' : '22px'
+}
+
 export function Composer({
   plain = false,
   allowEmpty = false,
@@ -668,6 +683,9 @@ export function Composer({
       // fade of the timeline is the edge
       sx={theme => {
         const padding = theme.spacing(isDense ? 1 : 2)
+        // From 769 px a floating composer is a card: FloatingComposer gives
+        // it its 32 / 24 px, so it adds none
+        if (plain && !isPhone) return { p: 0 }
         return {
           p: padding,
           pt: theme.spacing(1),
@@ -684,7 +702,7 @@ export function Composer({
         <Box
           ref={setFieldBox}
           data-testid="composer-field"
-          sx={{
+          sx={theme => ({
             position: 'relative',
             flex: 1,
             minWidth: 0,
@@ -698,12 +716,16 @@ export function Composer({
             px: isCollapsed ? (isDense ? 0.5 : 1) : undefined,
             border: 1,
             borderColor: edge,
-            // A pill on a phone, in both states: the radius eases between
-            // the two shapes (the theme cuts it with « reduce motion »)
-            borderRadius: isClassic ? '22px' : isPhone ? '28px' : '14px',
+            // The radius eases between the shapes (the theme cuts it with
+            // « reduce motion »)
+            borderRadius: fieldRadius(isClassic, isPhone, isCollapsed),
             transition: `border-radius 150ms ${EASE_OUT}`,
-            backgroundColor: 'background.paper'
-          }}
+            backgroundColor: 'background.paper',
+            // A composer over the conversation is a card above the messages
+            boxShadow: plain
+              ? `0 2px 12px ${theme.alpha(theme.vars.palette.common.black, 0.12)}`
+              : undefined
+          })}
         >
           {attachments && attachments.items.length > 0 ? (
             <AttachmentStrip {...attachments} />

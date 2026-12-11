@@ -177,7 +177,7 @@ function RoomComposerField({
     (useLocation().state as { compose?: boolean } | null)?.compose === true
   const { listedRoom } = room
   const openScheduled = useOpenScheduled()
-  // A phone with the new composer: the conversation runs under it
+  // The new composer: the conversation runs under it
   const isFloating = useIsFloating(useComposerStyle())
   return (
     <FloatingComposer isFloating={isFloating}>

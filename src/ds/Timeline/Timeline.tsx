@@ -31,7 +31,36 @@ const EDGE_FADE_PX = 16
 // How far a message starts below a floating header, under its own height
 const BELOW_HEADER_PX = 16
 
-// On a phone the composer floats over the bottom of the timeline: its height
+// Under a floating header the messages fade in over this height, past the
+// header itself (Swann's mockup: opaque about 120 px down on a phone)
+const TOP_FADE_PX = 32
+
+/**
+ * The mask of the list: transparent under the header, opaque below its fade
+ * band, and, given `bottomFadePx`, transparent again at the bottom edge,
+ * starting that many px above it. Without a header, only the bottom fade.
+ */
+function fadeMask(
+  topInset: number | undefined,
+  bottomFadePx: number | undefined
+): string | undefined {
+  const top =
+    topInset === undefined
+      ? ''
+      : `transparent 0, #000 ${String(topInset + TOP_FADE_PX)}px`
+  const bottom =
+    bottomFadePx === undefined
+      ? ''
+      : `#000 calc(100% - ${String(bottomFadePx)}px), transparent`
+  const stops = [top, bottom].filter(Boolean).join(', ')
+  return stops === '' ? undefined : `linear-gradient(to bottom, ${stops})`
+}
+
+// With a floating composer the conversation passes behind it: the fade is the
+// last 40 px of the page, whatever the composer's height (Swann's mockup)
+const PAGE_FADE_PX = 40
+
+// While the composer floats over the bottom of the timeline: its height
 // is set by the pane in this variable (`FloatingComposer`), 0 elsewhere
 export const COMPOSER_HEIGHT_VAR = '--composer-height'
 /** Set on the parent by `FloatingComposer` while the composer floats. */
@@ -297,15 +326,14 @@ export function Timeline({
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
-          // Faded only while more lies below: at the very bottom nothing is
-          // cut, and the 8 px under the last message stay as they are
-          '&[data-faded]': {
-            maskImage: `linear-gradient(to bottom, #000 calc(100% - ${String(EDGE_FADE_PX)}px), transparent)`
-          },
-          // The composer floats over the bottom: the fade starts above it
-          // and ends at the bottom edge, the messages faint behind it
+          // Under a header the top fades always; the bottom only while more
+          // lies below: at the very bottom nothing is cut, and the 8 px
+          // under the last message stay as they are
+          maskImage: fadeMask(topInset, undefined),
+          '&[data-faded]': { maskImage: fadeMask(topInset, EDGE_FADE_PX) },
+          // The composer floats over the bottom: the messages pass behind it
           [`${FLOATS} &[data-faded]`]: {
-            maskImage: `linear-gradient(to bottom, #000 calc(100% - ${COMPOSER_HEIGHT} - ${String(EDGE_FADE_PX)}px), transparent)`
+            maskImage: fadeMask(topInset, PAGE_FADE_PX)
           },
           pt:
             topInset === undefined

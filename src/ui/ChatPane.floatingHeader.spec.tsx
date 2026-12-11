@@ -67,14 +67,6 @@ const backdropOf = (element: HTMLElement): string =>
   /(?:^|[{;\s])backdrop-filter\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ??
   ''
 
-/** The radius, in px, of the blur behind an element. */
-const blurRadiusOf = (element: HTMLElement): number =>
-  Number(/blur\(\s*([\d.]+)px/.exec(backdropOf(element))?.[1] ?? NaN)
-
-/** The mask of an element, read from the CSS it emitted. */
-const maskOf = (element: HTMLElement): string =>
-  /(?:^|[{;\s])mask-image\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ?? ''
-
 /** The alphas of the colours in a paint (`rgba(r, g, b, a)`, or the
  * `rgba(var(--channel) / a)` of the theme); an opaque colour has none. */
 const alphasIn = (paint: string): number[] =>
@@ -112,7 +104,7 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     )
   })
 
-  it('lets the messages scroll under it, all across: the list has no mask at its top', async () => {
+  it('fades what scrolls under it out: the list mask is transparent at the top, opaque below the header', async () => {
     renderPane({
       room: channel(),
       info: anInfo(),
@@ -121,17 +113,27 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // No transparent layer at the top of the mask: the messages show under
-    // the header, but behind its title and pills (their own paper)
-    expect(
-      getComputedStyle(screen.getByTestId('timeline')).getPropertyValue(
-        'mask-image'
-      )
-    ).not.toMatch(
+    // Swann's mockup (2026-12-11): a mask on the list, not a blur
+    const mask = emittedCss(screen.getByTestId('timeline'))
+    expect(/mask-image\s*:\s*([^;}]+)/.exec(mask)?.[1] ?? '').toMatch(
       /linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
     )
-    // They still start below the floating block (its height is the padding)
-    expect(screen.getByTestId('floating-top')).toBeTruthy()
+    expect(mask).toMatch(/#000|black|rgb\(0, 0, 0\)/)
+  })
+
+  it('fades the same on a phone', async () => {
+    atWidth(PHONE)
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    expect(emittedCss(screen.getByTestId('timeline'))).toMatch(
+      /mask-image\s*:\s*linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
+    )
   })
 
   it('draws the bars that float under the header on the paper of the theme', async () => {
@@ -173,7 +175,7 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     if (bars) expect(getComputedStyle(bars).display).toBe('none')
   })
 
-  it('draws one blur under the header, hidden from assistive tech and out of the way of the pointer', async () => {
+  it('blurs nothing under the header: no blur band, no backdrop-filter layer in the floating top', async () => {
     renderPane({
       room: channel(),
       info: anInfo(),
@@ -183,75 +185,28 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
 
     await screen.findByText('hello there')
     const top = screen.getByTestId('floating-top')
-    const blurs = top.querySelectorAll<HTMLElement>(
-      '[data-testid="floating-blur"]'
-    )
-    expect(blurs).toHaveLength(1)
-    const blur = blurs[0]
-    if (!blur) throw new Error('floating-blur missing')
-    expect(blur.getAttribute('aria-hidden')).toBe('true')
-    expect(getComputedStyle(blur).pointerEvents).toBe('none')
-    expect(getComputedStyle(blur).position).toBe('absolute')
-    // Full width of the conversation (the vertical reach is checked in e2e)
-    expect(emittedCss(blur)).toMatch(
-      /width:\s*100%|left:\s*0(px)?;[^}]*right:\s*0|inset:\s*0/
-    )
-  })
-
-  it('stacks five blur layers whose radius doubles, the strongest reaching the top', async () => {
-    renderPane({
-      room: channel(),
-      info: anInfo(),
-      messages: [hello],
-      hasCalls: true
-    })
-
-    await screen.findByText('hello there')
-    const layers = within(screen.getByTestId('floating-blur')).getAllByTestId(
-      'floating-blur-layer'
-    )
-    expect(layers).toHaveLength(5)
-    const radii = layers.map(layer => blurRadiusOf(layer))
-    radii.forEach(radius => {
-      expect(radius).toBeGreaterThan(0)
-    })
-    radii.slice(1).forEach((radius, index) => {
-      expect(radius).toBeGreaterThan(radii[index] ?? Infinity)
-    })
-    expect(radii[radii.length - 1]).toBeGreaterThanOrEqual(12)
-    // Each layer is masked to its band, from the top down to transparent
-    layers.forEach(layer => {
-      const mask = maskOf(layer)
-      expect(mask).toContain('linear-gradient(to top')
-      expect(mask).toContain('transparent')
-    })
-  })
-
-  it('tints the blur with the background colour, fading to nothing', async () => {
-    renderPane({
-      room: channel(),
-      info: anInfo(),
-      messages: [hello],
-      hasCalls: true
-    })
-
-    await screen.findByText('hello there')
-    const blur = screen.getByTestId('floating-blur')
-    const fades = [blur, ...blur.querySelectorAll<HTMLElement>('*')].flatMap(
+    expect(screen.queryByTestId('floating-blur')).toBeNull()
+    expect(screen.queryByTestId('floating-blur-layer')).toBeNull()
+    // Only the glass of the actions and pills (inside the header) may filter
+    const layers = [...top.querySelectorAll<HTMLElement>('*')].filter(
       element =>
-        [
-          ...emittedCss(element).matchAll(
-            /(?:^|[{;\s])background(?:-image)?\s*:\s*([^;}]*linear-gradient[^;}]*)/g
-          )
-        ].map(match => match[1] ?? '')
+        backdropOf(element) !== '' &&
+        !screen.getByTestId('pane-header').contains(element)
     )
-    expect(
-      fades.some(
-        fade =>
-          alphasIn(fade).some(alpha => alpha < 1) ||
-          fade.includes('transparent')
-      )
-    ).toBe(true)
+    expect(layers).toEqual([])
+  })
+
+  it('blurs nothing under the header on a phone either', async () => {
+    atWidth(PHONE)
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    expect(screen.queryByTestId('floating-blur')).toBeNull()
   })
 
   it('has no blur veil behind the title alone any more', async () => {
@@ -263,17 +218,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    expect(screen.queryByTestId('title-blur')).toBeNull()
-  })
-
-  it('draws no blur band inside Twake Space either', async () => {
-    renderPane(
-      { room: channel(), info: anInfo(), messages: [hello] },
-      { isEmbedded: true }
-    )
-
-    await screen.findByText('hello there')
-    expect(screen.queryByTestId('floating-blur')).toBeNull()
     expect(screen.queryByTestId('title-blur')).toBeNull()
   })
 
