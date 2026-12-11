@@ -95,7 +95,8 @@ export function PreviewToggle({
 /**
  * The message as it will be sent, read-only, where the field was: same
  * padding, size and cap, so the composer does not jump. A click on it goes
- * back to editing.
+ * back to editing, except a click that ends a text selection (drag or double
+ * click) inside it: that one keeps the preview so the text can be copied.
  *
  * Used by: Composer.
  */
@@ -114,7 +115,16 @@ export function ComposerPreview({
   return (
     <Box
       data-testid="composer-preview"
-      onClick={onEdit}
+      onClick={event => {
+        const selection = document.getSelection()
+        const box = event.currentTarget
+        const isSelecting =
+          selection !== null &&
+          !selection.isCollapsed &&
+          (box.contains(selection.anchorNode) ||
+            box.contains(selection.focusNode))
+        if (!isSelecting) onEdit()
+      }}
       sx={{
         minWidth: 0,
         px: 1,
