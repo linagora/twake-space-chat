@@ -72,7 +72,15 @@ class FakeDrive {
             const settled = new Promise((resolve, reject) => {
               // The service answers once the caller had its turn to hand the data
               setTimeout(() => {
-                if ('error' in outcome) reject(outcome.error)
+                // Like uploadFiles.js of Drive: `references`, when present, has one entry per file
+                const { references, files } = this.handshake ?? {}
+                if (
+                  this.action === 'UPLOAD' &&
+                  Array.isArray(references) &&
+                  references.length !== (files?.length ?? 0)
+                ) {
+                  reject(new Error('references do not match the files'))
+                } else if ('error' in outcome) reject(outcome.error)
                 else resolve(outcome.done)
               }, 0)
             })
@@ -220,7 +228,7 @@ describe('TwakeDriveFiles.saveFile, reference and file id', () => {
   it('hands no reference without one', async () => {
     drive.outcome = { done: [{ id: 'file-1', name: 'report.pdf' }] }
     await filesOf().saveFile(REPORT)
-    expect(drive.handshake?.references ?? []).toEqual([])
+    expect(drive.handshake).not.toHaveProperty('references')
   })
 
   it.each(['event', '$', '$a:b', '$a/b', `$${'a'.repeat(256)}`])(
@@ -230,7 +238,7 @@ describe('TwakeDriveFiles.saveFile, reference and file id', () => {
       await expect(
         filesOf().saveFile({ ...REPORT, reference })
       ).resolves.toEqual({ name: 'report.pdf', fileId: 'file-1' })
-      expect(drive.handshake?.references ?? []).toEqual([])
+      expect(drive.handshake).not.toHaveProperty('references')
     }
   )
 
@@ -257,7 +265,7 @@ describe('TwakeDriveFiles.saveFile, reference and file id', () => {
       ).resolves.toEqual({ name: 'report.pdf', fileId: 'file-9' })
       expect(drive.creates.map(c => c.action)).toEqual(['UPLOAD', 'UPLOAD'])
       expect(sent(drive.creates[0]?.data)).toBeTruthy()
-      expect(sent(drive.creates[1]?.data) ?? []).toEqual([])
+      expect(drive.creates[1]?.data).not.toHaveProperty('references')
       expect((drive.creates[1]?.data as Handshake).files).toHaveLength(1)
     })
 

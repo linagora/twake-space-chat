@@ -72,7 +72,8 @@ export class TwakeDriveFiles implements DriveFiles {
       this.#hidden('UPLOAD', {
         folderId: FOLDER,
         files: [new File([file.data], file.name, { type: file.mimeType })],
-        references
+        // Drive wants one reference per file when the field is there
+        ...(references.length ? { references } : {})
       }) as Promise<StoredFile[]>
     const references = referencesOf(file.reference)
     // A Drive that does not know the chat doctype refuses it before storing
