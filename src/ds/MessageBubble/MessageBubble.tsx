@@ -97,6 +97,8 @@ export interface MessageBubbleProps {
   anchorId?: string
   /** The message a link points to: shown so that the eye finds it. */
   isHighlighted?: boolean
+  /** Its context menu is open: a soft tint shows which message it acts on. */
+  isMenuOpen?: boolean
   /**
    * Makes the avatar and the name buttons that open the profile of the
    * author; `authorLabel` names them (« View the profile of Pierre »).
@@ -216,6 +218,7 @@ function MessageBubbleView({
   isHideAuthor = false,
   anchorId,
   isHighlighted = false,
+  isMenuOpen = false,
   onAuthorClick,
   authorLabel,
   botLabel,
@@ -398,6 +401,7 @@ function MessageBubbleView({
       data-testid={testId}
       id={anchorId}
       data-highlighted={isHighlighted || undefined}
+      data-menu-open={isMenuOpen || undefined}
       data-flat={isFlat || undefined}
       // One message at a time for the keyboard: the timeline moves the
       // focus between them with the arrows
@@ -459,6 +463,7 @@ function MessageBubbleView({
           ...(!selection?.isChecked &&
             tinted(theme.alpha(palette.text.primary, 0.06)))
         },
+        ...(isMenuOpen && tinted(theme.alpha(palette.text.primary, 0.08))),
         ...(isHighlighted && {
           ...tinted(theme.alpha(palette.warning.main, 0.12)),
           // Opacity only (D34), once, when the message is reached
