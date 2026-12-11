@@ -2,17 +2,13 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
-import {
-  bobMentionsAlice,
-  bobRoomAliceJoined,
-  bobSays,
-  createRoom
-} from './rooms'
+import { signIn } from './flows'
+import { createRoom } from './rooms'
 import { SPACE_PAGE, spacePage } from './space'
 
 // The feedback button of @linagora/twake-feedback (D40, ADR 011 of Twake
-// Space): a draggable button of the standalone shell, off unless
+// Space): an icon button in the app bar of the standalone shell, before help
+// (twake-feedback 2.0.0, no more floating), off unless
 // SENTRY_FEEDBACK_ENABLED is "true" and a DSN is set. The form it opens is
 // Sentry's own, in a shadow DOM we do not style: no axe check on it.
 const HOMESERVER = 'http://127.0.0.1:8008'
@@ -55,51 +51,40 @@ test('the feedback button is in the app, opens the form in the language of the a
   ).toBeVisible()
 })
 
-test('the feedback button starts above the « @ » and « ↓ » buttons of the conversation, never over them (#1387)', async fixtures => {
+test('the feedback button is in the app bar, before help, and floats over nothing', async fixtures => {
   const { browser, screen } = fixtures
-  const stamp = String(Date.now())
-  const name = `Feedback above ${stamp}`
-  const roomId = await bobRoomAliceJoined(name)
   await configure(fixtures, [
     `window.SENTRY_DSN = '${SENTRY_DSN}'`,
     `window.SENTRY_FEEDBACK_ENABLED = 'true'`
   ])
-  // Sent while the app is open: it holds them all, and the room opens at its
-  // first unread, gone up, with « @ » and « ↓ »
   await signIn(fixtures)
-  await expect(screen.getByText(name, { exact: true })).toBeVisible({
-    timeout: 30_000
-  })
-  await bobMentionsAlice(roomId, `alice, look ${stamp}`)
-  for (let index = 0; index < 30; index += 1) {
-    await bobSays(roomId, `After ${String(index)} ${stamp}`)
-  }
-  await openRoom(fixtures, name)
-  await expect(screen.getByTestId('jump-to-mention')).toBeVisible({
-    timeout: 30_000
-  })
-  await expect(screen.getByTestId('jump-to-latest')).toBeVisible()
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('twake-feedback-button')).toBeVisible({
     timeout: 30_000
   })
 
-  const overlaps = await browser.evaluate(() => {
-    const box = (id: string): DOMRect | undefined =>
-      document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
-    const feedback = box('twake-feedback-button')
-    const intersects = (other: DOMRect | undefined): boolean =>
-      !feedback ||
-      !other ||
-      (feedback.left < other.right &&
-        other.left < feedback.right &&
-        feedback.top < other.bottom &&
-        other.top < feedback.bottom)
+  // In the banner of the page (the local bar, which has « Help »), ahead of
+  // help, and in the flow of the bar: not positioned over the conversation
+  const placed = await browser.evaluate(() => {
+    const feedback = document.querySelector(
+      '[data-testid="twake-feedback-button"]'
+    )
+    const help = document.querySelector('[data-testid="app-bar-help"]')
+    const banner = document.querySelector('header, [role="banner"]')
     return {
-      mention: intersects(box('jump-to-mention')),
-      latest: intersects(box('jump-to-latest'))
+      inBanner: Boolean(feedback && banner?.contains(feedback)),
+      beforeHelp: Boolean(
+        feedback &&
+        help &&
+        feedback.compareDocumentPosition(help) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ),
+      floating:
+        feedback !== null &&
+        ['fixed', 'absolute'].includes(getComputedStyle(feedback).position)
     }
   })
-  expect(overlaps).toEqual({ mention: false, latest: false })
+  expect(placed).toEqual({ inBanner: true, beforeHelp: true, floating: false })
   await expectNoAxeViolations(browser)
 })
 

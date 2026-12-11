@@ -18,6 +18,8 @@ import {
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface AppBarProps {
+  /** The feedback button (D929), before Help; nothing when feedback is off. */
+  feedback?: ReactNode
   labels: {
     help: string
     apps: string
@@ -37,6 +39,7 @@ export interface AppBarProps {
 }
 
 export function AppBar({
+  feedback,
   labels,
   onHelp,
   onApps,
@@ -94,6 +97,7 @@ export function AppBar({
             })}
           />
         </Box>
+        {feedback}
         <IconAction
           label={labels.help}
           aria-haspopup="menu"

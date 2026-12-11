@@ -105,7 +105,7 @@ jest.mock('@linagora/twake-react-new-version', () => ({
 jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
-  FeedbackButton: () => <button data-testid="twake-feedback-button" />
+  FeedbackBarButton: () => <button data-testid="twake-feedback-button" />
 }))
 jest.mock('@linagora/twake-bar', () => ({
   SdkProvider: ({ children }: { children: unknown }) => children,

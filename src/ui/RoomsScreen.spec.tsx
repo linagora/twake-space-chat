@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import {
   Children,
   createContext,
@@ -98,14 +98,16 @@ jest.mock('react-router', () => {
 jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
-  FeedbackButton: () => <button data-testid="twake-feedback-button" />
+  FeedbackBarButton: () => <button data-testid="twake-feedback-button" />
 }))
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
 }))
 jest.mock('@linagora/twake-bar', () => ({
   SdkProvider: ({ children }: { children: unknown }) => children,
-  TwakeBar: () => null
+  TwakeBar: ({ slots }: { slots?: { right?: unknown } }) => (
+    <header role="banner">{slots?.right as never}</header>
+  )
 }))
 jest.mock('@linagora/twake-icons', () => ({
   Discuss: null,
@@ -143,7 +145,11 @@ jest.mock('@/app/session', () => ({
   useSession: () => ({ signOut: jest.fn(), state: { status: 'loading' } })
 }))
 // The shells are what the test is about; the panes they frame are not
-jest.mock('@/ds/AppBar/AppBar', () => ({ AppBar: () => null }))
+jest.mock('@/ds/AppBar/AppBar', () => ({
+  AppBar: ({ feedback }: { feedback?: unknown }) => (
+    <header role="banner">{feedback as never}</header>
+  )
+}))
 jest.mock('@/ds/BottomNav/BottomNav', () => ({ BottomNav: () => null }))
 jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
@@ -409,11 +415,13 @@ describe('RoomsScreen feedback button', () => {
     })
   })
 
-  it('is in the standalone room, in the shell of Chat', () => {
+  it('is in the app bar of the standalone room, no longer floating', () => {
     renderAt('/rooms/!room:localhost')
 
     expect(screen.getByTestId('chat-pane')).not.toBe(null)
-    expect(screen.getByTestId('twake-feedback-button')).not.toBe(null)
+    expect(
+      within(screen.getByRole('banner')).getByTestId('twake-feedback-button')
+    ).not.toBe(null)
   })
 
   it('the frame holds the quick switcher, whatever replaces the list', () => {

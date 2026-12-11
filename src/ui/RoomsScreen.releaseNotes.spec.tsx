@@ -113,7 +113,7 @@ jest.mock('./chatAppContext', () => ({
 jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
-  FeedbackButton: () => null
+  FeedbackBarButton: () => null
 }))
 jest.mock('@linagora/twake-bar', () => ({
   SdkProvider: ({ children }: { children: unknown }) => children,
