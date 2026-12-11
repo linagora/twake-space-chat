@@ -4582,7 +4582,7 @@ Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is so
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.
 
-## Dxxx. A task created from the composer is sent to the room as its link (asked by Clément, 2026-12-11; updates D837, D903)
+## D931. A task created from the composer is sent to the room as its link (asked by Clément, 2026-12-11; updates D837, D903)
 
 Clément: a task created from Chat should show in the conversation, with its card, as a meeting does.
 

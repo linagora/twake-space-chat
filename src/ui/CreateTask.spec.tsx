@@ -1084,7 +1084,7 @@ describe('« Create a task » on a message', () => {
   })
 })
 
-describe('« Create a task » from the composer tells the room (updates D837)', () => {
+describe('« Create a task » from the composer tells the room (updates D837, D931)', () => {
   const BOARD_TASK = `${TASKS}/boards/b1?task=CHAT-12`
 
   beforeEach(() => {

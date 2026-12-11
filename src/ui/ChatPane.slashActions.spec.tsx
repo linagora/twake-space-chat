@@ -339,7 +339,7 @@ describe('« / » offers the app actions in a room', () => {
       ).toHaveLength(1)
     })
 
-    it('sends the title and the link of the task to the room once saved (updates D837)', async () => {
+    it('sends the title and the link of the task to the room once saved (updates D837, D931)', async () => {
       const { creator, repository } = renderPane({ tasksUrl: TASKS })
       await typeInto('/cre')
       fireEvent.click(option(CREATE))

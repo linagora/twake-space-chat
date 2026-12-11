@@ -59,7 +59,7 @@ export interface CreateTask {
  *
  * `onNew` opens the same form with an empty draft, for the « + » and « / » of
  * the composer (D903). Once saved there, the title and the link of the task go
- * to the room through `tell` (the composer's send, D837 updated), when the
+ * to the room through `tell` (the composer's send, D837 updated by D931), when the
  * link is on Twake Tasks.
  *
  * Used by: useMessageActions (the timeline and the threads).
