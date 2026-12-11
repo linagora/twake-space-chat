@@ -1,4 +1,6 @@
 import { STORAGE_KEYS } from '@/domain/extensions'
+import { randomId } from '@/domain/randomId'
+
 const KEY = STORAGE_KEYS.ssoState
 
 type SsoStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -8,7 +10,7 @@ type SsoStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
  * tab that asked for a sign-in accepts its callback (D4, login CSRF).
  */
 export function newSsoState(storage: SsoStorage): string {
-  const state = crypto.randomUUID()
+  const state = randomId()
   storage.setItem(KEY, state)
   return state
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { inferMimeType } from '@/domain/attachment'
 import { type Mention } from '@/domain/mention'
+import { randomId } from '@/domain/randomId'
 
 import { useChatApp } from './chatAppContext'
 import {
@@ -145,7 +146,7 @@ export function useOutgoingQueue(
     batch: string
   ): void => {
     const entry: OutgoingFile = {
-      id: crypto.randomUUID(),
+      id: randomId(),
       item,
       dimensions: null,
       isFailed: false,
