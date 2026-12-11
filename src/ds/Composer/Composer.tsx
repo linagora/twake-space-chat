@@ -55,7 +55,7 @@ import { useCollapsedOnPhone } from './useCollapsedOnPhone'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { isImeEnter, isSubmitEnter } from '../imeEnter'
-import { arriving } from '../motion'
+import { arriving, EASE_OUT } from '../motion'
 import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
@@ -649,7 +649,7 @@ export function Composer({
     hasContent:
       hasContent || Boolean(context) || isPreviewing || formats.tool !== null
   })
-  const { isCollapsed } = collapse
+  const { isCollapsed, isPhone } = collapse
   const attachProps = {
     attachLabel,
     computerLabel,
@@ -691,10 +691,17 @@ export function Composer({
             display: 'flex',
             flexDirection: isCollapsed ? 'row' : 'column',
             alignItems: isCollapsed ? 'center' : undefined,
-            px: isCollapsed ? 0.5 : undefined,
+            // Collapsed: 12 px from « + » to the text (8 gap + 4 padding of
+            // the text); the inset of « + » and the microphone is the one the
+            // bar gives them expanded, so they do not move on expand
+            columnGap: isCollapsed ? 1 : undefined,
+            px: isCollapsed ? (isDense ? 0.5 : 1) : undefined,
             border: 1,
             borderColor: edge,
-            borderRadius: isClassic ? '22px' : '14px',
+            // A pill on a phone, in both states: the radius eases between
+            // the two shapes (the theme cuts it with « reduce motion »)
+            borderRadius: isClassic ? '22px' : isPhone ? '28px' : '14px',
+            transition: `border-radius 150ms ${EASE_OUT}`,
             backgroundColor: 'background.paper'
           }}
         >
@@ -794,9 +801,11 @@ export function Composer({
                     // Collapsed, the field is the middle of the row
                     flex: isCollapsed ? 1 : undefined,
                     minWidth: 0,
-                    px: isDense ? 1 : 1.75,
+                    px: isCollapsed ? 0.5 : isDense ? 1 : 1.75,
                     pt: isDense ? 0.5 : 1,
-                    pb: isCollapsed ? 0.5 : 0.25
+                    // Collapsed: as high above the text as under it, so the
+                    // placeholder is centred
+                    pb: isCollapsed ? (isDense ? 0.5 : 1) : 0.25
                   }
             }
           >

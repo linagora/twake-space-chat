@@ -198,7 +198,8 @@ describe('readConfig', () => {
     expect(readConfig({ SENTRY_DSN: dsn } as Window).sentry).toEqual({
       dsn,
       environment: 'production',
-      isFeedbackEnabled: false
+      isFeedbackEnabled: false,
+      tunnel: null
     })
     expect(
       readConfig({
@@ -206,7 +207,12 @@ describe('readConfig', () => {
         SENTRY_ENVIRONMENT: 'staging',
         SENTRY_FEEDBACK_ENABLED: 'true'
       } as Window).sentry
-    ).toEqual({ dsn, environment: 'staging', isFeedbackEnabled: true })
+    ).toEqual({
+      dsn,
+      environment: 'staging',
+      isFeedbackEnabled: true,
+      tunnel: null
+    })
     // Only « true » enables it
     expect(
       readConfig({ SENTRY_DSN: dsn, SENTRY_FEEDBACK_ENABLED: '1' } as Window)
@@ -216,6 +222,24 @@ describe('readConfig', () => {
     expect(
       readConfig({ SENTRY_FEEDBACK_ENABLED: 'true' } as Window).sentry
     ).toBe(null)
+  })
+
+  // Ad blockers refuse `/?sentry_version=` sent to the Sentry host: the
+  // errors go through a path of the app's own origin
+  it('sends the Sentry errors through SENTRY_TUNNEL, a path of the own origin', () => {
+    const dsn = 'https://abc123@sentry.test/7'
+    const tunnelOf = (value: string | undefined): string | null | undefined =>
+      readConfig({ SENTRY_DSN: dsn, SENTRY_TUNNEL: value } as Window).sentry
+        ?.tunnel
+
+    expect(tunnelOf('/errors')).toBe('/errors')
+    expect(tunnelOf(' /errors ')).toBe('/errors')
+    expect(tunnelOf(undefined)).toBe(null)
+    expect(tunnelOf('')).toBe(null)
+    expect(tunnelOf('errors')).toBe(null)
+    expect(tunnelOf('https://tunnel.test/errors')).toBe(null)
+    expect(tunnelOf('//tunnel.test/errors')).toBe(null)
+    expect(tunnelOf('/\\tunnel.test')).toBe(null)
   })
 
   it('keeps the calls and the Scribe on unless « false » turns them off', () => {

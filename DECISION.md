@@ -4630,3 +4630,16 @@ On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by s
 - Whoever starts a call in a room (any room but a voice room, never an encrypted call) invites `app.twake.chat.side_service.user_id` of the well-known, when set, so that the side service can post the recording, the transcript and the summary of Meet in the thread of the call (linagora/twake-chat-side-service#24, linto-ai/meet#23). Never awaited: a refused invitation changes nothing for the call.
 - The account is quiet, like the listener of the suggestions (D74): its invitation and its arrival are no lines of the conversation, and it never makes a room look like a direct chat.
 - **Matrix spec** (D418): a plain `/invite`; the key lives under `app.twake.chat` of the well-known. **Risk**: the side service reads the room it joins; an encrypted call never invites it.
+
+## D927. The phone composer: a 28 px pill, keyboard first, folded by the back key, the Scribe blue; the message of an open menu is tinted (asked by Clément and the designer, 2026-12-11; updates D906)
+
+Feedback of the designer on D906: the two states did not flow into each other, and nothing said which message a long-press menu acted on.
+
+- **Shape**: below 769 px, in the `new` layout, the field is rounded 28 px in both states (a pill when collapsed), the radius easing between them (150 ms). From 769 px up it keeps 14 px.
+- **Collapsed**: « Message » is centred vertically; 12 px between « + » and it. « + » and the microphone keep the inset the expanded row gives them: they do not move on expand.
+- **Keyboard first**: a tap on the field opens the keyboard, and the composer expands once the visual viewport shrinks (the keyboard is up), or after 350 ms without a visual viewport or a change (`useCollapsedOnPhone`).
+- **Back key**: the Android back key hides the keyboard and leaves the focus: when the visual viewport grows back and nothing is in the composer, the field is blurred and the composer collapses. A tap outside folds it as before.
+- **Scribe**: its icon is `primary.main` on a phone too, as on a computer (reverses the `text.primary` of D906 for the Scribe alone).
+- **Open menu**: while the menu of a message is open (long press, right click, « … »), the message is tinted (`data-menu-open`, `text.primary` at 8 %).
+- **Matrix spec** (D418): not concerned.
+- `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.

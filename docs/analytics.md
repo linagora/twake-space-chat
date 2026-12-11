@@ -14,7 +14,8 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   → twake-user-activity (bridge) → PostHog
 ```
 
-- **Endpoint**: `POST {side service}/analytics/events`, the base of the side
+- **Endpoint**: `POST {side service}/activity/events` (never `/analytics/`:
+  content blockers drop `/analytics/event`, EasyPrivacy), the base of the side
   service from the well-known of the homeserver
   (`app.twake.chat.side_service.base_url`, or the former
   `assistants.base_url`, D405).

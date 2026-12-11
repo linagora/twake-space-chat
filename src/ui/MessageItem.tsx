@@ -1,6 +1,7 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
   memo,
+  useEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -285,6 +286,7 @@ export function MessageToolbarFor({
   onOpenProfile,
   onTranslate,
   hoverAlign,
+  onMenuOpenChange,
   reactions
 }: {
   roomId: string
@@ -303,6 +305,8 @@ export function MessageToolbarFor({
   /** The edge the hover row holds: the inner one of an album tile, or
    * `bubble` or `safe-bubble` for a message (see `MessageHoverReactions`). */
   hoverAlign?: HoverAlign
+  /** Tells the message row when its menu opens or closes (it is highlighted). */
+  onMenuOpenChange?: (isOpen: boolean) => void
 }): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -327,6 +331,12 @@ export function MessageToolbarFor({
   const { isDirect } = useRoomFacts(roomId)
   // The menu, the picker: the message stays engaged while one is open
   useHoldEngaged(moreAnchor !== null || menuAnchor !== null || point !== null)
+  // The row lives above this lazily mounted toolbar: it learns of the menu here
+  const isMenuOpen = moreAnchor !== null || point !== null
+  useEffect(() => {
+    onMenuOpenChange?.(isMenuOpen)
+    return () => onMenuOpenChange?.(false)
+  }, [isMenuOpen, onMenuOpenChange])
   // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useMessageReaders(
     roomId,
@@ -874,6 +884,7 @@ function MessageItemView({
   const [searchParams] = useSearchParams()
   const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { t, lang } = useI18n()
   const { app, accountKey, userId: ownUserId, twakeTasksUrl } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
@@ -1049,6 +1060,7 @@ function MessageItemView({
       author={message.senderName}
       anchorId={`message-${message.id}`}
       isHighlighted={isHighlighted}
+      isMenuOpen={isMenuOpen}
       selection={selection}
       onAuthorClick={
         onOpenProfile
@@ -1257,6 +1269,7 @@ function MessageItemView({
               }
               onMoveToThread={moveToThread.onMove}
               onTranslate={translation.pick}
+              onMenuOpenChange={setIsMenuOpen}
             />
             {/* Portalled to the body (or the overlay of Space): the hidden
               toolbar around it never hides it; the message stays engaged

@@ -10,6 +10,9 @@ import { InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { type AppConfig } from './config'
 import { wireChatApp } from './wireChatApp'
 
+// The Twake SSO (openid-client, ESM) is not what this spec exercises
+jest.mock('./twakeSso', () => ({ twakeSsoOf: () => null }))
+
 /*
  * Need of 2026-11-18 (Clément, option b of D40): the errors go to Sentry with
  * no consent; the consent covers the usage measurement alone. A deployment
@@ -58,7 +61,13 @@ function wire(
     { ...services, ...twakeServices } as TwakeServices,
     {
       workplace,
-      sideServiceOpenId: new OpenIdFetch(jest.fn()),
+      sideServiceOpenId: new OpenIdFetch(() =>
+        Promise.resolve({
+          access_token: 'o',
+          expires_in: 3600,
+          matrix_server_name: 'hs.test'
+        })
+      ),
       isScribeOffered,
       isDeployment: true,
       isLastAccount: () => Promise.resolve(true),
@@ -67,6 +76,58 @@ function wire(
   )
   return app
 }
+
+// Ad blockers (EasyList) refuse any `/analytics/event…` request: the side
+// service takes the events at `/activity/events`
+describe('where the usage events are sent', () => {
+  const fetchMock = jest.fn<
+    ReturnType<typeof fetch>,
+    Parameters<typeof fetch>
+  >()
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    fetchMock
+      .mockReset()
+      .mockImplementation(() => Promise.resolve({ status: 200 } as Response))
+    global.fetch = fetchMock
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  async function sentUrls(
+    appConfig: Partial<AppConfig>,
+    twakeServices: Partial<TwakeServices>
+  ): Promise<string[]> {
+    const app = wire(appConfig, twakeServices)
+    await app.settings.analyticsConsent?.choose(true, 'pointer')
+    await jest.advanceTimersByTimeAsync(10_000)
+    return fetchMock.mock.calls.map(([input]) =>
+      typeof input === 'string'
+        ? input
+        : 'url' in input
+          ? input.url
+          : input.href
+    )
+  }
+
+  it('is the activity path of the side service of the well-known', async () => {
+    const urls = await sentUrls({}, { sideServiceUrl: 'https://side.test' })
+
+    expect(urls).toEqual(['https://side.test/activity/events'])
+  })
+
+  it('is ANALYTICS_URL when the deployment sets one', async () => {
+    const urls = await sentUrls(
+      { analyticsUrl: 'https://analytics.test' },
+      { sideServiceUrl: 'https://side.test' }
+    )
+
+    expect(urls).toEqual(['https://analytics.test/events'])
+  })
+})
 
 describe('the consent of a deployment', () => {
   it('asks nothing with a Sentry DSN and no analytics endpoint', () => {
