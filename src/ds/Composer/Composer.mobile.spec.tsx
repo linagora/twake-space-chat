@@ -409,12 +409,12 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     expect(radiusOfField()).toBe('28px')
   })
 
-  it('keeps the 28 px pill once expanded', async () => {
+  it('rounds the field 22 px once expanded (Swann, 2026-12-11; updates D927)', async () => {
     renderComposer()
     focusField()
     await waitFor(expectExpanded)
 
-    expect(radiusOfField()).toBe('28px')
+    expect(radiusOfField()).toBe('22px')
   })
 
   it('leaves 12 px between « + » and the placeholder when collapsed', () => {
@@ -565,10 +565,10 @@ describe('Composer from 769 px up', () => {
     expect(screen.getByTestId('composer-bar')).toBeTruthy()
   })
 
-  it('keeps its 14 px field radius', () => {
+  it('rounds its field as a 24 px card (Swann, 2026-12-11)', () => {
     renderComposer()
 
-    expect(radiusOfField()).toBe('14px')
+    expect(radiusOfField()).toBe('24px')
   })
 
   it('keeps the secondary text colour on its icons', () => {
