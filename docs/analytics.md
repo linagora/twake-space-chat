@@ -346,6 +346,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
+| `mail_shared` | An e-mail of Twake Mail is posted in a room (the intent SHARE, contract C4); never its content | `roomId`, `hasComment`: boolean, `input` |
+| `mail_share_failed` | | `errorCode` |
+| `mail_share_cancelled` | The user closes the share without posting | `input` |
 | `notes_room_opened` | « My notes (you) » is opened, made on the first time | `input` |
 | `notes_room_open_failed` | | `errorCode` |
 | `assistant_opened` | The user opens the direct room with their assistant (D27); not when a message is asked about nor when the assistant is activated | `input` |

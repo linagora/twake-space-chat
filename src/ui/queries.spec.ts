@@ -130,6 +130,10 @@ describe('the registry of keys and the sync', () => {
     // composer), whether the server schedules does not change
     'canSchedule',
     'scheduled',
+    // The sender of a shared mail and the service of the intent: read once
+    // per opening of the screen, a sync does not change them
+    'mail-sender',
+    'intent-service',
     // The card of a task a message links to: read once when shown, Tasks is
     // not refetched at each sync
     'task'

@@ -4611,3 +4611,9 @@ On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by s
 - Encrypted rooms too: the reader asks Tasks, the homeserver sees nothing. A task link is never sent to `/preview_url`.
 - Read once per account, board and key (60 s), not on every sync. Without `TWAKE_TASKS_URL` or the Twake SSO, nothing changes.
 - **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: Tasks must list the origin of Chat in `TASK_ALLOWED_ORIGINS`, else no card shows.
+
+## D924. Twake Mail shares an e-mail in Chat by the intent SHARE (asked by Clément, 2026-12-10)
+
+- « Discuss in Chat » of Twake Mail opens the cozy intent `SHARE` of `io.cozy.mails`, served by Chat at `/intents` (declared in its manifest). Its screen offers the direct chat with the sender (found by e-mail through ToM, when known) and the rooms of the user; the e-mail goes out as a quote (subject, sender, excerpt) with a link back to Mail, and the intent answers with the permalink of the message.
+- `/intents` may be framed by Twake Mail and Twake Space alone (`docker/nginx/intents-headers.conf`), like `/embed/`; it signs in in a hidden frame, then a popup.
+- **Matrix spec** (D418): not concerned, the message is an `m.text` with its `formatted_body`. **Risk**: the content of the e-mail excerpt reaches the room, in the clear where the room is.

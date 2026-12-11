@@ -177,7 +177,7 @@ describe('MatrixChatRepository.saveMessage', () => {
       'hello'
     )
 
-    expect(result).toEqual({ ok: true })
+    expect(result).toMatchObject({ ok: true })
     expect(homeserver.sent).toHaveLength(1)
     expect(homeserver.sent[0]).toMatchObject({
       body: { msgtype: 'm.text', body: 'hello' },

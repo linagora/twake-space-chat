@@ -10,6 +10,7 @@ import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarSchedul
 import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import { stackFetch } from '@/adapters/drive/stackFetch'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
 import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
@@ -221,6 +222,8 @@ export function wireChatApp(
         : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
     mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined,
+    // and answers the intent of Twake Mail that Chat serves (SHARE e-mails)
+    intentFetch: workplace ? stackFetch(workplace) : undefined,
     // and the one of the form of a new event to Twake Calendar (D672)
     meetingScheduler: workplace
       ? new TwakeCalendarScheduler(workplace)

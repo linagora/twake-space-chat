@@ -1789,5 +1789,15 @@
     "reserved": "This key belongs to the browser or the app",
     "taken": "Already used by %{action}",
     "help": "These keys work on this device only."
+  },
+  "mailShare": {
+    "title": "Discuss in Chat",
+    "to": "Send to",
+    "comment": "Add a comment",
+    "noMatch": "No chat matches.",
+    "none": "You have no chats yet.",
+    "loadFailed": "Your chats could not be loaded.",
+    "retry": "Try again",
+    "unavailable": "This e-mail cannot be shared."
   }
 }

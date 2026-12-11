@@ -1,6 +1,8 @@
 import { createSdk, type Sdk } from '@linagora/twake-sdk'
 import Intents, { type StartedIntent } from 'cozy-interapp'
 
+import { type IntentFetch } from '@/application/ports/IntentFetch'
+
 import { exchangeRenewing } from './tokenExchange'
 
 /** What the stack of the workplace needs of the Twake SSO session. */
@@ -118,16 +120,19 @@ export class WorkplaceStack {
   }
 }
 
+/** `fetchJSON` of the stack, as cozy-interapp asks for it. */
+export function fetchOf(sdk: Sdk): IntentFetch {
+  return (method, path, body) =>
+    sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    })
+}
+
 /** The intents of cozy-interapp, created by the stack with its token. */
 export function intentsOf(sdk: Sdk): Intents {
-  return new Intents({
-    fetch: (method, path, body) =>
-      sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body)
-      })
-  })
+  return new Intents({ fetch: fetchOf(sdk) })
 }
 
 /** What the service of an intent shown in Chat says while it shows. */

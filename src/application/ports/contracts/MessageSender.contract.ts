@@ -43,7 +43,9 @@ export function describeMessageSenderContract(
     subject.settle(async () => (await messages()).find(match))
 
   async function sendText(text: string): Promise<Message> {
-    expect(await sender.saveMessage(subject.roomId, text)).toEqual({ ok: true })
+    expect(await sender.saveMessage(subject.roomId, text)).toMatchObject({
+      ok: true
+    })
     return shown(message => message.text === text)
   }
 
@@ -225,7 +227,7 @@ export function describeMessageSenderContract(
       await sender.saveMessage(subject.roomId, 'at noon, downstairs', {
         replyToId: quoted.id
       })
-    ).toEqual({ ok: true })
+    ).toMatchObject({ ok: true })
     const reply = await shown(
       message =>
         message.text === 'at noon, downstairs' && message.replyTo !== null
@@ -266,7 +268,7 @@ export function describeMessageSenderContract(
       await sender.saveMessage(subject.roomId, 'I book the seats', {
         replyToId: inThread.id
       })
-    ).toEqual({ ok: true })
+    ).toMatchObject({ ok: true })
     // Wherever the client draws a reply to a message of a thread
     const reply = await subject.settle(async () =>
       [...(await messages()), ...(await threadOf(root.id))].find(
@@ -381,9 +383,9 @@ export function describeMessageSenderContract(
     }
     const text = '📅 Contract review'
 
-    expect(await sender.saveMessage(subject.roomId, text, { meeting })).toEqual(
-      { ok: true }
-    )
+    expect(
+      await sender.saveMessage(subject.roomId, text, { meeting })
+    ).toMatchObject({ ok: true })
     const sent = await shown(
       message => message.text === text && message.calendarEvent !== undefined
     )
@@ -419,6 +421,15 @@ export function describeMessageSenderContract(
 
     expect(copy.isForwarded).toBe(true)
     expect(copy.calendarEvent).toEqual(meeting)
+  })
+
+  // The permalink of a shared e-mail needs the id of the event sent (the
+  // intent SHARE of Twake Mail gives it back, contract C4)
+  it('gives the id of the message it sent', async () => {
+    const result = await sender.saveMessage(subject.roomId, 'share me')
+    const message = await shown(each => each.text === 'share me')
+
+    expect(result).toEqual({ ok: true, eventId: message.id })
   })
 
   // Real on the adapter (`room_not_found`), absent from the fake: its writes
