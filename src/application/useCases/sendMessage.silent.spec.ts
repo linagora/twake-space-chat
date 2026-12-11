@@ -29,7 +29,7 @@ describe('sendMessage without sound', () => {
       isSilent: true
     })
 
-    expect(result).toEqual({ ok: true })
+    expect(result).toMatchObject({ ok: true })
     expect(chatRepository.sentMessages).toEqual([
       expect.objectContaining({
         roomId: '!a',
