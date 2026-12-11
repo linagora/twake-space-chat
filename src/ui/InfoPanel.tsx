@@ -66,7 +66,6 @@ import { PersonHero } from './PersonHero'
 import { PinnedMessages } from './PinnedMessages'
 import { PinnedView } from './PinnedView'
 import { ReasonDialog } from './ReasonDialog'
-import { RoomEditPanel } from './RoomEditPanel'
 import { RoomMembers } from './RoomMembers'
 import { RoomNotificationPrefsDialog } from './RoomNotificationPrefsDialog'
 import { RoomSearch } from './RoomSearch'
@@ -77,7 +76,7 @@ import { useCall } from './calls/useCall'
 import { useHasCalls } from './calls/useHasCalls'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { RoomMeetings, RoomMeetingsView } from './lazyPanels'
+import { RoomEditPanel, RoomMeetings, RoomMeetingsView } from './lazyPanels'
 import {
   addressBookQuery,
   chatViewQuery,

@@ -11,6 +11,7 @@ import {
 
 import { requestVersionCheck } from '@linagora/twake-react-new-version'
 
+import { type TaskLink } from '@/domain/task'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
 import { PanelLoadFailed } from './PanelLoadFailed'
@@ -77,6 +78,12 @@ const loaders = {
     import('./ScheduledMessagesView').then(module => ({
       default: module.ScheduledMessagesView
     })),
+  RoomEditPanel: () =>
+    import('./RoomEditPanel').then(module => ({
+      default: module.RoomEditPanel
+    })),
+  FolderPage: () =>
+    import('./FolderPage').then(module => ({ default: module.FolderPage })),
   EmojiPickerPanel: () =>
     import('./EmojiPickerPanel').then(module => ({
       default: module.EmojiPickerPanel
@@ -166,6 +173,8 @@ export const CreateRoomView = panel(loaders.CreateRoomView)
 export const RoomPdfViewer = panel(loaders.RoomPdfViewer)
 export const RoomImageViewer = panel(loaders.RoomImageViewer)
 export const ScheduledMessagesView = panel(loaders.ScheduledMessagesView)
+export const RoomEditPanel = panel(loaders.RoomEditPanel)
+export const FolderPage = panel(loaders.FolderPage)
 export const EmojiPickerPanel = panel(
   loaders.EmojiPickerPanel,
   PickerPlaceholder
@@ -181,6 +190,17 @@ export const FloatingCall = panel<object>(() =>
 )
 export const PipCall = panel<object>(() =>
   import('./calls/PipCall').then(module => ({ default: module.PipCall }))
+)
+
+// The card of a task of Twake Tasks, fetched when a message links one
+export const TaskCardOf = panel<{ link: TaskLink }>(() =>
+  import('./TaskCardOf').then(module => ({ default: module.TaskCardOf }))
+)
+
+// The page of the intents Twake Mail frames (`/intents`): no room list, no
+// Chat frame, so none of it is fetched for a normal page
+export const IntentsPage = panel<object>(() =>
+  import('./IntentsPage').then(module => ({ default: module.IntentsPage }))
 )
 
 // `navigator.connection` is Chromium only: Safari and Firefox have none, and
