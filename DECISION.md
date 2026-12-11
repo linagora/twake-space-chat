@@ -4651,3 +4651,11 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 - **Dependency**: `FeedbackBarButton` of `@linagora/twake-feedback` 2.x, which no longer exports `FeedbackButton`.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ui/FeedbackButton.tsx`, `src/ui/AppFrame.tsx`, `src/ds/AppBar/AppBar.tsx`; specs beside them, `e2e/tests/feedback.e2e.ts` (nightly).
+
+## Dxxx. In « All on the left », the hover toolbar holds the right edge of the content column (asked by Clément, 2026-12-11)
+
+- **Why**: the toolbar of a flat row (quick reactions, Reply, « … ») stood at the right edge of the whole row: on a wide screen, about 1000 px from a short message.
+- **Options**: the right edge of the row (Slack, Element: stable, far), the right edge of the content column (stable, closer), right after the text (closest, but it moves from one message to the next). Clément chose the column.
+- **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.

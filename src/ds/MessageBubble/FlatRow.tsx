@@ -44,7 +44,8 @@ export function flatContentEdge(avatarSize: number): number {
  *
  * How it works: a flex row that grows over the whole width, so the column
  * (and every time in it) ends at the same right edge on every row. The toolbar
- * `slot` is absolute above the top right of the row, so it adds no width.
+ * `slot` is the last child of the content column and absolute above its top
+ * right (so it follows the 900 px edge, not the row), so it adds no width.
  *
  * Used by: `MessageBubbleView`, when `isAllLeft`.
  *
@@ -102,8 +103,8 @@ export function FlatRow({
         }}
       >
         {children}
+        {slot}
       </Box>
-      {slot}
     </Box>
   )
 }

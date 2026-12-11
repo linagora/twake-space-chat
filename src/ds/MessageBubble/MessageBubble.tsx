@@ -532,7 +532,7 @@ function MessageBubbleView({
         // light a hover that stays (iOS) over a toolbar it did not see
         [CAN_HOVER]: {
           ...swap.hover,
-          // The whole flat row is tinted, the toolbar at its top right
+          // The whole flat row is tinted, the toolbar at the top right of its content column
           ...(isFlat && {
             [`&:has(${HOVER})`]: tinted(theme.alpha(palette.text.primary, 0.04))
           }),
@@ -856,7 +856,7 @@ function ToolbarSlot({
   toolbar: ReactNode
   seen: ReactNode
   onRight: boolean
-  /** A flat row: the slot and its toolbar float at the top right of the row. */
+  /** A flat row: the slot and its toolbar float at the top right of its content column. */
   floating?: { slot: object; toolbar: object }
   /** A flat row: the box the quick reactions of the hover are drawn in, at the
    * start of the toolbar (`HoverReactionsHost`). */
