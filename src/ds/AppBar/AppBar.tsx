@@ -18,7 +18,7 @@ import {
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface AppBarProps {
-  /** The feedback button (Dxxx), before Help; nothing when feedback is off. */
+  /** The feedback button (D929), before Help; nothing when feedback is off. */
   feedback?: ReactNode
   labels: {
     help: string

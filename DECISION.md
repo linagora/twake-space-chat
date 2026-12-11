@@ -4644,7 +4644,7 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.
 
-## Dxxx. The feedback button sits in the top bar instead of floating (asked by Clément, 2026-12-09; reverses D40 and D848 on the place of the button)
+## D929. The feedback button sits in the top bar instead of floating (asked by Clément, 2026-12-09; reverses D40 and D848 on the place of the button)
 
 - **Why**: the draggable round button floated over the conversation and fought the composer and the « @ » and « ↓ » buttons (D848).
 - **What**: it is an icon button of the top bar, before Help: `slots.right` of `TwakeBar` (`PlatformBar`) and the `feedback` prop of `ds/AppBar` (`LocalAppBar`). Only when the feedback service is enabled (`getFeedbackService`), never on an embed route. No drag, no stored place, no bottom offset (D848 no longer applies).

@@ -9,7 +9,7 @@ import { useI18n } from './useI18n'
 
 /**
  * The feedback icon button of `@linagora/twake-feedback` (D40), made for a slot
- * of a top bar (Dxxx): `slots.right` of TwakeBar, `feedback` of the local
+ * of a top bar (D929): `slots.right` of TwakeBar, `feedback` of the local
  * AppBar. Used by: AppFrame (standalone frame only, never an embed route).
  * Nothing when the feedback is not enabled.
  */
