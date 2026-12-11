@@ -43,6 +43,8 @@ export interface CallLineProps {
   isDense?: boolean
   /** « Join » of a call that goes on, before the time; absent: no button. */
   join?: { label: string; onClick: () => void }
+  /** « All on the left »: the thread button sits inside the padding of the bubble, as FlatThreadCard expects, and the card is wider (420 px) to hold it. */
+  isFlat?: boolean
   /** Under the call, across the bubble: the card of its thread. */
   children?: ReactNode
 }
@@ -72,6 +74,39 @@ function JoinButton({
       </Button>
     </Box>
   )
+}
+
+interface ThreadLayout {
+  maxWidth: string
+  slot: Record<string, string | number>
+}
+
+/**
+ * Flat button: its slot stays inside the padding of the bubble, and the card
+ * is wider (420 px) so that the button, 356 px on one line in French, fits
+ * there.
+ */
+const FLAT_LAYOUT: ThreadLayout = {
+  maxWidth: 'min(75%, 420px)',
+  slot: { flexBasis: '100%' }
+}
+
+/** Edge-to-edge row card: its slot runs out to the edges and the round foot. */
+const EDGE_LAYOUT: ThreadLayout = {
+  maxWidth: 'min(75%, 360px)',
+  slot: {
+    // The width of the bubble plus the two paddings it covers
+    flexBasis: 'calc(100% + 32px)',
+    mx: -2,
+    mb: -1,
+    overflow: 'hidden',
+    borderRadius: '0 0 16px 16px'
+  }
+}
+
+/** Card width and thread slot style: flat button or edge-to-edge row card. */
+function threadLayout(isFlat: boolean | undefined): ThreadLayout {
+  return isFlat ? FLAT_LAYOUT : EDGE_LAYOUT
 }
 
 /** The colour of the status line: `muted` is the grey of secondary text. */
@@ -107,9 +142,11 @@ export function CallLine({
   isHighlighted,
   isDense = false,
   join,
+  isFlat,
   children
 }: CallLineProps): ReactElement {
   const palette = useTheme().vars.palette
+  const layout = threadLayout(isFlat)
   // As the bubbles of MessageBubble: opaque
   const bubbleColor = isOwn
     ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
@@ -143,7 +180,7 @@ export function CallLine({
           flexWrap: 'wrap',
           alignItems: 'center',
           gap: 1.5,
-          maxWidth: 'min(75%, 360px)',
+          maxWidth: layout.maxWidth,
           // Others' bubbles stand after the column of the avatar
           ml: isOwn ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
           px: 2,
@@ -202,20 +239,11 @@ export function CallLine({
           {time}
         </Typography>
         {/* Its own line under the call, as the thread slot of MessageBubble:
-            out to the edges (16 px of padding) and down to the round foot, so
-            that the line above the row runs across; without a thread it
-            takes no space */}
-        <Box
-          sx={{
-            // The width of the bubble plus the two paddings it covers
-            flexBasis: 'calc(100% + 32px)',
-            mx: -2,
-            mb: -1,
-            overflow: 'hidden',
-            borderRadius: '0 0 16px 16px',
-            '&:empty': { display: 'none' }
-          }}
-        >
+            the edge-to-edge row card runs out to the edges (16 px of padding)
+            and down to the round foot, so that the line above the row runs
+            across; the flat button (`isFlat`) stays inside the padding; without
+            a thread it takes no space */}
+        <Box sx={[{ '&:empty': { display: 'none' } }, layout.slot]}>
           {children}
         </Box>
       </Box>

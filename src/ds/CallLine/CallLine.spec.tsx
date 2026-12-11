@@ -318,4 +318,53 @@ describe('CallLine', () => {
       ).toBe('flex-end')
     })
   })
+
+  describe('thread card slot', () => {
+    // a negative margin, in px or as the spacing variable of the theme
+    const PULLED_OUT = /^(-|calc\(-)/
+    const slot = (): CSSStyleDeclaration => {
+      const parent = screen.getByTestId('thread-card').parentElement
+      if (parent === null) throw new Error('thread card has no parent')
+      return getComputedStyle(parent)
+    }
+    const withThread = (props: Partial<CallLineProps>): void => {
+      render({
+        children: <div data-testid="thread-card">1 comment</div>,
+        ...props
+      })
+    }
+
+    it('runs out to the edges of the bubble by default (edge-to-edge row card)', () => {
+      withThread({})
+
+      expect(slot().marginLeft).toMatch(PULLED_OUT)
+      expect(slot().marginRight).toMatch(PULLED_OUT)
+      expect(slot().marginBottom).toMatch(PULLED_OUT)
+    })
+
+    it('flat display keeps the bubble padding around the thread button', () => {
+      withThread({ isFlat: true })
+
+      expect(slot().marginLeft).not.toMatch(PULLED_OUT)
+      expect(slot().marginRight).not.toMatch(PULLED_OUT)
+      expect(slot().marginBottom).not.toMatch(PULLED_OUT)
+    })
+  })
+
+  describe('card width', () => {
+    const maxWidth = (): string =>
+      getComputedStyle(screen.getByTestId('call-line')).maxWidth
+
+    it('flat display lets the card grow to 420 px so the thread button fits on one line', () => {
+      render({ isFlat: true })
+
+      expect(maxWidth()).toBe('min(75%, 420px)')
+    })
+
+    it('keeps the card at 360 px otherwise', () => {
+      render({})
+
+      expect(maxWidth()).toBe('min(75%, 360px)')
+    })
+  })
 })
