@@ -145,7 +145,7 @@ async function click(name: string): Promise<void> {
 
 /** Saves the photo and waits for the popup. */
 async function saved(): Promise<void> {
-  render()
+  if (!screen.queryByRole('button', { name: 'to drive' })) render()
   await click('to drive')
   await screen.findByText('Saved to Drive')
 }

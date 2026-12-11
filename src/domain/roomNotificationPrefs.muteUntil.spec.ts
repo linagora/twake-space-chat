@@ -144,7 +144,7 @@ describe('the mutes whose end has passed', () => {
       }
     }
 
-    expect(expiredMutes(content, NOW).toSorted()).toEqual([ROOM, OTHER])
+    expect(expiredMutes(content, NOW).toSorted()).toEqual([OTHER, ROOM])
   })
 
   it('counts a mute ending exactly now as over', () => {

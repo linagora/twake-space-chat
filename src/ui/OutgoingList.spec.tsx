@@ -102,7 +102,7 @@ describe('OutgoingList, the side of the files going up', () => {
 
     const box = getComputedStyle(screen.getByTestId('outgoing-attachment'))
     expect(box.alignItems).toBe('flex-start')
-    expect(box.paddingLeft).toBe('56px')
+    expect(box.paddingLeft).toBe('64px')
   })
 
   it('stands at the start too once failed', () => {

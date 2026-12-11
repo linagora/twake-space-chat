@@ -7,8 +7,8 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
 ## Making a release
 
 1. On `main`, green CI (lint, types, unit tests, build, size budgets): a
-   pull request runs the lint alone, so run `gh workflow run ci.yml --ref
-   main` first if the night has not.
+   pull request runs the lint and the specs of its changed files only (D922),
+   so run `gh workflow run ci.yml --ref main` first if the night has not.
 2. Write the notes of the release in `release-notes.json` (one text per
    language, `en` and `fr`, a `- ` list of the 4 points that matter most, in
    user words; the whole note goes to the Release notes room, which « Reload »

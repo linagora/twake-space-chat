@@ -1331,7 +1331,9 @@
     "created": "Đã tạo công việc",
     "open": "Mở công việc",
     "unavailable": "Không thể mở Twake Tasks tại đây.",
-    "openTasks": "Mở Twake Tasks"
+    "openTasks": "Mở Twake Tasks",
+    "done": "Hoàn thành",
+    "due": "Hạn %{date}"
   },
   "meeting": {
     "schedule": "Lên lịch họp",

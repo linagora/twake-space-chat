@@ -1331,7 +1331,9 @@
     "created": "Attività creata",
     "open": "Apri attività",
     "unavailable": "Impossibile aprire Twake Tasks qui.",
-    "openTasks": "Apri Twake Tasks"
+    "openTasks": "Apri Twake Tasks",
+    "done": "Completata",
+    "due": "Scadenza %{date}"
   },
   "meeting": {
     "schedule": "Pianifica una riunione",

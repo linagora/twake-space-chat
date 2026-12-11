@@ -1331,7 +1331,9 @@
     "created": "Task created",
     "open": "Open task",
     "unavailable": "Twake Tasks could not open here.",
-    "openTasks": "Open Twake Tasks"
+    "openTasks": "Open Twake Tasks",
+    "done": "Completed",
+    "due": "Due %{date}"
   },
   "meeting": {
     "schedule": "Schedule a meeting",
