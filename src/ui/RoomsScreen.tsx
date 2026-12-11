@@ -48,7 +48,6 @@ import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
 import { EmbedNotifications } from './EmbedNotifications'
-import { FolderPage } from './FolderPage'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
 import { NotificationPrompt } from './NotificationPrompt'
@@ -71,6 +70,7 @@ import {
   CreatePage,
   CreateRoomScreen,
   CreateRoomView,
+  FolderPage,
   orLoadFailed,
   prefetchPanels
 } from './lazyPanels'

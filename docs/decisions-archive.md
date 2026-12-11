@@ -8160,3 +8160,93 @@ once on the fade, which reads as a cut.
   specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## D466. Presence dot on the avatar, status · presence on the subtitle (Clément, 2026-10-28; updates D54)
+
+Where a person is shown, the presence is a dot at the bottom right of the
+avatar (`ds/PresenceBadge`, 10 px, 12 above 40 px, 2 px ring in the paper
+colour, `aria-hidden`): green online, amber away (Matrix presence
+`unavailable`, `PresenceState.isAway`), no dot offline. The subtitle of a
+direct message is `status · presence` (`ds/StatusLine`): the status cuts with
+an ellipsis first (whole text in a tip), the presence never; « is typing »
+replaces the line. The dot cross-fades in 150 ms, the typing swap fades in
+150 ms, nothing on first render or under reduced motion. The dot shows in the
+header, the room list (direct rooms), contacts, members, the info panel and
+the profile; Compact keeps the dot and drops the presence text of contact
+rows. Contact rows show no status: it would double the presence reads of a
+long list.
+
+## D488. Toasts are the twake-mui Snackbar, untouched; a composer error is a banner at the top (Clément, 2026-10-29; reverses D393)
+
+- Clément: an error of the composer (« Twake Assistant could not rewrite the message », Drive, voice) sat as an Alert between the conversation and the composer, « cette banner devrait être en haut comme les autres »; « dans les toast de l'app il faut utiliser ceux du design system twake mui et ne pas override le style »; « les toast gardent cette position en bas et les banner sont en haut et les banners peuvent être oranges ou vertes, ce sont deux choses différentes ».
+- A toast is the twake-mui `Snackbar` with its `message` and `action`, nothing else: grey, bottom centre of the window where twake-mui puts it, no Alert inside it, no `sx`. `ds/PaneSnackbar` goes (reverses D393). Its close button is `ui/ToastClose`.
+- A banner is an `Alert` (orange or green) at the top of the conversation. The error of the composer, in a room or a thread, is such a banner, under the call banner, until closed.
+
+## D642. A badge says what it counts: blue for unread, red for what targets the user (asked by Clément, 2026-11-09; reverses the all-blue of D615 for mentions and the bell)
+
+The team preferred blue badges; on the bottom bar a blue count sat on the blue of the current tab, and the bell is blue too. Two previews followed: this one, and a WhatsApp-like one (all blue, the Chat tab counting conversations), judged a bit too funky by a colleague for the first and set aside by Clément for the second.
+
+- **Blue** (`primary.main`): unread counts, on a room row, a folded section or space and the Chat tab (still a count of messages); the dot of « Marked as unread » (D615).
+- **Red** (`error.main`): what targets the user: the « @ » of a mention wherever it shows, and the count of the bell. `UnreadBadge` takes `isAlert`, `hasMention` by default.
+- **Grey**: a muted room, a mention included (D187). The count of the title of the Activity stays as D224.
+- **Ring**: a badge on an icon (the bell, the bottom bar) has a 2 px ring of `background.paper` that detaches it from the icon; a row of the list has none (D601).
+- Unchanged: the current tab of the bottom bar, its filled grey icon on a grey pill (D615).
+- Risk: `isDot` with `isAlert` would draw a red dot; no caller does so today.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `e2e/tests/badge-colours.e2e.ts`.
+
+## D894. Verify with the Security Phrase, and close the banner of an unverified device (reported by a tester of ng, 2026-12-04)
+
+A tester could not verify a device with what they had, and could not close the
+warning banner. On ng every failure of the last 30 days was `invalid_key`:
+the phrase of Element was refused, only the base58 recovery key was read.
+
+- **Key or phrase**: `normalizeKeyOrPhrase` reads 48 base58 characters (spaces removed) as a recovery key; anything else is a Security Phrase, trimmed only. The adapter derives the key of a phrase from the `m.pbkdf2` `passphrase` of the default secret storage key, as the Matrix spec defines it (Client-Server API, « Secret storage », key passphrase); another algorithm, or no passphrase, is `invalid_key`.
+- **Banner**: the warning of an unverified device has « Dismiss »; closed, it stays closed for that account on this device (`STORAGE_KEYS.verifyBannerDismissed`). The banner that shows a new recovery key to keep never closes.
+- **Settings › Security**: « Verify this device » while the device is not verified and the account has a key backup or a secret storage, so that the closed banner never takes away the way to verify.
+- **Matrix spec** (D418): follows it, no custom name on the server; the closed banner is a local browser key.
+- `src/domain/encryption.ts`, `src/adapters/matrix/MatrixEncryption.ts`, `src/ui/SecurityBanner.tsx`, `src/ui/SecuritySettings.tsx`.
+
+## D895. A Broadcast stays read-only when the server rewrites its power levels (reported by Zoé Bellot, 2026-12-04; keeps D90)
+
+On matrix.linagora.com a new Broadcast came back with `users_default` 10 and
+`events_default` 10: the server replaces the `power_level_content_override` of
+`createRoom`, so every member could post (#test-3:linagora.com).
+
+- **Now**: after creating a Broadcast or a broadcast channel, the app reads the stored `m.room.power_levels` and, when a member at `users_default` could post, sends them again with `events_default` above `users_default` (at least 50), every other key kept. Best effort: the room exists, a failure never fails the creation.
+- **Directory** (D516): « In directory » shows only when the user may send `m.room.canonical_alias`, the level Synapse asks to change the listing. A 403 on `PUT /directory/list/room` is `listing_refused` (the server's publication rules); the switch hides and the alert says the server does not list rooms. The join rule asked in the same change is still saved.
+- **Labels**: where members cannot post, a plain member reads « Read only », not « Member », in « Assign roles », the profile and the ownership dialog.
+- **Matrix spec** (D418): spec endpoints only (`m.room.power_levels`, room directory visibility). The spec gives no way to know the publication rules beforehand: the switch hides after the first refusal, for the time of the edit view.
+- **Risk**: a server that also forbids the second power-levels event leaves the room open to posting, silently.
+- `src/adapters/matrix/roomCreation.ts`, `roomAccess.ts`, `roomPermissions.ts`, `src/domain/roomManagement.ts`, `src/ui/RoomEditPanel.tsx`.
+
+## D900. The header of Twake Space folds once the conversation leaves its top (decided, 2026-12-08; issue #1616)
+
+On a phone Twake Space folds the header of a space to one line once its
+content has scrolled. Chat scrolls in its frame, so it tells Space
+(`twake-embed:scroll`, `@linagora/twake-embed` 3.8.0).
+
+- **Rule**: the conversation is scrolled whenever it is not at its oldest
+  loaded message. One that opens at its bottom with history above folds the
+  header at once; one that fits keeps it unfolded.
+- **Not chosen**: folding only once the reader moves up from the latest
+  message, which keeps the full header on every long conversation.
+- **How**: `watchScroll` on the timeline, whose `scrollTop` says it (the list
+  is not reversed). Only the conversation of a room reports; the other views
+  leave the header unfolded.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- `src/app/twakeSpace.ts`, `src/ui/useTimelineHistory.ts`.
+
+## D919. With avatars or names under the messages, no read ticks at all (asked by Clément, 2026-12-10; updates D470)
+
+With the avatars style, an older own message kept its blue double tick while the avatars of the readers sat under a later one, some readers missing: two signals that disagreed. When « Read receipts under messages » is Avatars or Names, no own message or album shows a tick, sent or read; the readers under the messages say who read, as on Messenger. The clock of a message being sent stays. Ticks only (the default) keeps its ticks and colours. The ticks of the room list do not change.
+
+- All on the left (reverses the rule of PR #1613, 2026-12-08): the tick of an own message stands right after its text, as the marks, no longer on a line under the message; it shared that line with the avatars, which no longer show beside a tick. A message with no text (an attachment alone) keeps its tick under the attachment. The seen avatars stay under the message.
+- **Matrix spec** (D418): not concerned, the same `m.read` receipts. **Risk**: with avatars or names, a sent message nobody read shows no mark once its clock goes.
+
+## D929. The feedback button sits in the top bar instead of floating (asked by Clément, 2026-12-09; reverses D40 and D848 on the place of the button)
+
+- **Why**: the draggable round button floated over the conversation and fought the composer and the « @ » and « ↓ » buttons (D848).
+- **What**: it is an icon button of the top bar, before Help: `slots.right` of `TwakeBar` (`PlatformBar`) and the `feedback` prop of `ds/AppBar` (`LocalAppBar`). Only when the feedback service is enabled (`getFeedbackService`), never on an embed route. No drag, no stored place, no bottom offset (D848 no longer applies).
+- **Dependency**: `FeedbackBarButton` of `@linagora/twake-feedback` 2.x, which no longer exports `FeedbackButton`.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/FeedbackButton.tsx`, `src/ui/AppFrame.tsx`, `src/ds/AppBar/AppBar.tsx`; specs beside them, `e2e/tests/feedback.e2e.ts` (nightly).
