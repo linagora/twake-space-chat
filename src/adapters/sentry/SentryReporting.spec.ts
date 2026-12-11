@@ -44,7 +44,8 @@ const options = {
   dsn: 'https://key@sentry.test/7',
   environment: 'staging',
   release: '1.2.3',
-  isFeedbackEnabled: false
+  isFeedbackEnabled: false,
+  tunnel: null
 }
 
 describe('startSentry', () => {
@@ -61,6 +62,20 @@ describe('startSentry', () => {
     )
     expect(jest.mocked(init).mock.calls[0]?.[0]).not.toHaveProperty('user')
     expect(reactErrorHandler).toHaveBeenCalled()
+  })
+
+  it('sends the envelopes through the tunnel of the own origin when there is one', () => {
+    startSentry({ ...options, tunnel: '/errors' })
+
+    expect(init).toHaveBeenCalledWith(
+      expect.objectContaining({ tunnel: '/errors' })
+    )
+  })
+
+  it('sets no tunnel without one: the envelopes go to the DSN host', () => {
+    startSentry(options)
+
+    expect(jest.mocked(init).mock.calls[0]?.[0]?.tunnel).toBeUndefined()
   })
 
   it('adds the shared feedback integration only when enabled', () => {

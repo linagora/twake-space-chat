@@ -10,7 +10,8 @@ import { APP_VERSION, BUILD_ID } from './config'
 const config = {
   dsn: 'https://key@sentry.test/7',
   environment: 'production',
-  isFeedbackEnabled: true
+  isFeedbackEnabled: true,
+  tunnel: null
 }
 
 // Not written yet: read by its name, so that the older cases still compile.
@@ -52,6 +53,17 @@ describe('error reporting', () => {
     expect(started.isFeedbackEnabled).toBe(true)
     // Errors leave with no consent at all, before and after sign-in (D40)
     expect(started).not.toHaveProperty('isConsented')
+  })
+
+  it('sends the envelopes through the tunnel of the config', async () => {
+    const sentry = fakeSentry()
+    await startErrorReporting({ ...config, tunnel: '/errors' }, () =>
+      Promise.resolve(sentry as never)
+    )
+
+    expect(sentry.startSentry.mock.calls[0]?.[0]).toMatchObject({
+      tunnel: '/errors'
+    })
   })
 
   it('lets the app run when the SDK cannot load', async () => {

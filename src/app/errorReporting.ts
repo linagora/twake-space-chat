@@ -35,6 +35,7 @@ export async function startErrorReporting(
     const sentry = (await load()).startSentry({
       dsn: config.dsn,
       environment: config.environment,
+      tunnel: config.tunnel,
       // The version alone names every build of main alike: the build tells
       // whether a tab ran an older one (D594)
       release: `${APP_VERSION}+${BUILD_ID}`,

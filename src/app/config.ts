@@ -25,6 +25,7 @@ declare global {
     SENTRY_DSN?: string
     SENTRY_ENVIRONMENT?: string
     SENTRY_FEEDBACK_ENABLED?: string
+    SENTRY_TUNNEL?: string
     /** Calls (MatrixRTC, LiveKit): `false` turns them off. */
     CALLS_ENABLED?: string
     /** The Scribe (AI) of the stack of the workplace: `false` turns it off. */
@@ -96,6 +97,12 @@ export interface AppConfig {
 export interface SentryConfig {
   dsn: string
   environment: string
+  /**
+   * A path of the own origin the reports go through (`/errors`, proxied by
+   * nginx to the project of the DSN), or null: straight to the DSN host.
+   * Content blockers drop requests to the Sentry host.
+   */
+  tunnel: string | null
   /** The floating « Feedback » button of the standalone shell. Off by default. */
   isFeedbackEnabled: boolean
 }
@@ -167,8 +174,15 @@ export function readSentry(source: Window): SentryConfig | null {
   return {
     dsn,
     environment: environment === '' ? 'production' : environment,
+    tunnel: readSameOriginPath(source.SENTRY_TUNNEL),
     isFeedbackEnabled: source.SENTRY_FEEDBACK_ENABLED?.trim() === 'true'
   }
+}
+
+/** A path of the own origin (`/errors`), never another host (`//host`, `/\\host`). */
+function readSameOriginPath(value: string | undefined): string | null {
+  const path = value?.trim() ?? ''
+  return /^\/(?![/\\])/.test(path) ? path : null
 }
 
 /**
