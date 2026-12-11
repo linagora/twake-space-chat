@@ -100,6 +100,8 @@ describe('the registry of keys and the sync', () => {
     'ownProfileEditable',
     'sharedSettings',
     'status',
+    // From Twake Calendar, not the sync (D925)
+    'busy',
     'myBot',
     'spaceChildren',
     // The directory listing is not in the sync: Edit reads it, a save refreshes it (D516)
