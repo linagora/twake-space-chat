@@ -1622,7 +1622,7 @@ describe('Composer', () => {
 
       // The expanded composer: the field has the focus
       fireEvent.focus(screen.getByRole('textbox', { name: 'Message' }))
-      const toggle = screen.getByRole('button', { name: 'Scribe' })
+      const toggle = await screen.findByRole('button', { name: 'Scribe' })
       // An icon, its name is no text on the screen
       expect(toggle.textContent).toBe('')
       expect(toggle.getAttribute('aria-expanded')).toBe('false')
