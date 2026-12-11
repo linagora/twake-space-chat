@@ -1,7 +1,8 @@
 // The messages fade out softly at the bottom edge instead of ending on a hard
 // edge, while more lies below (16 px above the composer, the last 40 px of the
 // page while the composer floats); at the very bottom only the fade under the
-// header remains (Swann's mockup, 2026-12-11): one transparent stop, not two.
+// header remains (Swann's mockup, 2026-12-11): the mask ends opaque there, and
+// ends transparent once scrolled up.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -31,7 +32,7 @@ test('messages fade out above the composer when scrolled up, and not at the bott
     { timeout: 30_000 }
   )
 
-  // At the very bottom: no fade at the bottom edge, one transparent stop (top)
+  // At the very bottom: no fade at the bottom edge, the mask ends opaque
   await browser.evaluate(() => {
     const timeline = document.querySelector('[data-testid="timeline"]')
     if (timeline) timeline.scrollTop = timeline.scrollHeight
@@ -39,14 +40,12 @@ test('messages fade out above the composer when scrolled up, and not at the bott
   await expect
     .poll(
       async () =>
-        transparentStops(await cssOf(fixtures, TIMELINE, 'mask-image')),
-      {
-        timeout: 10_000
-      }
+        endsTransparent(await cssOf(fixtures, TIMELINE, 'mask-image')),
+      { timeout: 10_000 }
     )
-    .toBe(1)
+    .toBe(false)
 
-  // Scrolled up: the bottom edge fades to transparent too
+  // Scrolled up: the bottom edge fades to transparent
   await browser.evaluate(() => {
     const timeline = document.querySelector('[data-testid="timeline"]')
     if (timeline) timeline.scrollTop = 0
@@ -54,15 +53,13 @@ test('messages fade out above the composer when scrolled up, and not at the bott
   await expect
     .poll(
       async () =>
-        transparentStops(await cssOf(fixtures, TIMELINE, 'mask-image')),
-      {
-        timeout: 10_000
-      }
+        endsTransparent(await cssOf(fixtures, TIMELINE, 'mask-image')),
+      { timeout: 10_000 }
     )
-    .toBe(2)
+    .toBe(true)
 })
 
-/** How many transparent colour stops a computed mask holds. */
-function transparentStops(mask: string): number {
-  return (mask.match(/transparent|rgba\(0, 0, 0, 0\)/g) ?? []).length
+/** Whether the last colour stop of a computed mask is transparent. */
+function endsTransparent(mask: string): boolean {
+  return /(transparent|rgba\(0, 0, 0, 0\))\)$/.test(mask.trim())
 }

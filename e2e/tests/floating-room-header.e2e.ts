@@ -1,6 +1,7 @@
 // The header of a room floats (design team, feedback room, 2026-12-09, « like
 // WhatsApp »): the messages that scroll under it fade out (Swann's mockup,
-// 2026-12-11): no blur layer, the list has a mask that starts transparent; the title zone has no background (no pill, a text shadow
+// 2026-12-11): no blur layer, the list has a mask transparent down to the foot
+// of the header; the title zone has no background (no pill, a text shadow
 // keeps it readable); its actions and the pinned messages are translucent
 // glass (a blur behind them) in place of the banner; below the md breakpoint
 // just a pin button in the group. Written for the nightly run (D616).
@@ -42,10 +43,21 @@ test('the messages fade out under the header with no blur layer, the title has n
   await expect(screen.getByTestId('title-blur')).toHaveCount(0)
   await expect(screen.getByTestId('floating-blur')).toHaveCount(0)
   await expect(screen.getByTestId('floating-blur-layer')).toHaveCount(0)
+  // The mask stays fully transparent down to the foot of the header, then
+  // rises to opaque (computed: transparent 0, transparent <header>px, opaque)
   const mask = await cssOf(fixtures, '[data-testid="timeline"]', 'mask-image')
-  expect(mask).toMatch(
-    /^linear-gradient\(.*?(transparent|rgba\(0, 0, 0, 0\)) 0(px|%)?,/
-  )
+  const clear = /(?:transparent|rgba\(0, 0, 0, 0\))/.source
+  const stops = new RegExp(
+    `^linear-gradient\\(${clear} 0(?:px|%)?, ${clear} (\\d+(?:\\.\\d+)?)px, `
+  ).exec(mask)
+  expect(stops).not.toBeNull()
+  const footOfHeader = await browser.evaluate(() => {
+    const bar = document.querySelector('[data-testid="pane-header"]')
+    const list = document.querySelector('[data-testid="timeline"]')
+    if (!bar || !list) return 0
+    return bar.getBoundingClientRect().bottom - list.getBoundingClientRect().top
+  })
+  expect(Math.abs(Number(stops![1]) - footOfHeader)).toBeLessThanOrEqual(2)
   // The two pills are glass: translucent, with a blur behind them
   for (const selector of [
     '[data-testid="header-actions"]',
