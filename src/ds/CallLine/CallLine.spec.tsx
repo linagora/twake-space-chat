@@ -350,4 +350,21 @@ describe('CallLine', () => {
       expect(slot().marginBottom).not.toMatch(PULLED_OUT)
     })
   })
+
+  describe('card width', () => {
+    const maxWidth = (): string =>
+      getComputedStyle(screen.getByTestId('call-line')).maxWidth
+
+    it('flat display lets the card grow to 420 px so the thread button fits on one line', () => {
+      render({ isFlat: true })
+
+      expect(maxWidth()).toBe('min(75%, 420px)')
+    })
+
+    it('keeps the card at 360 px otherwise', () => {
+      render({})
+
+      expect(maxWidth()).toBe('min(75%, 360px)')
+    })
+  })
 })
