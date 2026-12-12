@@ -281,7 +281,7 @@
   },
   "ImageViewer": {
     "status": "no-figma",
-    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+    "note": "Chat's attachment viewer also opens custom avatars. No matching viewer in Library Twake."
   },
   "InertPreview": {
     "status": "no-figma",
@@ -474,10 +474,6 @@
   "ShareLinkParts": {
     "status": "no-figma",
     "note": "Chat only: the address on one line and the invite-only note of the info panel (proposal approved by Clément, 2026-12-02)"
-  },
-  "HeroPhoto": {
-    "status": "no-figma",
-    "note": "Chat only: the picture across the top of the info, as the Telegram reference Clément gave (2026-10-20)"
   },
   "PanelHero": {
     "status": "todo",

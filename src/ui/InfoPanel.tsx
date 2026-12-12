@@ -42,7 +42,6 @@ import {
   DetailPage,
   DetailSurface
 } from '@/ds/DetailPage/DetailPage'
-import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InfoSkeleton } from '@/ds/InfoSkeleton/InfoSkeleton'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -57,6 +56,7 @@ import { NotificationsOff } from '@/ds/icons'
 import { useHasChanged } from '@/ds/motion'
 
 import { AccessLine } from './AccessLine'
+import { AvatarPreview } from './AvatarPreview'
 import { ContactBookAction, contactNameOf } from './ContactBookAction'
 import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
@@ -88,7 +88,6 @@ import {
 import { showActionFailed, showToast } from './toasts'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
-import { useMediaUrl } from './useMediaUrl'
 import { useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
 import { useRoomNotificationLevel } from './useRoomNotificationLevel'
@@ -161,7 +160,6 @@ export function InfoPanel({
   const [isReporting, setIsReporting] = useState(false)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -248,11 +246,6 @@ export function InfoPanel({
   // Every room but a direct one: by its alias, else by its id (D749)
   const shareLink =
     info && !isDirect ? shareLinkOf(window.location.origin, info) : null
-  // A press on the picture shows it across the pane (Telegram mockup)
-  const largePhoto = useMediaUrl(
-    isPhotoLarge ? (info?.avatarUrl ?? null) : null,
-    640
-  )
   const titleKind = infoKindOf(listedRoom, isDirect)
   const header = (
     <PaneHeader
@@ -410,40 +403,17 @@ export function InfoPanel({
             component="h2"
             isInDetailHero
           />
-        ) : isPhotoLarge && largePhoto ? (
-          <HeroPhoto
-            src={largePhoto}
-            label={t('info.photoSmall')}
-            onClick={() => {
-              setIsPhotoLarge(false)
-            }}
-          >
-            <HeroName name={info.name} component="h2" color="inherit" />
-            <Typography variant="body1" color="inherit">
-              {t('info.members', { smart_count: info.memberCount })}
-            </Typography>
-            <AccessLine
-              roomId={info.roomId}
-              isHidden={isSpace}
-              color="inherit"
-            />
-          </HeroPhoto>
         ) : (
           <Stack align="center" gap={1} paddingX={2}>
             {info.avatarUrl && !assistant.isRoom(info.roomId) ? (
-              <PhotoButton
-                label={t('info.photoLarge')}
-                onClick={() => {
-                  setIsPhotoLarge(true)
-                }}
-              >
+              <AvatarPreview name={info.name} avatarUrl={info.avatarUrl}>
                 <PersonAvatar
                   name={info.name}
                   mxcUrl={info.avatarUrl}
                   size={HERO_AVATAR_SIZE}
                   inButton
                 />
-              </PhotoButton>
+              </AvatarPreview>
             ) : (
               <PersonAvatar
                 name={info.name}

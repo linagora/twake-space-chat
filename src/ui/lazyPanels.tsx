@@ -74,6 +74,10 @@ const loaders = {
     import('./RoomImageViewer').then(module => ({
       default: module.RoomImageViewer
     })),
+  AvatarImageViewer: () =>
+    import('@/ds/ImageViewer/ImageViewer').then(module => ({
+      default: module.ImageViewer
+    })),
   ScheduledMessagesView: () =>
     import('./ScheduledMessagesView').then(module => ({
       default: module.ScheduledMessagesView
@@ -172,6 +176,7 @@ export const CreateRoomScreen = panel(loaders.CreateRoomScreen)
 export const CreateRoomView = panel(loaders.CreateRoomView)
 export const RoomPdfViewer = panel(loaders.RoomPdfViewer)
 export const RoomImageViewer = panel(loaders.RoomImageViewer)
+export const AvatarImageViewer = panel(loaders.AvatarImageViewer)
 export const ScheduledMessagesView = panel(loaders.ScheduledMessagesView)
 export const RoomEditPanel = panel(loaders.RoomEditPanel)
 export const FolderPage = panel(loaders.FolderPage)

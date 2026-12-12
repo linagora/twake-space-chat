@@ -3,14 +3,13 @@ import { useState, type ReactElement } from 'react'
 import { Check, Copy, Icon, Pen } from '@linagora/twake-icons'
 import { Link, Typography } from '@linagora/twake-mui'
 
-import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
-import { HeroName } from '@/ds/PanelHero/PanelHero'
 import { ProfileCard, ProfileRow } from '@/ds/ProfileCard/ProfileCard'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
+import { AvatarPreview } from './AvatarPreview'
 import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { InviteDialog } from './InviteDialog'
@@ -19,7 +18,6 @@ import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
-import { useMediaUrl } from './useMediaUrl'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useStatus } from './useStatus'
 
@@ -38,8 +36,6 @@ export function ProfileSettings(): ReactElement {
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
-  const largePhoto = useMediaUrl(isPhotoLarge ? profile.mxcUrl : null, 640)
   // Chat edits the name and the picture where the server allows (D239)
   const editable = useOwnProfileEdit()
 
@@ -59,19 +55,6 @@ export function ProfileSettings(): ReactElement {
 
   return (
     <Stack gap={3} data-testid="profile-settings">
-      {isPhotoLarge && largePhoto ? (
-        <Stack paddingY={3}>
-          <HeroPhoto
-            src={largePhoto}
-            label={t('info.photoSmall')}
-            onClick={() => {
-              setIsPhotoLarge(false)
-            }}
-          >
-            <HeroName name={profile.name} component="p" color="inherit" />
-          </HeroPhoto>
-        </Stack>
-      ) : null}
       <Stack
         direction="row"
         wrap
@@ -81,19 +64,14 @@ export function ProfileSettings(): ReactElement {
       >
         <Stack direction="row" gap={2} align="center">
           {profile.mxcUrl ? (
-            <PhotoButton
-              label={t('info.photoLarge')}
-              onClick={() => {
-                setIsPhotoLarge(true)
-              }}
-            >
+            <AvatarPreview name={profile.name} avatarUrl={profile.mxcUrl}>
               <PersonAvatar
                 name={profile.name}
                 mxcUrl={profile.mxcUrl}
                 size={72}
                 inButton
               />
-            </PhotoButton>
+            </AvatarPreview>
           ) : (
             <PersonAvatar name={profile.name} mxcUrl={null} size={72} />
           )}

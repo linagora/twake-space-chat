@@ -15,6 +15,7 @@ to twake-ui or disappear (twake-react-app section 5).
 | `SectionTitle` | Light title of a group of a list | `Typography` | A `ListSubheader` without its band |
 | `MessageBubble` | A message, grouped by author | Raw MUI `Box` | A chat bubble with author, time and status |
 | `ImagePreview` | An image in a message, its place kept while it loads | `ButtonBase` + `Skeleton` | An image attachment preview |
+| `ImageViewer` | Full-screen viewer for attachments and custom avatars, with the round `PhotoButton` as the avatar trigger | twake-mui `Dialog`, `ButtonBase` and the shared icon action | A media viewer with optional download and gallery controls, and a backdrop for avatar previews |
 | `VideoPreview` | A video in a message, played in place, with its length | `Box` + `<video>` + `Skeleton` | A video attachment preview |
 | `CallStage` | A call: grid of people and shared screens, controls under it | Raw MUI `Box` + `IconButton` | A call layout |
 | `ConsentBar` | A question at the bottom of the screen that hides nothing | `Paper` | A consent banner |
