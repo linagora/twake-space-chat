@@ -15,6 +15,7 @@ import {
   typeInto
 } from '@/test/chatPaneSpec'
 import { emittedCss } from '@/test/emittedCss'
+import { headerFade, topStops } from '@/test/maskStops'
 
 /*
  * The header of a room floats (design team, feedback room, 2026-12-09): no
@@ -67,6 +68,10 @@ const backdropOf = (element: HTMLElement): string =>
   /(?:^|[{;\s])backdrop-filter\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ??
   ''
 
+/** The `mask-image` an element emitted. */
+const maskOf = (element: HTMLElement): string =>
+  /mask-image\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ?? ''
+
 /** The alphas of the colours in a paint (`rgba(r, g, b, a)`, or the
  * `rgba(var(--channel) / a)` of the theme); an opaque colour has none. */
 const alphasIn = (paint: string): number[] =>
@@ -114,14 +119,12 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
 
     await screen.findByText('hello there')
     // Swann's mockup (2026-12-11): a mask on the list, not a blur
-    const mask = emittedCss(screen.getByTestId('timeline'))
-    expect(/mask-image\s*:\s*([^;}]+)/.exec(mask)?.[1] ?? '').toMatch(
-      /linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
-    )
-    expect(mask).toMatch(/#000|black|rgb\(0, 0, 0\)/)
+    const stops = topStops(maskOf(screen.getByTestId('timeline')))
+    expect(stops[0]).toEqual([0, 0])
+    expect(stops[stops.length - 1]?.[1]).toBe(1)
   })
 
-  it('keeps a message unreadable behind the title: transparent down to the foot of the header, opaque 48 px below it', async () => {
+  it('fades a message progressively behind the title, from 40 px above the foot of the header to 8 px below it (Swann, 2026-12-13)', async () => {
     renderPane({
       room: channel(),
       info: anInfo(),
@@ -130,12 +133,9 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // The header measures 56 px here: transparent to 56 px, opaque at 104 px
-    const mask = /mask-image\s*:\s*([^;}]+)/.exec(
-      emittedCss(screen.getByTestId('timeline'))
-    )?.[1]
-    expect(mask).toMatch(
-      /linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 56px,\s*#000 104px/
+    // The header measures 56 px here
+    expect(topStops(maskOf(screen.getByTestId('timeline')))).toEqual(
+      headerFade(56)
     )
   })
 
@@ -149,9 +149,7 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    expect(emittedCss(screen.getByTestId('timeline'))).toMatch(
-      /mask-image\s*:\s*linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
-    )
+    expect(topStops(maskOf(screen.getByTestId('timeline')))[0]).toEqual([0, 0])
   })
 
   it('draws the bars that float under the header on the paper of the theme', async () => {
