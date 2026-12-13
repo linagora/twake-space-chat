@@ -6,6 +6,10 @@
 // of the Twake SSO of the reader), never the homeserver (D211: no
 // /preview_url). The SSO, the stack of the workplace and Tasks are outside
 // the stack: answered here (`routeTwakeServices`), as the real ones answer.
+// Where the answer says `canEdit`, the card changes the section and the
+// assignees in place (`GET .../task/options`, `POST .../tasks/{id}/move`,
+// `PUT .../tasks/{id}/assignees`), shown at once and put back, with an error
+// toast, when Tasks refuses.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -26,7 +30,7 @@ const GONE = `${TASKS}/boards/b1?task=GONE-9`
 const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'GET'
+  'access-control-allow-methods': 'GET, POST, PUT'
 }
 
 const TASK = {
@@ -34,8 +38,25 @@ const TASK = {
   title: 'Fix the login',
   status: 'In progress',
   done: false,
-  assignees: [{ displayName: 'Alice Martin' }],
-  dueDate: '2026-12-24'
+  assignees: [{ displayName: 'Alice Martin', userId: 'u-alice' }],
+  dueDate: '2026-12-24',
+  id: 't-12',
+  sectionId: 's-progress',
+  estimate: 3,
+  canEdit: true,
+  canMove: true
+}
+
+const OPTIONS = {
+  sections: [
+    { id: 's-todo', name: 'To do' },
+    { id: 's-progress', name: 'In progress' },
+    { id: 's-review', name: 'Review' }
+  ],
+  members: [
+    { userId: 'u-alice', displayName: 'Alice Martin' },
+    { userId: 'u-bob', displayName: 'Bob Durand' }
+  ]
 }
 
 test('a link to a task shows its card, read live with the token of the reader', async fixtures => {
@@ -119,5 +140,160 @@ test('a task Tasks does not give leaves its link a plain link', async fixtures =
   await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(0)
   await expect(message.getByTestId('task-card')).toHaveCount(0)
   await expect(message.getByRole('link', { name: GONE })).toBeVisible()
+  await expectNoAxeViolations(browser)
+})
+
+interface Edit {
+  method: string
+  url: string
+  body: unknown
+}
+
+/**
+ * Tasks that edits: the card, the options, and what the card sends. It keeps
+ * its state per call, as Tasks does: the card reads the task again after each
+ * change and when a menu opens, and shows what Tasks says.
+ */
+async function routeEditableTasks(
+  browser: Parameters<typeof routeTwakeServices>[0],
+  { refuse }: { refuse: boolean }
+): Promise<Edit[]> {
+  const edits: Edit[] = []
+  let task: typeof TASK = { ...TASK }
+  await browser.route(`${TASKS}/api/boards/**`, route => {
+    const { method, url } = route.request
+    if (method === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors })
+    if (url.endsWith('/task/options'))
+      return route.fulfill({ status: 200, headers: cors, json: OPTIONS })
+    if (method === 'GET')
+      return route.fulfill({ status: 200, headers: cors, json: task })
+    const body = JSON.parse(route.request.postData ?? 'null')
+    edits.push({ method, url, body })
+    if (refuse) return route.fulfill({ status: 403, headers: cors, json: {} })
+    if (url.endsWith('/move')) {
+      const name = OPTIONS.sections.find(s => s.id === body.sectionId)?.name
+      task = { ...task, sectionId: body.sectionId, status: name ?? null }
+    } else if (url.endsWith('/assignees')) {
+      task = {
+        ...task,
+        assignees: OPTIONS.members.filter(m => body.userIds.includes(m.userId))
+      }
+    }
+    return route.fulfill({ status: 204, headers: cors })
+  })
+  return edits
+}
+
+test('the card changes the section and the assignees of a task in place', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Task edit ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  await bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `Please look at ${LINK} ${stamp}`
+  })
+  await routeTwakeServices(browser, undefined, ENV)
+  await browser.addInitScript('delete window.SharedWorker')
+  const edits = await routeEditableTasks(browser, { refuse: false })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const card = screen
+    .getByTestId('message')
+    .filter({ hasText: stamp })
+    .getByTestId('task-card')
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  await expect(card.getByText(/3 days/)).toBeVisible()
+  const section = card.getByRole('button', { name: /section/i })
+  await expect(section).toContainText('In progress')
+
+  // The options are read when the menu opens, the choice is saved at once
+  await section.click()
+  await screen.getByRole('menuitemradio', { name: 'Review' }).click()
+  await expect(section).toContainText('Review')
+  await expect.poll(() => edits.length).toBe(1)
+  expect(edits[0]).toEqual({
+    method: 'POST',
+    url: `${TASKS}/api/boards/b1/tasks/t-12/move`,
+    body: { sectionId: 's-review' }
+  })
+
+  const assignees = card.getByRole('button', { name: /assignees/i })
+  await assignees.click()
+  await screen.getByRole('menuitemcheckbox', { name: 'Bob Durand' }).click()
+  // The menu is modal: the page is aria-hidden while it is open
+  await browser.keyboard.press('Escape')
+  await expect(assignees).toContainText('Bob Durand')
+  await expect(assignees).toContainText('Alice Martin')
+  await expect.poll(() => edits.length).toBe(2)
+  expect(edits[1]).toEqual({
+    method: 'PUT',
+    url: `${TASKS}/api/boards/b1/tasks/t-12/assignees`,
+    body: { userIds: ['u-alice', 'u-bob'] }
+  })
+  await expectNoAxeViolations(browser)
+})
+
+test('a refused change goes back to the old value, with an error toast', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Task refused ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  await bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `Please look at ${LINK} ${stamp}`
+  })
+  await routeTwakeServices(browser, undefined, ENV)
+  await browser.addInitScript('delete window.SharedWorker')
+  await routeEditableTasks(browser, { refuse: true })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const card = screen
+    .getByTestId('message')
+    .filter({ hasText: stamp })
+    .getByTestId('task-card')
+  const section = card.getByRole('button', { name: /section/i })
+  await expect(section).toContainText('In progress', { timeout: 30_000 })
+  await section.click()
+  await screen.getByRole('menuitemradio', { name: 'Review' }).click()
+
+  await expect(screen.getByRole('alert')).toBeVisible()
+  await expect(section).toContainText('In progress')
+  await expectNoAxeViolations(browser)
+})
+
+test('a task the reader may not edit shows no menu button', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Task readonly ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  await bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `Please look at ${LINK} ${stamp}`
+  })
+  await routeTwakeServices(browser, undefined, ENV)
+  await browser.addInitScript('delete window.SharedWorker')
+  await browser.route(`${TASKS}/api/boards/**`, route => {
+    if (route.request.method === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors })
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      json: { ...TASK, canEdit: false, canMove: false }
+    })
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const card = screen
+    .getByTestId('message')
+    .filter({ hasText: stamp })
+    .getByTestId('task-card')
+  await expect(card.getByText('Fix the login')).toBeVisible({ timeout: 30_000 })
+  await expect(card.getByText(/Alice Martin/)).toBeVisible()
+  await expect(card.getByRole('button')).toHaveCount(0)
   await expectNoAxeViolations(browser)
 })

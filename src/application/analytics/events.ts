@@ -456,6 +456,16 @@ export type UiActionEvent =
       outcome: 'created' | 'cancelled' | 'unavailable'
     }
   | {
+      /** The section of a task changed on its card, once Tasks saved it (D932). */
+      name: 'task_card_section_changed'
+    }
+  | {
+      /** The assignees of a task changed on its card, once Tasks saved them (D932). */
+      name: 'task_card_assignees_changed'
+      /** How many people the task has now. */
+      count: number
+    }
+  | {
       /**
        * « Yes » or « No » on the card of a meeting, by a reader it invites
        * (D775): the event in Twake Calendar, in a dialog of Chat or, when

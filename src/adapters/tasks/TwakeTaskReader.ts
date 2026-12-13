@@ -5,31 +5,66 @@ import {
 } from '@/application/ports/TaskReader'
 
 const isText = (value: unknown): value is string => typeof value === 'string'
+const textOrNull = (value: unknown): string | null =>
+  isText(value) ? value : null
 
-/** The names of the assignees, whatever else the answer holds. */
-function namesOf(assignees: unknown): TaskSummary['assignees'] {
+/** The assignees, whatever else the answer holds: those with a name. */
+function assigneesOf(assignees: unknown): TaskSummary['assignees'] {
   if (!Array.isArray(assignees)) return []
   return assignees
-    .map((who: { displayName?: unknown } | null) => who?.displayName)
-    .filter(isText)
-    .map(displayName => ({ displayName }))
+    .map((who: { displayName?: unknown; userId?: unknown } | null) => ({
+      displayName: who?.displayName,
+      userId: who?.userId
+    }))
+    .filter((who): who is { displayName: string; userId: unknown } =>
+      isText(who.displayName)
+    )
+    .map(({ displayName, userId }) => ({
+      displayName,
+      userId: textOrNull(userId)
+    }))
 }
+
+const estimateOf = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : null
+
+/**
+ * An edit needs the id of the task, and a name and a user id for every
+ * assignee: their list is sent whole, one left out would be removed. Else,
+ * as with an older Tasks, the card is read only.
+ */
+const mayEdit = (
+  answer: Record<string, unknown>,
+  assignees: TaskSummary['assignees']
+): boolean =>
+  answer.canEdit === true &&
+  isText(answer.id) &&
+  Array.isArray(answer.assignees) &&
+  assignees.length === answer.assignees.length &&
+  assignees.every(({ userId }) => userId !== null)
 
 /** The answer of Tasks, read as untrusted: a task, or null for any other shape. */
 function readSummary(body: unknown): TaskSummary | null {
   if (typeof body !== 'object' || body === null) return null
-  const { key, title, status, done, assignees, dueDate } = body as Record<
-    string,
-    unknown
-  >
+  const answer = body as Record<string, unknown>
+  const { key, title, done } = answer
   if (!isText(key) || !isText(title) || typeof done !== 'boolean') return null
+  const assignees = assigneesOf(answer.assignees)
+  const canEdit = mayEdit(answer, assignees)
   return {
     key,
     title,
-    status: isText(status) ? status : null,
+    status: textOrNull(answer.status),
     done,
-    assignees: namesOf(assignees),
-    dueDate: isText(dueDate) ? dueDate : null
+    assignees,
+    dueDate: textOrNull(answer.dueDate),
+    id: textOrNull(answer.id),
+    sectionId: textOrNull(answer.sectionId),
+    estimate: estimateOf(answer.estimate),
+    canEdit,
+    canMove: canEdit && answer.canMove === true
   }
 }
 

@@ -45,6 +45,7 @@ import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ServerSearch } from '@/application/ports/ServerSearch'
 import { type TaskCreator } from '@/application/ports/TaskCreator'
+import { type TaskEditor } from '@/application/ports/TaskEditor'
 import { type TaskReader } from '@/application/ports/TaskReader'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type UserSettings } from '@/application/ports/UserSettings'
@@ -413,6 +414,8 @@ export function createChatApp(deps: {
   taskCreator?: TaskCreator
   /** Absent without Twake Tasks and the Twake SSO: no card of a task. */
   taskReader?: TaskReader
+  /** Absent without Twake Tasks and the Twake SSO: a card of a task is read only. */
+  taskEditor?: TaskEditor
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
   callFrame?: CallFrame
   /** Absent without the API of Twake Calendar: no busy line. */
@@ -468,6 +471,7 @@ export function createChatApp(deps: {
     meetingScheduler,
     taskCreator,
     taskReader,
+    taskEditor,
     callFrame,
     calendarAvailability,
     presence,
@@ -572,6 +576,8 @@ export function createChatApp(deps: {
     taskCreator: taskCreator ?? null,
     /** Null without Twake Tasks and the Twake SSO: no card of a task. */
     taskReader: taskReader ?? null,
+    /** Null without Twake Tasks and the Twake SSO: a card of a task is read only. */
+    taskEditor: taskEditor ?? null,
     /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */

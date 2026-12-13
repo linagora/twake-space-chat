@@ -22,6 +22,7 @@ import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
 import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
+import { TwakeTaskEditor } from '@/adapters/tasks/TwakeTaskEditor'
 import { TwakeTaskReader } from '@/adapters/tasks/TwakeTaskReader'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
@@ -248,6 +249,11 @@ export function wireChatApp(
     taskReader:
       sso && config.twakeTasksUrl
         ? new TwakeTaskReader(config.twakeTasksUrl, sso)
+        : undefined,
+    // and edit them (section, assignees) the same way
+    taskEditor:
+      sso && config.twakeTasksUrl
+        ? new TwakeTaskEditor(config.twakeTasksUrl, sso)
         : undefined
   })
   const stop = async (): Promise<void> => {

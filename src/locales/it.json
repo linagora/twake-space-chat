@@ -1335,7 +1335,15 @@
     "unavailable": "Impossibile aprire Twake Tasks qui.",
     "openTasks": "Apri Twake Tasks",
     "done": "Completata",
-    "due": "Scadenza %{date}"
+    "due": "Scadenza %{date}",
+    "openLink": "Apri",
+    "section": "Sezione",
+    "assignees": "Assegnatari",
+    "noSection": "Nessuna sezione",
+    "nobody": "Nessuno",
+    "estimate": "Stima %{smart_count} giorno |||| Stima %{smart_count} giorni",
+    "optionsFailed": "Impossibile caricare le scelte di Twake Tasks.",
+    "saveFailed": "Twake Tasks non ha salvato la modifica."
   },
   "meeting": {
     "schedule": "Pianifica una riunione",

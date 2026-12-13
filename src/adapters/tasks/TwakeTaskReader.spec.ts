@@ -3,7 +3,9 @@
 // homeserver, D211 is about /preview_url). The route is the one of Tasks
 // (`GET /api/boards/{boardId}/task?key={key}`, contract of twake-tasks:
 // 200 `{ key, title, status (column name or null), done, assignees
-// [{ displayName }], dueDate (null or YYYY-MM-DD) }`, 404 for a board the
+// [{ displayName, userId }], dueDate (null or YYYY-MM-DD), id, sectionId
+// (null), estimate (days, null), canEdit, canMove (canEdit and not a
+// subtask) }`, 404 for a board the
 // reader is not a member of or an unknown key, 401 without a token): when it
 // changes, `TASK_URL` below and the constant of the adapter are the two
 // places to change.
@@ -21,8 +23,13 @@ const TASK: TaskSummary = {
   title: 'Fix the login',
   status: 'In progress',
   done: false,
-  assignees: [{ displayName: 'Alice Martin' }],
-  dueDate: '2026-12-24'
+  assignees: [{ displayName: 'Alice Martin', userId: 'u-alice' }],
+  dueDate: '2026-12-24',
+  id: 't-12',
+  sectionId: 's-progress',
+  estimate: 3,
+  canEdit: true,
+  canMove: true
 }
 const REF = { boardId: 'b1', key: 'CHAT-12' }
 
@@ -134,8 +141,173 @@ describe('TwakeTaskReader', () => {
 
     expect(await readerOf().readTask(REF)).toEqual({
       ...TASK,
-      assignees: [{ displayName: 'Bob Durand' }]
+      assignees: [{ displayName: 'Bob Durand', userId: null }],
+      // An assignee Tasks cannot name for a write: no edit
+      canEdit: false,
+      canMove: false
     })
+  })
+
+  it('keeps the id of the task and of its section, its estimate and its right to edit', async () => {
+    tasksAnswers(() => json(200, TASK))
+
+    expect(await readerOf().readTask(REF)).toMatchObject({
+      id: 't-12',
+      sectionId: 's-progress',
+      estimate: 3,
+      canEdit: true,
+      assignees: [{ displayName: 'Alice Martin', userId: 'u-alice' }]
+    })
+  })
+
+  it('reads an older Tasks, which tells none of the new fields, as a task nobody may edit', async () => {
+    tasksAnswers(() =>
+      json(200, {
+        key: 'CHAT-12',
+        title: 'Fix the login',
+        status: 'In progress',
+        done: false,
+        assignees: [{ displayName: 'Alice Martin' }],
+        dueDate: '2026-12-24'
+      })
+    )
+
+    expect(await readerOf().readTask(REF)).toEqual({
+      key: 'CHAT-12',
+      title: 'Fix the login',
+      status: 'In progress',
+      done: false,
+      assignees: [{ displayName: 'Alice Martin', userId: null }],
+      dueDate: '2026-12-24',
+      id: null,
+      sectionId: null,
+      estimate: null,
+      canEdit: false,
+      canMove: false
+    })
+  })
+
+  it('gives a task that is in no section (sectionId null) and has no estimate', async () => {
+    tasksAnswers(() => json(200, { ...TASK, sectionId: null, estimate: null }))
+
+    expect(await readerOf().readTask(REF)).toMatchObject({
+      sectionId: null,
+      estimate: null,
+      canEdit: true
+    })
+  })
+
+  it.each([
+    ['says false', { canEdit: false }],
+    ['is no boolean', { canEdit: 'yes' }],
+    ['is missing', { canEdit: undefined }],
+    ['is true but the task has no id', { id: undefined }],
+    ['is true but the id is no text', { id: 12 }],
+    [
+      'is true but an assignee has no userId',
+      { assignees: [{ displayName: 'Alice Martin' }] }
+    ],
+    [
+      // The list is sent whole on a change: one dropped from the card would
+      // be removed from the task
+      'is true but an assignee has a userId and no readable name',
+      {
+        assignees: [
+          { displayName: 'Alice Martin', userId: 'u-alice' },
+          { userId: 'u-bob' }
+        ]
+      }
+    ],
+    [
+      'is true but one of two assignees has no userId',
+      {
+        assignees: [
+          { displayName: 'Alice Martin', userId: 'u-alice' },
+          { displayName: 'Bob Durand', userId: 42 }
+        ]
+      }
+    ]
+  ])('lets nobody edit when canEdit %s', async (_, change) => {
+    tasksAnswers(() => json(200, { ...TASK, ...change }))
+
+    const task = await readerOf().readTask(REF)
+    expect(task?.canEdit).toBe(false)
+    // What may not be edited may not be moved
+    expect(task?.canMove).toBe(false)
+    // The card still shows
+    expect(task?.title).toBe('Fix the login')
+  })
+
+  it.each([
+    ['a text', '3'],
+    ['not a number', Number.NaN],
+    ['negative', -1],
+    ['a list', [3]]
+  ])('reads an estimate that is %s as unknown', async (_, estimate) => {
+    tasksAnswers(() => json(200, { ...TASK, estimate }))
+
+    expect((await readerOf().readTask(REF))?.estimate).toBeNull()
+  })
+
+  it('keeps the right to move a task, read from the answer', async () => {
+    tasksAnswers(() => json(200, TASK))
+
+    expect(await readerOf().readTask(REF)).toMatchObject({
+      canEdit: true,
+      canMove: true
+    })
+  })
+
+  it('lets a subtask be edited but not moved (canMove false)', async () => {
+    tasksAnswers(() => json(200, { ...TASK, canMove: false }))
+
+    expect(await readerOf().readTask(REF)).toMatchObject({
+      canEdit: true,
+      canMove: false
+    })
+  })
+
+  it.each([
+    ['is missing', { canMove: undefined }],
+    ['is no boolean', { canMove: 'yes' }],
+    ['is a number', { canMove: 1 }],
+    ['is null', { canMove: null }]
+  ])('lets nobody move the task when canMove %s', async (_, change) => {
+    tasksAnswers(() => json(200, { ...TASK, ...change }))
+
+    const task = await readerOf().readTask(REF)
+    expect(task?.canMove).toBe(false)
+    // Its other fields are not lost
+    expect(task?.canEdit).toBe(true)
+    expect(task?.title).toBe('Fix the login')
+  })
+
+  it('lets nobody move the task Tasks says may not be edited, whatever canMove says', async () => {
+    tasksAnswers(() => json(200, { ...TASK, canEdit: false, canMove: true }))
+
+    const task = await readerOf().readTask(REF)
+    expect(task?.canEdit).toBe(false)
+    expect(task?.canMove).toBe(false)
+  })
+
+  it('lets nobody move the task when an assignee cannot be named for a write', async () => {
+    tasksAnswers(() =>
+      json(200, {
+        ...TASK,
+        canMove: true,
+        assignees: [{ displayName: 'Alice Martin' }]
+      })
+    )
+
+    const task = await readerOf().readTask(REF)
+    expect(task?.canEdit).toBe(false)
+    expect(task?.canMove).toBe(false)
+  })
+
+  it('lets a task with no assignee be edited', async () => {
+    tasksAnswers(() => json(200, { ...TASK, assignees: [] }))
+
+    expect((await readerOf().readTask(REF))?.canEdit).toBe(true)
   })
 
   it('asks nothing without the address of Tasks', async () => {
