@@ -31,29 +31,33 @@ const EDGE_FADE_PX = 16
 // How far a message starts below a floating header, under its own height
 const BELOW_HEADER_PX = 16
 
-// Under a floating header a message is never readable behind its content:
-// fully hidden down to the inset's end, then a soft band of 48 px
-// (TOP_FADE_PX) to opaque (Swann's mockup)
-const TOP_FADE_PX = 48
+// Under a floating header a message fades progressively behind it, relative
+// to the header foot: transparent down to 40 px above the foot, then rgba .05
+// at -24, .15 at -8 and opaque 8 px below it (Swann, 2026-12-13, D930)
+const topFadeStops = (inset: number): string =>
+  [
+    'transparent 0',
+    `transparent ${String(inset - 40)}px`,
+    `rgba(0,0,0,.05) ${String(inset - 24)}px`,
+    `rgba(0,0,0,.15) ${String(inset - 8)}px`,
+    `#000 ${String(inset + 8)}px`
+  ].join(', ')
 
 /**
- * The mask of the list: transparent under the header, opaque below its fade
- * band, and, given `bottomFadePx`, transparent again at the bottom edge,
+ * The mask of the list: fading in progressively under the header, opaque just
+ * below its foot, and, given `bottomFadePx`, transparent again at the bottom edge,
  * starting that many px above it. Without a header, only the bottom fade.
  */
 function fadeMask(
   topInset: number | undefined,
   bottomFadePx: number | undefined
 ): string | undefined {
-  const top =
-    topInset === undefined
-      ? ''
-      : `transparent 0, transparent ${String(topInset)}px, #000 ${String(topInset + TOP_FADE_PX)}px`
+  const topStops = topInset === undefined ? '' : topFadeStops(topInset)
   const bottom =
     bottomFadePx === undefined
       ? ''
       : `#000 calc(100% - ${String(bottomFadePx)}px), transparent`
-  const stops = [top, bottom].filter(Boolean).join(', ')
+  const stops = [topStops, bottom].filter(Boolean).join(', ')
   return stops === '' ? undefined : `linear-gradient(to bottom, ${stops})`
 }
 
