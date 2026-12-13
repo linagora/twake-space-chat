@@ -1,9 +1,7 @@
 /** @jest-environment jsdom */
 import { screen, waitFor } from '@testing-library/react'
 
-import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { aMessage } from '@/test/builders'
-
 import type * as Mocks from '@/test/chatPaneMocks'
 import {
   DESKTOP,
@@ -15,6 +13,8 @@ import {
   renderPane,
   setUpChatPaneSpec
 } from '@/test/chatPaneSpec'
+import { emittedCss } from '@/test/emittedCss'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 /*
  * The composer of a room on a phone (need of Clément, 2026-12-09, Figma
@@ -177,41 +177,24 @@ describe('ChatPane, the composer over the conversation', () => {
       }
     )
 
-    it('gives the floating card a shadow from 769 px up (Swann, 2026-12-11)', async () => {
-      atWidth(DESKTOP)
-      renderPane({
-        room: channel(),
-        info: anInfo(),
-        messages: [aMessage({ id: '$one', text: 'hello there' })]
-      })
+    it.each([
+      ['from 769 px up', DESKTOP],
+      ['on a phone', PHONE]
+    ])(
+      'has no shadow around the floating card %s: its border alone sets it apart (Swann, 2026-12-13)',
+      async (_label, width) => {
+        atWidth(width)
+        renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [aMessage({ id: '$one', text: 'hello there' })]
+        })
 
-      await screen.findByText('hello there')
-      const shadow = getComputedStyle(
-        screen.getByTestId('composer-field')
-      ).boxShadow
-      expect(shadow).not.toBe('')
-      expect(shadow).not.toBe('none')
-    })
-
-    it('draws a shadow whose colour exists: every custom property it reads is defined by the theme (a browser drops the whole shadow otherwise)', async () => {
-      atWidth(DESKTOP)
-      renderPane({
-        room: channel(),
-        info: anInfo(),
-        messages: [aMessage({ id: '$one', text: 'hello there' })]
-      })
-
-      await screen.findByText('hello there')
-      const shadow = getComputedStyle(
-        screen.getByTestId('composer-field')
-      ).boxShadow
-      const defined = [...document.styleSheets]
-        .flatMap(sheet => [...sheet.cssRules].map(rule => rule.cssText))
-        .join('\n')
-      const read = [...shadow.matchAll(/var\((--[\w-]+)/g)].map(m => m[1])
-      expect(
-        read.filter(name => !defined.includes(`${String(name)}:`))
-      ).toEqual([])
-    })
+        await screen.findByText('hello there')
+        const css = emittedCss(screen.getByTestId('composer-field'))
+        expect(css).not.toMatch(/box-shadow\s*:\s*(?!none)/)
+        expect(css).toMatch(/(?:^|[{;\s])border\s*:\s*1px solid/)
+      }
+    )
   })
 })

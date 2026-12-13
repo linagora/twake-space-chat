@@ -12,8 +12,8 @@ import { Box } from '@linagora/twake-mui'
  * with `position: absolute`; a `ResizeObserver` reports the height of the
  * content (the header and the bars under it) to `onHeight`, which the list
  * uses for its top padding and the start of its top fade. No blur layer: the
- * list is transparent down to the header foot, then opaque 48 px below (D930,
- * Swann's mockup 2026-12-11). Used by: ChatPaneTop.
+ * list fades in progressively behind the header, opaque 8 px below its foot
+ * (D930, Swann 2026-12-13). Used by: ChatPaneTop.
  */
 export function FloatingTop({
   onHeight,

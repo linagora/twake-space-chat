@@ -34,6 +34,8 @@ test('at 1024 px the composer floats as a 24 px card, 32 px from the sides and 2
     return {
       floats: timeline.parentElement!.hasAttribute('data-composer-floats'),
       radius: getComputedStyle(field).borderTopLeftRadius,
+      shadow: getComputedStyle(field).boxShadow,
+      border: getComputedStyle(field).borderTopWidth,
       left: box.left - pane.left,
       right: pane.right - box.right,
       bottom: pane.bottom - box.bottom
@@ -41,6 +43,9 @@ test('at 1024 px the composer floats as a 24 px card, 32 px from the sides and 2
   })
   expect(geometry.floats).toBe(true)
   expect(geometry.radius).toBe('24px')
+  // No shadow around the card (Swann, 2026-12-13): its 1 px border sets it apart
+  expect(geometry.shadow).toBe('none')
+  expect(geometry.border).toBe('1px')
   expect(Math.abs(geometry.left - 32)).toBeLessThanOrEqual(4)
   expect(Math.abs(geometry.right - 32)).toBeLessThanOrEqual(4)
   expect(Math.abs(geometry.bottom - 24)).toBeLessThanOrEqual(4)

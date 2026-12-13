@@ -1,7 +1,7 @@
 // The header of a room floats (design team, feedback room, 2026-12-09, « like
 // WhatsApp »): the messages that scroll under it fade out (Swann's mockup,
-// 2026-12-11): no blur layer, the list has a mask transparent down to the foot
-// of the header; the title zone has no background (no pill, a text shadow
+// 2026-12-11, softened 2026-12-13): no blur layer, the list has a mask that
+// fades progressively behind the header; the title zone has no background (no pill, a text shadow
 // keeps it readable); its actions and the pinned messages are translucent
 // glass (a blur behind them) in place of the banner; below the md breakpoint
 // just a pin button in the group. Written for the nightly run (D616).
@@ -43,21 +43,26 @@ test('the messages fade out under the header with no blur layer, the title has n
   await expect(screen.getByTestId('title-blur')).toHaveCount(0)
   await expect(screen.getByTestId('floating-blur')).toHaveCount(0)
   await expect(screen.getByTestId('floating-blur-layer')).toHaveCount(0)
-  // The mask stays fully transparent down to the foot of the header, then
-  // rises to opaque (computed: transparent 0, transparent <header>px, opaque)
+  // The messages fade progressively behind the header (Swann, 2026-12-13):
+  // fully hidden from 40 px above its foot, a little visible at -24 and -8 px,
+  // opaque 8 px below it
   const mask = await cssOf(fixtures, '[data-testid="timeline"]', 'mask-image')
-  const clear = /(?:transparent|rgba\(0, 0, 0, 0\))/.source
-  const stops = new RegExp(
-    `^linear-gradient\\(${clear} 0(?:px|%)?, ${clear} (\\d+(?:\\.\\d+)?)px, `
-  ).exec(mask)
-  expect(stops).not.toBeNull()
   const footOfHeader = await browser.evaluate(() => {
     const bar = document.querySelector('[data-testid="pane-header"]')
     const list = document.querySelector('[data-testid="timeline"]')
     if (!bar || !list) return 0
     return bar.getBoundingClientRect().bottom - list.getBoundingClientRect().top
   })
-  expect(Math.abs(Number(stops![1]) - footOfHeader)).toBeLessThanOrEqual(2)
+  const stops = maskStopsOf(mask)
+  expect(stops).toHaveLength(5)
+  const offsets = [-40, -24, -8, 8]
+  const alphas = [0, 0.05, 0.15, 1]
+  expect(stops[0]).toEqual([0, 0])
+  offsets.forEach((offset, index) => {
+    const [at, alpha] = stops[index + 1]!
+    expect(Math.abs(at - (footOfHeader + offset))).toBeLessThanOrEqual(2)
+    expect(Math.abs(alpha - alphas[index]!)).toBeLessThanOrEqual(0.01)
+  })
   // The two pills are glass: translucent, with a blur behind them
   for (const selector of [
     '[data-testid="header-actions"]',
@@ -276,3 +281,42 @@ test('a very long room name and a very long pin at 1024 px: title, pill and acti
   await expectNoAxeViolations(browser)
   await browser.setViewport({ width: 1280, height: 720 })
 })
+
+/**
+ * The stops of a computed top mask as [px from the top, alpha], tolerant of
+ * spacing and of the notation of the colours; the stops of the bottom fade
+ * (`calc(100% - …)`, none) are left out.
+ */
+function maskStopsOf(mask: string): [number, number][] {
+  const inner = /^linear-gradient\((.*)\)$/s.exec(mask.trim())?.[1] ?? ''
+  const parts: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < inner.length; i += 1) {
+    if (inner[i] === '(') depth += 1
+    else if (inner[i] === ')') depth -= 1
+    else if (inner[i] === ',' && depth === 0) {
+      parts.push(inner.slice(start, i).trim())
+      start = i + 1
+    }
+  }
+  parts.push(inner.slice(start).trim())
+  const stops: [number, number][] = []
+  for (const part of parts) {
+    const match = /^(.*?)\s+(-?[\d.]+)(?:px)?$/s.exec(part)
+    if (!match) continue
+    const colour = match[1]!.toLowerCase()
+    const fn = /^rgba?\(([^)]*)\)$/.exec(colour)
+    const fourth = fn?.[1]?.trim().split(/[\s,/]+/)[3]
+    const alpha =
+      colour === 'transparent'
+        ? 0
+        : fourth === undefined
+          ? 1
+          : fourth.endsWith('%')
+            ? parseFloat(fourth) / 100
+            : parseFloat(fourth)
+    stops.push([parseFloat(match[2]!), alpha])
+  }
+  return stops
+}

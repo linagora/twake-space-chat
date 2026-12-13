@@ -4,6 +4,7 @@ import { createRef, Profiler } from 'react'
 
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { px } from '@/test/cssPx'
+import { bottomStops, headerFade, topStops } from '@/test/maskStops'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { moveToBottom, Timeline } from './Timeline'
@@ -677,53 +678,76 @@ describe('Timeline under a floating header', () => {
   it('fades what scrolls under the header: the mask is transparent at the top, even at the bottom of the list', () => {
     const element = renderUnderHeader(true)
 
-    const mask = getComputedStyle(element).getPropertyValue('mask-image')
-    expect(mask).toMatch(
-      /^linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
+    const stops = topStops(
+      getComputedStyle(element).getPropertyValue('mask-image')
     )
-    expect(mask).toMatch(/#000(000)?|black|rgb\(0, 0, 0\)|rgba\(0, 0, 0, 1\)/)
+    expect(stops[0]).toEqual([0, 0])
+    expect(stops[stops.length - 1]?.[1]).toBe(1)
   })
 
   it('fades under the header and above the composer at once while scrolled up', () => {
     const element = renderUnderHeader(false)
 
     const mask = getComputedStyle(element).getPropertyValue('mask-image')
-    expect(mask).toMatch(
-      /^linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
-    )
-    expect(mask).toMatch(/calc\(100% - 16px\)|calc\(100% - 1rem\)/)
-    expect(mask).toMatch(/transparent\)|rgba\(0, 0, 0, 0\)\)/)
+    expect(topStops(mask)[0]).toEqual([0, 0])
+    expect(bottomStops(mask)).toEqual([
+      [16, 1],
+      [0, 0]
+    ])
   })
 
-  it('keeps a message unreadable behind the header: transparent down to its foot, opaque 48 px below it (Swann, 2026-12-11)', () => {
-    const element = renderUnderHeader(true)
-
-    // topInset 56: transparent to 56 px, a soft band of 48 px, opaque at 104
-    expect(getComputedStyle(element).getPropertyValue('mask-image')).toMatch(
-      /^linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 56px,\s*#000(000)? 104px/
-    )
-  })
-
-  it('has no transparent band without a header (topInset 0)', () => {
-    const scroller = createRef<HTMLDivElement>()
-    renderWithTheme(
-      <Timeline
-        label="Messages"
-        scroller={scroller}
-        atBottom={{ current: true }}
-        topInset={0}
-      >
-        <p>hello</p>
-      </Timeline>
-    )
-
-    expect(
-      getComputedStyle(screen.getByTestId('timeline')).getPropertyValue(
-        'mask-image'
+  // Swann (2026-12-13, D930): the messages fade progressively behind the
+  // header, the stops following its height: -40, -24, -8, +8 px from its foot
+  it.each([56, 48])(
+    'fades the messages progressively behind a header of %i px, not hidden down to its foot',
+    header => {
+      const scroller = createRef<HTMLDivElement>()
+      renderWithTheme(
+        <Timeline
+          label="Messages"
+          scroller={scroller}
+          atBottom={{ current: true }}
+          topInset={header}
+        >
+          <p>hello</p>
+        </Timeline>
       )
-    ).toMatch(
-      /^linear-gradient\(to bottom,\s*transparent 0(px)?,\s*transparent 0(px)?,\s*#000(000)? 48px/
+
+      const mask = getComputedStyle(
+        screen.getByTestId('timeline')
+      ).getPropertyValue('mask-image')
+      expect(topStops(mask)).toEqual(headerFade(header))
+    }
+  )
+
+  it('fades the top and the bottom together for a 56 px header and a floating composer, scrolled up', () => {
+    renderWithTheme(
+      <div data-composer-floats="">
+        <Timeline
+          label="Messages"
+          scroller={createRef<HTMLDivElement>()}
+          atBottom={{ current: false }}
+          topInset={56}
+        >
+          <p>hello</p>
+        </Timeline>
+      </div>
     )
+    const element = screen.getByTestId('timeline')
+    element.setAttribute('data-faded', '')
+
+    const mask = getComputedStyle(element).getPropertyValue('mask-image')
+    expect(topStops(mask)).toEqual([
+      [0, 0],
+      [16, 0],
+      [32, 0.05],
+      [48, 0.15],
+      [64, 1]
+    ])
+    expect(bottomStops(mask)).toEqual([
+      [40, 1],
+      [0, 0]
+    ])
   })
 
   it('starts the first message below the header, the 56 px of the header and 16 px more', () => {
