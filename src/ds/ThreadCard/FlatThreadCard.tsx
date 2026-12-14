@@ -21,7 +21,8 @@ export const MAX_AVATARS = 3
 
 /**
  * The thread button of a flat row: faces (rounded squares), the thread icon, the count, the
- * time of the last reply (from 769 px up only), and « View thread › » on hover or keyboard focus.
+ * time of the last reply (from 769 px up only), which « View thread › » replaces in the same
+ * place on hover or keyboard focus (`ThreadHint`), so the button never changes size.
  *
  * How it works: one inline `ButtonBase` whose name is the count (the faces,
  * the time and the hover words are `aria-hidden`). Unread shows a dot and a
@@ -51,6 +52,8 @@ export function FlatThreadCard({
         display: 'inline-flex',
         alignItems: 'center',
         gap: 1,
+        // never wider than the column: only the hint gives way (`ThreadHint`)
+        maxWidth: '100%',
         minHeight: 32,
         marginInlineStart: '-4px',
         padding: '4px 10px 4px 4px',
@@ -63,21 +66,17 @@ export function FlatThreadCard({
             backgroundColor: palette.action.hover,
             outline: `1px solid ${palette.divider}`
           },
-          '&:hover [data-thread-view]': { display: 'inline' },
-          // A narrow column: the hover words would make the button grow, so
-          // they stay hidden (after the rule above, as specific as it)
-          '@container timeline (max-width: 560px)': {
-            '&:hover [data-thread-view]': { display: 'none' }
-          }
+          // « View thread › » takes the place of « Last reply … »: both sit in
+          // one grid cell, so only `visibility` changes and the button keeps its size
+          '&:hover [data-thread-view]': { visibility: 'visible' },
+          '&:hover [data-thread-last]': { visibility: 'hidden' }
         },
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
           outlineOffset: 1
         },
-        '&.Mui-focusVisible [data-thread-view]': { display: 'inline' },
-        '@container timeline (max-width: 560px)': {
-          '&.Mui-focusVisible [data-thread-view]': { display: 'none' }
-        }
+        '&.Mui-focusVisible [data-thread-view]': { visibility: 'visible' },
+        '&.Mui-focusVisible [data-thread-last]': { visibility: 'hidden' }
       }}
     >
       {avatars.length > 0 ? (
@@ -96,7 +95,11 @@ export function FlatThreadCard({
         aria-hidden
         data-testid="thread-icon"
         // flex centring in the 32 px pill; 20 px sits next to the 22 px faces
-        sx={{ display: 'inline-flex', color: palette.primary.main }}
+        sx={{
+          display: 'inline-flex',
+          flexShrink: 0,
+          color: palette.primary.main
+        }}
       >
         <Icon icon={Thread} size={20} />
       </Box>
@@ -106,6 +109,7 @@ export function FlatThreadCard({
           fontSize: rem(13),
           lineHeight: rem(18),
           fontWeight: isUnread ? 700 : 500,
+          flexShrink: 0,
           whiteSpace: 'nowrap',
           color: palette.primary.main
         }}
@@ -127,39 +131,8 @@ export function FlatThreadCard({
           }}
         />
       ) : null}
-      {lastReplyLabel ? (
-        <Box
-          component="span"
-          aria-hidden
-          sx={{
-            fontSize: rem(12),
-            lineHeight: rem(18),
-            color: palette.text.secondary,
-            [theme.breakpoints.down('md')]: { display: 'none' },
-            // A narrow column of a wide window (a side pane open) too: it
-            // follows the width of the timeline, not of the window
-            '@container timeline (max-width: 560px)': { display: 'none' }
-          }}
-        >
-          {lastReplyLabel}
-        </Box>
-      ) : null}
-      {viewLabel ? (
-        <Box
-          component="span"
-          aria-hidden
-          data-testid="thread-view"
-          data-thread-view
-          sx={{
-            display: 'none',
-            fontSize: rem(12),
-            lineHeight: rem(18),
-            color: palette.text.secondary
-          }}
-        >
-          {viewLabel}
-          <span aria-hidden>{' ›'}</span>
-        </Box>
+      {lastReplyLabel || viewLabel ? (
+        <ThreadHint lastReplyLabel={lastReplyLabel} viewLabel={viewLabel} />
       ) : null}
       {isUnread && unreadLabel ? (
         <Box component="span" sx={visuallyHidden}>
@@ -167,5 +140,72 @@ export function FlatThreadCard({
         </Box>
       ) : null}
     </ButtonBase>
+  )
+}
+
+/**
+ * The last end of the flat button: « Last reply … » at rest, « View thread › »
+ * on hover or keyboard focus, in the same place.
+ *
+ * How it works: an inline grid of one cell where both texts share the same
+ * `grid-area`, so the cell is as large as the larger text at all times (and
+ * shrinks, cutting both with an ellipsis, when the column is short); the
+ * button swaps them with `visibility` (the hover and focus rules of
+ * `FlatThreadCard`), never `display`, so nothing moves or resizes. Gone from
+ * a narrow timeline (container query: the column, not the window, decides).
+ *
+ * Used by: `FlatThreadCard`.
+ */
+function ThreadHint({
+  lastReplyLabel,
+  viewLabel
+}: Pick<ThreadCardProps, 'lastReplyLabel' | 'viewLabel'>): ReactElement {
+  const theme = useTheme()
+  const text = {
+    gridArea: '1 / 1',
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    fontSize: rem(12),
+    lineHeight: rem(18),
+    color: theme.vars.palette.text.secondary
+  }
+  return (
+    <Box
+      component="span"
+      aria-hidden
+      data-testid="thread-hint"
+      sx={{
+        display: 'inline-grid',
+        // the one part that shrinks when the column is short: the text is cut
+        // with an ellipsis on one line
+        gridTemplateColumns: 'minmax(0, max-content)',
+        minWidth: 0,
+        flexShrink: 1,
+        whiteSpace: 'nowrap',
+        '@container timeline (max-width: 560px)': { display: 'none' }
+      }}
+    >
+      {lastReplyLabel ? (
+        <Box
+          component="span"
+          data-thread-last
+          sx={{ ...text, [theme.breakpoints.down('md')]: { display: 'none' } }}
+        >
+          {lastReplyLabel}
+        </Box>
+      ) : null}
+      {viewLabel ? (
+        <Box
+          component="span"
+          data-testid="thread-view"
+          data-thread-view
+          sx={{ ...text, visibility: 'hidden' }}
+        >
+          {viewLabel}
+          <span aria-hidden>{' ›'}</span>
+        </Box>
+      ) : null}
+    </Box>
   )
 }
