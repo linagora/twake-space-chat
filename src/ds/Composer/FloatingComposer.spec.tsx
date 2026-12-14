@@ -9,6 +9,7 @@ import { useState, type ReactElement } from 'react'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { FloatingComposer, useIsFloating } from './FloatingComposer'
+import { DensityProvider } from '../Density/Density'
 
 const FLOATS = 'data-composer-floats'
 const HEIGHT = '--composer-height'
@@ -184,48 +185,64 @@ describe('FloatingComposer as a card from 769 px up', () => {
     (parseFloat(box.getPropertyValue(`margin-${side}`)) || 0) +
     (parseFloat(box.getPropertyValue(`padding-${side}`)) || 0) +
     (parseFloat(box.getPropertyValue(side)) || 0)
-
-  it('stands 32 px from the left and right edges of the pane and 24 px from the bottom', () => {
-    window.matchMedia = jest.fn().mockReturnValue(media(false))
+  const boxOf = (isPhone: boolean, compact: boolean): CSSStyleDeclaration => {
+    window.matchMedia = jest.fn().mockReturnValue(media(isPhone))
     renderWithTheme(
-      <div>
-        <FloatingComposer isFloating>
-          <div data-testid="composer-body" />
-        </FloatingComposer>
-      </div>
+      <DensityProvider compact={compact}>
+        <div>
+          <FloatingComposer isFloating>
+            <div data-testid="composer-body" />
+          </FloatingComposer>
+        </div>
+      </DensityProvider>
     )
-    const box = getComputedStyle(
+    return getComputedStyle(
       parentOf(screen.getByTestId('composer-body').parentElement)
     )
+  }
 
-    expect(inset(box, 'left')).toBe(32)
-    expect(inset(box, 'right')).toBe(32)
-    expect(inset(box, 'bottom')).toBe(24)
+  it('stands 16 px from the left and right edges of the pane and from the bottom', () => {
+    const box = boxOf(false, false)
+
+    expect(inset(box, 'left')).toBe(16)
+    expect(inset(box, 'right')).toBe(16)
+    expect(inset(box, 'bottom')).toBe(16)
+  })
+
+  it('stands 8 px from the left, right and bottom when the density is Compact', () => {
+    const box = boxOf(false, true)
+
+    expect(inset(box, 'left')).toBe(8)
+    expect(inset(box, 'right')).toBe(8)
+    expect(inset(box, 'bottom')).toBe(8)
   })
 
   // The timeline is told `offsetHeight` of this box (--composer-height) and
-  // runs under it. offsetHeight leaves margins out, so the 24 px under the
-  // card must be padding, or a band of plain background shows under it and
-  // the conversation stops short of the bottom of the page.
-  it('counts its 32 px / 24 px insets in the height the timeline is told, so the conversation reaches the bottom of the page', () => {
-    window.matchMedia = jest.fn().mockReturnValue(media(false))
-    renderWithTheme(
-      <div>
-        <FloatingComposer isFloating>
-          <div data-testid="composer-body" />
-        </FloatingComposer>
-      </div>
-    )
-    const box = getComputedStyle(
-      parentOf(screen.getByTestId('composer-body').parentElement)
-    )
+  // runs under it. offsetHeight leaves margins out, so the insets must be
+  // padding, or a band of plain background shows under the card and the
+  // conversation stops short of the bottom of the page. Nothing above it.
+  it.each([
+    ['', false, '16px'],
+    [' in Compact', true, '8px']
+  ])(
+    'counts its insets%s in the height the timeline is told, none above it',
+    (_label, compact, size) => {
+      const box = boxOf(false, compact)
+
+      for (const side of ['top', 'right', 'bottom', 'left'])
+        expect(parseFloat(box.getPropertyValue(`margin-${side}`)) || 0).toBe(0)
+      expect(box.paddingTop).toBe('0px')
+      expect(box.paddingRight).toBe(size)
+      expect(box.paddingBottom).toBe(size)
+      expect(box.paddingLeft).toBe(size)
+    }
+  )
+
+  it.each([false, true])('has no inset on a phone (Compact: %s)', compact => {
+    const box = boxOf(true, compact)
 
     for (const side of ['top', 'right', 'bottom', 'left'])
-      expect(parseFloat(box.getPropertyValue(`margin-${side}`)) || 0).toBe(0)
-    expect(box.paddingTop).toBe('0px')
-    expect(box.paddingRight).toBe('32px')
-    expect(box.paddingBottom).toBe('24px')
-    expect(box.paddingLeft).toBe('32px')
+      expect(inset(box, side)).toBe(0)
   })
 })
 

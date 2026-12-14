@@ -7,6 +7,8 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
+
 import { useIsPhone } from './rowButton'
 import { type ComposerLayout } from './types'
 import { COMPOSER_FLOATS_ATTR, COMPOSER_HEIGHT_VAR } from '../Timeline/Timeline'
@@ -25,8 +27,8 @@ export function useIsFloating(layout: ComposerLayout): boolean {
 /**
  * The conversation scrolls behind the composer: this box keeps the composer
  * above the timeline and tells the timeline how tall it is. From 769 px up
- * it stands 32 px from the sides and 24 px from the bottom, a card (padding
- * of this box, so the timeline's room counts it).
+ * it stands 16 px (8 px in Compact) from the sides and the bottom, a card
+ * (padding of this box, so the timeline's room counts it).
  *
  * How it works: a ResizeObserver (not a scroll or render loop) writes the
  * height in a CSS variable of the parent, which the timeline, its sibling,
@@ -82,11 +84,14 @@ export function OverTimeline({
   children
 }: {
   isOver: boolean
-  /** Stands 32 px from the sides and 24 px from the bottom (from 769 px). */
+  /** Stands 16 px (8 px in Compact) from the sides and the bottom (from 769 px). */
   isCard?: boolean
   boxRef?: React.Ref<HTMLDivElement>
   children: ReactNode
 }): ReactElement {
+  // px, not theme.spacing: the spec reads computed pixels, and spacing is a
+  // CSS-variable calc there; 8 and 16 are the theme's 1 and 2 units
+  const gap = useDense() ? '8px' : '16px'
   return (
     <Box
       ref={boxRef}
@@ -100,7 +105,7 @@ export function OverTimeline({
               // pointer events through its strips; its children take them back
               ...(isCard
                 ? {
-                    padding: '0 32px 24px 32px',
+                    padding: `0 ${gap} ${gap} ${gap}`,
                     pointerEvents: 'none',
                     '& > *': { pointerEvents: 'auto' }
                   }
