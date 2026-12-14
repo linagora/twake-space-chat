@@ -196,25 +196,43 @@ export async function reloadIfStartFailed(
  * again, the page asks the worker what it runs, for `SHOWN_PROBE_MS`; no
  * answer is the recovery of the boot (a new worker and one reload, once per
  * tab session). One probe at a time.
+ * WebKit also relaunches a killed worker and reconnects the old page to it
+ * (Sentry 383): it answers, but runs none of the accounts of the page, and
+ * its answer, even an empty list, is no proof of health. An answer that lacks
+ * an account the page still runs calls `onStoreClosed`.
  * Used by: startOwnedAccount of session.tsx.
  *
- * @param accounts the accounts the page runs in the worker, read at each show
+ * @param accounts the accounts the page still runs in the worker, read at each
+ * show and again after the answer (one may have left meanwhile)
+ * @param onStoreClosed the page loads again, after its call
  */
 export function probeWorkerOnShow(
   control: SharedSessionControl,
-  accounts: () => readonly MatrixCredentials[]
+  accounts: () => readonly MatrixCredentials[],
+  onStoreClosed: () => void
 ): void {
   let isProbing = false
   document.addEventListener('visibilitychange', () => {
     const [first] = accounts()
     if (document.visibilityState !== 'visible' || isProbing || !first) return
     isProbing = true
+    let isGoing = false
     void runningWithin(control, SHOWN_PROBE_MS)
-      .then(running =>
-        running ? false : recoverDeadWorker(control, first.homeserverUrl, true)
-      )
+      .then(async running => {
+        if (!running)
+          return await recoverDeadWorker(control, first.homeserverUrl, true)
+        const lacks = accounts().some(
+          each => !running.some(other => other.userId === each.userId)
+        )
+        if (lacks) onStoreClosed()
+        return lacks
+      })
+      .then(reloads => {
+        isGoing = reloads
+      })
       .finally(() => {
-        isProbing = false
+        // A page on its way to a reload does not probe again
+        isProbing = isGoing
       })
   })
 }
