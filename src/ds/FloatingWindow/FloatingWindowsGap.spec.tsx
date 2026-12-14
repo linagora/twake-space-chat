@@ -5,12 +5,12 @@
 // the room between its bottom and the top of the tabs, only while a window is
 // there (Clément, 2026-11-23, option C). Not a scroller of an overlay, of a
 // thread window, or one beside the windows.
-import { act, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createRef, type ReactElement } from 'react'
 
 import { Dialog, DialogContent, Popover } from '@linagora/twake-mui'
 
-import { px } from '@/test/cssPx'
+import { resolvePx } from '@/test/cssPx'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { setShellViewport } from '@/test/shellViewport'
 
@@ -40,6 +40,19 @@ const OPEN_HEADER: Box = { top: 108, bottom: 172, left: 680, right: 1032 }
 const UNDER_FOLDED = 64
 /** With the open window, its foot is the highest: 748 − 64 = 684. */
 const UNDER_OPEN = 760 - 684
+
+/** The tab while it arrives: 16 px lower than where it stays. */
+const lower = (box: Box): Box => ({
+  ...box,
+  top: box.top + 16,
+  bottom: box.bottom + 16
+})
+
+function arrivedWindow(id: string): Element {
+  const found = document.querySelector(`[data-thread-id="${id}"]`)
+  if (!found) throw new Error('no window')
+  return found
+}
 
 const WINDOW = '[role="dialog"][aria-modal="false"]'
 
@@ -116,31 +129,9 @@ function shownGaps(container: HTMLElement): HTMLElement[] {
 /** The room added at the end of the scroll of `container`, in px. */
 function roomAtEnd(container: HTMLElement): number {
   return shownGaps(container).reduce(
-    (sum, gap) => sum + (px(getComputedStyle(gap).height) || 0),
+    (sum, gap) => sum + resolvePx(gap, getComputedStyle(gap).height),
     0
   )
-}
-
-/** A CSS length with `var()` and `calc(a + b)`, read on `element`, in px. */
-function resolvePx(element: Element, value: string): number {
-  const resolved = value.replace(
-    /var\((--[\w-]+)\s*(?:,\s*([^)]+))?\)/g,
-    (_match, name: string, fallback?: string) => {
-      for (
-        let node: Element | null = element;
-        node;
-        node = node.parentElement
-      ) {
-        const found = getComputedStyle(node).getPropertyValue(name).trim()
-        if (found) return found
-      }
-      return fallback ?? '0px'
-    }
-  )
-  return resolved
-    .replace(/^calc\(|\)$/g, '')
-    .split('+')
-    .reduce((sum, part) => sum + (px(part.trim()) || 0), 0)
 }
 
 /** How far the button stands from the bottom of the box it is placed in. */
@@ -332,6 +323,27 @@ describe('the room under the thread windows, with a window', () => {
     await settle()
 
     expect(roomAtEnd(screen.getByTestId('conversation'))).toBe(1)
+  })
+
+  it('measures the tab where it ends up once the window has finished arriving', async () => {
+    // While it arrives, the tab is drawn 16 px too low
+    layOut([
+      ...windowBoxes('a', lower(FOLDED), lower(FOLDED)),
+      ['[data-testid="conversation"]', CONVERSATION]
+    ])
+    renderWithTheme(
+      <>
+        {conversation()}
+        <FloatingWindowStack>{foldedWindow()}</FloatingWindowStack>
+      </>
+    )
+    await settle()
+
+    layOut([...folded(), ['[data-testid="conversation"]', CONVERSATION]])
+    fireEvent.animationEnd(arrivedWindow('a'))
+    await settle()
+
+    expect(roomAtEnd(screen.getByTestId('conversation'))).toBe(UNDER_FOLDED)
   })
 })
 
@@ -883,4 +895,176 @@ describe('the round buttons of the conversation and the open windows', () => {
       }
     }
   )
+})
+
+// D930: the composer floats over the conversation and the scroller runs to the
+// bottom of the page. The gap is measured from the bottom of the page to the
+// top of the tabs, so it already holds the composer: the composer height must
+// not be reserved a second time, under the last message or for the round
+// buttons (D785: the conversation ends just above the tabs, no higher).
+describe('the room under the thread windows, with a composer that floats over the conversation', () => {
+  const COMPOSER = 96
+  const USUAL = 8
+  const BUTTON_MARGIN = 16
+  /** The tabs stand above the composer: 760 − 96 = 664 is the top of the composer. */
+  const TAB: Box = { top: 600, bottom: 652, left: 1040, right: 1264 }
+  /** From the bottom of the page to the top of the tab. */
+  const TAB_FROM_BOTTOM = CONVERSATION.bottom - TAB.top
+  /** An open window, its foot of 64 px standing above the composer. */
+  const WIDE: Box = { top: 108, bottom: 652, left: 680, right: 1032 }
+  const WIDE_HEADER: Box = { top: 108, bottom: 172, left: 680, right: 1032 }
+  const WIDE_FROM_BOTTOM = CONVERSATION.bottom - (WIDE.bottom - 64)
+
+  const tab = (): [string, Box][] => windowBoxes('a', TAB, TAB)
+  const wide = (): [string, Box][] => windowBoxes('b', WIDE, WIDE_HEADER)
+
+  const button = (): NonNullable<TimelineProps['newBelow']> => ({
+    label: 'Jump to latest',
+    count: 0,
+    countLabel: '',
+    onClick: jest.fn()
+  })
+
+  const page = (
+    windows: ReactElement | null,
+    { floats = true, height = COMPOSER } = {}
+  ): ReactElement => (
+    <div
+      {...(floats ? { 'data-composer-floats': '' } : {})}
+      style={{ '--composer-height': `${String(height)}px` } as never}
+    >
+      <Timeline
+        label="Messages"
+        scroller={createRef()}
+        atBottom={{ current: false }}
+        newBelow={button()}
+      >
+        <p>Last message, its reactions</p>
+      </Timeline>
+      <FloatingWindowStack>{windows}</FloatingWindowStack>
+    </div>
+  )
+
+  /** Under the last message: the padding of the content and the shown gap. */
+  function underLastMessage(): number {
+    const log = screen.getByRole('log', { name: 'Messages' })
+    const content = screen.getByText(
+      'Last message, its reactions'
+    ).parentElement
+    if (!content) throw new Error('no content')
+    return (
+      resolvePx(content, getComputedStyle(content).paddingBottom) +
+      shownGaps(log).reduce(
+        (sum, gap) => sum + resolvePx(gap, getComputedStyle(gap).height),
+        0
+      )
+    )
+  }
+
+  const buttonBottom = (): number =>
+    bottomOf(screen.getByRole('button', { name: 'Jump to latest' }))
+
+  async function show(
+    layout: [string, Box][],
+    windows: ReactElement | null,
+    options?: { floats?: boolean; height?: number }
+  ): Promise<ReturnType<typeof renderWithTheme>> {
+    layOut([...layout, ['[data-testid="timeline"]', CONVERSATION]])
+    const view = renderWithTheme(page(windows, options))
+    await settle()
+    return view
+  }
+
+  it('ends the last message just above a folded tab, the composer counted once', async () => {
+    await show(tab(), foldedWindow())
+
+    expect(underLastMessage()).toBe(TAB_FROM_BOTTOM + USUAL)
+  })
+
+  it('counts the foot of an open window as a tab, the composer counted once', async () => {
+    await show(
+      [...tab(), ...wide()],
+      <>
+        {foldedWindow()}
+        {threadWindow('b', false)}
+      </>
+    )
+
+    expect(underLastMessage()).toBe(WIDE_FROM_BOTTOM + USUAL)
+  })
+
+  it('keeps the height of the composer and 8 px under the last message with no window', async () => {
+    await show([], null)
+
+    expect(underLastMessage()).toBe(COMPOSER + USUAL)
+  })
+
+  it('goes back to the height of the composer once the windows are gone', async () => {
+    const { rerender } = await show(tab(), foldedWindow())
+
+    rerender(themed(page(null)))
+    await settle()
+
+    expect(underLastMessage()).toBe(COMPOSER + USUAL)
+  })
+
+  it('stands at the higher of the tabs and the composer when the composer grows, with no observer to tell it', async () => {
+    const { rerender } = await show(tab(), foldedWindow())
+
+    // Nothing is laid out again: only the height of the composer changes
+    rerender(themed(page(foldedWindow(), { height: 200 })))
+    await settle()
+
+    expect(underLastMessage()).toBe(Math.max(TAB_FROM_BOTTOM, 200) + USUAL)
+  })
+
+  it('raises the round buttons 16 px above the tabs, not above the tabs plus the composer', async () => {
+    await show(tab(), foldedWindow())
+
+    expect(buttonBottom()).toBe(TAB_FROM_BOTTOM + BUTTON_MARGIN)
+  })
+
+  it('raises the round buttons 16 px above the composer with no window', async () => {
+    await show([], null)
+
+    expect(buttonBottom()).toBe(COMPOSER + BUTTON_MARGIN)
+  })
+
+  it('puts the round buttons in a row just above the windows, not a composer higher', async () => {
+    const across: Box = { top: 300, bottom: 652, left: 380, right: 1264 }
+    await show(
+      windowBoxes('b', across, { ...across, bottom: across.top + 64 }),
+      threadWindow('b', false)
+    )
+
+    // Where the lowest edge of the buttons stands on screen
+    const edge = CONVERSATION.bottom - buttonBottom()
+    expect(edge).toBeLessThanOrEqual(across.top)
+    expect(edge).toBeGreaterThanOrEqual(across.top - 16)
+  })
+
+  it('ends the last message above the tab and the buttons above it once the window has arrived', async () => {
+    await show(windowBoxes('a', lower(TAB), lower(TAB)), foldedWindow())
+
+    layOut([...tab(), ['[data-testid="timeline"]', CONVERSATION]])
+    fireEvent.animationEnd(arrivedWindow('a'))
+    await settle()
+
+    expect(underLastMessage()).toBe(TAB_FROM_BOTTOM + USUAL)
+    expect(buttonBottom()).toBe(TAB_FROM_BOTTOM + BUTTON_MARGIN)
+  })
+
+  it('changes nothing where the composer does not float: room up to the tabs and 8 px', async () => {
+    await show(tab(), foldedWindow(), { floats: false })
+
+    expect(underLastMessage()).toBe(TAB_FROM_BOTTOM + USUAL)
+    expect(buttonBottom()).toBe(TAB_FROM_BOTTOM + BUTTON_MARGIN)
+  })
+
+  it('changes nothing where the composer does not float, with no window', async () => {
+    await show([], null, { floats: false })
+
+    expect(underLastMessage()).toBe(USUAL)
+    expect(buttonBottom()).toBe(BUTTON_MARGIN)
+  })
 })

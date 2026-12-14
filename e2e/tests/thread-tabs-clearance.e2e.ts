@@ -51,6 +51,17 @@ test('the reaction of my last message stays above the folded tab of a thread', a
     return folded.y - (reaction.y + reaction.height)
   }
   await expect.poll(gapAboveTab, { timeout: 10_000 }).toBeGreaterThanOrEqual(0)
+  // ... and no higher than needed (D785): the end of the message is at most
+  // about 40 px above the tab, the composer is not counted twice (D930)
+  const messageAboveTab = async (): Promise<number> => {
+    const message = await mine.boundingBox()
+    const folded = await tab.boundingBox()
+    if (!message || !folded) return Number.POSITIVE_INFINITY
+    return folded.y - (message.y + message.height)
+  }
+  await expect
+    .poll(messageAboveTab, { timeout: 10_000 })
+    .toBeLessThanOrEqual(40)
   await expect(mine.getByTestId('reaction')).toBeVisible()
   // The premise: my message, on the right, is in the column of the tab
   const reaction = (await mine.getByTestId('reaction').boundingBox())!

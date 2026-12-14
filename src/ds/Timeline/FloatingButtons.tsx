@@ -159,11 +159,12 @@ export function FloatingButtons({
         position: 'absolute',
         // Above the tabs of the thread windows, when they cover the list
         bottom: `calc(${String(STACK_BOTTOM)}px + var(${FLOATING_WINDOWS_GAP}, 0px))`,
-        // Above the composer where it floats over the list (the `new` layout, D930). The
+        // Above the composer where it floats over the list (the `new` layout, D930):
+        // the larger of the two, as the room of the tabs already counts it. The
         // literals are `COMPOSER_FLOATS_ATTR` and `COMPOSER_HEIGHT_VAR` of
         // Timeline.tsx, which imports this file: no import back (a cycle).
         '[data-composer-floats] &': {
-          bottom: `calc(${String(STACK_BOTTOM)}px + var(${FLOATING_WINDOWS_GAP}, 0px) + var(--composer-height, 0px))`
+          bottom: `calc(${String(STACK_BOTTOM)}px + max(var(${FLOATING_WINDOWS_GAP}, 0px), var(--composer-height, 0px)))`
         },
         // Left of an open window that would cover them, or in a row above
         right: `var(${FLOATING_WINDOWS_ASIDE}, 16px)`,

@@ -65,11 +65,21 @@ function useComposerClearance(node: RefObject<HTMLElement | null>): void {
       attributeFilter: ['data-minimized']
     })
     window.addEventListener('resize', update)
+    // A window arrives from 16 px lower: measured then, the clearance stays
+    // 16 px short. Measure again when one lands (its own animation only, not
+    // the ones inside it)
+    const stack = node.current
+    function onLanded(event: AnimationEvent): void {
+      if (event.target instanceof Node && event.target.parentNode === stack)
+        update()
+    }
+    stack?.addEventListener('animationend', onLanded)
     update()
     return () => {
       resizes?.disconnect()
       changes.disconnect()
       window.removeEventListener('resize', update)
+      stack?.removeEventListener('animationend', onLanded)
       // The windows leave with the screen: so does their room
       updateFloatingWindowsGaps(null, gapsShown)
     }
