@@ -197,6 +197,7 @@
       "play": "Phát %{name}",
       "compact": "Trình phát nhỏ"
     },
+    "audioUnplayable": "Không thể phát âm thanh này tại đây. Hãy tải xuống để nghe.",
     "videoUnplayable": "Không thể phát video này tại đây. Hãy tải xuống để xem.",
     "imageUndisplayable": "Không thể hiển thị hình ảnh này tại đây. Hãy tải xuống để xem.",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
@@ -1345,7 +1346,15 @@
     "unavailable": "Không thể mở Twake Tasks tại đây.",
     "openTasks": "Mở Twake Tasks",
     "done": "Hoàn thành",
-    "due": "Hạn %{date}"
+    "due": "Hạn %{date}",
+    "openLink": "Mở",
+    "section": "Phần",
+    "assignees": "Người được giao",
+    "noSection": "Không có phần",
+    "nobody": "Không ai",
+    "estimate": "Ước tính %{smart_count} ngày",
+    "optionsFailed": "Không thể tải các lựa chọn của Twake Tasks.",
+    "saveFailed": "Twake Tasks chưa lưu thay đổi."
   },
   "meeting": {
     "schedule": "Lên lịch họp",

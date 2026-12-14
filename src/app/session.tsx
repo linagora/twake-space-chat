@@ -515,7 +515,14 @@ async function startAccountNow(
     workerAccounts.set(started.userId, started)
     if (!isListeningToWorker) {
       isListeningToWorker = true
-      probeWorkerOnShow(shared.control, () => [...workerAccounts.values()])
+      probeWorkerOnShow(
+        shared.control,
+        () =>
+          [...workerAccounts.values()].filter(
+            each => stops.has(each.userId) && !leaving.has(each.userId)
+          ),
+        onStoreClosed
+      )
       shared.control.subscribeEvents((userId, event) => {
         if (event === 'started') {
           void joinStartedElsewhere(config, userId)

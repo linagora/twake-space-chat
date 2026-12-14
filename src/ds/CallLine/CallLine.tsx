@@ -76,6 +76,37 @@ function JoinButton({
   )
 }
 
+/**
+ * « Join » and the time side by side, one group: it keeps its width, goes to
+ * the next line when the title leaves no room, and stands at the end of the
+ * line. Without `join` there is no group (the time stays by the title).
+ */
+function JoinGroup({
+  join,
+  children
+}: {
+  join: CallLineProps['join']
+  children: ReactNode
+}): ReactElement | null {
+  if (!join) return null
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        // As tall as the line, so that the time stands at its bottom
+        alignSelf: 'stretch',
+        gap: 1.5,
+        flexShrink: 0,
+        marginInlineStart: 'auto'
+      }}
+    >
+      <JoinButton {...join} />
+      {children}
+    </Box>
+  )
+}
+
 interface ThreadLayout {
   maxWidth: string
   slot: Record<string, string | number>
@@ -84,16 +115,18 @@ interface ThreadLayout {
 /**
  * Flat button: its slot stays inside the padding of the bubble, and the card
  * is wider (420 px) so that the button, 356 px on one line in French, fits
- * there.
+ * there. Both cards take the whole column up to their cap, so that in a narrow
+ * column the title and the button stay on one line (the card, a flex item,
+ * shrinks by the margin of the avatar column).
  */
 const FLAT_LAYOUT: ThreadLayout = {
-  maxWidth: 'min(75%, 420px)',
+  maxWidth: 'min(100%, 420px)',
   slot: { flexBasis: '100%' }
 }
 
 /** Edge-to-edge row card: its slot runs out to the edges and the round foot. */
 const EDGE_LAYOUT: ThreadLayout = {
-  maxWidth: 'min(75%, 360px)',
+  maxWidth: 'min(100%, 360px)',
   slot: {
     // The width of the bubble plus the two paddings it covers
     flexBasis: 'calc(100% + 32px)',
@@ -152,6 +185,19 @@ export function CallLine({
     ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
     : palette.background.paper
 
+  const timeEl = (
+    <Typography
+      variant="caption"
+      sx={{
+        ...tabularNums,
+        color: palette.text.secondary,
+        alignSelf: 'flex-end'
+      }}
+    >
+      {time}
+    </Typography>
+  )
+
   return (
     <Box
       id={anchorId}
@@ -192,52 +238,58 @@ export function CallLine({
           backgroundColor: bubbleColor
         }}
       >
+        {/* Two groups so that, in a narrow column, the title keeps its width
+            and « Join » with the time go together to the next line, at the end;
+            a title longer than a whole line still wraps (`minWidth: 0`).
+            Without « Join » the time stays on the title's line: a wrapped
+            title costs less height than a line for the time alone */}
         <Box
-          data-testid={
-            isVideo ? 'call-line-icon-video' : 'call-line-icon-audio'
-          }
-          sx={{ display: 'flex', flexShrink: 0, color: palette.primary.main }}
-        >
-          <Icon icon={isVideo ? Videocam : CallHandset} size={24} />
-        </Box>
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography
-            variant="body2"
-            sx={{ fontWeight: 700, color: palette.text.primary }}
-          >
-            {title}
-          </Typography>
-          <Typography
-            variant="caption"
-            data-testid="call-line-status"
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.5,
-              color: statusColor(palette, tone)
-            }}
-          >
-            <Box
-              data-testid="call-line-arrow"
-              data-direction={direction}
-              sx={{ display: 'flex' }}
-            >
-              <Icon icon={ARROWS[direction]} size={14} />
-            </Box>
-            {status}
-          </Typography>
-        </Box>
-        {join ? <JoinButton {...join} /> : null}
-        <Typography
-          variant="caption"
           sx={{
-            ...tabularNums,
-            color: palette.text.secondary,
-            alignSelf: 'flex-end'
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            flex: '1 1 auto',
+            minWidth: 0
           }}
         >
-          {time}
-        </Typography>
+          <Box
+            data-testid={
+              isVideo ? 'call-line-icon-video' : 'call-line-icon-audio'
+            }
+            sx={{ display: 'flex', flexShrink: 0, color: palette.primary.main }}
+          >
+            <Icon icon={isVideo ? Videocam : CallHandset} size={24} />
+          </Box>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 700, color: palette.text.primary }}
+            >
+              {title}
+            </Typography>
+            <Typography
+              variant="caption"
+              data-testid="call-line-status"
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                color: statusColor(palette, tone)
+              }}
+            >
+              <Box
+                data-testid="call-line-arrow"
+                data-direction={direction}
+                sx={{ display: 'flex' }}
+              >
+                <Icon icon={ARROWS[direction]} size={14} />
+              </Box>
+              {status}
+            </Typography>
+          </Box>
+          {join ? null : timeEl}
+        </Box>
+        <JoinGroup join={join}>{timeEl}</JoinGroup>
         {/* Its own line under the call, as the thread slot of MessageBubble:
             the edge-to-edge row card runs out to the edges (16 px of padding)
             and down to the round foot, so that the line above the row runs

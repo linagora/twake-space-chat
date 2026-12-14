@@ -6,107 +6,28 @@
 // is shown, by the reader's own browser with their Twake SSO token, never
 // kept in the event. A message is written by anyone: only the links on the
 // origin of Tasks are read, three cards at most. Failure, no access, no Tasks
-// or no SSO: no card, the link stays a plain link.
-import { act, screen, waitFor, within } from '@testing-library/react'
+// or no SSO: no card, the link stays a plain link. What the card edits is in
+// MessageItem.taskCardEdit.spec.
+import { screen, waitFor, within } from '@testing-library/react'
 
-import { I18nProvider } from '@/app/i18n'
-import { type SupportedLanguage } from '@/app/languages'
-import { type TaskSummary } from '@/application/ports/TaskReader'
-import { type Message } from '@/domain/message'
-import { aMessage, aRoom } from '@/test/builders'
-import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { aMessage } from '@/test/builders'
 import { InMemoryTaskReader } from '@/test/fakes/InMemoryTaskReader'
-import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
-import { withToasts } from '@/test/withToasts'
-
-import { MessageItem } from './MessageItem'
+import { stubMediaBrowser } from '@/test/renderInChatApp'
+import {
+  ROOM,
+  TASK,
+  TASKS,
+  card,
+  cards,
+  linkOf,
+  renderMessage,
+  settle
+} from '@/test/taskCardKit'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
   useNavigate: () => () => undefined
 }))
-
-const ROOM = '!r'
-const TASKS = 'https://tasks.twake.test'
-const linkOf = (boardId: string, key: string): string =>
-  `${TASKS}/boards/${boardId}?task=${key}`
-
-const TASK: TaskSummary = {
-  key: 'CHAT-12',
-  title: 'Fix the login',
-  status: 'In progress',
-  done: false,
-  assignees: [{ displayName: 'Alice Martin' }, { displayName: 'Bob Durand' }],
-  dueDate: '2026-12-24'
-}
-
-interface Seed {
-  text?: string
-  tasks?: Record<string, TaskSummary>
-  tasksUrl?: string | null
-  encrypted?: boolean
-  lang?: SupportedLanguage
-  reader?: InMemoryTaskReader | null
-  messages?: Message[]
-}
-
-function renderMessage({
-  text = `Please look at ${linkOf('b1', 'CHAT-12')}`,
-  tasks = { 'b1/CHAT-12': TASK },
-  tasksUrl = TASKS,
-  encrypted = false,
-  lang = 'en',
-  reader = new InMemoryTaskReader(tasks),
-  messages
-}: Seed = {}): {
-  reader: InMemoryTaskReader | null
-  repository: InMemoryChatRepository
-} {
-  const shown = messages ?? [aMessage({ id: '$m', senderName: 'Bob', text })]
-  const repository = new InMemoryChatRepository({
-    rooms: [aRoom({ id: ROOM, isEncrypted: encrypted })],
-    messages: { [ROOM]: shown }
-  })
-  // What Tasks says of its pages, had the link been previewed
-  for (const href of [linkOf('b1', 'CHAT-12'), linkOf('b1', 'A-1')])
-    repository.linkPreviews.set(href, {
-      title: 'Twake Tasks',
-      description: null,
-      siteName: null,
-      imageMxc: null,
-      imageWidth: null,
-      imageHeight: null
-    })
-  renderInChatApp(
-    <I18nProvider lang={lang}>
-      {withToasts(
-        <>
-          {shown.map(message => (
-            <MessageItem
-              key={message.id}
-              roomId={ROOM}
-              message={message}
-              isFirstOfGroup
-              isLastOfGroup
-            />
-          ))}
-        </>
-      )}
-    </I18nProvider>,
-    repository,
-    undefined,
-    { twakeTasksUrl: tasksUrl },
-    reader ? { taskReader: reader } : {}
-  )
-  return { reader, repository }
-}
-
-const cards = (): HTMLElement[] => screen.queryAllByTestId('task-card')
-const card = (): Promise<HTMLElement> => screen.findByTestId('task-card')
-const settle = (): Promise<void> =>
-  act(async () => {
-    await new Promise(resolve => setTimeout(resolve, 50))
-  })
 
 beforeEach(() => {
   stubMediaBrowser()

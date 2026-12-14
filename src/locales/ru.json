@@ -197,6 +197,7 @@
       "play": "Воспроизвести %{name}",
       "compact": "Мини-плеер"
     },
+    "audioUnplayable": "Это аудио нельзя воспроизвести здесь. Скачайте его, чтобы послушать.",
     "videoUnplayable": "Это видео нельзя воспроизвести здесь. Скачайте его, чтобы посмотреть.",
     "imageUndisplayable": "Это изображение нельзя показать здесь. Скачайте его, чтобы посмотреть.",
     "sendFailed": "Сообщение не отправлено. %{reason}",
@@ -1345,7 +1346,15 @@
     "unavailable": "Не удалось открыть Twake Tasks здесь.",
     "openTasks": "Открыть Twake Tasks",
     "done": "Выполнено",
-    "due": "Срок: %{date}"
+    "due": "Срок: %{date}",
+    "openLink": "Открыть",
+    "section": "Раздел",
+    "assignees": "Исполнители",
+    "noSection": "Без раздела",
+    "nobody": "Никого",
+    "estimate": "Оценка: %{smart_count} день |||| Оценка: %{smart_count} дня |||| Оценка: %{smart_count} дней",
+    "optionsFailed": "Не удалось загрузить варианты из Twake Tasks.",
+    "saveFailed": "Twake Tasks не сохранил изменение."
   },
   "meeting": {
     "schedule": "Запланировать встречу",

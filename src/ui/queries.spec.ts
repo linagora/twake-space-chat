@@ -123,6 +123,9 @@ describe('the registry of keys and the sync', () => {
     // Read once per opening of « Schedule a meeting »: a refresh would reload
     // the form of Calendar and count it opened twice
     'meeting-attendees',
+    // The options of a board for the menus of a task card: read when a menu
+    // opens, kept five minutes
+    'task-options',
     // Its read may send one uncached `/messages` per room of two with the
     // person: read when a room opens, never at each sync (D774)
     // The devices of the machine, no account: read when the pre-call opens

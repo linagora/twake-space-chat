@@ -13,8 +13,9 @@
 import { screen, within } from '@testing-library/react'
 import { type ReactNode } from 'react'
 
+import { declared } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
-import { DESKTOP, PHONE, valueOf } from '@/test/touchScreen'
+import { DESKTOP, PHONE, rulesFor, valueOf } from '@/test/touchScreen'
 
 import { ThreadCard, type ThreadCardProps } from './ThreadCard'
 
@@ -155,6 +156,74 @@ describe('ThreadCard in a flat row on a phone', () => {
         screen: { width: 769, pointer: 'fine' }
       })
     ).not.toBe('none')
+  })
+
+  // Need (Clément, 2026-12-14, screenshot): in a narrow conversation column
+  // (370 px, a side pane of a wide window) the button wrapped on up to four
+  // lines: « Last reply » follows the width of the column, not the window's.
+  it('hides the time of the last reply in a column of 560 px or less, in a wide window', () => {
+    renderCard()
+    const wide = { width: 1280, pointer: 'fine' } as const
+    expect(
+      valueOf(lastReply(), 'display', { screen: { ...wide, column: 370 } })
+    ).toBe('none')
+    expect(
+      valueOf(lastReply(), 'display', { screen: { ...wide, column: 560 } })
+    ).toBe('none')
+  })
+
+  it('shows the time of the last reply in a column wider than 560 px', () => {
+    renderCard()
+    expect(
+      valueOf(lastReply(), 'display', {
+        screen: { width: 1280, pointer: 'fine', column: 561 }
+      })
+    ).not.toBe('none')
+  })
+
+  // Need (Clément, 2026-12-14, real Chrome): in a column of 560 px or less the
+  // words « View thread › » made the button grow and wrap on hover: they stay
+  // hidden, on hover and on keyboard focus; a wider column still shows them.
+  describe('« View thread › » in a narrow column', () => {
+    const viewWords = (): HTMLElement => screen.getByTestId('thread-view')
+    const at = (column: number) =>
+      ({ width: 1280, pointer: 'fine', column }) as const
+    // `valueOf` takes the last rule of the sheet, and the words' own
+    // `display: none` comes after the rules of the button: only the rules
+    // that reveal the words on a state (hover, focus) are read here.
+    const revealed = (column: number, state: string | null): string | null =>
+      rulesFor(viewWords(), { screen: at(column), state })
+        .filter(rule => rule.selectorText.includes('[data-thread-view]'))
+        .map(rule => declared(rule, 'display'))
+        .at(-1) ?? null
+    // MUI marks the button this way when the keyboard focuses it
+    const focusByKeyboard = (): void => {
+      button().classList.add('Mui-focusVisible')
+    }
+
+    it('stays hidden on hover in a column of 560 px or less', () => {
+      renderCard()
+      for (const column of [320, 370, 560])
+        expect(revealed(column, ':hover')).toBe('none')
+    })
+
+    it('stays hidden on keyboard focus in a column of 560 px or less', () => {
+      renderCard()
+      focusByKeyboard()
+      for (const column of [320, 370, 560])
+        expect(revealed(column, null)).toBe('none')
+    })
+
+    it('still shows on hover in a wider column', () => {
+      renderCard()
+      expect(revealed(561, ':hover')).not.toBe('none')
+    })
+
+    it('still shows on keyboard focus in a wider column', () => {
+      renderCard()
+      focusByKeyboard()
+      expect(revealed(561, null)).not.toBe('none')
+    })
   })
 
   it('never wraps the count', () => {

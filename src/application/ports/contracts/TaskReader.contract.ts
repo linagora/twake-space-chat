@@ -1,6 +1,6 @@
 // One suite of behaviours for `TaskReader`, run against the in-memory fake
 // (`npm test`) and against the adapter of Twake Tasks with its server played
-// (`TwakeTaskReader.spec.ts`), so that the two keep saying the same (D446).
+// (`TwakeTasks.spec.ts`), so that the two keep saying the same (D446).
 //
 // A card under a message shows a task read when the message is shown: the
 // port answers the task, or null for a task that is not there and for one

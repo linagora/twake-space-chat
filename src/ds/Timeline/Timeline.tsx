@@ -331,6 +331,11 @@ export function Timeline({
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
+          // Size container named `timeline`: what sits in the conversation
+          // follows the width of the column (`@container timeline (…)`), not
+          // of the window
+          containerType: 'inline-size',
+          containerName: 'timeline',
           // Under a header the top fades always; the bottom only while more
           // lies below: at the very bottom nothing is cut, and the 8 px
           // under the last message stay as they are

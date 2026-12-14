@@ -10,6 +10,7 @@ import { type Calls } from '@/application/ports/Calls'
 import { type Directory } from '@/application/ports/Directory'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
+import { type TaskEditor } from '@/application/ports/TaskEditor'
 import { type TaskReader } from '@/application/ports/TaskReader'
 import { ChatAppProvider } from '@/ui/chatAppContext'
 
@@ -48,6 +49,8 @@ export function renderInChatApp(
     assistantPanel?: AssistantPanel
     /** Twake Tasks, read for the cards of tasks; absent: none. */
     taskReader?: TaskReader
+    /** Twake Tasks, written by the cards of tasks; absent: none. */
+    taskEditor?: TaskEditor
     analytics?: Analytics
     /** The calls and their media; absent: no call. */
     calls?: Calls
