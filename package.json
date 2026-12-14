@@ -63,6 +63,7 @@
     "@jest/test-sequencer": "^30.5.2",
     "@rsbuild/core": "^2.3.8",
     "@rsbuild/plugin-react": "^2.1.1",
+    "@sentry/bundler-plugins": "^11.27.0",
     "@tanstack/eslint-plugin-query": "^5.108.6",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",

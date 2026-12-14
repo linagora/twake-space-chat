@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Production image (twake-react-app section 10): the static build served by
 # nginx as a non-root user; the runtime configuration comes from the
 # environment at start (docker/40-twake-env.sh), so one image runs everywhere.
@@ -13,8 +14,15 @@ RUN npm ci --ignore-scripts --no-audit --no-fund && npx patch-package --error-on
 COPY . .
 # The commit, in the bundle and in /version.json (rsbuild.config.ts, D594)
 ARG BUILD_ID
+# Hidden source maps go to Sentry when these and the secret
+# sentry_auth_token are given (docs/release.md), and are never shipped
+ARG SENTRY_URL
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
 # The example and any local configuration must not ship
-RUN npm run build && rm -f dist/.env.example.js dist/.env.js
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+    npm run build && rm -f dist/.env.example.js dist/.env.js \
+ && find dist -name '*.map' -delete
 
 FROM mirror.gcr.io/nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
