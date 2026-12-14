@@ -101,6 +101,9 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     MuiInputBase: {
       styleOverrides: {
         root: ({ theme }) => ({
+          // Since MUI 9.6 `focusVisible` also rings a bare field, a square
+          // inside the round search bar: its frame shows the focus
+          '&.Mui-focused': { outlineStyle: 'none' },
           '@media (pointer: coarse)': {
             fontSize: `max(16px, ${theme.typography.pxToRem(16)})`
           }
