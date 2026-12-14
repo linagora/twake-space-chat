@@ -14,7 +14,10 @@ import { Box } from '@linagora/twake-mui'
 
 import { hasCommandModifier } from '@/ds/commandModifier'
 
-import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
+import {
+  FLOATING_WINDOWS_GAP,
+  FloatingWindowsGap
+} from '../FloatingWindow/FloatingWindowsGap'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { wallpaper } from '../wallpaper'
@@ -374,12 +377,14 @@ export function Timeline({
           scrolling flex box may drop its own padding at the end */}
         <Box
           ref={content}
-          // Under the last message: 8 px, and the composer that floats over
+          // Under the last message: 8 px, and what the composer that floats
+          // over needs beyond the room of the thread tabs: both are measured
+          // from the page bottom and that room already counts the composer
           sx={theme => ({
             flexShrink: 0,
             pb: 1,
             [`${FLOATS} &`]: {
-              pb: `calc(${theme.spacing(1)} + ${COMPOSER_HEIGHT})`
+              pb: `calc(${theme.spacing(1)} + max(0px, ${COMPOSER_HEIGHT} - var(${FLOATING_WINDOWS_GAP}, 0px)))`
             }
           })}
         >

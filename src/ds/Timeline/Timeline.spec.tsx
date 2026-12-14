@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { createRef, Profiler } from 'react'
 
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
-import { px } from '@/test/cssPx'
+import { px, resolvePx } from '@/test/cssPx'
 import { bottomStops, headerFade, topStops } from '@/test/maskStops'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { valueOf } from '@/test/touchScreen'
@@ -565,8 +565,8 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
   it('keeps room under the last message for the composer, plus the usual 8 px', () => {
     const content = renderFloated(true)
 
-    expect(getComputedStyle(content).paddingBottom).toBe(
-      'calc(var(--twake-spacing) + var(--composer-height, 0px))'
+    expect(resolvePx(content, getComputedStyle(content).paddingBottom)).toBe(
+      96 + 8
     )
   })
 
@@ -624,15 +624,14 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
 
   it('lifts the round buttons above the composer: their bottom adds its height', () => {
     const stack = renderWithJump(true)
-    expect(getComputedStyle(stack).bottom).toContain(
-      'var(--composer-height, 0px)'
-    )
+    // 16 px above the composer of 96 px
+    expect(resolvePx(stack, getComputedStyle(stack).bottom)).toBe(96 + 16)
   })
 
   it('keeps the round buttons at the usual place where the composer does not float', () => {
     const stack = renderWithJump(false)
 
-    expect(getComputedStyle(stack).bottom).not.toContain('--composer-height')
+    expect(resolvePx(stack, getComputedStyle(stack).bottom)).toBe(16)
   })
 
   it('is untouched where the composer does not float', () => {
