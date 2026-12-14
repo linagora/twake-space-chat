@@ -87,3 +87,35 @@ test('with all bubbles on the left, the thread of a root is a button with its co
   await card.click()
   await expect(screen.getByRole('dialog', { name: 'Thread' })).toBeVisible()
 })
+
+// Need (Clément, 2026-12-14): on a phone the thread button wraps on two lines;
+// « Last reply <when> » is left out below 769 px so that all stays on one line.
+test('on a phone the thread button of a root shows no last reply and stays on one line', async fixtures => {
+  const { screen, browser, app } = fixtures
+  const stamp = String(Date.now())
+  const room = `Flat thread phone ${stamp}`
+  const rootText = `Flat thread phone root ${stamp}`
+  const roomId = await createRoom(room, `Flat thread phone start ${stamp}`)
+  const rootId = await bobSays(roomId, rootText)
+  await bobSays(roomId, `Flat thread phone reply ${stamp}`, rootId)
+  await browser.setViewport({ width: 360, height: 760 })
+  await signIn(fixtures)
+  await browser.evaluate(() => {
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ doNotDisturb: true, bubbleAlign: 'left' })
+    )
+    return true
+  })
+  await app.open('/')
+  await openRoom(fixtures, room)
+
+  const row = screen.getByTestId('message').filter({ hasText: rootText })
+  const card = row.getByTestId('thread-card')
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  await expect(card).toContainText(/1 comment/)
+  await expect(card.getByText(/Last reply/)).toBeHidden()
+  // One line: 32 px pill, far below two stacked lines of text
+  const cardBox = (await card.boundingBox())!
+  expect(cardBox.height).toBeLessThan(44)
+})
