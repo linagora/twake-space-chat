@@ -4,7 +4,13 @@
 // where played and pale blue for the rest; the duration reads « 00:00 »
 // under the waveform. Test ids: `voice-play` (the disc), `voice-bar` (each
 // bar), `voice-waveform`, `voice-time`.
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor
+} from '@testing-library/react'
 
 import { BLUE, ON_BLUE } from '@/test/badge'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -364,5 +370,51 @@ describe('VoicePlayer, the hover of the play button', () => {
     expect(backgroundOf(':hover', DESKTOP)).not.toBe(
       backgroundOf(null, DESKTOP)
     )
+  })
+})
+
+// Sentry 407: a voice message the browser cannot play. The disc goes back to
+// « Play » and the caller is told; a play interrupted by a pause is silent.
+describe('VoicePlayer when the browser cannot play the sound', () => {
+  const playFailsWith = (name: string): void => {
+    jest
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockImplementation(function (this: HTMLMediaElement) {
+        this.dispatchEvent(new Event('play'))
+        return Promise.reject(new DOMException('cannot play', name))
+      })
+  }
+  beforeEach(() => {
+    jest
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    cleanup()
+    jest.restoreAllMocks()
+  })
+
+  it('goes back to « Play » and says so', async () => {
+    playFailsWith('NotSupportedError')
+    const onPlayFailed = jest.fn()
+    renderPlayer({ onPlayFailed })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+
+    await waitFor(() => {
+      expect(onPlayFailed).toHaveBeenCalledTimes(1)
+    })
+    expect(screen.getByRole('button', { name: 'Play' })).not.toBeNull()
+  })
+
+  it('says nothing when the play was interrupted by a pause', async () => {
+    playFailsWith('AbortError')
+    const onPlayFailed = jest.fn()
+    renderPlayer({ onPlayFailed })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(onPlayFailed).not.toHaveBeenCalled()
   })
 })

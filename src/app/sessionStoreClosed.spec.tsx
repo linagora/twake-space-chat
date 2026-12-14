@@ -703,3 +703,101 @@ describe('the tab shown again while its worker no longer answers', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 })
+
+// Sentry 383, 2026-12: WebKit relaunches a killed shared worker and
+// reconnects the old page to it. The new worker answers `running()` but runs
+// no session, so every call of the page fails (`rpc: no chatRepository`).
+// When the tab shows again and the worker answers without an account the
+// page still runs, the page reloads as for a closed keys store: after its
+// call, at most once in 10 minutes.
+describe('the tab shown again while its worker runs none of the accounts of the page', () => {
+  it('reloads by itself', async () => {
+    const page = await load()
+    tabHidden()
+    await page.later(HOUR)
+
+    stored = []
+    tabShown()
+    await page.later(SECOND)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads when the worker runs one of its two accounts but not the other', async () => {
+    stored = [A, B]
+    const page = await load()
+    tabHidden()
+    await page.later(HOUR)
+
+    stored = [A]
+    tabShown()
+    await page.later(SECOND)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for the end of the call of the tab', async () => {
+    call.roomId = '!call:hs.test'
+    const page = await load()
+    tabHidden()
+    await page.later(HOUR)
+
+    stored = []
+    tabShown()
+    await page.later(SECOND)
+    expect(reload).not.toHaveBeenCalled()
+
+    call.roomId = null
+    callChanged()
+    await page.later(SECOND)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload again right after a reload: the app stays open', async () => {
+    const first = await load()
+    stored = []
+    tabShown()
+    await first.later(SECOND)
+    expect(reload).toHaveBeenCalledTimes(1)
+    stored = [A]
+    const reloaded = await load()
+
+    await reloaded.later(10 * SECOND)
+    stored = []
+    tabHidden()
+    tabShown()
+    await reloaded.later(SECOND)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(reloaded.status()).toBe('ready')
+  })
+
+  it('leaves the page as it is when the worker runs all its accounts', async () => {
+    stored = [A, B]
+    const page = await load()
+    tabHidden()
+    await page.later(HOUR)
+
+    tabShown()
+    await page.later(SECOND)
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('leaves the page as it is when the missing account was signed out', async () => {
+    stored = [A, B]
+    const page = await load()
+    // Signed out in another tab: the worker stops running it, the page drops it
+    stored = [A]
+    listener?.(B.userId, 'signed-out')
+    await page.later(SECOND)
+    tabHidden()
+    await page.later(HOUR)
+
+    tabShown()
+    await page.later(SECOND)
+
+    expect(reload).not.toHaveBeenCalled()
+    expect(page.status()).toBe('ready')
+  })
+})
