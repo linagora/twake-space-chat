@@ -119,7 +119,11 @@ test('on a touch phone an album shows no tile menu until a long press on a tile'
   expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(16)
   // The click that ended the press opened no viewer over the menu
   await expect(screen.getByTestId('image-viewer')).toHaveCount(0)
+  // The album the menu is about shows it while the menu is open (D927)
+  const album = screen.getByTestId('image-album')
+  await expect(album).toHaveAttribute('data-menu-open', 'true')
 
   await browser.keyboard.press('Escape')
   await expect(menu).toBeHidden()
+  await expect(album).not.toHaveAttribute('data-menu-open', 'true')
 })
