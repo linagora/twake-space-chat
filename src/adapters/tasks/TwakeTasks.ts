@@ -90,7 +90,7 @@ function summaryOf(board: Fields, key: string): TaskSummary | null {
  * (`POST tasks/{id}/move`, `PUT tasks/{id}/assignees`) reject, so that the
  * card puts the old value back. A 401 never calls `onUnauthorized`: a card
  * must not send the reader to sign in. The token must carry the audience of
- * Tasks, and Tasks must list the origin of Chat in `API_ALLOWED_ORIGINS`.
+ * Tasks, and Tasks must list the origin of Chat in `ALLOWED_ORIGINS`.
  *
  * Used by: wireChatApp.
  */
