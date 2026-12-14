@@ -19,6 +19,7 @@ export class InMemoryAssistantPanel implements AssistantPanel {
   /** Every showing asked, the first first. */
   readonly shown: Showing[] = []
   #events: AssistantPanelEvents | null = null
+  #signal: AbortSignal | null = null
   #end: { resolve: () => void; reject: (error: Error) => void } | null = null
 
   open(
@@ -29,6 +30,7 @@ export class InMemoryAssistantPanel implements AssistantPanel {
   ): Promise<void> {
     this.shown.push({ container, context, signal })
     this.#events = events
+    this.#signal = signal
     return new Promise<void>((resolve, reject) => {
       this.#end = { resolve, reject }
       signal.addEventListener('abort', () => {
@@ -44,6 +46,8 @@ export class InMemoryAssistantPanel implements AssistantPanel {
 
   /** The user picks « Insert » under an answer. */
   insert(text: string): void {
+    // As the adapter: an answer that comes after the closing is not inserted
+    if (this.#signal?.aborted) return
     this.#events?.onInsert(text)
   }
 

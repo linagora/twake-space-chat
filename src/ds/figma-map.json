@@ -35,6 +35,10 @@
     "status": "no-figma",
     "note": "Overlapping avatars of the Seen item, drawn in the Telegram reference of the design feedback"
   },
+  "AssistantFrame": {
+    "status": "no-figma",
+    "note": "Empty slot of the Twake Assistant intent (D933), no visual of its own"
+  },
   "AssistantMark": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
