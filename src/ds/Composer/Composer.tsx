@@ -684,7 +684,7 @@ export function Composer({
       sx={theme => {
         const padding = theme.spacing(isDense ? 1 : 2)
         // From 769 px a floating composer is a card: FloatingComposer gives
-        // it its 32 / 24 px, so it adds none
+        // it its margins, so it adds none
         if (plain && !isPhone) return { p: 0 }
         return {
           p: padding,
