@@ -6,7 +6,8 @@ import {
   type ReactElement
 } from 'react'
 
-import { Button } from '@linagora/twake-mui'
+import { MailComposerSkeleton } from '@linagora/twake-app-skeleton/mail'
+import { Button, useBreakpoints } from '@linagora/twake-mui'
 
 import {
   type MailComposeOutcome,
@@ -159,6 +160,7 @@ function openComposer(
   container: HTMLDivElement,
   to: string,
   on: {
+    onReady: () => void
     onHideCross: () => void
     onClosed: (outcome: MailComposeOutcome) => void
     onFailed: () => void
@@ -170,6 +172,9 @@ function openComposer(
       container,
       { to: [to] },
       {
+        onReady: () => {
+          if (isCurrent) on.onReady()
+        },
         onHideCross: () => {
           if (isCurrent) on.onHideCross()
         }
@@ -231,6 +236,8 @@ export function MailComposeHost(): ReactElement | null {
   const to = useSyncExternalStore(subscribe, () => composingTo)
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const [isClosedByMail, setIsClosedByMail] = useState(false)
+  const [isReady, setIsReady] = useState(false)
+  const { isMobile } = useBreakpoints()
   // Read by the Effect at the time the composer closes, not one of its
   // dependencies: a new language must not reopen the composer
   const sayOutcome = useEffectEvent((outcome: MailComposeOutcome) => {
@@ -243,7 +250,10 @@ export function MailComposeHost(): ReactElement | null {
   useEffect(() => {
     if (!composer || to === null || !container) return
     setIsClosedByMail(false)
-    return openComposer(composer, container, to, {
+    const stop = openComposer(composer, container, to, {
+      onReady: () => {
+        setIsReady(true)
+      },
       onHideCross: () => {
         setIsClosedByMail(true)
       },
@@ -260,6 +270,12 @@ export function MailComposeHost(): ReactElement | null {
         offerLink(to)
       }
     })
+    // The host stays mounted: back to « loading » for the next opening
+    // before its first frame, not when it starts
+    return () => {
+      stop()
+      setIsReady(false)
+    }
   }, [app, composer, to, container])
 
   if (twakeMailUrl === null || !composer) return null
@@ -274,6 +290,27 @@ export function MailComposeHost(): ReactElement | null {
         setComposingTo(null)
       }}
       onContainer={setContainer}
+      // Not during the fade-out, once `to` is null
+      loadingLabel={to !== null && !isReady ? t('common.loading') : undefined}
+      placeholder={
+        to !== null && !isReady ? (
+          <MailComposerSkeleton
+            data-testid="mail-compose-skeleton"
+            to={to}
+            isMobile={isMobile}
+            labels={{
+              title: t('profile.mailNewMessage'),
+              subject: t('profile.mailSubject'),
+              send: t('common.send'),
+              loading: t('common.loading'),
+              close: t('common.close')
+            }}
+            onClose={() => {
+              setComposingTo(null)
+            }}
+          />
+        ) : null
+      }
     />
   )
 }

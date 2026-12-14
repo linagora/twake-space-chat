@@ -874,7 +874,9 @@
     "sharedChats": "Chat in comune",
     "username": "Nome utente",
     "verify": "Verifica",
-    "verified": "Verificato"
+    "verified": "Verificato",
+    "mailNewMessage": "Nuovo messaggio",
+    "mailSubject": "Oggetto"
   },
   "devices": {
     "title": "Sicurezza e dispositivi",
@@ -1381,7 +1383,20 @@
     "actionsOf": "Azioni di %{title}",
     "associateCard": "Associa alla stanza",
     "associatedToast": "Riunione aggiunta alle info della stanza",
-    "alreadyAssociated": "Questa riunione è già in questa stanza."
+    "alreadyAssociated": "Questa riunione è già in questa stanza.",
+    "form": {
+      "heading": "Crea",
+      "title": "Aggiungi un titolo",
+      "repeat": "Non si ripete",
+      "participants": "Aggiungi partecipanti",
+      "videoConference": "Aggiungi videoconferenza",
+      "description": "Aggiungi una descrizione",
+      "attachment": "Aggiungi un allegato da Drive",
+      "location": "Aggiungi un luogo",
+      "calendar": "Calendario",
+      "moreOptions": "Altre opzioni",
+      "save": "Salva"
+    }
   },
   "status": {
     "set": "Imposta il mio stato",

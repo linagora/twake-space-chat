@@ -47,6 +47,7 @@ function makeComposer(
   settle: (outcome: MailComposeOutcome) => void
   fail: () => void
   hideCross: () => void
+  ready: () => void
 } {
   let isSignedIn = isSignedInAtFirst
   let resolve: (outcome: MailComposeOutcome) => void = () => undefined
@@ -77,6 +78,9 @@ function makeComposer(
     },
     hideCross: () => {
       events?.onHideCross()
+    },
+    ready: () => {
+      events?.onReady()
     }
   }
 }
@@ -540,5 +544,114 @@ describe('the toasts of the e-mail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
     await wait(300)
     expect(screen.queryByText('profile.mailUnavailable')).toBe(null)
+  })
+})
+
+// Twake Mail takes a while to show: the dialog says what is loading instead
+// of opening blank (Clément, 2026-12-14, as Drive does)
+describe('the skeleton of the composer of Twake Mail', () => {
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined
+    })) as never
+  })
+
+  // A failed spec must not leave the composer open for the next one
+  let composer: ReturnType<typeof makeComposer>
+  beforeEach(() => {
+    composer = makeComposer()
+  })
+  afterEach(async () => {
+    await act(async () => {
+      composer.settle('cancelled')
+      await Promise.resolve()
+    })
+  })
+
+  const busy = (): string | null =>
+    screen.getByTestId('mail-compose-picker').getAttribute('aria-busy')
+
+  it('shows from the opening until the composer is ready, with the address it writes to', async () => {
+    renderHost(composer)
+
+    await openComposer()
+
+    expect(screen.getByTestId('mail-compose-skeleton')).not.toBe(null)
+    expect(screen.getByText('bob@twake.test')).not.toBe(null)
+    expect(busy()).toBe('true')
+    expect(
+      screen.getByRole('progressbar', { name: 'common.loading' })
+    ).not.toBe(null)
+
+    await act(async () => {
+      composer.ready()
+      await Promise.resolve()
+    })
+
+    expect(screen.queryByTestId('mail-compose-skeleton')).toBeNull()
+    expect(busy()).toBeNull()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    await act(async () => {
+      composer.settle('cancelled')
+      await Promise.resolve()
+    })
+  })
+
+  it('shows again at the next opening', async () => {
+    renderHost(composer)
+    await openComposer()
+    await act(async () => {
+      composer.ready()
+      await Promise.resolve()
+    })
+    await act(async () => {
+      composer.settle('cancelled')
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(screen.queryByTestId('mail-compose-dialog')).toBeNull()
+    })
+
+    await openComposer()
+
+    expect(screen.getByTestId('mail-compose-skeleton')).not.toBe(null)
+    expect(busy()).toBe('true')
+    await act(async () => {
+      composer.settle('cancelled')
+      await Promise.resolve()
+    })
+  })
+
+  it('has one close button, which closes the dialog and stops the composer', async () => {
+    renderHost(composer)
+    await openComposer()
+
+    const CLOSE = 'common.close'
+    const close = screen.getAllByRole('button', { name: CLOSE })
+    expect(close).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: CLOSE }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect(composer.stop).toHaveBeenCalled()
+    expect(screen.queryByTestId('mail-compose-skeleton')).toBeNull()
+  })
+
+  it('is gone with the dialog once the composer closed', async () => {
+    renderHost(composer)
+    await openComposer()
+
+    await act(async () => {
+      composer.settle('cancelled')
+      await Promise.resolve()
+    })
+
+    expect(screen.queryByTestId('mail-compose-skeleton')).toBeNull()
   })
 })

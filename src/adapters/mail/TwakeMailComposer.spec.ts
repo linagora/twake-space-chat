@@ -85,7 +85,7 @@ describe('TwakeMailComposer', () => {
       composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
     ).rejects.toThrow('not_signed_in')
   })
@@ -122,7 +122,7 @@ describe('TwakeMailComposer', () => {
         composer.compose(
           document.createElement('div'),
           { to: ['bob@twake.app'] },
-          { onHideCross }
+          { onHideCross, onReady: () => undefined }
         )
       ).resolves.toBe('sent')
       expect(calls[0]).toBe('https://alice.twake.app/auth/token_exchange')
@@ -131,6 +131,55 @@ describe('TwakeMailComposer', () => {
       })
       expect(started).toEqual(expect.objectContaining({ onHideCross }))
     } finally {
+      global.fetch = realFetch
+      create.mockRestore()
+    }
+  })
+
+  it('tells when Twake Mail is ready to use', async () => {
+    const realFetch = global.fetch
+    global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
+    const intents = await import('cozy-interapp')
+    const started: { onReadyToUse?: () => void }[] = []
+    const create = jest
+      .spyOn(intents.default.prototype, 'create')
+      .mockImplementation(() =>
+        Object.assign(Promise.resolve(INTENT), {
+          start: (
+            _element: HTMLElement,
+            options?: { onReadyToUse?: () => void }
+          ) => {
+            if (options) started.push(options)
+            return Object.assign(new Promise<never>(() => undefined), {
+              stop: () => undefined,
+              sendData: () => undefined
+            })
+          }
+        })
+      )
+    const onReady = jest.fn()
+    const composer = new TwakeMailComposer(
+      new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
+    )
+    try {
+      void composer.compose(
+        document.createElement('div'),
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined, onReady }
+      )
+      for (let tries = 0; started.length === 0 && tries < 50; tries += 1) {
+        await new Promise(resolve => {
+          setTimeout(resolve, 0)
+        })
+      }
+      expect(started).toHaveLength(1)
+      expect(onReady).not.toHaveBeenCalled()
+
+      started[0]?.onReadyToUse?.()
+
+      expect(onReady).toHaveBeenCalledTimes(1)
+    } finally {
+      composer.stop()
       global.fetch = realFetch
       create.mockRestore()
     }
@@ -193,7 +242,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
       // Caught at once: the rejection comes while the timers run
       const failure = composing.then(
@@ -217,7 +266,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
       composer.stop()
       release()
@@ -304,7 +353,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         container,
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
       await untilTheIntentIsAsked()
       composer.stop()
@@ -326,7 +375,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         container,
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
       const failure = composing.then(
         () => null,
@@ -373,7 +422,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
 
       await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS * 2)

@@ -14,7 +14,13 @@ import {
 } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import { Alert, Box, CircularProgress, Dialog } from '@linagora/twake-mui'
+import {
+  Alert,
+  Box,
+  CircularProgress,
+  Dialog,
+  useBreakpoints
+} from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 
@@ -30,13 +36,15 @@ export interface IntentDialogProps {
   /**
    * A progress bar of that name, centred over the box: while Chat prepares
    * what it asks the service for (the attendees of a meeting), or while the
-   * service loads (the form of Twake Tasks). Clicks go through it to the
-   * service: one that asks to sign in never says it is ready.
+   * service loads (the form of Twake Tasks, or the skeleton drawn over it).
+   * Clicks go through it to the service: one that asks to sign in never says
+   * it is ready.
    */
   loadingLabel?: string
   /**
    * Drawn over the service while it loads (the skeleton of the Drive
-   * picker), under the close button; the box of the service is busy.
+   * picker), under the close button; the box of the service is busy. It
+   * takes the clicks: the service is not reachable until it goes.
    */
   placeholder?: ReactNode
   /**
@@ -52,8 +60,11 @@ export interface IntentDialogProps {
   /**
    * The close button of the dialog, over the service: while it loads, on an
    * error, or when it asks for it. Absent: the service has the only one.
+   * `isOverSkeleton`: the placeholder draws a grey cross that does nothing
+   * (the skeleton of Twake Calendar); the button then covers it exactly,
+   * opaque, so that one cross shows.
    */
-  closeButton?: { label: string; isShown: boolean }
+  closeButton?: { label: string; isShown: boolean; isOverSkeleton?: boolean }
 }
 
 // Size of the box of the service until it asks for another: 900 × 800, as
@@ -175,14 +186,7 @@ export function IntentDialog({
         <Box sx={{ position: 'absolute', inset: 0 }}>{placeholder}</Box>
       ) : null}
       {closeButton?.isShown ? (
-        <IconAction
-          label={closeButton.label}
-          data-testid={`${name}-close`}
-          onClick={onClose}
-          sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}
-        >
-          <Icon icon={Cross} />
-        </IconAction>
+        <CloseButton name={name} onClose={onClose} {...closeButton} />
       ) : null}
     </Dialog>
   )
@@ -203,5 +207,45 @@ function Loading({ label }: { label: string }): ReactElement {
     >
       <CircularProgress aria-label={label} />
     </Box>
+  )
+}
+
+/**
+ * The close button of the dialog, over the service. Over a skeleton, it
+ * covers its inert cross: the cross of CalendarEventSkeleton sits in a
+ * header 58 px high, in a box of 34 × 34 centred in it, 32 px from the edge
+ * (16 on a phone); the button is opaque so that one cross shows.
+ */
+function CloseButton({
+  name,
+  label,
+  isOverSkeleton = false,
+  onClose
+}: NonNullable<IntentDialogProps['closeButton']> & {
+  name: string
+  onClose: () => void
+}): ReactElement {
+  const { isMobile } = useBreakpoints()
+  return (
+    <IconAction
+      label={label}
+      data-testid={`${name}-close`}
+      onClick={onClose}
+      sx={
+        isOverSkeleton
+          ? {
+              position: 'absolute',
+              top: 12,
+              right: isMobile ? 16 : 32,
+              zIndex: 1,
+              width: 34,
+              height: 34,
+              bgcolor: 'background.paper'
+            }
+          : { position: 'absolute', top: 8, right: 8, zIndex: 1 }
+      }
+    >
+      <Icon icon={Cross} />
+    </IconAction>
   )
 }
