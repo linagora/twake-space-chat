@@ -5,7 +5,7 @@
 // the room between its bottom and the top of the tabs, only while a window is
 // there (Clément, 2026-11-23, option C). Not a scroller of an overlay, of a
 // thread window, or one beside the windows.
-import { act, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createRef, type ReactElement } from 'react'
 
 import { Dialog, DialogContent, Popover } from '@linagora/twake-mui'
@@ -40,6 +40,19 @@ const OPEN_HEADER: Box = { top: 108, bottom: 172, left: 680, right: 1032 }
 const UNDER_FOLDED = 64
 /** With the open window, its foot is the highest: 748 − 64 = 684. */
 const UNDER_OPEN = 760 - 684
+
+/** The tab while it arrives: 16 px lower than where it stays. */
+const lower = (box: Box): Box => ({
+  ...box,
+  top: box.top + 16,
+  bottom: box.bottom + 16
+})
+
+function arrivedWindow(id: string): Element {
+  const found = document.querySelector(`[data-thread-id="${id}"]`)
+  if (!found) throw new Error('no window')
+  return found
+}
 
 const WINDOW = '[role="dialog"][aria-modal="false"]'
 
@@ -310,6 +323,27 @@ describe('the room under the thread windows, with a window', () => {
     await settle()
 
     expect(roomAtEnd(screen.getByTestId('conversation'))).toBe(1)
+  })
+
+  it('measures the tab where it ends up once the window has finished arriving', async () => {
+    // While it arrives, the tab is drawn 16 px too low
+    layOut([
+      ...windowBoxes('a', lower(FOLDED), lower(FOLDED)),
+      ['[data-testid="conversation"]', CONVERSATION]
+    ])
+    renderWithTheme(
+      <>
+        {conversation()}
+        <FloatingWindowStack>{foldedWindow()}</FloatingWindowStack>
+      </>
+    )
+    await settle()
+
+    layOut([...folded(), ['[data-testid="conversation"]', CONVERSATION]])
+    fireEvent.animationEnd(arrivedWindow('a'))
+    await settle()
+
+    expect(roomAtEnd(screen.getByTestId('conversation'))).toBe(UNDER_FOLDED)
   })
 })
 
@@ -1007,6 +1041,17 @@ describe('the room under the thread windows, with a composer that floats over th
     const edge = CONVERSATION.bottom - buttonBottom()
     expect(edge).toBeLessThanOrEqual(across.top)
     expect(edge).toBeGreaterThanOrEqual(across.top - 16)
+  })
+
+  it('ends the last message above the tab and the buttons above it once the window has arrived', async () => {
+    await show(windowBoxes('a', lower(TAB), lower(TAB)), foldedWindow())
+
+    layOut([...tab(), ['[data-testid="timeline"]', CONVERSATION]])
+    fireEvent.animationEnd(arrivedWindow('a'))
+    await settle()
+
+    expect(underLastMessage()).toBe(TAB_FROM_BOTTOM + USUAL)
+    expect(buttonBottom()).toBe(TAB_FROM_BOTTOM + BUTTON_MARGIN)
   })
 
   it('changes nothing where the composer does not float: room up to the tabs and 8 px', async () => {
