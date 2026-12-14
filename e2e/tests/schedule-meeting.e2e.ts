@@ -271,6 +271,8 @@ test('the skeleton of Calendar shows until Calendar is ready, with the only clos
     calendar.getByRole('button', { name: 'Ready to use' })
   ).toBeAttached({ timeout: 30_000 })
   await expect(skeleton).toBeVisible()
+  // A skeleton on everything: grey shapes, none of the words of the form
+  await expect(skeleton).toHaveText('')
   await expect(screen.getByTestId('meeting-picker')).toHaveAttribute(
     'aria-busy',
     'true'

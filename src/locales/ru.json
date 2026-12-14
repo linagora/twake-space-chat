@@ -1383,20 +1383,7 @@
     "actionsOf": "Действия: %{title}",
     "associateCard": "Привязать к комнате",
     "associatedToast": "Встреча добавлена в сведения о комнате",
-    "alreadyAssociated": "Эта встреча уже есть в этой комнате.",
-    "form": {
-      "heading": "Создать",
-      "title": "Добавить название",
-      "repeat": "Не повторяется",
-      "participants": "Добавить участников",
-      "videoConference": "Добавить видеоконференцию",
-      "description": "Добавить описание",
-      "attachment": "Добавить файл из Drive",
-      "location": "Указать место",
-      "calendar": "Календарь",
-      "moreOptions": "Больше параметров",
-      "save": "Сохранить"
-    }
+    "alreadyAssociated": "Эта встреча уже есть в этой комнате."
   },
   "status": {
     "set": "Задать мой статус",

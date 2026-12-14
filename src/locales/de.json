@@ -1383,20 +1383,7 @@
     "actionsOf": "Aktionen für %{title}",
     "associateCard": "Dem Raum zuordnen",
     "associatedToast": "Besprechung zu den Rauminfos hinzugefügt",
-    "alreadyAssociated": "Diese Besprechung ist bereits in diesem Raum.",
-    "form": {
-      "heading": "Erstellen",
-      "title": "Titel hinzufügen",
-      "repeat": "Keine Wiederholung",
-      "participants": "Teilnehmer hinzufügen",
-      "videoConference": "Videokonferenz hinzufügen",
-      "description": "Beschreibung hinzufügen",
-      "attachment": "Anhang aus Drive hinzufügen",
-      "location": "Ort hinzufügen",
-      "calendar": "Kalender",
-      "moreOptions": "Weitere Optionen",
-      "save": "Speichern"
-    }
+    "alreadyAssociated": "Diese Besprechung ist bereits in diesem Raum."
   },
   "status": {
     "set": "Meinen Status festlegen",

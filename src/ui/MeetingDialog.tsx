@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { CalendarEventSkeleton } from '@linagora/twake-app-skeleton/calendar'
 import { useBreakpoints } from '@linagora/twake-mui'
 
 import { type CreatedMeeting, type MeetingAttendees } from '@/domain/meeting'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
+import { MeetingFormSkeleton } from '@/ds/MeetingFormSkeleton/MeetingFormSkeleton'
 
 import { useChatApp } from './chatAppContext'
 import { meetingAttendeesQuery } from './queries'
@@ -120,22 +120,9 @@ export function MeetingDialog({
       // form that fills afterwards
       placeholder={
         isReady ? null : (
-          <CalendarEventSkeleton
+          <MeetingFormSkeleton
             data-testid="meeting-skeleton"
             isMobile={isMobile}
-            labels={{
-              heading: t('meeting.form.heading'),
-              title: t('meeting.form.title'),
-              repeat: t('meeting.form.repeat'),
-              participants: t('meeting.form.participants'),
-              videoConference: t('meeting.form.videoConference'),
-              description: t('meeting.form.description'),
-              attachment: t('meeting.form.attachment'),
-              location: t('meeting.form.location'),
-              calendar: t('meeting.form.calendar'),
-              moreOptions: t('meeting.form.moreOptions'),
-              save: t('meeting.form.save')
-            }}
           />
         )
       }

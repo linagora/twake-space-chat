@@ -583,6 +583,14 @@ describe('Schedule a meeting from the composer', () => {
       const busy = (): string | null =>
         screen.getByTestId('meeting-picker').getAttribute('aria-busy')
 
+      // « It should be a skeleton on everything, not just that small part »
+      // (Clément, 2026-12-14): grey shapes, none of the words of the form
+      const expectNoWordOfTheForm = (dialog: HTMLElement): void => {
+        const skeleton = within(dialog).getByTestId('meeting-skeleton')
+        expect(skeleton.textContent.trim()).toBe('')
+        expect(skeleton.querySelectorAll('svg, img, button')).toHaveLength(0)
+      }
+
       it('shows while the members are read, then until Calendar is ready', async () => {
         let answer: (members: readonly RoomMemberDetail[]) => void = () =>
           undefined
@@ -597,6 +605,7 @@ describe('Schedule a meeting from the composer', () => {
         const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
         expect(within(dialog).getByTestId('meeting-skeleton')).toBeTruthy()
         expect(busy()).toBe('true')
+        expectNoWordOfTheForm(dialog)
 
         act(() => {
           answer([member(ME), member(BOB)])
@@ -606,6 +615,7 @@ describe('Schedule a meeting from the composer', () => {
         })
         expect(within(dialog).getByTestId('meeting-skeleton')).toBeTruthy()
         expect(busy()).toBe('true')
+        expectNoWordOfTheForm(dialog)
         expect(
           within(dialog).getByRole('progressbar', { name: 'Loading…' })
         ).toBeTruthy()
