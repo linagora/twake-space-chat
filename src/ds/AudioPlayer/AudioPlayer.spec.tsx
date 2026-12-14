@@ -10,12 +10,12 @@ import { AudioPlayer } from './AudioPlayer'
 
 /** The browser starts the sound (the `play` event), then fails it. */
 function playFailsWith(name: string): void {
-  jest
-    .spyOn(HTMLMediaElement.prototype, 'play')
-    .mockImplementation(function (this: HTMLMediaElement) {
-      this.dispatchEvent(new Event('play'))
-      return Promise.reject(new DOMException('cannot play', name))
-    })
+  jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+    this: HTMLMediaElement
+  ) {
+    this.dispatchEvent(new Event('play'))
+    return Promise.reject(new DOMException('cannot play', name))
+  })
 }
 
 function renderPlayer(onPlayFailed: () => void): void {

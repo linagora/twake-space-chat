@@ -258,8 +258,23 @@ function tabHidden(): void {
 
 const realFetch = globalThis.fetch
 
+// Each page of a test listens to the tab on `document`: the pages of earlier
+// tests must not go on probing, one test is one page.
+const pageListeners: [string, EventListener][] = []
+const realAddEventListener = document.addEventListener.bind(document)
+
 beforeEach(() => {
   jest.useFakeTimers()
+  jest
+    .spyOn(document, 'addEventListener')
+    .mockImplementation((type: string, each: unknown, opts?: unknown) => {
+      pageListeners.push([type, each as EventListener])
+      realAddEventListener(
+        type,
+        each as EventListener,
+        opts as AddEventListenerOptions
+      )
+    })
   // The User Timing jsdom lacks, which the start of the page marks itself with
   Object.assign(performance, { mark: () => ({}), getEntriesByName: () => [] })
   localStorage.clear()
@@ -275,6 +290,9 @@ beforeEach(() => {
     .mockResolvedValue({ ok: true, status: 200 } as Response)
 })
 afterEach(() => {
+  jest.restoreAllMocks()
+  for (const [type, each] of pageListeners.splice(0))
+    document.removeEventListener(type, each)
   jest.useRealTimers()
   globalThis.fetch = realFetch
 })

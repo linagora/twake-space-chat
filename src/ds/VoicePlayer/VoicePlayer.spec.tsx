@@ -377,12 +377,12 @@ describe('VoicePlayer, the hover of the play button', () => {
 // « Play » and the caller is told; a play interrupted by a pause is silent.
 describe('VoicePlayer when the browser cannot play the sound', () => {
   const playFailsWith = (name: string): void => {
-    jest
-      .spyOn(HTMLMediaElement.prototype, 'play')
-      .mockImplementation(function (this: HTMLMediaElement) {
-        this.dispatchEvent(new Event('play'))
-        return Promise.reject(new DOMException('cannot play', name))
-      })
+    jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      this.dispatchEvent(new Event('play'))
+      return Promise.reject(new DOMException('cannot play', name))
+    })
   }
   beforeEach(() => {
     jest

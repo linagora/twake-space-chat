@@ -3,7 +3,7 @@
 // NotSupportedError). Nothing told the user, and the button could stay on
 // « pause ». The user is told by a toast, « chat.audioUnplayable »; a play
 // interrupted by a pause says nothing.
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
 import { aMessage, aRoom } from '@/test/builders'
@@ -33,7 +33,10 @@ const sound = (voice: boolean): Attachment => ({
   ...(voice ? { voice: { waveform: [100, 500, 900] } } : {})
 })
 
-function renderSound(isVoice: boolean, failure: string): void {
+function renderSound(
+  isVoice: boolean,
+  failure: string
+): ReturnType<typeof stubMediaBrowser>['play'] {
   const { play } = stubMediaBrowser()
   jest
     .spyOn(HTMLMediaElement.prototype, 'pause')
@@ -66,6 +69,16 @@ function renderSound(isVoice: boolean, failure: string): void {
     </>,
     repository
   )
+  return play
+}
+
+/** The play button, once the sound is loaded and it can be pressed. */
+async function playButton(name: string): Promise<HTMLElement> {
+  const button = await screen.findByRole('button', { name })
+  await waitFor(() => {
+    expect((button as HTMLButtonElement).disabled).toBe(false)
+  })
+  return button
 }
 
 describe.each([
@@ -75,16 +88,19 @@ describe.each([
   it('tells the user by a toast, and the button is « play » again', async () => {
     renderSound(isVoice, 'NotSupportedError')
 
-    fireEvent.click(await screen.findByRole('button', { name: playLabel }))
+    fireEvent.click(await playButton(playLabel))
 
     expect(await screen.findByText('chat.audioUnplayable')).toBeTruthy()
     expect(screen.getByRole('button', { name: playLabel })).toBeTruthy()
   })
 
   it('says nothing when the play was interrupted by a pause', async () => {
-    renderSound(isVoice, 'AbortError')
+    const play = renderSound(isVoice, 'AbortError')
 
-    fireEvent.click(await screen.findByRole('button', { name: playLabel }))
+    fireEvent.click(await playButton(playLabel))
+    await waitFor(() => {
+      expect(play).toHaveBeenCalled()
+    })
     await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(screen.queryByText('chat.audioUnplayable')).toBeNull()

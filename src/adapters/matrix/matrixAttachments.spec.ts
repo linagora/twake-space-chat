@@ -399,16 +399,19 @@ describe('sendAttachment when the upload fails', () => {
       'a ConnectionError',
       () => new ConnectionError('fetch failed', new Error('down'))
     ]
-  ])('keeps %s out of the error reports, as a warning that names the send, and still rejects', async (_name, make) => {
-    const reason = make()
+  ])(
+    'keeps %s out of the error reports, as a warning that names the send, and still rejects',
+    async (_name, make) => {
+      const reason = make()
 
-    const rejected = await failWith(reason)
+      const rejected = await failWith(reason)
 
-    expect(rejected).toBe(reason)
-    expect(errors).toEqual([])
-    expect(warnings).toHaveLength(1)
-    expect(warnings[0]).toMatch(/attachment/i)
-  })
+      expect(rejected).toBe(reason)
+      expect(errors).toEqual([])
+      expect(warnings).toHaveLength(1)
+      expect(warnings[0]).toMatch(/attachment/i)
+    }
+  )
 
   it.each<[string, () => unknown]>([
     [
