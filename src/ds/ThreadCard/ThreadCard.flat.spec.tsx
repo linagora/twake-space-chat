@@ -14,6 +14,7 @@ import { screen, within } from '@testing-library/react'
 import { type ReactNode } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { DESKTOP, PHONE, valueOf } from '@/test/touchScreen'
 
 import { ThreadCard, type ThreadCardProps } from './ThreadCard'
 
@@ -128,6 +129,39 @@ describe('ThreadCard in a flat row (All on the left)', () => {
         )
       ).toBeLessThan(600)
     })
+  })
+})
+
+// Need (Clément, 2026-12-14): on a phone (below the md breakpoint, 769 px) the
+// thread button wraps on two lines; « Last reply <when> » goes there so that
+// faces, icon, count, resolved mark and dot stay on one line. From 769 px up
+// nothing changes. jsdom lays nothing out: the style rules are read.
+describe('ThreadCard in a flat row on a phone', () => {
+  const lastReply = (): HTMLElement =>
+    within(button()).getByText('Last reply 10 min ago')
+
+  it('hides the time of the last reply below the md breakpoint', () => {
+    renderCard()
+    expect(valueOf(lastReply(), 'display', { screen: PHONE })).toBe('none')
+  })
+
+  it('still shows the time of the last reply from 769 px up', () => {
+    renderCard()
+    expect(valueOf(lastReply(), 'display', { screen: DESKTOP })).not.toBe(
+      'none'
+    )
+    expect(
+      valueOf(lastReply(), 'display', {
+        screen: { width: 769, pointer: 'fine' }
+      })
+    ).not.toBe('none')
+  })
+
+  it('never wraps the count', () => {
+    renderCard({ countLabel: '1 comment' })
+    expect(getComputedStyle(screen.getByText('1 comment')).whiteSpace).toBe(
+      'nowrap'
+    )
   })
 })
 

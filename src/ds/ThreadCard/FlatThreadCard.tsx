@@ -21,7 +21,7 @@ export const MAX_AVATARS = 3
 
 /**
  * The thread button of a flat row: faces (rounded squares), the thread icon, the count, the
- * time of the last reply, and « View thread › » on hover or keyboard focus.
+ * time of the last reply (from 769 px up only), and « View thread › » on hover or keyboard focus.
  *
  * How it works: one inline `ButtonBase` whose name is the count (the faces,
  * the time and the hover words are `aria-hidden`). Unread shows a dot and a
@@ -41,7 +41,8 @@ export function FlatThreadCard({
   onClick,
   'data-testid': testId
 }: ThreadCardProps): ReactElement {
-  const palette = useTheme().vars.palette
+  const theme = useTheme()
+  const palette = theme.vars.palette
   return (
     <ButtonBase
       data-testid={testId}
@@ -97,6 +98,7 @@ export function FlatThreadCard({
           fontSize: rem(13),
           lineHeight: rem(18),
           fontWeight: isUnread ? 700 : 500,
+          whiteSpace: 'nowrap',
           color: palette.primary.main
         }}
       >
@@ -124,7 +126,8 @@ export function FlatThreadCard({
           sx={{
             fontSize: rem(12),
             lineHeight: rem(18),
-            color: palette.text.secondary
+            color: palette.text.secondary,
+            [theme.breakpoints.down('md')]: { display: 'none' }
           }}
         >
           {lastReplyLabel}
