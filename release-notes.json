@@ -1,4 +1,4 @@
 {
-  "en": "- Room header: messages now fade out little by little as they scroll behind the header, instead of stopping at its edge.\n- Message box: a lighter look, with a simple border and no shadow.",
-  "fr": "- En-tête du salon : les messages s'estompent peu à peu en passant derrière l'en-tête, au lieu de s'arrêter à son bord.\n- Zone de message : plus légère, avec une simple bordure et sans ombre."
+  "en": "- Twake Assistant: a button in the room header opens it beside the conversation, to summarise it or list its decisions and tasks. Not in encrypted rooms.\n- Threads: « Summarise the thread » in the menu of a thread.\n- On a phone and in narrow columns: call cards and thread buttons hold on one line.\n- Fixes: an open thread no longer pushes the conversation up, and rooms no longer show as unread by mistake.",
+  "fr": "- Twake Assistant : un bouton dans l'en-tête du salon l'ouvre à côté de la conversation, pour la résumer ou lister ses décisions et ses tâches. Pas dans les salons chiffrés.\n- Fils : « Résumer le fil » dans le menu d'un fil.\n- Sur téléphone et dans les colonnes étroites : les cartes d'appel et les boutons de fil tiennent sur une ligne.\n- Corrections : un fil ouvert ne pousse plus la conversation vers le haut, et des salons ne s'affichent plus non lus par erreur."
 }
