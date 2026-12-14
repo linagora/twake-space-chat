@@ -206,6 +206,18 @@ export function saveDraft(key: string, text: string): void {
   toggled(before, text)
 }
 
+/**
+ * Adds a text under the draft of a conversation, and shows it in the composer
+ * on screen, as a change made in another tab.
+ * Used by: AssistantPanel (« Insert » under an answer).
+ */
+export function appendToDraft(key: string, text: string): void {
+  saveDraft(key, [readDraft(key).trimEnd(), text].filter(Boolean).join('\n'))
+  remoteListeners.forEach(listener => {
+    listener(key)
+  })
+}
+
 /** Forgets every draft of an account: at its sign-out. */
 export function clearDrafts(
   store: Pick<Storage, 'removeItem'>,

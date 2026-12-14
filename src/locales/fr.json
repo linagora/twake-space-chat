@@ -15,6 +15,16 @@
     "moreFilters": "Plus de filtres",
     "previousFilters": "Filtres précédents"
   },
+  "assistantPanel": {
+    "title": "Assistant",
+    "failed": "L'assistant n'a pas pu s'ouvrir.",
+    "summariseNew": "Résumer les nouveaux messages",
+    "summarise": "Résumer la conversation",
+    "actions": "Lister les décisions et les tâches",
+    "insert": "Insérer",
+    "inserted": "Ajouté à votre brouillon",
+    "summariseThread": "Résumer le fil"
+  },
   "login": {
     "title": "Bienvenue sur Twake Chat",
     "subtitle": "Connectez-vous avec votre compte Twake pour accéder à vos conversations.",

@@ -15,6 +15,16 @@
     "moreFilters": "Thêm bộ lọc",
     "previousFilters": "Bộ lọc trước"
   },
+  "assistantPanel": {
+    "title": "Trợ lý",
+    "failed": "Không thể mở trợ lý.",
+    "summariseNew": "Tóm tắt các tin nhắn mới",
+    "summarise": "Tóm tắt cuộc trò chuyện",
+    "actions": "Liệt kê các quyết định và công việc",
+    "insert": "Chèn",
+    "inserted": "Đã thêm vào bản nháp",
+    "summariseThread": "Tóm tắt chuỗi"
+  },
   "login": {
     "title": "Chào mừng đến với Twake Chat",
     "subtitle": "Đăng nhập bằng tài khoản Twake để xem các cuộc trò chuyện của bạn.",

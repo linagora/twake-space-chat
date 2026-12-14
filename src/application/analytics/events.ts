@@ -264,6 +264,16 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'assistant_panel_toggled'
+      roomId: string
+      scope: 'room' | 'thread'
+      isOpen: boolean
+      input: InputMethod
+    }
+  | { name: 'assistant_panel_ready'; roomId: string; scope: 'room' | 'thread' }
+  | { name: 'assistant_panel_failed'; roomId: string; errorCode: string }
+  | { name: 'assistant_answer_inserted'; roomId: string; input: InputMethod }
+  | {
       name: 'scribe_used'
       roomId: string
       prompt: ScribePrompt

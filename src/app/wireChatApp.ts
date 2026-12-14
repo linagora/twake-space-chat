@@ -1,5 +1,6 @@
 import { type OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
+import { TwakeAssistantPanel } from '@/adapters/assistant/TwakeAssistantPanel'
 import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
 import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
@@ -238,6 +239,8 @@ export function wireChatApp(
       workplace && config.isScribeEnabled && isScribeOffered
         ? new TwakeScribe(workplace)
         : undefined,
+    // and sends the intent of the side panel to Twake Assistant (D933)
+    assistantPanel: workplace ? new TwakeAssistantPanel(workplace) : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
     mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined,
     // and answers the intent of Twake Mail that Chat serves (SHARE e-mails)

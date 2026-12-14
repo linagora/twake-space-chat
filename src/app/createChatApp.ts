@@ -2,6 +2,7 @@ import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type AssistantPanel } from '@/application/ports/AssistantPanel'
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AssistantSuggestions } from '@/application/ports/AssistantSuggestions'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
@@ -195,6 +196,7 @@ import {
   makeTellIncomingCall,
   makeWatchNotifications
 } from '@/application/useCases/notifications'
+import { makeOpenAssistantPanel } from '@/application/useCases/openAssistantPanel'
 import { makeSaveOwnProfile } from '@/application/useCases/ownProfile'
 import {
   makeAnswerFollowRequest,
@@ -404,6 +406,8 @@ export function createChatApp(deps: {
   driveSaves?: DriveSaves
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
+  /** Absent without the stack of the workplace and the Twake SSO (D933). */
+  assistantPanel?: AssistantPanel
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
   /** Absent without the stack of the workplace: the page `/intents` cannot read its intent. */
@@ -466,6 +470,7 @@ export function createChatApp(deps: {
     driveFiles,
     driveSaves,
     scribe,
+    assistantPanel,
     mailComposer,
     intentFetch,
     meetingScheduler,
@@ -542,6 +547,17 @@ export function createChatApp(deps: {
   const openQuietly = botProvisioning
     ? makeOpenMyAssistantUntracked({ ...openingDeps, botProvisioning })
     : null
+  const fetchChatView = makeFetchChatView({
+    timelines,
+    accountPrefs,
+    contactNames: contactNames.readQuick,
+    suggestionsUserId,
+    sideServiceUserId
+  })
+  const fetchThreadMessages = named(
+    makeFetchThreadMessages({ timelines }),
+    (messages, names) => messages && renameSenders(messages, names)
+  )
   const requestIntent: IntentFetch = (method, path, body) =>
     intentFetch
       ? intentFetch(method, path, body)
@@ -556,6 +572,20 @@ export function createChatApp(deps: {
     driveFiles: driveFiles ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */
     scribe: scribe ? makeGuardedScribe(scribe, roomList) : null,
+    /**
+     * Opens Twake Assistant beside a room, on its messages (D933); null
+     * without the stack of the workplace: no button.
+     */
+    openAssistantPanel: assistantPanel
+      ? makeOpenAssistantPanel({
+          assistantPanel,
+          roomList,
+          timelines,
+          fetchChatView,
+          fetchThreadMessages,
+          analytics
+        })
+      : null,
     /**
      * Null without the stack of the workplace and the Twake SSO (D65): « Send
      * an e-mail » opens Twake Mail in a tab.
@@ -697,13 +727,7 @@ export function createChatApp(deps: {
       savePageStyle: makeSavePageStyle(manage)
     },
     messages: {
-      fetchChatView: makeFetchChatView({
-        timelines,
-        accountPrefs,
-        contactNames: contactNames.readQuick,
-        suggestionsUserId,
-        sideServiceUserId
-      }),
+      fetchChatView,
       sendMessage: makeSendMessage({ messageSender, analytics }),
       /** An e-mail shared from Twake Mail, posted in a room (contract C4). */
       shareMail: makeShareMail({
@@ -827,10 +851,7 @@ export function createChatApp(deps: {
       fetchSharedContent: makeFetchSharedContent({ timelines })
     },
     threads: {
-      fetchThreadMessages: named(
-        makeFetchThreadMessages({ timelines }),
-        (messages, names) => messages && renameSenders(messages, names)
-      ),
+      fetchThreadMessages,
       trackThreadOpened: makeTrackThreadOpened({ analytics }),
       fetchUnreadThreads: makeFetchUnreadThreads({ roomList }),
       replyInThread: makeReplyInThread({ messageSender, analytics }),

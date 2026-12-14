@@ -145,6 +145,8 @@ export interface ShownIntentEvents {
   onShowCross?: () => void
   /** The client of the stack is signed in: the intent is asked next. */
   onSdk?: () => void
+  /** A result sent while it goes on showing (an answer of the assistant). */
+  onResult?: (result: unknown) => void
 }
 
 /** The message of the rejection of a start that did not show in time. */
@@ -238,6 +240,7 @@ export class ShownIntent {
     const started = creation.start(container, {
       onHideCross: events.onHideCross,
       onShowCross: events.onShowCross,
+      onResult: events.onResult,
       onReadyToUse: () => {
         limit.clear()
         events.onReady?.()

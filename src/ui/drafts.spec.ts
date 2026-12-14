@@ -1,4 +1,5 @@
 import {
+  appendToDraft,
   clearDrafts,
   draftKey,
   keepUnsentAsDraft,
@@ -82,6 +83,62 @@ describe('drafts', () => {
   // The page reloads by itself when the browser closed the keys store
   // (2026-11-22): what failed to leave meanwhile is often more than one
   // message. D382: all of it comes back, never over what the user typed since.
+  // « Insert » under an answer of the assistant
+  describe('an answer of the assistant added to the draft', () => {
+    it('goes under what was already typed, which stays', () => {
+      saveDraft(draftKey('!ans'), 'Thanks for waiting')
+
+      appendToDraft(draftKey('!ans'), '- Lunch at noon')
+
+      const draft = readDraft(draftKey('!ans'))
+      expect(draft.startsWith('Thanks for waiting')).toBe(true)
+      expect(draft).toContain('- Lunch at noon')
+      expect(draft.indexOf('Thanks')).toBeLessThan(draft.indexOf('Lunch'))
+    })
+
+    it('is the whole draft when nothing was typed', () => {
+      appendToDraft(draftKey('!ansEmpty'), '- Lunch at noon')
+
+      expect(readDraft(draftKey('!ansEmpty'))).toBe('- Lunch at noon')
+    })
+
+    it('goes under a draft of blank text as if there were none', () => {
+      saveDraft(draftKey('!ansBlank'), '   ')
+
+      appendToDraft(draftKey('!ansBlank'), 'Answer')
+
+      expect(readDraft(draftKey('!ansBlank')).trim()).toBe('Answer')
+    })
+
+    it('adds a second answer under the first', () => {
+      appendToDraft(draftKey('!ansTwice'), 'First answer')
+      appendToDraft(draftKey('!ansTwice'), 'Second answer')
+
+      const draft = readDraft(draftKey('!ansTwice'))
+      expect(draft).toContain('First answer')
+      expect(draft.indexOf('First')).toBeLessThan(draft.indexOf('Second'))
+    })
+
+    it('goes to the draft of the thread, not to the one of its room', () => {
+      saveDraft(draftKey('!ansThread'), 'In the room')
+
+      appendToDraft(draftKey('!ansThread', '$t'), 'In the thread')
+
+      expect(readDraft(draftKey('!ansThread'))).toBe('In the room')
+      expect(readDraft(draftKey('!ansThread', '$t'))).toBe('In the thread')
+    })
+
+    it('shows in the composer on screen, which is told as for a change of another tab', () => {
+      const heard: string[] = []
+      const stop = onRemoteDraft(key => heard.push(key))
+
+      appendToDraft(draftKey('!ansShown'), 'Answer')
+      stop()
+
+      expect(heard).toEqual(['!ansShown'])
+    })
+  })
+
   describe('several messages left unsent in the open room', () => {
     const failed = (
       text: string

@@ -4,6 +4,7 @@ import { type ReactElement } from 'react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type AssistantPanel } from '@/application/ports/AssistantPanel'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type Directory } from '@/application/ports/Directory'
@@ -44,6 +45,8 @@ export function renderInChatApp(
     directory?: Directory
     meetingScheduler?: MeetingScheduler
     mailComposer?: MailComposer
+    /** Twake Assistant beside a room; absent: no button, no pane. */
+    assistantPanel?: AssistantPanel
     /** Twake Tasks, read for the cards of tasks; absent: none. */
     taskReader?: TaskReader
     /** Twake Tasks, written by the cards of tasks; absent: none. */
