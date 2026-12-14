@@ -172,6 +172,7 @@ function select(root: HTMLElement, start: number, end: number): void {
 }
 
 // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
+// One row (collapsed phone): the text alone in the row, 8 px on both sides, centred
 // Classic: 10 px on both sides, as before D675
 /**
  * The field grows with the text up to 60% of the window, then scrolls (see DECISION.md, the message field cap);
@@ -180,11 +181,14 @@ function select(root: HTMLElement, start: number, end: number): void {
 export const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
 
 export const fieldPadding = (
-  isCompact: boolean
+  isCompact: boolean,
+  isOneRow = false
 ): Record<string, string | number> =>
-  isCompact
-    ? { pt: '10px', pb: '6px', minHeight: 36 }
-    : { py: '10px', minHeight: 40 }
+  isOneRow
+    ? { py: '8px', minHeight: 36 }
+    : isCompact
+      ? { pt: '10px', pb: '6px', minHeight: 36 }
+      : { py: '10px', minHeight: 40 }
 
 /**
  * A field of plain Markdown text, inline code drawn as a chip. `onChange`
@@ -211,6 +215,7 @@ export function MarkdownField({
   onFocus,
   isHidden = false,
   isCompact,
+  isOneRow,
   mentionPattern,
   aria,
   testId
@@ -229,6 +234,8 @@ export function MarkdownField({
   isHidden?: boolean
   /** The compact composer (D675) puts its tools under the text: less room below. */
   isCompact?: boolean
+  /** The field stands alone in a row of the collapsed phone composer: centred, 8 px above and below. */
+  isOneRow?: boolean
   /** The names to mark as mentions (global, one group); absent: none. */
   mentionPattern?: RegExp | null
   aria: AriaAttributes & { 'aria-label': string }
@@ -518,7 +525,7 @@ export function MarkdownField({
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
-        ...fieldPadding(isCompact !== false),
+        ...fieldPadding(isCompact !== false, isOneRow),
         ...(isHidden && { display: 'none' })
       }}
     />
