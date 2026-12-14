@@ -11,7 +11,7 @@ import type * as Mocks from '@/test/chatPaneMocks'
 import { InMemoryAssistantPanel } from '@/test/fakes/InMemoryAssistantPanel'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp } from '@/test/renderInChatApp'
-import { asTouchScreen, restoreScreen } from '@/test/touchScreen'
+import { DESKTOP, asTouchScreen, restoreScreen } from '@/test/touchScreen'
 
 import { ThreadPanel } from './ThreadPanel'
 
@@ -78,6 +78,14 @@ async function openMenu(
 const ASSISTANT_ADDRESS = `/rooms/${encodeURIComponent(ROOM)}?assistant=${encodeURIComponent('$t')}`
 
 beforeEach(() => {
+  // jsdom lays nothing out and has no matchMedia: a desktop, unless a test
+  // asks for a phone
+  globalThis.ResizeObserver = class {
+    observe = (): void => undefined
+    unobserve = (): void => undefined
+    disconnect = (): void => undefined
+  }
+  asTouchScreen(DESKTOP)
   routerState.navigations.length = 0
   routerState.pathname = '/'
 })

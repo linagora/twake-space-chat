@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { type ReactElement } from 'react'
+import { useState, type ComponentProps, type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -35,6 +35,27 @@ const ME = '@a:localhost'
 const ROOM = '!room:twake.app'
 const said = (id: string, text: string, who = 'Alice'): Message =>
   aMessage({ id, text, senderName: who })
+
+/**
+ * The screen (RoomsScreen) takes the pane away when it asks to close: this
+ * parent does the same, so that closing removes the assistant as it does there.
+ */
+function PaneOnScreen({
+  onClose,
+  ...props
+}: ComponentProps<typeof AssistantPanel>): ReactElement | null {
+  const [isOpen, setIsOpen] = useState(true)
+  if (!isOpen) return null
+  return (
+    <AssistantPanel
+      {...props}
+      onClose={() => {
+        setIsOpen(false)
+        onClose()
+      }}
+    />
+  )
+}
 
 interface Setup {
   assistant: InMemoryAssistantPanel
@@ -86,7 +107,7 @@ function setup(
     <QueryClientProvider client={client}>
       <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
         {withToasts(
-          <AssistantPanel
+          <PaneOnScreen
             roomId={roomId}
             threadId={thread}
             newSinceId={newSinceId}

@@ -1,3 +1,4 @@
+/** @jest-environment jsdom */
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
@@ -41,6 +42,8 @@ interface Setup {
   ) => Promise<void>
   saveOlderMessages: jest.Mock
   container: HTMLElement
+  /** Lets the view of a room seeded `isViewPending` answer at last. */
+  releaseView: () => void
 }
 
 function setup(
@@ -49,7 +52,7 @@ function setup(
     messages?: readonly Message[]
     olderPages?: readonly (readonly Message[])[]
     threads?: Record<string, readonly Message[]>
-    /** The view of the room never answers. */
+    /** The view of the room does not answer until `releaseView`. */
     isViewPending?: boolean
   } = {}
 ): Setup {
@@ -78,10 +81,12 @@ function setup(
     if (page) messages = [...page, ...messages]
     return Promise.resolve({ ok: true as const })
   })
+  let releaseView = (): void => undefined
+  const pending = new Promise<void>(resolve => {
+    releaseView = resolve
+  })
   const fetchChatView = jest.fn(() =>
-    seed.isViewPending
-      ? new Promise<never>(() => undefined)
-      : Promise.resolve(view())
+    seed.isViewPending ? pending.then(view) : Promise.resolve(view())
   )
   const panel = new InMemoryAssistantPanel()
   const analytics = new InMemoryAnalytics()
@@ -100,13 +105,20 @@ function setup(
     overrides: Partial<AssistantPanelRequest> = {},
     signal = new AbortController().signal
   ): Promise<void> => open(container, request(overrides), events, signal)
-  return { panel, analytics, events, run, saveOlderMessages, container }
+  return {
+    panel,
+    analytics,
+    events,
+    run,
+    saveOlderMessages,
+    container,
+    releaseView
+  }
 }
 
 /** Lets what is pending run: the use case awaits several reads. */
-const settle = async (): Promise<void> => {
-  for (let turn = 0; turn < 20; turn += 1) await Promise.resolve()
-}
+const settle = (): Promise<void> =>
+  new Promise(resolve => setTimeout(resolve, 0))
 
 describe('opening the assistant on a room', () => {
   it('gives it the messages of the room as text, with the words of the user', async () => {
@@ -350,7 +362,10 @@ describe('what the assistant says back', () => {
 
     const tracked = JSON.stringify(analytics.events)
     expect(tracked).not.toContain('4200')
-    expect(tracked).not.toContain('twake.app')
+    // The room id holds the server; the address of the workplace is not sent
+    expect(tracked).not.toContain('alice.twake.app')
+    expect(tracked).not.toContain('https')
+    expect(tracked).not.toContain('500')
     expect(tracked).not.toContain('Alice')
   })
 
@@ -375,7 +390,7 @@ describe('what the assistant says back', () => {
 
 describe('closing the assistant while it loads', () => {
   it('sends nothing when closed while the messages are read', async () => {
-    const { panel, analytics, run } = setup({
+    const { panel, analytics, run, releaseView } = setup({
       room: {},
       isViewPending: true
     })
@@ -384,6 +399,8 @@ describe('closing the assistant while it loads', () => {
     await settle()
 
     closing.abort()
+    // The messages come back after the close
+    releaseView()
 
     await expect(open).resolves.toBeUndefined()
     expect(panel.shown).toEqual([])
