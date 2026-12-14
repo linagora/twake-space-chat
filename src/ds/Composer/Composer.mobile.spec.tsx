@@ -389,17 +389,6 @@ function inset(node: HTMLElement, side: 'Left' | 'Right'): number {
   }
   return total
 }
-function parentOf(node: HTMLElement): HTMLElement {
-  if (!node.parentElement) throw new Error('no parent')
-  return node.parentElement
-}
-/** The box of the text, a direct child of the field. */
-function textBox(): HTMLElement {
-  let at: HTMLElement = field()
-  while (at.parentElement !== screen.getByTestId('composer-field'))
-    at = parentOf(at)
-  return at
-}
 /** Sum of `read` over the ancestors of `node`, up to the child of the field. */
 function upToField(
   node: HTMLElement,
