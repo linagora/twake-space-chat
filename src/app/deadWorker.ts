@@ -216,23 +216,18 @@ export function probeWorkerOnShow(
     const [first] = accounts()
     if (document.visibilityState !== 'visible' || isProbing || !first) return
     isProbing = true
-    let isGoing = false
     void runningWithin(control, SHOWN_PROBE_MS)
-      .then(async running => {
+      .then(running => {
         if (!running)
-          return await recoverDeadWorker(control, first.homeserverUrl, true)
+          return recoverDeadWorker(control, first.homeserverUrl, true)
         const lacks = accounts().some(
           each => !running.some(other => other.userId === each.userId)
         )
         if (lacks) onStoreClosed()
-        return lacks
-      })
-      .then(reloads => {
-        isGoing = reloads
+        return false
       })
       .finally(() => {
-        // A page on its way to a reload does not probe again
-        isProbing = isGoing
+        isProbing = false
       })
   })
 }
