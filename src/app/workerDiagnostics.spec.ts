@@ -1,4 +1,4 @@
-import { MatrixError } from 'matrix-js-sdk'
+import { ConnectionError, MatrixError } from 'matrix-js-sdk'
 
 import {
   quietLogger,
@@ -67,6 +67,45 @@ describe('createWorkerDiagnostics', () => {
     const tab = new InMemoryDiagnostics()
     diagnostics.attach(tab)
     expect(tab.reports[0]?.context.cause).toEqual(cause)
+  })
+})
+
+describe('reportServed', () => {
+  const served = (error: unknown): InMemoryDiagnostics => {
+    const diagnostics = createWorkerDiagnostics()
+    const tab = new InMemoryDiagnostics()
+    diagnostics.attach(tab)
+    diagnostics.reportServed(error, 'session @a:hs.test', 'getOpenIdToken')
+    return tab
+  }
+
+  it('turns a lost connection into a breadcrumb that names the method, not the account', () => {
+    const tab = served(
+      new ConnectionError('fetch failed', new TypeError('Failed to fetch'))
+    )
+
+    expect(tab.reports).toHaveLength(1)
+    expect(tab.reports[0]?.context).toEqual({
+      area: 'worker',
+      operation: 'warn'
+    })
+    const { message } = tab.reports[0]?.error as Error
+    expect(message).toContain('session.getOpenIdToken')
+    expect(message).not.toContain('@a:hs.test')
+  })
+
+  it.each([
+    ['a TypeError', new TypeError('boom')],
+    ['a MatrixError', new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)],
+    ['an AbortError', new DOMException('closed', 'AbortError')]
+  ])('still reports %s under the method', (_name, error) => {
+    const tab = served(error)
+
+    expect(tab.reports).toHaveLength(1)
+    expect(tab.reports[0]?.context).toEqual({
+      area: 'worker',
+      operation: 'session.getOpenIdToken'
+    })
   })
 })
 

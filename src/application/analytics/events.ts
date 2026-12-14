@@ -126,6 +126,11 @@ export type UiActionEvent =
       value: number
       /** One report in `sampleRate` sends it; 1: every one. */
       sampleRate: number
+      /**
+       * In the frame of Twake Space, as in `settings_snapshot`. Such a page may
+       * load while hidden, so its paint times are not comparable.
+       */
+      isEmbedded: boolean
     }
   | { name: 'session_ended'; activeMs: number }
   | { name: 'page_link_copied'; roomId: string; input: InputMethod }
