@@ -32,7 +32,7 @@ export interface ThreadCardProps {
   isFlat?: boolean
   /** Flat only: « Last reply 10 min ago ». */
   lastReplyLabel?: string
-  /** Flat only: « View thread », shown on hover. */
+  /** Flat only: « View thread », in place of `lastReplyLabel` on hover or focus. */
   viewLabel?: string
   onClick: () => void
   'data-testid'?: string

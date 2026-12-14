@@ -15,7 +15,13 @@ import { type ReactNode } from 'react'
 
 import { declared } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
-import { DESKTOP, PHONE, rulesFor, valueOf } from '@/test/touchScreen'
+import {
+  DESKTOP,
+  PHONE,
+  rulesFor,
+  type Screen,
+  valueOf
+} from '@/test/touchScreen'
 
 import { ThreadCard, type ThreadCardProps } from './ThreadCard'
 
@@ -82,7 +88,7 @@ describe('ThreadCard in a flat row (All on the left)', () => {
 
   it('shows « View thread » inside the button, hidden from screen readers', () => {
     renderCard()
-    const view = within(button()).getByText('View thread')
+    const view = within(button()).getByText(/^View thread/)
     expect(view.closest('[aria-hidden="true"]')).not.toBeNull()
   })
 
@@ -134,96 +140,57 @@ describe('ThreadCard in a flat row (All on the left)', () => {
 })
 
 // Need (Clément, 2026-12-14): on a phone (below the md breakpoint, 769 px) the
-// thread button wraps on two lines; « Last reply <when> » goes there so that
-// faces, icon, count, resolved mark and dot stay on one line. From 769 px up
-// nothing changes. jsdom lays nothing out: the style rules are read.
-describe('ThreadCard in a flat row on a phone', () => {
-  const lastReply = (): HTMLElement =>
-    within(button()).getByText('Last reply 10 min ago')
+// thread button wraps on two lines; « Last reply <when> » stays hidden there so
+// that faces, icon, count, resolved mark and dot stay on one line. From 769 px
+// up nothing changes. jsdom lays nothing out: the style rules are read.
+interface Where {
+  screen?: Screen
+  state?: string | null
+}
+const lastReply = (): HTMLElement =>
+  within(button()).getByText('Last reply 10 min ago')
+const viewWords = (): HTMLElement => screen.getByTestId('thread-view')
+// Hidden = no box (display none) or invisible (visibility hidden), on the
+// element or on a box around it inside the button.
+function isHidden(element: HTMLElement, where: Where = {}): boolean {
+  for (let at: HTMLElement | null = element; at && at !== button();) {
+    if (
+      valueOf(at, 'display', where) === 'none' ||
+      visibilityOf(at, where) === 'hidden'
+    )
+      return true
+    at = at.parentElement
+  }
+  return false
+}
+// MUI marks the button this way when the keyboard focuses it
+const focusByKeyboard = (): void => {
+  button().classList.add('Mui-focusVisible')
+}
+// The `visibility` a text has: a rule of the hover or the focus out-ranks the
+// own rule of the text (more specific), whatever its place in the sheet, which
+// `valueOf` does not know; those rules are read first.
+function visibilityOf(element: HTMLElement, where: Where = {}): string | null {
+  const states = rulesFor(element, where)
+    .filter(rule => /:hover|focusVisible/.test(rule.selectorText))
+    .map(rule => declared(rule, 'visibility'))
+    .filter((value): value is string => value !== null)
+  return states.at(-1) ?? valueOf(element, 'visibility', where)
+}
+const at = (column: number): Screen => ({ ...DESKTOP, column })
 
+describe('ThreadCard in a flat row on a phone', () => {
   it('hides the time of the last reply below the md breakpoint', () => {
     renderCard()
-    expect(valueOf(lastReply(), 'display', { screen: PHONE })).toBe('none')
+    expect(isHidden(lastReply(), { screen: PHONE })).toBe(true)
   })
 
   it('still shows the time of the last reply from 769 px up', () => {
     renderCard()
-    expect(valueOf(lastReply(), 'display', { screen: DESKTOP })).not.toBe(
-      'none'
-    )
+    expect(isHidden(lastReply(), { screen: DESKTOP })).toBe(false)
     expect(
-      valueOf(lastReply(), 'display', {
-        screen: { width: 769, pointer: 'fine' }
-      })
-    ).not.toBe('none')
-  })
-
-  // Need (Clément, 2026-12-14, screenshot): in a narrow conversation column
-  // (370 px, a side pane of a wide window) the button wrapped on up to four
-  // lines: « Last reply » follows the width of the column, not the window's.
-  it('hides the time of the last reply in a column of 560 px or less, in a wide window', () => {
-    renderCard()
-    const wide = { width: 1280, pointer: 'fine' } as const
-    expect(
-      valueOf(lastReply(), 'display', { screen: { ...wide, column: 370 } })
-    ).toBe('none')
-    expect(
-      valueOf(lastReply(), 'display', { screen: { ...wide, column: 560 } })
-    ).toBe('none')
-  })
-
-  it('shows the time of the last reply in a column wider than 560 px', () => {
-    renderCard()
-    expect(
-      valueOf(lastReply(), 'display', {
-        screen: { width: 1280, pointer: 'fine', column: 561 }
-      })
-    ).not.toBe('none')
-  })
-
-  // Need (Clément, 2026-12-14, real Chrome): in a column of 560 px or less the
-  // words « View thread › » made the button grow and wrap on hover: they stay
-  // hidden, on hover and on keyboard focus; a wider column still shows them.
-  describe('« View thread › » in a narrow column', () => {
-    const viewWords = (): HTMLElement => screen.getByTestId('thread-view')
-    const at = (column: number) =>
-      ({ width: 1280, pointer: 'fine', column }) as const
-    // `valueOf` takes the last rule of the sheet, and the words' own
-    // `display: none` comes after the rules of the button: only the rules
-    // that reveal the words on a state (hover, focus) are read here.
-    const revealed = (column: number, state: string | null): string | null =>
-      rulesFor(viewWords(), { screen: at(column), state })
-        .filter(rule => rule.selectorText.includes('[data-thread-view]'))
-        .map(rule => declared(rule, 'display'))
-        .at(-1) ?? null
-    // MUI marks the button this way when the keyboard focuses it
-    const focusByKeyboard = (): void => {
-      button().classList.add('Mui-focusVisible')
-    }
-
-    it('stays hidden on hover in a column of 560 px or less', () => {
-      renderCard()
-      for (const column of [320, 370, 560])
-        expect(revealed(column, ':hover')).toBe('none')
-    })
-
-    it('stays hidden on keyboard focus in a column of 560 px or less', () => {
-      renderCard()
-      focusByKeyboard()
-      for (const column of [320, 370, 560])
-        expect(revealed(column, null)).toBe('none')
-    })
-
-    it('still shows on hover in a wider column', () => {
-      renderCard()
-      expect(revealed(561, ':hover')).not.toBe('none')
-    })
-
-    it('still shows on keyboard focus in a wider column', () => {
-      renderCard()
-      focusByKeyboard()
-      expect(revealed(561, null)).not.toBe('none')
-    })
+      isHidden(lastReply(), { screen: { width: 769, pointer: 'fine' } })
+    ).toBe(false)
   })
 
   it('never wraps the count', () => {
@@ -231,6 +198,91 @@ describe('ThreadCard in a flat row on a phone', () => {
     expect(getComputedStyle(screen.getByText('1 comment')).whiteSpace).toBe(
       'nowrap'
     )
+  })
+})
+
+// Need (Clément, 2026-12-14): the flat thread button must not change size on
+// hover or keyboard focus. « View thread › » takes the place of « Last reply »,
+// in the same spot: one cell holds both texts stacked, so it is as big as the
+// larger one at all times; hover and focus only swap which one is seen.
+describe('ThreadCard in a flat row: the hover words take the place of the time', () => {
+  const hint = (): HTMLElement => screen.getByTestId('thread-hint')
+  const desktop = { screen: DESKTOP }
+  const gridAreaOf = (element: HTMLElement): string | null =>
+    valueOf(element, 'grid-area', desktop)
+
+  it('holds the time and the words in one cell, on the same spot', () => {
+    renderCard()
+    expect(hint().contains(lastReply())).toBe(true)
+    expect(hint().contains(viewWords())).toBe(true)
+    expect(valueOf(hint(), 'display', desktop)).toBe('inline-grid')
+    expect(gridAreaOf(lastReply())).not.toBeNull()
+    expect(gridAreaOf(viewWords())).toBe(gridAreaOf(lastReply()))
+  })
+
+  it('at rest shows the time and keeps the words invisible', () => {
+    renderCard()
+    expect(isHidden(lastReply(), desktop)).toBe(false)
+    expect(visibilityOf(viewWords(), desktop)).toBe('hidden')
+  })
+
+  it('on hover shows the words in place of the time', () => {
+    renderCard()
+    const hover = { ...desktop, state: ':hover' }
+    expect(visibilityOf(viewWords(), hover)).toBe('visible')
+    expect(visibilityOf(lastReply(), hover)).toBe('hidden')
+  })
+
+  it('on keyboard focus shows the words in place of the time', () => {
+    renderCard()
+    focusByKeyboard()
+    expect(visibilityOf(viewWords(), desktop)).toBe('visible')
+    expect(visibilityOf(lastReply(), desktop)).toBe('hidden')
+  })
+
+  it('never removes either text from the layout to swap them', () => {
+    renderCard()
+    focusByKeyboard()
+    for (const state of [null, ':hover'])
+      for (const element of [lastReply(), viewWords()])
+        expect(valueOf(element, 'display', { ...desktop, state })).not.toBe(
+          'none'
+        )
+  })
+
+  it('shows the words on hover even without a time of the last reply', () => {
+    renderCard({ lastReplyLabel: undefined })
+    expect(visibilityOf(viewWords(), { ...desktop, state: ':hover' })).toBe(
+      'visible'
+    )
+  })
+
+  // Need (Clément, 2026-12-14, real Chrome): in a column of 560 px or less the
+  // button grew and wrapped on hover: the whole cell is gone there, at rest,
+  // on hover and on keyboard focus; a wider column keeps it.
+  it('has no cell in a column of 560 px or less: at rest, on hover, on focus', () => {
+    renderCard()
+    for (const column of [320, 370, 560]) {
+      expect(valueOf(hint(), 'display', { screen: at(column) })).toBe('none')
+      expect(
+        valueOf(hint(), 'display', { screen: at(column), state: ':hover' })
+      ).toBe('none')
+    }
+    focusByKeyboard()
+    for (const column of [320, 370, 560])
+      expect(valueOf(hint(), 'display', { screen: at(column) })).toBe('none')
+  })
+
+  it('keeps the cell in a column wider than 560 px', () => {
+    renderCard()
+    expect(valueOf(hint(), 'display', { screen: at(561) })).not.toBe('none')
+  })
+
+  it('keeps the words out of the name of the button', () => {
+    renderCard()
+    expect(viewWords().closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(lastReply().closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: '3 comments' })).toBeTruthy()
   })
 })
 
