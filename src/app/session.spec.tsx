@@ -25,6 +25,8 @@ let stored: MatrixCredentials[] = []
 let runningNow: MatrixCredentials[] = []
 // Users whose start fails
 let failing = new Set<string>()
+// What a failing start says
+let failureMessage = 'down'
 // The worker takes the call to start and never answers
 let hangStart = false
 // What the worker answers to the probe of the network; 'never' = no answer
@@ -42,6 +44,7 @@ const reload = jest.fn()
 const startCalls = jest.fn()
 const storeCalls = jest.fn()
 const signOutCalls = jest.fn()
+const forgetCalls = jest.fn()
 // What the sign-in of a new account answers
 let signedIn: MatrixCredentials | null = null
 // The wait for the Twake SSO: true = the page leaves for it
@@ -77,7 +80,8 @@ jest.mock('./sharedSession', () => ({
       start: (each: MatrixCredentials) => {
         startCalls(each)
         if (hangStart) return new Promise<MatrixCredentials>(() => undefined)
-        if (failing.has(each.userId)) return Promise.reject(new Error('down'))
+        if (failing.has(each.userId))
+          return Promise.reject(new Error(failureMessage))
         if (startDelayMs > 0) {
           return new Promise<MatrixCredentials>(resolve =>
             setTimeout(() => {
@@ -147,7 +151,10 @@ jest.mock('@/adapters/matrix/persistentSession', () => ({
   indexedDbSessionVault: () => ({}),
   readPersistentSessions: () =>
     Promise.resolve({ accounts: stored, active: stored[0]?.userId ?? null }),
-  forgetPersistentSession: () => Promise.resolve(),
+  forgetPersistentSession: (...args: unknown[]) => {
+    forgetCalls(...args)
+    return Promise.resolve()
+  },
   storePersistentSession: (...args: unknown[]) => {
     storeCalls(...args)
     return Promise.resolve()
@@ -264,6 +271,8 @@ describe('a shared worker that lost its network', () => {
     stored = [A]
     runningNow = [A]
     failing = new Set()
+    failureMessage = 'down'
+    forgetCalls.mockClear()
     probeAnswer = true
     hangStart = false
     runningNever = false
@@ -647,6 +656,41 @@ describe('a shared worker that lost its network', () => {
       expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
       expect(reload).not.toHaveBeenCalled()
       expectSignedOutWithError(state())
+    })
+  })
+
+  // D124: another build took the keys store while this worker started the
+  // client; the worker stops it and the tabs reload into the new build
+  describe('when the start fails because another build took the keys store', () => {
+    const KEY = 'twake-chat-worker-recovered'
+    beforeEach(() => {
+      jest.useFakeTimers()
+      failureMessage = 'keys_store_taken'
+    })
+
+    it('reloads the only account once, never shows signed out, and leaves the worker alone', async () => {
+      runningNow = []
+      failing = new Set([A.userId])
+      const { state } = await boot()
+      expect(reload).toHaveBeenCalledTimes(1)
+      expect(state().status).not.toBe('signed-out')
+      expect(stopAll).not.toHaveBeenCalled()
+      expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+      expect(sessionStorage.getItem(KEY)).toBeNull()
+    })
+
+    it('reloads with several accounts, without presenting the account as signed out or forgetting its session', async () => {
+      stored = [A, B]
+      runningNow = []
+      failing = new Set([B.userId])
+      const { state } = await boot()
+      expect(reload).toHaveBeenCalledTimes(1)
+      expect(state().status).not.toBe('signed-out')
+      expect(state().endedUserId).toBeUndefined()
+      expect(forgetCalls).not.toHaveBeenCalled()
+      expect(signOutCalls).not.toHaveBeenCalled()
+      expect(stopAll).not.toHaveBeenCalled()
+      expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
     })
   })
 })

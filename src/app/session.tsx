@@ -41,7 +41,11 @@ import {
   readRetryAfterSeconds,
   signOutCredentials
 } from '@/adapters/matrix/sessionStore'
-import { DEVICE_KEYS_DIVERGED, REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
+import {
+  DEVICE_KEYS_DIVERGED,
+  REKEY_MESSAGE,
+  isKeysStoreTaken
+} from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { clearDrafts } from '@/ui/drafts'
@@ -634,6 +638,15 @@ async function reloadOrThrow(
   throw error
 }
 
+/** A key that cannot be opened, or a store the server does not know. */
+function isKeysLost(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.message === STORE_KEY_UNREADABLE ||
+      error.message === DEVICE_KEYS_DIVERGED)
+  )
+}
+
 /**
  * Starts an account; an old keys store moved to a new device (D218) signs
  * in again at once when it is the only account, without a prompt while the
@@ -648,11 +661,14 @@ async function startOwnedAccount(
   try {
     return await startAccount(config, credentials, others)
   } catch (error) {
+    // Another build took the keys store (D124): the page reloads into it, as
+    // on the `taken-over` event, and neither recovers nor forgets the account
+    if (isKeysStoreTaken(error)) {
+      reloadPage()
+      return 'redirected'
+    }
     const isRekey = error instanceof Error && error.message === REKEY_MESSAGE
-    const isLost =
-      error instanceof Error &&
-      (error.message === STORE_KEY_UNREADABLE ||
-        error.message === DEVICE_KEYS_DIVERGED)
+    const isLost = isKeysLost(error)
     if (!isRekey && !isLost) {
       if (isOnly) return await reloadOrThrow(credentials, error)
       return null
