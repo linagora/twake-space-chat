@@ -22,8 +22,7 @@ import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
 import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
-import { TwakeTaskEditor } from '@/adapters/tasks/TwakeTaskEditor'
-import { TwakeTaskReader } from '@/adapters/tasks/TwakeTaskReader'
+import { TwakeTasks } from '@/adapters/tasks/TwakeTasks'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
@@ -116,6 +115,10 @@ export function wireChatApp(
     (isDeployment ? config.analyticsUrl : null) ??
     (sideServiceUrl ? `${sideServiceUrl}/activity` : null)
   const pushSubscriber = new BrowserPushSubscriber()
+  const tasks =
+    sso && config.twakeTasksUrl
+      ? new TwakeTasks(config.twakeTasksUrl, sso)
+      : undefined
   const app = createChatApp({
     chatRepository: matrix.chatRepository,
     timelines: matrix.timelines,
@@ -245,16 +248,9 @@ export function wireChatApp(
       : undefined,
     // and the one of the form of a new task to Twake Tasks (ToM-Private#13)
     taskCreator: workplace ? new TwakeTaskCreator(workplace) : undefined,
-    // and the cards of tasks read Tasks with the token of the SSO
-    taskReader:
-      sso && config.twakeTasksUrl
-        ? new TwakeTaskReader(config.twakeTasksUrl, sso)
-        : undefined,
-    // and edit them (section, assignees) the same way
-    taskEditor:
-      sso && config.twakeTasksUrl
-        ? new TwakeTaskEditor(config.twakeTasksUrl, sso)
-        : undefined
+    // and the cards of tasks read and edit Tasks with the token of the SSO
+    taskReader: tasks,
+    taskEditor: tasks
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()

@@ -11,16 +11,16 @@ export interface TaskSummary {
   /** The name of its column; null when it is in none. */
   status: string | null
   done: boolean
-  /** `userId`: null when Tasks does not tell (an older Tasks). */
+  /** `userId`: null when Tasks does not tell. */
   assignees: { displayName: string; userId: string | null }[]
   /** `YYYY-MM-DD`, or null. */
   dueDate: string | null
-  /** Null for an older Tasks, which tells none of the fields below. */
+  /** Null when Tasks does not tell: the card is then read only. */
   id: string | null
   sectionId: string | null
   /** In days, or null when unknown. */
   estimate: number | null
-  /** The reader may change the assignees; false unless Tasks says so. */
+  /** The reader may change the assignees; false unless their role says so. */
   canEdit: boolean
   /** The reader may also change the section (never for a subtask); implies `canEdit`. */
   canMove: boolean

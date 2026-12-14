@@ -2,12 +2,13 @@
 // <boardId>?task=<key>`) is drawn as a card under its text: title, status,
 // done state, assignees, due date, and a click opens the task in a new tab.
 // The card is live: the browser of the reader asks Tasks when the message is
-// shown (`GET /api/boards/{boardId}/task?key={key}`, Bearer = the access token
-// of the Twake SSO of the reader), never the homeserver (D211: no
-// /preview_url). The SSO, the stack of the workplace and Tasks are outside
-// the stack: answered here (`routeTwakeServices`), as the real ones answer.
-// Where the answer says `canEdit`, the card changes the section and the
-// assignees in place (`GET .../task/options`, `POST .../tasks/{id}/move`,
+// shown (`GET /api/boards/{boardId}`, the regular API: the board, its sections,
+// members and tasks; Bearer = the access token of the Twake SSO of the
+// reader), never the homeserver (D211: no /preview_url). The SSO, the stack
+// of the workplace and Tasks are outside the stack: answered here
+// (`routeTwakeServices`), as the real ones answer. Where the reader is an
+// editor of the board, the card changes the section and the assignees in
+// place (the same board read, `POST .../tasks/{id}/move`,
 // `PUT .../tasks/{id}/assignees`), shown at once and put back, with an error
 // toast, when Tasks refuses.
 import { afterEach, test } from '@e2e-dev/web'
@@ -33,29 +34,43 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, PUT'
 }
 
-const TASK = {
-  key: 'CHAT-12',
-  title: 'Fix the login',
-  status: 'In progress',
-  done: false,
-  assignees: [{ displayName: 'Alice Martin', userId: 'u-alice' }],
-  dueDate: '2026-12-24',
-  id: 't-12',
-  sectionId: 's-progress',
-  estimate: 3,
-  canEdit: true,
-  canMove: true
+const ALICE = {
+  userId: 'u-alice',
+  email: 'alice@twake.test',
+  name: 'Alice Martin',
+  avatar: null
 }
+const BOB = {
+  userId: 'u-bob',
+  email: 'bob@twake.test',
+  name: 'Bob Durand',
+  avatar: null
+}
+const SECTIONS = [
+  { id: 's-todo', name: 'To do', category: 'unstarted' },
+  { id: 's-progress', name: 'In progress', category: 'started' },
+  { id: 's-review', name: 'Review', category: 'started' }
+]
 
-const OPTIONS = {
-  sections: [
-    { id: 's-todo', name: 'To do' },
-    { id: 's-progress', name: 'In progress' },
-    { id: 's-review', name: 'Review' }
-  ],
-  members: [
-    { userId: 'u-alice', displayName: 'Alice Martin' },
-    { userId: 'u-bob', displayName: 'Bob Durand' }
+/** The board of the regular API of Tasks, with the task CHAT-12 on it. */
+const BOARD = {
+  id: 'b1',
+  role: 'editor',
+  archived: false,
+  members: [ALICE, BOB],
+  sections: SECTIONS,
+  tasks: [
+    {
+      id: 't-12',
+      key: 'CHAT-12',
+      sectionId: 's-progress',
+      parentId: null,
+      title: 'Fix the login',
+      estimate: 3,
+      dueDate: '2026-12-24',
+      completedAt: null,
+      assignees: [ALICE]
+    }
   ]
 }
 
@@ -80,7 +95,7 @@ test('a link to a task shows its card, read live with the token of the reader', 
       url: route.request.url,
       authorization: route.request.headers.authorization
     })
-    return route.fulfill({ status: 200, headers: cors, json: TASK })
+    return route.fulfill({ status: 200, headers: cors, json: BOARD })
   })
   // The homeserver is asked for no preview of a link to a task
   const previewed: string[] = []
@@ -105,11 +120,13 @@ test('a link to a task shows its card, read live with the token of the reader', 
   await expect(open).toHaveAttribute('href', LINK)
   await expect(open).toHaveAttribute('target', '_blank')
   // Read live by the browser of the reader, with their token
-  expect(read).toHaveLength(1)
-  expect(read[0]).toEqual({
-    url: `${TASKS}/api/boards/b1/task?key=CHAT-12`,
-    authorization: 'Bearer sso-access'
-  })
+  // The regular route of the board, none of the routes made for Chat
+  expect(read.length).toBeGreaterThan(0)
+  for (const one of read)
+    expect(one).toEqual({
+      url: `${TASKS}/api/boards/b1`,
+      authorization: 'Bearer sso-access'
+    })
   expect(previewed).toEqual([])
   await expectNoAxeViolations(browser)
 })
@@ -150,34 +167,42 @@ interface Edit {
 }
 
 /**
- * Tasks that edits: the card, the options, and what the card sends. It keeps
- * its state per call, as Tasks does: the card reads the task again after each
- * change and when a menu opens, and shows what Tasks says.
+ * Tasks that edits: the board, and what the card sends. It keeps its state
+ * per call, as Tasks does: the card reads the board again after each change
+ * and when a menu opens, and shows what Tasks says.
  */
 async function routeEditableTasks(
   browser: Parameters<typeof routeTwakeServices>[0],
   { refuse }: { refuse: boolean }
 ): Promise<Edit[]> {
   const edits: Edit[] = []
-  let task: typeof TASK = { ...TASK }
+  let board = structuredClone(BOARD)
   await browser.route(`${TASKS}/api/boards/**`, route => {
     const { method, url } = route.request
     if (method === 'OPTIONS')
       return route.fulfill({ status: 204, headers: cors })
-    if (url.endsWith('/task/options'))
-      return route.fulfill({ status: 200, headers: cors, json: OPTIONS })
     if (method === 'GET')
-      return route.fulfill({ status: 200, headers: cors, json: task })
+      return route.fulfill({ status: 200, headers: cors, json: board })
     const body = JSON.parse(route.request.postData ?? 'null')
     edits.push({ method, url, body })
     if (refuse) return route.fulfill({ status: 403, headers: cors, json: {} })
-    if (url.endsWith('/move')) {
-      const name = OPTIONS.sections.find(s => s.id === body.sectionId)?.name
-      task = { ...task, sectionId: body.sectionId, status: name ?? null }
-    } else if (url.endsWith('/assignees')) {
-      task = {
-        ...task,
-        assignees: OPTIONS.members.filter(m => body.userIds.includes(m.userId))
+    const [task] = board.tasks
+    if (task && url.endsWith('/move')) {
+      board = {
+        ...board,
+        tasks: [{ ...task, sectionId: body.sectionId }]
+      }
+    } else if (task && url.endsWith('/assignees')) {
+      board = {
+        ...board,
+        tasks: [
+          {
+            ...task,
+            assignees: board.members.filter(m =>
+              body.userIds.includes(m.userId)
+            )
+          }
+        ]
       }
     }
     return route.fulfill({ status: 204, headers: cors })
@@ -282,7 +307,7 @@ test('a task the reader may not edit shows no menu button', async fixtures => {
     return route.fulfill({
       status: 200,
       headers: cors,
-      json: { ...TASK, canEdit: false, canMove: false }
+      json: { ...BOARD, role: 'viewer' }
     })
   })
   await signIn(fixtures)

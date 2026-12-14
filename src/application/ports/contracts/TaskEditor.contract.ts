@@ -1,6 +1,6 @@
 // One suite of behaviours for `TaskEditor`, run against the in-memory fake
 // (`npm test`) and against the adapter of Twake Tasks with its server played
-// (`TwakeTaskEditor.spec.ts`), so that the two keep saying the same (D446).
+// (`TwakeTasks.spec.ts`), so that the two keep saying the same (D446).
 //
 // The card of a task changes its section and its assignees in Tasks. Unlike
 // the reader, the editor never hides a failure: a refusal, a board the
