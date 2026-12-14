@@ -60,9 +60,10 @@ export interface IntentDialogProps {
   /**
    * The close button of the dialog, over the service: while it loads, on an
    * error, or when it asks for it. Absent: the service has the only one.
-   * `isOverSkeleton`: the placeholder draws a grey cross that does nothing
-   * (the skeleton of Twake Calendar); the button then covers it exactly,
-   * opaque, so that one cross shows.
+   * `isOverSkeleton`: the placeholder leaves the corner free; the button
+   * then sits where the cross of the form of Twake Calendar will be (34 × 34
+   * in its header, 32 px from the edge, 16 on a phone), so that it does not
+   * move when Calendar takes over.
    */
   closeButton?: { label: string; isShown: boolean; isOverSkeleton?: boolean }
 }
@@ -211,10 +212,9 @@ function Loading({ label }: { label: string }): ReactElement {
 }
 
 /**
- * The close button of the dialog, over the service. Over a skeleton, it
- * covers its inert cross: the cross of CalendarEventSkeleton sits in a
- * header 58 px high, in a box of 34 × 34 centred in it, 32 px from the edge
- * (16 on a phone); the button is opaque so that one cross shows.
+ * The close button of the dialog, over the service. Over a skeleton, it sits
+ * where the cross of Calendar's form is: in a header 58 px high, a box of
+ * 34 × 34 centred in it, 32 px from the edge (16 on a phone).
  */
 function CloseButton({
   name,
@@ -239,8 +239,7 @@ function CloseButton({
               right: isMobile ? 16 : 32,
               zIndex: 1,
               width: 34,
-              height: 34,
-              bgcolor: 'background.paper'
+              height: 34
             }
           : { position: 'absolute', top: 8, right: 8, zIndex: 1 }
       }
