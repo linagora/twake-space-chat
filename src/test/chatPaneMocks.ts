@@ -5,12 +5,14 @@ export const routerState = {
   /** What the screen that opened the room left in its navigation (D509). */
   locationState: null as unknown,
   address: '',
-  addressWrites: [] as string[]
+  addressWrites: [] as string[],
+  /** The path on screen: `/embed/…` inside Twake Space. */
+  pathname: '/'
 }
 
 export const routerMock = {
   useLocation: () => ({
-    pathname: '/',
+    pathname: routerState.pathname,
     search: '',
     state: routerState.locationState,
     key: 'k'

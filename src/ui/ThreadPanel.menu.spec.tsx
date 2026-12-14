@@ -6,10 +6,15 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 
 import { aMessage, aRoom } from '@/test/builders'
+import type * as Mocks from '@/test/chatPaneMocks'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ThreadPanel } from './ThreadPanel'
 
+jest.mock(
+  'react-router',
+  () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
+)
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -22,6 +27,7 @@ const mockInvalidate = jest.fn<Promise<void>, unknown[]>()
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: {
+      openAssistantPanel: null,
       tracking: { trackUiAction: jest.fn() },
       rooms: {
         fetchRoomList: () =>

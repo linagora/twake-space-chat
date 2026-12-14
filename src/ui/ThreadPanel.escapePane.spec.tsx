@@ -16,6 +16,7 @@ import { CallWindow } from '@/ds/CallWindow/CallWindow'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { FloatingWindowStack } from '@/ds/FloatingWindow/FloatingWindow'
 import { aMessage } from '@/test/builders'
+import type * as Mocks from '@/test/chatPaneMocks'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { setShellViewport } from '@/test/shellViewport'
 
@@ -25,12 +26,17 @@ import { ThreadPanel } from './ThreadPanel'
 jest.setTimeout(60_000)
 const SOON = { timeout: 20_000 }
 
+jest.mock(
+  'react-router',
+  () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
+)
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: {
+      openAssistantPanel: null,
       tracking: { trackUiAction: jest.fn() },
       threads: {
         fetchThreadResolution: () =>

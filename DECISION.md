@@ -4501,3 +4501,17 @@ Clément: a task created from Chat should show in the conversation, with its car
 - **Where not**: « Create a task » on a message keeps D837, a toast only (the task notes a message, it is not news for the room). Nothing on a cancel, when Tasks cannot show its form, or when the address Tasks gives back is not a task link of `TWAKE_TASKS_URL`. A thread composer offers no task (D903).
 - **Matrix spec** (D418): a plain `m.text` with its link, readable by every client; no custom field.
 - `src/ui/useCreateTask.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/useRoomComposer.tsx`; specs `CreateTask.spec.tsx`, `ChatPane.slashActions.spec.tsx`; `e2e/tests/create-task.e2e.ts` (nightly).
+
+## D933. Twake Assistant beside a room, on its messages (asked by Clément, 2026-12-14; for the CANUT)
+
+Decided in a meeting with the assistant team: the side panel is Twake Assistant, as in Drive and Twake Space; the harness stays the bot of the user.
+
+- **What**: a button of the header opens Twake Assistant in the side pane, the Cozy intent `OPEN io.cozy.ai.chat.conversations`, never an address of our own. Chips summarise the new messages, the conversation, or list its decisions and tasks. « Insert » adds an answer to the draft. The menu of a thread opens it on that thread.
+- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version: reading a period on request is the next step.
+- **Never in an encrypted room**, even with the switch of D215 on: the switch promises one text at a time, while here the whole conversation would leave the encryption and the stack would keep it.
+- **Where not**: inside Twake Space, which has its own panel (D164); the room of the user's assistant; a space; without the stack of the workplace.
+- « Summarise the thread » folds the window of the thread (closes it on a phone): a window lies over the side pane and would hide the assistant.
+- Another room closes it: the text of one room never joins a conversation about another.
+- **Matrix spec** (D418): not concerned, nothing is sent to the homeserver.
+- **Risk**: a message may hold instructions for the model; it has no tool, and nothing is sent without a click of the user.
+- `src/domain/roomTranscript.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/adapters/assistant/TwakeAssistantPanel.ts`, `src/ui/AssistantPanel.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).

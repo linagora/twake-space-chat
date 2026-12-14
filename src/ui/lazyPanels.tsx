@@ -87,6 +87,10 @@ const loaders = {
   EmojiPickerPanel: () =>
     import('./EmojiPickerPanel').then(module => ({
       default: module.EmojiPickerPanel
+    })),
+  AssistantPanel: () =>
+    import('./AssistantPanel').then(module => ({
+      default: module.AssistantPanel
     }))
 }
 
@@ -175,6 +179,7 @@ export const RoomImageViewer = panel(loaders.RoomImageViewer)
 export const ScheduledMessagesView = panel(loaders.ScheduledMessagesView)
 export const RoomEditPanel = panel(loaders.RoomEditPanel)
 export const FolderPage = panel(loaders.FolderPage)
+export const AssistantPanel = panel(loaders.AssistantPanel)
 export const EmojiPickerPanel = panel(
   loaders.EmojiPickerPanel,
   PickerPlaceholder

@@ -286,6 +286,10 @@ settled in silence (D620).
   shown only with `quiet_hours: true` in `app.twake.chat` of the well-known) is
   applied by the Synapse module `synapse-module/twake_quiet_hours.py`, which
   turns `.m.rule.master` on outside the window; the app never silences by it.
+- **Assistant panel** (DECISION.md D933): Twake Assistant in the side pane of
+  a room, a Cozy intent given the messages as text (`openAssistantPanel`).
+  Never in an encrypted room, nor inside Twake Space. It is not the assistant
+  of the harness (D98), which is a Matrix account.
 - **Public rooms** (DECISION.md D543): a room with the join rule `public` allows
   its own server alone (`m.room.server_acl`, set by `synapse-module/twake_public_rooms.py`
   for every client, `close-public-rooms.mjs` for the older ones, proved between two

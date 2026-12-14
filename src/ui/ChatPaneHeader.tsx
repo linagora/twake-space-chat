@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
+import { Ai, Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import { Skeleton, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
@@ -51,6 +51,11 @@ interface ChatPaneHeaderProps {
   hasAssistant: boolean
   assistantOffer: 'invite' | 'pending' | null
   onInviteAssistant: () => void
+  /**
+   * Twake Assistant in the side pane (D933): null where it is not offered.
+   * The button of the header, or on a phone an item of the « … ».
+   */
+  assistantPanel: { isOpen: boolean; onToggle: () => void } | null
   isLanding: boolean
   mayPost: boolean
   isInfoOpen: boolean
@@ -209,6 +214,7 @@ function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
       {/* Invited by choice, after a warning (D128, D553): the sparkle of
           the mockup */}
       <AssistantHeaderAction action={isInMenu ? null : assistant} />
+      <AssistantPanelAction panel={isInMenu ? null : props.assistantPanel} />
       {/* The assistant and a space take no call. Outside the frame every
           other room starts it here, left of the search (D315) */}
       {props.isAssistantRoom || props.isLanding ? null : (
@@ -295,10 +301,34 @@ function AssistantHeaderAction({
   )
 }
 
+/**
+ * Twake Assistant in the side pane. Not the sparkle of the invitation above:
+ * its own icon, pressed while the pane is open.
+ */
+function AssistantPanelAction({
+  panel
+}: {
+  panel: ChatPaneHeaderProps['assistantPanel']
+}): ReactElement | null {
+  const { t } = useI18n()
+  if (!panel) return null
+  return (
+    <IconAction
+      label={t('assistantPanel.title')}
+      data-testid="header-assistant-panel"
+      aria-pressed={panel.isOpen}
+      onClick={panel.onToggle}
+    >
+      <Icon icon={Ai} />
+    </IconAction>
+  )
+}
+
 /** The « … » menu of the room or of the person. */
 function RoomMenu(
   props: ChatPaneHeaderProps & { assistant: AssistantAction }
 ): ReactElement | null {
+  const { t } = useI18n()
   const { info, isInfoOpen, onToggleInfo, onOpenProfile } = props
   if (props.isEmbedded || !info) return null
   return (
@@ -309,7 +339,14 @@ function RoomMenu(
       name={info.name}
       notificationLevel={info.notificationLevel}
       {...(props.isInMenu
-        ? { onSearch: props.onSearch, assistant: props.assistant }
+        ? {
+            onSearch: props.onSearch,
+            assistant: props.assistant,
+            assistantPanel: props.assistantPanel && {
+              label: t('assistantPanel.title'),
+              onClick: props.assistantPanel.onToggle
+            }
+          }
         : {})}
       addContact={props.addContact}
       onOpenInfo={() => {
