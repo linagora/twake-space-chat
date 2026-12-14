@@ -44,11 +44,16 @@ describe('the time to the room list, split in three', () => {
     }
   }
 
-  const measured = (metric: string, value: number): object => ({
+  const measured = (
+    metric: string,
+    value: number,
+    isEmbedded = false
+  ): object => ({
     name: 'performance_measured',
     metric,
     value,
-    sampleRate: 1
+    sampleRate: 1,
+    isEmbedded
   })
   const becomes = (visibility: DocumentVisibilityState): void => {
     Object.defineProperty(document, 'visibilityState', {
@@ -83,6 +88,7 @@ describe('the time to the room list, split in three', () => {
   afterEach(() => {
     Reflect.deleteProperty(document, 'visibilityState')
     Reflect.deleteProperty(performance, 'getEntriesByName')
+    window.history.pushState({}, '', '/')
   })
 
   it('sends the three durations with the time to the room list when the page is hidden', () => {
@@ -94,6 +100,26 @@ describe('the time to the room list, split in three', () => {
     becomes('hidden')
 
     expect(new Set(sent)).toEqual(new Set(ALL_FOUR))
+  })
+
+  // Framed pages may load hidden: their times would spoil the figure of Chat
+  // opened alone, so every measure says which of the two it comes from
+  it('says every measure comes from a framed page when Chat is framed', () => {
+    window.history.pushState({}, '', '/embed/rooms/!room:example.org')
+    renderHook(() => {
+      usePerformanceReport(app, true)
+    })
+
+    becomes('hidden')
+
+    expect(new Set(sent)).toEqual(
+      new Set([
+        measured('room_list', 6000, true),
+        measured('accounts_start', 1200, true),
+        measured('sso_wait', 3000, true),
+        measured('first_rooms', 1800, true)
+      ])
+    )
   })
 
   it('sends them once, however often the page is hidden', () => {
@@ -229,6 +255,7 @@ describe('the room openings and the Web Vitals', () => {
   afterEach(() => {
     jest.useRealTimers()
     jest.restoreAllMocks()
+    window.history.pushState({}, '', '/')
     for (const key of ['mark', 'clearMarks', 'clearMeasures', 'measure']) {
       Reflect.deleteProperty(performance, key)
     }
@@ -250,7 +277,28 @@ describe('the room openings and the Web Vitals', () => {
         name: 'performance_measured',
         metric: 'room_open',
         value: 250,
-        sampleRate: 10
+        sampleRate: 10,
+        isEmbedded: false
+      }
+    ])
+  })
+
+  it('says a room opening comes from a framed page when Chat is framed', () => {
+    window.history.pushState({}, '', '/embed/rooms/!room:example.org')
+    jest.spyOn(Math, 'random').mockReturnValue(0.05)
+    renderHook(() => {
+      usePerformanceReport(app, true)
+    })
+
+    openRoom('room-framed')
+
+    expect(sent).toEqual([
+      {
+        name: 'performance_measured',
+        metric: 'room_open',
+        value: 250,
+        sampleRate: 10,
+        isEmbedded: true
       }
     ])
   })
@@ -326,13 +374,35 @@ describe('the room openings and the Web Vitals', () => {
           name: 'performance_measured',
           metric: 'LCP',
           value: 1235,
-          sampleRate: 1
+          sampleRate: 1,
+          isEmbedded: false
         },
         {
           name: 'performance_measured',
           metric: 'CLS',
           value: 123,
-          sampleRate: 1
+          sampleRate: 1,
+          isEmbedded: false
+        }
+      ])
+    })
+
+    it('says a Web Vital comes from a framed page when Chat is framed', async () => {
+      window.history.pushState({}, '', '/embed/rooms/!room:example.org')
+      renderHook(() => {
+        usePerformanceReport(app, true)
+      })
+      await afterFirstPaint()
+
+      observers.FCP?.({ name: 'FCP', value: 800 })
+
+      expect(sent).toEqual([
+        {
+          name: 'performance_measured',
+          metric: 'FCP',
+          value: 800,
+          sampleRate: 1,
+          isEmbedded: true
         }
       ])
     })
