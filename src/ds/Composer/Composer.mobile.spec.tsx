@@ -9,6 +9,7 @@ import { type ReactElement } from 'react'
 
 import { useTheme } from '@linagora/twake-mui'
 
+import { DensityProvider } from '@/ds/Density/Density'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Composer, type ComposerProps } from './Composer'
@@ -73,9 +74,12 @@ function Probes(): ReactElement {
   )
 }
 
-const renderComposer = (props: Partial<ComposerProps> = {}): void => {
+const renderComposer = (
+  props: Partial<ComposerProps> = {},
+  compact = false
+): void => {
   renderWithTheme(
-    <>
+    <DensityProvider compact={compact}>
       <Probes />
       <Composer
         placeholder="Message"
@@ -85,7 +89,7 @@ const renderComposer = (props: Partial<ComposerProps> = {}): void => {
         {...everything()}
         {...props}
       />
-    </>
+    </DensityProvider>
   )
 }
 
@@ -359,6 +363,21 @@ function px(value: string): number {
   return parseFloat(value) || 0
 }
 
+/**
+ * One side of a padding or a margin: jsdom leaves the longhand empty where the
+ * theme wrote the shorthand (« 10px calc(…) 6px calc(…) »), so read that too.
+ */
+function edge(
+  style: CSSStyleDeclaration,
+  kind: 'padding' | 'margin',
+  side: 'Top' | 'Right' | 'Bottom' | 'Left'
+): number {
+  const long = style[`${kind}${side}`]
+  if (long) return px(long)
+  const parts = style[kind].match(/(?:[^\s(]|\([^)]*\)[^\s]*)+/g) ?? []
+  const [t = '0', r = t, b = t, l = r] = parts
+  return px({ Top: t, Right: r, Bottom: b, Left: l }[side])
+}
 /** Offset of `node` from the edge of the field, by the paddings and margins above it. */
 function inset(node: HTMLElement, side: 'Left' | 'Right'): number {
   const field = screen.getByTestId('composer-field')
@@ -381,6 +400,61 @@ function textBox(): HTMLElement {
     at = parentOf(at)
   return at
 }
+/** Sum of `read` over the ancestors of `node`, up to the child of the field. */
+function upToField(
+  node: HTMLElement,
+  read: (s: CSSStyleDeclaration) => number
+): number {
+  let total = 0
+  for (
+    let at: HTMLElement | null = node.parentElement;
+    at;
+    at = at.parentElement
+  ) {
+    if (at === screen.getByTestId('composer-field')) break
+    total += read(getComputedStyle(at))
+  }
+  return total
+}
+/** Paddings and margins above and under the text, in the ancestors of the textbox. */
+function aboveTheText(): { top: number; bottom: number } {
+  const node = field()
+  return {
+    top: upToField(
+      node,
+      s => edge(s, 'padding', 'Top') + edge(s, 'margin', 'Top')
+    ),
+    bottom: upToField(
+      node,
+      s => edge(s, 'padding', 'Bottom') + edge(s, 'margin', 'Bottom')
+    )
+  }
+}
+/**
+ * Everything between the right edge of the « + » button and the start of the
+ * text: its margins and the ancestors' on the way out, the gap of the row,
+ * then the margins and paddings of the ancestors of the textbox and its own.
+ */
+function spaceAfterPlus(): number {
+  const plus = button('Attach')
+  const text = field()
+  const own = getComputedStyle(text)
+  const row = getComputedStyle(screen.getByTestId('composer-field'))
+  return (
+    edge(getComputedStyle(plus), 'margin', 'Right') +
+    upToField(
+      plus,
+      s => edge(s, 'padding', 'Right') + edge(s, 'margin', 'Right')
+    ) +
+    px(row.columnGap) +
+    upToField(
+      text,
+      s => edge(s, 'padding', 'Left') + edge(s, 'margin', 'Left')
+    ) +
+    edge(own, 'padding', 'Left') +
+    edge(own, 'margin', 'Left')
+  )
+}
 const radiusOfField = (): string =>
   getComputedStyle(screen.getByTestId('composer-field')).borderRadius
 
@@ -393,14 +467,48 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     window.matchMedia = matchMedia
   })
 
-  it('centres the placeholder vertically in the collapsed field', () => {
-    renderComposer()
+  describe.each([
+    ['Comfortable', false],
+    ['Compact', true]
+  ])('collapsed, %s density', (_name, compact) => {
+    it('centres the text of the placeholder on the axis of « + » and the microphone', () => {
+      renderComposer({}, compact)
 
-    const style = getComputedStyle(textBox())
-    expect(px(style.paddingTop)).toBe(px(style.paddingBottom))
-    expect(
-      getComputedStyle(screen.getByTestId('composer-field')).alignItems
-    ).toBe('center')
+      // The placeholder takes the padding of the textbox itself: it must be even
+      const own = getComputedStyle(field())
+      expect(edge(own, 'padding', 'Top')).toBe(edge(own, 'padding', 'Bottom'))
+      // Nothing above it may shift the line: every ancestor up to the field
+      expect(aboveTheText().top).toBe(aboveTheText().bottom)
+      expect(
+        getComputedStyle(screen.getByTestId('composer-field')).alignItems
+      ).toBe('center')
+    })
+
+    it('keeps 16 px of padding in all around the text, so the row keeps its height', () => {
+      renderComposer({}, compact)
+
+      const own = getComputedStyle(field())
+      expect(edge(own, 'padding', 'Top') + edge(own, 'padding', 'Bottom')).toBe(
+        16
+      )
+    })
+
+    it('leaves exactly 8 px between the « + » button and the start of the text', () => {
+      renderComposer({}, compact)
+
+      // 6 px of the button + 2 px of its glyph: 16 px of visible space
+      expect(spaceAfterPlus()).toBe(8)
+    })
+  })
+
+  it('keeps the text field of the expanded composer at 10 px above, 6 below', async () => {
+    renderComposer()
+    focusField()
+    await waitFor(expectExpanded)
+
+    const own = getComputedStyle(field())
+    expect(edge(own, 'padding', 'Top')).toBe(10)
+    expect(edge(own, 'padding', 'Bottom')).toBe(6)
   })
 
   it('rounds the field as a 28 px pill when collapsed', () => {
@@ -415,19 +523,6 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     await waitFor(expectExpanded)
 
     expect(radiusOfField()).toBe('22px')
-  })
-
-  it('leaves 12 px between « + » and the placeholder when collapsed', () => {
-    renderComposer()
-
-    // The gap of the flex row, plus what sits between « + » and the text
-    const fieldBox = screen.getByTestId('composer-field')
-    const gap = px(getComputedStyle(fieldBox).columnGap)
-    const between =
-      gap +
-      px(getComputedStyle(textBox()).paddingLeft) +
-      px(getComputedStyle(parentOf(button('Attach'))).marginRight)
-    expect(between).toBe(12)
   })
 
   // jsdom has no layout: this compares the paddings and margins from the
