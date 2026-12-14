@@ -35,7 +35,7 @@ interface Callbacks {
 async function openMenu(
   room: Partial<Room> = {},
   hasAssistantPanel = true,
-  window: { isFolded?: boolean; isExpanded?: boolean } = {}
+  { isExpanded = false }: { isExpanded?: boolean } = {}
 ): Promise<Callbacks> {
   const callbacks: Callbacks = {
     onToggleFolded: jest.fn(),
@@ -55,8 +55,8 @@ async function openMenu(
       <ThreadPanel
         roomId={ROOM}
         threadId="$t"
-        isFolded={window.isFolded ?? false}
-        isExpanded={window.isExpanded ?? false}
+        isFolded={false}
+        isExpanded={isExpanded}
         onToggleExpanded={jest.fn()}
         onToggleFolded={callbacks.onToggleFolded}
         onLeaveExpanded={callbacks.onLeaveExpanded}
@@ -73,6 +73,14 @@ async function openMenu(
   })
   fireEvent.click(await screen.findByTestId('thread-menu'))
   return callbacks
+}
+
+// The subtitle comes from the room list, which the offer reads too: once it
+// shows, the offer has had its answer
+async function roomListHasArrived(): Promise<void> {
+  expect((await screen.findByTestId('pane-subtitle')).textContent).toContain(
+    'chat.threadInRoom {"room":"Design"}'
+  )
 }
 
 const ASSISTANT_ADDRESS = `/rooms/${encodeURIComponent(ROOM)}?assistant=${encodeURIComponent('$t')}`
@@ -110,6 +118,7 @@ it('offers nothing in the thread of an encrypted room', async () => {
   await openMenu({ isEncrypted: true })
 
   expect(await screen.findByTestId('thread-follow')).not.toBeNull()
+  await roomListHasArrived()
   expect(screen.queryByTestId('thread-summarise')).toBeNull()
 })
 
@@ -117,6 +126,7 @@ it('offers nothing without the stack of the workplace', async () => {
   await openMenu({}, false)
 
   expect(await screen.findByTestId('thread-follow')).not.toBeNull()
+  await roomListHasArrived()
   expect(screen.queryByTestId('thread-summarise')).toBeNull()
 })
 
@@ -125,6 +135,7 @@ it('offers nothing inside Twake Space, which has its own assistant', async () =>
   await openMenu()
 
   expect(await screen.findByTestId('thread-follow')).not.toBeNull()
+  await roomListHasArrived()
   expect(screen.queryByTestId('thread-summarise')).toBeNull()
 })
 
@@ -161,15 +172,6 @@ describe('after « Summarise the thread », the window leaves the pane free', ()
     expect(callbacks.onClose).toHaveBeenCalledTimes(1)
     expect(callbacks.onToggleFolded).not.toHaveBeenCalled()
     expect(callbacks.onLeaveExpanded).not.toHaveBeenCalled()
-    expect(routerState.navigations).toEqual([ASSISTANT_ADDRESS])
-  })
-
-  it('leaves a window that is already folded as it is', async () => {
-    const callbacks = await press(openMenu({}, true, { isFolded: true }))
-
-    expect(callbacks.onToggleFolded).not.toHaveBeenCalled()
-    expect(callbacks.onLeaveExpanded).not.toHaveBeenCalled()
-    expect(callbacks.onClose).not.toHaveBeenCalled()
     expect(routerState.navigations).toEqual([ASSISTANT_ADDRESS])
   })
 })

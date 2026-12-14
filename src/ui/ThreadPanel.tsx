@@ -92,7 +92,7 @@ export function ThreadPanel({
       // to the room on screen). Our navigation comes last, so it wins: the
       // address asks for the pane (`?assistant=`), and drops `?thread=`
       if (isPhone) onClose()
-      else if (!isFolded) (isExpanded ? onLeaveExpanded : onToggleFolded)?.()
+      else (isExpanded ? onLeaveExpanded : onToggleFolded)?.()
       void navigate(
         `/rooms/${encodeURIComponent(roomId)}?assistant=${encodeURIComponent(threadId)}`
       )
