@@ -626,6 +626,12 @@ test('after consent, a page put away tells the time to the room list and the thr
       .poll(() => valuesOf(metric).length, { timeout: 15_000 })
       .toBe(1)
   }
+  // Chat opened alone, not framed in Twake Space
+  const flags = sent()
+    .filter(event => event.name === 'performance_measured')
+    .map(event => (event.properties as { isEmbedded: boolean }).isEmbedded)
+  expect(flags.length).toBeGreaterThanOrEqual(4)
+  expect(flags.every(flag => flag === false)).toBe(true)
   const values = parts.map(metric => valuesOf(metric)[0] ?? -1)
   for (const value of values) expect(value).toBeGreaterThanOrEqual(0)
   // Each is rounded on its own: 2 ms at most between the sum and the whole

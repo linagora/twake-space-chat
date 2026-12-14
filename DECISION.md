@@ -4465,7 +4465,7 @@ On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by s
 Feedback of the designer on D906: the two states did not flow into each other, and nothing said which message a long-press menu acted on.
 
 - **Shape**: below 769 px, in the `new` layout, the field is rounded 28 px in both states (a pill when collapsed), the radius easing between them (150 ms). From 769 px up it keeps 14 px.
-- **Collapsed**: « Message » is centred vertically; 12 px between « + » and it. « + » and the microphone keep the inset the expanded row gives them: they do not move on expand.
+- **Collapsed**: « Message » is centred vertically, the text itself and not only its box; 16 px between the circle of « + » and it, 8 px from the edge of its button (was 12 px; designer, 2026-12-14). « + » and the microphone keep the inset the expanded row gives them: they do not move on expand.
 - **Keyboard first**: a tap on the field opens the keyboard, and the composer expands once the visual viewport shrinks (the keyboard is up), or after 350 ms without a visual viewport or a change (`useCollapsedOnPhone`).
 - **Back key**: the Android back key hides the keyboard and leaves the focus: when the visual viewport grows back and nothing is in the composer, the field is blurred and the composer collapses. A tap outside folds it as before.
 - **Scribe**: its icon is `primary.main` on a phone too, as on a computer (reverses the `text.primary` of D906 for the Scribe alone).
@@ -4473,12 +4473,12 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.
 
-## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927; updated 2026-12-13)
+## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927; updated 2026-12-14)
 
 Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
 
 - **Top**: no blur layer in `FloatingTop`. The timeline is masked, and its messages fade progressively behind the header: from the foot of the header, transparent 40 px above, 5 % at 24 px above, 15 % at 8 px above, opaque 8 px below (16, 32, 48 and 64 px under the 56 px header; Swann, 2026-12-13, tuned in the browser; was transparent down to the foot and opaque 48 px below). The stops follow the header height, so Compact fades the same. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
-- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 32 px from the sides and 24 px from the bottom, rounded 24 px, set apart by its border alone, without a shadow (Swann, 2026-12-13); its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades.
+- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 16 px from the sides and the bottom, 8 px in Compact (Clément, 2026-12-14; was 32 px and 24 px at every density), rounded 24 px, set apart by its border alone, without a shadow (Swann, 2026-12-13); its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades.
 - **Phone**: the field is rounded 28 px when collapsed and 22 px when open (was 28 px in both, D927), with the same easing.
 - The classic layout keeps D564.
 - **Matrix spec** (D418): not concerned, display only.

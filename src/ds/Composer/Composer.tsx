@@ -684,7 +684,7 @@ export function Composer({
       sx={theme => {
         const padding = theme.spacing(isDense ? 1 : 2)
         // From 769 px a floating composer is a card: FloatingComposer gives
-        // it its 32 / 24 px, so it adds none
+        // it its margins, so it adds none
         if (plain && !isPhone) return { p: 0 }
         return {
           p: padding,
@@ -709,10 +709,10 @@ export function Composer({
             display: 'flex',
             flexDirection: isCollapsed ? 'row' : 'column',
             alignItems: isCollapsed ? 'center' : undefined,
-            // Collapsed: 12 px from « + » to the text (8 gap + 4 padding of
-            // the text); the inset of « + » and the microphone is the one the
-            // bar gives them expanded, so they do not move on expand
-            columnGap: isCollapsed ? 1 : undefined,
+            // Collapsed: no gap, so the 8 px of the field itself are the whole
+            // distance from « + » to the text; the inset of « + » and the
+            // microphone is the one the bar gives them expanded, so they do
+            // not move on expand
             px: isCollapsed ? (isDense ? 0.5 : 1) : undefined,
             border: 1,
             borderColor: edge,
@@ -819,10 +819,10 @@ export function Composer({
                     // Collapsed, the field is the middle of the row
                     flex: isCollapsed ? 1 : undefined,
                     minWidth: 0,
-                    px: isCollapsed ? 0.5 : isDense ? 1 : 1.75,
+                    px: isCollapsed ? 0 : isDense ? 1 : 1.75,
                     pt: isDense ? 0.5 : 1,
-                    // Collapsed: as high above the text as under it, so the
-                    // placeholder is centred
+                    // Collapsed: the field pads itself 8 px above and under
+                    // its text (isOneRow), so the placeholder is centred
                     pb: isCollapsed ? (isDense ? 0.5 : 1) : 0.25
                   }
             }
@@ -895,6 +895,7 @@ export function Composer({
                   <MarkdownField
                     key={`text-${String(index)}`}
                     isCompact={!isClassic}
+                    isOneRow={isCollapsed}
                     placeholder={
                       segments.length === 1 ? placeholder : undefined
                     }

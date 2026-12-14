@@ -48,3 +48,28 @@ test('the title and the search keep their place between Contacts and Chat', asyn
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('density-comfortable').click()
 })
+
+// One focus outline for the search of the room list: the blue line of the
+// whole pill, never a square ring around the input inside it
+test('a focused search draws its line around the pill, nothing around the input', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await untilUnlocked(fixtures)
+
+  await screen.getByTestId('sidebar-search').getByRole('textbox').click()
+
+  const drawn = await browser.evaluate(() => {
+    const input = document.querySelector('[data-testid="sidebar-search"] input')
+    const pill = input?.closest('.MuiPaper-root')
+    if (!input || !pill) return null
+    const rings: string[] = []
+    for (let el: Element | null = input; el && el !== pill;) {
+      if (getComputedStyle(el).outlineStyle !== 'none') rings.push(el.className)
+      el = el.parentElement
+    }
+    return { rings, pillLine: getComputedStyle(pill).boxShadow }
+  })
+  expect(drawn?.rings).toEqual([])
+  expect(drawn?.pillLine).toContain('inset')
+})

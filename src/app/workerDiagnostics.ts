@@ -17,7 +17,8 @@ export function createWorkerDiagnostics(): Diagnostics & {
   /**
    * A method the worker serves threw: the page reports it too, though its
    * caller may swallow the rejection. The method name alone, never the
-   * account or the arguments (D40).
+   * account or the arguments (D40). A lost connection is no bug: it leaves a
+   * breadcrumb (operation `warn`), the trail of a later error.
    */
   reportServed(error: unknown, target: string, method: string): void
 } {
@@ -39,10 +40,16 @@ export function createWorkerDiagnostics(): Diagnostics & {
   return {
     report,
     reportServed: (error, target, method) => {
-      report(error, {
-        area: 'worker',
-        operation: `${target.replace(/ .*/, '')}.${method}`
-      })
+      const operation = `${target.replace(/ .*/, '')}.${method}`
+      // By name: the SDK writes it as a literal, which the build keeps
+      if (error instanceof Error && error.name === 'ConnectionError') {
+        report(new Error(`${operation}: connection lost`), {
+          area: 'worker',
+          operation: 'warn'
+        })
+        return
+      }
+      report(error, { area: 'worker', operation })
     },
     attach: tab => {
       tabs.add(tab)

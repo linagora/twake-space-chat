@@ -51,6 +51,8 @@ const HIGH_CONTRAST_STYLES = {
   'html[data-contrast="more"] [data-testid="message-bubble"]': {
     outline: HC_EDGE
   },
+  'html[data-contrast="more"] [data-testid="header-actions"], html[data-contrast="more"] [data-testid="pinned-chip"]':
+    { outline: HC_EDGE },
   // The current room, tab and section, the pressed chip
   'html[data-contrast="more"] [aria-current="page"], html[data-contrast="more"] [aria-pressed="true"], html[data-contrast="more"] .Mui-selected':
     { boxShadow: HC_CURRENT },
@@ -74,7 +76,12 @@ const HIGH_CONTRAST_STYLES = {
       outline: '2px solid Highlight',
       outlineOffset: '-2px'
     },
-    '.MuiBadge-badge': { border: '1px solid CanvasText' }
+    '.MuiBadge-badge': { border: '1px solid CanvasText' },
+    // The shadow ring is dropped: the pills keep an edge (`html` to win over
+    // the `outline: 0` of a MUI button)
+    'html [data-testid="header-actions"], html [data-testid="pinned-chip"]': {
+      outline: '1px solid CanvasText'
+    }
   }
 }
 
@@ -101,6 +108,9 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     MuiInputBase: {
       styleOverrides: {
         root: ({ theme }) => ({
+          // Since MUI 9.6 `focusVisible` also rings a bare field, a square
+          // inside the round search bar: its frame shows the focus
+          '&.Mui-focused': { outlineStyle: 'none' },
           '@media (pointer: coarse)': {
             fontSize: `max(16px, ${theme.typography.pxToRem(16)})`
           }
