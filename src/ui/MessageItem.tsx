@@ -134,6 +134,7 @@ import {
 import { rememberEmoji } from './recentEmojis'
 import { replyCaption } from './replyCaption'
 import { useSendTiming } from './sendTiming'
+import { showToast } from './toasts'
 import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { type Translate, useI18n } from './useI18n'
@@ -988,6 +989,11 @@ function MessageItemView({
     }
   }
 
+  // The browser cannot play the sound (Sentry 407): say it, with the way out
+  const unplayable = (): void => {
+    showToast({ message: t('chat.audioUnplayable'), isError: true })
+  }
+
   useSendTiming(message)
   const translation = useMessageTranslation(
     message.text,
@@ -1421,6 +1427,7 @@ function MessageItemView({
               input: 'pointer'
             })
           }}
+          onPlayFailed={unplayable}
         />
       ) : attachment && preview !== null && isPlayableAudio(attachment) ? (
         <AudioPlayer
@@ -1439,6 +1446,7 @@ function MessageItemView({
               input: 'pointer'
             })
           }}
+          onPlayFailed={unplayable}
           onDownload={() => {
             void download()
           }}

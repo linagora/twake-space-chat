@@ -34,6 +34,8 @@ export interface VoicePlayerProps {
   /** « 0:12 » for a number of milliseconds. */
   formatTime: (milliseconds: number) => string
   onPlay?: () => void
+  /** The browser could not play the sound. */
+  onPlayFailed?: () => void
 }
 
 /** What an arrow key moves, in milliseconds. */
@@ -47,7 +49,8 @@ export function VoicePlayer({
   pauseLabel,
   positionLabel,
   formatTime,
-  onPlay
+  onPlay,
+  onPlayFailed
 }: VoicePlayerProps): ReactElement {
   const palette = useTheme().vars.palette
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -102,7 +105,11 @@ export function VoicePlayer({
     const element = audio.current
     if (!element) return
     if (element.paused) {
-      playAlone(element)
+      playAlone(element, () => {
+        // The element may not tell its pause: the button goes back to « Play »
+        setIsPlaying(false)
+        onPlayFailed?.()
+      })
       onPlay?.()
     } else {
       element.pause()

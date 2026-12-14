@@ -187,6 +187,7 @@
       "play": "Play %{name}",
       "compact": "Mini player"
     },
+    "audioUnplayable": "This audio cannot be played here. Download it to listen to it.",
     "videoUnplayable": "This video cannot be played here. Download it to watch it.",
     "imageUndisplayable": "This image couldn't be displayed here. Download it to view.",
     "sendFailed": "The message was not sent. %{reason}",

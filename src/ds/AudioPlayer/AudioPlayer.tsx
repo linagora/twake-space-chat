@@ -26,6 +26,8 @@ export interface AudioPlayerProps {
   /** « 0:12 » for a number of milliseconds. */
   formatTime: (milliseconds: number) => string
   onPlay?: () => void
+  /** The browser could not play the sound. */
+  onPlayFailed?: () => void
   onDownload: () => void
 }
 
@@ -42,6 +44,7 @@ export function AudioPlayer({
   downloadLabel,
   formatTime,
   onPlay,
+  onPlayFailed,
   onDownload
 }: AudioPlayerProps): ReactElement {
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -92,7 +95,11 @@ export function AudioPlayer({
     const element = audio.current
     if (!element) return
     if (element.paused) {
-      playAlone(element)
+      playAlone(element, () => {
+        // The element may not tell its pause: the button goes back to « Play »
+        setIsPlaying(false)
+        onPlayFailed?.()
+      })
       onPlay?.()
     } else {
       element.pause()
