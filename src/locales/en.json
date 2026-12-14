@@ -874,7 +874,9 @@
     "sharedChats": "Chats in common",
     "username": "Username",
     "verify": "Verify",
-    "verified": "Verified"
+    "verified": "Verified",
+    "mailNewMessage": "New message",
+    "mailSubject": "Subject"
   },
   "devices": {
     "title": "Security and devices",
@@ -1381,7 +1383,20 @@
     "actionsOf": "Actions of %{title}",
     "associateCard": "Associate with the room",
     "associatedToast": "Meeting added to the room info",
-    "alreadyAssociated": "This meeting is already in this room."
+    "alreadyAssociated": "This meeting is already in this room.",
+    "form": {
+      "heading": "Create",
+      "title": "Add title",
+      "repeat": "Doesn't repeat",
+      "participants": "Add participants",
+      "videoConference": "Add Visio conference",
+      "description": "Add description",
+      "attachment": "Add Drive attachment",
+      "location": "Add location",
+      "calendar": "Calendar",
+      "moreOptions": "More options",
+      "save": "Save"
+    }
   },
   "status": {
     "set": "Set my status",

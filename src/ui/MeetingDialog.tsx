@@ -1,6 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
 
+import { CalendarEventSkeleton } from '@linagora/twake-app-skeleton/calendar'
+import { useBreakpoints } from '@linagora/twake-mui'
+
 import { type CreatedMeeting, type MeetingAttendees } from '@/domain/meeting'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
@@ -49,6 +52,7 @@ export function MeetingDialog({
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
+  const { isMobile } = useBreakpoints()
   const { data: attendees } = useQuery(
     meetingAttendeesQuery(app, queryClient, accountKey, roomId, userId)
   )
@@ -105,9 +109,36 @@ export function MeetingDialog({
       onContainer={setContainer}
       isClosedByService={isReady}
       // Calendar draws its own when it says so
-      closeButton={{ label: t('common.close'), isShown: !isCrossHidden }}
-      // The members first: never an empty form that fills afterwards
-      loadingLabel={attendees ? undefined : t('common.loading')}
+      closeButton={{
+        label: t('common.close'),
+        isShown: !isCrossHidden,
+        isOverSkeleton: !isReady
+      }}
+      // For assistive technologies: the skeleton is hidden from them
+      loadingLabel={isReady ? undefined : t('common.loading')}
+      // From the opening, the members being read included: never an empty
+      // form that fills afterwards
+      placeholder={
+        isReady ? null : (
+          <CalendarEventSkeleton
+            data-testid="meeting-skeleton"
+            isMobile={isMobile}
+            labels={{
+              heading: t('meeting.form.heading'),
+              title: t('meeting.form.title'),
+              repeat: t('meeting.form.repeat'),
+              participants: t('meeting.form.participants'),
+              videoConference: t('meeting.form.videoConference'),
+              description: t('meeting.form.description'),
+              attachment: t('meeting.form.attachment'),
+              location: t('meeting.form.location'),
+              calendar: t('meeting.form.calendar'),
+              moreOptions: t('meeting.form.moreOptions'),
+              save: t('meeting.form.save')
+            }}
+          />
+        )
+      }
     />
   )
 }

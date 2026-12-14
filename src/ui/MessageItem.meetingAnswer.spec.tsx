@@ -320,6 +320,9 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       })
       // The frame of Calendar goes inside the dialog
       expect(dialog.contains(scheduler.opened[0]?.container ?? null)).toBe(true)
+      // The skeleton is the form of a new event only (CREATE)
+      expect(screen.getByTestId('meeting-dialog')).toBeTruthy()
+      expect(screen.queryByTestId('meeting-skeleton')).toBeNull()
     })
 
     // « Vérifier puis envoyer » (Clément, 2026-11-21): the uid comes from a

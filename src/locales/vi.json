@@ -874,7 +874,9 @@
     "sharedChats": "Cuộc trò chuyện chung",
     "username": "Tên người dùng",
     "verify": "Xác minh",
-    "verified": "Đã xác minh"
+    "verified": "Đã xác minh",
+    "mailNewMessage": "Thư mới",
+    "mailSubject": "Chủ đề"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",
@@ -1381,7 +1383,20 @@
     "actionsOf": "Thao tác cho %{title}",
     "associateCard": "Liên kết với phòng",
     "associatedToast": "Đã thêm cuộc họp vào thông tin phòng",
-    "alreadyAssociated": "Cuộc họp này đã có trong phòng này."
+    "alreadyAssociated": "Cuộc họp này đã có trong phòng này.",
+    "form": {
+      "heading": "Tạo sự kiện",
+      "title": "Thêm tiêu đề",
+      "repeat": "Không lặp lại",
+      "participants": "Thêm người tham gia",
+      "videoConference": "Thêm cuộc họp trực tuyến",
+      "description": "Thêm mô tả",
+      "attachment": "Thêm tệp từ Drive",
+      "location": "Thêm địa điểm",
+      "calendar": "Lịch",
+      "moreOptions": "Thêm tùy chọn",
+      "save": "Lưu"
+    }
   },
   "status": {
     "set": "Đặt trạng thái của tôi",

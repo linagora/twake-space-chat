@@ -237,6 +237,60 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   expect(JSON.stringify(key)).not.toContain('@twake.test')
 })
 
+// Calendar takes its time: it takes the attendees, then waits for a button
+// to say it is ready (`readyToUse`), so that the check is deterministic,
+// never a sleep
+const CALENDAR_WAITING = `<!doctype html><html lang="en"><title>Twake Calendar</title><body><main><script>
+let started = false
+window.addEventListener('message', event => {
+  const data = event.data
+  if (started || !data || data.type || !Array.isArray(data.attendees)) return
+  started = true
+  const ready = document.createElement('button')
+  ready.textContent = 'Ready to use'
+  ready.onclick = () => parent.postMessage({ type: '${INTENT}:readyToUse' }, '*')
+  document.querySelector('main').append(ready)
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></main></body></html>`
+
+test('the skeleton of Calendar shows until Calendar is ready, with the only close button of Chat', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, CALENDAR_WAITING, ENV)
+  const stamp = String(Date.now())
+  await createRoom(`Meeting skeleton ${stamp}`, 'Shall we meet?')
+  await stubAddressBook(fixtures)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Meeting skeleton ${stamp}`)
+
+  await scheduleMeeting(fixtures)
+
+  const skeleton = screen.getByTestId('meeting-skeleton')
+  const calendar = calendarIn(fixtures)
+  await expect(
+    calendar.getByRole('button', { name: 'Ready to use' })
+  ).toBeAttached({ timeout: 30_000 })
+  await expect(skeleton).toBeVisible()
+  await expect(screen.getByTestId('meeting-picker')).toHaveAttribute(
+    'aria-busy',
+    'true'
+  )
+  await expect(
+    screen
+      .getByRole('dialog', { name: 'Schedule a meeting' })
+      .getByRole('button', { name: 'Close' })
+  ).toHaveCount(1)
+
+  // The skeleton covers the frame: Enter reaches its button
+  await calendar.getByRole('button', { name: 'Ready to use' }).press('Enter')
+
+  await expect(skeleton).toHaveCount(0)
+  await expect(screen.getByTestId('meeting-picker')).not.toHaveAttribute(
+    'aria-busy',
+    'true'
+  )
+})
+
 // D868 (Clément, 2026-12-02): the box of Chat starts at the size of the form
 // of Calendar, 570 px wide, the width Calendar asks for. The single dialog
 // needs linagora/twake-calendar-frontend#2218 (below 600 px Calendar keeps

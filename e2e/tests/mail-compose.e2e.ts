@@ -177,3 +177,75 @@ test('inside Twake Space, a user not yet signed in to the workplace writes an e-
     )
     .toEqual([])
 })
+
+// Twake Mail takes its time: it takes the message, then waits for a button
+// to say it is ready (`readyToUse`), so that the check is deterministic,
+// never a sleep
+const WAITING_MAIL = `<!doctype html><html lang="en"><title>Twake Mail</title><body><main><script>
+let started = false
+window.addEventListener('message', event => {
+  const data = event.data
+  if (started || !data || data.type || !data.to) return
+  started = true
+  const main = document.querySelector('main')
+  const heading = document.createElement('h1')
+  heading.textContent = 'New message to ' + data.to.join(', ')
+  const ready = document.createElement('button')
+  ready.textContent = 'Ready to use'
+  ready.onclick = () => {
+    parent.postMessage({ type: '${INTENT}:readyToUse' }, '*')
+    parent.postMessage({ type: '${INTENT}:hideCross' }, '*')
+  }
+  main.append(heading, ready)
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></main></body></html>`
+
+test('the skeleton of the composer shows the address until Twake Mail is ready, then goes', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, WAITING_MAIL, [
+    `window.TWAKE_MAIL_URL = 'https://mail.twake.test'`
+  ])
+  const stamp = String(Date.now())
+  await createRoom(`Mail skeleton ${stamp}`, 'Who wants coffee?')
+  await bobShowsHisEmail()
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mail skeleton ${stamp}`)
+
+  await screen
+    .getByRole('button', { name: 'View the profile of bob' })
+    .first()
+    .click()
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-email-send')
+    .click({ timeout: 30_000 })
+
+  // Twake Mail has not said `readyToUse`: the skeleton, with the address, one
+  // close button, and the box busy
+  const skeleton = screen.getByTestId('mail-compose-skeleton')
+  const mail = browser.frameLocator(
+    '[data-testid="mail-compose-picker"] iframe'
+  )
+  await expect(mail.getByRole('heading')).toBeVisible({ timeout: 30_000 })
+  await expect(skeleton).toBeVisible()
+  await expect(skeleton).toContainText('bob@twake.test')
+  await expect(screen.getByTestId('mail-compose-picker')).toHaveAttribute(
+    'aria-busy',
+    'true'
+  )
+  await expect(
+    screen
+      .getByTestId('mail-compose-dialog')
+      .getByRole('button', { name: 'Close' })
+  ).toHaveCount(1)
+
+  // The skeleton covers the frame: Enter reaches its button
+  await mail.getByRole('button', { name: 'Ready to use' }).press('Enter')
+
+  await expect(skeleton).toHaveCount(0)
+  await expect(screen.getByTestId('mail-compose-picker')).not.toHaveAttribute(
+    'aria-busy',
+    'true'
+  )
+})

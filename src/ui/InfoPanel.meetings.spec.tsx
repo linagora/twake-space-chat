@@ -844,6 +844,9 @@ describe('the meetings of a room in its info pane', () => {
         screen.getByRole('dialog').contains(asked?.container ?? null)
       ).toBe(true)
       expect(scheduler.scheduled).toEqual([])
+      // The skeleton is the form of a new event only (CREATE)
+      expect(screen.getByTestId('meeting-dialog')).toBeTruthy()
+      expect(screen.queryByTestId('meeting-skeleton')).toBeNull()
     })
 
     it('sends the event picked to the room as its card, and associates it', async () => {

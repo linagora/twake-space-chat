@@ -874,7 +874,9 @@
     "sharedChats": "Discussions en commun",
     "username": "Nom d'utilisateur",
     "verify": "Vérifier",
-    "verified": "Vérifié"
+    "verified": "Vérifié",
+    "mailNewMessage": "Nouveau message",
+    "mailSubject": "Sujet"
   },
   "devices": {
     "title": "Sécurité et appareils",
@@ -1381,7 +1383,20 @@
     "actionsOf": "Actions de %{title}",
     "associateCard": "Associer au salon",
     "associatedToast": "Réunion ajoutée aux infos du salon",
-    "alreadyAssociated": "Cette réunion est déjà dans ce salon."
+    "alreadyAssociated": "Cette réunion est déjà dans ce salon.",
+    "form": {
+      "heading": "Créer",
+      "title": "Ajouter un titre",
+      "repeat": "Ne se répète pas",
+      "participants": "Ajouter des participants",
+      "videoConference": "Ajouter une visioconférence",
+      "description": "Ajouter une description",
+      "attachment": "Ajouter un fichier depuis le drive",
+      "location": "Ajouter un lieu",
+      "calendar": "Calendrier",
+      "moreOptions": "Plus d'options",
+      "save": "Enregistrer"
+    }
   },
   "status": {
     "set": "Définir mon statut",

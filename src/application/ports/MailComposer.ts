@@ -7,6 +7,8 @@ export interface MailDraft {
 export type MailComposeOutcome = 'sent' | 'draft' | 'cancelled'
 
 export interface MailComposeEvents {
+  /** The composer shows: the dialog stops drawing its skeleton. */
+  onReady: () => void
   /** The composer shows its own close button: the dialog hides its own. */
   onHideCross: () => void
 }

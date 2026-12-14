@@ -577,6 +577,61 @@ describe('Schedule a meeting from the composer', () => {
       })
     })
 
+    // Twake Calendar takes a while to show: a skeleton, not a blank dialog
+    // (Clément, 2026-12-14, as the Drive picker)
+    describe('its skeleton', () => {
+      const busy = (): string | null =>
+        screen.getByTestId('meeting-picker').getAttribute('aria-busy')
+
+      it('shows while the members are read, then until Calendar is ready', async () => {
+        let answer: (members: readonly RoomMemberDetail[]) => void = () =>
+          undefined
+        const { scheduler } = renderPane({
+          fetchMembers: () =>
+            new Promise(resolve => {
+              answer = resolve
+            })
+        })
+
+        await chooseScheduleMeeting()
+        const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
+        expect(within(dialog).getByTestId('meeting-skeleton')).toBeTruthy()
+        expect(busy()).toBe('true')
+
+        act(() => {
+          answer([member(ME), member(BOB)])
+        })
+        await waitFor(() => {
+          expect(scheduler.scheduled).toHaveLength(1)
+        })
+        expect(within(dialog).getByTestId('meeting-skeleton')).toBeTruthy()
+        expect(busy()).toBe('true')
+        expect(
+          within(dialog).getByRole('progressbar', { name: 'Loading…' })
+        ).toBeTruthy()
+
+        await fromCalendar(() => {
+          scheduler.ready()
+        })
+
+        expect(within(dialog).queryByTestId('meeting-skeleton')).toBeNull()
+        expect(busy()).toBeNull()
+        expect(within(dialog).queryByRole('progressbar')).toBeNull()
+      })
+
+      it('has one close button while it loads, and it closes the dialog', async () => {
+        const { scheduler } = renderPane()
+        const { dialog } = await openMeetingForm(scheduler)
+
+        const close = within(dialog).getAllByRole('button', { name: 'Close' })
+        expect(close).toHaveLength(1)
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+        await isClosed()
+        expect(scheduler.stopCount).toBeGreaterThan(0)
+      })
+    })
+
     it('opens an empty form when the members cannot be read', async () => {
       const { scheduler } = renderPane({
         fetchMembers: () => Promise.reject(new Error('down'))
