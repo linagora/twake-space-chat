@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 
 import { Cross, Dash, Dots, Icon, Up } from '@linagora/twake-icons'
+import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -72,6 +74,8 @@ export function ThreadPanel({
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const { app, accountKey } = useChatApp()
   const [problem, setProblem] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('md'))
   const { isResolved, menuItems } = useThreadMenu({
     roomId,
     threadId,
@@ -81,6 +85,17 @@ export function ThreadPanel({
     onProblem: setProblem,
     onOpenRoom: () => {
       openRoom('menu')
+    },
+    onSummarise: () => {
+      // The window lies over the pane: on a phone it goes, elsewhere it folds
+      // (the expanded one also gives the middle column back, which navigates
+      // to the room on screen). Our navigation comes last, so it wins: the
+      // address asks for the pane (`?assistant=`), and drops `?thread=`
+      if (isPhone) onClose()
+      else (isExpanded ? onLeaveExpanded : onToggleFolded)?.()
+      void navigate(
+        `/rooms/${encodeURIComponent(roomId)}?assistant=${encodeURIComponent(threadId)}`
+      )
     }
   })
   // The same query as the conversation: its first message names the thread

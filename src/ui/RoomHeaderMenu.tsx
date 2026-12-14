@@ -68,6 +68,7 @@ export function RoomHeaderMenu({
   onOpenProfile,
   onSearch,
   assistant,
+  assistantPanel,
   addContact
 }: {
   roomId: string
@@ -84,6 +85,8 @@ export function RoomHeaderMenu({
   onSearch?: () => void
   /** Without `onClick`: the request waits for the others. */
   assistant?: { label: string; onClick: (() => void) | null } | null
+  /** On a phone, Twake Assistant in the side pane. */
+  assistantPanel?: { label: string; onClick: () => void } | null
   /** On a phone, the banner of a person not in the contacts (D586). */
   addContact?: { label: string; onClick: () => void } | null
 }): ReactElement {
@@ -142,7 +145,13 @@ export function RoomHeaderMenu({
   ]
   const { level, choose } = useRoomNotificationLevel(roomId, notificationLevel)
   const mute = muteItem(item, t, isMuted, choose)
-  const headerItems = phoneItems(item, t, onSearch, assistant)
+  const headerItems = phoneItems(
+    item,
+    t,
+    onSearch,
+    assistant,
+    assistantPanel ?? undefined
+  )
   // The words of the title of the panel it opens (issue #1479)
   const infoLabel = t(`info.title.${infoKind}`)
   const items = isDirect

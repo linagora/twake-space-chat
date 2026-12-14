@@ -2,6 +2,7 @@ import { type ReactElement } from 'react'
 
 import {
   Account,
+  Ai,
   Assistant,
   Forbidden,
   Icon,
@@ -63,7 +64,8 @@ export function phoneItems(
   item: MakeItem,
   t: Translate,
   onSearch: (() => void) | undefined,
-  assistant: Handed | undefined
+  assistant: Handed | undefined,
+  assistantPanel: Handed | undefined
 ): (ReactElement | null)[] {
   return [
     onSearch
@@ -73,7 +75,8 @@ export function phoneItems(
           requestAnimationFrame(onSearch)
         })
       : null,
-    handed(item, 'menu-invite-assistant', Assistant, assistant)
+    handed(item, 'menu-invite-assistant', Assistant, assistant),
+    handed(item, 'menu-assistant-panel', Ai, assistantPanel)
   ]
 }
 

@@ -19,10 +19,11 @@ import {
   type RoomPermissions
 } from '@/domain/roomManagement'
 import { aRoom } from '@/test/builders'
+import { InMemoryAssistantPanel } from '@/test/fakes/InMemoryAssistantPanel'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
+import { type InMemoryCalendarAvailability } from '@/test/fakes/InMemoryCalendarAvailability'
 import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
-import { type InMemoryCalendarAvailability } from '@/test/fakes/InMemoryCalendarAvailability'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { type InMemoryPresence } from '@/test/fakes/InMemoryPresence'
@@ -137,6 +138,8 @@ export interface Seed {
   isAssistantRoom?: boolean
   /** The deployment has the Scribe (the AI of the composer). */
   hasScribe?: boolean
+  /** The stack of the workplace has Twake Assistant (the pane beside a room). */
+  hasAssistantPanel?: boolean
   /** The address book of the user; none: no address book (no ToM). */
   contacts?: readonly Contact[]
   /** What the user has read of the room, as the sync says it. */
@@ -162,9 +165,15 @@ export interface PaneProps {
   onOpenThread?: (threadId: string) => void
   /** Opens the side pane of the pinned messages. */
   onShowPins?: () => void
+  /** Twake Assistant is open beside the room. */
+  isAssistantOpen?: boolean
+  /** Opens or closes Twake Assistant beside the room. */
+  onToggleAssistant?: (newSinceId: string | null) => void
 }
 
 export interface Pane {
+  /** Twake Assistant, when the seed has it. */
+  assistantPanel: InMemoryAssistantPanel
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
   /** The encryption fake: `changedIdentities` shrinks as people are pinned. */
@@ -257,6 +266,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     return read()
   }
   const analytics = new InMemoryAnalytics()
+  const assistantPanel = new InMemoryAssistantPanel()
   const encryption = new InMemoryEncryption({ validKey: 'k' })
   for (const userId of seed.changedIdentities ?? []) {
     encryption.changedIdentities.add(userId)
@@ -275,6 +285,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     ...(hasBook && { directory }),
     ...(seed.presence && { presence: seed.presence }),
     ...(seed.calendar && { calendarAvailability: seed.calendar }),
+    ...(seed.hasAssistantPanel && { assistantPanel }),
     ...(seed.hasScribe && {
       scribe: {
         isSignedIn: () => true,
@@ -315,6 +326,8 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
             onToggleList={() => undefined}
             isEmbedded={props.isEmbedded ?? false}
             {...(props.onShowPins && { onShowPins: props.onShowPins })}
+            isAssistantOpen={props.isAssistantOpen ?? false}
+            onToggleAssistant={props.onToggleAssistant ?? (() => undefined)}
           />
         )}
       </ChatAppProvider>
@@ -322,6 +335,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   )
   const { rerender } = renderWithTheme(tree(props.focusEventId ?? null))
   return {
+    assistantPanel,
     repository,
     analytics,
     encryption,
@@ -507,6 +521,7 @@ export function setUpChatPaneSpec(): void {
     routerState.navigations.length = 0
     routerState.locationState = null
     routerState.address = ''
+    routerState.pathname = '/'
     routerState.addressWrites.length = 0
   })
 
