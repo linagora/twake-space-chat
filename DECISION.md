@@ -4436,10 +4436,10 @@ On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by s
 
 ## D923. A link to a Twake Tasks task shows a live card under its message (asked by Clément, 2026-12-10)
 
-- A message that links to `<TWAKE_TASKS_URL>/boards/<board>?task=<key>` shows, under it, a card with the title, the status (« Completed » when done), the assignees and the due date, read from Tasks by the reader with their Twake SSO token (`GET /api/boards/<board>/task?key=`, linagora/twake-tasks#1070). Three cards at most per message; only the exact origin of Tasks counts. A reader who cannot see the task, or any failure, gets no card, never a sign-in.
+- A message that links to `<TWAKE_TASKS_URL>/boards/<board>?task=<key>` shows, under it, a card with the title, the status (« Completed » when done), the assignees and the due date, read from Tasks by the reader with their Twake SSO token (the regular API of Tasks, D932). Three cards at most per message; only the exact origin of Tasks counts. A reader who cannot see the task, or any failure, gets no card, never a sign-in.
 - Encrypted rooms too: the reader asks Tasks, the homeserver sees nothing. A task link is never sent to `/preview_url`.
 - Read once per account, board and key (60 s), not on every sync. Without `TWAKE_TASKS_URL` or the Twake SSO, nothing changes.
-- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: Tasks must list the origin of Chat in `TASK_ALLOWED_ORIGINS`, else no card shows.
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: the needs of D932 on the side of Tasks, else no card shows.
 
 ## D924. Twake Mail shares an e-mail in Chat by the intent SHARE (asked by Clément, 2026-12-10)
 
@@ -4501,6 +4501,14 @@ Clément: a task created from Chat should show in the conversation, with its car
 - **Where not**: « Create a task » on a message keeps D837, a toast only (the task notes a message, it is not news for the room). Nothing on a cancel, when Tasks cannot show its form, or when the address Tasks gives back is not a task link of `TWAKE_TASKS_URL`. A thread composer offers no task (D903).
 - **Matrix spec** (D418): a plain `m.text` with its link, readable by every client; no custom field.
 - `src/ui/useCreateTask.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/useRoomComposer.tsx`; specs `CreateTask.spec.tsx`, `ChatPane.slashActions.spec.tsx`; `e2e/tests/create-task.e2e.ts` (nightly).
+
+## D932. The card of a task changes its section and its assignees in place (asked by Clément, 2026-12-13, mockup « Variante A »; updates D923)
+
+- **What**: the card of D923 shows, under the title, a read only line « Estimate 2 days · Due Dec 19 » (each part only when Tasks knows it) and two fields, Section and Assignees. Where the reader may edit, a field is a button that opens a menu (Section: one choice, « No section » first; Assignees: several ticks, the menu stays open). The choice shows at once and is saved with no Save button; when Tasks refuses it goes back and an error toast says so. The circle before the title shows the done state, it is not a button: completing is choosing the completed section. Title, description, due date, labels and reminders stay in Tasks (link « Open »).
+- **Rights**: an editor or an admin of a board that is not archived changes the assignees, and the section unless the task is a subtask; a field without the right shows the same value as text. Tasks checks again on each write. Without the Twake SSO or `TWAKE_TASKS_URL` the card is read only.
+- **How**: the regular API of Tasks, no route made for Chat (Khaled Ferjani, 2026-12-14): `GET /api/boards/<board>` gives the task (by its key), the role, the sections and the members; `POST .../tasks/<id>/move` and `PUT .../tasks/<id>/assignees` change it, with the Twake SSO token (`TwakeTasks`, the bare ports `taskReader` and `taskEditor`). A board can weigh megabytes: its reads in flight at the same time share one request. The choices are read on the first opening of a menu and kept per board. Changes of one task are saved in order; once none waits, the task is read again, after a refusal as after a success, and what Tasks says wins, whole (a recurring task completed stays open with its next date); after a refusal the last value Tasks is known to have comes back first. Opening a menu reads the task again with the choices (PUT assignees replaces the whole list); if it cannot be read the menu closes with the error toast. A field is a standard twake-mui `Menu` (modal). Events `task_card_section_changed` and `task_card_assignees_changed` (count, never who).
+- **Matrix spec** (D418): not concerned, nothing goes to the homeserver. **Risk**: Tasks must take the token and the page of Chat: the OIDC client of Tasks (`twaketasks`) in the additional audiences of the SSO client of Chat, the origin of Chat in `ALLOWED_ORIGINS` of Tasks (`docs/deploy.md`). Without them no card shows. The token of Chat is then good for the whole API of Tasks. An archived or deleted task is not in its board: no card.
+- `src/ui/TaskCardOf.tsx`, `src/ui/useTaskEdits.ts`, `src/ds/TaskCard/`, `src/adapters/tasks/TwakeTasks.ts`; specs `MessageItem.taskCard.spec.tsx`, `TwakeTasks.spec.ts`; `e2e/tests/task-card.e2e.ts` (nightly).
 
 ## D933. Twake Assistant beside a room, on its messages (asked by Clément, 2026-12-14; for the CANUT)
 

@@ -151,6 +151,8 @@ export const chatKeys = {
     ['link-preview', accountKey, roomId, href] as const,
   task: (accountKey: string, boardId: string, key: string) =>
     ['task', accountKey, boardId, key] as const,
+  taskOptions: (accountKey: string, boardId: string) =>
+    ['task-options', accountKey, boardId] as const,
   linkedMessage: (accountKey: string, roomId: string, eventId: string) =>
     ['linked-message', accountKey, roomId, eventId] as const,
   botCommands: (accountKey: string, roomId: string) =>
@@ -324,6 +326,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   'link-preview': false,
   // Another service's page, read when shown and after a minute (not per sync)
   task: false,
+  // The sections and members of a board, read when a menu of a card opens
+  'task-options': false,
   // A message of another room, maybe asked to the server: once per page, as
   // the preview of a web link, never one request per card at each sync
   'linked-message': false,
@@ -1100,6 +1104,25 @@ export const savedQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.saved(accountKey),
     queryFn: () => app.messages.fetchSavedMessages()
+  })
+
+/**
+ * The sections and the members of a board of Twake Tasks, for the menus of a
+ * card: loaded when the first menu opens, kept five minutes for every card of
+ * the board.
+ */
+export const taskOptionsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  boardId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.taskOptions(accountKey, boardId),
+    staleTime: 300_000,
+    retry: false,
+    queryFn: () =>
+      app.taskEditor?.readOptions(boardId) ??
+      Promise.reject(new Error('No editor of Twake Tasks'))
   })
 
 /** The marks of the room, then their files in Drive; empty when either read fails. */
