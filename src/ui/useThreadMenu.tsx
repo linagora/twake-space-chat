@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Bell, CheckCircle, Icon, Sound } from '@linagora/twake-icons'
+import { Ai, Bell, CheckCircle, Icon, Sound } from '@linagora/twake-icons'
 
 import { type ThreadPref } from '@/domain/threadFollow'
 import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
@@ -8,6 +8,7 @@ import { Forward, VolumeOff } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
+import { useAssistantPanelOffer } from './useAssistantPanelOffer'
 import { useI18n } from './useI18n'
 
 /**
@@ -22,16 +23,20 @@ export function useThreadMenu({
   threadId,
   closeMenu,
   onProblem,
-  onOpenRoom
+  onOpenRoom,
+  onSummarise
 }: {
   roomId: string
   threadId: string
   closeMenu: () => void
   onProblem: (problem: string) => void
   onOpenRoom: () => void
+  /** Opens Twake Assistant on this thread, in the side pane of the room. */
+  onSummarise: () => void
 }): { isResolved: boolean; menuItems: MessageToolbarMenuItem[] } {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const offersAssistant = useAssistantPanelOffer(roomId)
   const queryClient = useQueryClient()
   const resolutionKey = chatKeys.threadResolution(accountKey, roomId, threadId)
   const { data: resolution } = useQuery({
@@ -110,7 +115,27 @@ export function useThreadMenu({
           }
         ]
       : []),
-    ...followItems(follow, choose, t)
+    ...followItems(follow, choose, t),
+    ...(offersAssistant
+      ? [
+          {
+            label: t('assistantPanel.summariseThread'),
+            icon: <Icon icon={Ai} size={16} />,
+            onClick: () => {
+              closeMenu()
+              app.tracking.trackUiAction({
+                name: 'assistant_panel_toggled',
+                roomId,
+                scope: 'thread',
+                isOpen: true,
+                input: 'pointer'
+              })
+              onSummarise()
+            },
+            'data-testid': 'thread-summarise'
+          }
+        ]
+      : [])
   ]
   return { isResolved, menuItems }
 }

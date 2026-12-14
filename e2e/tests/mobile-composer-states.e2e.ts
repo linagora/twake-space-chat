@@ -116,17 +116,28 @@ test('on a phone the collapsed field is a 28 px pill with a centred placeholder,
   const pill = await browser.evaluate(() => {
     const field = document.querySelector('[data-testid="composer-field"]')!
     const text = document.querySelector('[data-testid="composer-input"]')!
+    const plus = document.querySelector('[data-testid="composer-attach"]')!
     const box = field.getBoundingClientRect()
     const line = text.getBoundingClientRect()
+    const own = getComputedStyle(text)
+    // The line of the text: the content box, without the paddings of the textbox
+    const lineTop = line.top + parseFloat(own.paddingTop)
+    const lineBottom = line.bottom - parseFloat(own.paddingBottom)
+    const lineCentre = (lineTop + lineBottom) / 2
+    const plusBox = plus.getBoundingClientRect()
     return {
       radius: getComputedStyle(field).borderTopLeftRadius,
-      offCentre: Math.abs(
-        line.top + line.height / 2 - (box.top + box.height / 2)
-      )
+      offCentre: Math.abs(lineCentre - (box.top + box.height / 2)),
+      offPlusAxis: Math.abs(lineCentre - (plusBox.top + plusBox.height / 2)),
+      // From the right edge of the « + » button to the start of the text
+      spaceAfterPlus: line.left + parseFloat(own.paddingLeft) - plusBox.right
     }
   })
   expect(pill.radius).toBe('28px')
-  expect(pill.offCentre).toBeLessThanOrEqual(1)
+  expect(pill.offCentre).toBeLessThanOrEqual(0.5)
+  expect(pill.offPlusAxis).toBeLessThanOrEqual(0.5)
+  // 16 px of visible space: 6 px of the button and 2 px of the glyph are there already
+  expect(Math.abs(pill.spaceAfterPlus - 8)).toBeLessThanOrEqual(0.5)
   const plusBefore = (await screen
     .getByTestId('composer-attach')
     .boundingBox())!

@@ -67,6 +67,7 @@ import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
 import { focusMessage } from './focusMessage'
 import {
+  AssistantPanel,
   CreatePage,
   CreateRoomScreen,
   CreateRoomView,
@@ -79,6 +80,12 @@ import { markRoomOpenStart } from './roomOpenTiming'
 import { useScheduledView } from './scheduledRoute'
 import { useFolders } from './useFolders'
 import { useI18n } from './useI18n'
+import {
+  askedPanelOf,
+  useInfoPanel,
+  type AssistantRequest,
+  type InfoPanelView
+} from './useInfoPanel'
 import { useMyAssistantRoomId } from './useMyBot'
 import { useOpenThreadKey, useRoomsScreenKeys } from './useShortcutKeys'
 
@@ -216,77 +223,6 @@ function useRoomOnScreen(isEmbedded: boolean): {
   // Idempotent: the render of a transition may run more than once
   markRoomOpenStart(id)
   return { id, isAwayFromFrame: id !== frameId }
-}
-
-/** What the info panel of a room shows, or that it is closed. */
-type InfoPanelView = 'closed' | 'info' | 'search' | 'pins'
-
-/**
- * The info panel of the room on screen: closed, or open on its info, its
- * search or its pinned messages.
- *
- * The choice is a `useState` kept with its room id and dropped during render
- * when the room changes; an Effect turns `?search=1` of the address into the
- * search. Used by: RoomScreen.
- */
-function useInfoPanel(
-  id: string,
-  asked: 'search' | 'info' | null,
-  setSearchParams: SetURLSearchParams
-): {
-  infoPanel: InfoPanelView
-  isInfoOpen: boolean
-  setInfoPanel: (panel: InfoPanelView) => void
-  toggleInfo: () => void
-} {
-  const { app } = useChatApp()
-  // A room opens on its conversation: the info panel waits for its button
-  // or for the search of the header, which opens it on its search (D188).
-  // The choice is kept with its room: another room opens on its
-  // conversation from its first render, so its info never mounts on the way.
-  // Leaving the room forgets it, so a room comes back on its conversation
-  // too: state adjusted during render, React renders again before it
-  // commits (react.dev, « Adjusting some state when a prop changes »)
-  const [infoChoice, setInfoChoice] = useState<{
-    roomId: string
-    panel: InfoPanelView
-  } | null>(null)
-  if (infoChoice !== null && infoChoice.roomId !== id) setInfoChoice(null)
-  const infoPanel = infoChoice?.roomId === id ? infoChoice.panel : 'closed'
-  const setInfoPanel = (panel: InfoPanelView): void => {
-    setInfoChoice({ roomId: id, panel })
-  }
-  const isInfoOpen = infoPanel !== 'closed'
-  // `?search=1` (the Search tile of a person) opens the info of the room on
-  // its search, in place of the profile; `?info=1` (« @room » of a message)
-  // opens its info, and never closes or changes one already open
-  useEffect(() => {
-    if (asked === null) return
-    setInfoChoice(choice =>
-      asked === 'info' && choice?.roomId === id && choice.panel !== 'closed'
-        ? choice
-        : { roomId: id, panel: asked }
-    )
-    setSearchParams(
-      params => {
-        params.delete('search')
-        params.delete('info')
-        params.delete('user')
-        return params
-      },
-      { replace: true }
-    )
-  }, [id, asked, setSearchParams])
-  const toggleInfo = (): void => {
-    app.tracking.trackUiAction({
-      name: 'info_panel_toggled',
-      roomId: id,
-      isOpen: !isInfoOpen,
-      input: 'pointer'
-    })
-    setInfoPanel(isInfoOpen ? 'closed' : 'info')
-  }
-  return { infoPanel, isInfoOpen, setInfoPanel, toggleInfo }
 }
 
 /**
@@ -566,6 +502,7 @@ function sidePane({
   id,
   isEmbedded,
   infoPanel,
+  assistant,
   closeInfo,
   profileId,
   closeProfile
@@ -573,12 +510,13 @@ function sidePane({
   id: string
   isEmbedded: boolean
   infoPanel: InfoPanelView
+  assistant: AssistantRequest | null
   closeInfo: () => void
   profileId: string | null
   closeProfile: () => void
 }): ReactElement | undefined {
-  const isInfoOpen = infoPanel !== 'closed'
-  if (!profileId && !isInfoOpen) return undefined
+  const isInfoOpen = infoPanel !== 'closed' && infoPanel !== 'assistant'
+  if (!profileId && infoPanel === 'closed') return undefined
   // The info opens beside the conversation, in Chat as inside Twake Space
   // (D103, D192)
   return (
@@ -593,6 +531,19 @@ function sidePane({
             isSide={isEmbedded}
             startsSearching={infoPanel === 'search'}
             startsWithPins={infoPanel === 'pins'}
+            onClose={closeInfo}
+          />
+        </KeptPage>
+      ) : null}
+      {/* Kept under a profile too, for one room and one thread: another
+          thread opens it again */}
+      {assistant ? (
+        <KeptPage isHidden={profileId !== null}>
+          <AssistantPanel
+            key={`${id}:${assistant.threadId ?? ''}`}
+            roomId={id}
+            threadId={assistant.threadId}
+            newSinceId={assistant.newSinceId}
             onClose={closeInfo}
           />
         </KeptPage>
@@ -623,15 +574,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
   const isEmbedded = props.isEmbedded ?? false
   const { id, isAwayFromFrame } = useRoomOnScreen(isEmbedded)
   const [searchParams, setSearchParams] = useSearchParams()
-  const info = useInfoPanel(
-    id,
-    searchParams.get('search') !== null
-      ? 'search'
-      : searchParams.get('info') !== null
-        ? 'info'
-        : null,
-    setSearchParams
-  )
+  const info = useInfoPanel(id, askedPanelOf(searchParams), setSearchParams)
   const labels = useShellLabels()
   const { createKind, tab } = useRoomRouteViews()
   const { isListFolded, toggleList } = useListFold(id)
@@ -645,9 +588,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
   )
   useForgetAddressOnCallSwitch(isAwayFromFrame, setSearchParams)
   const scheduled = useScheduledView(id)
-  const closeInfo = (): void => {
-    info.setInfoPanel('closed')
-  }
+  const closeInfo = info.close
   const Shell = isEmbedded ? ChatShell : FramedShell
   return (
     <Shell
@@ -655,7 +596,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
       narrowPane={narrowPaneOf(
         tab,
         createKind !== null,
-        Boolean(profile.profileId) || info.isInfoOpen
+        Boolean(profile.profileId) || info.isSideOpen
       )}
       isStartFolded={isListFolded}
       onEndClose={profile.profileId ? profile.closeProfile : closeInfo}
@@ -670,6 +611,8 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
             isAwayFromFrame={isAwayFromFrame}
             isInfoOpen={info.isInfoOpen}
             onToggleInfo={info.toggleInfo}
+            isAssistantOpen={info.infoPanel === 'assistant'}
+            onToggleAssistant={info.toggleAssistant}
             onSearch={() => {
               info.setInfoPanel('search')
             }}
@@ -691,6 +634,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
               id,
               isEmbedded,
               infoPanel: info.infoPanel,
+              assistant: info.assistant,
               closeInfo,
               profileId: profile.profileId,
               closeProfile: profile.closeProfile

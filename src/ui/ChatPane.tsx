@@ -1,11 +1,7 @@
 import { useRef, useState, type ReactElement } from 'react'
 
 import { type InputMethod } from '@/application/analytics/events'
-import {
-  emptyCardOf,
-  footerOf,
-  headOverWindow
-} from '@/domain/conversationParts'
+import { footerOf, headOverWindow } from '@/domain/conversationParts'
 import { isEmptyConversation } from '@/domain/conversationView'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { DropZone } from '@/ds/DropZone/DropZone'
@@ -13,7 +9,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { CallThreadBand, useCallThread } from './CallThreadBand'
 import { ChatPaneCall } from './ChatPaneCall'
-import { ChatPaneEmptyCard } from './ChatPaneEmptyCard'
+import { ChatPaneEmptyCard, emptyCardForRoom } from './ChatPaneEmptyCard'
 import { ChatPaneFooter, useBroadcastFollowers } from './ChatPaneFooter'
 import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
@@ -24,6 +20,7 @@ import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
 import { showDateJumpFailed } from './showDateJumpFailed'
 import { useAnnouncement } from './useAnnouncement'
+import { useAssistantPanelAction } from './useAssistantPanelOffer'
 import { useConversationRoom } from './useConversationRoom'
 import { useFloatingHeader } from './useFloatingHeader'
 import { useI18n } from './useI18n'
@@ -54,6 +51,10 @@ interface ChatPaneProps {
    */
   isAwayFromFrame?: boolean
   onToggleInfo: () => void
+  /** Twake Assistant is open in the side pane. */
+  isAssistantOpen?: boolean
+  /** Opens or closes it; `newSinceId` is the first unread message. */
+  onToggleAssistant?: (newSinceId: string | null) => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
   /** Several pins: the pinned bar opens them all in the side pane (D494). */
@@ -124,6 +125,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     view: room.view,
     scroller
   })
+  // Twake Assistant beside the room, from the unread messages as they are now
+  const assistantPanel = useAssistantPanelAction(props, firstNewId)
   const history = useTimelineHistory({
     roomId,
     view: room.view,
@@ -165,16 +168,10 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
 
   const card = (
     <ChatPaneEmptyCard
-      card={emptyCardOf({
-        isLanding: room.isLanding,
-        isWaiting: room.isWaiting,
-        hasView: Boolean(room.view),
-        isEmpty,
-        room: room.listedRoom,
+      card={emptyCardForRoom(room, {
         isEmbedded,
-        isAssistantRoom: assistant.isAssistantRoom,
-        isPeerBlocked: room.isPeerBlocked,
-        mayPost: room.mayPost
+        isEmpty,
+        isAssistantRoom: assistant.isAssistantRoom
       })}
       roomId={roomId}
       isInline={room.isCardInline}
@@ -209,6 +206,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       hasAssistant={assistant.hasAssistant}
       assistantOffer={assistant.offer}
       onInviteAssistant={assistant.openPrivacy}
+      assistantPanel={assistantPanel}
       isLanding={room.isLanding}
       mayPost={room.mayPost}
       isInfoOpen={props.isInfoOpen}

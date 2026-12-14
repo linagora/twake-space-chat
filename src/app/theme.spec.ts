@@ -1,4 +1,8 @@
-import { HIGH_CONTRAST_DARK, HIGH_CONTRAST_LIGHT } from './theme'
+import {
+  ACCESSIBLE_THEME,
+  HIGH_CONTRAST_DARK,
+  HIGH_CONTRAST_LIGHT
+} from './theme'
 
 function luminance(hex: string | undefined): number {
   // A token missing from the palette fails the test, never passes as black
@@ -46,4 +50,37 @@ describe('high-contrast palette', () => {
     expect(ratio(L.divider, '#FFFFFF')).toBeGreaterThanOrEqual(3)
     expect(ratio(D.divider, D['background-paper'])).toBeGreaterThanOrEqual(3)
   })
+})
+
+describe('the floating pills of the header keep an edge', () => {
+  const PILLS = ['header-actions', 'pinned-chip']
+  const rules = ACCESSIBLE_THEME.components?.MuiCssBaseline
+    ?.styleOverrides as Record<string, Record<string, unknown>>
+
+  it.each(PILLS)(
+    'draws %s with a 1px outline in the divider colour in high contrast',
+    pill => {
+      const rule = Object.entries(rules).find(
+        ([selector]) =>
+          selector.includes(`[data-testid="${pill}"]`) &&
+          selector.includes('html[data-contrast="more"]')
+      )?.[1]
+      expect(rule).toBeDefined()
+      expect(String(rule?.outline)).toMatch(
+        /^1px solid var\(--twake-palette-divider\)$/
+      )
+    }
+  )
+
+  it.each(PILLS)(
+    'draws %s with a 1px CanvasText outline where the system drops shadows',
+    pill => {
+      const forced = rules['@media (forced-colors: active)'] ?? {}
+      const rule = Object.entries(forced).find(([selector]) =>
+        selector.includes(`[data-testid="${pill}"]`)
+      )?.[1] as Record<string, unknown> | undefined
+      expect(rule).toBeDefined()
+      expect(String(rule?.outline)).toBe('1px solid CanvasText')
+    }
+  )
 })

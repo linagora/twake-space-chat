@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react'
 
-import { type EmptyCard } from '@/domain/conversationParts'
+import { emptyCardOf, type EmptyCard } from '@/domain/conversationParts'
 import { type Room } from '@/domain/room'
 import { type RoomPermissions } from '@/domain/roomManagement'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
@@ -9,6 +9,7 @@ import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { AssistantOnboarding } from './AssistantOnboarding'
 import { EncryptDirectChat } from './EncryptDirectChat'
 import { formatShortDate } from './format'
+import { type ConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
 
 interface CardProps {
@@ -24,6 +25,25 @@ interface CardProps {
   permissions: RoomPermissions | undefined
   /** Invite followers, copy the public link (`useBroadcastActions`). */
   broadcastActions: ReactElement | undefined
+}
+
+/**
+ * Which card the room shows, from what the pane knows of it (a pure rule,
+ * `emptyCardOf`). Used by: ChatPane.
+ */
+export function emptyCardForRoom(
+  room: ConversationRoom,
+  facts: { isEmbedded: boolean; isEmpty: boolean; isAssistantRoom: boolean }
+): EmptyCard<Room> | null {
+  return emptyCardOf({
+    isLanding: room.isLanding,
+    isWaiting: room.isWaiting,
+    hasView: Boolean(room.view),
+    room: room.listedRoom,
+    isPeerBlocked: room.isPeerBlocked,
+    mayPost: room.mayPost,
+    ...facts
+  })
 }
 
 /**

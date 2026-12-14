@@ -65,6 +65,51 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></body></html>`
 
+// Twake Assistant (twake-assistant docs/assistant-intent.md): says it is
+// ready, takes its data (the text of the room, the chips, the answer button),
+// shows the text and the chips as it does, answers a chip with a text, and
+// hands it back on the answer button, as often as it is pressed. A chip
+// without a label is drawn with its name, as the real one does.
+export const ASSISTANT = `<!doctype html><html lang="en"><title>Assistant</title><body><main><script>
+let started = false
+window.addEventListener('message', event => {
+  const data = event.data
+  if (started || !data || data.type || data.content === undefined) return
+  started = true
+  const main = document.querySelector('main')
+  const heading = document.createElement('h1')
+  heading.textContent = 'Twake Assistant'
+  const content = document.createElement('pre')
+  content.setAttribute('data-testid', 'assistant-content')
+  content.textContent = data.content
+  main.append(heading, content)
+  for (const chip of data.suggestions || []) {
+    const button = document.createElement('button')
+    button.setAttribute('data-testid', 'assistant-chip')
+    button.textContent = chip.label || chip.name
+    button.onclick = () => {
+      const answer = document.createElement('p')
+      answer.setAttribute('data-testid', 'assistant-answer')
+      answer.textContent = 'Answer: ' + (chip.message || chip.name)
+      const action = (data.answerActions || [])[0]
+      main.append(answer)
+      if (action) {
+        const insert = document.createElement('button')
+        insert.setAttribute('data-testid', 'assistant-insert')
+        insert.textContent = action.label || action.name
+        insert.onclick = () => parent.postMessage({ type: '${INTENT}:result', result: {
+          answerAction: action.name, text: answer.textContent, format: 'markdown'
+        } }, '*')
+        main.append(insert)
+      }
+    }
+    main.append(button)
+  }
+  parent.postMessage({ type: '${INTENT}:readyToUse' }, '*')
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></main></body></html>`
+
 /**
  * The Twake SSO (signed in already: straight back with a code), the stack
  * of the workplace and the page of the app that serves its intent (the
@@ -80,8 +125,16 @@ export async function routeTwakeServices(
   asked: string
   intent: string
   ssoDelayMs: number
+  /** How the stack answers the next intents: 200, or a failure. */
+  intentStatus: number
 }> {
-  const services = { exchanged: '', asked: '', intent: '', ssoDelayMs: 0 }
+  const services = {
+    exchanged: '',
+    asked: '',
+    intent: '',
+    ssoDelayMs: 0,
+    intentStatus: 200
+  }
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,
@@ -199,6 +252,14 @@ export async function routeTwakeServices(
       })
     } else if (url.pathname === '/intents') {
       services.intent = route.request.postData ?? ''
+      if (services.intentStatus !== 200) {
+        await route.fulfill({
+          status: services.intentStatus,
+          headers: cors,
+          json: { errors: [{ status: String(services.intentStatus) }] }
+        })
+        return
+      }
       await route.fulfill({
         status: 200,
         headers: cors,

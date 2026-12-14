@@ -4465,7 +4465,7 @@ On 2026-12-10, `main` was red with 16 spec files: pull requests merged side by s
 Feedback of the designer on D906: the two states did not flow into each other, and nothing said which message a long-press menu acted on.
 
 - **Shape**: below 769 px, in the `new` layout, the field is rounded 28 px in both states (a pill when collapsed), the radius easing between them (150 ms). From 769 px up it keeps 14 px.
-- **Collapsed**: « Message » is centred vertically; 12 px between « + » and it. « + » and the microphone keep the inset the expanded row gives them: they do not move on expand.
+- **Collapsed**: « Message » is centred vertically, the text itself and not only its box; 16 px between the circle of « + » and it, 8 px from the edge of its button (was 12 px; designer, 2026-12-14). « + » and the microphone keep the inset the expanded row gives them: they do not move on expand.
 - **Keyboard first**: a tap on the field opens the keyboard, and the composer expands once the visual viewport shrinks (the keyboard is up), or after 350 ms without a visual viewport or a change (`useCollapsedOnPhone`).
 - **Back key**: the Android back key hides the keyboard and leaves the focus: when the visual viewport grows back and nothing is in the composer, the field is blurred and the composer collapses. A tap outside folds it as before.
 - **Scribe**: its icon is `primary.main` on a phone too, as on a computer (reverses the `text.primary` of D906 for the Scribe alone).
@@ -4501,3 +4501,17 @@ Clément: a task created from Chat should show in the conversation, with its car
 - **Where not**: « Create a task » on a message keeps D837, a toast only (the task notes a message, it is not news for the room). Nothing on a cancel, when Tasks cannot show its form, or when the address Tasks gives back is not a task link of `TWAKE_TASKS_URL`. A thread composer offers no task (D903).
 - **Matrix spec** (D418): a plain `m.text` with its link, readable by every client; no custom field.
 - `src/ui/useCreateTask.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/useRoomComposer.tsx`; specs `CreateTask.spec.tsx`, `ChatPane.slashActions.spec.tsx`; `e2e/tests/create-task.e2e.ts` (nightly).
+
+## D933. Twake Assistant beside a room, on its messages (asked by Clément, 2026-12-14; for the CANUT)
+
+Decided in a meeting with the assistant team: the side panel is Twake Assistant, as in Drive and Twake Space; the harness stays the bot of the user.
+
+- **What**: a button of the header opens Twake Assistant in the side pane, the Cozy intent `OPEN io.cozy.ai.chat.conversations`, never an address of our own. Chips summarise the new messages, the conversation, or list its decisions and tasks. « Insert » adds an answer to the draft. The menu of a thread opens it on that thread.
+- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version: reading a period on request is the next step.
+- **Never in an encrypted room**, even with the switch of D215 on: the switch promises one text at a time, while here the whole conversation would leave the encryption and the stack would keep it.
+- **Where not**: inside Twake Space, which has its own panel (D164); the room of the user's assistant; a space; without the stack of the workplace.
+- « Summarise the thread » folds the window of the thread (closes it on a phone): a window lies over the side pane and would hide the assistant.
+- Another room closes it: the text of one room never joins a conversation about another.
+- **Matrix spec** (D418): not concerned, nothing is sent to the homeserver.
+- **Risk**: a message may hold instructions for the model; it has no tool, and nothing is sent without a click of the user.
+- `src/domain/roomTranscript.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/adapters/assistant/TwakeAssistantPanel.ts`, `src/ui/AssistantPanel.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
