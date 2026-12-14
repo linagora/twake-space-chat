@@ -31,6 +31,8 @@ let stored: MatrixCredentials[] = []
 // A browser without a shared worker: the page runs the client itself
 let hasSharedWorker = true
 const reload = jest.fn()
+/** How many times the page asked the worker what it runs. */
+let workerAsked = 0
 /**
  * The worker as the tab reaches it: answering, answering late (ms), or not
  * at all (frozen with the tab by the browser and never back).
@@ -92,7 +94,10 @@ jest.mock('./sharedSession', () => ({
     hasSharedWorker
       ? {
           control: {
-            running: () => answer(stored),
+            running: () => {
+              workerAsked++
+              return answer(stored)
+            },
             probe: () => answer(true),
             stopAll: () => answer(undefined),
             start: (each: MatrixCredentials) => Promise.resolve(each),
@@ -282,6 +287,7 @@ beforeEach(() => {
   stored = [A]
   hasSharedWorker = true
   workerAnswers = 'at-once'
+  workerAsked = 0
   pageIs('visible')
   call = { roomId: null, frameRoomId: null, listeners: new Set() }
   reporting = { answer: Promise.resolve() }
@@ -800,6 +806,47 @@ describe('the tab shown again while its worker runs none of the accounts of the 
     await page.later(SECOND)
 
     expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('asks again at the next show after a reload it had to refuse', async () => {
+    const first = await load()
+    stored = []
+    tabShown()
+    await first.later(SECOND)
+    expect(reload).toHaveBeenCalledTimes(1)
+    // A reload ends the old page: it no longer listens to the tab
+    for (const [type, each] of pageListeners.splice(0))
+      document.removeEventListener(type, each)
+    stored = [A]
+    const reloaded = await load()
+    await reloaded.later(10 * SECOND)
+    stored = []
+    tabHidden()
+    tabShown()
+    await reloaded.later(SECOND)
+    expect(reload).toHaveBeenCalledTimes(1)
+    const askedBefore = workerAsked
+
+    tabHidden()
+    tabShown()
+    await reloaded.later(SECOND)
+
+    expect(workerAsked).toBe(askedBefore + 1)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the worker once when the tab shows twice before it answers', async () => {
+    const page = await load()
+    tabHidden()
+    await page.later(HOUR)
+    workerAnswers = 2 * SECOND
+    const askedBefore = workerAsked
+
+    tabShown()
+    tabShown()
+    await page.later(10 * SECOND)
+
+    expect(workerAsked).toBe(askedBefore + 1)
   })
 
   it('leaves the page as it is when the missing account was signed out', async () => {
