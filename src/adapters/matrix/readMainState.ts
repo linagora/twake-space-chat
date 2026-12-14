@@ -11,6 +11,25 @@ import { isMention, isMessage, listedMentions } from './isShownMessage'
 import { ownReadEventIds } from './ownReadReceipt'
 
 /**
+ * An unthreaded receipt may sit on an event of a thread (another client puts
+ * it on a reaction to a reply), which the main timeline does not hold: it
+ * reads the main timeline up to the time of that event. It stops at the first
+ * later event: a server with a slow clock must not mark read what follows.
+ */
+function readUpToIndex(
+  room: Room,
+  events: readonly MatrixEvent[],
+  eventId: string | null
+): number {
+  const index = events.findIndex(event => event.getId() === eventId)
+  if (index !== -1 || eventId === null) return index
+  const ts = room.findEventById(eventId)?.getTs()
+  if (ts === undefined) return -1
+  const after = events.findIndex(event => event.getTs() > ts)
+  return after === -1 ? events.length - 1 : after - 1
+}
+
+/**
  * The read state of the main timeline, computed by the client: Synapse sends
  * no notification count with sliding sync (it says it can only be right on the
  * client, because of encrypted rooms).
@@ -68,7 +87,7 @@ export function readMainState(
   // receipts of the user, the furthest held counts (D510)
   const receiptIndex = Math.max(
     ...[...ownReadEventIds(room, userId), markedEventId].map(id =>
-      events.findIndex(event => event.getId() === id)
+      readUpToIndex(room, events, id)
     )
   )
   const unread = events
