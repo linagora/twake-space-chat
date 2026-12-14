@@ -74,7 +74,7 @@ test('the messages fade out under the header with no blur layer, the title has n
     expect(await cssOf(fixtures, selector, 'backdrop-filter')).toContain(
       'blur('
     )
-    // No border; the shadow starts with a 1px ring (Swann, 2026-12-14)
+    // No border; the shadow starts with a 1px ring (designer, 2026-12-14)
     expect(await cssOf(fixtures, selector, 'border-top-width')).toBe('0px')
     expect(await cssOf(fixtures, selector, 'box-shadow')).toMatch(
       /0px 0px 0px 1px/
