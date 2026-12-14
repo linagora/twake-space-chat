@@ -33,7 +33,17 @@ beforeEach(() => {
   class FakeImage {
     onload?: () => void
     onerror?: () => void
-    src = ''
+    crossOrigin: string | null = null
+    isCors = false
+    private current = ''
+    get src(): string {
+      return this.current
+    }
+    // The CORS mode in force when `src` is set is the one the request uses.
+    set src(value: string) {
+      this.current = value
+      this.isCors = this.crossOrigin !== null
+    }
     naturalWidth = 4
     naturalHeight = 4
     constructor() {
@@ -44,15 +54,31 @@ beforeEach(() => {
     value: FakeImage,
     configurable: true
   })
-  HTMLCanvasElement.prototype.getContext = ((type: string) => {
+  const tainted = new WeakSet<object>()
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    type: string
+  ) {
     contexts.push(type)
     return {
       drawImage: (...args: unknown[]) => {
+        const image = args[0] as FakeImage
+        const origin = new URL(image.src, window.location.href).origin
+        // Browser rule: a cross-origin image loaded without CORS taints.
+        if (origin !== window.location.origin && !image.isCors) {
+          tainted.add(this)
+        }
         drawn.push(args)
       }
     }
-  }) as never
-  HTMLCanvasElement.prototype.toBlob = (cb: BlobCallback) => {
+  } as never
+  HTMLCanvasElement.prototype.toBlob = function (
+    this: HTMLCanvasElement,
+    cb: BlobCallback
+  ) {
+    if (tainted.has(this)) {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
     blobCallbacks.push(cb)
   }
   let n = 0
@@ -75,7 +101,12 @@ function draw(blob: Blob | null = new Blob(['x'])): void {
 
 function load(): void {
   act(() => {
-    loaders.at(-1)?.onload?.()
+    // A handler that throws does not reach the page: the browser reports it.
+    try {
+      loaders.at(-1)?.onload?.()
+    } catch {
+      // reported, not rethrown
+    }
   })
 }
 
@@ -177,6 +208,14 @@ describe('useStillFrame blob URLs', () => {
   it('still gives a frame when the canvas has no 2d context', () => {
     HTMLCanvasElement.prototype.getContext = (() => null) as never
     const { result } = renderHook(() => useStillFrame('a.gif', true))
+    draw()
+    expect(result.current).toBe('blob:still-1')
+  })
+
+  it('gives the still of an image of another origin (Firefox taints without CORS)', () => {
+    const src =
+      'https://matrix.example.org/_matrix/client/v1/media/download/s/gif'
+    const { result } = renderHook(() => useStillFrame(src, true))
     draw()
     expect(result.current).toBe('blob:still-1')
   })

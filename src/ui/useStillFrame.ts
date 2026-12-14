@@ -40,6 +40,9 @@ export function useStillFrame(
     image.onerror = () => {
       if (!isStale) setFrame({ src, url })
     }
+    // Firefox taints the canvas for an image of another origin, even when the
+    // media worker answers in cors mode; asking for CORS keeps it clean.
+    image.crossOrigin = 'anonymous'
     image.src = src
     return () => {
       isStale = true
