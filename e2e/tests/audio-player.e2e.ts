@@ -47,7 +47,7 @@ test('an audio file is played in the timeline, with its speed and download', asy
 
 // Sentry 407: a file named like a sound whose bytes are no sound. The browser
 // cannot play it: a toast says so, and the button is « Play » again.
-const NOT_AUDIO = new URL('../fixtures/not-audio.ogg', import.meta.url).pathname
+const NOT_AUDIO = new URL('../fixtures/not-audio.wav', import.meta.url).pathname
 
 test('an audio file the browser cannot play says so in a toast', async fixtures => {
   const { screen } = fixtures
@@ -69,6 +69,6 @@ test('an audio file the browser cannot play says so in a toast', async fixtures 
   ).toBeVisible({ timeout: 15_000 })
   await expect(player.getByTestId('audio-play')).toHaveAttribute(
     'aria-label',
-    'Play not-audio.ogg'
+    'Play not-audio.wav'
   )
 })
