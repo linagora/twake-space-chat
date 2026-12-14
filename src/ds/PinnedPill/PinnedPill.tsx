@@ -26,7 +26,7 @@ const ROUND = {
  * content, up to 320 px, the text cut with an ellipsis.
  *
  * How it works: the translucent blurred glass of the theme (D914), with a
- * thin border and a shadow, as the group of actions beside it. `label` is the accessible
+ * shadow ring, as the group of actions beside it. `label` is the accessible
  * name in plain words (the counter would be read as a date).
  *
  * Used by: PinnedChip.
@@ -52,7 +52,7 @@ export function PinnedPill({
       aria-label={label}
       onClick={onClick}
       onWheel={onWheel}
-      sx={{
+      sx={theme => ({
         minWidth: 0,
         maxWidth: 320,
         overflow: 'hidden',
@@ -65,13 +65,10 @@ export function PinnedPill({
         height: 36,
         ...ROUND,
         typography: 'body2',
-        ...glassSurface,
-        border: 1,
-        borderColor: 'divider',
-        boxShadow: 1,
+        ...glassSurface(theme),
         [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
         '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
-      }}
+      })}
     >
       <Icon icon={Pin} size={16} />
       <Box

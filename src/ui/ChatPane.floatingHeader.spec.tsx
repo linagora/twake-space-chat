@@ -14,7 +14,7 @@ import {
   setUpChatPaneSpec,
   typeInto
 } from '@/test/chatPaneSpec'
-import { emittedCss } from '@/test/emittedCss'
+import { emittedCss, emittedRules } from '@/test/emittedCss'
 import { headerFade, topStops } from '@/test/maskStops'
 
 /*
@@ -78,6 +78,61 @@ const alphasIn = (paint: string): number[] =>
   [
     ...paint.matchAll(/rgba\([^)]*(?:\([^)]*\))?[^)]*?[,/]\s*([\d.]+)\s*\)/g)
   ].map(match => Number(match[1]))
+
+/** Colours as `rgba(r,g,b,a)`, whether written `#rrggbbaa` or rewritten by
+ * jsdom, and no space after a comma, so that a shadow compares whatever its
+ * notation or layout; every value stays compared. */
+const normalised = (css: string): string =>
+  css
+    .replace(
+      /#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\b/gi,
+      (_all, ...hex: string[]) => {
+        const [r, g, b, a] = hex.slice(0, 4).map(h => parseInt(h, 16))
+        return `rgba(${[r, g, b, (a ?? 0) / 255].map(String).join(',')})`
+      }
+    )
+    .replace(/\s*,\s*/g, ',')
+    .replace(
+      /rgba\(([^)]*),([\d.]+)\)/g,
+      (_all, rgb: string, alpha: string) =>
+        `rgba(${rgb},${String(Math.round(Number(alpha) * 1000) / 1000)})`
+    )
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** The shadow of the two floating pills (design team, 2026-12-14). */
+const PILL_SHADOW =
+  '0 0 0 1px #0000000a, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
+
+/** In the dark scheme the black ring cannot be seen: the first layer is a
+ * light one, the two others stay. */
+const PILL_SHADOW_DARK =
+  '0 0 0 1px #ffffff14, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
+
+/** The last box-shadow an element emitted at rest (not its focus ring), in
+ * the rules of the dark scheme or in the others (the light scheme): jsdom
+ * computes no scheme. */
+const shadowOf = (element: HTMLElement, dark = false): string =>
+  normalised(
+    emittedRules(element)
+      .filter(rule => {
+        const selector = rule.split('{')[0] ?? ''
+        return /dark/i.test(selector) === dark && !/focus/i.test(selector)
+      })
+      .flatMap(rule => [...rule.matchAll(/box-shadow\s*:\s*([^;}]+)/g)])
+      .pop()?.[1] ?? ''
+  )
+
+/** Whether an element draws no border: jsdom resolves no `border`, so the
+ * last `border` or `border-width` it emitted is read. */
+const hasNoBorder = (element: HTMLElement): boolean => {
+  const last = [
+    ...emittedCss(element).matchAll(
+      /(?:^|[{;\s])border(?:-width)?\s*:\s*([^;}]+)/g
+    )
+  ].pop()?.[1]
+  return last === undefined || /^(none|0(px)?)(\s|$)/.test(last.trim())
+}
 
 /** The nearest box around every given element. */
 function commonAncestor(elements: HTMLElement[]): HTMLElement {
@@ -249,6 +304,24 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     expect(backdropOf(group)).toContain('blur(')
   })
 
+  it('draws the group of actions with no border and the soft three-layer shadow', async () => {
+    renderPane({ room: channel(), info: anInfo(), hasCalls: true })
+
+    await opened()
+    const group = screen.getByTestId('header-actions')
+    expect(hasNoBorder(group)).toBe(true)
+    expect(shadowOf(group)).toBe(normalised(PILL_SHADOW))
+  })
+
+  it('lights the first layer of the shadow of the group of actions in the dark scheme', async () => {
+    renderPane({ room: channel(), info: anInfo(), hasCalls: true })
+
+    await opened()
+    expect(shadowOf(screen.getByTestId('header-actions'), true)).toBe(
+      normalised(PILL_SHADOW_DARK)
+    )
+  })
+
   it('puts the call, the search and the « … » together in one rounded group', async () => {
     renderPane({ room: channel(), info: anInfo(), hasCalls: true })
 
@@ -320,6 +393,30 @@ describe('ChatPane, the pinned messages in the header line', () => {
     expect(alphasIn(background)).toEqual([expect.any(Number)])
     expect(alphasIn(background)[0]).toBeLessThan(1)
     expect(backdropOf(chip)).toContain('blur(')
+  })
+
+  it('draws the pill of the pins with no border and the soft three-layer shadow', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [one, hello],
+      pinnedIds: ['$one']
+    })
+
+    const chip = await findPill()
+    expect(hasNoBorder(chip)).toBe(true)
+    expect(shadowOf(chip)).toBe(normalised(PILL_SHADOW))
+  })
+
+  it('lights the first layer of the shadow of the pill of the pins in the dark scheme', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [one, hello],
+      pinnedIds: ['$one']
+    })
+
+    expect(shadowOf(await findPill(), true)).toBe(normalised(PILL_SHADOW_DARK))
   })
 
   it('sits in the header line, beside the actions', async () => {

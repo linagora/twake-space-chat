@@ -12,36 +12,41 @@ const ROUND = {
 
 /**
  * The glass of a pill over the messages: the paper of the theme at 40 %, and
- * the messages under it blurred (8 px) so the text stays readable. A callback
- * value of `sx`, as it needs the theme to set the alpha.
+ * the messages under it blurred (8 px) so the text stays readable. A function
+ * of the theme (alpha, dark scheme), spread into `sx`.
  *
  * Used by: pillSurface, PinnedPill.
  */
-export const glassSurface = {
-  backgroundColor: (theme: Theme) =>
-    theme.alpha(theme.vars.palette.background.paper, 0.4),
-  backdropFilter: 'blur(8px)',
-  WebkitBackdropFilter: 'blur(8px)'
-} as const
+export const glassSurface = (theme: Theme) =>
+  ({
+    backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.4),
+    backdropFilter: 'blur(8px)',
+    WebkitBackdropFilter: 'blur(8px)',
+    // The edge is a 1 px ring in the shadow (designer, 2026-12-14), no border
+    boxShadow:
+      '0 0 0 1px #0000000a, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005',
+    // A black ring is invisible on dark: white at 8 %, as shadows-1 drew there
+    ...theme.applyStyles('dark', {
+      boxShadow:
+        '0 0 0 1px #ffffff14, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
+    })
+  }) as const
 
 /**
- * The look of a pill over the messages: rounded, a thin border, a shadow and
+ * The look of a pill over the messages: rounded, a shadow ring and
  * the glass of `glassSurface` (D914; D913 had an opaque paper).
  *
  * Used by: ActionPill.
  */
-export const pillSurface = () =>
+export const pillSurface = (theme: Theme) =>
   ({
     ...ROUND,
-    border: 1,
-    borderColor: 'divider',
-    boxShadow: 1,
-    ...glassSurface
+    ...glassSurface(theme)
   }) as const
 
 /**
- * The actions of a header in one rounded group, a pill with a thin border and
- * a shadow from the theme, on translucent glass (D914).
+ * The actions of a header in one rounded group, a pill with a shadow ring,
+ * on translucent glass (D914).
  *
  * Used by: ChatPaneHeader (the header of a room).
  */
@@ -53,15 +58,15 @@ export function ActionPill({
   return (
     <Box
       data-testid="header-actions"
-      sx={{
+      sx={theme => ({
         display: 'flex',
         alignItems: 'center',
         flexShrink: 0,
         gap: 0.25,
         px: 0.5,
         height: 40,
-        ...pillSurface()
-      }}
+        ...pillSurface(theme)
+      })}
     >
       {children}
     </Box>
