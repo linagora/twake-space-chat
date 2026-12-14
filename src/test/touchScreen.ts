@@ -13,6 +13,9 @@ export interface Screen {
   /** The width of the window, in px. */
   width: number
   pointer: 'coarse' | 'fine'
+  /** The width of the container a `@container` rule asks about; the width of
+   * the window when not given. */
+  column?: number
 }
 
 export const PHONE: Screen = { width: 390, pointer: 'coarse' }
@@ -83,7 +86,17 @@ export function restoreScreen(): void {
   ;(window as { matchMedia?: unknown }).matchMedia = noMatchMedia
 }
 
-/** Every style rule of the page with the media queries around it. */
+/** Does the `@container name (max-width: …)` condition match the screen? */
+function containerMatches(condition: string, screen: Screen): boolean {
+  const width = screen.column ?? screen.width
+  return [...condition.matchAll(/\(\s*([\w-]+)\s*:\s*([^)]+?)\s*\)/g)].every(
+    ([, name = '', value = '']) =>
+      feature(name, value.trim(), { ...screen, width })
+  )
+}
+
+/** Every style rule of the page with the media queries (and `@container`
+ * conditions, kept as « @container … ») around it. */
 function rulesWithMedia(): { rule: CSSStyleRule; media: string[] }[] {
   const found: { rule: CSSStyleRule; media: string[] }[] = []
   const walk = (list: CSSRuleList, media: string[]): void => {
@@ -91,6 +104,11 @@ function rulesWithMedia(): { rule: CSSStyleRule; media: string[] }[] {
       if (rule instanceof CSSStyleRule) found.push({ rule, media })
       else if (rule instanceof CSSMediaRule)
         walk(rule.cssRules, [...media, rule.media.mediaText])
+      else if (rule.cssText.startsWith('@container'))
+        walk((rule as CSSGroupingRule).cssRules, [
+          ...media,
+          `@container ${(rule as CSSConditionRule).conditionText}`
+        ])
       else if ('cssRules' in rule)
         walk((rule as CSSGroupingRule).cssRules, media)
     }
@@ -126,7 +144,13 @@ export function rulesFor(
   }: { screen?: Screen; state?: string | null } = {}
 ): CSSStyleRule[] {
   return rulesWithMedia()
-    .filter(({ media }) => media.every(query => mediaMatches(query, screen)))
+    .filter(({ media }) =>
+      media.every(query =>
+        query.startsWith('@container ')
+          ? containerMatches(query, screen)
+          : mediaMatches(query, screen)
+      )
+    )
     .filter(({ rule }) =>
       rule.selectorText
         .split(',')

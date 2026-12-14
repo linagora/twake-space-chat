@@ -6,6 +6,7 @@ import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { px } from '@/test/cssPx'
 import { bottomStops, headerFade, topStops } from '@/test/maskStops'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { valueOf } from '@/test/touchScreen'
 
 import { moveToBottom, Timeline } from './Timeline'
 
@@ -754,5 +755,17 @@ describe('Timeline under a floating header', () => {
     const element = renderUnderHeader(true)
 
     expect(getComputedStyle(element).paddingTop).toBe('72px')
+  })
+})
+
+// Need (Clément, 2026-12-14): what sits in the conversation follows the width
+// of the column, not of the window: the scroller is the size container of its
+// width, named `timeline`, that `@container timeline (…)` rules read.
+describe('Timeline as a size container', () => {
+  it('is a container of its width named timeline', () => {
+    renderTimeline(null)
+    const log = screen.getByRole('log', { name: 'Messages' })
+    expect(valueOf(log, 'container-type')).toBe('inline-size')
+    expect(valueOf(log, 'container-name')).toBe('timeline')
   })
 })

@@ -63,13 +63,21 @@ export function FlatThreadCard({
             backgroundColor: palette.action.hover,
             outline: `1px solid ${palette.divider}`
           },
-          '&:hover [data-thread-view]': { display: 'inline' }
+          '&:hover [data-thread-view]': { display: 'inline' },
+          // A narrow column: the hover words would make the button grow, so
+          // they stay hidden (after the rule above, as specific as it)
+          '@container timeline (max-width: 560px)': {
+            '&:hover [data-thread-view]': { display: 'none' }
+          }
         },
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
           outlineOffset: 1
         },
-        '&.Mui-focusVisible [data-thread-view]': { display: 'inline' }
+        '&.Mui-focusVisible [data-thread-view]': { display: 'inline' },
+        '@container timeline (max-width: 560px)': {
+          '&.Mui-focusVisible [data-thread-view]': { display: 'none' }
+        }
       }}
     >
       {avatars.length > 0 ? (
@@ -127,7 +135,10 @@ export function FlatThreadCard({
             fontSize: rem(12),
             lineHeight: rem(18),
             color: palette.text.secondary,
-            [theme.breakpoints.down('md')]: { display: 'none' }
+            [theme.breakpoints.down('md')]: { display: 'none' },
+            // A narrow column of a wide window (a side pane open) too: it
+            // follows the width of the timeline, not of the window
+            '@container timeline (max-width: 560px)': { display: 'none' }
           }}
         >
           {lastReplyLabel}
