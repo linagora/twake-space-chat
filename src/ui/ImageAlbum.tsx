@@ -1,4 +1,9 @@
-import { useState, type ReactElement } from 'react'
+import {
+  useState,
+  type Dispatch,
+  type ReactElement,
+  type SetStateAction
+} from 'react'
 
 import { type Message } from '@/domain/message'
 import { type ScribePrompt } from '@/domain/scribe'
@@ -21,7 +26,7 @@ import {
 import { MessageReactions } from './MessageReactions'
 import { TranslationMark, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
-import { albumToolbar } from './albumToolbar'
+import { albumToolbar, useMenuReport } from './albumToolbar'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
@@ -63,7 +68,8 @@ function AlbumTile({
   actions,
   onOpenThread,
   onOpenProfile,
-  onTranslate
+  onTranslate,
+  setMenuOwner
 }: {
   roomId: string
   message: Message
@@ -80,10 +86,13 @@ function AlbumTile({
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the caption of the album, whichever tile is clicked. */
   onTranslate?: (prompt: ScribePrompt) => void
+  /** Where the album learns which menu is open (its row is tinted). */
+  setMenuOwner: Dispatch<SetStateAction<string | null>>
 }): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
   const { attachment } = message
+  const onMenuOpenChange = useMenuReport(setMenuOwner, message.id)
   const preview = useSmallPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const isAutoplay = useAutoplay()
@@ -126,6 +135,7 @@ function AlbumTile({
             reactions={message.reactions}
             onOpenProfile={onOpenProfile}
             onTranslate={onTranslate}
+            onMenuOpenChange={onMenuOpenChange}
             hoverAlign={column}
             onStartThread={
               // The image leaves the album for its thread card
@@ -197,6 +207,9 @@ export function ImageAlbum({
   const readers = messages.flatMap(message => message.lastReadBy ?? [])
   const seenPlacement = useSeenPlacement(readers, messages[0]?.isOwn ?? false)
   const assistant = useIsMyAssistant()
+  // Who holds the open menu: the album's own toolbar or a tile (its row is tinted)
+  const [menuOwner, setMenuOwner] = useState<string | null>(null)
+  const onAlbumMenuChange = useMenuReport(setMenuOwner, 'album')
   const first = messages[0]
   const last = messages.at(-1)
   // Asked once per image: the bubble and the tile of the last one share it
@@ -221,6 +234,7 @@ export function ImageAlbum({
       isLastOfGroup={isLastOfGroup}
       author={first.senderName}
       isHighlighted={messages.some(message => message.id === focusEventId)}
+      isMenuOpen={menuOwner !== null}
       onAuthorClick={
         onOpenProfile
           ? () => {
@@ -247,7 +261,8 @@ export function ImageAlbum({
         isOnRight: isOnRight(first.isOwn, display.bubbleAlign),
         onOpenProfile,
         onOpenThread,
-        onTranslate: translation.pick
+        onTranslate: translation.pick,
+        onMenuOpenChange: onAlbumMenuChange
       })}
       // The caption of the album goes with its last image (D89)
       content={
@@ -308,6 +323,7 @@ export function ImageAlbum({
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}
             onTranslate={translation.pick}
+            setMenuOwner={setMenuOwner}
           />
         ))}
       </AlbumGrid>
