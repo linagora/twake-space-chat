@@ -158,7 +158,8 @@ server, with the Web Vitals (INP, LCP, CLS, FCP, TTFB, from the
 `web-vitals` package, loaded after the first paint) and `room_list` with its
 three durations (`accounts_start`, `sso_wait`, `first_rooms`). One
 room opening in 10 is sent (`sampleRate: 10`; multiply the count by it),
-the rest once per page. The room switch and the filters are React
+the rest once per page. Every measure carries `isEmbedded`: read the speed of
+Chat alone and of Chat framed apart. The room switch and the filters are React
 transitions: the router sets its location in `startTransition`, and the
 room list and the quick switcher read their field through
 `useDeferredValue`.

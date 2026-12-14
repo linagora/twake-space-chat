@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import { type ChatApp } from '@/app/createChatApp'
+import { isEmbedded } from '@/app/embedSignIn'
 import { START_MARKS, startMarkTime } from '@/app/startMarks'
 import { type UiActionEvent } from '@/application/analytics/events'
 
@@ -62,7 +63,8 @@ export function usePerformanceReport(app: ChatApp, isGranted: boolean): void {
         name: 'performance_measured',
         metric,
         value: metricValue(metric, value),
-        sampleRate
+        sampleRate,
+        isEmbedded: isEmbedded()
       })
     }
     let isStopped = false
