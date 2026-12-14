@@ -69,6 +69,6 @@ test('an audio file the browser cannot play says so in a toast', async fixtures 
   ).toBeVisible({ timeout: 15_000 })
   await expect(player.getByTestId('audio-play')).toHaveAttribute(
     'aria-label',
-    'Play'
+    'Play not-audio.ogg'
   )
 })
