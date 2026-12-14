@@ -15,7 +15,7 @@ import {
 import { type DiagnosticCause } from '@/application/ports/Diagnostics'
 
 import { MatrixMessageSender } from './MatrixMessageSender'
-import { quietLogger, setSdkErrorSink } from './quietLogger'
+import { quietLogger, setSdkErrorSink, setSdkWarnSink } from './quietLogger'
 
 // Seen on chat-ng, 2026-11-21: a text message stayed « Not sent » under « The
 // server did not accept the request », and nothing told a network cut from a
@@ -374,24 +374,32 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     })
   })
 
-  it('reports a file whose upload never reached the server', async () => {
-    homeserver = await startUnreachableHomeserver()
-    const { sender, client } = makeSender(homeserver)
-    jest
-      .spyOn(client, 'uploadContent')
-      .mockRejectedValue(
-        new ConnectionError('fetch failed', new Error(`down ${ROOM_ID}`))
-      )
+  // Narrows « Error reporting » of D776: a file lost to the network is a
+  // warning, as for the worker methods (#1689), no Sentry issue.
+  it.each([
+    [
+      'a connection error',
+      () => new ConnectionError('fetch failed', new Error(`down ${ROOM_ID}`))
+    ],
+    ['an abort', () => timedOut()]
+  ])(
+    'does not report a file whose upload was lost to the network (%s)',
+    async (_name, makeError) => {
+      homeserver = await startUnreachableHomeserver()
+      const { sender, client } = makeSender(homeserver)
+      const warnings = jest.fn<undefined, [string]>()
+      setSdkWarnSink(warnings)
+      jest.spyOn(client, 'uploadContent').mockRejectedValue(makeError())
 
-    await sender.saveAttachment(ROOM_ID, FILE, null, null)
+      const result = await sender.saveAttachment(ROOM_ID, FILE, null, null)
 
-    expect(reports).toHaveBeenCalledTimes(1)
-    expect(reports.mock.calls[0]?.[1]).toEqual({
-      errorClass: 'ConnectionError'
-    })
-    expect(leaked()).not.toContain(ROOM_ID)
-    expect(leaked()).not.toContain(FILE.name)
-  })
+      setSdkWarnSink(() => undefined)
+      expect(result).toEqual({ ok: false, error: 'connection_failed' })
+      expect(reports).not.toHaveBeenCalled()
+      expect(JSON.stringify(warnings.mock.calls)).not.toContain(ROOM_ID)
+      expect(JSON.stringify(warnings.mock.calls)).not.toContain(FILE.name)
+    }
+  )
 
   it('reports a file the server refuses with its errcode and HTTP status', async () => {
     homeserver = await startRefusingHomeserver()

@@ -24,6 +24,7 @@ import {
 } from './mentionContent'
 import { quietLogger } from './quietLogger'
 import { readBody } from './readBody'
+import { sendFailureReason } from './sendFailureReason'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
 const UNKNOWN_MIME_TYPE = 'application/octet-stream'
@@ -353,8 +354,13 @@ export async function sendAttachment(
   // Stopped: never send, even when the file landed before the stop
   abortController?.signal.throwIfAborted()
   if (fileResult.status === 'rejected') {
-    // Only the upload is reported here: the SDK reports the event itself
-    quietLogger.error('Error sending attachment', fileResult.reason)
+    // Only the upload is reported here: the SDK reports the event itself. A
+    // lost connection is no bug: a warning, with no error object
+    if (sendFailureReason(fileResult.reason) === 'connection_failed') {
+      quietLogger.warn('Error sending attachment: connection lost')
+    } else {
+      quietLogger.error('Error sending attachment', fileResult.reason)
+    }
     throw fileResult.reason
   }
   const thumbnail =

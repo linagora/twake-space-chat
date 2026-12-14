@@ -197,6 +197,7 @@
       "play": "Lire %{name}",
       "compact": "Mini-lecteur"
     },
+    "audioUnplayable": "Ce son ne peut pas être lu ici. Téléchargez-le pour l'écouter.",
     "videoUnplayable": "Cette vidéo ne peut pas être lue ici. Téléchargez-la pour la regarder.",
     "imageUndisplayable": "Cette image ne peut pas être affichée ici. Téléchargez-la pour la voir.",
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
