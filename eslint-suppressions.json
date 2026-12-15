@@ -686,7 +686,7 @@
   },
   "src/ui/ImageAlbum.tsx": {
     "complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "src/ui/InfoPanel.tsx": {

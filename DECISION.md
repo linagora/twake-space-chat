@@ -4533,3 +4533,9 @@ A type error and a budget over its limit were found only at night and held `main
 - **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
 - **Matrix spec** (D418): not concerned, CI only.
 - `.github/workflows/ci.yml`.
+
+## D936. The reactions of an album caption show under the bubble (asked by Clément, 2026-12-15; updates D89)
+
+- The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
+- With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
+- `src/ui/ImageAlbum.tsx`, `reactionChips`.
