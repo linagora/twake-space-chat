@@ -6,7 +6,11 @@ import {
   type ChatRepository,
   type SendAttachmentError
 } from '@/application/ports/ChatRepository'
-import { type MessageSender } from '@/application/ports/MessageSender'
+import {
+  type MessageSender,
+  type SendUploadedError,
+  type UploadedAttachment
+} from '@/application/ports/MessageSender'
 import { type Timelines } from '@/application/ports/Timelines'
 import {
   computeAttachmentKind,
@@ -75,33 +79,159 @@ export function makeSendAttachment(deps: {
       },
       async (): Promise<SendAttachmentResult> => {
         const maxSize = await chatRepository.fetchMaxUploadSize()
-        if (file.data.length === 0) return { ok: false, error: 'empty_file' }
-        if (maxSize !== null && file.data.length > maxSize)
-          return { ok: false, error: 'too_large', maxSize }
+        const refused = refuseSize(file, maxSize)
+        if (refused) return refused
         const saved = await messageSender.saveAttachment(
           roomId,
-          file.captionMentions
-            ? {
-                ...file,
-                captionMentions: keepPresentMentions(
-                  file.caption ?? '',
-                  file.captionMentions
-                )
-              }
-            : file,
+          withPresentMentions(file),
           threadId,
           replyToId,
           onProgress,
           uploadId
         )
-        if (saved.ok) return saved
-        return saved.error === 'too_large'
-          ? { ok: false, error: 'too_large', maxSize }
-          : { ok: false, error: saved.error }
+        return saved.ok ? saved : withMaxSize(saved.error, maxSize)
       },
       errorCode => ({ name: 'attachment_send_failed', roomId, errorCode }),
       () => ({ name: 'attachment_send_succeeded', roomId, kind })
     )
+  }
+}
+
+/** Refused before the upload: empty, or over the limit of the homeserver. */
+function refuseSize(
+  file: AttachmentUpload,
+  maxSize: number | null
+): SendAttachmentFailure | null {
+  if (file.data.length === 0) return { ok: false, error: 'empty_file' }
+  if (maxSize !== null && file.data.length > maxSize)
+    return { ok: false, error: 'too_large', maxSize }
+  return null
+}
+
+/** The caption keeps only the people it still names. */
+function withPresentMentions(file: AttachmentUpload): AttachmentUpload {
+  return file.captionMentions
+    ? {
+        ...file,
+        captionMentions: keepPresentMentions(
+          file.caption ?? '',
+          file.captionMentions
+        )
+      }
+    : file
+}
+
+function withMaxSize(
+  error: SendAttachmentError,
+  maxSize: number | null
+): SendAttachmentFailure {
+  return error === 'too_large'
+    ? { ok: false, error: 'too_large', maxSize }
+    : { ok: false, error }
+}
+
+/** A file of a gallery on the server, with how the user sent it. */
+export type UploadedFile = UploadedAttachment & { input: InputMethod }
+
+type SendAttachmentFailure = Exclude<SendAttachmentResult, { ok: true }>
+
+export type UploadAttachmentResult =
+  { ok: true; uploaded: UploadedFile } | SendAttachmentFailure
+
+export type UploadAttachment = (
+  roomId: string,
+  file: AttachmentUpload,
+  options: Pick<SendAttachmentOptions, 'input' | 'onProgress' | 'uploadId'>
+) => Promise<UploadAttachmentResult>
+
+/**
+ * Puts a file of a gallery on the server and sends nothing (D89, D940):
+ * `sendUploadedAttachments` sends the gallery once every file is up. Its
+ * failure is tracked here, its sending there.
+ */
+export function makeUploadAttachment(deps: {
+  chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize'>
+  messageSender: Pick<MessageSender, 'uploadAttachment'>
+  analytics: Analytics
+}): UploadAttachment {
+  const { chatRepository, messageSender, analytics } = deps
+
+  const upload = async (
+    roomId: string,
+    file: AttachmentUpload,
+    { input, onProgress, uploadId }: Parameters<UploadAttachment>[2]
+  ): Promise<UploadAttachmentResult> => {
+    const maxSize = await chatRepository.fetchMaxUploadSize()
+    const refused = refuseSize(file, maxSize)
+    if (refused) return refused
+    const result = await messageSender.uploadAttachment(
+      roomId,
+      withPresentMentions(file),
+      onProgress,
+      uploadId
+    )
+    return result.ok
+      ? { ok: true, uploaded: { ...result.uploaded, input } }
+      : withMaxSize(result.error, maxSize)
+  }
+
+  return async (roomId, file, options) => {
+    const result = await upload(roomId, file, options)
+    if (!result.ok) {
+      analytics.track({
+        name: 'attachment_send_failed',
+        roomId,
+        errorCode: result.error
+      })
+    }
+    return result
+  }
+}
+
+export type SendUploadedAttachments = (
+  roomId: string,
+  files: readonly UploadedFile[],
+  options: Pick<SendAttachmentOptions, 'threadId' | 'replyToId'>
+) => Promise<Result<SendUploadedError>>
+
+/**
+ * Sends the files of a gallery once all are up, back to back, in order; only
+ * the first answers `replyToId`. `room_encryption_changed`: the screen
+ * uploads them again.
+ */
+export function makeSendUploadedAttachments(deps: {
+  messageSender: Pick<MessageSender, 'sendUploaded'>
+  analytics: Analytics
+}): SendUploadedAttachments {
+  const { messageSender, analytics } = deps
+
+  return async (roomId, files, { threadId = null, replyToId = null }) => {
+    // Kind only: a file name is personal data
+    const kinds = files.map(({ mimeType, caption, input }) => {
+      const kind = computeAttachmentKind(mimeType)
+      analytics.track({
+        name: 'attachment_sent',
+        roomId,
+        kind,
+        hasCaption: Boolean(caption),
+        input
+      })
+      return kind
+    })
+    const result = await messageSender.sendUploaded(
+      roomId,
+      files.map(({ input: _input, ...uploaded }) => uploaded),
+      threadId,
+      replyToId
+    )
+    for (const kind of kinds) {
+      analytics.track(
+        result.ok
+          ? { name: 'attachment_send_succeeded', roomId, kind }
+          : { name: 'attachment_send_failed', roomId, errorCode: result.error }
+      )
+    }
+    return result
   }
 }
 

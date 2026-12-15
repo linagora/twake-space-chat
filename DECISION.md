@@ -308,15 +308,6 @@ whoever controls ToM can read the encrypted history of the account.
 - The whole key backup is restored in the background; the keys of a message
   are fetched when it is shown.
 
-## D15. No iframe: Twake Space links to Chat (decided, 2026-10-05)
-
-Replaces the iframe of D1 and the `/intents` and `postMessage` of D7. Twake
-Space sends the user to Twake Chat with a normal navigation to a URL that names
-the room (`/rooms/:roomId`); Chat is a full page that signs the user in with
-its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
-Twake Space needs from Chat (unread counts, threads of a channel) is to define
-with its team: without a frame it cannot come from `postMessage`.
-
 ## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
 
 - **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
@@ -1413,6 +1404,8 @@ key in the profile of each bot (`bots.model.base_url`). Production does not
 use them: its assistants run on Twake Harness.
 
 ## D89. Images sent together show as one album (decided by Clément, 2026-10-08)
+
+> Since D940 videos join the album too.
 
 Asked by Clément, as Telegram draws it: several images in one bubble, as a
 grid. Matrix has no album (each image stays its own `m.image`), so the client
@@ -4538,3 +4531,9 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
 - A choice is a submenu, a form a dialog: never inside a menu.
 - Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
+
+## D940. A gallery goes out once all its files are up; videos join it (decided by Clément, 2026-12-15; completes D89)
+
+- The events of one send go out only once every file is uploaded, back to back, so the recipient gets one ready gallery.
+- A room that turned encrypted between upload and send refuses the send (`room_encryption_changed`); the screen uploads again.
+- Images and videos join one album; other files stay separate messages.

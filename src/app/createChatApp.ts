@@ -87,7 +87,9 @@ import {
   makeFetchMediaAuth,
   makeFetchSharedContent,
   makeOpenAttachment,
-  makeSendAttachment
+  makeSendAttachment,
+  makeSendUploadedAttachments,
+  makeUploadAttachment
 } from '@/application/useCases/attachments'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeFetchBusyUntil } from '@/application/useCases/busy'
@@ -841,6 +843,15 @@ export function createChatApp(deps: {
       fetchMedia: makeFetchMedia({ chatRepository }),
       fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
       sendAttachment,
+      uploadAttachment: makeUploadAttachment({
+        chatRepository,
+        messageSender,
+        analytics
+      }),
+      sendUploadedAttachments: makeSendUploadedAttachments({
+        messageSender,
+        analytics
+      }),
       cancelAttachment: makeCancelAttachment({ messageSender }),
       openAttachment: makeOpenAttachment({ chatRepository, analytics }),
       fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),

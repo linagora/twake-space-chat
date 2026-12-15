@@ -312,10 +312,32 @@ export async function sendAttachment(
   /** Aborts the upload; the message is not sent. */
   abortController?: AbortController
 ): Promise<void> {
-  const base = buildContent(file)
-  const content = {
+  await sendUploadedContent(
+    client,
+    roomId,
+    await uploadAttachment(
+      client,
+      file,
+      isRoomEncrypted,
+      onProgress,
+      abortController
+    ),
+    threadId,
+    replyToId
+  )
+}
+
+/** Sends the message `uploadAttachment` built, answering `replyToId` when given. */
+export async function sendUploadedContent(
+  client: MatrixClient,
+  roomId: string,
+  content: Readonly<Record<string, unknown>>,
+  threadId: string | null,
+  replyToId: string | null
+): Promise<void> {
+  await client.sendMessage(roomId, threadId, {
     ...mentionRepliedAuthor(
-      base,
+      content,
       replyToId &&
         client.getRoom(roomId)?.findEventById(replyToId)?.getSender(),
       client.getUserId()
@@ -323,7 +345,23 @@ export async function sendAttachment(
     ...(replyToId
       ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
       : {})
-  }
+  } as never)
+}
+
+/**
+ * Uploads the file, encrypted in an encrypted room, and gives the message
+ * that carries it, without its reply: plain JSON (`url` or the EncryptedFile
+ * `file`, and those of the thumbnail), sent later by `sendUploadedContent`.
+ */
+export async function uploadAttachment(
+  client: MatrixClient,
+  file: AttachmentUpload,
+  isRoomEncrypted: boolean,
+  onProgress?: (progress: UploadProgress) => void,
+  /** Aborts the upload: it throws, even when the bytes are up. */
+  abortController?: AbortController
+): Promise<Record<string, unknown>> {
+  const base = buildContent(file)
   // The server counts the bytes it receives: of the encrypted file in an
   // encrypted room, a few more than the file itself
   const progressHandler = (progress: UploadProgress): void => {
@@ -363,29 +401,35 @@ export async function sendAttachment(
     }
     throw fileResult.reason
   }
-  const thumbnail =
-    thumbnailResult.status === 'fulfilled' ? thumbnailResult.value : null
-  const uploaded = fileResult.value
-  const thumbnailInfo =
-    file.thumbnail && thumbnail
-      ? {
-          thumbnail_info: {
-            mimetype: 'image/jpeg',
-            size: file.thumbnail.data.length,
-            w: file.thumbnail.width,
-            h: file.thumbnail.height
-          },
-          ...(thumbnail.url !== undefined && { thumbnail_url: thumbnail.url }),
-          ...(thumbnail.file !== undefined && {
-            thumbnail_file: thumbnail.file
-          })
-        }
-      : {}
-  await client.sendMessage(roomId, threadId, {
-    ...content,
-    info: { ...(base.info as object), ...thumbnailInfo },
-    ...uploaded
-  } as never)
+  return {
+    ...base,
+    info: {
+      ...(base.info as object),
+      ...thumbnailInfo(
+        file.thumbnail,
+        thumbnailResult.status === 'fulfilled' ? thumbnailResult.value : null
+      )
+    },
+    ...fileResult.value
+  }
+}
+
+/** The `info` keys of a thumbnail that went up; none when it did not. */
+function thumbnailInfo(
+  thumbnail: AttachmentUpload['thumbnail'],
+  uploaded: { url?: string; file?: Record<string, unknown> } | null
+): Record<string, unknown> {
+  if (!thumbnail || !uploaded) return {}
+  return {
+    thumbnail_info: {
+      mimetype: 'image/jpeg',
+      size: thumbnail.data.length,
+      w: thumbnail.width,
+      h: thumbnail.height
+    },
+    ...(uploaded.url !== undefined && { thumbnail_url: uploaded.url }),
+    ...(uploaded.file !== undefined && { thumbnail_file: uploaded.file })
+  }
 }
 
 /**

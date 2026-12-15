@@ -302,12 +302,13 @@ const ALBUM_GAP_MS = 60_000
 /** ponytail: ten tiles at most, as Telegram; the rest starts another album. */
 const ALBUM_MAX = 10
 
-/** An image on the server, without a thread: it may be part of an album. */
-function isAlbumImage(message: Message, hidesGifs: boolean): boolean {
+/** An image or a video on the server, without a thread: it may be part of an album. */
+function isAlbumMedium(message: Message, hidesGifs: boolean): boolean {
+  const { attachment } = message
   return (
-    message.attachment?.kind === 'image' &&
+    (attachment?.kind === 'image' || attachment?.kind === 'video') &&
     // A GIF of a room that has them off shows as a notice (D146)
-    !(hidesGifs && isGif(message.attachment)) &&
+    !(hidesGifs && isGif(attachment)) &&
     message.thread === null &&
     message.notice === null &&
     message.undecryptable === null &&
@@ -316,7 +317,7 @@ function isAlbumImage(message: Message, hidesGifs: boolean): boolean {
 }
 
 /**
- * The messages in runs: the images one person sent together (within a
+ * The messages in runs: the images and videos one person sent together (within a
  * minute, the same day) make one run, an album; any other message is a run
  * of its own. Images this app sent carry the send they belong to: only those
  * of the same send join (#567), two sends a second apart stay two bubbles. As the composer sends them (D89), only the first image may
@@ -338,10 +339,10 @@ export function groupAlbums(
       previous !== undefined &&
       run.length < ALBUM_MAX &&
       message.id !== breakBefore &&
-      isAlbumImage(previous, hidesGifs) &&
+      isAlbumMedium(previous, hidesGifs) &&
       previous.text === '' &&
       (previous.replyTo === null || run.length === 1) &&
-      isAlbumImage(message, hidesGifs) &&
+      isAlbumMedium(message, hidesGifs) &&
       message.replyTo === null &&
       previous.attachment?.batch === message.attachment?.batch &&
       // An album says it is forwarded as a whole (D745)
