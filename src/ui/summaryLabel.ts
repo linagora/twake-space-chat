@@ -1,12 +1,6 @@
-import { type SummaryPeriod } from '@/domain/summaryPeriod'
+import { localTime, type SummaryPeriod } from '@/domain/summaryPeriod'
 
 import { type Translate } from './useI18n'
-
-/** A 'YYYY-MM-DD' date as a local Date. */
-function localDate(date: string): Date {
-  const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
 
 /**
  * The chip of the assistant for a period: « Summarise today », « Summarise
@@ -24,6 +18,6 @@ export function summaryLabel(
   const range = new Intl.DateTimeFormat(lang, {
     day: 'numeric',
     month: 'short'
-  }).formatRange(localDate(period.from), localDate(period.to))
+  }).formatRange(localTime(period.from), localTime(period.to))
   return t('summary.chipRange', { range })
 }

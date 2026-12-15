@@ -13,12 +13,12 @@ export interface SummaryBounds {
 
 const DAY = 24 * 60 * 60 * 1000
 
-/** Local midnight of a 'YYYY-MM-DD' date, `end` for its last millisecond. */
-function localDay(date: string, end: boolean): number {
-  const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
-  return end
-    ? new Date(year, month - 1, day, 23, 59, 59, 999).getTime()
-    : new Date(year, month - 1, day).getTime()
+/**
+ * A 'YYYY-MM-DD' day at `time`, in the time zone of the user: a date-time
+ * without offset is local time (ECMA-262, Date Time String Format).
+ */
+export function localTime(date: string, time = '00:00'): Date {
+  return new Date(`${date}T${time}`)
 }
 
 /** The instants a period covers, as seen from `now` (local time zone). */
@@ -36,8 +36,8 @@ export function summaryBounds(
       return { fromTs: now - period.days * DAY, toTs: now }
     case 'range':
       return {
-        fromTs: localDay(period.from, false),
-        toTs: localDay(period.to, true)
+        fromTs: localTime(period.from).getTime(),
+        toTs: localTime(period.to, '23:59:59.999').getTime()
       }
   }
 }
