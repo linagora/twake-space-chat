@@ -10,8 +10,32 @@ const bySelector = (selector, message) => ({
   })
 })
 
+// A disable comment of no-restricted-syntax also silences every other selector
+// of the line (layers, `as unknown as`...): an expected failure goes through
+// `expected()` / `ignoreExpected()` of src/domain/expected.ts instead.
+const noExpectedDisable = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      found:
+        'Do not disable no-restricted-syntax for an expected failure: `.catch(expected(why))` or `ignoreExpected(error, why)` of @/domain/expected.'
+    }
+  },
+  create: context => ({
+    Program: () => {
+      for (const comment of context.sourceCode.getAllComments())
+        if (
+          /eslint-disable.*no-restricted-syntax.*expected:/.test(comment.value)
+        )
+          context.report({ loc: comment.loc, messageId: 'found' })
+    }
+  })
+}
+
 export default {
   rules: {
+    'no-expected-disable': noExpectedDisable,
     'no-module-let': bySelector(
       'Program > VariableDeclaration[kind="let"], Program > ExportNamedDeclaration > VariableDeclaration[kind="let"]',
       'A module-level `let` is state every test and every account shares: keep it in a closure, a class or a store.'
