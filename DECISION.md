@@ -4523,3 +4523,10 @@ Decided in a meeting with the assistant team: the side panel is Twake Assistant,
 - **Matrix spec** (D418): not concerned, nothing is sent to the homeserver.
 - **Risk**: a message may hold instructions for the model; it has no tool, and nothing is sent without a click of the user.
 - `src/domain/roomTranscript.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/adapters/assistant/TwakeAssistantPanel.ts`, `src/ui/AssistantPanel.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
+
+## D934. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
+
+- **What**: the picker of Drive (`TwakeDrivePicker`) is given up as `intent-timeout` 60 s after the click, no longer 30 s. Mail, Calendar and Tasks keep 30 s.
+- **Why**: Sentry TWAKE-CHAT-2P (19 events, 5 users since 2026-11-26): the stack answers the intent (`POST /intents` 200), but Drive's frame sends no `readyToUse` within 30 s on slow links (users in Vietnam, an Android phone).
+- **Risk**: on a stack that really fails, the skeleton shows 30 s longer before the toast. The close button of the dialog stays shown meanwhile.
+- **Matrix spec** (D418): not concerned.

@@ -4,8 +4,8 @@
 // shows: `sdk` (no client of the stack can be built), `token` (the exchange
 // of the ID token is refused), `intent-create` (the stack gives no picker),
 // `intent-timeout` (the picker never shows). A picker that never shows is
-// given up after 30 s, as the composer of Mail and the form of Calendar
-// (`READY_TIMEOUT_MS`), and leaves no frame behind.
+// given up after 60 s from the click (Drive is slow on a weak link; Mail,
+// Calendar and Tasks keep 30 s), and leaves no frame behind.
 //
 // The stack and the frame are the real cozy-interapp and twake-sdk; only
 // `fetch` answers for the stack. jsdom loads no frame: it stays silent.
@@ -17,7 +17,7 @@ import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
 
 const ID_TOKEN = 'eyJhbGciOiJSUzI1NiJ9.c2VjcmV0LWlkLXRva2Vu.c2ln'
 const SERVICE = 'https://alice-drive.twake.app'
-const READY_TIMEOUT_MS = 30_000
+const DRIVE_READY_TIMEOUT_MS = 60_000
 
 const options = (): DrivePickOptions => ({
   attachLabel: 'Attach',
@@ -166,14 +166,14 @@ describe('a pick that fails says at which stage', () => {
 })
 
 describe('a picker of Drive that never shows', () => {
-  it('is given up after 30 s as « intent-timeout », and its frame is removed', async () => {
+  it('is given up after 60 s as « intent-timeout », and its frame is removed', async () => {
     jest.useFakeTimers()
     aStack({})
     const container = document.createElement('div')
     document.body.append(container)
 
     const pick = watch(aPicker().pick(container, options()))
-    await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS - 1)
+    await jest.advanceTimersByTimeAsync(DRIVE_READY_TIMEOUT_MS - 1)
     // The frame of Drive is there, silent: the wait is still on
     expect(container.querySelector('iframe')).not.toBeNull()
     expect(pick.outcome()).toBe('pending')
@@ -185,12 +185,15 @@ describe('a picker of Drive that never shows', () => {
     container.remove()
   })
 
-  it('counts the 30 s from the click: a stack that never answers the exchange is given up too', async () => {
+  it('counts the 60 s from the click: a stack that never answers the exchange is given up too', async () => {
     jest.useFakeTimers()
     aStack({ exchange: () => new Promise(() => undefined) })
 
     const pick = watch(aPicker().pick(document.createElement('div'), options()))
-    await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS)
+    await jest.advanceTimersByTimeAsync(DRIVE_READY_TIMEOUT_MS - 1)
+    expect(pick.outcome()).toBe('pending')
+
+    await jest.advanceTimersByTimeAsync(1)
 
     // Which of « token » and « intent-timeout » names it is left open
     expect(pick.outcome()).not.toBe('pending')
