@@ -10,12 +10,24 @@ import { MatrixMessageSender } from './MatrixMessageSender'
 
 const ROOM_ID = '!a'
 
-const uploaded = (name: string, isEncrypted = false): UploadedAttachment => ({
+const uploaded = (
+  name: string,
+  isEncrypted = false,
+  extra: Partial<UploadedAttachment> = {}
+): UploadedAttachment => ({
   name,
   mimeType: 'image/png',
   isEncrypted,
-  content: { msgtype: 'm.image', body: name, url: `mxc://hs/${name}` }
+  content: {
+    msgtype: 'm.image',
+    body: name,
+    filename: name,
+    url: `mxc://hs/${name}`
+  },
+  ...extra
 })
+
+const ALICE = { userId: '@alice:localhost', name: 'Alice' }
 
 /** A ready room; what the server receives is kept in `sent`, in order. */
 function senderInRoom(options: { isEncrypted: boolean }): {
@@ -134,5 +146,96 @@ describe('MatrixMessageSender.sendUploaded', () => {
 
     expect(result).toEqual({ ok: true })
     expect(sent).toHaveLength(1)
+  })
+})
+
+describe('MatrixMessageSender.sendUploaded, the caption of a gallery', () => {
+  it('puts the caption and its mentions on the last file only', async () => {
+    const { sender, sent } = senderInRoom({ isEncrypted: false })
+
+    await sender.sendUploaded(
+      ROOM_ID,
+      [
+        uploaded('a.png'),
+        uploaded('b.png', false, {
+          caption: 'Look Alice',
+          captionMentions: [ALICE]
+        })
+      ],
+      null,
+      null
+    )
+
+    expect(sent[1]).toMatchObject({
+      msgtype: 'm.image',
+      body: 'Look Alice',
+      filename: 'b.png',
+      url: 'mxc://hs/b.png',
+      'm.mentions': { user_ids: [ALICE.userId] },
+      format: 'org.matrix.custom.html',
+      formatted_body: expect.stringContaining('matrix.to') as string
+    })
+    expect(sent[0]).toEqual({
+      msgtype: 'm.image',
+      body: 'a.png',
+      filename: 'a.png',
+      url: 'mxc://hs/a.png'
+    })
+  })
+
+  it('sends an earlier file without the caption it carries', async () => {
+    const { sender, sent } = senderInRoom({ isEncrypted: false })
+
+    await sender.sendUploaded(
+      ROOM_ID,
+      [
+        uploaded('a.png', false, {
+          caption: 'Not here',
+          captionMentions: [ALICE]
+        }),
+        uploaded('b.png')
+      ],
+      null,
+      null
+    )
+
+    expect(sent[0]).toEqual({
+      msgtype: 'm.image',
+      body: 'a.png',
+      filename: 'a.png',
+      url: 'mxc://hs/a.png'
+    })
+    expect(sent[1]).toMatchObject({ body: 'b.png' })
+  })
+
+  it('captions a single file', async () => {
+    const { sender, sent } = senderInRoom({ isEncrypted: false })
+
+    await sender.sendUploaded(
+      ROOM_ID,
+      [uploaded('a.png', false, { caption: 'Hello' })],
+      null,
+      null
+    )
+
+    expect(sent[0]).toMatchObject({ body: 'Hello', filename: 'a.png' })
+  })
+
+  it('keeps the file name as body when the last file has no caption', async () => {
+    const { sender, sent } = senderInRoom({ isEncrypted: false })
+
+    await sender.sendUploaded(
+      ROOM_ID,
+      [uploaded('a.png', false, { caption: '' })],
+      null,
+      null
+    )
+
+    expect(sent[0]).toEqual({
+      msgtype: 'm.image',
+      body: 'a.png',
+      filename: 'a.png',
+      url: 'mxc://hs/a.png'
+    })
   })
 })
