@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Ai, Assistant, Icon, Magnifier } from '@linagora/twake-icons'
+import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import { Skeleton, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
@@ -11,11 +11,13 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { StatusLine } from '@/ds/StatusLine/StatusLine'
 import { SidePanel } from '@/ds/icons'
 
+import { AssistantPanelAction } from './AssistantPanelAction'
 import { BackToList, ListFoldButton } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedChip } from './PinnedChip'
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { CallButton } from './calls/CallEntry'
+import { type AssistantPanel } from './useAssistantPanelOffer'
 import { type Translate, useI18n } from './useI18n'
 import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
 import { useBusyText } from './useStatus'
@@ -55,7 +57,7 @@ interface ChatPaneHeaderProps {
    * Twake Assistant in the side pane (D933): null where it is not offered.
    * The button of the header, or on a phone an item of the « … ».
    */
-  assistantPanel: { isOpen: boolean; onToggle: () => void } | null
+  assistantPanel: AssistantPanel | null
   isLanding: boolean
   mayPost: boolean
   isInfoOpen: boolean
@@ -301,29 +303,6 @@ function AssistantHeaderAction({
   )
 }
 
-/**
- * Twake Assistant in the side pane. Not the sparkle of the invitation above:
- * its own icon, pressed while the pane is open.
- */
-function AssistantPanelAction({
-  panel
-}: {
-  panel: ChatPaneHeaderProps['assistantPanel']
-}): ReactElement | null {
-  const { t } = useI18n()
-  if (!panel) return null
-  return (
-    <IconAction
-      label={t('assistantPanel.title')}
-      data-testid="header-assistant-panel"
-      aria-pressed={panel.isOpen}
-      onClick={panel.onToggle}
-    >
-      <Icon icon={Ai} />
-    </IconAction>
-  )
-}
-
 /** The « … » menu of the room or of the person. */
 function RoomMenu(
   props: ChatPaneHeaderProps & { assistant: AssistantAction }
@@ -348,6 +327,7 @@ function RoomMenu(
             }
           }
         : {})}
+      summarize={props.assistantPanel?.summarize ?? null}
       addContact={props.addContact}
       onOpenInfo={() => {
         if (!isInfoOpen) onToggleInfo()

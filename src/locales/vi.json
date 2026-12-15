@@ -25,6 +25,21 @@
     "inserted": "Đã thêm vào bản nháp",
     "summariseThread": "Tóm tắt chuỗi"
   },
+  "summary": {
+    "menu": "Tóm tắt",
+    "sinceRead": "Từ lần đọc cuối",
+    "today": "Hôm nay",
+    "last7": "7 ngày qua",
+    "last30": "30 ngày qua",
+    "custom": "Khoảng tùy chọn…",
+    "dialogTitle": "Tóm tắt một khoảng thời gian",
+    "from": "Từ",
+    "to": "Đến",
+    "confirm": "Tóm tắt",
+    "chipToday": "Tóm tắt hôm nay",
+    "chipDays": "Tóm tắt %{days} ngày qua",
+    "chipRange": "Tóm tắt %{range}"
+  },
   "login": {
     "title": "Chào mừng đến với Twake Chat",
     "subtitle": "Đăng nhập bằng tài khoản Twake để xem các cuộc trò chuyện của bạn.",

@@ -4497,7 +4497,7 @@ Clément: a task created from Chat should show in the conversation, with its car
 Decided in a meeting with the assistant team: the side panel is Twake Assistant, as in Drive and Twake Space; the harness stays the bot of the user.
 
 - **What**: a button of the header opens Twake Assistant in the side pane, the Cozy intent `OPEN io.cozy.ai.chat.conversations`, never an address of our own. Chips summarise the new messages, the conversation, or list its decisions and tasks. « Insert » adds an answer to the draft. The menu of a thread opens it on that thread.
-- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version: reading a period on request is the next step.
+- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version. A period is read on request since D939.
 - **Never in an encrypted room**, even with the switch of D215 on: the switch promises one text at a time, while here the whole conversation would leave the encryption and the stack would keep it.
 - **Where not**: inside Twake Space, which has its own panel (D164); the room of the user's assistant; a space; without the stack of the workplace.
 - « Summarise the thread » folds the window of the thread (closes it on a phone): a window lies over the side pane and would hide the assistant.
@@ -4532,3 +4532,9 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - **Shown**: the emoji after the author name of a message in a group or a channel (never in a direct room, as D468), after the name of a direct room in the list, the whole status in its tooltip; the members tab shows the status under the name of the rows near the view (D474).
 - **Cost**: the status and the presence of a person read at once share one `GET /presence` (`MatrixPresence`).
 - `splitStatusEmoji`, `src/ui/StatusEmoji.tsx`; `e2e/tests/status-emoji.e2e.ts`.
+
+## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
+
+- « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
+- A choice is a submenu, a form a dialog: never inside a menu.
+- Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).

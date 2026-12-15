@@ -14,7 +14,6 @@ import {
 import { Menu } from '@linagora/twake-mui'
 
 import { type NotificationLevel } from '@/domain/notifications'
-import { type Result } from '@/domain/result'
 import { infoKindOf } from '@/domain/room'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MoreVert } from '@/ds/icons'
@@ -28,25 +27,16 @@ import {
   contactItems,
   makeItem,
   muteItem,
-  phoneItems
+  phoneItems,
+  settle
 } from './RoomHeaderMenuItems'
 import { useChatApp } from './chatAppContext'
 import { refreshAccount, roomListQuery } from './queries'
 import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { useRoomNotificationLevel } from './useRoomNotificationLevel'
+import { useSummarize, type SummarizeAction } from './useSummarize'
 import { BEGINNING_DATE } from './useTimelineJumps'
-
-/** After a use case: `onOk` when it worked, else `fail` with its error. */
-function settle<E extends string>(
-  result: Result<E>,
-  onOk: () => void,
-  fail: (error: E) => void
-): Result<E> {
-  if (result.ok) onOk()
-  else fail(result.error)
-  return result
-}
 
 /**
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
@@ -69,6 +59,7 @@ export function RoomHeaderMenu({
   onSearch,
   assistant,
   assistantPanel,
+  summarize,
   addContact
 }: {
   roomId: string
@@ -87,6 +78,8 @@ export function RoomHeaderMenu({
   assistant?: { label: string; onClick: (() => void) | null } | null
   /** On a phone, Twake Assistant in the side pane. */
   assistantPanel?: { label: string; onClick: () => void } | null
+  /** « Summarize › » periods: where the assistant panel is offered. */
+  summarize?: SummarizeAction | null
   /** On a phone, the banner of a person not in the contacts (D586). */
   addContact?: { label: string; onClick: () => void } | null
 }): ReactElement {
@@ -120,6 +113,7 @@ export function RoomHeaderMenu({
   }
 
   const item = makeItem(close)
+  const summary = useSummarize(summarize, isOpen, close)
 
   const reportItem = item(
     'menu-report',
@@ -157,6 +151,7 @@ export function RoomHeaderMenu({
   const items = isDirect
     ? [
         ...headerItems,
+        summary.line,
         ...contactItems(item, infoLabel, peerId, onOpenProfile, addContact),
         mute,
         ...jumpItems,
@@ -167,6 +162,7 @@ export function RoomHeaderMenu({
       ]
     : [
         ...headerItems,
+        summary.line,
         ...jumpItems,
         reportItem,
         item('menu-room-info', Account, infoLabel, onOpenInfo),
@@ -201,7 +197,9 @@ export function RoomHeaderMenu({
       </IconAction>
       <Menu anchorEl={anchor} open={isOpen} onClose={close}>
         {items}
+        {summary.submenu}
       </Menu>
+      {summary.dialog}
       <JumpToDate
         roomId={roomId}
         anchor={dateAnchor}

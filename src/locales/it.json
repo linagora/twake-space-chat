@@ -25,6 +25,21 @@
     "inserted": "Aggiunto alla bozza",
     "summariseThread": "Riassumi il thread"
   },
+  "summary": {
+    "menu": "Riassumi",
+    "sinceRead": "Dall’ultima lettura",
+    "today": "Oggi",
+    "last7": "Ultimi 7 giorni",
+    "last30": "Ultimi 30 giorni",
+    "custom": "Intervallo personalizzato…",
+    "dialogTitle": "Riassumi un periodo",
+    "from": "Da",
+    "to": "A",
+    "confirm": "Riassumi",
+    "chipToday": "Riassumi oggi",
+    "chipDays": "Riassumi gli ultimi %{days} giorni",
+    "chipRange": "Riassumi %{range}"
+  },
   "login": {
     "title": "Benvenuto in Twake Chat",
     "subtitle": "Accedi con il tuo account Twake per raggiungere le tue conversazioni.",

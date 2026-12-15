@@ -25,6 +25,21 @@
     "inserted": "Añadido a tu borrador",
     "summariseThread": "Resumir el hilo"
   },
+  "summary": {
+    "menu": "Resumir",
+    "sinceRead": "Desde mi última lectura",
+    "today": "Hoy",
+    "last7": "Últimos 7 días",
+    "last30": "Últimos 30 días",
+    "custom": "Rango personalizado…",
+    "dialogTitle": "Resumir un periodo",
+    "from": "Desde",
+    "to": "Hasta",
+    "confirm": "Resumir",
+    "chipToday": "Resumir hoy",
+    "chipDays": "Resumir los últimos %{days} días",
+    "chipRange": "Resumir %{range}"
+  },
   "login": {
     "title": "Te damos la bienvenida a Twake Chat",
     "subtitle": "Inicia sesión con tu cuenta de Twake para acceder a tus conversaciones.",
