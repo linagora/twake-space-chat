@@ -3,15 +3,18 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Message } from '@/domain/message'
 import { type Poll } from '@/domain/poll'
-import { aMessage } from '@/test/builders'
+import { aMessage, aRoom } from '@/test/builders'
 import type * as Mocks from '@/test/chatPaneMocks'
 import {
   DESKTOP,
+  ROOM,
   anInfo,
   atWidth,
   channel,
   renderPane,
-  setUpChatPaneSpec
+  setUpChatPaneSpec,
+  type Pane,
+  type Seed
 } from '@/test/chatPaneSpec'
 import { hoverOn } from '@/test/engageMessage'
 
@@ -38,14 +41,16 @@ const two = aMessage({ id: '$two', text: 'second words', isOwn: true })
 /** Opens the room and starts the mode from the menu of the nth message. */
 async function startSelecting(
   index = 0,
-  messages: readonly Message[] = [one, two]
-): Promise<void> {
+  messages: readonly Message[] = [one, two],
+  seed: Partial<Seed> = {}
+): Promise<Pane> {
   atWidth(DESKTOP)
-  renderPane({
+  const pane = renderPane({
     room: channel(),
     info: anInfo(),
     messages,
-    hasCalls: true
+    hasCalls: true,
+    ...seed
   })
   await screen.findAllByTestId('message')
   const row = await rowAt(index)
@@ -53,6 +58,7 @@ async function startSelecting(
   fireEvent.click(within(row).getByTestId('message-more'))
   fireEvent.click(await screen.findByTestId('message-select'))
   await screen.findByTestId('message-selection-count')
+  return pane
 }
 
 const aPoll: Poll = {
@@ -258,5 +264,322 @@ describe('ChatPane, the selection of messages is shown in the header', () => {
     expect(
       within(header()).getByTestId('bulk-forward').hasAttribute('disabled')
     ).toBe(true)
+  })
+})
+
+const pdf = (
+  id: string,
+  name: string,
+  overrides: Partial<Message> = {}
+): Message =>
+  aMessage({
+    id,
+    text: '',
+    attachment: {
+      kind: 'file',
+      name,
+      mimeType: 'application/pdf',
+      size: 10,
+      isEncrypted: false,
+      dimensions: null,
+      duration: null
+    },
+    ...overrides
+  })
+
+const leftTheMode = (): Promise<void> =>
+  waitFor(() => {
+    expect(screen.queryByTestId('message-selection-bar')).toBeNull()
+  })
+
+describe('ChatPane, the actions of the selection in the header', () => {
+  setUpChatPaneSpec()
+
+  describe('Download', () => {
+    it('saves each ticked file, tracks the count of files, then leaves the mode', async () => {
+      const saved: string[] = []
+      URL.createObjectURL = () => 'blob:file'
+      URL.revokeObjectURL = () => undefined
+      jest
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(function (this: HTMLAnchorElement) {
+          saved.push(this.download)
+        })
+      const a = pdf('$a', 'agenda.pdf')
+      const b = pdf('$b', 'budget.pdf')
+      const { repository, analytics } = await startSelecting(0, [a, b, one])
+      for (const id of ['$a', '$b']) {
+        repository.attachmentContents.set(id, new Uint8Array([1, 2]))
+      }
+      fireEvent.click(await rowAt(1))
+      // A message without a file is ticked too: not downloaded, not counted
+      fireEvent.click(await rowAt(2))
+
+      fireEvent.click(within(header()).getByTestId('bulk-download'))
+
+      await waitFor(() => {
+        expect(saved).toEqual(['agenda.pdf', 'budget.pdf'])
+      })
+      expect(analytics.events).toContainEqual(
+        expect.objectContaining({
+          name: 'message_bulk_action',
+          action: 'download',
+          count: 2
+        })
+      )
+      await leftTheMode()
+    })
+
+    it('says "files" when every ticked message is one', async () => {
+      await startSelecting(0, [pdf('$a', 'agenda.pdf'), pdf('$b', 'b.pdf')])
+      fireEvent.click(await rowAt(1))
+
+      expect(screen.getByTestId('message-selection-count').textContent).toBe(
+        'chat.selectedFiles {"smart_count":2}'
+      )
+    })
+  })
+
+  describe('Pin', () => {
+    it('pins the ticked messages in one go, then leaves the mode', async () => {
+      const { repository } = await startSelecting()
+      fireEvent.click(await rowAt(1))
+
+      fireEvent.click(await within(header()).findByTestId('bulk-pin'))
+
+      await waitFor(() => {
+        expect(repository.pinnedIds.get(ROOM)).toEqual(['$one', '$two'])
+      })
+      await leftTheMode()
+    })
+
+    it('reads Unpin when every ticked message is pinned, and unpins them', async () => {
+      const { repository } = await startSelecting(0, [one, two], {
+        pinnedIds: ['$one', '$two']
+      })
+      fireEvent.click(await rowAt(1))
+
+      const button = await within(header()).findByRole('button', {
+        name: 'chat.unpin'
+      })
+      expect(button).toBe(within(header()).getByTestId('bulk-pin'))
+      fireEvent.click(button)
+
+      await waitFor(() => {
+        expect(repository.pinnedIds.get(ROOM)).toEqual([])
+      })
+      await leftTheMode()
+    })
+
+    it('reads Pin when only some of the ticked messages are pinned', async () => {
+      await startSelecting(0, [one, two], { pinnedIds: ['$one'] })
+      fireEvent.click(await rowAt(1))
+
+      expect(
+        await within(header()).findByRole('button', { name: 'chat.pin' })
+      ).toBeTruthy()
+    })
+
+    it('says so when the messages could not be pinned', async () => {
+      const { repository } = await startSelecting()
+      await within(header()).findByTestId('bulk-pin')
+      repository.failSendingWith('request_failed')
+
+      fireEvent.click(within(header()).getByTestId('bulk-pin'))
+
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /^chat\.actionFailed/
+      )
+      await leftTheMode()
+    })
+
+    it('offers no Pin when the user may not change the pins', async () => {
+      atWidth(DESKTOP)
+      const pane = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [one]
+      })
+      pane.repository.canChangePins = false
+      await screen.findAllByTestId('message')
+      const row = await rowAt(0)
+      hoverOn(row)
+      fireEvent.click(within(row).getByTestId('message-more'))
+      fireEvent.click(await screen.findByTestId('message-select'))
+      await screen.findByTestId('message-selection-count')
+      await pane.settled(false)
+
+      expect(within(header()).queryByTestId('bulk-pin')).toBeNull()
+    })
+  })
+
+  describe('Delete', () => {
+    it('deletes the own messages ticked once confirmed, then leaves the mode', async () => {
+      const mine = aMessage({ id: '$mine', text: 'mine', isOwn: true })
+      const { repository, analytics } = await startSelecting(1, [
+        one,
+        two,
+        mine
+      ])
+      fireEvent.click(await rowAt(2))
+      // One of someone else, ticked too: the user may not delete it
+      fireEvent.click(await rowAt(0))
+
+      fireEvent.click(within(header()).getByTestId('bulk-delete'))
+      const dialog = await screen.findByTestId('delete-messages-confirm')
+      expect(repository.redactions).toEqual([])
+      fireEvent.click(within(dialog).getByTestId('confirm'))
+
+      await waitFor(() => {
+        expect(repository.redactions.map(r => r.eventId).sort()).toEqual([
+          '$mine',
+          '$two'
+        ])
+      })
+      expect(analytics.events).toContainEqual(
+        expect.objectContaining({
+          name: 'message_bulk_action',
+          action: 'delete',
+          count: 2
+        })
+      )
+      await leftTheMode()
+    })
+
+    it('says so when a message could not be deleted', async () => {
+      const { repository } = await startSelecting(1)
+      repository.failRedactingWith('request_failed')
+
+      fireEvent.click(within(header()).getByTestId('bulk-delete'))
+      const dialog = await screen.findByTestId('delete-messages-confirm')
+      fireEvent.click(within(dialog).getByTestId('confirm'))
+
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /^chat\.actionFailed/
+      )
+      await leftTheMode()
+    })
+
+    it('keeps the mode and deletes nothing when the confirmation is closed', async () => {
+      const { repository } = await startSelecting(1)
+
+      fireEvent.click(within(header()).getByTestId('bulk-delete'))
+      const dialog = await screen.findByTestId('delete-messages-confirm')
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'common.close' })
+      )
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      expect(repository.redactions).toEqual([])
+      expect(screen.getByTestId('message-selection-bar')).toBeTruthy()
+    })
+
+    it('does not leave the mode with Escape while the confirmation is open', async () => {
+      await startSelecting(1)
+      fireEvent.click(within(header()).getByTestId('bulk-delete'))
+      await screen.findByTestId('delete-messages-confirm')
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+
+      expect(screen.getByTestId('message-selection-bar')).toBeTruthy()
+    })
+  })
+
+  describe('Copy', () => {
+    it('copies the name of a file sent without words: author and time, then the name', async () => {
+      const writeText = jest.fn<Promise<void>, [string]>().mockResolvedValue()
+      Object.assign(navigator, { clipboard: { writeText } })
+      await startSelecting(0, [
+        pdf('$a', 'agenda.pdf', { senderName: 'Alice' })
+      ])
+
+      fireEvent.click(within(header()).getByTestId('bulk-copy'))
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledTimes(1)
+      })
+      const [line, name] = (writeText.mock.calls[0]?.[0] ?? '').split('\n')
+      expect(line).toMatch(/^Alice, .+/)
+      expect(name).toBe('agenda.pdf')
+    })
+
+    it('separates the messages with a blank line, in timeline order, and tracks them', async () => {
+      const writeText = jest.fn<Promise<void>, [string]>().mockResolvedValue()
+      Object.assign(navigator, { clipboard: { writeText } })
+      const { analytics } = await startSelecting(1)
+      fireEvent.click(await rowAt(0))
+
+      fireEvent.click(within(header()).getByTestId('bulk-copy'))
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledTimes(1)
+      })
+      const parts = (writeText.mock.calls[0]?.[0] ?? '').split('\n\n')
+      expect(parts).toHaveLength(2)
+      expect(parts[0]).toContain('first words')
+      expect(parts[1]).toContain('second words')
+      expect(analytics.events).toContainEqual(
+        expect.objectContaining({ action: 'copy', count: 2 })
+      )
+      expect((await screen.findAllByText('chat.copiedMessages')).length).toBe(1)
+    })
+
+    it('says so when the clipboard refuses, and leaves the mode', async () => {
+      const writeText = jest
+        .fn<Promise<void>, [string]>()
+        .mockRejectedValue(new Error('denied'))
+      Object.assign(navigator, { clipboard: { writeText } })
+      await startSelecting()
+
+      fireEvent.click(within(header()).getByTestId('bulk-copy'))
+
+      expect(await screen.findByText('chat.copyRefused')).toBeTruthy()
+      await leftTheMode()
+    })
+  })
+
+  describe('Forward', () => {
+    it('forwards the ticked messages to the chosen room, says so, then leaves the mode', async () => {
+      const { repository, analytics } = await startSelecting(0, [one, two], {
+        otherRooms: [aRoom({ id: '!other:test', name: 'Other' })]
+      })
+      fireEvent.click(await rowAt(1))
+
+      fireEvent.click(within(header()).getByTestId('bulk-forward'))
+      const dialog = await screen.findByTestId('forward-dialog')
+      fireEvent.click(await within(dialog).findByTestId('forward-room'))
+      fireEvent.click(within(dialog).getByTestId('forward-send'))
+
+      await waitFor(() => {
+        expect(repository.forwards).toEqual([
+          { fromRoomId: ROOM, messageId: '$one', toRoomId: '!other:test' },
+          { fromRoomId: ROOM, messageId: '$two', toRoomId: '!other:test' }
+        ])
+      })
+      expect(await screen.findByText(/^chat\.forwarded .*Other/)).toBeTruthy()
+      expect(analytics.events).toContainEqual(
+        expect.objectContaining({ action: 'forward', count: 2 })
+      )
+      await leftTheMode()
+    })
+
+    it('says so and leaves the mode when the forward failed', async () => {
+      const { repository } = await startSelecting(0, [one, two], {
+        otherRooms: [aRoom({ id: '!other:test', name: 'Other' })]
+      })
+
+      fireEvent.click(within(header()).getByTestId('bulk-forward'))
+      const dialog = await screen.findByTestId('forward-dialog')
+      fireEvent.click(await within(dialog).findByTestId('forward-room'))
+      repository.failSendingWith('request_failed')
+      fireEvent.click(within(dialog).getByTestId('forward-send'))
+
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /^chat\.actionFailed/
+      )
+      await leftTheMode()
+    })
   })
 })
