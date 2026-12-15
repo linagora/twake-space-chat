@@ -16,6 +16,12 @@ updates:
   - package-ecosystem: npm
     directory: /e2e
     schedule: { interval: weekly }
+    ignore:
+      # After 0.23 e2e refuses a test body that does not destructure its
+      # fixtures (`async fixtures =>`, 270 files): every night failed at
+      # collection. Bump both by hand, with the tests rewritten
+      - dependency-name: e2e
+      - dependency-name: '@e2e-dev/web'
     groups:
       minor-patch:
         update-types: [minor, patch]
