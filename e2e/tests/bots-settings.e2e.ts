@@ -2,13 +2,15 @@
 // agents, gives an agent its token once, suspends, renames and deletes. The
 // side service is answered here as it specifies it (GET /bots, POST /bots,
 // PUT /bots/:id/name, POST and DELETE /bots/:id/agent, DELETE /bots/:id), with
-// the Authorization header of the Twake SSO. Written, not run: nightly (D616).
+// the Authorization header of the Twake SSO, which the stack lacks and
+// `routeTwakeServices` answers. Written, not run: nightly (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import { SIDE_SERVICE } from './sideService'
+import { routeTwakeServices } from './twakeServices'
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -101,6 +103,8 @@ async function openBots({
   browser,
   screen
 }: Parameters<typeof signIn>[0]): Promise<void> {
+  // « Bots » needs the Twake SSO (app.bots is built with it): answered here
+  await routeTwakeServices(browser)
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-bots')).toBeVisible({ timeout: 30_000 })

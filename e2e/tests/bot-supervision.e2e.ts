@@ -14,6 +14,7 @@ import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import { lastContentAs, registerStranger } from './rooms'
 import { SIDE_SERVICE } from './sideService'
+import { routeTwakeServices } from './twakeServices'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const CORS = {
@@ -86,6 +87,7 @@ test('a person sees that the owner of a bot in the room can read the conversatio
 }) => {
   const stamp = String(Date.now())
   await botRoomWithAlice(`Agent room ${stamp}`)
+  await routeTwakeServices(browser)
   await signIn({ app, browser, screen })
 
   await screen
@@ -123,6 +125,8 @@ test('the owner reads as the bot, then takes over, and what they write is marked
     }
     return route.fulfill({ status: 204, headers: CORS })
   })
+  // The Twake SSO builds app.bots, and makes the bar the platform's
+  await routeTwakeServices(browser)
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-bots').click()
@@ -131,13 +135,15 @@ test('the owner reads as the bot, then takes over, and what they write is marked
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes')
   await dialog.getByRole('button', { name: 'Create' }).click()
 
-  // The bot is one more account, labelled in the switcher
-  await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
+  // The bot is one more account, labelled in Settings › Accounts (the bar is
+  // the platform's: no account menu there)
+  await screen.getByTestId('open-accounts').click()
   const entry = screen
-    .getByTestId('account-switch')
+    .getByTestId('accounts-row')
     .filter({ hasText: bot.userId })
   await expect(entry).toContainText('Bot · supervised', { timeout: 60_000 })
-  await entry.click()
+  await entry.getByTestId('accounts-open').click()
+  await screen.getByTestId('nav-chat').click()
 
   // Read only: a bar instead of the composer
   await screen
