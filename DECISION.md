@@ -2548,29 +2548,6 @@ Bob: « I renamed you, but I still see your default names in autocomplete ».
 - Not yet: the system notifications and the sender names of the Media, Links
   and Files tabs.
 
-## D360. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
-
-Bob, on the « Edit » of a channel: « This screen mixes two types of
-settings. Remove the section that describes the public link. »; Clément
-crossed out the title « Public page », its help and « Change the cover
-image ». Bob also asked that the colour tint the messages and be light;
-Clément settled it: the colour is the one of the public web page only, never
-a colour of the room in Chat, where every room looks the same.
-
-- **Edit**: under the switch « Public web page », one card « Colour of the
-  page », while the room has a public page, for whoever may change the
-  settings. No title, no help, no cover button: a cover set before stays on
-  the page (saving a colour keeps `cover_url`), it is no longer changed
-  from Chat.
-- **Palette**: ToM takes any `#rrggbb` in `accent_color` and has no palette
-  of its own (default `#2b6cb0`). It paints the accent behind the cover, the
-  avatar and the pressed reactions, with white text on them, and as the
-  border of the posts; the text of the posts never sits on it. So the light
-  pastels Bob asked for would be unreadable there: the dots are the colours
-  of the Drive palette on which white text keeps 4.5:1 (8 of 20), as the
-  page shows them. Lighter colours need ToM to draw dark text on them first.
-  The folders keep the whole palette (`ColorDots` takes a `palette`).
-- A colour picked before outside these dots is kept and shows no dot ticked.
 ## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
 
 Updated by D396: lifecycle fixes after the review.
@@ -3839,7 +3816,7 @@ The message D672 sends when a meeting is created read as raw text: « 📅 » an
 - **Limits**: the card is the meeting as created: a change or a cancellation in Calendar does not reach it. Messages sent before this decision stay text.
 - `src/domain/meeting.ts`, `src/adapters/matrix/outgoingContent.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MeetingCard`, `src/ui/MessageItem.tsx`, `src/ui/useScheduleMeeting.tsx`, `e2e/tests/meeting-card.e2e.ts` (nightly).
 
-> Since D940: the card is drawn without a bubble, and the room panel shows an event icon instead of the date tile.
+> Since D941: the card is drawn without a bubble, and the room panel shows an event icon instead of the date tile.
 
 ## D770. Desktop and Mobile notifications per room (asked by Clément, 2026-11-20; completes D767, updates D22, D60)
 
@@ -4541,11 +4518,18 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - A choice is a submenu, a form a dialog: never inside a menu.
 - Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
 
-## D940. The meeting card is drawn without a bubble; the room panel shows an event icon (Bob and Clément, 2026-12-15; updates D769)
+## D940. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
+
+- **What**: the picker of Drive (`TwakeDrivePicker`) is given up as `intent-timeout` 60 s after the click, no longer 30 s. Mail, Calendar and Tasks keep 30 s.
+- **Why**: Sentry TWAKE-CHAT-2P (19 events, 5 users since 2026-11-26): the stack answers the intent (`POST /intents` 200), but Drive's frame sends no `readyToUse` within 30 s on slow links (users in Vietnam, an Android phone).
+- **Risk**: on a stack that really fails, the skeleton shows 30 s longer before the toast. The close button of the dialog stays shown meanwhile.
+- **Matrix spec** (D418): not concerned.
+
+## D941. The meeting card is drawn without a bubble; the room panel shows an event icon (Bob and Clément, 2026-12-15; updates D769)
 
 Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGaRlJnfPz4Pv0, node 44390:12286). Clément: every piece of information shown today stays, only its look follows the design.
 
 - **No bubble**: a message with a meeting is drawn as a jumbo emoji is (D226): bubble transparent, no shadow, no tail (`isBubbleless` of `MessageBubble`, same path, text size unchanged). The card keeps its own surface; time and status stay under it, on the right. This reverses « the bubble is its surface » of D769.
 - **Card**: white, 12 px radius; header band tinted with the warning orange; date icon 50 px, a white rounded square whose top third is an orange band with the month in white, the day under it; « See in your Calendar » in the primary colour. Title, date, zone, participants, Join, copy and answers stay.
-- **Orange of the band**: `#f67e35` is in no token of twake-mui (its warning scale has #ff8f00 and #ff6f00): one named constant in `MeetingCardParts`, until the design system has it.
+- **Orange of the band**: `palette.warning.main` of the theme, the month in `palette.warning.contrastText` (D245: no raw hex); Figma's `#f67e35` is the nearest, not the same.
 - **Room panel**: `room-meeting-icon`, the event icon (`CalendarToday`), takes the place of the date tile; the date and hours text stays as it was, for a series too, with no recurrence label (a room may hold several series, daily or weekly).

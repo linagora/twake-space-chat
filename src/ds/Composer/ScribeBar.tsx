@@ -4,7 +4,7 @@
 // turning while the AI works. Candidate for twake-ui.
 import { useId, useState, type ReactElement, type ReactNode } from 'react'
 
-import { Assistant, Bottom, Icon } from '@linagora/twake-icons'
+import { Bottom, Icon } from '@linagora/twake-icons'
 import {
   Box,
   ButtonBase,
@@ -16,6 +16,7 @@ import {
 
 import { CAN_HOVER } from '@/ds/hover'
 
+import { AssistantIcon } from '../AssistantIcon/AssistantIcon'
 import { IconAction } from '../IconAction/IconAction'
 import { unfolding, useUnfold } from '../motion'
 import { rem } from '../rem'
@@ -110,7 +111,7 @@ export function ScribeBar({
         {isBusy ? (
           <CircularProgress size={SCRIBE_ICON} data-testid="scribe-busy" />
         ) : (
-          <Icon icon={Assistant} size={SCRIBE_ICON} />
+          <AssistantIcon size={SCRIBE_ICON} />
         )}
       </IconAction>
       {unfold.isMounted ? (

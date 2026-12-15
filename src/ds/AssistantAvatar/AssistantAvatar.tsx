@@ -3,8 +3,9 @@
 // twake-ui.
 import { type ReactElement } from 'react'
 
-import { Assistant, Icon } from '@linagora/twake-icons'
 import { Avatar, useTheme } from '@linagora/twake-mui'
+
+import { AssistantIcon } from '../AssistantIcon/AssistantIcon'
 
 export function AssistantAvatar({ size }: { size: number }): ReactElement {
   const theme = useTheme()
@@ -20,7 +21,7 @@ export function AssistantAvatar({ size }: { size: number }): ReactElement {
         color: 'primary.main'
       }}
     >
-      <Icon icon={Assistant} size={Math.round(size * 0.6)} color={main} />
+      <AssistantIcon size={Math.round(size * 0.6)} />
     </Avatar>
   )
 }

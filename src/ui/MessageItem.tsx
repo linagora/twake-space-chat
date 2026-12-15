@@ -1,5 +1,6 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
+  isValidElement,
   memo,
   useEffect,
   useRef,
@@ -11,7 +12,6 @@ import {
 import { useNavigate, useSearchParams } from 'react-router'
 
 import {
-  Assistant,
   CalendarToday,
   Check,
   Copy,
@@ -61,6 +61,7 @@ import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import { taskLinksOf } from '@/domain/task'
 import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { useShort } from '@/ds/Density/Density'
@@ -245,7 +246,7 @@ function aiItem(
       label: t('chat.aiSection'),
       icon: (
         <PrimaryIcon>
-          <Icon icon={Assistant} size={16} />
+          <AssistantIcon size={16} />
         </PrimaryIcon>
       ),
       'data-testid': 'message-ai',
@@ -427,7 +428,7 @@ function MessageToolbarForBody({
       : []
   const item = (
     label: string,
-    icon: typeof Pen,
+    icon: typeof Pen | ReactElement,
     testId: string,
     onClick: MessageToolbarMenuItem['onClick'] | undefined,
     extra: { isDestructive?: boolean } = {}
@@ -436,7 +437,7 @@ function MessageToolbarForBody({
       ? [
           {
             label,
-            icon: <Icon icon={icon} size={16} />,
+            icon: isValidElement(icon) ? icon : <Icon icon={icon} size={16} />,
             'data-testid': testId,
             onClick,
             ...extra
@@ -457,7 +458,7 @@ function MessageToolbarForBody({
   const assistantItems: MessageToolbarMenuItem[] = [
     ...item(
       t('chat.askAssistant'),
-      Assistant,
+      <AssistantIcon size={16} />,
       'message-ask-assistant',
       asking()
     ),

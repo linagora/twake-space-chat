@@ -6,7 +6,6 @@ import {
   Account,
   Accounts,
   Archive,
-  Assistant,
   Bell,
   BugReport,
   FolderOutlined,
@@ -29,6 +28,7 @@ import {
 import { APP_VERSION } from '@/app/config'
 import {} from '@/app/languages'
 import { useSession } from '@/app/session'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { useDense } from '@/ds/Density/Density'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
@@ -172,7 +172,7 @@ export function SettingsScreen(): ReactElement {
           {
             id: 'assistant' as const,
             label: t('assistantSuggestions.title'),
-            icon: <Icon icon={Assistant} />,
+            icon: <AssistantIcon />,
             content: (
               <>
                 <MyAssistantSetting />

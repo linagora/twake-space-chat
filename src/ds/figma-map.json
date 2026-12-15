@@ -39,6 +39,10 @@
     "status": "no-figma",
     "note": "Empty slot of the Twake Assistant intent (D933), no visual of its own"
   },
+  "AssistantIcon": {
+    "status": "no-figma",
+    "note": "Chat only, the animation of the assistant icon (Lottie), not in Library Twake"
+  },
   "AssistantMark": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
@@ -391,7 +395,7 @@
       "key": "d1e06407961a10a621adaed5da45f803890eaa45",
       "name": "Eventcardinvitation"
     },
-    "note": "« Calendar / Event Invitation Card », Property 1=Created (16123:31422; mobile 16123:31544, the layout kept for a bubble); redrawn after 44390:12286 (D940): no bubble, orange month band on the date icon; no location, attendees nor answers: the message carries none"
+    "note": "« Calendar / Event Invitation Card », Property 1=Created (16123:31422; mobile 16123:31544, the layout kept for a bubble); redrawn after 44390:12286 (D941): no bubble, orange month band on the date icon; no location, attendees nor answers: the message carries none"
   },
   "MenuAction": {
     "status": "mapped",

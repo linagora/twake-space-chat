@@ -41,7 +41,8 @@ export default {
     '<rootDir>/src/test/textEncoderGlobal.ts',
     '<rootDir>/src/test/resetStagedFiles.ts',
     '<rootDir>/src/test/asyncUtilTimeout.ts',
-    '<rootDir>/src/test/snoozeNotificationPrompt.ts'
+    '<rootDir>/src/test/snoozeNotificationPrompt.ts',
+    '<rootDir>/src/test/lottieStub.ts'
   ],
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.{ts,tsx}'],

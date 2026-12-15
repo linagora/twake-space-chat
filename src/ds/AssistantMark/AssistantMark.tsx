@@ -2,8 +2,9 @@
 // conversation, beside its name. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Assistant, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
+
+import { AssistantIcon } from '../AssistantIcon/AssistantIcon'
 
 export function AssistantMark({
   label,
@@ -29,7 +30,7 @@ export function AssistantMark({
         color: 'action.active'
       }}
     >
-      <Icon icon={Assistant} size={size} aria-hidden />
+      <AssistantIcon size={size} />
     </Box>
   )
 }
