@@ -1,4 +1,8 @@
-import { summaryBounds, type SummaryPeriod } from './summaryPeriod'
+import {
+  summaryBounds,
+  summaryPickOf,
+  type SummaryPeriod
+} from './summaryPeriod'
 
 // Bounds of a period to summarise, in the time zone of the user: built here
 // with local Date constructors so the spec holds in any zone.
@@ -41,5 +45,17 @@ describe('the bounds of a period to summarise', () => {
     expect(new Date(fromTs).getHours()).toBe(0)
     expect(new Date(toTs).getDate()).toBe(10)
     expect(new Date(toTs).getHours()).toBe(23)
+  })
+})
+
+describe('what analytics counts of a pick', () => {
+  it.each([
+    ['unread', 'unread'],
+    [{ kind: 'today' }, 'today'],
+    [{ kind: 'days', days: 7 }, 'days7'],
+    [{ kind: 'days', days: 30 }, 'days30'],
+    [{ kind: 'range', from: '2026-12-01', to: '2026-12-15' }, 'range']
+  ] as const)('%j is counted as %s', (pick, kind) => {
+    expect(summaryPickOf(pick)).toBe(kind)
   })
 })

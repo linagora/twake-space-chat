@@ -55,6 +55,8 @@ function setup(
     threads?: Record<string, readonly Message[]>
     /** The view of the room does not answer until `releaseView`. */
     isViewPending?: boolean
+    /** The room has no view: the read of it answers nothing. */
+    isViewMissing?: boolean
   } = {}
 ): Setup {
   const repository = new InMemoryChatRepository({
@@ -86,9 +88,10 @@ function setup(
   const pending = new Promise<void>(resolve => {
     releaseView = resolve
   })
-  const fetchChatView = jest.fn(() =>
-    seed.isViewPending ? pending.then(view) : Promise.resolve(view())
-  )
+  const fetchChatView = jest.fn(() => {
+    if (seed.isViewMissing) return Promise.resolve(null)
+    return seed.isViewPending ? pending.then(view) : Promise.resolve(view())
+  })
   const panel = new InMemoryAssistantPanel()
   const analytics = new InMemoryAnalytics()
   const open = makeOpenAssistantPanel({
@@ -239,6 +242,63 @@ describe('opening the assistant on a room', () => {
     await open
   })
 
+  const older = (count: number): Message[][] =>
+    Array.from({ length: count }, (_, i) => [said(`$o${String(i)}`, 'older')])
+  const crowdOf = (count: number): Message[] =>
+    Array.from({ length: count }, (_, i) => said(`$c${String(i)}`, 'talk'))
+
+  it('reads back at most 4 pages, however much older history there is', async () => {
+    const { run, saveOlderMessages } = setup({
+      room: {},
+      messages: [said('$3', 'Recent')],
+      olderPages: older(10)
+    })
+    void run()
+    await settle()
+    expect(saveOlderMessages).toHaveBeenCalledTimes(4)
+  })
+
+  it('reads back nothing once 100 messages are loaded', async () => {
+    const { run, saveOlderMessages } = setup({
+      room: {},
+      messages: crowdOf(100),
+      olderPages: older(1)
+    })
+    void run()
+    await settle()
+    expect(saveOlderMessages).not.toHaveBeenCalled()
+  })
+
+  it('reads back older messages while 99 are loaded', async () => {
+    const { run, saveOlderMessages } = setup({
+      room: {},
+      messages: crowdOf(99),
+      olderPages: older(1)
+    })
+    void run()
+    await settle()
+    expect(saveOlderMessages).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads back nothing when the room has no older messages', async () => {
+    const { panel, run, saveOlderMessages } = setup({
+      room: {},
+      messages: [said('$1', 'Only one')]
+    })
+    void run()
+    await settle()
+    expect(saveOlderMessages).not.toHaveBeenCalled()
+    expect(panel.shown[0]?.context.content).toContain('Only one')
+  })
+
+  it('opens on nothing to read when the room cannot be read', async () => {
+    const { panel, run } = setup({ room: {}, isViewMissing: true })
+    void run()
+    await settle()
+    expect(panel.shown[0]?.context.content).toBe('')
+    expect(panel.shown[0]?.context.suggestions).toEqual([])
+  })
+
   it('keeps the newest messages when the text would be too long', async () => {
     const crowd = Array.from({ length: 600 }, (_, index) =>
       said(`$${String(index)}`, `message ${String(index)} ${'x'.repeat(500)}`)
@@ -278,6 +338,16 @@ describe('opening the assistant on a thread', () => {
     })
     panel.closeByUser()
     await open
+  })
+})
+
+describe('opening the assistant on a thread nobody can read', () => {
+  it('opens on nothing to read, without failing', async () => {
+    const { panel, run } = setup({ room: {} })
+    void run({ threadId: '$gone' })
+    await settle()
+    expect(panel.shown[0]?.context.content).toBe('')
+    expect(panel.shown[0]?.context.suggestions).toEqual([])
   })
 })
 
@@ -571,5 +641,40 @@ describe('opening the assistant on a period', () => {
       'all',
       'actions'
     ])
+  })
+
+  it('a message exactly at the start is in the period and does not end the reading back', async () => {
+    const { panel, run, saveOlderMessages } = setup({
+      room: {},
+      messages: [at('$start', FROM, 'at start')],
+      olderPages: [[at('$old', FROM - 1, 'was old')]]
+    })
+    void run({ period: { fromTs: FROM, toTs: TO } })
+    await settle()
+    expect(saveOlderMessages).toHaveBeenCalledTimes(1)
+    const content = panel.shown[0]?.context.content ?? ''
+    expect(content).toContain('at start')
+    expect(content).not.toContain('was old')
+  })
+
+  it('opens on nothing to read when the room cannot be read', async () => {
+    const { panel, run } = setup({ room: {}, isViewMissing: true })
+    void run({ period: { fromTs: FROM, toTs: TO } })
+    await settle()
+    expect(panel.shown[0]?.context.content).toBe('')
+    expect(panel.shown[0]?.context.suggestions).toEqual([])
+  })
+
+  it('falls back to the label of the conversation when the period has no label', async () => {
+    const { panel, run } = setup({
+      room: {},
+      messages: [at('$a', 1_500, 'hello')]
+    })
+    const { summarisePeriod: _unused, ...labels } = LABELS
+    void run({ period: { fromTs: FROM, toTs: TO }, labels })
+    await settle()
+    expect(panel.shown[0]?.context.suggestions[0]?.message).toBe(
+      LABELS.summarise
+    )
   })
 })
