@@ -3,9 +3,12 @@ function bubbleOf(messageId: string): HTMLElement | null {
   return document.getElementById(`message-${messageId}`)
 }
 
-/** Puts the keyboard on a message, when it is on screen. */
+/**
+ * Puts the keyboard on a message, without scrolling the conversation: a
+ * scroll to the bubble moved a reader off the bottom, under the composer.
+ */
 export function focusMessage(messageId: string): void {
-  bubbleOf(messageId)?.focus()
+  bubbleOf(messageId)?.focus({ preventScroll: true })
 }
 
 /**
