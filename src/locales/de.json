@@ -25,6 +25,21 @@
     "inserted": "Zum Entwurf hinzugefügt",
     "summariseThread": "Thread zusammenfassen"
   },
+  "summary": {
+    "menu": "Zusammenfassen",
+    "sinceRead": "Seit meinem letzten Lesen",
+    "today": "Heute",
+    "last7": "Letzte 7 Tage",
+    "last30": "Letzte 30 Tage",
+    "custom": "Eigener Zeitraum…",
+    "dialogTitle": "Zeitraum zusammenfassen",
+    "from": "Von",
+    "to": "Bis",
+    "confirm": "Zusammenfassen",
+    "chipToday": "Heute zusammenfassen",
+    "chipDays": "Die letzten %{days} Tage zusammenfassen",
+    "chipRange": "%{range} zusammenfassen"
+  },
   "login": {
     "title": "Willkommen bei Twake Chat",
     "subtitle": "Melden Sie sich mit Ihrem Twake-Konto an, um Ihre Unterhaltungen zu öffnen.",

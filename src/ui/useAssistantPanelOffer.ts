@@ -3,9 +3,19 @@ import { useLocation } from 'react-router'
 
 import { offersAssistantPanel } from '@/domain/roomTranscript'
 
+import {
+  summaryBounds,
+  summaryPickOf,
+  type SummaryPick
+} from '@/domain/summaryPeriod'
+
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
+import { summaryLabel } from './summaryLabel'
+import { useI18n } from './useI18n'
+import { type AssistantRequest } from './useInfoPanel'
 import { useIsMyAssistant } from './useMyBot'
+import { type SummarizeAction } from './useSummarize'
 
 /**
  * Whether Twake Assistant may be opened on a room: the stack of the workplace
@@ -53,16 +63,51 @@ export function useAssistantPanelAction(
     roomId: string
     isAssistantOpen?: boolean | undefined
     onToggleAssistant?: ((newSinceId: string | null) => void) | undefined
+    onOpenAssistant?:
+      | ((request: {
+          pick: SummaryPick
+          newSinceId: string | null
+          period: AssistantRequest['period']
+        }) => void)
+      | undefined
   },
   firstNewId: string | null
-): { isOpen: boolean; onToggle: () => void } | null {
-  const { onToggleAssistant } = props
+): {
+  isOpen: boolean
+  onToggle: () => void
+  /** « Summarize › » of the header menu, where the screen can open it. */
+  summarize: SummarizeAction | null
+} | null {
+  const { onToggleAssistant, onOpenAssistant } = props
+  const { t, lang } = useI18n()
   const isOffered = useAssistantPanelOffer(props.roomId)
   if (!isOffered || !onToggleAssistant) return null
   return {
     isOpen: props.isAssistantOpen === true,
     onToggle: () => {
       onToggleAssistant(firstNewId)
-    }
+    },
+    summarize: onOpenAssistant
+      ? {
+          onPick: pick => {
+            const request = { pick: summaryPickOf(pick) }
+            if (pick === 'unread')
+              onOpenAssistant({
+                ...request,
+                newSinceId: firstNewId,
+                period: null
+              })
+            else
+              onOpenAssistant({
+                ...request,
+                newSinceId: null,
+                period: {
+                  ...summaryBounds(pick, Date.now()),
+                  label: summaryLabel(pick, t, lang)
+                }
+              })
+          }
+        }
+      : null
   }
 }

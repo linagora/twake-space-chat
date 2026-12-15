@@ -26,6 +26,7 @@ import { appendToDraft, draftKey } from './drafts'
 import { permissionsQuery, roomListQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
+import { type AssistantRequest } from './useInfoPanel'
 
 type State = 'loading' | 'ready' | 'failed'
 
@@ -48,17 +49,20 @@ type State = 'loading' | 'ready' | 'failed'
  *
  * @param threadId - a thread alone, by its root; null for the room
  * @param newSinceId - the first message the user had not read, if any
+ * @param period - only the messages of this period, its chip worded by `label`
  * @param onClose - the user closed it, ours or the assistant's
  */
 export function AssistantPanel({
   roomId,
   threadId,
   newSinceId,
+  period,
   onClose
 }: {
   roomId: string
   threadId: string | null
   newSinceId: string | null
+  period?: AssistantRequest['period']
   onClose: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -94,7 +98,9 @@ export function AssistantPanel({
         roomId,
         threadId,
         newSinceId,
+        ...(period ? { period } : {}),
         labels: {
+          ...(period ? { summarisePeriod: period.label } : {}),
           summariseNew: t('assistantPanel.summariseNew'),
           summarise: t('assistantPanel.summarise'),
           actions: t('assistantPanel.actions'),

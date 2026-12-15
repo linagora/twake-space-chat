@@ -3,6 +3,7 @@ import { useRef, useState, type ReactElement } from 'react'
 import { type InputMethod } from '@/application/analytics/events'
 import { footerOf, headOverWindow } from '@/domain/conversationParts'
 import { isEmptyConversation } from '@/domain/conversationView'
+import { type SummaryPick } from '@/domain/summaryPeriod'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -25,6 +26,7 @@ import { useConversationRoom } from './useConversationRoom'
 import { useFloatingHeader } from './useFloatingHeader'
 import { useI18n } from './useI18n'
 import { useIdentityLines } from './useIdentityLines'
+import { type AssistantRequest } from './useInfoPanel'
 import { useJumpToMention } from './useJumpToMention'
 import { useLinkedHighlight } from './useLinkedHighlight'
 import { useOpenQuestion } from './useOpenQuestion'
@@ -55,6 +57,12 @@ interface ChatPaneProps {
   isAssistantOpen?: boolean
   /** Opens or closes it; `newSinceId` is the first unread message. */
   onToggleAssistant?: (newSinceId: string | null) => void
+  /** Opens it on a period of the « Summarize › » menu, or replaces it. */
+  onOpenAssistant?: (request: {
+    pick: SummaryPick
+    newSinceId: string | null
+    period: AssistantRequest['period']
+  }) => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
   /** Several pins: the pinned bar opens them all in the side pane (D494). */

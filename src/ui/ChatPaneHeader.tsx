@@ -19,6 +19,7 @@ import { CallButton } from './calls/CallEntry'
 import { type Translate, useI18n } from './useI18n'
 import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
 import { useBusyText } from './useStatus'
+import { type SummarizeAction } from './useSummarize'
 
 /** The button about the user's assistant, or nothing to offer. */
 type AssistantAction = { label: string; onClick: (() => void) | null } | null
@@ -55,7 +56,11 @@ interface ChatPaneHeaderProps {
    * Twake Assistant in the side pane (D933): null where it is not offered.
    * The button of the header, or on a phone an item of the « … ».
    */
-  assistantPanel: { isOpen: boolean; onToggle: () => void } | null
+  assistantPanel: {
+    isOpen: boolean
+    onToggle: () => void
+    summarize: SummarizeAction | null
+  } | null
   isLanding: boolean
   mayPost: boolean
   isInfoOpen: boolean
@@ -348,6 +353,7 @@ function RoomMenu(
             }
           }
         : {})}
+      summarize={props.assistantPanel?.summarize ?? null}
       addContact={props.addContact}
       onOpenInfo={() => {
         if (!isInfoOpen) onToggleInfo()

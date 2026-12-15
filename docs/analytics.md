@@ -135,6 +135,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
 | `assistant_panel_toggled` | The assistant is shown or hidden beside a room (D933) | `roomId`, `scope`: `room` or `thread`, `isOpen`: boolean, `input` |
+| `assistant_summary_period_picked` | A period is picked in « Summarize » of the header menu, the assistant opens on it (extends D933). Never a date | `roomId`, `period`: `unread`, `today`, `days7`, `days30`, `range`, `input` |
 | `assistant_panel_ready` | The assistant beside a room can be used | `roomId`, `scope` |
 | `assistant_panel_failed` | The assistant beside a room could not show | `roomId`, `errorCode` |
 | `assistant_answer_inserted` | An answer of the assistant is put in the composer. Never its text | `roomId`, `input` |
