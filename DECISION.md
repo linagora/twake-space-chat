@@ -317,84 +317,6 @@ its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
 Twake Space needs from Chat (unread counts, threads of a channel) is to define
 with its team: without a frame it cannot come from `postMessage`.
 
-## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
-
-- **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
-  at creation) and written to `m.direct`, as every client does. Since D203,
-  in the clear unless asked.
-- **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
-  does in a call, and a history readable by late joiners. A channel created
-  in a space has the join rule `restricted`
-  to the members of that space: they find it in the space and join it without
-  an invitation. A channel outside a space is private (invitation only).
-- **Spaces are not encrypted**, as in Element: a space holds channels, its own
-  timeline (D2a; no longer shown in Chat alone, D170) carries no private
-  conversation.
-- **Broadcast**: `events_default` is raised to moderator (50); only moderators
-  and admins post (D2a; the space room itself is no conversation in Chat
-  alone, D170).
-- Invitations are listed apart from the room list; left rooms disappear from it.
-- A room created by the app lets any member write the state of a call
-  membership and of its bot commands (MSC4332): a bot invited later needs
-  no moderator to announce what it does.
-
-First proposed with channels in clear text; Clément first chose the
-behaviour of Element (channels encrypted), then the clear again (2026-10-06):
-with every channel encrypted, Meet showed nowhere (D-c). A call is now
-encrypted or not by the choice of whoever starts it (D-c), whatever the room.
-
-## D19. The tabs share one session; the room list is kept for reloads (decided, 2026-10-05; shared worker 2026-10-07)
-
-- Sliding sync keeps nothing on the device (matrix-js-sdk restores a saved
-  sync only for `/sync`), so a reload showed an empty list until the server
-  answered. The app keeps the last room list (names and counts, never
-  messages) in `localStorage`, per account, shows it until the first sync
-  answers, and forgets it at sign-out.
-- Two tabs of one browser share the device and its IndexedDB keys store; two
-  Rust crypto instances on one store corrupt it. A Web Lock per homeserver
-  (and per account, D373) gives the session to one tab. Another tab says so
-  and offers « Use it here », which steals the lock; the tab that lost it
-  reloads and says the same, as Element does with its « open in another window » screen.
-
-### Every tab shares one client (decided by Clément, 2026-10-07)
-
-One tab only was a reproach: a second tab asked to « Use it here ». The
-Matrix client, its keys store and its search index now run in a shared
-worker (`src/app/matrixWorker.ts`); every tab is a view on it, through
-`src/app/rpc.ts`. The first tab signs in and starts it; the next ones find it
-running and open signed in, without the SSO (`SharedSessionControl.current`).
-
-- The worker holds the Web Lock of the keys store, not the tab. A tab of
-  another build has another worker: it takes the store over by itself and
-  the old tabs reload (D124).
-- The ports cross as they are: every method answers a promise, the
-  `subscribe…` ones their unsubscribe at once. An error keeps its name,
-  message and cloneable fields, not its class: the `instanceof` stay in the
-  adapters, in the worker.
-- Each tab holds a Web Lock of its own as long as it lives: the worker learns
-  so that it closed, drops its subscriptions and leaves the calls it joined.
-  The media of a call stay in the tab (no WebRTC in a worker): one tab per
-  call, joining from a second one replaces the first on LiveKit.
-- The search index keeps a worker of its own, started by the shared worker:
-  on the thread of the sync and the keys, a search took ten times its
-  budget (`openDeviceSearchIndex`).
-- Only the reader's own scrolling (wheel, touch, keys, scroll bar) asks for
-  older messages: the reader put back after a page moved the timeline
-  again once the news of the page crossed the port, and chained pages.
-- The presence sync runs while one tab is visible (`pausedWhileHidden`).
-  Each open tab notifies; the tag of a notice makes the system show it once.
-- Where the browser has no shared worker (Chrome on Android), the page runs
-  its own client, one tab at a time as before.
-- The frame of Twake Space joins the shared worker too (2026-10-08, Clément,
-  found by Quentin's agent): when Space and Chat are same-site (both under
-  `lin-saas.com` on dev), the frame shares the storage and the locks of the
-  tabs, and a client of its own was locked out by any open tab of Chat
-  (« Open in another tab » after 5 s). Cross-site, the browser gives the
-  frame a worker of its own. The worker waits up to 5 s for the keys store
-  in the frame only (`waitMs`): Space replaces the frame when the user opens
-  another space.
-- A soft logout sends every tab back through the SSO at once.
-
 ## D21. The search index lives on the device, sealed, in a worker (decided, 2026-10-05; sealed 2026-10-06)
 
 Encrypted rooms can only be searched on the client. Every message this
@@ -2271,19 +2193,6 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
-## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
-
-Clément: an `.svg` shown only as a download chip. It is now an `image`
-(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
-Media tab show it. A script can hide in an SVG, so the SVG is never what the
-page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
-in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
-revokes that URL at once and keeps a PNG blob (at least 512 px on its long
-side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
-origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
-SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
-PDF: already opened in the viewer by the browser (#655); see the CSP below.
-
 ## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
 
 Security audit of 2026-10-16 (low findings):
@@ -2474,17 +2383,6 @@ toujours pas en auto acceptation… on devrait auto accepter ».
 ## D298. Dialogs close with the X in their corner, the footer holds the action (asked by Swann, 2026-10-21; updates D257)
 
 Review V4, point 2: no « Close » / « Cancel » button beside the action. Every dialog has the X at the top right (`ui/ClosableDialogTitle`, an `IconAction` named « Close », beside the heading so the heading alone names the dialog); the footer keeps its actions only. A confirm is one action plus the X. Kept: « Decline » of an incoming verification (a real answer, not a way out).
-## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
-
-- The name a user gives a person in « Edit » (address book of ToM) now shows
-  in the room list, the header and the senders of messages, not only in the
-  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
-  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
-  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
-  name a direct room takes.
-- « Edit » is offered for any direct conversation: a person not in the
-  address book is added to it under that name.
-- Not yet: names inside replies, mentions, reactions and thread summaries.
 ## D349. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
 
 - Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
@@ -3816,7 +3714,7 @@ The message D672 sends when a meeting is created read as raw text: « 📅 » an
 - **Limits**: the card is the meeting as created: a change or a cancellation in Calendar does not reach it. Messages sent before this decision stay text.
 - `src/domain/meeting.ts`, `src/adapters/matrix/outgoingContent.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MeetingCard`, `src/ui/MessageItem.tsx`, `src/ui/useScheduleMeeting.tsx`, `e2e/tests/meeting-card.e2e.ts` (nightly).
 
-> Since D941: the card is drawn without a bubble, and the room panel shows an event icon instead of the date tile.
+> Since D943: the card is drawn without a bubble, and the room panel shows an event icon instead of the date tile.
 
 ## D770. Desktop and Mobile notifications per room (asked by Clément, 2026-11-20; completes D767, updates D22, D60)
 
@@ -4525,7 +4423,22 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - **Risk**: on a stack that really fails, the skeleton shows 30 s longer before the toast. The close button of the dialog stays shown meanwhile.
 - **Matrix spec** (D418): not concerned.
 
-## D941. The meeting card is drawn without a bubble; the room panel shows an event icon (Bob and Clément, 2026-12-15; updates D769)
+## D941. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
+
+- **Before**: a dark band at the top of the timeline, under the glass header (D914), which covered it.
+- **Now**: in a room, the header shows the selection instead of the room: the cross and the count on the left, the actions (Forward, Download, Copy, Pin, Delete) in the glass pill on the right, as icons with a tooltip below `md`. One layer, the same height: nothing overlaps, nothing jumps. Escape or the cross brings the room back.
+- **Unchanged**: the thread window and the room list keep the band (`ds/SelectionBar`): neither has a floating header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/SelectionBar/SelectionHeader.tsx`, `PaneHeader` `bar`, `src/ui/MessageSelectionBar.tsx` `inHeader`.
+
+## D942. A link to a public share of Twake Drive shows a card under its message (asked by Clément, 2026-12-15; design https://claude.ai/artifact/1G2e5SGhN4rpie9K8kXyfM)
+
+- **What**: a message that links to `https://<label>-drive.<domain>/public?sharecode=<code>` (or `/preview`), where `<domain>` is the domain of `TWAKE_DRIVE_URL`, shows under it a card of the shared file, as the card of a task (D923): an icon of a file tinted by its family or of a folder, the name on one line, « ZIP · 5.9 MB » or « Folder », and « Twake Drive · Open ». The whole card opens the share in a tab. Three cards at most per message. No thumbnail yet.
+- **How**: the reader's browser asks the stack of the share (`https://<label>.<domain>`) `GET /permissions/self`, then `GET /files/<id>`, with the sharecode of the link as bearer: no SSO, no token of the reader. Read once per account and share (60 s). Any failure is no card, the link stays a link.
+- A share link is never sent to `/preview_url`: the homeserver used to draw a screenshot of Drive, and never sees the link now, in an encrypted room or not (D211).
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: a stack that stops allowing the origin of Chat in CORS, or a share revoked, shows no card; the sharecode, already in the message, goes only to the stack it came from.
+
+## D943. The meeting card is drawn without a bubble; the room panel shows an event icon (Bob and Clément, 2026-12-15; updates D769)
 
 Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGaRlJnfPz4Pv0, node 44390:12286). Clément: every piece of information shown today stays, only its look follows the design.
 

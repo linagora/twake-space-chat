@@ -715,11 +715,6 @@
       "count": 1
     }
   },
-  "src/ui/MessageSelectionBar.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/MyAssistantSetting.tsx": {
     "complexity": {
       "count": 1

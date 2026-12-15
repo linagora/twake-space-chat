@@ -7,6 +7,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type AssistantPanel } from '@/application/ports/AssistantPanel'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
+import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import { type Directory } from '@/application/ports/Directory'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
@@ -33,6 +34,8 @@ export function renderInChatApp(
     twakeCalendarUrl?: string | null
     /** Twake Tasks: where the cards of tasks read; absent: none. */
     twakeTasksUrl?: string | null
+    /** Twake Drive (the template of TWAKE_DRIVE_URL): where the cards of shares read; absent: none. */
+    twakeDriveUrl?: string | null
     releaseNotesRoom?: string | null
     twakeMailUrl?: string | null
     publicPagesUrl?: string
@@ -51,6 +54,8 @@ export function renderInChatApp(
     taskReader?: TaskReader
     /** Twake Tasks, written by the cards of tasks; absent: none. */
     taskEditor?: TaskEditor
+    /** Twake Drive, read for the cards of public shares; absent: none. */
+    driveShareReader?: DriveShareReader
     analytics?: Analytics
     /** The calls and their media; absent: no call. */
     calls?: Calls
@@ -77,6 +82,7 @@ export function renderInChatApp(
           userId: '@a:localhost',
           twakeCalendarUrl: services.twakeCalendarUrl ?? null,
           twakeTasksUrl: services.twakeTasksUrl ?? null,
+          twakeDriveUrl: services.twakeDriveUrl ?? null,
           releaseNotesRoom: services.releaseNotesRoom ?? null,
           twakeMailUrl: services.twakeMailUrl ?? null,
           ...(services.publicPagesUrl && {
