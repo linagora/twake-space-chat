@@ -108,7 +108,12 @@ export function MessageMeta({
         component="span"
         sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
       >
-        {time}
+        {/* Digits fill only the top of a line box; trimmed to cap height and
+            baseline, the row centres the icon on the digits (Chrome 133+,
+            Safari 18.2+; ignored elsewhere) */}
+        <Box component="span" sx={{ textBox: 'trim-both cap alphabetic' }}>
+          {time}
+        </Box>
         {status}
       </Box>
     </Typography>
