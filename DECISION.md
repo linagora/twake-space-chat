@@ -4539,3 +4539,7 @@ A type error and a budget over its limit were found only at night and held `main
 - The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
 - With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
 - `src/ui/ImageAlbum.tsx`, `reactionChips`.
+
+## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
+
+Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) mints a one-time code with the stack token (`POST /auth/session_code`) and puts it on the address of its service (`?session_code=`): the stack turns it into the session cookie of the app, so the frame never walks the SSO login chain, which cannot finish in a frame (on chat-ng, the first « Summarise the thread » ended in a browser page). A refused code leaves the frame as before. Matrix spec (D418): not concerned.
