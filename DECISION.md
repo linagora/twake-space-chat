@@ -4540,15 +4540,9 @@ A type error and a budget over its limit were found only at night and held `main
 - With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
 - `src/ui/ImageAlbum.tsx`, `reactionChips`.
 
-## D939. Twake Assistant summarises a period the user picks (asked by a user, decided by Clément, 2026-12-15; updates D933)
+## D939. Twake Assistant summarises a period the user picks (2026-12-15; updates D933)
 
-A user of the panel of D933 asked to pick the dates of the summary of a conversation. Mockup validated by Clément: https://claude.ai/artifact/Aq82qRF2UnEodMshTwjA3c.
-
-- **What**: the header « … » menu has « Summarize › », a submenu (the one of the message menu): Since my last read, Today, Last 7 days, Last 30 days, Custom range…. « Custom range… » opens a small dialog, From and To, days of the user's time zone, both included, never after today; it closes by its cross. A pick opens the side pane of D933 on the messages of that period alone. Its first chip is « Summarise <period> », then the decisions. Nothing goes to the AI before the user clicks a chip (D933).
-- **Not a sub-form in the menu**: a first mockup unfolded chips and dates inside the menu, which stretched every other item; the menu keeps its width.
-- **Where**: where D933 offers the panel (in the clear, not a space, not inside Twake Space, not the room of the user's assistant, the stack there).
-- **How**: the client pages back from the live timeline until a message older than the start is loaded, 20 pages at most (about 600 messages), then keeps the messages of the period. The transcript keeps the newest 40,000 characters of it (D933). « Since my last read » is the « new messages » chip of D933.
-- **Ceiling**: a period older than 20 pages, or longer than 40,000 characters, is summarised from its newest part, without saying so. Upgrade: jump to its start with `/timestamp_to_event` (MSC3030) and page forward.
-- **Matrix spec** (D418): not concerned, nothing new is sent to the homeserver.
-- Event `assistant_summary_period_picked` (the kind of period, never a date).
-- `src/domain/summaryPeriod.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/ui/useSummarize.tsx`, `src/ui/SummaryRangeDialog.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
+- **What**: « Summarize › » in the header « … » menu, a submenu: Since my last read, Today, Last 7 days, Last 30 days, Custom range… (a dialog, From and To, local days, both included). A pick opens the pane of D933 on that period alone, its chip first; nothing is sent before a click. Only where D933 offers the panel.
+- A choice goes in a submenu, a form in a dialog: never unfolded inside the menu, which would widen it.
+- **How**: pages back from live until a message older than the start, 20 pages at most; past that, or past 40,000 characters, only the newest part is summarised. Upgrade: `/timestamp_to_event` (MSC3030).
+- `src/domain/summaryPeriod.ts`, `src/ui/useSummarize.tsx`; event `assistant_summary_period_picked`.
