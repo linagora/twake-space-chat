@@ -1,4 +1,6 @@
-import { WorkplaceStack, driveUrlOf } from './WorkplaceStack'
+import { type Sdk } from '@linagora/twake-sdk'
+
+import { WorkplaceStack, driveUrlOf, intentsOf } from './WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
 
 describe('driveUrlOf', () => {
@@ -237,5 +239,128 @@ describe('WorkplaceStack', () => {
       expect(sent[2]).not.toContain('id1')
       expect(sent[2]).not.toContain('id2')
     })
+  })
+})
+
+const HREF = 'https://alice-assistant.twake.app/?intent=i1'
+
+const intentAnswer = (): unknown => ({
+  data: {
+    id: 'i1',
+    type: 'io.cozy.intents',
+    attributes: { services: [{ slug: 'assistant', href: HREF }] }
+  }
+})
+
+/** Only `fetchJSON` is used by the stack under test. */
+const sdkOf = (fetchJSON: (path: string) => Promise<unknown>): Sdk => {
+  const partial: Partial<Sdk> = { fetchJSON: fetchJSON as Sdk['fetchJSON'] }
+  return partial as Sdk
+}
+
+/** A stack whose intents answer `intentAnswer` and whose session code is `mint`. */
+function fakeSdk(mint: () => Promise<unknown>): {
+  sdk: Sdk
+  fetchJSON: jest.Mock<Promise<unknown>, [string]>
+} {
+  const fetchJSON = jest.fn((path: string) =>
+    path === '/auth/session_code' ? mint() : Promise.resolve(intentAnswer())
+  )
+  return { sdk: sdkOf(fetchJSON), fetchJSON }
+}
+
+const hrefOf = async (sdk: Sdk): Promise<URL> => {
+  const intent = (await intentsOf(sdk).create(
+    'OPEN',
+    'io.cozy.ai.chat.conversations',
+    {}
+  )) as { attributes: { services: { href: string }[] } }
+  return new URL(intent.attributes.services[0]?.href ?? '')
+}
+
+describe('intents of the stack', () => {
+  it('carries a session code on the service, so the frame opens signed in', async () => {
+    const { sdk, fetchJSON } = fakeSdk(() =>
+      Promise.resolve({ session_code: 'abc' })
+    )
+    const href = await hrefOf(sdk)
+    expect(href.searchParams.get('session_code')).toBe('abc')
+    expect(href.searchParams.get('intent')).toBe('i1')
+    expect(href.origin).toBe('https://alice-assistant.twake.app')
+    expect(fetchJSON).toHaveBeenCalledWith(
+      '/auth/session_code',
+      expect.objectContaining({ method: 'POST' })
+    )
+  })
+
+  it('mints one code for each intent created', async () => {
+    let n = 0
+    const { sdk, fetchJSON } = fakeSdk(() =>
+      Promise.resolve({ session_code: `code${String((n += 1))}` })
+    )
+    const first = await hrefOf(sdk)
+    const second = await hrefOf(sdk)
+    expect(first.searchParams.get('session_code')).toBe('code1')
+    expect(second.searchParams.get('session_code')).toBe('code2')
+    expect(
+      fetchJSON.mock.calls.filter(c => c[0] === '/auth/session_code')
+    ).toHaveLength(2)
+  })
+
+  it.each([
+    ['refused (401)', () => Promise.reject(new Error('401'))],
+    ['unreachable', () => Promise.reject(new TypeError('Failed to fetch'))]
+  ])('still opens, unchanged, when the code is %s', async (_name, mint) => {
+    const { sdk } = fakeSdk(mint)
+    expect((await hrefOf(sdk)).href).toBe(HREF)
+  })
+
+  it('mints nothing when an existing intent is fetched', async () => {
+    const { sdk, fetchJSON } = fakeSdk(() =>
+      Promise.resolve({ session_code: 'abc' })
+    )
+    const request = Reflect.get(intentsOf(sdk), 'request') as {
+      get: (id: string) => Promise<unknown>
+    }
+    const intent = await request.get('i1')
+    expect(JSON.stringify(intent)).not.toContain('session_code')
+    expect(fetchJSON).toHaveBeenCalledTimes(1)
+    expect(fetchJSON).not.toHaveBeenCalledWith(
+      '/auth/session_code',
+      expect.anything()
+    )
+  })
+
+  it.each([
+    ['GET', '/intents'],
+    ['POST', '/intents/i1'],
+    ['POST', '/files']
+  ])('mints nothing for %s %s', async (method, path) => {
+    const { sdk, fetchJSON } = fakeSdk(() =>
+      Promise.resolve({ session_code: 'abc' })
+    )
+    const request = Reflect.get(intentsOf(sdk), 'request') as {
+      fetchJSON: (m: string, p: string) => Promise<unknown>
+    }
+    const answer = await request.fetchJSON(method, path)
+    expect(JSON.stringify(answer)).not.toContain('session_code')
+    expect(fetchJSON).not.toHaveBeenCalledWith(
+      '/auth/session_code',
+      expect.anything()
+    )
+  })
+
+  it('still resolves when the intent answers with no service', async () => {
+    const fetchJSON = jest.fn((path: string) =>
+      Promise.resolve(
+        path === '/auth/session_code'
+          ? { session_code: 'abc' }
+          : { data: { id: 'i1', attributes: {} } }
+      )
+    )
+    const sdk = sdkOf(fetchJSON)
+    await expect(
+      intentsOf(sdk).create('OPEN', 'io.cozy.ai.chat.conversations', {})
+    ).resolves.toMatchObject({ id: 'i1' })
   })
 })

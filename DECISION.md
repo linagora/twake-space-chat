@@ -4540,9 +4540,12 @@ A type error and a budget over its limit were found only at night and held `main
 - With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
 - `src/ui/ImageAlbum.tsx`, `reactionChips`.
 
-## D939. Twake Assistant summarises a period the user picks (2026-12-15; updates D933)
+## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
 
-- **What**: « Summarize › » in the header « … » menu, a submenu: Since my last read, Today, Last 7 days, Last 30 days, Custom range… (a dialog, From and To, local days, both included). A pick opens the pane of D933 on that period alone, its chip first; nothing is sent before a click. Only where D933 offers the panel.
-- A choice goes in a submenu, a form in a dialog: never unfolded inside the menu, which would widen it.
-- **How**: pages back from live until a message older than the start, 20 pages at most; past that, or past 40,000 characters, only the newest part is summarised. Upgrade: `/timestamp_to_event` (MSC3030).
-- `src/domain/summaryPeriod.ts`, `src/ui/useSummarize.tsx`; event `assistant_summary_period_picked`.
+Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) mints a one-time code with the stack token (`POST /auth/session_code`) and puts it on the address of its service (`?session_code=`): the stack turns it into the session cookie of the app, so the frame never walks the SSO login chain, which cannot finish in a frame (on chat-ng, the first « Summarise the thread » ended in a browser page). A refused code leaves the frame as before. Matrix spec (D418): not concerned.
+
+## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
+
+- « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
+- A choice is a submenu, a form a dialog: never inside a menu.
+- Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
