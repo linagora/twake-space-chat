@@ -16,8 +16,6 @@ import {
   Check,
   Copy,
   Dots,
-  Download,
-  File,
   Flag,
   Forbidden,
   Globe,
@@ -65,6 +63,7 @@ import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { useShort } from '@/ds/Density/Density'
 import { FileChip } from '@/ds/FileChip/FileChip'
+import { fileTypeIcon } from '@/ds/FileChip/fileTypeIcon'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
@@ -1530,7 +1529,12 @@ function MessageItemView({
           action={t(isPdf ? 'chat.openImage' : 'chat.download', {
             name: attachment.name
           })}
-          icon={<Icon icon={isPdf ? File : Download} size={14} />}
+          icon={
+            <Icon
+              icon={fileTypeIcon(attachment.name, attachment.mimeType)}
+              size={14}
+            />
+          }
           label={attachment.name}
           size={
             attachment.size === null

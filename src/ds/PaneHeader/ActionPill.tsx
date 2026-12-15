@@ -2,6 +2,9 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, type Theme } from '@linagora/twake-mui'
 
+/** The height of a pill of the header line, the actions and the pinned message alike. */
+export const PILL_HEIGHT = 40
+
 // Longhands: the shorthand is not read back by every browser-like engine
 const ROUND = {
   borderTopLeftRadius: '20px',
@@ -64,7 +67,7 @@ export function ActionPill({
         flexShrink: 0,
         gap: 0.25,
         px: 0.5,
-        height: 40,
+        height: PILL_HEIGHT,
         ...pillSurface(theme)
       })}
     >

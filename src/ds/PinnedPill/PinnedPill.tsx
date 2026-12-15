@@ -9,8 +9,8 @@ import {
 import { Icon, Pin } from '@linagora/twake-icons'
 import { Box, ButtonBase } from '@linagora/twake-mui'
 
+import { glassSurface, PILL_HEIGHT } from '@/ds/PaneHeader/ActionPill'
 import { CAN_HOVER } from '@/ds/hover'
-import { glassSurface } from '@/ds/PaneHeader/ActionPill'
 import { tabularNums } from '@/ds/text'
 
 /** The radius of the pill, as longhands (see ActionPill). */
@@ -62,7 +62,7 @@ export function PinnedPill({
         flexShrink: 1,
         gap: 0.75,
         px: 1.5,
-        height: 36,
+        height: PILL_HEIGHT,
         ...ROUND,
         typography: 'body2',
         ...glassSurface(theme),

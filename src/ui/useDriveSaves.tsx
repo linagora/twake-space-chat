@@ -7,11 +7,13 @@ import {
   type ReactElement
 } from 'react'
 
+import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
 import { notifyMessageFailed } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, driveSavesQuery } from './queries'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
@@ -24,7 +26,9 @@ import { useI18n } from './useI18n'
  * entry to the cache at once, so the row turns into « See in Drive » without
  * asking Drive again. A read that fails leaves the map empty: « To Twake
  * Drive » stays, no toast. `dialog` shows the viewer, the OPEN intent, in a
- * dialog of Chat, until the viewer closes.
+ * dialog of Chat, until the viewer closes. `organize` does the same for the
+ * folder picker of Drive (MOVE intent) on a file just saved, and says where it
+ * went; closing the dialog cancels.
  *
  * Used by: useMessageActions (the Download submenu of a message with a file).
  */
@@ -35,6 +39,8 @@ export function useDriveSaves(roomId: string): {
   recordSave: (eventId: string, fileId: string | null) => Promise<void>
   /** Opens the file of the attachment in the viewer of Drive. */
   open: (eventId: string) => void
+  /** Opens the folder picker of Drive for a saved file. */
+  organize: (fileId: string) => void
   dialog: ReactElement | null
 } {
   const { app, accountKey } = useChatApp()
@@ -46,7 +52,10 @@ export function useDriveSaves(roomId: string): {
     ...driveSavesQuery(app, accountKey, roomId),
     enabled: driveFiles !== null
   })
-  const [opened, setOpened] = useState<string | null>(null)
+  const [shown, setShown] = useState<{
+    fileId: string
+    action: 'open' | 'organize'
+  } | null>(null)
   const fileIdOf = useCallback(
     (eventId: string) => files?.get(eventId),
     [files]
@@ -77,44 +86,96 @@ export function useDriveSaves(roomId: string): {
         roomId,
         input: 'pointer'
       })
-      setOpened(fileId)
+      setShown({ fileId, action: 'open' })
     },
     [app, files, roomId]
   )
+  const organize = useCallback((fileId: string) => {
+    setShown({ fileId, action: 'organize' })
+  }, [])
   const dialog =
-    opened !== null ? (
-      <DriveFileDialog
-        fileId={opened}
-        onClose={isFailed => {
-          setOpened(null)
-          if (isFailed) notifyMessageFailed(t('chat.openInDriveFailed'))
+    shown !== null && driveFiles !== null ? (
+      <ShownDriveDialog
+        key={shown.action + shown.fileId}
+        driveFiles={driveFiles}
+        shown={shown}
+        onClose={() => {
+          setShown(null)
         }}
       />
     ) : null
-  return { fileIdOf, recordSave, open, dialog }
+  return { fileIdOf, recordSave, open, organize, dialog }
+}
+
+/** The viewer or the folder picker of Drive for one file, with its words. */
+function ShownDriveDialog({
+  driveFiles,
+  shown,
+  onClose
+}: {
+  driveFiles: DriveFiles
+  shown: { fileId: string; action: 'open' | 'organize' }
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const isOpen = shown.action === 'open'
+  const organize = async (container: HTMLElement): Promise<void> => {
+    const moved = await driveFiles.organizeFile(
+      container,
+      shown.fileId,
+      t('drive.saveTo')
+    )
+    if (moved) {
+      showToast({
+        message: t('drive.movedTo', { name: moved.name, path: moved.path }),
+        testId: 'message-notice'
+      })
+    }
+  }
+  return (
+    <DriveFileDialog
+      title={t(isOpen ? 'chat.seeInDrive' : 'drive.moveTitle')}
+      start={container =>
+        isOpen
+          ? driveFiles.openFile(container, shown.fileId, {
+              onReady: () => undefined
+            })
+          : organize(container)
+      }
+      onClose={isFailed => {
+        onClose()
+        if (isFailed) {
+          notifyMessageFailed(
+            t(isOpen ? 'chat.openInDriveFailed' : 'drive.moveFailed')
+          )
+        }
+      }}
+    />
+  )
 }
 
 /**
- * The viewer of Drive for one file, in a dialog of Chat (as the Calendar
- * event of MeetingEventDialog): one Effect asks the port to show it in the
- * box of the dialog and ends the dialog when the viewer closes or fails.
+ * An intent of Drive in a dialog of Chat (as the Calendar event of
+ * MeetingEventDialog): one Effect asks `start` to show it in the box of the
+ * dialog and ends the dialog when it closes or fails.
  */
 function DriveFileDialog({
-  fileId,
+  title,
+  start,
   onClose
 }: {
-  fileId: string
+  title: string
+  start: (container: HTMLElement) => Promise<void>
   onClose: (isFailed: boolean) => void
 }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const end = useEffectEvent(onClose)
+  const begin = useEffectEvent(start)
   useEffect(() => {
-    if (!app.driveFiles || !container) return
+    if (!container) return
     let isCurrent = true
-    app.driveFiles
-      .openFile(container, fileId, { onReady: () => undefined })
+    begin(container)
       .then(() => false)
       .catch(() => true)
       .then(isFailed => {
@@ -125,12 +186,12 @@ function DriveFileDialog({
     return () => {
       isCurrent = false
     }
-  }, [app.driveFiles, container, fileId])
+  }, [container])
   return (
     <IntentDialog
       open
       name="drive"
-      title={t('chat.seeInDrive')}
+      title={title}
       error={null}
       onClose={() => {
         onClose(false)

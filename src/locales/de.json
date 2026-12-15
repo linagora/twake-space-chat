@@ -1423,6 +1423,7 @@
     "saveTo": "Speichern unter",
     "movedTo": "%{name} nach %{path} verschoben",
     "moveFailed": "Die Datei konnte nicht verschoben werden. Sie bleibt dort, wo sie gespeichert wurde.",
+    "moveTitle": "Datei verschieben",
     "title": "Twake Drive",
     "open": "Aus Twake Drive hinzufügen",
     "attach": "Anhängen",
