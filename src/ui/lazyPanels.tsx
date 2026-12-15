@@ -14,6 +14,7 @@ import { requestVersionCheck } from '@linagora/twake-react-new-version'
 import { type TaskLink } from '@/domain/task'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
+import { type MessageSelectionBar as MessageSelectionBarType } from './MessageSelectionBar'
 import { PanelLoadFailed } from './PanelLoadFailed'
 import { loadEmojiCatalog } from './emojis'
 
@@ -254,4 +255,32 @@ export function prefetchPanels(lang?: string): () => void {
   return () => {
     cancelIdleCallback(handle)
   }
+}
+
+// The ticked-messages header and bar: they start on a user act only (menu
+// « Select »), so they stay out of the first page. `fallback` holds the place
+// while the chunk loads and when nothing is ticked (the room header, so that
+// nothing flashes).
+const LazySelectionBar = lazy(
+  orLoadFailed<ComponentProps<typeof MessageSelectionBarType>>(() =>
+    import('./MessageSelectionBar').then(module => ({
+      default: module.MessageSelectionBar
+    }))
+  )
+)
+export function MessageSelectionBar({
+  fallback = null,
+  ids,
+  ...props
+}: Omit<ComponentProps<typeof MessageSelectionBarType>, 'ids'> & {
+  /** The ticked messages; none (or null) draws the fallback instead. */
+  ids: ReadonlySet<string> | null | undefined
+  fallback?: ReactNode
+}): ReactElement | null {
+  if (!ids) return <>{fallback}</>
+  return (
+    <Suspense fallback={fallback}>
+      <LazySelectionBar ids={ids} {...props} />
+    </Suspense>
+  )
 }
