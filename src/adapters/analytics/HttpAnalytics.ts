@@ -109,7 +109,10 @@ export class HttpAnalytics implements Analytics {
     // Before a yes, nothing is kept either: a later yes sends nothing older
     if (!this.#isGranted) return
     this.#visit = touchVisit(Date.now(), this.#visit)
-    this.#queue.push(event)
+    this.#queue.push({
+      ...event,
+      properties: { ...event.properties, client: 'react' }
+    })
     this.#timer ??= setTimeout(() => {
       this.flush()
     }, this.#config.flushMs ?? 5000)
