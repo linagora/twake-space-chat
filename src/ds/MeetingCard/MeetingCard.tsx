@@ -147,12 +147,8 @@ export function MeetingCard({
                 lineHeight: '14.22px',
                 fontWeight: 500,
                 letterSpacing: '0.5px',
-                // The band's secondary colour: the deep orange, its light
-                // on the dark scheme (the mockup tints it)
-                color: theme.vars.palette.warning.dark,
-                ...theme.applyStyles('dark', {
-                  color: theme.vars.palette.warning.light
-                })
+                // The mockup draws the zone in the dark text colour, not tinted
+                color: theme.vars.palette.text.primary
               })}
             >
               {zone}
