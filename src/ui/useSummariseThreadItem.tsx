@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 
-import { Ai, Icon } from '@linagora/twake-icons'
+import { Article, Icon } from '@linagora/twake-icons'
 
 import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
 
@@ -34,7 +34,7 @@ export function useSummariseThreadItem(
   return [
     {
       label: t('assistantPanel.summariseThread'),
-      icon: <Icon icon={Ai} size={16} />,
+      icon: <Icon icon={Article} size={16} />,
       'data-testid': 'message-summarise-thread',
       onClick: () => {
         app.tracking.trackUiAction({

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Ai, Bell, CheckCircle, Icon, Sound } from '@linagora/twake-icons'
+import { Article, Bell, CheckCircle, Icon, Sound } from '@linagora/twake-icons'
 
 import { type ThreadPref } from '@/domain/threadFollow'
 import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
@@ -120,7 +120,7 @@ export function useThreadMenu({
       ? [
           {
             label: t('assistantPanel.summariseThread'),
-            icon: <Icon icon={Ai} size={16} />,
+            icon: <Icon icon={Article} size={16} />,
             onClick: () => {
               closeMenu()
               app.tracking.trackUiAction({
