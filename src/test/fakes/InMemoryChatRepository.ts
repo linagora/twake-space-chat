@@ -677,10 +677,11 @@ export class InMemoryChatRepository
       uploaded.forEach((sent, index) => {
         const up = this.#uploaded.get(String(sent.content.id))
         if (!up) return
+        const isLast = index === uploaded.length - 1
         const file = {
           ...up,
-          caption: sent.caption ?? up.caption,
-          captionMentions: sent.captionMentions ?? up.captionMentions
+          caption: isLast ? sent.caption : undefined,
+          captionMentions: isLast ? sent.captionMentions : undefined
         }
         const answers = index === 0 ? replyToId : null
         this.sentAttachments.push({

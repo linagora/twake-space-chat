@@ -46,6 +46,14 @@ import { threadRootFor } from './threadRoot'
 const ROOM_SYNC_WAIT_MS = 10_000
 
 /** What the user writes to a room: messages, replies, edits, reactions. */
+function withCaption(
+  content: Readonly<Record<string, unknown>>,
+  caption: string | undefined,
+  mentions: readonly Mention[] | undefined
+): Readonly<Record<string, unknown>> {
+  return caption ? buildCaptionEdit(content, caption, mentions) : content
+}
+
 export class MatrixMessageSender implements MessageSender {
   readonly #client: MatrixClient
   readonly #notify: () => void
@@ -103,7 +111,11 @@ export class MatrixMessageSender implements MessageSender {
       await sendUploadedContent(
         this.#client,
         roomId,
-        result.uploaded.content,
+        withCaption(
+          result.uploaded.content,
+          file.caption,
+          file.captionMentions
+        ),
         threadId,
         // A quoted message still on its way has a local id
         replyToId ? await this.sentEventId(roomId, replyToId) : null
@@ -131,7 +143,7 @@ export class MatrixMessageSender implements MessageSender {
       const isEncrypted = await isRoomEncrypted(this.#client, roomId)
       const content = await uploadAttachment(
         this.#client,
-        file,
+        { ...file, caption: undefined, captionMentions: undefined },
         isEncrypted,
         onProgress,
         abortController
@@ -175,8 +187,8 @@ export class MatrixMessageSender implements MessageSender {
         await sendUploadedContent(
           this.#client,
           roomId,
-          file.caption
-            ? buildCaptionEdit(file.content, file.caption, file.captionMentions)
+          index === uploaded.length - 1
+            ? withCaption(file.content, file.caption, file.captionMentions)
             : file.content,
           threadId,
           index === 0 ? replyTo : null
