@@ -7,7 +7,7 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. The suite runs every night on `main`, and only there
 (DECISION.md D616): write and update the tests, never run them on a pull
 request, by hand or locally; read the nightly results for a failure. The
-nightly runs 5 shards (`npx e2e run --exclude-tag perf --shard i/5 [files]`), the perf tests alone with their report (`scripts/run.sh --tag perf`, `docs/performance.md`) and the integration specs, as 7 jobs, each on a stack of its own, started by
+nightly runs the suite (`npx e2e run --exclude-tag perf [files]`), the perf tests alone with their report (`scripts/run.sh --tag perf`, `docs/performance.md`) and the integration specs, as 3 jobs, each on a stack of its own, started by
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. « Do not disturb » is the master push rule of the
