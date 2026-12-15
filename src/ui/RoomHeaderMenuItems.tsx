@@ -1,9 +1,8 @@
-import { type ReactElement } from 'react'
+import { isValidElement, type ReactElement } from 'react'
 
 import {
   Account,
   Ai,
-  Assistant,
   Forbidden,
   Icon,
   Magnifier,
@@ -13,6 +12,7 @@ import {
 
 import { type NotificationLevel } from '@/domain/notifications'
 import { type Result } from '@/domain/result'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { VolumeOff } from '@/ds/icons'
 
@@ -21,7 +21,7 @@ import { type Translate } from './useI18n'
 type IconName = Parameters<typeof Icon>[0]['icon']
 export type MakeItem = (
   testId: string,
-  icon: IconName,
+  icon: IconName | ReactElement,
   label: string,
   onClick: (() => void) | null,
   isDestructive?: boolean
@@ -38,7 +38,7 @@ export function makeItem(close: () => void): MakeItem {
     <MenuAction
       key={testId}
       data-testid={testId}
-      icon={<Icon icon={icon} />}
+      icon={isValidElement(icon) ? icon : <Icon icon={icon} />}
       label={label}
       isDestructive={isDestructive}
       disabled={!onClick}
@@ -54,7 +54,7 @@ export function makeItem(close: () => void): MakeItem {
 function handed(
   item: MakeItem,
   testId: string,
-  icon: IconName,
+  icon: IconName | ReactElement,
   action: Handed | undefined
 ): ReactElement | null {
   return action ? item(testId, icon, action.label, action.onClick) : null
@@ -76,7 +76,7 @@ export function phoneItems(
           requestAnimationFrame(onSearch)
         })
       : null,
-    handed(item, 'menu-invite-assistant', Assistant, assistant),
+    handed(item, 'menu-invite-assistant', <AssistantIcon />, assistant),
     handed(item, 'menu-assistant-panel', Ai, assistantPanel)
   ]
 }

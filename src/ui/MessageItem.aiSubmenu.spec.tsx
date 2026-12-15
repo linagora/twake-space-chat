@@ -5,7 +5,7 @@
 // task, meeting), each with its icon in the primary blue; Translate opens the
 // eight languages in a second submenu. No AI action offered, no « AI » item.
 // `t` answers its key.
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { PrimaryIcon } from '@/ds/PrimaryIcon/PrimaryIcon'
 import { aMessage, aRoom } from '@/test/builders'
@@ -207,6 +207,15 @@ describe('the rows of the AI item', () => {
 
     expect(screen.getByTestId('message-create-task')).toBeTruthy()
     expect(screen.queryByTestId('message-ai')).toBeNull()
+  })
+
+  it('shows the animated icon of the assistant on « Ask my assistant »', async () => {
+    await openMenu(actions({ onAskAssistant: jest.fn() }))
+    fireEvent.click(screen.getByTestId('message-ai'))
+
+    const row = await screen.findByTestId('message-ask-assistant')
+
+    expect(within(row).getByTestId('assistant-icon')).toBeTruthy()
   })
 
   it('runs « Ask my assistant » and closes the menu', async () => {

@@ -39,6 +39,10 @@
     "status": "no-figma",
     "note": "Empty slot of the Twake Assistant intent (D933), no visual of its own"
   },
+  "AssistantIcon": {
+    "status": "no-figma",
+    "note": "Chat only, the animation of the assistant icon (Lottie), not in Library Twake"
+  },
   "AssistantMark": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
