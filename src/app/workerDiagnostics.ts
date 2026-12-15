@@ -1,4 +1,5 @@
 import { setSdkErrorSink, setSdkWarnSink } from '@/adapters/matrix/quietLogger'
+import { isKeysStoreTaken } from '@/adapters/matrix/storeKey'
 import {
   type DiagnosticContext,
   type Diagnostics
@@ -17,8 +18,9 @@ export function createWorkerDiagnostics(): Diagnostics & {
   /**
    * A method the worker serves threw: the page reports it too, though its
    * caller may swallow the rejection. The method name alone, never the
-   * account or the arguments (D40). A lost connection is no bug: it leaves a
-   * breadcrumb (operation `warn`), the trail of a later error.
+   * account or the arguments (D40). A lost connection, or the keys store taken by
+   * another build (D124, the page reloads), is no bug: it leaves a breadcrumb
+   * (operation `warn`), the trail of a later error.
    */
   reportServed(error: unknown, target: string, method: string): void
 } {
@@ -42,11 +44,15 @@ export function createWorkerDiagnostics(): Diagnostics & {
     reportServed: (error, target, method) => {
       const operation = `${target.replace(/ .*/, '')}.${method}`
       // By name: the SDK writes it as a literal, which the build keeps
-      if (error instanceof Error && error.name === 'ConnectionError') {
-        report(new Error(`${operation}: connection lost`), {
-          area: 'worker',
-          operation: 'warn'
-        })
+      const isConnectionLost =
+        error instanceof Error && error.name === 'ConnectionError'
+      if (isConnectionLost || isKeysStoreTaken(error)) {
+        report(
+          new Error(
+            `${operation}: ${isConnectionLost ? 'connection lost' : 'keys store taken'}`
+          ),
+          { area: 'worker', operation: 'warn' }
+        )
         return
       }
       report(error, { area: 'worker', operation })

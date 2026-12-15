@@ -5,6 +5,7 @@
 // find it running.
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type StoreKeyDevice } from '@/adapters/matrix/persistentSession'
+import { KEYS_STORE_TAKEN } from '@/adapters/matrix/storeKey'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
 
@@ -224,7 +225,7 @@ async function startRunning(
   // Taken while the client started: it must not touch the store
   if (isLost) {
     services.session.stop()
-    throw new Error('keys_store_taken')
+    throw new Error(KEYS_STORE_TAKEN)
   }
   const { session } = services
   const forgetEnd = session.subscribeEnd(end => {

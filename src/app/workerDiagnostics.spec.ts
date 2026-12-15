@@ -107,6 +107,38 @@ describe('reportServed', () => {
       operation: 'session.getOpenIdToken'
     })
   })
+
+  it('turns the keys store taken by another build into a breadcrumb, with no account', () => {
+    const diagnostics = createWorkerDiagnostics()
+    const tab = new InMemoryDiagnostics()
+    diagnostics.attach(tab)
+    diagnostics.reportServed(new Error('keys_store_taken'), 'control', 'start')
+
+    expect(tab.reports).toHaveLength(1)
+    expect(tab.reports[0]?.context).toEqual({
+      area: 'worker',
+      operation: 'warn'
+    })
+    const { message } = tab.reports[0]?.error as Error
+    expect(message).toContain('control.start')
+    expect(message).not.toContain('@')
+  })
+
+  it('still reports another error of control.start as an error', () => {
+    const diagnostics = createWorkerDiagnostics()
+    const tab = new InMemoryDiagnostics()
+    diagnostics.attach(tab)
+    diagnostics.reportServed(
+      new Error('keys_store_unavailable'),
+      'control',
+      'start'
+    )
+
+    expect(tab.reports[0]?.context).toEqual({
+      area: 'worker',
+      operation: 'control.start'
+    })
+  })
 })
 
 describe('wireSdkSinks', () => {

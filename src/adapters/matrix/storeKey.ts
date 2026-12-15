@@ -6,6 +6,17 @@ export const REKEY_MESSAGE = 'rekey'
 /** Kept here, free of the SDK, so that the page can name the error. */
 export const DEVICE_KEYS_DIVERGED = 'device_keys_diverged'
 
+/**
+ * The error of a start that another build interrupted by taking the keys
+ * store (D124). Kept here, free of the SDK, so that the page can name it.
+ */
+export const KEYS_STORE_TAKEN = 'keys_store_taken'
+
+/** Whether `error` is the start that another build took the keys store from. */
+export function isKeysStoreTaken(error: unknown): boolean {
+  return error instanceof Error && error.message === KEYS_STORE_TAKEN
+}
+
 export function deleteDatabase(name: string): Promise<void> {
   return new Promise(resolve => {
     const request = indexedDB.deleteDatabase(name)
