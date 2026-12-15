@@ -4332,46 +4332,6 @@ Mac, the banner of the second replaces the first after about 1 s.
   specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).
 
 
-## D910. The room header floats over the conversation, and the pins sit in its line (decided in the feedback room, 2026-12-09; reverses the pinned banner « A3 » of 2026-11-28 in a room)
-
-Clément proposed the header of WhatsApp (mockups:
-https://claude.ai/artifact/CJ64M7rCV31KqPMa1EbZKG). In the feedback room,
-Taisiya picked the pins in the header line, Swann agreed for laptops and
-asked for the pin icon alone on a small screen, with no preview.
-
-- **Header** (a room, outside Twake Space and outside its call): no band, no
-  border; it floats over the conversation (`ds/FloatingTop`, measured by a
-  `ResizeObserver`), the notice bar, the ongoing call, the problem and the
-  search of the room with it. Its empty parts let the pointer through to the
-  messages.
-- **Fade** (Swann; removed by D913): the list is masked (`ds/Timeline/underHeader.ts`):
-  transparent under the floating block, then 16 px of fade. A mask, not a
-  colour, so it follows light, dark, a custom colour or a wallpaper, and a
-  message never shows under the header content.
-- **Actions** in one pill (`ds/PaneHeader/ActionPill`), in a call too.
-- **Pins** (from `md` up): a pill in the header line, before the actions
-  (`ds/PinnedPill`, `ui/PinnedChip`): pin icon, first line of the shown pin
-  on one line with an ellipsis, « 1/5 » with several, the wheel browses
-  them; a click opens the pane of them all. Below `md`: a pin button first
-  in the actions pill, no preview. Hidden in the room's call, as the banner
-  was. The title keeps priority: the pill shrinks first.
-- **Unchanged**: the windows of threads keep their pinned banner; inside
-  Twake Space the header floats as before (D135); during a call the header
-  keeps its band (the stage is under it).
-- **Not decided**: a « New » badge on a pin not seen yet; an A/B of banner
-  against no banner.
-- **Deviation**: the design principles put the pinned message under the
-  notice bar; this moves it into the header line.
-- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
-- **Risk**: the pins lose the second line of the banner; the pane keeps them
-  all. Between 900 and 1199 px the floating info pane (D220) covers the end
-  of the header, as it covered it before.
-- `src/ui/ChatPane.tsx`, `ChatPaneTop.tsx`, `ChatPaneHeader.tsx`,
-  `PinnedChip.tsx`, `shownPin.tsx`, `useFloatingHeader.ts`,
-  `src/ds/FloatingTop/`, `PinnedPill/`, `PaneHeader/`, `Timeline/`; specs
-  in `src/ui/ChatPane.floatingHeader.spec.tsx`,
-  `e2e/tests/floating-room-header.e2e.ts` (nightly).
-
 ## D911. The typecheck runs on a GitHub runner (asked by Clément, 2026-12-09; updates D881)
 
 - **Was**: `npm run typecheck` ran in `check`, on a `linagora` runner (2 GiB in all, heap capped at 1536 MB). On 2026-12-09 `tsc` ran out of heap there (it needs about 1.55 GB): no image, no deploy.
@@ -4472,26 +4432,6 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 - **Open menu**: while the menu of a message is open (long press, right click, « … »), the message is tinted (`data-menu-open`, `text.primary` at 8 %); an album too, its whole row, whichever image, the caption or the album's own toolbar opened the menu.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.
-
-## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927; updated 2026-12-14)
-
-Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
-
-- **Top**: no blur layer in `FloatingTop`. The timeline is masked, and its messages fade progressively behind the header: from the foot of the header, transparent 40 px above, 5 % at 24 px above, 15 % at 8 px above, opaque 8 px below (16, 32, 48 and 64 px under the 56 px header; Swann, 2026-12-13, tuned in the browser; was transparent down to the foot and opaque 48 px below). The stops follow the header height, so Compact fades the same. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
-- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 16 px from the sides and the bottom, 8 px in Compact (Clément, 2026-12-14; was 32 px and 24 px at every density), rounded 24 px, set apart by its border alone, without a shadow (Swann, 2026-12-13); its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades. The room under the thread windows (D785) already counts the composer, so the larger of the two applies to the last message and the round buttons, never the sum.
-- **Phone**: the field is rounded 28 px when collapsed and 22 px when open (was 28 px in both, D927), with the same easing.
-- The classic layout keeps D564.
-- **Matrix spec** (D418): not concerned, display only.
-- **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
-- `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
-
-## Dxxx. In « All on the left », the hover toolbar holds the right edge of the content column (asked by Clément, 2026-12-11)
-
-- **Why**: the toolbar of a flat row (quick reactions, Reply, « … ») stood at the right edge of the whole row: on a wide screen, about 1000 px from a short message.
-- **Options**: the right edge of the row (Slack, Element: stable, far), the right edge of the content column (stable, closer), right after the text (closest, but it moves from one message to the next). Clément chose the column.
-- **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
-- **Matrix spec** (D418): not concerned, display only.
-- `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.
 
 ## D931. A task created from the composer is sent to the room as its link (asked by Clément, 2026-12-11; updates D837, D903)
 
