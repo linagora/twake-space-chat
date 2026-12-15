@@ -76,6 +76,9 @@ export function MessageMeta({
         ml: isTrailing ? 0 : 'auto',
         display: 'inline-flex',
         alignItems: 'center',
+        // One line of the text (`rem(20)`): the 16 px clock and ticks centre
+        // on it, not hang under its baseline in the `flex-end` row
+        minHeight: messageText.lineHeight,
         gap: 0.5,
         // Too narrow for the pin, « edited », a mark and the time on one
         // line: the row wraps between them, on the right, and none of them
