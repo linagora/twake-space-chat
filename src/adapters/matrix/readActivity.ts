@@ -16,7 +16,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { readCallCover } from './callLines'
 import { isMention, isShownMessage } from './isShownMessage'
-import { displayNameOf } from './members'
+import { displayNameOf, withAvatar } from './members'
 import { toMessage } from './readMessages'
 import { readThreadSummaries } from './readThreadSummaries'
 import { threadOfReply } from './threadRoot'
@@ -101,6 +101,7 @@ export function readActivity(
               key: reaction.getRelation()?.key ?? '',
               senderId: sender,
               senderName: displayNameOf(room, sender),
+              ...withAvatar(room.getMember(sender)?.getMxcAvatarUrl()),
               reactedAt: reaction.getTs(),
               message: toMessage(event, room, userId, null),
               ...threadOfReply(event)

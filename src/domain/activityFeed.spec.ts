@@ -1,8 +1,19 @@
-import { aMessage } from '@/test/builders'
+import { aMessage, aThread } from '@/test/builders'
 
-import { buildActivity, type ActivityReaction } from './activity'
-import { buildFeed, filterFeed, groupByDay, searchFeed } from './activityFeed'
+import {
+  buildActivity,
+  type ActivityReaction,
+  type ActivityThread
+} from './activity'
+import {
+  buildFeed,
+  filterFeed,
+  groupByDay,
+  searchFeed,
+  type FeedItem
+} from './activityFeed'
 import { type Message } from './message'
+import { type RoomPreview } from './roomPreview'
 
 const message = (id: string, sentAt: number): Message =>
   aMessage({ id, sentAt, senderName: 'Noé', text: 'hi' })
@@ -151,5 +162,78 @@ describe('activity feed, a message in a thread', () => {
     expect(targetOf(buildActivity([], [], [reaction('$mine')]))).toEqual({
       event: '$mine'
     })
+  })
+})
+
+// Unread rooms, reactions and followed threads show the picture of the person,
+// as mentions do (the initials are only for someone with no picture)
+describe('activity feed, the picture of the person', () => {
+  const PHOTO = 'mxc://twake.app/eve-photo'
+  const preview = (senderAvatarUrl?: string | null): RoomPreview => ({
+    kind: 'text',
+    text: 'hi',
+    senderName: 'Eve',
+    isOwn: false,
+    sentAt: 1,
+    tick: null,
+    ...(senderAvatarUrl !== undefined && { senderAvatarUrl })
+  })
+  const reaction = (senderAvatarUrl?: string | null): ActivityReaction => ({
+    roomId: '!a',
+    roomName: 'A',
+    key: '👍',
+    senderName: 'Eve',
+    reactedAt: 3000,
+    message: message('$r', 1000),
+    ...(senderAvatarUrl !== undefined && { senderAvatarUrl })
+  })
+  const thread = (senderAvatarUrl?: string | null): ActivityThread => ({
+    roomId: '!a',
+    roomName: 'A',
+    thread: aThread({
+      lastReply: {
+        senderId: '@eve:t',
+        senderName: 'Eve',
+        text: 'hi',
+        sentAt: 1,
+        ...(senderAvatarUrl !== undefined && { senderAvatarUrl })
+      }
+    })
+  })
+  const unreadOf = (lastMessage: RoomPreview): FeedItem | undefined =>
+    buildFeed(
+      undefined,
+      [{ roomId: '!b', roomName: 'B', unreadCount: 1, lastMessage }],
+      []
+    )[0]
+  const reactionOf = (r: ActivityReaction): FeedItem | undefined =>
+    buildFeed(buildActivity([], [], [r]), [], [])[0]
+  const threadOf = (t: ActivityThread): FeedItem | undefined =>
+    buildFeed(
+      { mentions: [], threads: [t], reactions: [], missedCalls: [] },
+      [],
+      []
+    )[0]
+
+  it('an unread room shows the picture of the sender of its last message', () => {
+    expect(unreadOf(preview(PHOTO))?.actorAvatarUrl).toBe(PHOTO)
+  })
+  it('an unread room whose sender has no picture shows none', () => {
+    expect(unreadOf(preview(null))?.actorAvatarUrl).toBeNull()
+    expect(unreadOf(preview())?.actorAvatarUrl).toBeNull()
+  })
+  it('a reaction shows the picture of the person who reacted', () => {
+    expect(reactionOf(reaction(PHOTO))?.actorAvatarUrl).toBe(PHOTO)
+  })
+  it('a reaction of a person with no picture shows none', () => {
+    expect(reactionOf(reaction(null))?.actorAvatarUrl).toBeNull()
+    expect(reactionOf(reaction())?.actorAvatarUrl).toBeNull()
+  })
+  it('a followed thread shows the picture of the author of its last reply', () => {
+    expect(threadOf(thread(PHOTO))?.actorAvatarUrl).toBe(PHOTO)
+  })
+  it('a followed thread whose last reply author has no picture shows none', () => {
+    expect(threadOf(thread(null))?.actorAvatarUrl).toBeNull()
+    expect(threadOf(thread())?.actorAvatarUrl).toBeNull()
   })
 })
