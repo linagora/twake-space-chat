@@ -693,6 +693,113 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
     })
   })
 
+  describe('the end of an album, whatever goes wrong', () => {
+    it('names the last file in the words of a send refused for its size', async () => {
+      mockSendUploaded.mockResolvedValueOnce({ ok: false, error: 'too_large' })
+      await sendTogether([PHOTO, SNAP])
+      await finish('photo.png')
+      await finish('snap.png')
+
+      await waitFor(() => {
+        expect(mockReport).toHaveBeenCalledWith('chat.tooLargeNoLimit snap.png')
+      })
+    })
+
+    it('still reports a failed send when the last file has no name', async () => {
+      const unnamed = new File(['x'], '', { type: 'image/png' })
+      mockSendUploaded.mockResolvedValueOnce({ ok: false, error: 'too_large' })
+      await sendTogether([PHOTO, unnamed])
+      await finish('photo.png')
+      await finish('')
+
+      await waitFor(() => {
+        expect(mockReport).toHaveBeenCalledWith('chat.tooLargeNoLimit')
+      })
+      expect(tiles()).toHaveLength(2)
+    })
+
+    it('makes the album disappear when every file is refused', async () => {
+      await sendTogether([PHOTO, SNAP], 'Our trip')
+      await finish('photo.png', { ok: false, error: 'too_large', maxSize: 2 })
+      await finish('snap.png', { ok: false, error: 'empty_file' })
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('outgoing-album')).toBeNull()
+      })
+      expect(mockSendUploaded).not.toHaveBeenCalled()
+    })
+
+    it('makes the album disappear when the user discards its last failed file', async () => {
+      await sendTogether([PHOTO, SNAP])
+      await finish('photo.png', { ok: false, error: 'connection_failed' })
+      await finish('snap.png', { ok: false, error: 'connection_failed' })
+
+      for (let left = 2; left > 0; left--) {
+        const [first] = tiles() as [HTMLElement]
+        fireEvent.click(
+          within(first).getByRole('button', { name: 'chat.discard' })
+        )
+      }
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('outgoing-album')).toBeNull()
+      })
+      expect(mockSendUploaded).not.toHaveBeenCalled()
+    })
+
+    it('makes the album disappear when the user stops its last file', async () => {
+      await sendTogether([PHOTO, SNAP])
+      await uploadOf('photo.png')
+      await uploadOf('snap.png')
+      for (let left = 2; left > 0; left--) {
+        const [first] = tiles() as [HTMLElement]
+        fireEvent.click(
+          within(first).getByRole('button', { name: 'common.cancel' })
+        )
+      }
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('outgoing-album')).toBeNull()
+      })
+      expect(mockSendUploaded).not.toHaveBeenCalled()
+    })
+
+    it('lets the album be sent again after a failed send: no tile stays sending, then it goes', async () => {
+      mockSendUploaded
+        .mockResolvedValueOnce({ ok: false, error: 'connection_failed' })
+        .mockResolvedValueOnce({ ok: false, error: 'connection_failed' })
+      await sendTogether([PHOTO, SNAP])
+      await finish('photo.png')
+      await finish('snap.png')
+
+      for (const attempt of [2, 3]) {
+        const [retry] = await screen.findAllByRole('button', {
+          name: 'common.retry'
+        })
+        fireEvent.click(retry as HTMLElement)
+        await waitFor(() => {
+          expect(mockSendUploaded).toHaveBeenCalledTimes(attempt)
+        })
+      }
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('outgoing-album')).toBeNull()
+      })
+      expect(uploads).toHaveLength(2)
+    })
+
+    it('sends the gallery once, however the uploads end', async () => {
+      await sendTogether([PHOTO, SNAP])
+      await finish('photo.png')
+      await finish('snap.png')
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('outgoing-album')).toBeNull()
+      })
+      expect(mockSendUploaded).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('what stays as it was', () => {
     it('shows a single image as its own bubble, sent as before', async () => {
       mockSendAttachment.mockResolvedValue({ ok: true })
