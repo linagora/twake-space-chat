@@ -1386,6 +1386,8 @@
     "alreadyAssociated": "Diese Besprechung ist bereits in diesem Raum."
   },
   "status": {
+    "emoji": "Emoji wählen",
+    "noEmoji": "Kein Emoji",
     "set": "Meinen Status festlegen",
     "title": "Mein Status",
     "field": "Was machen Sie gerade?",

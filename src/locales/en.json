@@ -1386,6 +1386,8 @@
     "alreadyAssociated": "This meeting is already in this room."
   },
   "status": {
+    "emoji": "Choose an emoji",
+    "noEmoji": "No emoji",
     "set": "Set my status",
     "title": "My status",
     "field": "What are you up to?",

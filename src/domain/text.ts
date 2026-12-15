@@ -1,3 +1,5 @@
+import { leadingEmoji } from './jumboEmoji'
+
 /** The text trimmed, null when it is empty: what the user can send or name. */
 export function nonBlank(text: string): string | null {
   const trimmed = text.trim()
@@ -48,4 +50,18 @@ export function presenceOfPreset(
 ): 'online' | 'unavailable' | 'offline' {
   if (preset === 'available') return 'online'
   return preset === 'offline' ? 'offline' : 'unavailable'
+}
+
+/**
+ * A status starts with an emoji when its first grapheme is one (`🏖️ Off`):
+ * the emoji is kept apart from the words that follow it.
+ */
+export function splitStatusEmoji(text: string): {
+  emoji: string | null
+  text: string
+} {
+  const emoji = leadingEmoji(text)
+  return emoji === null
+    ? { emoji: null, text }
+    : { emoji, text: text.slice(emoji.length).trim() }
 }

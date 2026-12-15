@@ -44,20 +44,27 @@ import {
 import { roleKey } from './roleKey'
 import { useI18n, type Translate } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
+import { useNearViewport } from './useNearViewport'
+import { useStatus } from './useStatus'
 
 /** The picture and name of a member: a press opens their profile. */
 function MemberIdentity({
   member,
   roomId,
-  isAssistant
+  isAssistant,
+  isNear = false
 }: {
   member: RoomMemberDetail
   roomId: string
   isAssistant: boolean
+  /** The row is near the viewport: only then is the status read. */
+  isNear?: boolean
 }): ReactElement {
   const { app } = useChatApp()
   const isDense = useDense()
   const [, setSearchParams] = useSearchParams()
+  // One GET per person, for the rows near the view alone (as ContactRow)
+  const status = useStatus(isNear ? member.userId : null)
   return (
     <RowButton
       data-testid="member-open"
@@ -79,10 +86,23 @@ function MemberIdentity({
         // Its server in view, under the local part in a narrow row (#1205):
         // `@alice:linagora.com` never reads as `…com.evil.example` (D632)
         secondary={
-          <TwoLineCut
-            start={member.userId.slice(0, member.userId.indexOf(':'))}
-            end={member.userId.slice(member.userId.indexOf(':'))}
-          />
+          <>
+            <TwoLineCut
+              start={member.userId.slice(0, member.userId.indexOf(':'))}
+              end={member.userId.slice(member.userId.indexOf(':'))}
+            />
+            {status ? (
+              <Typography
+                component="div"
+                variant="body2"
+                color="text.secondary"
+                noWrap
+                data-testid="member-status"
+              >
+                {status}
+              </Typography>
+            ) : null}
+          </>
         }
         slotProps={{
           // Cut by an ellipsis, whole on hover
@@ -156,13 +176,15 @@ function MemberRow({
   const badge = memberBadge(member, t)
   const canBan = app.bansEnabled && canBanMember(member, permissions, isSelf)
   const canRemove = canManageMember(member, permissions, isSelf)
+  const [ref, isNear] = useNearViewport<HTMLLIElement>()
   return (
-    <ListItem data-testid="member" divider>
+    <ListItem ref={ref} data-testid="member" divider>
       <HoverRow>
         <MemberIdentity
           member={member}
           roomId={roomId}
           isAssistant={assistant.isUser(member.userId)}
+          isNear={isNear}
         />
         {badge ? (
           <Typography variant="caption" color="text.secondary" noWrap>
