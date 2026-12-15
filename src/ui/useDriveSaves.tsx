@@ -44,7 +44,6 @@ export function useDriveSaves(roomId: string): {
   dialog: ReactElement | null
 } {
   const { app, accountKey } = useChatApp()
-  const { t } = useI18n()
   const queryClient = useQueryClient()
   const driveFiles = app.driveFiles
   const key = chatKeys.driveSaves(accountKey, roomId)

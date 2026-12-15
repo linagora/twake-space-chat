@@ -98,6 +98,7 @@ jest.mock('./displayPreferences', () => ({
 }))
 
 const withPhoto = aMessage({ id: '$p', text: '', attachment: photo })
+const withSecondPhoto = aMessage({ id: '$q', text: '', attachment: photo })
 
 function Menu(): ReactElement {
   const { actionsFor, dialog } = useMessageActions(
@@ -108,11 +109,17 @@ function Menu(): ReactElement {
     ROOM
   )
   const actions = actionsFor(withPhoto)
+  const second = actionsFor(withSecondPhoto)
   return (
     <>
       {actions.onSaveToDrive && (
         <button type="button" onClick={actions.onSaveToDrive}>
           to drive
+        </button>
+      )}
+      {second.onSaveToDrive && (
+        <button type="button" onClick={second.onSaveToDrive}>
+          second to drive
         </button>
       )}
       {dialog}
@@ -457,11 +464,13 @@ describe('the picker of « Organize » in the dialog of the app', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    await click('to drive')
+    await click('second to drive')
     await screen.findByText('Saved to Drive')
     await click('Organize')
 
-    expect(await screen.findByRole('dialog')).toBeTruthy()
+    const second = await screen.findByRole('dialog')
+    expect(second).not.toBe(first)
+    expect(organizeFile).toHaveBeenCalledTimes(2)
   })
 })
 

@@ -165,13 +165,32 @@ export class TwakeDriveFiles implements DriveFiles {
     const started = intentsOf(sdk)
       .create('MOVE', 'io.cozy.files', { fileIds: [fileId], confirmLabel })
       .start(container)
+    let stopped = false
+    const stop = (): void => {
+      if (stopped) return
+      stopped = true
+      started.stop()
+    }
+    // The dialog closing removes the container: stop the intent so its
+    // promise does not stay pending for ever
+    let observer: MutationObserver | undefined
+    const closed = new Promise<null>(resolve => {
+      observer = new MutationObserver(() => {
+        if (container.isConnected) return
+        stop()
+        resolve(null)
+      })
+      observer.observe(document, { childList: true, subtree: true })
+    })
     try {
       // The picker owns the cancellation: no timeout, the user takes their time
-      const moved = (await started) as StoredFile[] | null
+      const moved = (await Promise.race([started, closed])) as
+        StoredFile[] | null
       const [file] = moved ?? []
       return file ? { name: file.name ?? '', path: file.path ?? '' } : null
     } finally {
-      started.stop()
+      observer?.disconnect()
+      stop()
     }
   }
 }

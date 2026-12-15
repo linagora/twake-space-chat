@@ -5,6 +5,7 @@
 // files reach the service at the handshake (`sendData` of cozy-interapp,
 // which replaces the data of the intent before `ready`): a `File` cannot go
 // through the JSON of the stack.
+import { waitFor } from '@testing-library/react'
 import Intents from 'cozy-interapp'
 
 import { TwakeDriveFiles } from './TwakeDriveFiles'
@@ -45,6 +46,10 @@ class FakeDrive {
   requests: string[] = []
   /** What the frame left in the page once the intent settled. */
   elements: HTMLElement[] = []
+  /** The service never answers: the intent stays open until it is stopped. */
+  isOpenEnded = false
+  /** How many started intents were stopped. */
+  stops = 0
 
   install(): () => void {
     const realFetch = global.fetch
@@ -77,6 +82,7 @@ class FakeDrive {
             this.elements.push(element)
             this.hiddenAtStart = element.hidden === true
             const settled = new Promise((resolve, reject) => {
+              if (this.isOpenEnded) return
               // The service answers once the caller had its turn to hand the data
               setTimeout(() => {
                 // Like uploadFiles.js of Drive: `references`, when present, has one entry per file
@@ -97,6 +103,7 @@ class FakeDrive {
                 this.handshake = next
               },
               stop: () => {
+                this.stops += 1
                 frame.remove()
               }
             })
@@ -552,6 +559,18 @@ describe('TwakeDriveFiles.openFile', () => {
   })
 })
 
+/** What `pending` resolves to, or 'pending' when it has not settled after 200 ms. */
+async function settledWithin<T>(pending: Promise<T>): Promise<T | 'pending'> {
+  return Promise.race([
+    pending,
+    new Promise<'pending'>(resolve =>
+      setTimeout(() => {
+        resolve('pending')
+      }, 200)
+    )
+  ])
+}
+
 describe('TwakeDriveFiles.organizeFile', () => {
   let drive: FakeDrive
   let restore: () => void
@@ -634,6 +653,20 @@ describe('TwakeDriveFiles.organizeFile', () => {
       filesOf(signedOut).organizeFile(container, 'file-1', 'Save to')
     ).rejects.toThrow()
     expect(drive.action).toBeUndefined()
+  })
+
+  it('stops the intent of Drive and resolves null when its dialog closes, so nothing stays pending', async () => {
+    drive.isOpenEnded = true
+    document.body.appendChild(container)
+    const pending = filesOf().organizeFile(container, 'file-1', 'Save to')
+    await waitFor(() => {
+      expect(drive.elements).toEqual([container])
+    })
+
+    container.remove()
+
+    expect(await settledWithin(pending)).toBeNull()
+    expect(drive.stops).toBe(1)
   })
 
   it('never calls the files API of the stack', async () => {
