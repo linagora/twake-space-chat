@@ -142,6 +142,7 @@ import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useParseLink } from './useParseLink'
 import { useStillFrame } from './useStillFrame'
+import { useSummariseThreadItem } from './useSummariseThreadItem'
 
 export const AVATAR_SIZE = 32
 
@@ -278,7 +279,38 @@ export function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
   return isOwn && bubbleAlign !== 'left'
 }
 
+type ToolbarProps = Omit<
+  ComponentProps<typeof MessageToolbarForBody>,
+  'extraAiEntries'
+> & {
+  /** The thread the message carries: offers « Summarise the thread » in « AI ». */
+  threadId?: string
+}
+
+/**
+ * The toolbar and menu of a message. Only a message with a thread reads the
+ * assistant offer (and the router), through `SummarisingToolbar`.
+ */
 export function MessageToolbarFor({
+  threadId,
+  ...props
+}: ToolbarProps): ReactElement {
+  return threadId === undefined ? (
+    <MessageToolbarForBody {...props} />
+  ) : (
+    <SummarisingToolbar {...props} threadId={threadId} />
+  )
+}
+
+function SummarisingToolbar({
+  threadId,
+  ...props
+}: ToolbarProps & { threadId: string }): ReactElement {
+  const extraAiEntries = useSummariseThreadItem(props.roomId, threadId)
+  return <MessageToolbarForBody {...props} extraAiEntries={extraAiEntries} />
+}
+
+function MessageToolbarForBody({
   roomId,
   messageId,
   actions,
@@ -288,10 +320,13 @@ export function MessageToolbarFor({
   onTranslate,
   hoverAlign,
   onMenuOpenChange,
-  reactions
+  reactions,
+  extraAiEntries = []
 }: {
   roomId: string
   messageId: string
+  /** More rows for the « AI » item (« Summarise the thread »). */
+  extraAiEntries?: readonly MessageToolbarMenuItem[]
   actions: MessageActions
   /** Who gave what: the « Reactions » row of the menu, under « Seen ». */
   reactions?: readonly Reaction[]
@@ -491,7 +526,11 @@ export function MessageToolbarFor({
       ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
-    aiItem(t, [...translateItems(t, onTranslate), ...assistantItems]),
+    aiItem(t, [
+      ...translateItems(t, onTranslate),
+      ...assistantItems,
+      ...extraAiEntries
+    ]),
     [
       ...webLinkItems(t, actions),
       ...item(
@@ -1265,6 +1304,7 @@ function MessageItemView({
                   : 'safe-bubble'
               }
               reactions={message.reactions}
+              threadId={thread && onOpenThread ? message.id : undefined}
               onOpenProfile={onOpenProfile}
               onStartThread={
                 startThread

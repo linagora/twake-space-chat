@@ -31,7 +31,8 @@ import en from '../locales/en.json'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
-  useNavigate: () => () => undefined
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/rooms/x', search: '' })
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
