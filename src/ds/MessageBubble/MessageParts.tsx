@@ -130,6 +130,7 @@ export function AuthorName({
   author,
   authorLabel,
   botLabel,
+  authorMark,
   onAuthorClick,
   isFlat = false
 }: {
@@ -138,6 +139,8 @@ export function AuthorName({
   author: string
   authorLabel: string | undefined
   botLabel: string | null | undefined
+  /** Beside the name: the emoji of the status of the author. */
+  authorMark?: ReactNode
   onAuthorClick: (() => void) | undefined
 }): ReactElement {
   const palette = useTheme().vars.palette
@@ -175,6 +178,11 @@ export function AuthorName({
           {author}
         </Typography>
       </AuthorButton>
+      {authorMark ? (
+        <Box component="span" sx={{ ml: 0.5, flexShrink: 0 }}>
+          {authorMark}
+        </Box>
+      ) : null}
       {botLabel ? <BotBadge label={botLabel} /> : null}
     </Box>
   )

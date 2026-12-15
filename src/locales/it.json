@@ -1386,6 +1386,8 @@
     "alreadyAssociated": "Questa riunione è già in questa stanza."
   },
   "status": {
+    "emoji": "Scegli un'emoji",
+    "noEmoji": "Nessuna emoji",
     "set": "Imposta il mio stato",
     "title": "Il mio stato",
     "field": "Cosa stai facendo?",

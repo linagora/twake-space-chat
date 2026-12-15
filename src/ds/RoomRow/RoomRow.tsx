@@ -91,6 +91,8 @@ export interface RoomRowProps {
   encryptedLabel?: string
   /** An assistant was brought in: its mark beside the name, named so. */
   assistantLabel?: string
+  /** Right after the name: the emoji of the status of the other person. */
+  nameMark?: ReactNode
   unreadCount: number
   /** Someone named the user: « @ » alone in the badge, without the count. */
   hasMention: boolean
@@ -582,6 +584,7 @@ export function RoomRow({
   pinnedLabel,
   encryptedLabel,
   assistantLabel,
+  nameMark,
   unreadCount,
   hasMention,
   threadLabel,
@@ -747,6 +750,7 @@ export function RoomRow({
           >
             <Highlight text={name} query={query} />
           </Typography>
+          {nameMark}
           {assistantLabel ? (
             <AssistantMark
               label={assistantLabel}
