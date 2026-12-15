@@ -10,7 +10,9 @@ import { type Fixtures } from './flows'
  * `useMediaQuery`) and the `@media` rules of every style sheet, those added
  * later too. To call before the page loads (before `signIn`).
  */
-export async function emulateTouchScreen({ browser }: Fixtures): Promise<void> {
+export async function emulateTouchScreen({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.addInitScript(() => {
     // `(hover: hover)` is true on the runner and false on a phone: swapped,
     // the runner answers each query as the phone does
@@ -84,7 +86,7 @@ export async function emulateTouchScreen({ browser }: Fixtures): Promise<void> {
 
 /** What a hover may change: the look of `selector` and of what it holds. */
 export async function lookOf(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string
 ): Promise<string[]> {
   return browser.evaluate(css => {
@@ -133,7 +135,9 @@ export async function restOn(
 }
 
 /** Moves the pointer off every control: the top left corner of the page. */
-export async function restAway({ browser }: Fixtures): Promise<void> {
+export async function restAway({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.mouse.move(1, 1)
 }
 
@@ -142,7 +146,7 @@ export async function restAway({ browser }: Fixtures): Promise<void> {
  * around it (a hidden toolbar hides its buttons).
  */
 export function drawnOpacityOf(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string
 ): Promise<number> {
   return browser.evaluate(css => {
@@ -163,7 +167,7 @@ export function drawnOpacityOf(
  * press, which the runner cannot make.
  */
 export async function longPress(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string,
   { x, y }: { x: number; y: number },
   ms = 700
@@ -203,7 +207,7 @@ export async function longPress(
  * read is that the style asks for it.
  */
 export function asksForSafeArea(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string,
   side: 'top' | 'bottom' | 'left' | 'right'
 ): Promise<boolean> {

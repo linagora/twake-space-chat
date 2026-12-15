@@ -22,12 +22,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the menu of a group row copies its link', async fixtures => {
-  const { screen } = fixtures
+test('the menu of a group row copies its link', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const group = `Linked ${stamp}`
   await createRoom(group, `Words ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: group })
   await expect(row).toBeVisible({ timeout: 30_000 })
 
@@ -41,12 +44,15 @@ test('the menu of a group row copies its link', async fixtures => {
   await expect(screen.getByRole('menu')).toHaveCount(0)
 })
 
-test('the menu of a space row copies its link and creates a group in it', async fixtures => {
-  const { screen, browser } = fixtures
+test('the menu of a space row copies its link and creates a group in it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Hub ${stamp}`
   const { spaceId } = await createSpaceWithChannel(space, `Spoke ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
   // Her rights on the space are known once its « + » shows
@@ -70,8 +76,11 @@ test('the menu of a space row copies its link and creates a group in it', async 
   ).toBeVisible()
 })
 
-test('a space with a long name keeps « New group » on one line and the menu narrow', async fixtures => {
-  const { screen, browser } = fixtures
+test('a space with a long name keeps « New group » on one line and the menu narrow', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   // 97 characters, the case the ui-auditor measured
   const space =
@@ -80,7 +89,7 @@ test('a space with a long name keeps « New group » on one line and the menu na
       .slice(0, 97)
   expect(space).toHaveLength(97)
   await createSpaceWithChannel(space, `Spoke ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(
@@ -120,13 +129,16 @@ test('a space with a long name keeps « New group » on one line and the menu na
   expect(lines!.overflows).toBe(false)
 })
 
-test('a space the user may not add to offers no group in it, a direct message no link', async fixtures => {
-  const { screen } = fixtures
+test('a space the user may not add to offers no group in it, a direct message no link', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const foreign = `Not mine ${stamp}`
   await bobSpaceAliceJoined(foreign)
   await createDirectRoom(`Just us ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const spaceRow = screen.getByTestId('room-row').filter({ hasText: foreign })
   await expect(spaceRow).toBeVisible({ timeout: 30_000 })
 
@@ -137,7 +149,7 @@ test('a space the user may not add to offers no group in it, a direct message no
   await expect(
     screen.getByRole('menuitem').filter({ hasText: /^New group$/ })
   ).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 
   const directRow = screen
     .getByTestId('room-row')
@@ -150,5 +162,5 @@ test('a space the user may not add to offers no group in it, a direct message no
   await expect(
     screen.getByRole('menuitem').filter({ hasText: /New group|Create a group/ })
   ).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 })

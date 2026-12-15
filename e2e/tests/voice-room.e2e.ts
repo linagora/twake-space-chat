@@ -23,16 +23,15 @@ afterEach(async ({ browser }) => {
 test(
   'alice creates a voice room, sees bob in its row, joins and leaves from it',
   { timeout: 300_000 },
-  async fixtures => {
-    const { app, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Lounge ${String(Date.now())}`
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
 
     // No longer offered by the « New » menu (D107), its page stays
     await screen.getByTestId('create-room').click()
     await expect(screen.getByTestId('create-group')).toBeVisible()
     await expect(screen.getByTestId('create-voice')).toHaveCount(0)
-    await fixtures.browser.keyboard.press('Escape')
+    await browser.keyboard.press('Escape')
     await app.open('/new/voice')
     await screen.getByTestId('create-name').fill(name)
     await screen.getByTestId('create-submit').click()
@@ -101,11 +100,14 @@ test(
   }
 )
 
-test('the voice row text is as small as the preview of a group (#466)', async fixtures => {
-  const { app, screen } = fixtures
+test('the voice row text is as small as the preview of a group (#466)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Group ${stamp}`, 'Hello there')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open('/new/voice')
   await screen.getByTestId('create-name').fill(`Quiet ${stamp}`)
@@ -121,7 +123,7 @@ test('the voice row text is as small as the preview of a group (#466)', async fi
   const preview = rowOf(`Group ${stamp}`).getByTestId('room-preview')
   await expect(preview).toBeVisible({ timeout: 30_000 })
   // Computed in the page: the font sizes of the two texts
-  const sizes = await fixtures.browser.evaluate(() => {
+  const sizes = await browser.evaluate(() => {
     const size = (selector: string, text: string): string | undefined => {
       const row = [
         ...document.querySelectorAll('[data-testid="room-row"]')

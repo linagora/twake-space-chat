@@ -21,8 +21,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a link to a message shows as a card of that message, and a click on it opens the message', async fixtures => {
-  const { screen, browser } = fixtures
+test('a link to a message shows as a card of that message, and a click on it opens the message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const source = `Card source ${stamp}`
   const here = `Card here ${stamp}`
@@ -32,8 +35,8 @@ test('a link to a message shows as a card of that message, and a click on it ope
   const link = linkTo(sourceId, linkedId)
   await bobSays(hereId, link)
   await bobSays(hereId, `read ${link} before noon ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, here)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, here)
 
   // Two messages link it: each has its card
   const cards = screen.getByTestId('linked-message')
@@ -64,8 +67,11 @@ test('a link to a message shows as a card of that message, and a click on it ope
   ).toHaveAttribute('data-highlighted', 'true', { timeout: 30_000 })
 })
 
-test('the card of a deleted message says it is deleted, and a link to a message that cannot be read stays a link', async fixtures => {
-  const { screen } = fixtures
+test('the card of a deleted message says it is deleted, and a link to a message that cannot be read stays a link', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const source = `Card gone ${stamp}`
   const here = `Card kept ${stamp}`
@@ -77,8 +83,8 @@ test('the card of a deleted message says it is deleted, and a link to a message 
   // No such message: the server refuses it
   const unreadable = linkTo(sourceId, `$unknown${stamp}`)
   await bobSays(hereId, unreadable)
-  await signIn(fixtures)
-  await openRoom(fixtures, here)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, here)
 
   const card = screen.getByTestId('linked-message')
   await expect(card).toHaveCount(1, { timeout: 30_000 })
@@ -94,17 +100,20 @@ test('the card of a deleted message says it is deleted, and a link to a message 
   await expect(bare.getByTestId('linked-message')).toHaveCount(0)
 })
 
-test('a link to a message sent in an encrypted room shows its card too', async fixtures => {
-  const { screen } = fixtures
+test('a link to a message sent in an encrypted room shows its card too', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const source = `Card clear ${stamp}`
   const secret = `Card secret ${stamp}`
   const sourceId = await createRoom(source, `Start ${stamp}`)
   const linkedId = await bobSays(sourceId, `quoted in secret ${stamp}`)
   await createRoom(secret, `Hello ${stamp}`, [], { encrypted: true })
-  await signIn(fixtures)
-  await untilUnlocked(fixtures)
-  await openRoom(fixtures, secret)
+  await signIn({ app, browser, screen })
+  await untilUnlocked({ screen })
+  await openRoom({ screen }, secret)
 
   await screen.getByTestId('composer-input').fill(linkTo(sourceId, linkedId))
   await screen.getByTestId('composer-send').click()

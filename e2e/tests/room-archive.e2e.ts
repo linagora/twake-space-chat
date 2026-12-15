@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn, type Fixtures } from './flows'
 import {
   alicePublicRoom,
   alicePublicRoomAlone,
@@ -20,7 +20,7 @@ afterEach(async ({ browser }) => {
 // A dialog with an X: its title text starts where its content text starts
 // (Clément, 2026-12-02: the title stood 8 px right of the content)
 async function expectTitleAlignedWithContent(
-  fixtures: Parameters<Parameters<typeof test>[1]>[0]
+  fixtures: Fixtures
 ): Promise<void> {
   await expect
     .poll(
@@ -48,18 +48,22 @@ async function expectTitleAlignedWithContent(
     .toBeLessThanOrEqual(0.5)
 }
 
-test('a left room is in the archive, is rejoined, left again, then forgotten', async fixtures => {
-  const { screen } = fixtures
+test('a left room is in the archive, is rejoined, left again, then forgotten', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Archive ${String(Date.now())}`
   await alicePublicRoom(name)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const rowOf = screen.getByTestId('room-row').filter({ hasText: name })
   let titleChecked = false
   const leave = async (): Promise<void> => {
     await screen.getByRole('button', { name: `Options of ${name}` }).click()
     await screen.getByTestId('select-rooms').click()
     await screen.getByTestId('bulk-leave').click()
-    if (!titleChecked) await expectTitleAlignedWithContent(fixtures)
+    if (!titleChecked)
+      await expectTitleAlignedWithContent({ app, browser, screen })
     titleChecked = true
     await screen.getByTestId('confirm').click()
     await expect(rowOf).toHaveCount(0, { timeout: 30_000 })
@@ -77,7 +81,7 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
 
   // Each archived room shows its picture, or its initials (Dxxx)
   expect(
-    await fixtures.browser.evaluate(() =>
+    await browser.evaluate(() =>
       [...document.querySelectorAll('[data-testid="archived-room"]')].every(
         row => row.querySelector('.MuiAvatar-root') !== null
       )
@@ -117,14 +121,17 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await expect(screen.getByTestId('archive-list')).toBeFocused()
 })
 
-test('the leave dialog of a public room says it can be joined again, a private one asks for an invitation', async fixtures => {
-  const { screen } = fixtures
+test('the leave dialog of a public room says it can be joined again, a private one asks for an invitation', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const open = `Open leave ${stamp}`
   const closed = `Closed leave ${stamp}`
   await alicePublicRoom(open)
   await createRoomAlone(closed, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const leaveDialog = async (name: string): Promise<void> => {
     await screen
       .getByRole('button', { name: `Options of ${name}` })
@@ -165,11 +172,14 @@ test('the leave dialog of a public room says it can be joined again, a private o
   )
 })
 
-test('the last member leaving a public room is warned nobody can join it again', async fixtures => {
-  const { screen } = fixtures
+test('the last member leaving a public room is warned nobody can join it again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Last public ${String(Date.now())}`
   await alicePublicRoomAlone(name)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // From the menu of its row
   await screen
     .getByRole('button', { name: `Options of ${name}` })
@@ -184,8 +194,8 @@ test('the last member leaving a public room is warned nobody can join it again',
     .getByRole('button', { name: 'Close' })
     .click()
   // From its info
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await screen.getByTestId('leave-room').click()
   const dialog = screen.getByRole('dialog')
   await expect(dialog).toContainText('You are the last member', {
@@ -194,11 +204,14 @@ test('the last member leaving a public room is warned nobody can join it again',
   await expect(dialog).not.toContainText('join it again')
 })
 
-test('a room the owner removes the user from is in the archive', async fixtures => {
-  const { screen } = fixtures
+test('a room the owner removes the user from is in the archive', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Kicked ${String(Date.now())}`
   const roomId = await bobRoomAliceJoined(name)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const rowOf = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(rowOf).toBeVisible({ timeout: 30_000 })
 

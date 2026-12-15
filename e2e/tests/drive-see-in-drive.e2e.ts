@@ -39,13 +39,16 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></body></html>`
 
-test('a user saves a picture to Twake Drive, then sees it in Drive from the menu, also after a reload', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user saves a picture to Twake Drive, then sees it in Drive from the menu, also after a reload', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, DRIVE_SERVICE)
   const name = `See in Drive ${String(Date.now())}`
   await createRoom(name, 'a picture follows')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
@@ -86,7 +89,7 @@ test('a user saves a picture to Twake Drive, then sees it in Drive from the menu
   // A new opening of the room: the mark of the room account data makes Chat
   // ask Drive, which finds the file again
   await browser.reload()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await openDownload()
   await expect(screen.getByTestId('message-see-in-drive')).toBeVisible({
     timeout: 30_000

@@ -6,7 +6,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { signIn, type Fixtures } from './flows'
 import { createRoom, login } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -42,7 +42,7 @@ async function aliceSetsRoomPhoto(roomId: string): Promise<void> {
 
 /** How many options of the switcher naming `name` draw a loaded picture. */
 async function pictures(
-  { browser }: Parameters<typeof signIn>[0],
+  { browser }: Pick<Fixtures, 'browser'>,
   name: string
 ): Promise<number> {
   return browser.evaluate(
@@ -58,13 +58,16 @@ async function pictures(
   )
 }
 
-test('Ctrl+K shows the photo of a room on its row, and on a message found in it', async fixtures => {
-  const { browser, screen } = fixtures
+test('Ctrl+K shows the photo of a room on its row, and on a message found in it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Switcher photo ${String(Date.now())}`
   const word = `lanternfish${String(Date.now())}`
   const roomId = await createRoom(name, `we saw a ${word} today`)
   await aliceSetsRoomPhoto(roomId)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -75,12 +78,16 @@ test('Ctrl+K shows the photo of a room on its row, and on a message found in it'
   await expect(
     screen.getByTestId('switcher-option').filter({ hasText: name })
   ).toBeVisible({ timeout: 10_000 })
-  await expect.poll(() => pictures(fixtures, name), { timeout: 15_000 }).toBe(1)
+  await expect
+    .poll(() => pictures({ browser }, name), { timeout: 15_000 })
+    .toBe(1)
 
   // A message of the room by its words: the row carries the room photo too
   await screen.getByTestId('switcher-input').fill(word)
   await expect(
     screen.getByTestId('switcher-option').filter({ hasText: name })
   ).toBeVisible({ timeout: 15_000 })
-  await expect.poll(() => pictures(fixtures, name), { timeout: 15_000 }).toBe(1)
+  await expect
+    .poll(() => pictures({ browser }, name), { timeout: 15_000 })
+    .toBe(1)
 })

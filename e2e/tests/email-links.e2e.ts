@@ -12,15 +12,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an e-mail address in a message is a link with a compose and open in Mail menu', async fixtures => {
-  const { screen, browser } = fixtures
+test('an e-mail address in a message is a link with a compose and open in Mail menu', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Email ${String(Date.now())}`
   await createRoom(
     name,
     'Write to bob.smith@linagora.com. Or ping @bob:localhost'
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const link = screen.getByRole('link', { name: 'bob.smith@linagora.com' })
   await expect(link).toBeVisible()

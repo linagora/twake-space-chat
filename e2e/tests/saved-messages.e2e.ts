@@ -11,13 +11,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user saves a message, finds it in the activity view, opens it, then unsaves it', async fixtures => {
-  const { screen } = fixtures
+test('a user saves a message, finds it in the activity view, opens it, then unsaves it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Saved ${stamp}`
   await createRoom(name, `Keep ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: `Keep ${stamp}`
   })
@@ -44,13 +47,16 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
 
 // Nobody found the saved messages (Bob, 2026-11-09): the toast of a save
 // leads there, « Saved » already chosen
-test('a user saves a message and its toast « View » lists it under Saved', async fixtures => {
-  const { screen } = fixtures
+test('a user saves a message and its toast « View » lists it under Saved', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Toast ${stamp}`
   await createRoom(name, `Find ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: `Find ${stamp}`
   })

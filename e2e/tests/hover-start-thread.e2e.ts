@@ -21,15 +21,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the hover of a message starts a thread on it, a click away', async fixtures => {
-  const { browser, screen } = fixtures
+test('the hover of a message starts a thread on it, a click away', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Hover thread ${stamp}`
   const root = `Who brings the cake ${stamp}`
   const reply = `I do ${stamp}`
   await createRoom(room, root)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   const message = screen
     .getByTestId('timeline')

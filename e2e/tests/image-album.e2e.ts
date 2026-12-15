@@ -11,12 +11,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('three images picked at once go in one dialog and make one album', async fixtures => {
-  const { screen, browser } = fixtures
+test('three images picked at once go in one dialog and make one album', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album ${String(Date.now())}`
   await createRoom(name, 'Holiday pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
@@ -53,12 +56,15 @@ test('three images picked at once go in one dialog and make one album', async fi
   await expect(screen.getByTestId('message-delete')).toBeVisible()
 })
 
-test('two separate sends make two bubbles, not one album (#567)', async fixtures => {
-  const { screen } = fixtures
+test('two separate sends make two bubbles, not one album (#567)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Two sends ${String(Date.now())}`
   await createRoom(name, 'Two sends')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   const sendPhotos = async (count: number): Promise<void> => {
@@ -82,15 +88,18 @@ test('two separate sends make two bubbles, not one album (#567)', async fixtures
   ).toHaveCount(2)
 })
 
-test('forwarding a tile of an album forwards the whole album', async fixtures => {
-  const { screen } = fixtures
+test('forwarding a tile of an album forwards the whole album', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const from = `Album from ${stamp}`
   const to = `Album to ${stamp}`
   await createRoom(from, 'Pictures to share')
   await createRoom(to, 'Waiting for pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, from)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, from)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
@@ -113,7 +122,7 @@ test('forwarding a tile of an album forwards the whole album', async fixtures =>
   // The album somebody sent says nothing of a forward
   await expect(screen.getByTestId('message-forwarded-mark')).toHaveCount(0)
 
-  await openRoom(fixtures, to)
+  await openRoom({ screen }, to)
   await expect(
     screen.getByTestId('image-album').getByTestId('album-tile')
   ).toHaveCount(3, { timeout: 30_000 })

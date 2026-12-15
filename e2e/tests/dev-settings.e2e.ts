@@ -13,11 +13,14 @@ afterEach(async ({ browser }) => {
 // list is hidden once a page is open, so 10 clicks on the list entry would
 // need 10 returns. 390 px wide (phone) and 1280 px (desktop).
 for (const width of [390, 1280]) {
-  test(`the Development section shows after 10 clicks on the version line at ${String(width)} px, and its switch lasts across a reload`, async fixtures => {
-    const { screen, browser } = fixtures
+  test(`the Development section shows after 10 clicks on the version line at ${String(width)} px, and its switch lasts across a reload`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     await browser.setViewport({ width, height: 800 })
     try {
-      await signIn(fixtures)
+      await signIn({ app, browser, screen })
       await expect(screen.getByTestId('room-list')).toBeVisible({
         timeout: 30_000
       })

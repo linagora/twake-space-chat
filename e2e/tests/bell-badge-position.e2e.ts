@@ -14,13 +14,16 @@ afterEach(async ({ browser }) => {
 
 type Offset = { dx: number; dy: number } | null
 
-test('the count of the bell sits beside its icon, as the count of the Chat tab', async fixtures => {
-  const { screen, browser } = fixtures
+test('the count of the bell sits beside its icon, as the count of the Chat tab', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   // Unread for the Chat tab, a mention for the bell
   const roomId = await createRoom(`Bell badge ${stamp}`, `Hello ${stamp}`)
   await bobMentionsAlice(roomId, `alice, look ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Where the count stands from the icon of a button: its left edge from the

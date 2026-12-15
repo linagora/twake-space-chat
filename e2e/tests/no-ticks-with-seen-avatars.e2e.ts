@@ -14,8 +14,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('with the avatars style, no own message shows a read tick', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('with the avatars style, no own message shows a read tick', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `No ticks avatars ${stamp}`
   const older = `First of mine ${stamp}`
@@ -24,14 +27,14 @@ test('with the avatars style, no own message shows a read tick', async fixtures 
   await aliceSays(roomId, older)
   await aliceSays(roomId, newest)
   await bobReadsUpToLast(roomId)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     const key = 'twake-chat.display'
     const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as object
     localStorage.setItem(key, JSON.stringify({ ...kept, seenStyle: 'avatars' }))
   })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   const last = screen.getByTestId('message').filter({ hasText: newest })
   await expect(last.getByTestId('seen-by')).toBeVisible({ timeout: 30_000 })

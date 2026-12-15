@@ -1,6 +1,5 @@
 import { type test } from '@e2e-dev/web'
-
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
+import { type Fixtures } from './flows'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 // The Twake SSO and the Twake workplace are outside the stack: answered here, as

@@ -13,8 +13,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('with all bubbles on the left, a reply shows its recall line above the name, and the line goes to the quoted message', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('with all bubbles on the left, a reply shows its recall line above the name, and the line goes to the quoted message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Flat reply ${stamp}`
   const quoted = `Who brings the cake ${stamp}`
@@ -22,7 +25,7 @@ test('with all bubbles on the left, a reply shows its recall line above the name
   const roomId = await createRoom(room, `Flat reply start ${stamp}`)
   const quotedId = await bobSays(roomId, quoted)
   await bobReplies(roomId, quotedId, answer)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -31,7 +34,7 @@ test('with all bubbles on the left, a reply shows its recall line above the name
     return true
   })
   await app.open('/')
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
 
   const row = screen.getByTestId('message').filter({ hasText: answer })
   await expect(row).toBeVisible({ timeout: 30_000 })
@@ -51,8 +54,11 @@ test('with all bubbles on the left, a reply shows its recall line above the name
   ).toBeVisible()
 })
 
-test('with all bubbles on the left, the thread of a root is a button with its count, at the text edge, that opens the thread', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('with all bubbles on the left, the thread of a root is a button with its count, at the text edge, that opens the thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Flat thread ${stamp}`
   const rootText = `Flat thread root ${stamp}`
@@ -60,7 +66,7 @@ test('with all bubbles on the left, the thread of a root is a button with its co
   const rootId = await bobSays(roomId, rootText)
   await bobSays(roomId, `Flat thread reply ${stamp}`, rootId)
   await bobSays(roomId, `Flat thread reply two ${stamp}`, rootId)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -69,7 +75,7 @@ test('with all bubbles on the left, the thread of a root is a button with its co
     return true
   })
   await app.open('/')
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
 
   const row = screen.getByTestId('message').filter({ hasText: rootText })
   const card = row.getByTestId('thread-card')
@@ -90,8 +96,11 @@ test('with all bubbles on the left, the thread of a root is a button with its co
 
 // Need (Clément, 2026-12-14): on a phone the thread button wraps on two lines;
 // « Last reply <when> » is left out below 769 px so that all stays on one line.
-test('on a phone the thread button of a root shows no last reply and stays on one line', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('on a phone the thread button of a root shows no last reply and stays on one line', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Flat thread phone ${stamp}`
   const rootText = `Flat thread phone root ${stamp}`
@@ -99,7 +108,7 @@ test('on a phone the thread button of a root shows no last reply and stays on on
   const rootId = await bobSays(roomId, rootText)
   await bobSays(roomId, `Flat thread phone reply ${stamp}`, rootId)
   await browser.setViewport({ width: 360, height: 760 })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -108,7 +117,7 @@ test('on a phone the thread button of a root shows no last reply and stays on on
     return true
   })
   await app.open('/')
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
 
   const row = screen.getByTestId('message').filter({ hasText: rootText })
   const card = row.getByTestId('thread-card')

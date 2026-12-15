@@ -17,8 +17,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a device that nothing can unlock is led to the reset of the identity', async fixtures => {
-  const { screen, browser } = fixtures
+test('a device that nothing can unlock is led to the reset of the identity', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [fileURLToPath(new URL('stranded-identity.mjs', import.meta.url))],
@@ -28,7 +31,7 @@ test('a device that nothing can unlock is led to the reset of the identity', asy
   // As a browser does, the popup of the SSO opened by no click is blocked:
   // the device cannot rebuild the identity by itself at sign-in
   await browser.addInitScript('window.open = () => null')
-  await signIn(fixtures, 'stranded')
+  await signIn({ app, browser, screen }, 'stranded')
 
   // No « create it from another client » that no client can do
   const reset = screen.getByTestId('security-banner-reset')
@@ -40,14 +43,17 @@ test('a device that nothing can unlock is led to the reset of the identity', asy
 
   await expect(screen.getByTestId('identity-reset')).toBeVisible()
   // A text button, not an outlined pill (Clément, 2026-10-23)
-  await expect(fixtures.browser).toHaveClass(
+  await expect(browser).toHaveClass(
     screen.getByTestId('identity-reset'),
     /MuiButton-text/
   )
 })
 
-test('the popup of the SSO of a reset opens from the click, before the reset waits', async fixtures => {
-  const { screen, browser } = fixtures
+test('the popup of the SSO of a reset opens from the click, before the reset waits', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [fileURLToPath(new URL('stranded-identity.mjs', import.meta.url))],
@@ -72,7 +78,7 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
       return window.allowsPopups ? popup : null
     }
   `)
-  await signIn(fixtures, 'stranded')
+  await signIn({ app, browser, screen }, 'stranded')
   const bannerReset = screen.getByTestId('security-banner-reset')
   await expect(bannerReset).toBeVisible({ timeout: 90_000 })
   await bannerReset.click()
@@ -106,8 +112,11 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
   expect(await opens()).toMatchObject([{ url: '', allowed: true }])
 })
 
-test('after the reset, the next device unlocks with the key ToM keeps', async fixtures => {
-  const { screen, browser } = fixtures
+test('after the reset, the next device unlocks with the key ToM keeps', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [fileURLToPath(new URL('stranded-identity.mjs', import.meta.url))],
@@ -120,7 +129,7 @@ test('after the reset, the next device unlocks with the key ToM keeps', async fi
   await browser.addInitScript(
     'Object.defineProperty(window, "SharedWorker", { value: undefined }); window.open = () => null'
   )
-  await signIn(fixtures, 'stranded')
+  await signIn({ app, browser, screen }, 'stranded')
   const bannerReset = screen.getByTestId('security-banner-reset')
   await expect(bannerReset).toBeVisible({ timeout: 90_000 })
 
@@ -191,18 +200,21 @@ test('after the reset, the next device unlocks with the key ToM keeps', async fi
   await screen.getByTestId('app-bar-account').click()
   await screen.getByTestId('account-sign-out').click()
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
-  await signIn(fixtures, 'stranded')
+  await signIn({ app, browser, screen }, 'stranded')
   await expect(screen.getByTestId('device-unlocked')).toBeVisible({
     timeout: 90_000
   })
   await expect(screen.getByTestId('security-banner')).toHaveCount(0)
 })
 
-test('a reset that is not confirmed leaves the devices verified (#687)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a reset that is not confirmed leaves the devices verified (#687)', async ({
+  app,
+  browser,
+  screen
+}) => {
   // No popup: the proof of identity fails, after the crypto made the keys
   await browser.addInitScript('window.open = () => null')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 90_000
   })

@@ -19,12 +19,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a feed made from the Create page lets its owner post, its followers read only, and a new moderator post', async fixtures => {
-  const { screen } = fixtures
+test('a feed made from the Create page lets its owner post, its followers read only, and a new moderator post', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Feed ${stamp}`
   const post = `First news ${stamp}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -46,7 +49,7 @@ test('a feed made from the Create page lets its owner post, its followers read o
   await expect(sent.getByTestId('message-failed')).toHaveCount(0)
 
   // She adds bob from the info
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-panel').getByTestId('invite-member').click()
   await screen.getByPlaceholder('Search contacts').fill('bob')
   await screen
@@ -90,9 +93,9 @@ test('a feed made from the Create page lets its owner post, its followers read o
   await screen.getByTestId('app-bar-account').click()
   await screen.getByTestId('account-sign-out').click()
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
-  await signIn(fixtures, 'bob')
+  await signIn({ app, browser, screen }, 'bob')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(
     screen.getByTestId('message').filter({ hasText: post })
   ).toBeVisible({ timeout: 30_000 })

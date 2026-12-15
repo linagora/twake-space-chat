@@ -11,14 +11,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the digit of an unread count is centred in its badge, within 1 px', async fixtures => {
-  const { screen, browser } = fixtures
+test('the digit of an unread count is centred in its badge, within 1 px', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Badge digit ${stamp}`
   // Never the name of alice in the text: it would count as a mention
   const roomId = await createRoom(name, `Morning ${stamp}`)
   await bobSays(roomId, `Second ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const badge = screen
     .getByTestId('room-row')

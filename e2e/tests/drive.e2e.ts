@@ -17,14 +17,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user adds a file from Twake Drive, signing in to the Twake SSO on the way', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user adds a file from Twake Drive, signing in to the Twake SSO on the way', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, PICKER)
 
   const name = `Drive ${String(Date.now())}`
   const roomId = await createRoom(name, 'Send me the report')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // Signed in at the Twake SSO on the way in (D64): Drive opens at once
   // In the menu of the « + », beside the files of the computer
@@ -46,14 +49,17 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
   expect((await bobReadsLastContent(roomId)).msgtype).toBe('m.file')
 })
 
-test('a user sends the public link of a file of Twake Drive instead of the file', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user sends the public link of a file of Twake Drive instead of the file', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, LINK_PICKER)
 
   const name = `Drive link ${String(Date.now())}`
   const roomId = await createRoom(name, 'Where are the plans?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // « Send a link » in Drive, beside « Attach » (D200): no file goes up
   await screen.getByTestId('composer-attach').click()
@@ -69,8 +75,11 @@ test('a user sends the public link of a file of Twake Drive instead of the file'
   ).toBeVisible({ timeout: 30_000 })
 })
 
-test('inside Twake Space, Drive signs in through a popup and the frame stays', async fixtures => {
-  const { app, browser } = fixtures
+test('inside Twake Space, Drive signs in through a popup and the frame stays', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, PICKER)
   const name = `Drive embedded ${String(Date.now())}`
   const roomId = await createRoom(name, 'Send me the report')
@@ -83,8 +92,8 @@ test('inside Twake Space, Drive signs in through a popup and the frame stays', a
     })
   )
   // Signed in in this tab: the frame of Twake Space shares the session (D39)
-  await signIn(fixtures)
-  await expect(fixtures.screen.getByTestId('room-list')).toBeVisible({
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
   await app.open(space)
@@ -125,13 +134,16 @@ window.addEventListener('message', () => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></body></html>`
 
-test('a shortcut picked in Twake Drive is not sent, and the user is told to send a link', async fixtures => {
-  const { browser, screen } = fixtures
+test('a shortcut picked in Twake Drive is not sent, and the user is told to send a link', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, SHORTCUT_PICKER)
   const name = `Drive shortcut ${String(Date.now())}`
   const roomId = await createRoom(name, 'Share the team drive')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-drive').click()
@@ -165,13 +177,16 @@ for (const button of document.querySelectorAll('button')) {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></body></html>`
 
-test('the dialog of Drive is 900 × 800 within the window, and closes by its own button until Drive shows one', async fixtures => {
-  const { browser, screen } = fixtures
+test('the dialog of Drive is 900 × 800 within the window, and closes by its own button until Drive shows one', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, WAITING_PICKER)
   const name = `Drive dialog ${String(Date.now())}`
   await createRoom(name, 'Send me the report')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-drive').click()
@@ -240,13 +255,16 @@ parent.postMessage({ type: '${INTENT}:ready' }, '*')
 // A page of Drive that never says a word: a blank frame
 const SILENT_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body></body></html>`
 
-test('a picker of Drive that fails leaves the conversation and the draft, and says so in a toast', async fixtures => {
-  const { browser, screen } = fixtures
+test('a picker of Drive that fails leaves the conversation and the draft, and says so in a toast', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, FAILING_PICKER)
   const name = `Drive fails ${String(Date.now())}`
   await createRoom(name, 'Send me the report')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-input').fill('Here is the report')
 
   await screen.getByTestId('composer-attach').click()
@@ -268,13 +286,16 @@ test('a picker of Drive that fails leaves the conversation and the draft, and sa
   expect(await browser.url()).toContain('/rooms/')
 })
 
-test('a picker of Drive that never shows closes on Escape, and is given up after 30 s with a toast', async fixtures => {
-  const { browser, screen } = fixtures
+test('a picker of Drive that never shows closes on Escape, and is given up after 30 s with a toast', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, SILENT_PICKER)
   const name = `Drive silent ${String(Date.now())}`
   await createRoom(name, 'Send me the report')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-input').fill('Here is the report')
 
   // While it loads, the dialog has its close button, and Escape closes it
@@ -318,13 +339,16 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></body></html>`
 
-test('a file saved to Twake Drive can be organized: the popup offers it, and says where the file went', async fixtures => {
-  const { browser, screen } = fixtures
+test('a file saved to Twake Drive can be organized: the popup offers it, and says where the file went', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, ORGANIZE_PICKER)
   const name = `Drive organize ${String(Date.now())}`
   await createRoom(name, 'a picture follows')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)

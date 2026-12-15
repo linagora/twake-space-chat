@@ -14,14 +14,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('at 1024 px the composer floats as a 24 px card, 16 px from the sides and the bottom, and the last message sent stays above it', async fixtures => {
-  const { browser, screen } = fixtures
+test('at 1024 px the composer floats as a 24 px card, 16 px from the sides and the bottom, and the last message sent stays above it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Floating composer ${stamp}`
   await createRoom(name, `hello ${stamp}`)
   await browser.setViewport({ width: 1024, height: 800 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await expect(input).toBeVisible({ timeout: 30_000 })
 

@@ -11,8 +11,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a message with a table shows a table, which scrolls inside its bubble on a phone', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message with a table shows a table, which scrolls inside its bubble on a phone', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Table ${String(Date.now())}`
   const roomId = await createRoom(name, 'a table is coming')
   // Eight columns of one word with nothing to break at: wider than a phone
@@ -24,8 +27,8 @@ test('a message with a table shows a table, which scrolls inside its bubble on a
     `<table><thead><tr>${columns.map(text => `<th>${text}</th>`).join('')}</tr></thead><tbody><tr>${cells.map(text => `<td>${text}</td>`).join('')}</tr></tbody></table>`
   )
   await browser.setViewport({ width: 390, height: 844 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByRole('table')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByRole('columnheader')).toHaveCount(8)
@@ -77,12 +80,15 @@ test('a message with a table shows a table, which scrolls inside its bubble on a
   })
 })
 
-test('a user formats a message from the toolbar and sends a code block', async fixtures => {
-  const { screen } = fixtures
+test('a user formats a message from the toolbar and sends a code block', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Formatting ${String(Date.now())}`
   const roomId = await createRoom(name, 'show me the code')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   // Opening a room puts the caret in its message field, as in Slack
   await expect(input).toBeFocused()
@@ -134,12 +140,15 @@ test('a user formats a message from the toolbar and sends a code block', async f
     .toBe('<strong>loud</strong><pre><code>def f():\n    return 1</code></pre>')
 })
 
-test('a code block opens in a windowed full screen, from a button on its hover', async fixtures => {
-  const { screen } = fixtures
+test('a code block opens in a windowed full screen, from a button on its hover', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Code expand ${String(Date.now())}`
   await createRoom(name, 'expand the code')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await unfoldFormats(screen)
@@ -164,12 +173,15 @@ test('a code block opens in a windowed full screen, from a button on its hover',
 
 // Clément, 2026-11-20: in the window of the code, a long line wraps, Copy
 // copies the code and Ctrl+A / Cmd+A selects the code alone, not the page
-test('the window of a code block wraps a long line, copies it and selects it alone', async fixtures => {
-  const { screen, browser } = fixtures
+test('the window of a code block wraps a long line, copies it and selects it alone', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Code wrap ${String(Date.now())}`
   await createRoom(name, 'a long line')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   // One unbroken token, no space nor hyphen to break at: wider than any screen
   const line = `total=${'abcdefgh'.repeat(40)}`
   await screen.getByTestId('composer-input').click()
@@ -242,12 +254,15 @@ test('the window of a code block wraps a long line, copies it and selects it alo
 
 // Clément, 2026-11-08 (reverses the opening of 2026-11-06): « ```code »
 // stays text, the card appears when the closing « ``` » is typed
-test('typing « ```code``` » makes a code card at the closing fence, sent as a code block', async fixtures => {
-  const { screen } = fixtures
+test('typing « ```code``` » makes a code card at the closing fence, sent as a code block', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Fence typed ${String(Date.now())}`
   const roomId = await createRoom(name, 'fence typed')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('```code')
@@ -298,9 +313,13 @@ const typeSeeTestAfter = async (fixtures: Fixtures): Promise<string> => {
   return roomId
 }
 
-test('typing « see ```test``` » keeps the text, makes a card of « test », and the text after it', async fixtures => {
-  const roomId = await typeSeeTestAfter(fixtures)
-  await fixtures.screen.getByTestId('composer-send').click()
+test('typing « see ```test``` » keeps the text, makes a card of « test », and the text after it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const roomId = await typeSeeTestAfter({ app, browser, screen })
+  await screen.getByTestId('composer-send').click()
 
   // The space typed before the fence is no part of the need
   await expect
@@ -318,9 +337,8 @@ test(
       ? false
       : 'OPENROUTER_API_KEY is not set'
   },
-  async fixtures => {
-    const { screen, agent } = fixtures
-    await typeSeeTestAfter(fixtures)
+  async ({ agent, app, browser, screen }) => {
+    await typeSeeTestAfter({ app, browser, screen })
     await agent.assert(
       'In the message composer at the bottom, the word "see" is plain text; under it is a grey code card in a monospace font that holds exactly the word "test" and nothing else; under the card the word "after" is plain text. No backtick character (`) is visible anywhere in the composer, and no word is drawn as a small inline code chip.',
       { vision: true }
@@ -336,12 +354,15 @@ test(
   }
 )
 
-test('the code button opens an empty chip, the caret in it, no backtick shown', async fixtures => {
-  const { screen } = fixtures
+test('the code button opens an empty chip, the caret in it, no backtick shown', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Empty chip ${String(Date.now())}`
   await createRoom(name, 'chip')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await unfoldFormats(screen)
@@ -350,7 +371,7 @@ test('the code button opens an empty chip, the caret in it, no backtick shown', 
   await expect(chip).toBeVisible()
   await expect(chip).toHaveText('')
   // The backticks are in the text but take no room
-  const ticks = await fixtures.browser.evaluate(() =>
+  const ticks = await browser.evaluate(() =>
     [
       ...document.querySelectorAll('[data-testid="composer-input"] [data-tick]')
     ].map(tick => tick.getBoundingClientRect().width)
@@ -361,12 +382,15 @@ test('the code button opens an empty chip, the caret in it, no backtick shown', 
   await expect(input).toHaveText('`ls -la`')
 })
 
-test('inline code shows as a chip in the field, without its backticks, as in Slack', async fixtures => {
-  const { screen } = fixtures
+test('inline code shows as a chip in the field, without its backticks, as in Slack', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Inline code ${String(Date.now())}`
   const roomId = await createRoom(name, 'inline')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('run `npm test` then')
@@ -374,7 +398,7 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
   // backticks take no room, what follows the closing one is out of the chip
   await expect(input).toHaveText('run `npm test` then')
   await expect(input.getByRole('code')).toHaveText('npm test')
-  const styles = await fixtures.browser.evaluate(() => {
+  const styles = await browser.evaluate(() => {
     const style = (selector: string): CSSStyleDeclaration =>
       getComputedStyle(
         document.querySelector(`[data-testid="composer-input"] ${selector}`) ??
@@ -397,7 +421,7 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
   await expect(
     screen.getByTestId('message-bubble').getByRole('code')
   ).toHaveText('npm test')
-  const sent = await fixtures.browser.evaluate(
+  const sent = await browser.evaluate(
     () =>
       getComputedStyle(
         document.querySelector('[data-testid="message-bubble"] code') ??
@@ -407,12 +431,15 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
   expect(sent).toBe(styles[2])
 })
 
-test('a chip does not make the line taller, and the code card has room around it', async fixtures => {
-  const { screen } = fixtures
+test('a chip does not make the line taller, and the code card has room around it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Chip height ${String(Date.now())}`
   await createRoom(name, 'height')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('qwqdqwdwq')
@@ -432,7 +459,7 @@ test('a chip does not make the line taller, and the code card has room around it
   await screen.getByTestId('format-code_block').click()
   const code = screen.getByTestId('composer-code')
   await code.pressSequentially('dwwdw')
-  const gaps = await fixtures.browser.evaluate(() => {
+  const gaps = await browser.evaluate(() => {
     const card = document.querySelector('[data-testid="composer-code-card"]')
     const area = card?.querySelector('textarea')
     const rect = card?.getBoundingClientRect()
@@ -449,12 +476,15 @@ test('a chip does not make the line taller, and the code card has room around it
 // A colleague typed a list with indented sub-items in Chat: the indentation
 // was lost and they sent it from Element. The nested list now shows in the
 // message and goes out as nested ul / li.
-test('typing a list with indented sub-items sends a nested list', async fixtures => {
-  const { screen, browser } = fixtures
+test('typing a list with indented sub-items sends a nested list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Nested list ${String(Date.now())}`
   const roomId = await createRoom(name, 'nested lists')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   const lines = [
@@ -498,8 +528,11 @@ const tableHtml = (columns: number, rows: number): string =>
       `<tr>${Array.from({ length: columns }, (_, i) => `<td>unbreakablevalue${String(row)}x${String(i)}</td>`).join('')}</tr>`
   ).join('')}</tbody></table>`
 
-test('a message with a table is as wide as the column allows, the page never scrolls sideways, and the table opens from a button reached by hover and keyboard', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message with a table is as wide as the column allows, the page never scrolls sideways, and the table opens from a button reached by hover and keyboard', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Table wide ${String(Date.now())}`
   const roomId = await createRoom(name, 'wide tables')
   // About 20 words: longer than the cap of 520 px of an ordinary bubble
@@ -511,8 +544,8 @@ test('a message with a table is as wide as the column allows, the page never scr
     `<p>Servers table</p>${tableHtml(5, 2)}${tableHtml(2, 1)}`
   )
   await browser.setViewport({ width: 1440, height: 900 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByRole('table').first()).toBeVisible({
     timeout: 30_000
   })
@@ -587,8 +620,11 @@ test('a message with a table is as wide as the column allows, the page never scr
   await expect(screen.getByTestId('table-expand-dialog')).toHaveCount(0)
 })
 
-test('the window of a table keeps its header row in view, scrolls a wide table without shrinking it and takes the keyboard', async fixtures => {
-  const { screen, browser } = fixtures
+test('the window of a table keeps its header row in view, scrolls a wide table without shrinking it and takes the keyboard', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Table window ${String(Date.now())}`
   const roomId = await createRoom(name, 'tall tables')
   await aliceSaysFormatted(
@@ -597,8 +633,8 @@ test('the window of a table keeps its header row in view, scrolls a wide table w
     `<p>Big table</p>${tableHtml(8, 60)}`
   )
   await browser.setViewport({ width: 390, height: 844 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByRole('table')).toBeVisible({ timeout: 30_000 })
   // A screen without hover: the button is there without a pointer
   await screen.getByTestId('table-expand').click()

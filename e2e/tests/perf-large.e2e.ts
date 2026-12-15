@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn, type Fixtures } from './flows'
 import { recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
@@ -56,7 +56,7 @@ async function hasLargeAccount(): Promise<boolean> {
 async function scrollToEveryRoom({
   browser,
   screen
-}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
+}: Pick<Fixtures, 'browser' | 'screen'>): Promise<void> {
   const rows = screen.getByTestId('room-row')
   for (let page = 0; page < 10; page += 1) {
     if ((await rows.count()) >= ROOM_COUNT + 1) break
@@ -75,10 +75,9 @@ async function scrollToEveryRoom({
 test(
   'the room list of a 300-room account shows within its budget',
   { tags: ['perf'] },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
-    const { browser, screen } = fixtures
-    await signIn(fixtures, 'perf')
+    await signIn({ app, browser, screen }, 'perf')
     await expect(screen.getByTestId('room-row').first()).toBeVisible({
       timeout: 60_000
     })
@@ -88,7 +87,7 @@ test(
     )
     // The list comes by pages of 100 as the reader scrolls: the whole account
     const startedAt = Date.now()
-    await scrollToEveryRoom(fixtures)
+    await scrollToEveryRoom({ browser, screen })
     const allRoomsMs = Date.now() - startedAt
 
     console.log(
@@ -107,11 +106,10 @@ test(
 test(
   'a 300-room account at rest stays within its memory and CPU budgets',
   { tags: ['perf'] },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
-    const { browser, screen } = fixtures
-    await signIn(fixtures, 'perf')
-    await scrollToEveryRoom(fixtures)
+    await signIn({ app, browser, screen }, 'perf')
+    await scrollToEveryRoom({ browser, screen })
 
     // Ten seconds of rest, then the heap (Chrome only, enough for a budget)
     // and the main thread over five seconds: long tasks (> 50 ms) and the
@@ -157,10 +155,9 @@ test(
 test(
   'a room switch in a 300-room account keeps the main thread within its budget',
   { tags: ['perf'] },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
-    const { browser, screen } = fixtures
-    await signIn(fixtures, 'perf')
+    await signIn({ app, browser, screen }, 'perf')
     const rows = screen.getByTestId('room-row')
     await expect
       .poll(() => rows.count(), { timeout: 60_000 })
@@ -200,11 +197,10 @@ test(
 test(
   'a search in a 5 000-message room answers within its budget',
   { tags: ['perf'], timeout: 300_000 },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
-    const { screen } = fixtures
-    await signIn(fixtures, 'perf')
-    await openRoom(fixtures, 'Perf 5000')
+    await signIn({ app, browser, screen }, 'perf')
+    await openRoom({ screen }, 'Perf 5000')
     await expect(screen.getByTestId('timeline')).toBeVisible({
       timeout: 60_000
     })
@@ -228,7 +224,7 @@ test(
       `history pages: ${pagesMs.map(ms => String(ms)).join(' ')} ms (${String(await screen.getByTestId('message').count())} messages loaded)`
     )
     // The info panel takes the place of the conversation, read meanwhile
-    await showRoomInfo(fixtures)
+    await showRoomInfo({ screen })
     await expect(panel).toContainText('Perf 5000', { timeout: 60_000 })
     await panel.getByRole('button', { name: 'Search' }).first().click()
     await panel.getByTestId('room-search').fill('quarterly budget')
@@ -254,18 +250,17 @@ test(
 test(
   'a new device reads a 5 000-message encrypted room within its budget',
   { tags: ['perf'], timeout: 300_000 },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     const roomId = await findRoomId(ENCRYPTED_ROOM, 'perf').catch(() => null)
     skipUnlessSeeded(roomId !== null, 'seed-large-encrypted.mjs')
-    const { browser, screen } = fixtures
     // A device that has never seen the room: it unlocks itself with the key
     // ToM keeps (D14), then the keys of the messages come from the backup
-    await signIn(fixtures, 'perf')
+    await signIn({ app, browser, screen }, 'perf')
     await expect(screen.getByTestId('room-row').first()).toBeVisible({
       timeout: 60_000
     })
     const startedAt = Date.now()
-    await openRoom(fixtures, ENCRYPTED_ROOM)
+    await openRoom({ screen }, ENCRYPTED_ROOM)
     const messages = screen.getByTestId('message')
     const readable = messages.filter({ hasText: 'Encrypted message' })
     await expect(readable.first()).toBeVisible({ timeout: 120_000 })
@@ -308,10 +303,9 @@ test(
 test(
   'a search of the list finds a channel the sync has not brought yet (D504)',
   { tags: ['perf'] },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
-    const { screen } = fixtures
-    await signIn(fixtures, 'perf')
+    await signIn({ app, browser, screen }, 'perf')
     await expect(screen.getByTestId('room-row').first()).toBeVisible({
       timeout: 60_000
     })

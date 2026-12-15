@@ -53,7 +53,7 @@ function meetingKey(stamp: string, title: string): Record<string, unknown> {
 
 /** « Associate with the room », from the « … » of the card of `title`. */
 async function associateCard(
-  { screen }: Fixtures,
+  { screen }: Pick<Fixtures, 'screen'>,
   title: string
 ): Promise<void> {
   const message = screen.getByTestId('message').filter({ hasText: title })
@@ -68,11 +68,14 @@ async function associateCard(
 }
 
 /** The section « Meetings » of the info pane. */
-const meetingsSection = ({ screen }: Fixtures) =>
+const meetingsSection = ({ screen }: Pick<Fixtures, 'screen'>) =>
   screen.getByTestId('room-meetings')
 
-test('a moderator associates a meeting card of the room, sees it in the room info, and removes it', async fixtures => {
-  const { screen } = fixtures
+test('a moderator associates a meeting card of the room, sees it in the room info, and removes it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Room meetings ${stamp}`
   const title = `Sprint review ${stamp}`
@@ -83,10 +86,10 @@ test('a moderator associates a meeting card of the room, sees it in the room inf
     meetingKey(stamp, title)
   )
   const messagesBefore = (await bobReads(roomId)).length
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  await associateCard(fixtures, title)
+  await associateCard({ screen }, title)
 
   // The meeting itself in the state of the room in the clear, under a key
   // that is neither the uid of Calendar nor the id of the card
@@ -101,13 +104,13 @@ test('a moderator associates a meeting card of the room, sees it in the room inf
   // Nothing new in the conversation: the card was already there
   expect(await bobReads(roomId)).toHaveLength(messagesBefore)
 
-  await showRoomInfo(fixtures)
-  const section = meetingsSection(fixtures)
+  await showRoomInfo({ screen })
+  const section = meetingsSection({ screen })
   await expect(section.getByRole('heading', { name: 'Meetings' })).toBeVisible({
     timeout: 15_000
   })
   await expect(section).toContainText(title)
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
 
   await section.getByRole('button', { name: `Actions of ${title}` }).click()
   await screen.getByRole('menuitem', { name: 'Remove' }).click()
@@ -118,7 +121,11 @@ test('a moderator associates a meeting card of the room, sees it in the room inf
     .toEqual([])
 })
 
-test('in an encrypted room the state only points to the card, and the section still reads the meeting', async fixtures => {
+test('in an encrypted room the state only points to the card, and the section still reads the meeting', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Encrypted meetings ${stamp}`
   const title = `Board ${stamp}`
@@ -128,10 +135,10 @@ test('in an encrypted room the state only points to the card, and the section st
     `📅 ${title}`,
     meetingKey(stamp, title)
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  await associateCard(fixtures, title)
+  await associateCard({ screen }, title)
 
   await expect
     .poll(() => bobReadsRoomMeetings(roomId), { timeout: 15_000 })
@@ -141,8 +148,8 @@ test('in an encrypted room the state only points to the card, and the section st
   expect(association?.content).toEqual({ event_id: cardId })
   expect(association?.stateKey).not.toBe(cardId)
 
-  await showRoomInfo(fixtures)
-  await expect(meetingsSection(fixtures)).toContainText(title, {
+  await showRoomInfo({ screen })
+  await expect(meetingsSection({ screen })).toContainText(title, {
     timeout: 15_000
   })
 })
@@ -167,8 +174,11 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-test('a moderator associates a new meeting from the room info: its card goes to the room, and it shows in the section', async fixtures => {
-  const { browser, screen } = fixtures
+test('a moderator associates a new meeting from the room info: its card goes to the room, and it shows in the section', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `New room meeting ${stamp}`
   const title = `Kick-off ${stamp}`
@@ -189,11 +199,11 @@ test('a moderator associates a new meeting from the room info: its card goes to 
     ENV
   )
   const roomId = await createRoom(name, 'Shall we meet?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
-  await meetingsSection(fixtures)
+  await meetingsSection({ screen })
     .getByRole('button', { name: 'Associate a meeting' })
     .click({ timeout: 30_000 })
   await screen.getByRole('menuitem', { name: 'New meeting' }).click()
@@ -202,7 +212,7 @@ test('a moderator associates a new meeting from the room info: its card goes to 
     .getByRole('button', { name: 'Save' })
     .click({ timeout: 30_000 })
 
-  await expect(meetingsSection(fixtures)).toContainText(title, {
+  await expect(meetingsSection({ screen })).toContainText(title, {
     timeout: 15_000
   })
   // The room is told of it by its card, once
@@ -253,8 +263,11 @@ async function chooseToAssociate(
   await fixtures.screen.getByRole('menuitem', { name: choice }).click()
 }
 
-test('a moderator picks a meeting already in their calendar from the room info: its card goes to the room, and it shows in the section', async fixtures => {
-  const { browser, screen } = fixtures
+test('a moderator picks a meeting already in their calendar from the room info: its card goes to the room, and it shows in the section', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Pick room meeting ${stamp}`
   const title = `Design review ${stamp}`
@@ -276,18 +289,18 @@ test('a moderator picks a meeting already in their calendar from the room info: 
     ENV
   )
   const roomId = await createRoom(name, 'Shall we meet?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
-  await chooseToAssociate(fixtures, 'Pick from my calendar')
+  await chooseToAssociate({ app, browser, screen }, 'Pick from my calendar')
   await browser
     .frameLocator('[data-testid="meeting-picker"] iframe')
     .getByRole('button', { name: 'Choose' })
     .click({ timeout: 30_000 })
 
   expect(services.intent).toContain('PICK')
-  await expect(meetingsSection(fixtures)).toContainText(title, {
+  await expect(meetingsSection({ screen })).toContainText(title, {
     timeout: 15_000
   })
   await expect
@@ -307,7 +320,7 @@ test('a moderator picks a meeting already in their calendar from the room info: 
 
   // The same event again (D901, « Duplicate »): a toast says it is there,
   // and nothing is sent or kept twice
-  await chooseToAssociate(fixtures, 'Pick from my calendar')
+  await chooseToAssociate({ app, browser, screen }, 'Pick from my calendar')
   await browser
     .frameLocator('[data-testid="meeting-picker"] iframe')
     .getByRole('button', { name: 'Choose' })
@@ -317,7 +330,7 @@ test('a moderator picks a meeting already in their calendar from the room info: 
     timeout: 15_000
   })
   await expect(
-    meetingsSection(fixtures).getByRole('button', {
+    meetingsSection({ screen }).getByRole('button', {
       name: `Actions of ${title}`
     })
   ).toHaveCount(1)
@@ -330,8 +343,11 @@ test('a moderator picks a meeting already in their calendar from the room info: 
   expect(await bobReadsRoomMeetings(roomId)).toHaveLength(1)
 })
 
-test('a moderator picks a series: the room keeps its recurrence, and the section lists its next occurrence', async fixtures => {
-  const { browser } = fixtures
+test('a moderator picks a series: the room keeps its recurrence, and the section lists its next occurrence', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Pick a series ${stamp}`
   const title = `Daily ${stamp}`
@@ -358,18 +374,18 @@ test('a moderator picks a series: the room keeps its recurrence, and the section
     ENV
   )
   const roomId = await createRoom(name, 'Every day?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
-  await chooseToAssociate(fixtures, 'Pick from my calendar')
+  await chooseToAssociate({ app, browser, screen }, 'Pick from my calendar')
   await browser
     .frameLocator('[data-testid="meeting-picker"] iframe')
     .getByRole('button', { name: 'Choose' })
     .click({ timeout: 30_000 })
 
   // Listed as upcoming, though its master is a month old
-  await expect(meetingsSection(fixtures)).toContainText(title, {
+  await expect(meetingsSection({ screen })).toContainText(title, {
     timeout: 15_000
   })
   await expect
@@ -382,8 +398,11 @@ test('a moderator picks a series: the room keeps its recurrence, and the section
   })
 })
 
-test('a stack without the PICK intent says so, sends nothing, and « New meeting » still opens', async fixtures => {
-  const { browser, screen } = fixtures
+test('a stack without the PICK intent says so, sends nothing, and « New meeting » still opens', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `No pick ${stamp}`
   await routeTwakeServices(browser, calendarForm({}), ENV)
@@ -408,18 +427,18 @@ test('a stack without the PICK intent says so, sends nothing, and « New meeting
   })
   const roomId = await createRoom(name, 'Hello')
   const messagesBefore = (await bobReads(roomId)).length
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
-  await chooseToAssociate(fixtures, 'Pick from my calendar')
+  await chooseToAssociate({ app, browser, screen }, 'Pick from my calendar')
 
   await expect(screen.getByRole('alert')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('meeting-picker')).toHaveCount(0)
   expect(await bobReads(roomId)).toHaveLength(messagesBefore)
   expect(await bobReadsRoomMeetings(roomId)).toEqual([])
   await expect(
-    meetingsSection(fixtures).getByRole('button', {
+    meetingsSection({ screen }).getByRole('button', {
       name: 'Associate a meeting'
     })
   ).toBeVisible()

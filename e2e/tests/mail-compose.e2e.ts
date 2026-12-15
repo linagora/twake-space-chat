@@ -34,16 +34,19 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-test('a user writes an e-mail to the author of a message in the composer of Twake Mail, without leaving Chat', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user writes an e-mail to the author of a message in the composer of Twake Mail, without leaving Chat', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, MAIL, [
     `window.TWAKE_MAIL_URL = 'https://mail.twake.test'`
   ])
   const stamp = String(Date.now())
   await createRoom(`Mail ${stamp}`, 'Who wants coffee?')
   await bobShowsHisEmail()
-  await signIn(fixtures)
-  await openRoom(fixtures, `Mail ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Mail ${stamp}`)
 
   await screen
     .getByRole('button', { name: 'View the profile of bob' })
@@ -83,8 +86,11 @@ test('a user writes an e-mail to the author of a message in the composer of Twak
 // its messages relayed (D158), as the picker of Drive. Not signed in to the
 // stack yet, the button signs in as Drive does (hidden frame, then popup;
 // Clément, 2026-11-11), then shows the composer
-test('inside Twake Space, a user not yet signed in to the workplace writes an e-mail in the composer of Twake Mail, on the page of Twake Space, without a tab', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('inside Twake Space, a user not yet signed in to the workplace writes an e-mail in the composer of Twake Mail, on the page of Twake Space, without a tab', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, MAIL, [
     `window.TWAKE_MAIL_URL = 'https://mail.twake.test'`
   ])
@@ -99,7 +105,7 @@ test('inside Twake Space, a user not yet signed in to the workplace writes an e-
     })
   )
   // Signed in in this tab: the frame of Twake Space shares the session (D39)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(SPACE_PAGE)
@@ -201,16 +207,19 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-test('the skeleton of the composer shows the address until Twake Mail is ready, then goes', async fixtures => {
-  const { browser, screen } = fixtures
+test('the skeleton of the composer shows the address until Twake Mail is ready, then goes', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, WAITING_MAIL, [
     `window.TWAKE_MAIL_URL = 'https://mail.twake.test'`
   ])
   const stamp = String(Date.now())
   await createRoom(`Mail skeleton ${stamp}`, 'Who wants coffee?')
   await bobShowsHisEmail()
-  await signIn(fixtures)
-  await openRoom(fixtures, `Mail skeleton ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Mail skeleton ${stamp}`)
 
   await screen
     .getByRole('button', { name: 'View the profile of bob' })

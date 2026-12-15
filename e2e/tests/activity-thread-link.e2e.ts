@@ -45,8 +45,11 @@ async function bobMentionsAliceInThread(
   return json.event_id
 }
 
-test('a mention in a thread reply opens the thread, the reply highlighted', async fixtures => {
-  const { screen } = fixtures
+test('a mention in a thread reply opens the thread, the reply highlighted', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Thread mention ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
@@ -54,7 +57,7 @@ test('a mention in a thread reply opens the thread, the reply highlighted', asyn
   const reply = `alice, your view ${stamp}`
   await bobMentionsAliceInThread(roomId, rootId, reply)
   await bobSays(roomId, `In the room after ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('nav-activity').click()
   const row = screen.getByTestId('activity-mention').filter({ hasText: reply })
@@ -74,8 +77,11 @@ test('a mention in a thread reply opens the thread, the reply highlighted', asyn
   )
 })
 
-test('a reaction on an own thread reply opens the thread, the reply highlighted', async fixtures => {
-  const { screen } = fixtures
+test('a reaction on an own thread reply opens the thread, the reply highlighted', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Thread reaction link ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
@@ -83,7 +89,7 @@ test('a reaction on an own thread reply opens the thread, the reply highlighted'
   const mine = `My answer ${stamp}`
   const mineId = await aliceSays(roomId, mine, rootId)
   await bobReacts(roomId, mineId, '👍')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('nav-activity').click()
   const row = screen.getByTestId('activity-reaction').filter({ hasText: mine })

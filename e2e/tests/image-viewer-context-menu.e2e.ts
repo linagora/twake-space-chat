@@ -14,12 +14,15 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('a right click on the image of the viewer keeps the menu of the browser', async fixtures => {
-  const { screen, browser } = fixtures
+test('a right click on the image of the viewer keeps the menu of the browser', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Viewer menu ${String(Date.now())}`
   await createRoom(name, 'Viewer menu')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   await screen
     .getByTestId('attachment-dialog')

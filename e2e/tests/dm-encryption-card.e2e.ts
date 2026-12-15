@@ -12,10 +12,13 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a new direct chat in the clear says so and is encrypted from its card', async fixtures => {
-  const { screen, app } = fixtures
+test('a new direct chat in the clear says so and is encrypted from its card', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { roomId } = await aliceDirectRoomWithStranger()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 

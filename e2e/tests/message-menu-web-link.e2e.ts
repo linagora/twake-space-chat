@@ -14,12 +14,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a right click on a message with a web link offers « Copy link », which copies the URL', async fixtures => {
-  const { screen, browser } = fixtures
+test('a right click on a message with a web link offers « Copy link », which copies the URL', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Web link ${String(Date.now())}`
   await createRoom(name, 'read https://example.com/one please')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   // The browser of the test reads back what the page wrote
   await browser.evaluate(() => {
     const written: string[] = []
@@ -65,12 +68,15 @@ test('a right click on a message with a web link offers « Copy link », which c
   await expectNoAxeViolations(browser)
 })
 
-test('« Download » of an image is one plain item without Twake Drive', async fixtures => {
-  const { screen } = fixtures
+test('« Download » of an image is one plain item without Twake Drive', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `No Drive ${String(Date.now())}`
   await createRoom(name, 'a picture follows')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
@@ -89,14 +95,17 @@ test('« Download » of an image is one plain item without Twake Drive', async f
   await expect(screen.getByTestId('message-download-device')).toHaveCount(0)
 })
 
-test('the rows of « Download » with Twake Drive each show an icon', async fixtures => {
+test('the rows of « Download » with Twake Drive each show an icon', async ({
+  app,
+  browser,
+  screen
+}) => {
   // Twake Drive is not in the stack: the rows are only there when it is.
   // Written for the nightly run, not run locally (docs/e2e.md).
-  const { screen } = fixtures
   const name = `Download icons ${String(Date.now())}`
   await createRoom(name, 'a picture follows')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)

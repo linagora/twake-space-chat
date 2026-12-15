@@ -12,8 +12,11 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('a file larger than the server accepts is refused with the limit named, and its bubble is dropped (#1252)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a file larger than the server accepts is refused with the limit named, and its bubble is dropped (#1252)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Too large ${stamp}`, 'Hello')
   // The server says it takes 100 bytes at most (authenticated and legacy path)
@@ -24,8 +27,8 @@ test('a file larger than the server accepts is refused with the limit named, and
       json: { 'm.upload.size': 100 }
     })
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, `Too large ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Too large ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   await screen.getByTestId('composer-send').click()

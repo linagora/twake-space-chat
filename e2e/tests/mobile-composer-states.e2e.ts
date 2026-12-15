@@ -17,8 +17,11 @@ afterEach(async ({ browser }) => {
 
 const MESSAGES = 30
 
-test('on a phone the composer is one row until the field is tapped, and the conversation floats behind it', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone the composer is one row until the field is tapped, and the conversation floats behind it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Mobile composer ${stamp}`
   const roomId = await createRoom(name, 'Top of the room')
@@ -26,8 +29,8 @@ test('on a phone the composer is one row until the field is tapped, and the conv
     await aliceSays(roomId, `Line ${String(index)} ${stamp}`)
   }
   await browser.setViewport({ width: 390, height: 844 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await expect(input).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('timeline')).toContainText(
@@ -100,14 +103,17 @@ test('on a phone the composer is one row until the field is tapped, and the conv
   await expect(screen.getByTestId('composer-emoji')).toHaveCount(0)
 })
 
-test('on a phone the collapsed field is a 28 px pill with a centred placeholder, and « + », the microphone and the Scribe icon keep their place and colour once expanded', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone the collapsed field is a 28 px pill with a centred placeholder, and « + », the microphone and the Scribe icon keep their place and colour once expanded', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Mobile polish ${stamp}`
   await createRoom(name, `Polish ${stamp}`)
   await browser.setViewport({ width: 390, height: 844 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await expect(input).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('composer-voice')).toBeVisible()
@@ -149,7 +155,7 @@ test('on a phone the collapsed field is a 28 px pill with a centred placeholder,
     .poll(
       () =>
         cssOf(
-          fixtures,
+          { browser },
           '[data-testid="composer-field"]',
           'border-top-left-radius'
         ),
@@ -163,7 +169,7 @@ test('on a phone the collapsed field is a 28 px pill with a centred placeholder,
     .poll(
       () =>
         cssOf(
-          fixtures,
+          { browser },
           '[data-testid="composer-field"]',
           'border-top-left-radius'
         ),

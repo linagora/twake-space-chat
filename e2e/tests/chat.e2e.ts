@@ -39,23 +39,30 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user signs in through the SSO and sees their conversations', async fixtures => {
-  await signIn(fixtures)
+test('a user signs in through the SSO and sees their conversations', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
 
-  await expect(fixtures.screen.getByTestId('room-list')).toBeVisible({
+  await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
-  await expect(fixtures.screen.getByTestId('room-row').first()).toBeVisible()
+  await expect(screen.getByTestId('room-row').first()).toBeVisible()
   // On a fresh stack this is the first device of the account: closing it
   // while it builds the encryption would leave the account half set up
-  await expect(fixtures.screen.getByTestId('device-unlocked')).toBeAttached({
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000
   })
 })
 
-test('a new device unlocks itself with the key ToM keeps', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a new device unlocks itself with the key ToM keeps', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The outcome is announced, and no banner asks for the key
@@ -66,10 +73,13 @@ test('a new device unlocks itself with the key ToM keeps', async fixtures => {
   await expect(screen.getByTestId('keep-recovery-key')).toBeHidden()
 })
 
-test('a user reads a conversation, with its thread and its info panel', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
-  await openChildProject(fixtures)
+test('a user reads a conversation, with its thread and its info panel', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
+  await openChildProject({ app, screen })
 
   await expect(screen.getByTestId('timeline')).toContainText(
     'Anyone has the budget file?'
@@ -88,13 +98,13 @@ test('a user reads a conversation, with its thread and its info panel', async fi
     screen.getByRole('button', { name: 'Child project 1' })
   ).toBeVisible()
   expect(
-    await fixtures.browser.evaluate(() => {
+    await browser.evaluate(() => {
       const button = document.querySelector('[data-testid="pane-title-button"]')
       const id = button?.getAttribute('aria-describedby') ?? ''
       return document.getElementById(id)?.textContent
     })
   ).toBe('Show room info')
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   // Beside the conversation, which stays (D192)
   await expect(screen.getByTestId('timeline')).toBeVisible()
   await expect(screen.getByTestId('info-panel')).toContainText(
@@ -110,12 +120,15 @@ test('a user reads a conversation, with its thread and its info panel', async fi
   await expect(screen.getByText(/has new security keys/)).toHaveCount(0)
 })
 
-test('what shows up now and then arrives with a short motion', async fixtures => {
-  const { browser, screen } = fixtures
+test('what shows up now and then arrives with a short motion', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Motion ${stamp}`, 'Reply to me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Motion ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Motion ${stamp}`)
 
   /** The animation an element plays when it is drawn: its length in seconds. */
   const arrival = (selector: string): Promise<string> =>
@@ -127,7 +140,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
     }, selector)
 
   // The info panel slides in, in place of the conversation (D34)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   expect(await arrival('[data-testid="info-panel"]')).toBe('0.2s')
   await screen.getByTestId('info-back').click()
@@ -201,13 +214,12 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   expect(await arrival('[data-testid="room-row"]')).toBe('none')
 })
 
-test('a user sends a message', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user sends a message', async ({ app, browser, screen }) => {
   const stamp = String(Date.now())
   const text = `e2e message ${stamp}`
   await createRoom(`Send ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Send ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Send ${stamp}`)
 
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').click()
@@ -239,12 +251,15 @@ test('a user sends a message', async fixtures => {
   await expect(row.getByTestId('room-time')).toHaveText(/\d{1,2}:\d{2}/)
 })
 
-test('a user writes an emoji by its name after « : »', async fixtures => {
-  const { screen } = fixtures
+test('a user writes an emoji by its name after « : »', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Emoji ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Emoji ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Emoji ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
   // Escape closes the list and keeps the text as typed
@@ -278,12 +293,15 @@ test('a user writes an emoji by its name after « : »', async fixtures => {
   await expect(input).toHaveText('🤡')
 })
 
-test('the tools of the message field sit in one row under the text, in a fixed order', async fixtures => {
-  const { browser, screen } = fixtures
+test('the tools of the message field sit in one row under the text, in a fixed order', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Field ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Field ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Field ${stamp}`)
   await expect(screen.getByTestId('composer-emoji')).toBeVisible()
 
   // « + », Scribe, « Aa », the smiley, then the microphone while the field
@@ -359,15 +377,18 @@ test('the tools of the message field sit in one row under the text, in a fixed o
   expect(threeLines.bottomGap).toBe(typed.bottomGap)
 })
 
-test('a long conversation opens at its last message, and a reader at the bottom stays there', async fixtures => {
-  const { browser, screen } = fixtures
+test('a long conversation opens at its last message, and a reader at the bottom stays there', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Long ${stamp}`, 'first')
   // Taller than the box a message has while it is off screen
   for (let index = 0; index < 20; index += 1)
     await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour`)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Long ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Long ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('line 19')
 
   /** How far the timeline is from its bottom, once it has settled. */
@@ -418,14 +439,17 @@ test('a long conversation opens at its last message, and a reader at the bottom 
   expect(timelineSpace).toBeGreaterThanOrEqual(7)
 })
 
-test('a new message shows to a reader at the bottom; one who went up is told how many came', async fixtures => {
-  const { browser, screen } = fixtures
+test('a new message shows to a reader at the bottom; one who went up is told how many came', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Follow ${stamp}`, 'first')
   for (let index = 0; index < 20; index += 1)
     await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour`)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Follow ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Follow ${stamp}`)
   const timeline = screen.getByTestId('timeline')
   await expect(timeline).toContainText('line 19')
 
@@ -503,12 +527,15 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   await expect(jump).toHaveCount(0)
 })
 
-test('an unknown « / » command is refused and its text stays to be corrected', async fixtures => {
-  const { screen } = fixtures
+test('an unknown « / » command is refused and its text stays to be corrected', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Command ${String(Date.now())}`
   await createRoom(name, 'first')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
 
   await input.fill('/foo bar')
@@ -532,10 +559,9 @@ test(
       ? false
       : 'OPENROUTER_API_KEY is not set'
   },
-  async fixtures => {
-    const { screen, agent } = fixtures
-    await signIn(fixtures)
-    await openChildProject(fixtures)
+  async ({ agent, app, browser, screen }) => {
+    await signIn({ app, browser, screen })
+    await openChildProject({ app, screen })
     await expect(screen.getByTestId('timeline')).toContainText(
       'Anyone has the budget file?'
     )
@@ -547,15 +573,18 @@ test(
   }
 )
 
-test('a user opens a thread from its card and replies in it', async fixtures => {
-  const { screen } = fixtures
+test('a user opens a thread from its card and replies in it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const reply = `thread reply ${stamp}`
   await createRoom(`Thread ${stamp}`, 'Release plan for the quantum module', [
     'Thanks, shipping Friday'
   ])
-  await signIn(fixtures)
-  await openRoom(fixtures, `Thread ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Thread ${stamp}`)
 
   await screen.getByTestId('thread-card').click()
   const panel = screen.getByTestId('thread-panel')
@@ -592,15 +621,18 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   )
 })
 
-test('a user replies to, reacts to, edits and deletes their message', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user replies to, reacts to, edits and deletes their message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const original = `typo ${stamp}`
   const fixed = `fixed ${stamp}`
   const answer = `answer ${stamp}`
   await createRoom(`Actions ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Actions ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Actions ${stamp}`)
   await screen.getByTestId('composer-input').fill(original)
   await screen.getByTestId('composer-send').click()
   // The reply sent later quotes it: keep it out
@@ -728,12 +760,15 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   )
 })
 
-test('a user sends an image with a caption, sees it in the timeline and opens it large', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user sends an image with a caption, sees it in the timeline and opens it large', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Image ${stamp}`, 'Show me the photo')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Image ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Image ${stamp}`)
 
   await screen
     .getByTestId('composer-file')
@@ -812,12 +847,15 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
   await expect(viewer).toBeHidden()
 })
 
-test('a user sends a video, sees its tile with its length, and plays it in the viewer', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user sends a video, sees its tile with its length, and plays it in the viewer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Video ${stamp}`, 'Show me the clip')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Video ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Video ${stamp}`)
 
   await screen
     .getByTestId('composer-file')
@@ -862,7 +900,7 @@ test('a user sends a video, sees its tile with its length, and plays it in the v
   await expect(viewer).toBeHidden()
 
   // Its tile in the media of the room shows its first frame, not a blank
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-media').click()
   await expect(screen.getByRole('button', { name: 'clip.mp4' })).toBeVisible()
   await expect
@@ -879,8 +917,11 @@ test('a user sends a video, sees its tile with its length, and plays it in the v
     .toBeGreaterThan(0)
 })
 
-test('a video going up shows its first frame and its progress, and stops on cancel (D322)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a video going up shows its first frame and its progress, and stops on cancel (D322)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Video upload ${stamp}`, 'Show me the clip')
   // The page runs the client, as without a shared worker: the route of the
@@ -888,8 +929,8 @@ test('a video going up shows its first frame and its progress, and stops on canc
   await browser.addInitScript(() => {
     Reflect.deleteProperty(window, 'SharedWorker')
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, `Video upload ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Video upload ${stamp}`)
   // The upload hangs until the test lets it go: the bubble stays to be seen.
   // The runner wants every request settled: the held one waits, then goes
   let held = true
@@ -932,12 +973,15 @@ test('a video going up shows its first frame and its progress, and stops on canc
   await expect(outgoing).toBeHidden()
 })
 
-test('a video of the viewer folds into the corner of the page, where it was (D394)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a video of the viewer folds into the corner of the page, where it was (D394)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Video corner ${stamp}`, 'Show me the clip')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Video corner ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Video corner ${stamp}`)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
@@ -980,12 +1024,15 @@ test('a video of the viewer folds into the corner of the page, where it was (D39
   await expectNoAxeViolations(browser)
 })
 
-test('a user sees who is typing in the header, in place of the members', async fixtures => {
-  const { screen } = fixtures
+test('a user sees who is typing in the header, in place of the members', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Typing ${stamp}`, 'Are you there?')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Typing ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Typing ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('Are you there?')
   const subtitle = screen
     .getByTestId('pane-header')
@@ -1000,12 +1047,15 @@ test('a user sees who is typing in the header, in place of the members', async f
   await expect(screen.getByTestId('typing-indicator')).toHaveCount(0)
 })
 
-test('a user mentions someone picked from the « @ » list', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user mentions someone picked from the « @ » list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Mention ${stamp}`, 'Who checks the release?')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Mention ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Mention ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
   await input.fill('@bo')
@@ -1040,12 +1090,15 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
   expect(pill?.weight).toBeGreaterThanOrEqual(600)
 })
 
-test('the « @ » list takes a full Matrix id, and a formatted message is named without its Markdown', async fixtures => {
-  const { screen } = fixtures
+test('the « @ » list takes a full Matrix id, and a formatted message is named without its Markdown', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Mention id ${stamp}`, 'Who checks the release?')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Mention id ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Mention id ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
   await input.fill('@@bob:localhost')
@@ -1060,12 +1113,15 @@ test('the « @ » list takes a full Matrix id, and a formatted message is named 
   )
 })
 
-test('a user sends an image inside a thread', async fixtures => {
-  const { screen } = fixtures
+test('a user sends an image inside a thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Thread file ${stamp}`, 'Plan of the week', ['Any mockup?'])
-  await signIn(fixtures)
-  await openRoom(fixtures, `Thread file ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Thread file ${stamp}`)
   await screen.getByTestId('thread-card').click()
   const panel = screen.getByTestId('thread-panel')
   await expect(panel).toContainText('Any mockup?')
@@ -1095,14 +1151,17 @@ test('a user sends an image inside a thread', async fixtures => {
   await expect(panel.getByTestId('upload-progress')).toHaveCount(0)
 })
 
-test('a user marks a room unread from the list, and opening it reads it', async fixtures => {
-  const { screen } = fixtures
+test('a user marks a room unread from the list, and opening it reads it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Unread ${stamp}`, 'Read me later')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Unread ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Unread ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('Read me later')
-  await openChildProject(fixtures)
+  await openChildProject({ app, screen })
   const row = screen
     .getByTestId('room-row')
     .filter({ hasText: `Unread ${stamp}` })
@@ -1124,12 +1183,15 @@ test('a user marks a room unread from the list, and opening it reads it', async 
   await expect(row.getByTestId('unread-dot')).toHaveCount(0)
 })
 
-test('a user sees where the new messages start, after reading them', async fixtures => {
-  const { screen } = fixtures
+test('a user sees where the new messages start, after reading them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`New ${stamp}`, 'First news', ['ignored in a thread'])
-  await signIn(fixtures)
-  await openRoom(fixtures, `New ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `New ${stamp}`)
 
   const divider = screen.getByTestId('new-messages')
   await expect(divider).toContainText('New messages')
@@ -1140,12 +1202,15 @@ test('a user sees where the new messages start, after reading them', async fixtu
   await expect(divider).toBeVisible()
 })
 
-test('a user copies the link of a message', async fixtures => {
-  const { screen } = fixtures
+test('a user copies the link of a message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Link ${stamp}`, 'Keep this one')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Link ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Link ${stamp}`)
   const message = screen
     .getByTestId('message')
     .filter({ hasText: 'Keep this one' })
@@ -1160,12 +1225,15 @@ test('a user copies the link of a message', async fixtures => {
   )
 })
 
-test('a user copies the text of a message', async fixtures => {
-  const { screen } = fixtures
+test('a user copies the text of a message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Copy ${stamp}`, 'Words to keep')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Copy ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Copy ${stamp}`)
   const message = screen
     .getByTestId('message')
     .filter({ hasText: 'Words to keep' })
@@ -1180,8 +1248,11 @@ test('a user copies the text of a message', async fixtures => {
   )
 })
 
-test('a matrix.to link to a message opens it here, not on matrix.to', async fixtures => {
-  const { screen } = fixtures
+test('a matrix.to link to a message opens it here, not on matrix.to', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const targetId = await createRoom(`Target ${stamp}`, 'Start')
   const eventId = await bobSays(targetId, `the target ${stamp}`)
@@ -1191,8 +1262,8 @@ test('a matrix.to link to a message opens it here, not on matrix.to', async fixt
     fromId,
     `see https://matrix.to/#/${encodeURIComponent(targetId)}/${encodeURIComponent(eventId)}`
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, `From ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `From ${stamp}`)
 
   await screen
     .getByTestId('message')
@@ -1207,20 +1278,23 @@ test('a matrix.to link to a message opens it here, not on matrix.to', async fixt
   })
 })
 
-test('a copied link of Twake Chat to a message opens it in place (D157)', async fixtures => {
-  const { browser, screen } = fixtures
+test('a copied link of Twake Chat to a message opens it in place (D157)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const targetId = await createRoom(`Target ${stamp}`, 'Start')
   const eventId = await bobSays(targetId, `the target ${stamp}`)
   const fromId = await createRoom(`From ${stamp}`, 'Look')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // As copyMessageLink writes it, sent as plain text
   const origin = await browser.evaluate(() => window.location.origin)
   await bobSays(
     fromId,
     `see ${origin}/rooms/${encodeURIComponent(targetId)}?event=${encodeURIComponent(eventId)}`
   )
-  await openRoom(fixtures, `From ${stamp}`)
+  await openRoom({ screen }, `From ${stamp}`)
 
   await screen
     .getByTestId('message')
@@ -1238,12 +1312,15 @@ test('a copied link of Twake Chat to a message opens it in place (D157)', async 
   await expect(target).not.toHaveAttribute('data-highlighted', 'true')
 })
 
-test('a user picks emojis to react and to write', async fixtures => {
-  const { screen } = fixtures
+test('a user picks emojis to react and to write', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Emoji ${stamp}`, 'Party tonight')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Emoji ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Emoji ${stamp}`)
   const message = screen
     .getByTestId('message')
     .filter({ hasText: 'Party tonight' })
@@ -1263,12 +1340,15 @@ test('a user picks emojis to react and to write', async fixtures => {
   await expect(input).toHaveText('Yes 😃')
 })
 
-test('a user finds an emoji by its name in the full picker', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user finds an emoji by its name in the full picker', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Emoji search ${stamp}`, 'Search tonight')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Emoji search ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Emoji search ${stamp}`)
 
   const input = screen.getByTestId('composer-input')
   // The set is held back: the picker is measured before it loads
@@ -1322,12 +1402,15 @@ test('a user finds an emoji by its name in the full picker', async fixtures => {
 
 // D534: the picker is fetched on idle; its first opening in a page a few
 // seconds old puts the focus in its search field, as the next ones do
-test('the first opening of the emoji picker, once the page is a few seconds old, has the focus in its search field', async fixtures => {
-  const { browser, screen } = fixtures
+test('the first opening of the emoji picker, once the page is a few seconds old, has the focus in its search field', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Emoji focus ${stamp}`, 'Focus tonight')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Emoji focus ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Emoji focus ${stamp}`)
   // The idle prefetch runs at 5 s at the latest
   await browser.evaluate(
     () => new Promise(resolve => setTimeout(resolve, 7000))
@@ -1340,19 +1423,22 @@ test('the first opening of the emoji picker, once the page is a few seconds old,
   ).toBeFocused()
 })
 
-test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
-  const { screen } = fixtures
+test('a user picks a bot command from the « / » menu, as in Telegram', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Bot ${stamp}`, 'Ask me anything')
   // D27: the commands of a bot are offered to its owner only
-  await bobIsTheAssistant(fixtures)
+  await bobIsTheAssistant({ app, browser, screen })
   // A room created before the bot announced its commands still offers them
   await bobAnnouncesCommands(roomId, [
     { syntax: 'help', description: 'What I can do' },
     { syntax: 'leave {days} {reason...}', description: 'Ask for days off' }
   ])
-  await signIn(fixtures)
-  await openRoom(fixtures, `Bot ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Bot ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('Ask me anything')
   // Bob announces commands: he is a bot, and the timeline says so
   await expect(
@@ -1360,7 +1446,7 @@ test('a user picks a bot command from the « / » menu, as in Telegram', async f
   ).toContainText('Bot')
   // One read of the members serves the info panel, the profile and the
   // « @ » list: the profile of Bob knows he is a bot
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toContainText('2 members')
   await screen.getByTestId('info-back').click()
   await screen
@@ -1400,8 +1486,11 @@ test('a user picks a bot command from the « / » menu, as in Telegram', async f
     })
 })
 
-test('a user picks a command of the creator of the platform from the « / » menu', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a user picks a command of the creator of the platform from the « / » menu', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Creator ${stamp}`
   const roomId = await createRoom(name, 'Type « / » to see what I do')
@@ -1410,8 +1499,8 @@ test('a user picks a command of the creator of the platform from the « / » men
     { syntax: 'newbot', description: 'create your assistant' },
     { syntax: 'delete', description: 'delete your assistant' }
   ])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // A bot, neither the assistant of alice nor the creator: none of his
   // commands is offered (D27)
@@ -1434,7 +1523,7 @@ test('a user picks a command of the creator of the platform from the « / » men
     })
   )
   await app.open('/')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await input.fill('/de')
   await expect(screen.getByTestId('command-suggestion')).toContainText(
     'delete your assistant'
@@ -1453,12 +1542,15 @@ test('a user picks a command of the creator of the platform from the « / » men
     })
 })
 
-test('a user mentions someone in a thread', async fixtures => {
-  const { screen } = fixtures
+test('a user mentions someone in a thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Thread mention ${stamp}`, 'Release notes', ['Draft ready'])
-  await signIn(fixtures)
-  await openRoom(fixtures, `Thread mention ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Thread mention ${stamp}`)
   await screen.getByTestId('thread-card').click()
   const panel = screen.getByTestId('thread-panel')
   const input = panel.getByTestId('composer-input')
@@ -1476,10 +1568,13 @@ test('a user mentions someone in a thread', async fixtures => {
   )
 })
 
-test('a new user creates a space and a channel, invites a contact found through ToM, and they talk', async fixtures => {
-  const { screen } = fixtures
+test('a new user creates a space and a channel, invites a contact found through ToM, and they talk', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // A space
@@ -1506,7 +1601,7 @@ test('a new user creates a space and a channel, invites a contact found through 
     .filter({ has: screen.getByText(`Space ${stamp}`, { exact: true }) })
     .first()
     .click({ timeout: 30_000 })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible({
     timeout: 30_000
   })
@@ -1519,7 +1614,7 @@ test('a new user creates a space and a channel, invites a contact found through 
   await expect(
     screen.getByRole('heading', { level: 1, name: `Chan ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toContainText(`Chan ${stamp}`)
 
   // Bob, found among the contacts of ToM, checked in « Add members »
@@ -1560,11 +1655,14 @@ test('a new user creates a space and a channel, invites a contact found through 
     .toContain(`hello bob ${stamp}`)
 })
 
-test('a room a user is invited to is joined at once, and they can leave it', async fixtures => {
-  const { screen } = fixtures
+test('a room a user is invited to is joined at once, and they can leave it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await bobInvitesAlice(`Invite ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen
     .getByTestId('room-row')
@@ -1572,7 +1670,7 @@ test('a room a user is invited to is joined at once, and they can leave it', asy
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('invite')).toHaveCount(0)
   await row.click()
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toContainText(
     `Invite ${stamp}`,
     {
@@ -1590,24 +1688,30 @@ test('a room a user is invited to is joined at once, and they can leave it', asy
   ).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('a session ended on the server sends the user back to sign in, saying why', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a session ended on the server sends the user back to sign in, saying why', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await endAliceSession(await browserDeviceId(fixtures.browser))
+  await endAliceSession(await browserDeviceId(browser))
 
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 60_000 })
   await expect(screen.getByRole('alert')).toContainText('session has ended')
 })
 
-test('a user opens the profile of an author, mentions them and writes to them', async fixtures => {
-  const { screen } = fixtures
+test('a user opens the profile of an author, mentions them and writes to them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Profile ${stamp}`, 'Who wants coffee?')
   await bobShowsHisEmail()
-  await signIn(fixtures)
-  await openRoom(fixtures, `Profile ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Profile ${stamp}`)
 
   await screen
     .getByRole('button', { name: 'View the profile of bob' })
@@ -1630,7 +1734,7 @@ test('a user opens the profile of an author, mentions them and writes to them', 
 
   // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
   // another tab: the address ToM knows
-  await fixtures.browser.evaluate(() => {
+  await browser.evaluate(() => {
     window.open = (url?: string | URL) => {
       document.body.dataset.opened = String(url)
       return null
@@ -1638,9 +1742,9 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   })
   // From the e-mail row of the card
   await panel.getByTestId('profile-email-send').click({ timeout: 30_000 })
-  expect(
-    await fixtures.browser.evaluate(() => document.body.dataset.opened)
-  ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
+  expect(await browser.evaluate(() => document.body.dataset.opened)).toMatch(
+    /mailto(:|%3A)bob(@|%40)twake\.test/
+  )
 
   // Search opens the direct conversation with bob (reused when there is
   // one; « Message » opens it too, status.e2e) on its search
@@ -1651,8 +1755,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('room-search')).toBeVisible()
 
   // In that direct conversation, his profile still has its tiles
-  const directUrl = (await fixtures.browser.url()).split('?')[0]
-  await fixtures.browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
+  const directUrl = (await browser.url()).split('?')[0]
+  await browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
   await expect(
     screen.getByTestId('profile-panel').getByTestId('profile-video')
   ).toBeVisible({
@@ -1692,21 +1796,24 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   expect(call?.x).toBeLessThan(search?.x ?? 0)
 
   // The info of the direct conversation writes to him too
-  await fixtures.browser.goto(directUrl)
-  await showRoomInfo(fixtures)
+  await browser.goto(directUrl)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-panel').getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })
 })
 
-test('the profile of a person shows the e-mail they shared since it was last opened', async fixtures => {
-  const { screen } = fixtures
+test('the profile of a person shows the e-mail they shared since it was last opened', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Shared later ${stamp}`, 'Who wants coffee?')
   await bobShowsHisEmail('private')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Shared later ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Shared later ${stamp}`)
   const open = screen.getByRole('button', { name: 'View the profile of bob' })
   await open.first().click()
   const panel = screen.getByTestId('profile-panel')
@@ -1728,10 +1835,13 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   })
 })
 
-test('a user sees their devices, this one verified, and which can be verified', async fixtures => {
-  const { screen } = fixtures
+test('a user sees their devices, this one verified, and which can be verified', async ({
+  app,
+  browser,
+  screen
+}) => {
   const deviceId = await newAliceDevice()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -1747,13 +1857,16 @@ test('a user sees their devices, this one verified, and which can be verified', 
 })
 
 // #881: a room in the clear asks the server, which holds the whole history
-test('a user finds at once, in a room in the clear, a message the device has not read', async fixtures => {
-  const { screen } = fixtures
+test('a user finds at once, in a room in the clear, a message the device has not read', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   // Further back than the first page: the device never loads it
   await createRoomWithOldMessage(`Server search ${stamp}`, `owner ${stamp}`, 80)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Server search ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Server search ${stamp}`)
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
   await panel.getByTestId('room-search').fill('owner')
@@ -1765,18 +1878,21 @@ test('a user finds at once, in a room in the clear, a message the device has not
     { timeout: 30_000 }
   )
   await expect(panel.getByTestId('search-empty')).toHaveCount(0)
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
 })
 
 // An encrypted room never leaves the device (D21): only « Search older » finds it
-test('a user searches older messages when the history was only partly read', async fixtures => {
-  const { screen } = fixtures
+test('a user searches older messages when the history was only partly read', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoomWithOldMessage(`Old search ${stamp}`, `owner ${stamp}`, 80, {
     encrypted: true
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, `Old search ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Old search ${stamp}`)
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
   await panel.getByTestId('room-search').fill('owner')
@@ -1791,15 +1907,18 @@ test('a user searches older messages when the history was only partly read', asy
     `owner ${stamp}`,
     { timeout: 60_000 }
   )
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
 })
 
-test('a user searches a conversation with filters', async fixtures => {
-  const { screen } = fixtures
+test('a user searches a conversation with filters', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Search ${stamp}`, 'Who wants coffee?')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Search ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Search ${stamp}`)
   // The search of the header opens the info panel of the room on its search
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
@@ -1811,7 +1930,7 @@ test('a user searches a conversation with filters', async fixtures => {
   // Only the field at first; Enter searches, without reloading the page
   await expect(panel.getByTestId('search-author')).toHaveCount(0)
   // A mark on the page: a reload would wipe it
-  await fixtures.browser.evaluate(() => {
+  await browser.evaluate(() => {
     document.body.dataset.stayed = 'yes'
   })
   await panel.getByTestId('room-search').fill('COFFEE')
@@ -1819,12 +1938,10 @@ test('a user searches a conversation with filters', async fixtures => {
   await expect(panel.getByTestId('search-results')).toContainText(
     'Who wants coffee?'
   )
-  expect(
-    await fixtures.browser.evaluate(() => document.body.dataset.stayed)
-  ).toBe('yes')
+  expect(await browser.evaluate(() => document.body.dataset.stayed)).toBe('yes')
 
   await expect
-    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .poll(async () => (await browser.url()).includes('event='))
     .toBe(true)
 
   // New words: the list of the former ones goes at once (#694)
@@ -1841,12 +1958,12 @@ test('a user searches a conversation with filters', async fixtures => {
   await panel.getByTestId('room-search').press('Enter')
   await expect(panel.getByTestId('search-empty')).toBeVisible()
   await expect
-    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .poll(async () => (await browser.url()).includes('event='))
     .toBe(false)
 
   // The index that found it holds the message sealed (D21): the text of no
   // message rests in clear on the device
-  const stored = await fixtures.browser.evaluate(async () => {
+  const stored = await browser.evaluate(async () => {
     const databases = await indexedDB.databases()
     const name = databases
       .map(database => database.name ?? '')
@@ -1879,8 +1996,11 @@ test('a user searches a conversation with filters', async fixtures => {
   expect(stored.toLowerCase()).not.toContain('coffee')
 })
 
-test('a link from Twake Space opens the message after the sign-in, far back in the history', async fixtures => {
-  const { app, screen } = fixtures
+test('a link from Twake Space opens the message after the sign-in, far back in the history', async ({
+  app,
+  browser,
+  screen
+}) => {
   const alice = credentials.user('alice')
   const stamp = String(Date.now())
   const roomId = await createRoom(`Link ${stamp}`, 'Start of the story')
@@ -1891,12 +2011,12 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   }
 
   // As Twake Space does: a link to Chat, from another origin, signed out
-  await seeNoAutoSignIn(fixtures)
+  await seeNoAutoSignIn({ browser })
   await app.open(
     `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
   )
-  await skipPersonalization(fixtures)
-  await reachSsoLogin(fixtures)
+  await skipPersonalization({ browser })
+  await reachSsoLogin({ screen })
   await screen.getByLabel('Email Address').fill(alice.username)
   await screen.getByLabel('Password').fill(alice.password)
   await screen.getByRole('button', { name: 'Login' }).click()
@@ -1910,15 +2030,18 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   await expect(screen.getByTestId('back-to-space')).toHaveCount(0)
 })
 
-test('after a jump to a linked message, a new message is followed, not the link again', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('after a jump to a linked message, a new message is followed, not the link again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Jump ${stamp}`, 'Start of the story')
   const eventId = await bobSays(roomId, `the jumped-to message ${stamp}`)
   for (let index = 0; index < 25; index += 1) {
     await bobSays(roomId, `after ${String(index)}`)
   }
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   // Whether the message holding this text is on the screen
   const onScreen = (text: string) => () =>
@@ -1951,16 +2074,19 @@ test('after a jump to a linked message, a new message is followed, not the link 
   expect(await onScreen(`the jumped-to message ${stamp}`)()).toBe(false)
 })
 
-test('scrolling up the history loads the older messages without a click', async fixtures => {
-  const { browser, screen } = fixtures
+test('scrolling up the history loads the older messages without a click', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Scroll ${stamp}`, `the first words ${stamp}`)
   // More than the first page the sync brings
   for (let index = 0; index < 40; index += 1) {
     await bobSays(roomId, `scrolled ${String(index)}`)
   }
-  await signIn(fixtures)
-  await openRoom(fixtures, `Scroll ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Scroll ${stamp}`)
   await expect(
     screen.getByTestId('message').filter({ hasText: 'scrolled 39' })
   ).toBeVisible({ timeout: 30_000 })
@@ -1978,9 +2104,12 @@ test('scrolling up the history loads the older messages without a click', async 
   await expect(first).toBeAttached()
 })
 
-test('a link to a conversation the user is not in explains itself', async fixtures => {
-  const { app, screen } = fixtures
-  await signIn(fixtures)
+test('a link to a conversation the user is not in explains itself', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open('/rooms/!nobody:localhost')
@@ -1994,13 +2123,16 @@ test('a link to a conversation the user is not in explains itself', async fixtur
   ).toBeVisible()
 })
 
-test('a room opened during a slow first sync shimmers, never « unavailable »', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a room opened during a slow first sync shimmers, never « unavailable »', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Slow sync ${stamp}`, `here soon ${stamp}`)
   // The client in the page (D19): the routes of the page see its sync
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The first sync of the next page load answers after the wait of 4 s
@@ -2030,12 +2162,15 @@ test('a room opened during a slow first sync shimmers, never « unavailable »',
   await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
 })
 
-test('a conversation that never loads says so after 30 s and offers to retry', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a conversation that never loads says so after 30 s and offers to retry', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`No sync ${stamp}`, `never here ${stamp}`)
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The sync of the next page load never answers
@@ -2051,13 +2186,16 @@ test('a conversation that never loads says so after 30 s and offers to retry', a
   await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
 })
 
-test('a user chooses what a room and the account tell them', async fixtures => {
-  const { screen } = fixtures
+test('a user chooses what a room and the account tell them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Quiet ${stamp}`, 'Too many messages here')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Quiet ${stamp}`)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Quiet ${stamp}`)
+  await showRoomInfo({ screen })
 
   // Video, Search and More share the row (D188); beside the conversation
   // « Message » has nothing to open (D225)
@@ -2078,7 +2216,7 @@ test('a user chooses what a room and the account tell them', async fixtures => {
     'true',
     { timeout: 30_000 }
   )
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
@@ -2092,22 +2230,25 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   })
 })
 
-test('opening a muted room reads its grey count', async fixtures => {
-  const { screen } = fixtures
+test('opening a muted room reads its grey count', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const muted = `Hushed ${stamp}`
   const other = `Elsewhere ${stamp}`
   const mutedId = await createRoom(muted, `start ${stamp}`)
   await createRoom(other, `other ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, muted)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, muted)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-more').click()
   await screen.getByTestId('level-mentions').click()
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 
   // Away from it, two messages arrive: a grey count on its row
-  await openRoom(fixtures, other)
+  await openRoom({ screen }, other)
   await bobSays(mutedId, `one ${stamp}`)
   await bobSays(mutedId, `two ${stamp}`)
   const row = screen.getByTestId('room-row').filter({ hasText: muted })
@@ -2116,15 +2257,18 @@ test('opening a muted room reads its grey count', async fixtures => {
   })
 
   // Opened, it is read: the count goes
-  await openRoom(fixtures, muted)
+  await openRoom({ screen }, muted)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
 })
 
-test('a user switches the notification sound of this device', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user switches the notification sound of this device', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -2146,9 +2290,12 @@ test('a user switches the notification sound of this device', async fixtures => 
   }
 })
 
-test('the notification sound of a new device is on (D240)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the notification sound of a new device is on (D240)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -2156,12 +2303,15 @@ test('the notification sound of a new device is on (D240)', async fixtures => {
   await expect(screen.getByTestId('notification-sound')).toBeChecked()
 })
 
-test('a user finds a mention in the activity view and jumps to it', async fixtures => {
-  const { screen } = fixtures
+test('a user finds a mention in the activity view and jumps to it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Activity ${stamp}`, 'Hello')
   await bobMentionsAlice(roomId, `alice, check this ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('nav-activity').click()
@@ -2176,16 +2326,19 @@ test('a user finds a mention in the activity view and jumps to it', async fixtur
   )
 })
 
-test('in the dark theme, the round composer button has a readable icon (#450)', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('in the dark theme, the round composer button has a readable icon (#450)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = Date.now()
   await createRoom(`Contrast ${stamp}`, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('theme-dark').click()
   await app.open('/')
-  await openRoom(fixtures, `Contrast ${stamp}`)
+  await openRoom({ screen }, `Contrast ${stamp}`)
   await expect(screen.getByTestId('composer-voice')).toBeVisible()
 
   // Axe does not check icons: contrast of the icon over the button, WCAG
@@ -2213,9 +2366,12 @@ test('in the dark theme, the round composer button has a readable icon (#450)', 
   await screen.getByTestId('theme-system').click()
 })
 
-test('a user switches to the dark theme, kept on reload', async fixtures => {
-  const { screen, browser, app } = fixtures
-  await signIn(fixtures)
+test('a user switches to the dark theme, kept on reload', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -2233,8 +2389,11 @@ test('a user switches to the dark theme, kept on reload', async fixtures => {
   await screen.getByTestId('theme-system').click()
 })
 
-test('the theme of the common settings applies, and is changed there only', async fixtures => {
-  const { screen, browser } = fixtures
+test('the theme of the common settings applies, and is changed there only', async ({
+  app,
+  browser,
+  screen
+}) => {
   const cors = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization, content-type'
@@ -2272,7 +2431,7 @@ test('the theme of the common settings applies, and is changed there only', asyn
         json: { uid: '@alice:localhost', theme: sharedTheme }
       })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect
     .poll(() =>
@@ -2323,8 +2482,11 @@ test('the theme of the common settings applies, and is changed there only', asyn
   })
 })
 
-test('the language of the common settings applies, and is changed there only', async fixtures => {
-  const { screen, browser } = fixtures
+test('the language of the common settings applies, and is changed there only', async ({
+  app,
+  browser,
+  screen
+}) => {
   const cors = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization, content-type'
@@ -2361,7 +2523,7 @@ test('the language of the common settings applies, and is changed there only', a
         json: { uid: '@alice:localhost', language: 'fr-FR' }
       })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect
     .poll(() => browser.evaluate(() => document.documentElement.lang))
@@ -2386,9 +2548,12 @@ test('the language of the common settings applies, and is changed there only', a
   })
 })
 
-test('a reload keeps the session of the tab, without signing in again', async fixtures => {
-  const { app, screen } = fixtures
-  await signIn(fixtures)
+test('a reload keeps the session of the tab, without signing in again', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
@@ -2521,8 +2686,11 @@ function verifiedAliceDevice(): {
   }
 }
 
-test('a new device that asks every other device reaches a verified one', async fixtures => {
-  const { screen, browser } = fixtures
+test('a new device that asks every other device reaches a verified one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const other = verifiedAliceDevice()
   try {
     await other.printed('READY')
@@ -2531,7 +2699,7 @@ test('a new device that asks every other device reaches a verified one', async f
     await browser.route('**/_twake/recoveryWords**', route =>
       route.fulfill({ status: 500, body: '' })
     )
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await screen
       .getByTestId('security-banner')
       .getByRole('button')
@@ -2549,9 +2717,12 @@ test('a new device that asks every other device reaches a verified one', async f
   }
 })
 
-test('a user verifies their other device by showing it a QR code', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('a user verifies their other device by showing it a QR code', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   // This device is verified first: the code carries the keys of the account
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
@@ -2589,9 +2760,12 @@ test('a user verifies their other device by showing it a QR code', async fixture
   }
 })
 
-test('a user without a camera is told so when they try to scan the code of the other device', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('a user without a camera is told so when they try to scan the code of the other device', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000
@@ -2638,8 +2812,10 @@ test('a user without a camera is told so when they try to scan the code of the o
   }
 })
 
-test('a fresh visit with no session goes straight to the SSO form, without the welcome page', async fixtures => {
-  const { app, screen } = fixtures
+test('a fresh visit with no session goes straight to the SSO form, without the welcome page', async ({
+  app,
+  screen
+}) => {
   // No flag of a sign-out on purpose, no device: the page does not stop
   await app.open('/')
   await expect(screen.getByLabel('Email Address')).toBeVisible({
@@ -2650,8 +2826,11 @@ test('a fresh visit with no session goes straight to the SSO form, without the w
 })
 
 // D292: the line of a changed identity sits where it appeared (#identity-line)
-test('a message that arrives after the « new security keys » line is drawn below it', async fixtures => {
-  const { browser, screen } = fixtures
+test('a message that arrives after the « new security keys » line is drawn below it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const newIdentity = async (): Promise<void> => {
     const { stdout } = await promisify(execFile)(
@@ -2666,8 +2845,8 @@ test('a message that arrives after the « new security keys » line is drawn bel
   })
   // Alice learns an identity of bob, then he signs in again: a new one
   await newIdentity()
-  await signIn(fixtures)
-  await openRoom(fixtures, `Identity ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Identity ${stamp}`)
   await expect(screen.getByText(`first ${stamp}`)).toBeVisible({
     timeout: 30_000
   })

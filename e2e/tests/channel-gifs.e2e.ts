@@ -64,8 +64,11 @@ async function gifsState(alice: string, roomId: string): Promise<unknown> {
   return response.ok ? response.json() : null
 }
 
-test('the owner turns the GIFs of a channel off: no button, no GIF file, every GIF hidden', async fixtures => {
-  const { screen, browser } = fixtures
+test('the owner turns the GIFs of a channel off: no button, no GIF file, every GIF hidden', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `No gifs ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here come two GIFs')
   const bob = await login('bob')
@@ -104,8 +107,8 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
           }
         })
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // On by default: the two GIFs make an album, the button is there
   const album = screen.getByTestId('image-album')
@@ -119,8 +122,8 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   await expect(screen.getByTestId('picker-tab-gif')).toBeVisible()
   await browser.keyboard.press('Escape')
 
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   const gifs = screen.getByTestId('channel-gifs')
   await expect(gifs).toBeChecked()
   await gifs.click()
@@ -154,8 +157,8 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   )
 
   // On again: the album shows anew
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   await screen.getByTestId('channel-gifs').click()
   await expect.poll(() => gifsState(alice, roomId)).toEqual({ enabled: true })
   await screen.getByTestId('edit-room-back').click()

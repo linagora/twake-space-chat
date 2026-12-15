@@ -12,13 +12,16 @@ afterEach(async ({ browser }) => {
 
 // Menus, dialogs and the call view are built at their first use (D5xx): the
 // first room opened must still give all of them
-test('the first room opened gives its message menu, and a call its view', async fixtures => {
-  const { browser, screen } = fixtures
+test('the first room opened gives its message menu, and a call its view', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const text = `First open ${stamp}`
   await createRoom(`First open ${stamp}`, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, `First open ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `First open ${stamp}`)
 
   const message = screen.getByTestId('message').filter({ hasText: text })
   await expect(screen.getByTestId('call-stage')).toHaveCount(0)
@@ -28,7 +31,7 @@ test('the first room opened gives its message menu, and a call its view', async 
   await browser.keyboard.press('Escape')
   await expect(screen.getByRole('menuitem')).toHaveCount(0)
 
-  await startCall(fixtures)
+  await startCall({ screen })
   await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-stage')).toBeVisible({
     timeout: 30_000

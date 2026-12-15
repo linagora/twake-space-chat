@@ -12,11 +12,14 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a device named « NSE » is a notification service: folded away, never to verify', async fixtures => {
-  const { screen } = fixtures
+test('a device named « NSE » is a notification service: folded away, never to verify', async ({
+  app,
+  browser,
+  screen
+}) => {
   const deviceId = await newAliceDevice('NSE')
   await newAliceDevice()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()

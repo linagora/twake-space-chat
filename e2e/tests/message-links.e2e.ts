@@ -9,12 +9,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an address in a message opens in a new tab, with or without scheme', async fixtures => {
-  const { screen } = fixtures
+test('an address in a message opens in a new tab, with or without scheme', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Message links ${String(Date.now())}`
   await createRoom(name, 'hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-input').click()
   await screen
     .getByTestId('composer-input')

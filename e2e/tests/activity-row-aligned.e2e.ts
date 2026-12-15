@@ -12,8 +12,11 @@ afterEach(async ({ browser }) => {
 })
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`the avatar and the text of an Activity row are those of a Contacts row (${scheme})`, async fixtures => {
-    const { screen, browser } = fixtures
+  test(`the avatar and the text of an Activity row are those of a Contacts row (${scheme})`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     await browser.addInitScript((mode: string) => {
       localStorage.setItem('mui-mode', mode)
     }, scheme)
@@ -22,7 +25,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await bobMentionsAlice(roomId, `alice, look ${stamp}`)
     // A row of Contacts to compare with, whatever ran before
     await bobInAliceAddressBook()
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
 
     // The avatar, the name and the line under it of the first row of a kind
     const measure = (testId: string, text: string | null): Promise<unknown> =>

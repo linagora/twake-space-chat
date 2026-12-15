@@ -11,16 +11,19 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an expanded thread shows the bar of its own pins, and none when folded', async fixtures => {
-  const { screen } = fixtures
+test('an expanded thread shows the bar of its own pins, and none when folded', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Thread bar ${stamp}`
   const roomId = await createRoom(room, `hello ${stamp}`)
   const rootId = await bobSays(roomId, `asking ${stamp}`)
   await bobSays(roomId, `the answer ${stamp}`, rootId)
   await bobSays(roomId, `in the room ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   // A room pin outside the thread never shows in it
   const outside = screen

@@ -21,7 +21,9 @@ afterEach(async ({ browser }) => {
 })
 
 /** The video of the tile plays a picture. */
-const previewPlays = ({ browser }: Fixtures): Promise<boolean> =>
+const previewPlays = ({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<boolean> =>
   browser.evaluate(() => {
     const video = document.querySelector<HTMLVideoElement>(
       '[data-testid="precall-preview"] video'
@@ -32,7 +34,7 @@ const previewPlays = ({ browser }: Fixtures): Promise<boolean> =>
 /** Where the tile, its switches and the pickers are drawn. */
 const layout = ({
   browser
-}: Fixtures): Promise<{
+}: Pick<Fixtures, 'browser'>): Promise<{
   ratio: number
   switchesInTile: boolean
   pickerTops: number[]
@@ -69,14 +71,17 @@ const layout = ({
     }
   })
 
-test('the screen before a call: room name, camera shown in a 16:9 tile with its switches, pickers in a row, preview dies with the screen', async fixtures => {
-  const { screen, browser } = fixtures
+test('the screen before a call: room name, camera shown in a 16:9 tile with its switches, pickers in a row, preview dies with the screen', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  await startCall(fixtures)
+  await startCall({ screen })
   const dialog = screen.getByTestId('pre-call-dialog')
   const tile = screen.getByTestId('precall-preview')
   await expect(dialog.getByText(name, { exact: true })).toBeVisible()
@@ -92,10 +97,10 @@ test('the screen before a call: room name, camera shown in a 16:9 tile with its 
 
   // The camera shows by itself
   await expect
-    .poll(() => previewPlays(fixtures), { timeout: 15_000 })
+    .poll(() => previewPlays({ browser }), { timeout: 15_000 })
     .toBe(true)
   // A 16:9 tile, the switches over its bottom, the pickers in one row under it
-  const wide = await layout(fixtures)
+  const wide = await layout({ browser })
   expect(Math.abs(wide.ratio - 16 / 9)).toBeLessThan(0.05)
   expect(wide.switchesInTile).toBe(true)
   expect(wide.pickersUnderTile).toBe(true)
@@ -105,7 +110,7 @@ test('the screen before a call: room name, camera shown in a 16:9 tile with its 
 
   // On a phone the pickers are stacked, the tile keeps its shape
   await browser.setViewport({ width: 390, height: 844 })
-  const narrow = await layout(fixtures)
+  const narrow = await layout({ browser })
   expect(new Set(narrow.pickerTops).size).toBe(narrow.pickerTops.length)
   expect(Math.abs(narrow.ratio - 16 / 9)).toBeLessThan(0.05)
   expect(narrow.switchesInTile).toBe(true)
@@ -123,7 +128,7 @@ test('the screen before a call: room name, camera shown in a 16:9 tile with its 
   await expect(tile.getByText('Camera off')).toBeVisible()
   await tile.getByRole('button', { name: 'Camera', exact: true }).click()
   await expect
-    .poll(() => previewPlays(fixtures), { timeout: 15_000 })
+    .poll(() => previewPlays({ browser }), { timeout: 15_000 })
     .toBe(true)
 
   const captured = await browser.evaluate(() => {
@@ -150,14 +155,17 @@ test('the screen before a call: room name, camera shown in a 16:9 tile with its 
   ).toBe(true)
 })
 
-test('the call starts with the camera on unless switched off, and the preview is out once in it', async fixtures => {
-  const { screen, browser } = fixtures
+test('the call starts with the camera on unless switched off, and the preview is out once in it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall join ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  await startCall(fixtures)
+  await startCall({ screen })
   await expect(screen.getByTestId('precall-camera')).toHaveAttribute(
     'aria-pressed',
     'true'
@@ -176,14 +184,17 @@ test('the call starts with the camera on unless switched off, and the preview is
   await expectNoAxeViolations(browser)
 })
 
-test('the camera switched off in the screen before the call stays off in the call', async fixtures => {
-  const { screen } = fixtures
+test('the camera switched off in the screen before the call stays off in the call', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall no camera ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  await startCall(fixtures)
+  await startCall({ screen })
   await screen.getByTestId('precall-camera').click()
   await expect(screen.getByTestId('precall-camera')).toHaveAttribute(
     'aria-pressed',
@@ -202,14 +213,17 @@ test('the camera switched off in the screen before the call stays off in the cal
 
 // Need of 2026-11-22: the camera switch opens as the previous meeting left
 // it, kept by the browser (`twake-chat:pre-call-camera`).
-test('the camera switched off for a call is off on the screen before the next one', async fixtures => {
-  const { screen, browser } = fixtures
+test('the camera switched off for a call is off on the screen before the next one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall kept ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  await startCall(fixtures)
+  await startCall({ screen })
   await screen.getByTestId('precall-camera').click()
   await expect(screen.getByTestId('precall-camera')).toHaveAttribute(
     'aria-pressed',
@@ -224,7 +238,7 @@ test('the camera switched off for a call is off on the screen before the next on
   await expect(screen.getByTestId('call-stage')).toHaveCount(0)
 
   // The next meeting: off as it was left, the tile says so, nothing refused
-  await startCall(fixtures)
+  await startCall({ screen })
   const dialog = screen.getByTestId('pre-call-dialog')
   const tile = screen.getByTestId('precall-preview')
   await expect(dialog).toBeVisible()
@@ -235,24 +249,27 @@ test('the camera switched off for a call is off on the screen before the next on
   await expect(screen.getByTestId('precall-camera')).toBeEnabled()
   await expect(tile.getByText('Camera off')).toBeVisible()
   await expect(dialog.getByText('Camera access was refused')).toHaveCount(0)
-  expect(await previewPlays(fixtures)).toBe(false)
+  expect(await previewPlays({ browser })).toBe(false)
   await expectNoAxeViolations(browser)
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
 })
 
-test('a camera the browser refuses: the tile stays, the switch is disabled and says why', async fixtures => {
-  const { screen, browser } = fixtures
+test('a camera the browser refuses: the tile stays, the switch is disabled and says why', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall no access ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await browser.evaluate(() => {
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException('Denied', 'NotAllowedError'))
   })
 
-  await startCall(fixtures)
+  await startCall({ screen })
 
   const dialog = screen.getByTestId('pre-call-dialog')
   await expect(dialog.getByText('Camera access was refused')).toBeVisible()
@@ -261,13 +278,16 @@ test('a camera the browser refuses: the tile stays, the switch is disabled and s
   await expect(screen.getByTestId('join-call')).toBeEnabled()
 })
 
-test('a microphone the browser refuses does not stop the call: it is joined listen-only and a toast says it', async fixtures => {
-  const { screen, browser } = fixtures
+test('a microphone the browser refuses does not stop the call: it is joined listen-only and a toast says it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall refused ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await startCall(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await startCall({ screen })
 
   await browser.evaluate(() => {
     navigator.mediaDevices.getUserMedia = () =>

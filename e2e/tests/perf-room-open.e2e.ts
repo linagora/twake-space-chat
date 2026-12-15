@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { signIn, type Fixtures } from './flows'
 import { openRoomMedian, recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
@@ -28,7 +28,7 @@ afterEach(async ({ browser }) => {
 
 /** Measured in the page (perfRecord.ts), not through the driver. */
 async function openedInMs(
-  fixtures: Parameters<Parameters<typeof test>[1]>[0],
+  fixtures: Fixtures,
   name: string
 ): Promise<{ firstMessageMs: number; longTasksMs: number }> {
   const { browser, screen } = fixtures
@@ -56,12 +56,12 @@ async function openedInMs(
 test(
   'a room opens on its first message within its budget',
   { tags: ['perf'], timeout: 180_000 },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     isSeeded =
       (await findRoomId('Perf space', 'perf').catch(() => null)) !== null
     test.skip(!isSeeded, 'run scripts/seed-large.mjs first')
     const { firstMessageMs: ms, longTasksMs } = await openedInMs(
-      fixtures,
+      { app, browser, screen },
       NORMAL_ROOM
     )
     console.log(`normal room: first message in ${ms.toFixed(0)} ms`)
@@ -75,12 +75,12 @@ test(
 test(
   'a room whose sync window holds no message opens within its budget',
   { tags: ['perf'], timeout: 180_000 },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     const roomId = await findRoomId(EMPTY_WINDOW_ROOM, 'perf').catch(() => null)
     isSeeded = roomId !== null
     test.skip(!isSeeded, 'run scripts/seed-empty-window.mjs first')
     const { firstMessageMs: ms, longTasksMs } = await openedInMs(
-      fixtures,
+      { app, browser, screen },
       EMPTY_WINDOW_ROOM
     )
     console.log(
@@ -93,9 +93,12 @@ test(
   }
 )
 
-test('opening a room records the twake-chat:room-open measure', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('opening a room records the twake-chat:room-open measure', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })

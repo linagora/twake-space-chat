@@ -12,14 +12,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user follows a thread of others, mutes it, then unfollows it', async fixtures => {
-  const { screen } = fixtures
+test('a user follows a thread of others, mutes it, then unfollows it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Follow ${stamp}`
   const root = `Plan the trip ${stamp}`
   await createRoom(room, root, [`Dates? ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   await screen
     .getByTestId('timeline')
@@ -37,7 +40,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
 
   // The activity view takes the place of the room list: back to the rooms
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -49,7 +52,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   await expect(
     screen.getByRole('menuitem', { name: 'Unfollow the thread' })
   ).toBeVisible()
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
   // The window of the thread sits over the right of the cards: closed, as a
   // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
@@ -64,7 +67,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   await expect(
     screen.getByRole('menuitem', { name: 'Unmute the thread' })
   ).toBeVisible()
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
   const token = await login('alice')
   await expect
     .poll(async () => {

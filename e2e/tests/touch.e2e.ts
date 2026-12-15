@@ -32,22 +32,25 @@ const MOV = new URL('../fixtures/screen-recording.mov', import.meta.url)
 /** The one message of a room just made: what bob said in it. */
 const MESSAGE = '[data-testid="message-hover"]'
 
-test('on a touch screen a long press on a message opens its actions where the finger is', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a touch screen a long press on a message opens its actions where the finger is', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Touch press ${stamp}`
   const text = `Hold me down, a message long enough to be pressed far from its menu ${stamp}`
   await createRoom(name, text)
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByText(text)).toBeVisible({ timeout: 30_000 })
 
   // The finger on the first words of the bubble, far from its « … »
   const box = await screen.getByText(text).boundingBox()
   if (!box) throw new Error('the message is not on screen')
   const finger = { x: Math.round(box.x + 12), y: Math.round(box.y + 8) }
-  await longPress(fixtures, MESSAGE, finger)
+  await longPress({ browser }, MESSAGE, finger)
 
   const menu = screen.getByRole('menu', { name: 'Message actions' })
   await expect(menu).toBeVisible()
@@ -91,58 +94,67 @@ test('on a touch screen a long press on a message opens its actions where the fi
   ).toBe(0)
 })
 
-test('on a touch screen a message under the finger keeps its toolbar hidden: the menu is a long press away', async fixtures => {
-  const { screen } = fixtures
+test('on a touch screen a message under the finger keeps its toolbar hidden: the menu is a long press away', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Touch toolbar ${stamp}`
   const text = `No hover here ${stamp}`
   await createRoom(name, text)
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByText(text)).toBeVisible({ timeout: 30_000 })
 
   // A tap on the message leaves the pointer on it, as a phone keeps its
   // hover: Reply and « … » stay hidden and take no tap
   await screen.getByText(text).click()
-  await restOn(fixtures, MESSAGE)
+  await restOn({ app, browser, screen }, MESSAGE)
   expect(
     await drawnOpacityOf(
-      fixtures,
+      { browser },
       `${MESSAGE} [data-testid="message-reply-quick"]`
     )
   ).toBe(0)
   expect(
-    await drawnOpacityOf(fixtures, `${MESSAGE} [data-testid="message-more"]`)
+    await drawnOpacityOf({ browser }, `${MESSAGE} [data-testid="message-more"]`)
   ).toBe(0)
 })
 
-test('with a mouse the toolbar of a message still shows on hover', async fixtures => {
-  const { screen } = fixtures
+test('with a mouse the toolbar of a message still shows on hover', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Mouse toolbar ${stamp}`
   const text = `Hover me ${stamp}`
   await createRoom(name, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByText(text)).toBeVisible({ timeout: 30_000 })
 
-  await restOn(fixtures, MESSAGE)
+  await restOn({ app, browser, screen }, MESSAGE)
   await expect
     .poll(() =>
-      drawnOpacityOf(fixtures, `${MESSAGE} [data-testid="message-more"]`)
+      drawnOpacityOf({ browser }, `${MESSAGE} [data-testid="message-more"]`)
     )
     .toBe(1)
 })
 
-test('on a touch screen a tap leaves no hover look on the send button, the bottom bar, the chips and the rooms', async fixtures => {
-  const { screen } = fixtures
+test('on a touch screen a tap leaves no hover look on the send button, the bottom bar, the chips and the rooms', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Touch sticky ${stamp}`
   await createRoom(name, `Sticky hover ${stamp}`)
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer')).toBeVisible({ timeout: 30_000 })
   // The send button shows once there is something to send
   await screen.getByTestId('composer-input').fill('Draft')
@@ -162,24 +174,27 @@ test('on a touch screen a tap leaves no hover look on the send button, the botto
   ]
   const stuck: string[] = []
   for (const control of controls) {
-    await restAway(fixtures)
-    const atRest = await lookOf(fixtures, control)
+    await restAway({ browser })
+    const atRest = await lookOf({ browser }, control)
     // Where a tap leaves the pointer on a phone
-    await restOn(fixtures, control)
-    const tapped = await lookOf(fixtures, control)
+    await restOn({ app, browser, screen }, control)
+    const tapped = await lookOf({ browser }, control)
     if (JSON.stringify(tapped) !== JSON.stringify(atRest)) stuck.push(control)
   }
   expect(stuck).toEqual([])
 })
 
-test('on a touch screen the microphone and the camera show their state right after a tap', async fixtures => {
-  const { screen, app } = fixtures
+test('on a touch screen the microphone and the camera show their state right after a tap', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Touch call ${stamp}`, 'Tap the mic')
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await startCall(fixtures)
+  await startCall({ screen })
   await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-stage')).toBeVisible({
     timeout: 60_000
@@ -197,13 +212,13 @@ test('on a touch screen the microphone and the camera show their state right aft
       timeout: 15_000
     })
     const tapped = await cssOf(
-      fixtures,
+      { browser },
       `[data-testid="${control}"]`,
       'background-color'
     )
-    await restAway(fixtures)
+    await restAway({ browser })
     const atRest = await cssOf(
-      fixtures,
+      { browser },
       `[data-testid="${control}"]`,
       'background-color'
     )
@@ -215,14 +230,17 @@ test('on a touch screen the microphone and the camera show their state right aft
   await expect(screen.getByTestId('call-stage')).toHaveCount(0)
 })
 
-test('on a touch screen the mini player shows its close button without a hover', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a touch screen the mini player shows its close button without a hover', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Touch mini ${stamp}`
   await createRoom(name, 'A clip to fold')
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(MOV)
   await screen
     .getByTestId('attachment-dialog')
@@ -239,30 +257,33 @@ test('on a touch screen the mini player shows its close button without a hover',
   await expect(screen.getByTestId('video-mini')).toBeVisible()
 
   // Nothing under the pointer, no focus in it: a finger sees the button
-  await restAway(fixtures)
+  await restAway({ browser })
   await browser.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
     return true
   })
   await expect
-    .poll(() => drawnOpacityOf(fixtures, '[data-testid="video-back"]'))
+    .poll(() => drawnOpacityOf({ browser }, '[data-testid="video-back"]'))
     .toBe(1)
   await screen.getByTestId('video-back').click()
   await expect(screen.getByTestId('video-mini')).toBeHidden()
 })
 
-test('on a touch screen every search field is 16 px: iOS does not zoom into it', async fixtures => {
-  const { screen } = fixtures
+test('on a touch screen every search field is 16 px: iOS does not zoom into it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Touch search ${stamp}`
   await createRoom(name, 'Search me')
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer')).toBeVisible({ timeout: 30_000 })
 
   const sizeOf = async (selector: string): Promise<number> =>
-    parseFloat(await cssOf(fixtures, selector, 'font-size'))
+    parseFloat(await cssOf({ browser }, selector, 'font-size'))
 
   // The search of the room list
   expect(
@@ -275,7 +296,7 @@ test('on a touch screen every search field is 16 px: iOS does not zoom into it',
   expect(
     await sizeOf('[data-testid="emoji-search"] input')
   ).toBeGreaterThanOrEqual(16)
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 
   // The search in the room
   await screen.getByTestId('header-search').click()
@@ -286,9 +307,12 @@ test('on a touch screen every search field is 16 px: iOS does not zoom into it',
   ).toBeGreaterThanOrEqual(16)
 })
 
-test('the page reaches under the notch and the frame pads itself back with the safe areas', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('the page reaches under the notch and the frame pads itself back with the safe areas', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('nav-chat')).toBeVisible({ timeout: 30_000 })
 
   const viewport = await browser.evaluate(
@@ -303,29 +327,32 @@ test('the page reaches under the notch and the frame pads itself back with the s
   // `env(safe-area-inset-*)` is 0 on the desktop: what is read is that the
   // frame asks for it, on the bottom bar (or around it) and on the app bar
   const bottomBar = 'ul:has(> li [data-testid="nav-chat"])'
-  expect(await asksForSafeArea(fixtures, bottomBar, 'bottom')).toBe(true)
+  expect(await asksForSafeArea({ browser }, bottomBar, 'bottom')).toBe(true)
   expect(
     await asksForSafeArea(
-      fixtures,
+      { browser },
       'header:has([data-testid="app-bar-help"])',
       'top'
     )
   ).toBe(true)
 })
 
-test('in a room on a phone, where the bottom bar is gone, the composer keeps clear of the home indicator', async fixtures => {
-  const { browser, screen } = fixtures
+test('in a room on a phone, where the bottom bar is gone, the composer keeps clear of the home indicator', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Touch inset ${stamp}`
   await browser.setViewport({ width: 360, height: 700 })
   await createRoom(name, `Inset ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer')).toBeVisible({ timeout: 30_000 })
   // The conversation alone: no bottom bar under the composer
   await expect(screen.getByTestId('nav-chat')).toBeHidden()
 
   expect(
-    await asksForSafeArea(fixtures, '[data-testid="composer"]', 'bottom')
+    await asksForSafeArea({ browser }, '[data-testid="composer"]', 'bottom')
   ).toBe(true)
 })

@@ -35,7 +35,7 @@ type Act =
  * what holds it, one frame after `act` ran in the page.
  */
 function fadesAfter(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   act: Act,
   selector: string
 ): Promise<Motion[]> {
@@ -89,7 +89,7 @@ function fadesAfter(
 
 /** The entrance (CSS animation) of `selector` or of what holds it, if any. */
 function entrancesOf(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string
 ): Promise<string[]> {
   return browser.evaluate(css => {
@@ -123,28 +123,35 @@ async function inRoom(fixtures: Fixtures, prefix: string): Promise<string> {
   return text
 }
 
-test('Spotchat shows at once from the keyboard, without a fade', async fixtures => {
-  await inRoom(fixtures, 'Spotchat')
+test('Spotchat shows at once from the keyboard, without a fade', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await inRoom({ app, browser, screen }, 'Spotchat')
 
   const opening = await fadesAfter(
-    fixtures,
+    { browser },
     { kind: 'ctrl+k' },
     '[data-testid="switcher-input"]'
   )
 
-  await expect(fixtures.screen.getByTestId('switcher-input')).toBeVisible()
+  await expect(screen.getByTestId('switcher-input')).toBeVisible()
   expect(longest(opening)).toBe(0)
 })
 
-test('the menu of a message: at once at a right click, 150 ms from « … », gone at once', async fixtures => {
-  const { screen, browser } = fixtures
-  const text = await inRoom(fixtures, 'Menu')
+test('the menu of a message: at once at a right click, 150 ms from « … », gone at once', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const text = await inRoom({ app, browser, screen }, 'Menu')
   const message = screen.getByTestId('message').filter({ hasText: text })
   await message.getByTestId('message-hover').hover()
 
   // A right click (the runner has none: the event it would send)
   const atPointer = await fadesAfter(
-    fixtures,
+    { browser },
     { kind: 'contextmenu', selector: '[data-testid="message-hover"]' },
     '[data-testid="message-menu-items"]'
   )
@@ -165,7 +172,7 @@ test('the menu of a message: at once at a right click, 150 ms from « … », go
 
   await message.getByTestId('message-hover').hover()
   const fromDots = await fadesAfter(
-    fixtures,
+    { browser },
     { kind: 'click', selector: '[data-testid="message-more"]' },
     '[data-testid="message-menu-items"]'
   )
@@ -174,12 +181,15 @@ test('the menu of a message: at once at a right click, 150 ms from « … », go
   expect(fromDots.map(({ easing }) => easing)).toContain(EASE_OUT)
 })
 
-test('the emoji picker of the composer has the keyboard as it opens, in 150 ms', async fixtures => {
-  const { browser } = fixtures
-  await inRoom(fixtures, 'Emoji')
+test('the emoji picker of the composer has the keyboard as it opens, in 150 ms', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await inRoom({ app, browser, screen }, 'Emoji')
 
   const opening = await fadesAfter(
-    fixtures,
+    { browser },
     { kind: 'click', selector: '[data-testid="composer-emoji"]' },
     '.MuiPopover-paper'
   )
@@ -200,26 +210,29 @@ test('the emoji picker of the composer has the keyboard as it opens, in 150 ms',
   ).toBe('smi')
 })
 
-test('the « Aa » button and the info pane play no entrance of their own', async fixtures => {
-  const { screen } = fixtures
+test('the « Aa » button and the info pane play no entrance of their own', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`First motion ${stamp}`, 'one')
   await createRoom(`Second motion ${stamp}`, 'two')
-  await signIn(fixtures)
-  await openRoom(fixtures, `First motion ${stamp}`)
-  await openRoom(fixtures, `Second motion ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `First motion ${stamp}`)
+  await openRoom({ screen }, `Second motion ${stamp}`)
 
   // Drawn again with the new room, the row of tools does not arrive again
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
   expect(
-    await entrancesOf(fixtures, '[data-testid="composer-formatting-toggle"]')
+    await entrancesOf({ browser }, '[data-testid="composer-formatting-toggle"]')
   ).toEqual([])
 
   // The pane slides in with its page: the page adds no entrance
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   expect(
-    (await fixtures.browser.evaluate(
+    (await browser.evaluate(
       () =>
         getComputedStyle(
           document.querySelector('[data-testid="info-panel"]') ?? document.body
@@ -230,13 +243,16 @@ test('the « Aa » button and the info pane play no entrance of their own', asyn
 
 // Emil pass 2 (2026-12-03), D633: the menu of Send at a right click is just
 // there; the same menu is not a click away from motion for the others.
-test('the menu of Send opens at once at a right click', async fixtures => {
-  const { screen } = fixtures
-  await inRoom(fixtures, 'Send menu')
+test('the menu of Send opens at once at a right click', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await inRoom({ app, browser, screen }, 'Send menu')
   await screen.getByTestId('composer-input').fill('quiet')
 
   const opening = await fadesAfter(
-    fixtures,
+    { browser },
     { kind: 'contextmenu', selector: '[data-testid="composer-send"]' },
     '[data-testid="composer-send-silently"]'
   )
@@ -247,17 +263,22 @@ test('the menu of Send opens at once at a right click', async fixtures => {
 
 // D34: the icon of a copy button arrives when it turns to « copied », never
 // when the panel opens.
-test('the copy icon of the share link animates on « copied » only', async fixtures => {
-  const { screen } = fixtures
-  await inRoom(fixtures, 'Copy icon')
-  await showRoomInfo(fixtures)
+test('the copy icon of the share link animates on « copied » only', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await inRoom({ app, browser, screen }, 'Copy icon')
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('link-copy')).toBeVisible()
 
-  expect(await entrancesOf(fixtures, '[data-testid="link-copy"]')).toEqual([])
+  expect(await entrancesOf({ browser }, '[data-testid="link-copy"]')).toEqual(
+    []
+  )
 
   await screen.getByTestId('link-copy-button').click()
   await expect(screen.getByTestId('link-copied')).toBeVisible()
   expect(
-    (await entrancesOf(fixtures, '[data-testid="link-copied"]')).length
+    (await entrancesOf({ browser }, '[data-testid="link-copied"]')).length
   ).toBeGreaterThan(0)
 })

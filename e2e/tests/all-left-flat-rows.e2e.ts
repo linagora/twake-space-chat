@@ -13,13 +13,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('with all bubbles on the left, a message is a flat row: a header with the name and the time on one baseline, 16 px after the avatar, no bubble, the whole width', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('with all bubbles on the left, a message is a flat row: a header with the name and the time on one baseline, 16 px after the avatar, no bubble, the whole width', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Flat rows ${stamp}`
   const long = `Flat long ${stamp} ${'a very long sentence that runs on '.repeat(12)}`
   await createRoom(room, `Flat root ${stamp}`, [long, `Flat next ${stamp}`])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -28,7 +31,7 @@ test('with all bubbles on the left, a message is a flat row: a header with the n
     return true
   })
   await app.open('/')
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
 
   const first = screen.getByTestId('message').filter({ hasText: long }).first()
   await expect(first).toBeVisible({ timeout: 30_000 })

@@ -24,16 +24,19 @@ const LONG =
   'quick reactions, so that the bubble is the wider of the two and the row ' +
   'sits inside it, on its right edge. '.repeat(2)
 
-test('the quick reactions hold the edge of the bubble they belong to, above it, for a short and a long message of someone else and of the user', async fixtures => {
-  const { screen, browser } = fixtures
+test('the quick reactions hold the edge of the bubble they belong to, above it, for a short and a long message of someone else and of the user', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Hover align ${stamp}`
   // alice (the user) writes the root: an own message, on the right
   const roomId = await createRoom(name, `own short ${stamp}`)
   await bobSays(roomId, `other short ${stamp}`)
   await bobSays(roomId, `other long ${stamp} ${LONG}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const cases: { text: string; edge: 'right' | 'left' }[] = [
     { text: `own short ${stamp}`, edge: 'right' },

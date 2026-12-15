@@ -14,15 +14,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('Escape in an open thread window folds it, the draft kept', async fixtures => {
-  const { screen, browser } = fixtures
+test('Escape in an open thread window folds it, the draft kept', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Escape window ${stamp}`
   const reply = `Escape window reply ${stamp}`
   const draft = `Escape window draft ${stamp}`
   await createRoom(room, `Escape window root ${stamp}`, [reply])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -69,16 +72,19 @@ test('Escape in an open thread window folds it, the draft kept', async fixtures 
   await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
 })
 
-test('Escape in an expanded thread gives the middle column back to the room, the thread folded in its window', async fixtures => {
-  const { screen, browser } = fixtures
+test('Escape in an expanded thread gives the middle column back to the room, the thread folded in its window', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Escape expand ${stamp}`
   const root = `Escape expand root ${stamp}`
   const reply = `Escape expand reply ${stamp}`
   const draft = `Escape expand draft ${stamp}`
   await createRoom(room, root, [reply])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -124,15 +130,18 @@ test('Escape in an expanded thread gives the middle column back to the room, the
   await expect(threadWindow.getByTestId('composer-input')).toContainText(draft)
 })
 
-test('Escape cancels the correction of a reply first, then leaves the thread', async fixtures => {
-  const { screen, browser } = fixtures
+test('Escape cancels the correction of a reply first, then leaves the thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Escape edit ${stamp}`
   const reply = `Escape edit reply ${stamp}`
   const own = `Escape edit own ${stamp}`
   await createRoom(room, `Escape edit root ${stamp}`, [reply])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()

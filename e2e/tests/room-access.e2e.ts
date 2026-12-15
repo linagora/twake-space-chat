@@ -23,15 +23,18 @@ async function listedIn(roomId: string): Promise<unknown> {
   return ((await response.json()) as { visibility?: string }).visibility
 }
 
-test('the owner makes a room public and listed, then takes it out of the directory', async fixtures => {
-  const { screen } = fixtures
+test('the owner makes a room public and listed, then takes it out of the directory', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Access ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello')
   await login('alice')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
 
   // Public means listed too
   await expect(screen.getByTestId('edit-room-access-invite')).toBeChecked({
@@ -47,7 +50,7 @@ test('the owner makes a room public and listed, then takes it out of the directo
   await expect.poll(() => listedIn(roomId)).toBe('public')
 
   // Taken out of the directory, still public
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   await expect(screen.getByTestId('edit-room-listed')).toBeChecked({
     timeout: 30_000
   })
@@ -59,7 +62,7 @@ test('the owner makes a room public and listed, then takes it out of the directo
   })
 
   // On request
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   await screen.getByTestId('edit-room-access-knock').click()
   await screen.getByTestId('edit-room-save').click()
   await expect
@@ -67,14 +70,17 @@ test('the owner makes a room public and listed, then takes it out of the directo
     .toEqual({ join_rule: 'knock' })
 })
 
-test('an encrypted room is never offered Public nor the directory', async fixtures => {
-  const { screen } = fixtures
+test('an encrypted room is never offered Public nor the directory', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Access encrypted ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { encrypted: true })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
 
   await expect(screen.getByTestId('edit-room-access-knock')).toBeVisible({
     timeout: 30_000

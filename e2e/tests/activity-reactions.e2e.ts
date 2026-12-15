@@ -11,14 +11,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a reaction of bob on a message of alice shows in the activity view', async fixtures => {
-  const { screen } = fixtures
+test('a reaction of bob on a message of alice shows in the activity view', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Reactions ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
   const eventId = await aliceSays(roomId, `Mine ${stamp}`)
   await bobReacts(roomId, eventId, '👍')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('nav-activity').click()
   const row = screen.getByTestId('activity-reaction').filter({ hasText: name })
@@ -32,15 +35,18 @@ test('a reaction of bob on a message of alice shows in the activity view', async
   await expect(screen.getByTestId('timeline')).toContainText(`Mine ${stamp}`)
 })
 
-test('a reaction on a message that heads a thread shows once', async fixtures => {
-  const { screen } = fixtures
+test('a reaction on a message that heads a thread shows once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Thread reaction ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
   const eventId = await aliceSays(roomId, `Root ${stamp}`)
   await bobSays(roomId, `Reply ${stamp}`, eventId)
   await bobReacts(roomId, eventId, '🎉')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('nav-activity').click()
   const rows = screen.getByTestId('activity-reaction').filter({ hasText: name })

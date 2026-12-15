@@ -12,8 +12,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a space follows its most recent channel in the list, its row without a time', async fixtures => {
-  const { browser, screen } = fixtures
+test('a space follows its most recent channel in the list, its row without a time', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Block ${stamp}`
   const channel = `Leaf ${stamp}`
@@ -22,7 +25,7 @@ test('a space follows its most recent channel in the list, its row without a tim
   // A room outside any space, with a message after everything of the space
   await createRoom(alone, 'more recent than the space')
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(alone)).toBeVisible({ timeout: 30_000 })

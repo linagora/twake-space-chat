@@ -12,14 +12,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the inbox groups unread rooms; marking one read removes it', async fixtures => {
-  const { screen } = fixtures
+test('the inbox groups unread rooms; marking one read removes it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const first = `Inbox A ${stamp}`
   const second = `Inbox B ${stamp}`
   await createRoom(first, `First ${stamp}`, [`First again ${stamp}`])
   await createRoom(second, `Second ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('nav-activity').click()
   const rowA = screen.getByTestId('inbox-room').filter({ hasText: first })
@@ -41,7 +44,7 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
 
   // The check of a row shows on its hover only, not on every row
   const checkOpacity = (name: string): Promise<string> =>
-    fixtures.browser.evaluate(
+    browser.evaluate(
       text =>
         getComputedStyle(
           [...document.querySelectorAll('[data-testid="inbox-room"]')]
@@ -66,7 +69,7 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
   await markAll.hover()
   await expect(screen.getByRole('tooltip')).toHaveText('Mark all read')
   const isTitleCut = (): Promise<boolean> =>
-    fixtures.browser.evaluate(() => {
+    browser.evaluate(() => {
       const title = document.querySelector<HTMLElement>(
         '[data-testid="activity"] h1, [data-testid="activity"] h2'
       )

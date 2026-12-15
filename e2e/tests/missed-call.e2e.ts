@@ -11,11 +11,14 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a missed call shows in the activity and in its room, then counts no more', async fixtures => {
-  const { screen } = fixtures
+test('a missed call shows in the activity and in its room, then counts no more', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Missed ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before the call')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await bobRings(roomId)
 
   await screen.getByTestId('nav-activity').click()

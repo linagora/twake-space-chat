@@ -13,8 +13,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the reaction of my last message stays above the folded tab of a thread', async fixtures => {
-  const { screen, browser } = fixtures
+test('the reaction of my last message stays above the folded tab of a thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Tabs clearance ${stamp}`
   const last = `My last word ${stamp}`
@@ -29,8 +32,8 @@ test('the reaction of my last message stays above the folded tab of a thread', a
   const lastId = await aliceSays(roomId, last)
   await bobReacts(roomId, lastId, '👍')
   await browser.setViewport({ width: 1280, height: 720 })
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   const mine = screen.getByTestId('message').filter({ hasText: last })
   await expect(mine.getByTestId('reaction')).toContainText('👍', {
     timeout: 30_000

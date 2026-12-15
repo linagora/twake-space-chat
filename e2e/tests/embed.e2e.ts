@@ -2,7 +2,13 @@ import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { aliceLoginToken, bobIsTheAssistant, openRoom, signIn } from './flows'
+import {
+  aliceLoginToken,
+  bobIsTheAssistant,
+  openRoom,
+  signIn,
+  type Fixtures
+} from './flows'
 import {
   aliceBroadcastBobJoined,
   aliceReadsUpToLast,
@@ -27,8 +33,6 @@ const APP = process.env.E2E_APP_URL ?? 'http://127.0.0.1:3100'
 const SSO_REDIRECT =
   /^http:\/\/127\.0\.0\.1:8008\/_matrix\/client\/v3\/login\/sso\/redirect[/?]/
 
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
-
 declare global {
   interface Window {
     secondTab?: Window | null
@@ -50,8 +54,11 @@ const signedInAtSso =
     return route.fulfill({ status: 302, headers: { location: back.href } })
   }
 
-test('Twake Space frames the chat of a space: messages, composer, info panel', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('Twake Space frames the chat of a space: messages, composer, info panel', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Embedded ${stamp}`
   const roomId = await createRoom(name, `framed ${stamp}`)
@@ -63,7 +70,7 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
     })
   )
   // Signed in in this tab: the frames of Twake Space share its session (D16)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(SPACE_PAGE)
@@ -186,8 +193,11 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   expect(await browser.url()).toContain(SPACE_PAGE)
 })
 
-test('in Twake Space, no link takes the frame out of the room alone (D39)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, no link takes the frame out of the room alone (D39)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Kept ${stamp}`, `kept ${stamp}`)
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -197,7 +207,7 @@ test('in Twake Space, no link takes the frame out of the room alone (D39)', asyn
       body: spacePage(roomId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(SPACE_PAGE)
@@ -257,8 +267,11 @@ test('in Twake Space, no link takes the frame out of the room alone (D39)', asyn
   expect(await browser.url()).toContain(SPACE_PAGE)
 })
 
-test('in Twake Space, a message offers no « Ask my assistant » (D164)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, a message offers no « Ask my assistant » (D164)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `No assistant ${stamp}`
   const roomId = await createRoom(name, `ask about ${stamp}`)
@@ -269,10 +282,10 @@ test('in Twake Space, a message offers no « Ask my assistant » (D164)', async 
       body: spacePage(roomId)
     })
   )
-  await bobIsTheAssistant(fixtures)
-  await signIn(fixtures)
+  await bobIsTheAssistant({ app, browser, screen })
+  await signIn({ app, browser, screen })
   // Offered in Chat alone
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const alone = screen.getByTestId('message').filter({ hasText: stamp })
   await alone.getByTestId('message-hover').hover({ timeout: 30_000 })
   await alone.getByTestId('message-more').click()
@@ -307,8 +320,11 @@ test('in Twake Space, a message offers no « Ask my assistant » (D164)', async 
   await expect(chat.getByTestId('message-ask-assistant')).toHaveCount(0)
 })
 
-test('the Chat tab of a space of Twake Space shows its General room (D132)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the Chat tab of a space of Twake Space shows its General room (D132)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   // The General room ToM-Bridge makes in the Matrix space of a space
   const generalId = await createRoom(
@@ -325,7 +341,7 @@ test('the Chat tab of a space of Twake Space shows its General room (D132)', asy
       body: spacePage(spaceId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(SPACE_PAGE)
@@ -399,8 +415,11 @@ test('the Chat tab of a space of Twake Space shows its General room (D132)', asy
   )
 })
 
-test('in Twake Space, a link to a room of Meet opens in its call window', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, a link to a room of Meet opens in its call window', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Meet link ${stamp}`, `meet link ${stamp}`)
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -410,7 +429,7 @@ test('in Twake Space, a link to a room of Meet opens in its call window', async 
       body: spacePage(roomId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(SPACE_PAGE)
@@ -430,8 +449,11 @@ test('in Twake Space, a link to a room of Meet opens in its call window', async 
   expect(await browser.url()).toContain(SPACE_PAGE)
 })
 
-test('in Twake Space, the dialogs and the image viewer cover its whole page', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, the dialogs and the image viewer cover its whole page', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Overlay ${stamp}`, `overlay ${stamp}`)
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -441,7 +463,7 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
       body: spacePage(roomId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(SPACE_PAGE)
@@ -524,8 +546,11 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
   )
 })
 
-test('the frame reports its path and never adds a history entry', async fixtures => {
-  const { app, browser } = fixtures
+test('the frame reports its path and never adds a history entry', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Embedded path ${stamp}`, `path ${stamp}`)
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -536,8 +561,8 @@ test('the frame reports its path and never adds a history entry', async fixtures
     })
   )
   // Signed in in this tab first, as above: the frame takes this session (D16)
-  await signIn(fixtures)
-  await expect(fixtures.screen.getByTestId('room-list')).toBeVisible({
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
   await app.open(SPACE_PAGE)
@@ -588,8 +613,11 @@ test('the frame reports its path and never adds a history entry', async fixtures
   )
 })
 
-test('without a session, the frame offers to sign in and stays on its page', async fixtures => {
-  const { app, screen, browser } = fixtures
+test('without a session, the frame offers to sign in and stays on its page', async ({
+  app,
+  browser,
+  screen
+}) => {
   const roomId = await createRoom(
     `Embedded signed out ${String(Date.now())}`,
     'hello'
@@ -601,11 +629,14 @@ test('without a session, the frame offers to sign in and stays on its page', asy
   expect(await browser.url()).toContain('/embed/rooms/')
 })
 
-test('the frame signs in by itself, in a hidden frame, without leaving its page', async fixtures => {
-  const { app, browser } = fixtures
+test('the frame signs in by itself, in a hidden frame, without leaving its page', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Embedded silent ${stamp}`, `silent ${stamp}`)
-  const token = await aliceLoginToken(fixtures)
+  const token = await aliceLoginToken({ browser, screen })
   await browser.route(`**${SPACE_PAGE}`, route =>
     route.fulfill({
       status: 200,
@@ -623,11 +654,14 @@ test('the frame signs in by itself, in a hidden frame, without leaving its page'
   expect(await browser.url()).toContain(SPACE_PAGE)
 })
 
-test('when the silent sign-in gets no answer, the popup signs the frame in', async fixtures => {
-  const { app, browser } = fixtures
+test('when the silent sign-in gets no answer, the popup signs the frame in', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Embedded popup ${stamp}`, `popup ${stamp}`)
-  const token = await aliceLoginToken(fixtures)
+  const token = await aliceLoginToken({ browser, screen })
   await browser.route(`**${SPACE_PAGE}`, route =>
     route.fulfill({
       status: 200,
@@ -662,8 +696,11 @@ test('when the silent sign-in gets no answer, the popup signs the frame in', asy
   expect(await browser.evaluate(() => window.loginRequired)).toBe(0)
 })
 
-test('the frame of Twake Space joins the client of an open tab of Chat', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the frame of Twake Space joins the client of an open tab of Chat', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Beside a tab ${stamp}`, `beside ${stamp}`)
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -673,7 +710,7 @@ test('the frame of Twake Space joins the client of an open tab of Chat', async f
       body: spacePage(roomId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   // Chat stays open in another tab: same site as Space, so the frame shares
   // its storage and its locks (D19)
@@ -701,8 +738,11 @@ test('the frame of Twake Space joins the client of an open tab of Chat', async f
   await expect(chat.getByTestId('other-tab')).toHaveCount(0)
 })
 
-test('in Twake Space, a message elsewhere is notified by Space, which opens its space (D114)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, a message elsewhere is notified by Space, which opens its space (D114)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const shownId = await createRoom(`Shown ${stamp}`, 'Shown in Space')
   const otherId = await createRoom(`Elsewhere ${stamp}`, 'Not shown')
@@ -732,7 +772,7 @@ addEventListener('message', event => {
   src="/embed/rooms/${encodeURIComponent(shownId)}"></iframe></main></body></html>`
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open('/twake-space-e2e/notify')
@@ -756,8 +796,11 @@ addEventListener('message', event => {
   )
 })
 
-test('in Twake Space, an empty conversation shows the empty state of Space (D149)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, an empty conversation shows the empty state of Space (D149)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const discussion = await bobRoomAliceJoined(`Embed empty ${stamp}`)
   const broadcastName = `Embed empty broadcast ${stamp}`
@@ -778,7 +821,7 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
       body: spacePage(framed)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // A discussion: the illustration and one line, no mascot
@@ -814,12 +857,15 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
   )
 })
 
-test('the room route makes a conversation in the space with ?create= (#674)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the room route makes a conversation in the space with ?create= (#674)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const generalId = await createRoom(`General ${stamp}`, `general ${stamp}`)
   const spaceId = await putInSpace(`Create space ${stamp}`, generalId)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(`/embed/rooms/${encodeURIComponent(spaceId)}?create=group`)
@@ -836,8 +882,11 @@ test('the room route makes a conversation in the space with ?create= (#674)', as
   )
 })
 
-test('the frame reports the favourite spaces as metadata (#675)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the frame reports the favourite spaces as metadata (#675)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const generalId = await createRoom(`General ${stamp}`, `fav ${stamp}`)
   const spaceId = await putInSpace(`Fav space ${stamp}`, generalId)
@@ -848,7 +897,7 @@ test('the frame reports the favourite spaces as metadata (#675)', async fixtures
       body: spacePage(spaceId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(SPACE_PAGE)
 
@@ -871,8 +920,11 @@ test('the frame reports the favourite spaces as metadata (#675)', async fixtures
   await expect.poll(favourite, { timeout: 30_000 }).toBe(0)
 })
 
-test('the frame tells Twake Space whether the conversation left its top (D900)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the frame tells Twake Space whether the conversation left its top (D900)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const short = await bobRoomAliceJoined(`Embed short ${stamp}`)
   await bobSays(short, `Hello ${stamp}`)
@@ -890,7 +942,7 @@ test('the frame tells Twake Space whether the conversation left its top (D900)',
       body: spacePage(framed)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const scrolls = (): Promise<boolean[]> =>
     browser.evaluate(
@@ -914,8 +966,11 @@ test('the frame tells Twake Space whether the conversation left its top (D900)',
   await expect.poll(async () => (await scrolls()).at(-1)).toBe(true)
 })
 
-test('Reload of the new-version dialog leaves no dead dialog on the overlay of Twake Space', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('Reload of the new-version dialog leaves no dead dialog on the overlay of Twake Space', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Reload ${stamp}`, `after reload ${stamp}`)
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -928,7 +983,7 @@ test('Reload of the new-version dialog leaves no dead dialog on the overlay of T
   await browser.route('**/version.json', route =>
     route.fulfill({ status: 200, json: { build: 'other-build' } })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(SPACE_PAGE)
@@ -963,8 +1018,11 @@ test('Reload of the new-version dialog leaves no dead dialog on the overlay of T
   await expect(overlay.locator('.MuiModal-root')).toHaveCount(0)
 })
 
-test('on a phone, the side panel of the frame covers the whole page of Twake Space', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('on a phone, the side panel of the frame covers the whole page of Twake Space', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Embedded phone ${stamp}`, `phone ${stamp}`)
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -974,7 +1032,7 @@ test('on a phone, the side panel of the frame covers the whole page of Twake Spa
       body: spacePage(roomId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await browser.setViewport({ width: 390, height: 844 })

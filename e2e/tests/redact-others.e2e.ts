@@ -11,15 +11,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an admin deletes a message of someone else, then two more in one go', async fixtures => {
-  const { screen } = fixtures
+test('an admin deletes a message of someone else, then two more in one go', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Redact others ${stamp}`
   const roomId = await createRoom(name, `Spam ${stamp}`)
   await bobSays(roomId, `Rude ${stamp}`)
   await bobSays(roomId, `Rude again ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Rude again')).toBeVisible({ timeout: 30_000 })
@@ -30,7 +33,7 @@ test('an admin deletes a message of someone else, then two more in one go', asyn
   await screen.getByTestId('message-delete').click()
   await expect(screen.getByRole('dialog')).toContainText('someone else')
   // A plain confirmation, no reason asked (decision of 2026-10-20)
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
   await screen.getByTestId('confirm').click()
   await expect(message('Spam')).toHaveCount(0, { timeout: 30_000 })
 
@@ -48,13 +51,16 @@ test('an admin deletes a message of someone else, then two more in one go', asyn
   expect(seen.some(body => body.includes(stamp))).toBe(false)
 })
 
-test('the text of a deleted message is no longer in the live region', async fixtures => {
-  const { screen } = fixtures
+test('the text of a deleted message is no longer in the live region', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Live region ${stamp}`
   const roomId = await createRoom(name, `First ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const live = screen.getByRole('status').filter({ hasText: /bob: /i })
   // The room is loaded first: the message it opens on is never announced
   await expect(

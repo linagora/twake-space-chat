@@ -11,12 +11,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('switching tabs keeps the open room in the centre', async fixtures => {
-  const { screen, browser } = fixtures
+test('switching tabs keeps the open room in the centre', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Tabs ${Date.now()}`
   await createRoom(name, 'Hello tabs')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })

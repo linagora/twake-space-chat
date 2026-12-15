@@ -14,9 +14,12 @@ afterEach(async ({ browser }) => {
 
 const LOOKUP = '**/_twake/identity/v1/lookup/match'
 
-test('typing a word in the search of the room list sends a single lookup to ToM', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('typing a word in the search of the room list sends a single lookup to ToM', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const lookups: string[] = []
   await browser.route(LOOKUP, async route => {

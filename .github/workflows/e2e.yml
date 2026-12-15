@@ -3,6 +3,13 @@ name: E2E
 # Nightly on main, or by hand on a branch, never on a pull request: the suite
 # needs the whole stack of e2e/docker (Synapse, ToM, Meet, LiveKit) and takes
 # hours (DECISION.md D411)
+#
+# One job per matrix entry, each on a stack of its own: the 991 tests of the
+# suite, the perf tests alone on a machine that runs nothing else of the suite
+# (D540), and the integration specs. In one job, integration specs that never
+# ended held it to its timeout every night: no log, no upload. There is one
+# linagora-e2e runner (Romain, 2026-12-15): the jobs run one after the other,
+# so more shards would only add a stack start each (25 min)
 on:
   schedule:
     - cron: '0 1 * * *'
@@ -21,11 +28,24 @@ permissions:
 
 jobs:
   e2e:
+    name: e2e ${{ matrix.name }}
     # A runner of its own: the 2 GiB of `linagora` lose the job (runner
     # lost communication) half way through the suite
     runs-on: linagora-e2e
-    # The suite takes about 2 h 25 on that runner, with 2 workers (e2e.config.ts)
-    timeout-minutes: 210
+    # The suite: about 25 min to start the stack and 165 min to run its 991
+    # tests (20 s a test with 2 workers, e2e.config.ts); the perf pass and
+    # the integration specs take less than 40 min
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      # A red job must not hide the others
+      fail-fast: false
+      matrix:
+        include:
+          - { name: suite, kind: suite, timeout: 240 }
+          - { name: perf, kind: perf, timeout: 90 }
+          # The jest run printed all its suites, then nothing for 2 h 30 until
+          # the timeout: this one bounds a hang to its own job
+          - { name: integration, kind: integration, timeout: 90 }
     env:
       TOM_SRC: ${{ github.workspace }}/e2e/.deps/ToM-Server
       MEET_SRC: ${{ github.workspace }}/e2e/.deps/meet
@@ -66,53 +86,71 @@ jobs:
             e2e/package-lock.json
       - run: npm ci
       - run: npm ci --prefix e2e
-      - run: npx --prefix e2e playwright-core install --with-deps chromium
+      - if: matrix.kind != 'integration'
+        run: npx --prefix e2e playwright-core install --with-deps chromium
       # The images of the stack and the bases of its builds, from Google's
       # mirror of Docker Hub, as for the image: Docker Hub rate-limits the
       # runners
       - run: e2e/scripts/pull-from-mirror.sh
-      # The large account too: the perf pass of every run needs it
+      # The large account too, for the perf pass alone
       - run: e2e/scripts/start.sh
         env:
-          SEED_LARGE: '1'
-      - run: node scripts/seed-empty-window.mjs
+          SEED_LARGE: ${{ matrix.kind == 'perf' && '1' || '' }}
+      - if: matrix.kind != 'integration'
+        run: node scripts/seed-empty-window.mjs
         working-directory: e2e
       # The perf history of the earlier nights, to compare with
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - if: matrix.kind == 'perf'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: e2e/.e2e/perf/history.jsonl
           key: e2e-perf-history-${{ github.run_id }}
           restore-keys: e2e-perf-history-
-      # $FILES unquoted on purpose: one argument per file
-      # Then always the perf tests, alone, and the report: it fails on a regression
-      - run: scripts/run.sh --reporter list $FILES
+      # $FILES unquoted on purpose: one argument per file. The perf tests
+      # are the job of `perf`: the suite leaves them out, and a suite that the
+      # files asked for leaves empty is not a failure
+      - if: matrix.kind == 'suite'
+        run: npx e2e run --reporter list --exclude-tag perf --pass-with-no-tests $FILES
         working-directory: e2e
         env:
           FILES: ${{ inputs.files }}
+      # The perf tests alone, and the report: it fails on a regression
+      - if: matrix.kind == 'perf'
+        run: scripts/run.sh --tag perf
+        working-directory: e2e
       # The adapters against the real Synapse and ToM of the same stack
-      # (D446, D616: nightly only). always(): a red suite must not hide it
-      - if: always()
-        run: npm run test:integration
+      # (D446, D616: nightly only). --forceExit: the clients it starts keep
+      # timers that hold the process after the last suite
+      - if: matrix.kind == 'integration'
+        run: npm run test:integration -- --forceExit
       # What the harness did: healthy says only that it answers /health
       - if: always()
         run: docker compose -f docker/docker-compose.yaml --profile harness logs --no-color harness-api harness-matrix side-service > .e2e/harness.log 2>&1 || true
         working-directory: e2e
-      - if: always()
+      - if: always() && matrix.kind == 'perf'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: e2e/.e2e/perf/history.jsonl
           key: e2e-perf-history-${{ github.run_id }}
-      - if: always()
+      - if: always() && matrix.kind == 'perf'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: e2e-perf
           path: e2e/.e2e/perf/
           include-hidden-files: true
           retention-days: 90
+      # The result of the suite, to read what ran when the job ends red
+      - if: always() && matrix.kind == 'suite'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-report-${{ strategy.job-index }}
+          path: e2e/.e2e/report.json
+          include-hidden-files: true
+          retention-days: 30
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-artifacts
+          name: e2e-artifacts-${{ strategy.job-index }}
           path: e2e/.e2e/
           # .e2e is a hidden folder, which the action leaves out by default
           include-hidden-files: true

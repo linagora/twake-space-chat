@@ -43,7 +43,9 @@ type Shown = { title: string; body?: string }
  * already (an earlier test), never registered twice. Otherwise added, and the
  * page loaded again to run it.
  */
-async function recordNotifications({ browser }: Fixtures): Promise<void> {
+async function recordNotifications({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   if (await browser.evaluate(() => 'e2eShown' in window)) return
   await browser.addInitScript(() => {
     const shown: { title: string; body?: string }[] = []
@@ -69,15 +71,18 @@ async function recordNotifications({ browser }: Fixtures): Promise<void> {
   await browser.reload()
 }
 
-const shownSoFar = ({ browser }: Fixtures): Promise<Shown[]> =>
+const shownSoFar = ({ browser }: Pick<Fixtures, 'browser'>): Promise<Shown[]> =>
   browser.evaluate(() => (window as unknown as { e2eShown: Shown[] }).e2eShown)
 
 describe('do not disturb', { serial: true }, () => {
-  test('the bell turns the master rule of the account on: still on after a reload, and « My status » says Do not disturb', async fixtures => {
-    const { browser, screen } = fixtures
+  test('the bell turns the master rule of the account on: still on after a reload, and « My status » says Do not disturb', async ({
+    app,
+    browser,
+    screen
+  }) => {
     await setsDoNotDisturb(ME, false)
     try {
-      await signedIn(fixtures, ME)
+      await signedIn({ app, browser, screen }, ME)
       const bell = screen.getByTestId('nav-dnd')
       await expect(bell).toHaveAttribute('aria-pressed', 'false', {
         timeout: 30_000
@@ -115,11 +120,14 @@ describe('do not disturb', { serial: true }, () => {
     }
   })
 
-  test('another client turning the master rule on or off shows on the bell at once, without a reload', async fixtures => {
-    const { screen } = fixtures
+  test('another client turning the master rule on or off shows on the bell at once, without a reload', async ({
+    app,
+    browser,
+    screen
+  }) => {
     await setsDoNotDisturb(ME, false)
     try {
-      await signedIn(fixtures, ME)
+      await signedIn({ app, browser, screen }, ME)
       const bell = screen.getByTestId('nav-dnd')
       await expect(bell).toHaveAttribute('aria-pressed', 'false', {
         timeout: 30_000
@@ -141,11 +149,14 @@ describe('do not disturb', { serial: true }, () => {
 
   // The preset of « My status » turns the rule on, the bell shows it, another
   // preset turns it off (D439)
-  test('a user picks a status preset, and Do not disturb follows it (D439)', async fixtures => {
-    const { screen } = fixtures
+  test('a user picks a status preset, and Do not disturb follows it (D439)', async ({
+    app,
+    browser,
+    screen
+  }) => {
     await setsDoNotDisturb(ME, false)
     try {
-      await signedIn(fixtures, ME)
+      await signedIn({ app, browser, screen }, ME)
 
       await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
       await screen.getByTestId('set-my-status').click()
@@ -193,8 +204,11 @@ describe('do not disturb', { serial: true }, () => {
     }
   })
 
-  test('in Do not disturb, a message of bob tells nothing, yet his mention still counts in the Activity', async fixtures => {
-    const { screen } = fixtures
+  test('in Do not disturb, a message of bob tells nothing, yet his mention still counts in the Activity', async ({
+    app,
+    browser,
+    screen
+  }) => {
     const stamp = String(Date.now())
     const here = `Quiet here ${stamp}`
     const elsewhere = `Quiet elsewhere ${stamp}`
@@ -204,14 +218,14 @@ describe('do not disturb', { serial: true }, () => {
     })
     await setsDoNotDisturb(ME, true)
     try {
-      await signedIn(fixtures, ME)
-      await recordNotifications(fixtures)
+      await signedIn({ app, browser, screen }, ME)
+      await recordNotifications({ browser })
       await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
         'aria-pressed',
         'true',
         { timeout: 30_000 }
       )
-      await openRoom(fixtures, here)
+      await openRoom({ screen }, here)
 
       await bobSays(elsewhereId, `news ${stamp}`)
       await bobMentionsAlice(elsewhereId, `erin, look ${stamp}`, ME)
@@ -223,7 +237,7 @@ describe('do not disturb', { serial: true }, () => {
       )
 
       // Not a notification of the tab, not even for the mention
-      const told = await shownSoFar(fixtures)
+      const told = await shownSoFar({ browser })
       expect(told.filter(shown => (shown.body ?? '').includes(stamp))).toEqual(
         []
       )
@@ -252,7 +266,7 @@ describe('do not disturb', { serial: true }, () => {
       await expect
         .poll(
           async () =>
-            (await shownSoFar(fixtures)).filter(shown =>
+            (await shownSoFar({ browser })).filter(shown =>
               (shown.body ?? '').includes(`back ${stamp}`)
             ).length,
           { timeout: 30_000 }
@@ -266,8 +280,7 @@ describe('do not disturb', { serial: true }, () => {
   test(
     'the bell of the room list silences the calls of bob: no window while on, the next call rings once off',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const quiet = `Bell call ${stamp}`
       const loud = `Bell off ${stamp}`
@@ -276,8 +289,8 @@ describe('do not disturb', { serial: true }, () => {
       await setsDoNotDisturb(ME, false)
       const bobs: { stop: () => void }[] = []
       try {
-        await signedIn(fixtures, ME)
-        await recordNotifications(fixtures)
+        await signedIn({ app, browser, screen }, ME)
+        await recordNotifications({ browser })
         const bell = screen.getByTestId('nav-dnd')
         await expect(bell).toHaveAttribute('aria-pressed', 'false', {
           timeout: 30_000
@@ -288,7 +301,7 @@ describe('do not disturb', { serial: true }, () => {
         await expect.poll(iHaveDoNotDisturb, { timeout: 30_000 }).toBe(true)
 
         bobs.push(await bobJoinsTheCall(app.baseUrl ?? '', quietId))
-        await openRoom(fixtures, quiet)
+        await openRoom({ screen }, quiet)
         // The call reached erin: the room says it, nothing rings
         await expect(screen.getByTestId('ongoing-call')).toBeVisible({
           timeout: 30_000
@@ -296,7 +309,7 @@ describe('do not disturb', { serial: true }, () => {
         await new Promise(resolve => setTimeout(resolve, 3_000))
         await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
         expect(
-          (await shownSoFar(fixtures)).filter(shown =>
+          (await shownSoFar({ browser })).filter(shown =>
             `${shown.title} ${shown.body ?? ''}`.includes(stamp)
           )
         ).toEqual([])
@@ -334,16 +347,15 @@ describe('do not disturb', { serial: true }, () => {
   test(
     'in Do not disturb set on another device, a call of bob opens no window and tells nothing: the room still says it',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Quiet call ${stamp}`, 'Busy now', [], {
         owner: ME
       })
       await setsDoNotDisturb(ME, true)
       try {
-        await signedIn(fixtures, ME)
-        await recordNotifications(fixtures)
+        await signedIn({ app, browser, screen }, ME)
+        await recordNotifications({ browser })
         await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
           'aria-pressed',
           'true',
@@ -357,7 +369,7 @@ describe('do not disturb', { serial: true }, () => {
           })
           await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
           expect(
-            (await shownSoFar(fixtures)).filter(shown =>
+            (await shownSoFar({ browser })).filter(shown =>
               `${shown.title} ${shown.body ?? ''}`.includes(stamp)
             )
           ).toEqual([])
@@ -378,8 +390,7 @@ describe('do not disturb', { serial: true }, () => {
   test(
     'the notification schedule set in Settings is kept in the account, in the zone of the browser; the bell stays off; a change from another device shows at once',
     { timeout: 180_000 },
-    async fixtures => {
-      const { browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       await setsNotificationSchedule(ME, {})
       await setsDoNotDisturb(ME, false)
       // The homeserver applies schedules (its module, D768): the stack does
@@ -403,7 +414,7 @@ describe('do not disturb', { serial: true }, () => {
           })
       )
       try {
-        await signedIn(fixtures, ME)
+        await signedIn({ app, browser, screen }, ME)
         await screen.getByTestId('open-settings').click({ timeout: 30_000 })
         await screen.getByTestId('open-notifications').click()
 

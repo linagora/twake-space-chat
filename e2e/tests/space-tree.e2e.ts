@@ -18,14 +18,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the channels of a space show under it, fold, and a subspace is added from there', async fixtures => {
-  const { screen } = fixtures
+test('the channels of a space show under it, fold, and a subspace is added from there', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Tree ${stamp}`
   const channel = `Leaf ${stamp}`
   const subspace = `Branch ${stamp}`
   await createSpaceWithChannel(space, channel)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const list = screen.getByTestId('room-list')
   const spaceRow = screen.getByTestId('room-row').filter({ hasText: space })
   const channelRow = screen.getByTestId('room-row').filter({ hasText: channel })
@@ -46,24 +49,22 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   const badge = await spaceRow.getByTestId('room-kind-badge').boundingBox()
   expect(badge?.width).toBe(20)
   // The icon inside is 14 px (Swann, review V3)
-  const { iconWidth, nameColour, timeColour } = await fixtures.browser.evaluate(
-    () => {
-      const row = document
-        .querySelector('[data-kind="space"]')
-        ?.closest('[data-testid="room-row"]')
-      const colour = (selector: string): string | undefined => {
-        const el = row?.querySelector(selector)
-        return el ? getComputedStyle(el).color : undefined
-      }
-      return {
-        iconWidth: row
-          ?.querySelector('[data-testid="room-kind-badge"] svg')
-          ?.getBoundingClientRect().width,
-        nameColour: colour('[data-testid="room-name"]'),
-        timeColour: colour('[data-testid="room-time"]')
-      }
+  const { iconWidth, nameColour, timeColour } = await browser.evaluate(() => {
+    const row = document
+      .querySelector('[data-kind="space"]')
+      ?.closest('[data-testid="room-row"]')
+    const colour = (selector: string): string | undefined => {
+      const el = row?.querySelector(selector)
+      return el ? getComputedStyle(el).color : undefined
     }
-  )
+    return {
+      iconWidth: row
+        ?.querySelector('[data-testid="room-kind-badge"] svg')
+        ?.getBoundingClientRect().width,
+      nameColour: colour('[data-testid="room-name"]'),
+      timeColour: colour('[data-testid="room-time"]')
+    }
+  })
   expect(iconWidth).toBe(14)
   // Name in the primary text colour, time in the secondary one
   expect(nameColour).not.toBe(timeColour)
@@ -93,7 +94,7 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   // They fold and unfold in a short motion (D34), not at once (the item
   // under the space, not the section around it)
   expect(
-    await fixtures.browser.evaluate(
+    await browser.evaluate(
       (name: string) =>
         [
           ...document.querySelectorAll<HTMLElement>(
@@ -116,7 +117,7 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   await screen.getByTestId('create-name').fill(subspace)
   // The list as it is the first time the new subspace shows in it
   // The whole page is watched: the list may be mounted again meanwhile
-  await fixtures.browser.evaluate((name: string) => {
+  await browser.evaluate((name: string) => {
     const observer = new MutationObserver(() => {
       const text =
         document.querySelector('[data-testid="room-list"]')?.textContent ?? ''
@@ -135,7 +136,7 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     screen.getByTestId('room-row').filter({ hasText: subspace })
   ).toBeVisible({ timeout: 30_000 })
   // Under its space from its first showing: it never passes by the top
-  const text = await fixtures.browser.evaluate(
+  const text = await browser.evaluate(
     () => document.body.dataset.firstList ?? ''
   )
   const at = text.indexOf(subspace)
@@ -150,17 +151,20 @@ test('the channels of a space show under it, fold, and a subspace is added from 
 // their form with the space chosen, Back returns to the room the user was in.
 // Need of 2026-11-29 (Clément, reverses « no contacts » of D822): as /new,
 // it shows the search and the contacts, each opening its direct conversation.
-test('« Add a room » of a space opens Create for that space, each kind in it', async fixtures => {
-  const { screen, browser } = fixtures
+test('« Add a room » of a space opens Create for that space, each kind in it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Hub ${stamp}`
   const channel = `Hub leaf ${stamp}`
   const { spaceId } = await createSpaceWithChannel(space, channel)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(
     screen.getByTestId('room-row').filter({ hasText: channel })
   ).toBeVisible({ timeout: 30_000 })
-  await openRoom(fixtures, channel)
+  await openRoom({ screen }, channel)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
@@ -208,12 +212,15 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
 
 // Need of 2026-11-29 (Clément): the Create page of a space offers the
 // contacts as /new does; one opens its direct conversation, outside the space
-test('« Add a room » of a space offers the contacts, and one opens its direct conversation', async fixtures => {
-  const { screen, browser } = fixtures
+test('« Add a room » of a space offers the contacts, and one opens its direct conversation', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Hub people ${stamp}`
   await createSpaceWithChannel(space, `Hub people leaf ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const addRoom = screen.getByRole('button', { name: `Add a room to ${space}` })
   await expect(addRoom).toBeVisible({ timeout: 30_000 })
 
@@ -237,14 +244,17 @@ test('« Add a room » of a space offers the contacts, and one opens its direct 
   ).toBeNull()
 })
 
-test('a new channel or subspace is offered only in the spaces the user may add a room to', async fixtures => {
-  const { screen } = fixtures
+test('a new channel or subspace is offered only in the spaces the user may add a room to', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const own = `Own space ${stamp}`
   const foreign = `Foreign space ${stamp}`
   await createSpaceWithChannel(own, `Own leaf ${stamp}`)
   await bobSpaceAliceJoined(foreign)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(
     screen.getByTestId('room-row').filter({ hasText: foreign })
   ).toBeVisible({ timeout: 30_000 })
@@ -267,18 +277,21 @@ test('a new channel or subspace is offered only in the spaces the user may add a
   // A plain member of Bob's space: it is not offered, so no room is left
   // outside it by a refusal of the server
   await expect(options.filter({ hasText: foreign })).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 })
 
-test('a space opens on what it is and what to do there, not on a conversation', async fixtures => {
-  const { screen, browser } = fixtures
+test('a space opens on what it is and what to do there, not on a conversation', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Landing ${stamp}`
   const { spaceId } = await createSpaceWithChannel(space, `Chan ${stamp}`)
   // Words written there before a space stopped being a conversation
   await aliceSays(spaceId, `old words ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, space)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, space)
 
   const landing = screen.getByTestId('space-landing')
   await expect(landing).toContainText(space, { timeout: 30_000 })
@@ -338,7 +351,7 @@ test('a space opens on what it is and what to do there, not on a conversation', 
 
   // A channel of its card opens from its row, as a chat in common: no
   // « Open » button
-  await openRoom(fixtures, space)
+  await openRoom({ screen }, space)
   const channels = landing.getByTestId('space-channels')
   await expect(channels.getByRole('button', { name: 'Open' })).toHaveCount(0)
   await channels
@@ -350,15 +363,18 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   ).toBeVisible({ timeout: 30_000 })
 })
 
-test('the calls of a space keep their thread under its card', async fixtures => {
-  const { screen } = fixtures
+test('the calls of a space keep their thread under its card', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Calls ${stamp}`
   const spaceId = await bobSpaceAliceJoined(space)
   await bobSays(spaceId, `plain words ${stamp}`)
   await bobOpensCallThread(spaceId, `Call of ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, space)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, space)
 
   await expect(screen.getByTestId('space-landing')).toBeVisible({
     timeout: 30_000
@@ -375,8 +391,11 @@ test('the calls of a space keep their thread under its card', async fixtures => 
   await expect(screen.getByTestId('composer-input')).toHaveCount(0)
 })
 
-test('« Add members » of a channel offers the members of its space before any typing', async fixtures => {
-  const { screen } = fixtures
+test('« Add members » of a channel offers the members of its space before any typing', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const channel = `Members chan ${stamp}`
   const { spaceId } = await createSpaceWithChannel(
@@ -384,9 +403,9 @@ test('« Add members » of a channel offers the members of its space before any 
     channel
   )
   await aliceInvitesBob(spaceId)
-  await signIn(fixtures)
-  await openRoom(fixtures, channel)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, channel)
+  await showRoomInfo({ screen })
 
   await screen.getByTestId('invite-member').click({ timeout: 30_000 })
   // Bob is in the space, not in the channel: offered without a letter typed
@@ -400,15 +419,18 @@ test('« Add members » of a channel offers the members of its space before any 
   ).toHaveCount(0)
 })
 
-test('a sub-space open to the members of a space shows under it before it is joined, a private one never', async fixtures => {
-  const { screen, browser } = fixtures
+test('a sub-space open to the members of a space shows under it before it is joined, a private one never', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Parent ${stamp}`
   const open = `Open branch ${stamp}`
   const members = `Members branch ${stamp}`
   const closed = `Closed branch ${stamp}`
   const { publicId } = await bobSpaceWithSubspaces(space, open, members, closed)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(
     screen.getByTestId('room-row').filter({ hasText: space })
   ).toBeVisible({ timeout: 30_000 })
@@ -438,13 +460,16 @@ test('a sub-space open to the members of a space shows under it before it is joi
     .toContain(publicId)
 })
 
-test('« In the space » offers « No space » and the spaces, and a room made in one shows under it', async fixtures => {
-  const { screen, browser } = fixtures
+test('« In the space » offers « No space » and the spaces, and a room made in one shows under it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Pick space ${stamp}`
   const made = `Picked ${stamp}`
   await createSpaceWithChannel(space, `Pick leaf ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(
     screen.getByTestId('room-row').filter({ hasText: space })
   ).toBeVisible({ timeout: 30_000 })

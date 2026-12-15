@@ -15,12 +15,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a section folds by its title, shows what is unread in it, stays folded, and a search opens it', async fixtures => {
-  const { app, screen } = fixtures
+test('a section folds by its title, shows what is unread in it, stays folded, and a search opens it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const room = `Folded ${String(Date.now())}`
   // Bob wrote in it: unread for alice
   await aliceFilesLowPriority(await createRoom(room, 'Before the fold'))
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: room })
 
   // Filed in low priority
@@ -41,7 +44,7 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
     /unread message/
   )
   // The title folded, with its count, holds AA too
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
 
   // Kept on the device
   await app.open('/')
@@ -69,12 +72,11 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   await expect(row).toBeVisible()
 })
 
-test('the spaces fold too', async fixtures => {
-  const { screen } = fixtures
+test('the spaces fold too', async ({ app, browser, screen }) => {
   const stamp = String(Date.now())
   const space = `Folded space ${stamp}`
   await createSpaceWithChannel(space, `Folded leaf ${stamp}`)
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   for (const [section, item] of [
     ['Spaces', screen.getByTestId('room-row').filter({ hasText: space })]
   ] as const) {
@@ -91,11 +93,14 @@ test('the spaces fold too', async fixtures => {
   }
 })
 
-test('the channels fold too, as the spaces and the direct messages', async fixtures => {
-  const { screen } = fixtures
+test('the channels fold too, as the spaces and the direct messages', async ({
+  app,
+  browser,
+  screen
+}) => {
   const room = `Folded channel ${String(Date.now())}`
   await createRoom(room, 'Read before the fold')
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: room })
   // Opened, it is read: it leaves « New messages » for « Groups »
   await row.click()
@@ -112,12 +117,15 @@ test('the channels fold too, as the spaces and the direct messages', async fixtu
   await expect(row).toBeVisible()
 })
 
-test('a folded category counts its unread rooms, even those under New messages', async fixtures => {
-  const { screen } = fixtures
+test('a folded category counts its unread rooms, even those under New messages', async ({
+  app,
+  browser,
+  screen
+}) => {
   const room = `Counted ${String(Date.now())}`
   // Bob wrote in it: unread for alice, listed under « New messages »
   await createRoom(room, 'Unread in a folded category')
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   const title = screen
     .getByTestId('section-expander')
     .filter({ hasText: 'Groups' })
@@ -133,15 +141,18 @@ test('a folded category counts its unread rooms, even those under New messages',
   await title.click()
 })
 
-test('a folded space counts the unread of its rooms', async fixtures => {
-  const { screen } = fixtures
+test('a folded space counts the unread of its rooms', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Counted space ${stamp}`
   // Bob's message is already there when alice files the room in the space:
   // filing it reads nothing
   const roomId = await createRoom(`Counted leaf ${stamp}`, 'Unread in a space')
   await putInSpace(space, roomId)
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await screen
@@ -154,13 +165,16 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   )
 })
 
-test('« Mark as read » on a folded space reads its rooms', async fixtures => {
-  const { screen } = fixtures
+test('« Mark as read » on a folded space reads its rooms', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Read space ${stamp}`
   const leaf = `Read leaf ${stamp}`
   await putInSpace(space, await createRoom(leaf, 'Unread in a space'))
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await screen
@@ -186,14 +200,17 @@ test('« Mark as read » on a folded space reads its rooms', async fixtures => {
 
 // Bob, 2026-11-09: the count of a folded space stands right beside its
 // chevron, one group « [25] ⌄ », the count first; open, nothing beside it
-test('a folded space shows its count right beside its chevron, and none once open', async fixtures => {
-  const { screen } = fixtures
+test('a folded space shows its count right beside its chevron, and none once open', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Grouped space ${stamp}`
   const leaf = `Grouped leaf ${stamp}`
   const roomId = await createRoom(leaf, 'Unread beside the chevron')
   await putInSpace(space, roomId)
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
   // The item of the space in the list: its row and, beside it, its chevron
@@ -234,8 +251,11 @@ test('a folded space shows its count right beside its chevron, and none once ope
   await expect(item.getByRole('img', { name: /unread/ })).toHaveCount(0)
 })
 
-test('a category shows its first rooms, whole, « Show more » shows the rest, and the open room stays shown', async fixtures => {
-  const { app, screen } = fixtures
+test('a category shows its first rooms, whole, « Show more » shows the rest, and the open room stays shown', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomIds: string[] = []
   for (const letter of ['A', 'B', 'C', 'D', 'E', 'F']) {
@@ -243,7 +263,7 @@ test('a category shows its first rooms, whole, « Show more » shows the rest, a
     await aliceFilesLowPriority(roomId)
     roomIds.push(roomId)
   }
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   const lowPriority = screen
     .getByTestId('section-expander')
     .filter({ hasText: 'Low priority' })
@@ -265,8 +285,11 @@ test('a category shows its first rooms, whole, « Show more » shows the rest, a
   await expect(rows).toHaveCount(6, { timeout: 30_000 })
 })
 
-test('the list shows every room most recent first, each space with its rooms, then by category', async fixtures => {
-  const { app, screen } = fixtures
+test('the list shows every room most recent first, each space with its rooms, then by category', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Ordered space ${stamp}`
   const channel = `Ordered leaf ${stamp}`
@@ -274,7 +297,7 @@ test('the list shows every room most recent first, each space with its rooms, th
   await createSpaceWithChannel(space, channel)
   // Written after: the most recent of the three
   await createRoom(room, 'Newest')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name }).first()
   await expect(row(room)).toBeVisible({ timeout: 30_000 })
@@ -324,13 +347,16 @@ test('the list shows every room most recent first, each space with its rooms, th
   await expect.poll(() => isFirst(room, channel)).toBe(true)
 })
 
-test('a favourite space shows once with its channel, and a favourite channel names its space', async fixtures => {
-  const { screen } = fixtures
+test('a favourite space shows once with its channel, and a favourite channel names its space', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Fav space ${stamp}`
   const channel = `Fav leaf ${stamp}`
   await createSpaceWithChannel(space, channel)
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   // By its name: the favourite channel also names its space below its own
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({
@@ -354,13 +380,16 @@ test('a favourite space shows once with its channel, and a favourite channel nam
   await expect(row(channel).filter({ hasText: space })).toHaveCount(1)
 })
 
-test('the Favourites filter lists a favourite channel of a space once', async fixtures => {
-  const { screen } = fixtures
+test('the Favourites filter lists a favourite channel of a space once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Fav home ${stamp}`
   const channel = `Fav only ${stamp}`
   await createSpaceWithChannel(space, channel)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(space)).toBeVisible({ timeout: 30_000 })
@@ -378,13 +407,16 @@ test('the Favourites filter lists a favourite channel of a space once', async fi
   await expect(row(channel)).toContainText(space)
 })
 
-test('an unread channel of a space shows in New messages until read, and under its space too', async fixtures => {
-  const { screen } = fixtures
+test('an unread channel of a space shows in New messages until read, and under its space too', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `New home ${stamp}`
   const channel = `New leaf ${stamp}`
   await putInSpace(space, await createRoom(channel, 'Unread in a space'))
-  await signIn(fixtures, 'alice', { sections: true })
+  await signIn({ app, browser, screen }, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: channel })
   const top = async (target: {
     boundingBox: () => Promise<{ y: number } | null>
@@ -403,12 +435,15 @@ test('an unread channel of a space shows in New messages until read, and under i
   await expect.poll(() => top(spaces)).toBeLessThan(await top(row))
 })
 
-test('the Broadcasts and Unread filters never list a space, even the open one', async fixtures => {
-  const { screen } = fixtures
+test('the Broadcasts and Unread filters never list a space, even the open one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Chip space ${stamp}`
   await createSpaceWithChannel(space, `Chip leaf ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row.first()).toBeVisible({ timeout: 30_000 })
 
