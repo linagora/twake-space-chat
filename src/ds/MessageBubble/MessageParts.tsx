@@ -6,6 +6,7 @@ import { Icon, Pin } from '@linagora/twake-icons'
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { capitalisedName } from '@/ds/capitalisedName'
+import { rem } from '@/ds/rem'
 import { messageText } from '@/ds/text'
 
 import { AuthorButton } from './AuthorButton'
@@ -76,9 +77,10 @@ export function MessageMeta({
         ml: isTrailing ? 0 : 'auto',
         display: 'inline-flex',
         alignItems: 'center',
-        // One line of the text (`rem(20)`): the 16 px clock and ticks centre
-        // on it, not hang under its baseline in the `flex-end` row
-        minHeight: messageText.lineHeight,
+        // The row aligns its bottom on the bottom of the 20 px text line, and
+        // the middle of the lowercase letters sits 9 px above it: a box of 18
+        // centres the clock and ticks there, as the flat rows do
+        minHeight: rem(18),
         gap: 0.5,
         // Too narrow for the pin, « edited », a mark and the time on one
         // line: the row wraps between them, on the right, and none of them
