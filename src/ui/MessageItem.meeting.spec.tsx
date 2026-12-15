@@ -239,14 +239,13 @@ describe('a meeting of Twake Calendar in the conversation', () => {
       const stamp = within(article)
         .getAllByText(time ?? '')
         .find(element => !shown.contains(element))
-      expect(stamp).toBeTruthy()
+      if (!stamp) throw new Error('the time is not shown under the card')
       expect(
-        shown.compareDocumentPosition(stamp as HTMLElement) &
-          Node.DOCUMENT_POSITION_FOLLOWING
+        shown.compareDocumentPosition(stamp) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy()
       let pushedRight = false
       for (
-        let node: HTMLElement | null = stamp as HTMLElement;
+        let node: HTMLElement | null = stamp;
         node && node !== article;
         node = node.parentElement
       )

@@ -3,8 +3,10 @@
 // « Calendar / Event Invitation Card », Created): a date tile, the title,
 // when it is, and its links. What it says comes in its props; which label a
 // link gets is decided by the screen (MessageItem.meeting.spec.tsx).
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { type ComponentProps, type ReactNode } from 'react'
+
+import { Check, Cross, Icon, type IconProps } from '@linagora/twake-icons'
 
 import { isolatesText } from '@/test/isolatesText'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -356,5 +358,97 @@ describe('MeetingCard, worst-case data', () => {
     expect(getComputedStyle(screen.getByText('thg 11')).whiteSpace).toBe(
       'nowrap'
     )
+  })
+})
+
+// Cases the mutants of the card asked for: what the reader sees or can do
+describe('MeetingCard, details of its parts', () => {
+  const avatar = (initials: string): ReactNode => (
+    <span key={initials}>{initials}</span>
+  )
+
+  it('shows a single attendee, with their avatar and the count', () => {
+    renderCard({
+      attendees: { avatars: [avatar('AM')], label: '1 participant' }
+    })
+
+    const card = screen.getByTestId('meeting-card')
+    expect(within(card).getByText('AM')).toBeTruthy()
+    expect(within(card).getByText('1 participant')).toBeTruthy()
+  })
+
+  it('follows the join link when the screen gives no way to take it', () => {
+    renderCard()
+
+    expect(fireEvent.click(screen.getByRole('link', { name: 'Join' }))).toBe(
+      true
+    )
+  })
+
+  it('centres the link to Calendar under the actions, but not a plain video link', () => {
+    renderCard({
+      video: {
+        href: 'https://other.test/room',
+        label: 'other.test',
+        isService: false,
+        copyLabel: 'Copy link',
+        onCopy: jest.fn()
+      }
+    })
+
+    expect(
+      getComputedStyle(
+        screen.getByRole('link', { name: 'See in your Calendar' })
+      ).alignSelf
+    ).toBe('center')
+    expect(
+      getComputedStyle(screen.getByRole('link', { name: 'other.test' }))
+        .alignSelf
+    ).not.toBe('center')
+  })
+
+  it('stretches the join to the width left on the card', () => {
+    renderCard()
+
+    expect(
+      getComputedStyle(screen.getByRole('link', { name: 'Join' })).flexGrow
+    ).toBe('1')
+  })
+
+  it('separates Yes from No by a divider on the side of Yes only', () => {
+    renderCard({
+      answers: {
+        label: 'Will you attend?',
+        yesLabel: 'Yes',
+        noLabel: 'No',
+        onAnswer: jest.fn()
+      }
+    })
+
+    const border = (name: string): string =>
+      getComputedStyle(screen.getByRole('button', { name })).borderRight
+    expect(border('Yes')).toContain('1px solid')
+    expect(border('No')).not.toContain('1px solid')
+  })
+
+  it('draws a tick on Yes and a cross on No', () => {
+    renderCard({
+      answers: {
+        label: 'Will you attend?',
+        yesLabel: 'Yes',
+        noLabel: 'No',
+        onAnswer: jest.fn()
+      }
+    })
+
+    const drawn = (name: string): string =>
+      screen.getByRole('button', { name }).querySelector('svg')?.innerHTML ?? ''
+    const alone = (icon: IconProps['icon']): string => {
+      const { container } = render(<Icon icon={icon} />)
+      return container.querySelector('svg')?.innerHTML ?? ''
+    }
+    expect(drawn('Yes')).toBe(alone(Check))
+    expect(drawn('No')).toBe(alone(Cross))
+    expect(alone(Check)).not.toBe(alone(Cross))
   })
 })

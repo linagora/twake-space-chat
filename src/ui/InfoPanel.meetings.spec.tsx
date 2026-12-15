@@ -1386,7 +1386,7 @@ describe('the meetings of a room in its info pane', () => {
       expect(within(row).queryByText('Nov', { exact: true })).toBeNull()
       expect(within(row).queryByText('26', { exact: true })).toBeNull()
       // No « Daily », « Weekly »… beyond the title itself
-      const rest = (row.textContent ?? '').replace(DAILY.title, '')
+      const rest = row.textContent.replace(DAILY.title, '')
       expect(rest).not.toMatch(/daily|weekly|monthly|yearly|repeat|recurr/i)
     })
 
@@ -1543,6 +1543,18 @@ describe('the meetings of a room in its info pane', () => {
       expect(join.getAttribute('href')).toBe(VIDEO)
       expect(join.getAttribute('target')).toBe('_blank')
       expect(join.getAttribute('rel')).toContain('noopener')
+    })
+
+    // Beside the title and the « … »: the width of its words, not of its row
+    it('keeps « Join » to the width of its label in the row', async () => {
+      renderPane({
+        meetings: [associated('s', STANDUP), associated('r', REVIEW)]
+      })
+
+      const row = await rowOf(await meetingsSection(), STANDUP.title)
+
+      const join = await within(row).findByRole('link', { name: JOIN })
+      expect(getComputedStyle(join).flexGrow).not.toBe('1')
     })
 
     it('offers « Join » from the very start of the meeting', async () => {
@@ -1729,7 +1741,8 @@ describe('the meetings of a room in its info pane', () => {
         'a site named like it',
         'https://twake.test.evil.test/calendar/events/1'
       ],
-      ['the same host without https', 'http://twake.test/calendar/events/1']
+      ['the same host without https', 'http://twake.test/calendar/events/1'],
+      ['an address that is none', 'not an address']
     ])(
       'offers no « See in your Calendar » for a link to %s',
       async (_case, url) => {
