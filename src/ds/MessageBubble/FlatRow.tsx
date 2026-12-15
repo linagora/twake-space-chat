@@ -4,6 +4,7 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { messageText } from '../text'
 import { AuthorButton } from './AuthorButton'
 import { FlatReplyQuote, quoteOffset } from './FlatReplyQuote'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
@@ -180,7 +181,22 @@ function FlatText({
     >
       {body}
       {marks}
-      {after}
+      {after ? (
+        <Box
+          component="span"
+          sx={{
+            display: 'inline-block',
+            fontSize: messageText.fontSize,
+            lineHeight: messageText.lineHeight,
+            // An icon has no baseline of its own: `middle` puts it on the
+            // middle of the x-height of the text, and the inline-block gives
+            // the row the baseline of the text line.
+            '& > *': { verticalAlign: 'middle' }
+          }}
+        >
+          {after}
+        </Box>
+      ) : null}
     </Box>
   )
 }
