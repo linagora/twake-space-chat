@@ -477,9 +477,10 @@ export function describeMessageSenderContract(
     it('sends the uploaded files as messages of the user, in the order of the list', async () => {
       const first = await upload(file('a.png', 'image/png'))
       const second = await upload(file('b.mp4', 'video/mp4'))
-      const third = await upload(
-        file('c.png', 'image/png', { caption: 'Our trip' })
-      )
+      const third = {
+        ...(await upload(file('c.png', 'image/png'))),
+        caption: 'Our trip'
+      }
 
       expect(
         await sender.sendUploaded(
@@ -526,6 +527,21 @@ export function describeMessageSenderContract(
       })
 
       expect(sent.map(message => message.text)).toEqual(['', 'Our trip'])
+    })
+
+    it('sends no caption baked into an uploaded file that is not the last', async () => {
+      const first = await upload(
+        file('a.png', 'image/png', { caption: 'Baked in' })
+      )
+      const second = await upload(file('b.png', 'image/png'))
+
+      await sender.sendUploaded(subject.roomId, [first, second], null, null)
+      const sent = await subject.settle(async () => {
+        const found = await galleryMessages()
+        return found.length === 2 && found
+      })
+
+      expect(sent.map(message => message.text)).toEqual(['', ''])
     })
 
     it('answers the quoted message with the first file only', async () => {
