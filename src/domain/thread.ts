@@ -5,6 +5,8 @@ const TITLE_MAX_LENGTH = 100
 export interface ThreadReply {
   senderId: string
   senderName: string
+  /** `mxc://` picture of the sender; absent when none. */
+  senderAvatarUrl?: string | null
   text: string
   /** Epoch milliseconds. */
   sentAt: number

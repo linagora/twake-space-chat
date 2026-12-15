@@ -15,6 +15,13 @@ export function toPerson(member: RoomMember): {
   }
 }
 
+/** The `senderAvatarUrl` of a picture, nothing when there is none. */
+export function withAvatar(mxcUrl: string | null | undefined): {
+  senderAvatarUrl?: string
+} {
+  return mxcUrl ? { senderAvatarUrl: mxcUrl } : {}
+}
+
 /** The name a member goes by in the room; the Matrix id for a stranger. */
 export function displayNameOf(room: Room, userId: string): string {
   return room.getMember(userId)?.name ?? userId
