@@ -4534,7 +4534,7 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 
 ## D940. A gallery goes out once all its files are up; videos join it (decided by Clément, 2026-12-15; completes D89)
 
-- The events of one send go out only once every file is uploaded, back to back, so the recipient gets one ready gallery.
-- A room that turned encrypted between upload and send refuses the send (`room_encryption_changed`); the screen uploads again.
-- Images and videos join one album; other files stay separate messages.
-- The caption and its mentions are given when the gallery is sent, not at upload: they go with the last file actually sent, so a discarded or refused last file does not take the caption with it.
+- Events go out once every file is up, back to back: the recipient gets one ready gallery.
+- A room turned encrypted after the upload refuses the send (`room_encryption_changed`); the files go up again.
+- Images and videos share an album; other files stay apart.
+- Caption and mentions are set at send time, on the last file sent.
