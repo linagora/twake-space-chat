@@ -20,7 +20,10 @@ import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
 import { showDateJumpFailed } from './showDateJumpFailed'
 import { useAnnouncement } from './useAnnouncement'
-import { useAssistantPanelAction } from './useAssistantPanelOffer'
+import {
+  useAssistantPanelAction,
+  type OpenAssistant
+} from './useAssistantPanelOffer'
 import { useConversationRoom } from './useConversationRoom'
 import { useFloatingHeader } from './useFloatingHeader'
 import { useI18n } from './useI18n'
@@ -55,6 +58,8 @@ interface ChatPaneProps {
   isAssistantOpen?: boolean
   /** Opens or closes it; `newSinceId` is the first unread message. */
   onToggleAssistant?: (newSinceId: string | null) => void
+  /** Opens it on a period of the « Summarize › » menu, or replaces it. */
+  onOpenAssistant?: OpenAssistant
   /** The search of the room, in its info panel. */
   onSearch: () => void
   /** Several pins: the pinned bar opens them all in the side pane (D494). */

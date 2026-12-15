@@ -116,6 +116,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
 import { ReactionPickerPopover } from './ReactionPickerPopover'
+import { StatusEmoji } from './StatusEmoji'
 import { TaskCards } from './TaskCards'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
@@ -1116,6 +1117,14 @@ function MessageItemView({
       }
       authorLabel={t('profile.open', { name: message.senderName })}
       botLabel={message.isFromBot ? t('profile.bot') : null}
+      authorMark={
+        isDirectRoom ? null : (
+          <StatusEmoji
+            userId={message.senderId}
+            data-testid="author-status-emoji"
+          />
+        )
+      }
       avatar={
         <PersonAvatar
           name={message.senderName}

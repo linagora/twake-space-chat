@@ -107,6 +107,8 @@ export interface MessageBubbleProps {
   authorLabel?: string
   /** « Bot », beside the name of an author that is one. */
   botLabel?: string | null
+  /** Beside the name of the author: the emoji of their status. */
+  authorMark?: ReactNode
   /** First message of a run by the same author: shows the name. */
   isFirstOfGroup?: boolean
   /** Last message of a run by the same author: shows the avatar, at its foot. */
@@ -222,6 +224,7 @@ function MessageBubbleView({
   onAuthorClick,
   authorLabel,
   botLabel,
+  authorMark,
   quote,
   forwardedLabel,
   shieldLabel,
@@ -311,6 +314,7 @@ function MessageBubbleView({
       author={author}
       authorLabel={authorLabel}
       botLabel={botLabel}
+      authorMark={authorMark}
       onAuthorClick={onAuthorClick}
       isFlat={isFlat}
     />

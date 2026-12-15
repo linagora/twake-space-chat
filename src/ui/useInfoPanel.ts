@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { type SetURLSearchParams } from 'react-router'
 
+import { type SummaryPick } from '@/domain/summaryPeriod'
+
 import { useChatApp } from './chatAppContext'
 
 /** What the side pane of a room shows, or that it is closed. */
@@ -12,6 +14,8 @@ export interface AssistantRequest {
   threadId: string | null
   /** The first message the user had not read, if any. */
   newSinceId: string | null
+  /** Only the messages of this period; `label` words its chip. */
+  period: { fromTs: number; toTs: number; label: string } | null
 }
 
 /** What the address asks of the side pane (`?search=1`, `?info=1`, `?assistant=`). */
@@ -45,6 +49,12 @@ export function useInfoPanel(
   toggleInfo: () => void
   /** Opens or closes Twake Assistant on the room; `newSinceId` at opening. */
   toggleAssistant: (newSinceId: string | null) => void
+  /** Opens Twake Assistant on a period, or replaces the one open. */
+  openAssistant: (request: {
+    pick: SummaryPick
+    newSinceId: string | null
+    period: AssistantRequest['period']
+  }) => void
   /** Closes the pane, saying so when it was the assistant. */
   close: () => void
 } {
@@ -85,7 +95,8 @@ export function useInfoPanel(
           panel: 'assistant',
           assistant: {
             threadId: thread === '' ? null : thread,
-            newSinceId: null
+            newSinceId: null,
+            period: null
           }
         }
       if (
@@ -139,7 +150,25 @@ export function useInfoPanel(
     setChoice({
       roomId: id,
       panel: 'assistant',
-      assistant: { threadId: null, newSinceId }
+      assistant: { threadId: null, newSinceId, period: null }
+    })
+  }
+  const openAssistant: ReturnType<typeof useInfoPanel>['openAssistant'] = ({
+    pick,
+    newSinceId,
+    period
+  }) => {
+    if (infoPanel !== 'assistant') trackAssistant(true, null)
+    app.tracking.trackUiAction({
+      name: 'assistant_summary_period_picked',
+      roomId: id,
+      period: pick,
+      input: 'pointer'
+    })
+    setChoice({
+      roomId: id,
+      panel: 'assistant',
+      assistant: { threadId: null, newSinceId, period }
     })
   }
   return {
@@ -150,6 +179,7 @@ export function useInfoPanel(
     setInfoPanel,
     toggleInfo,
     toggleAssistant,
+    openAssistant,
     close
   }
 }

@@ -540,10 +540,11 @@ function sidePane({
       {assistant ? (
         <KeptPage isHidden={profileId !== null}>
           <AssistantPanel
-            key={`${id}:${assistant.threadId ?? ''}`}
+            key={`${id}:${assistant.threadId ?? ''}:${assistant.period?.label ?? ''}`}
             roomId={id}
             threadId={assistant.threadId}
             newSinceId={assistant.newSinceId}
+            period={assistant.period}
             onClose={closeInfo}
           />
         </KeptPage>
@@ -613,6 +614,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
             onToggleInfo={info.toggleInfo}
             isAssistantOpen={info.infoPanel === 'assistant'}
             onToggleAssistant={info.toggleAssistant}
+            onOpenAssistant={info.openAssistant}
             onSearch={() => {
               info.setInfoPanel('search')
             }}

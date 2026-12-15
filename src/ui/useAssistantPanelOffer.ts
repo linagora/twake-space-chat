@@ -2,10 +2,19 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 
 import { offersAssistantPanel } from '@/domain/roomTranscript'
+import {
+  summaryBounds,
+  summaryPickOf,
+  type SummaryPick
+} from '@/domain/summaryPeriod'
 
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
+import { summaryLabel } from './summaryLabel'
+import { useI18n } from './useI18n'
+import { type AssistantRequest } from './useInfoPanel'
 import { useIsMyAssistant } from './useMyBot'
+import { type SummarizeAction } from './useSummarize'
 
 /**
  * Whether Twake Assistant may be opened on a room: the stack of the workplace
@@ -38,6 +47,21 @@ export function useAssistantPanelOffer(roomId: string): boolean {
   )
 }
 
+/** What the screen does with a period of the « Summarize › » menu. */
+export type OpenAssistant = (request: {
+  pick: SummaryPick
+  newSinceId: string | null
+  period: AssistantRequest['period']
+}) => void
+
+/** The assistant button of the header, and its « Summarize › » menu. */
+export interface AssistantPanel {
+  isOpen: boolean
+  onToggle: () => void
+  /** « Summarize › » of the header menu, where the screen can open it. */
+  summarize: SummarizeAction | null
+}
+
 /**
  * The button of the header: null where the assistant is not offered or the
  * screen gave no handler, else its state and what a press does.
@@ -53,16 +77,40 @@ export function useAssistantPanelAction(
     roomId: string
     isAssistantOpen?: boolean | undefined
     onToggleAssistant?: ((newSinceId: string | null) => void) | undefined
+    onOpenAssistant?: OpenAssistant | undefined
   },
   firstNewId: string | null
-): { isOpen: boolean; onToggle: () => void } | null {
-  const { onToggleAssistant } = props
+): AssistantPanel | null {
+  const { onToggleAssistant, onOpenAssistant } = props
+  const { t, lang } = useI18n()
   const isOffered = useAssistantPanelOffer(props.roomId)
   if (!isOffered || !onToggleAssistant) return null
   return {
     isOpen: props.isAssistantOpen === true,
     onToggle: () => {
       onToggleAssistant(firstNewId)
-    }
+    },
+    summarize: onOpenAssistant
+      ? {
+          onPick: pick => {
+            const request = { pick: summaryPickOf(pick) }
+            if (pick === 'unread')
+              onOpenAssistant({
+                ...request,
+                newSinceId: firstNewId,
+                period: null
+              })
+            else
+              onOpenAssistant({
+                ...request,
+                newSinceId: null,
+                period: {
+                  ...summaryBounds(pick, Date.now()),
+                  label: summaryLabel(pick, t, lang)
+                }
+              })
+          }
+        }
+      : null
   }
 }

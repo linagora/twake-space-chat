@@ -48,6 +48,9 @@ jest.mock('@/adapters/matrix/quietLogger', () => ({
 interface WorkerSide {
   control: { start(c: MatrixCredentials, o: object): Promise<unknown> }
   messageSender: { send(): Promise<void>; ping(): Promise<string> }
+  chatRepository: { fetchSyncState(): Promise<unknown> }
+  presence: { subscribeFocus(listener: () => void): () => void }
+  control2: { start(): Promise<unknown> }
 }
 
 async function connectedTab(): Promise<{
@@ -80,6 +83,9 @@ async function connectedTab(): Promise<{
   const rpc = connectRpc<{
     control: WorkerSide['control']
     'messageSender @a:hs.test': WorkerSide['messageSender']
+    'chatRepository @a:hs.test': WorkerSide['chatRepository']
+    'presence @a:hs.test': WorkerSide['presence']
+    control2: WorkerSide['control2']
   }>(channel.port2, target => (target === 'tab' ? tab : undefined))
   for (const connect of listeners.get('connect') ?? []) {
     connect({ ports: [channel.port1] })
@@ -87,7 +93,10 @@ async function connectedTab(): Promise<{
   return {
     worker: {
       control: rpc.remote('control'),
-      messageSender: rpc.remote('messageSender @a:hs.test')
+      messageSender: rpc.remote('messageSender @a:hs.test'),
+      chatRepository: rpc.remote('chatRepository @a:hs.test'),
+      presence: rpc.remote('presence @a:hs.test'),
+      control2: rpc.remote('control2')
     },
     reports,
     close: () => {
@@ -128,6 +137,83 @@ describe('an error thrown in a method the worker serves', () => {
     await settle()
 
     expect(reports).toEqual([])
+    close()
+  })
+})
+
+describe('a call on the port of an account the worker does not run', () => {
+  // WebKit relaunches a killed shared worker and reconnects the old page to
+  // it (Sentry 383): the calls of its focus meet a worker with no session.
+  it('is a breadcrumb, never an error with the method as operation', async () => {
+    const { worker, reports, close } = await connectedTab()
+
+    await worker.chatRepository.fetchSyncState().catch(() => undefined)
+    worker.presence.subscribeFocus(() => undefined)
+    await settle()
+
+    expect(reports.map(([error, context]) => [error.message, context])).toEqual(
+      [
+        [
+          'chatRepository.fetchSyncState: account not running',
+          { area: 'worker', operation: 'warn' }
+        ],
+        [
+          'presence.subscribeFocus: account not running',
+          { area: 'worker', operation: 'warn' }
+        ]
+      ]
+    )
+    close()
+  })
+
+  it('names no user id in what it reports', async () => {
+    const { worker, reports, close } = await connectedTab()
+
+    worker.presence.subscribeFocus(() => undefined)
+    await settle()
+
+    expect(reports.map(([error]) => error.message).join()).not.toContain('@a')
+    close()
+  })
+
+  it('still rejects the caller with account_not_running', async () => {
+    const { worker, close } = await connectedTab()
+
+    await expect(worker.chatRepository.fetchSyncState()).rejects.toThrow(
+      'account_not_running'
+    )
+    close()
+  })
+})
+
+describe('a call on a target that is no account port of a missing account', () => {
+  it('keeps its error report for an unknown target', async () => {
+    const { worker, reports, close } = await connectedTab()
+
+    await worker.control2.start().catch(() => undefined)
+    await settle()
+
+    expect(reports.map(([error, context]) => [error.message, context])).toEqual(
+      [
+        [
+          'rpc: no control2.start',
+          { area: 'worker', operation: 'control2.start' }
+        ]
+      ]
+    )
+    close()
+  })
+
+  it('keeps its error report for a method a running account lacks', async () => {
+    const { worker, reports, close } = await connectedTab()
+    await worker.control.start(A, { liveKitUrl: null })
+
+    await worker.chatRepository.fetchSyncState().catch(() => undefined)
+    await settle()
+
+    expect(reports.map(([error]) => error.message)).toEqual([
+      'rpc: no chatRepository @a:hs.test.fetchSyncState'
+    ])
     close()
   })
 })
