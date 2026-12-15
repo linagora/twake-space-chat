@@ -5,6 +5,7 @@ import {
   type RoomRequestError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { ignoreExpected } from '@/domain/expected'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 import { hasMeetingUid } from '@/domain/meetingFields'
 import { type Result } from '@/domain/result'
@@ -132,8 +133,8 @@ export function makeRoomMeetings({
     openMeetingsToAdmins: async roomId => {
       try {
         await chatRepository.saveMeetingLevel(roomId)
-        // eslint-disable-next-line no-restricted-syntax -- expected: best effort, opening the room never fails
-      } catch {
+      } catch (error) {
+        ignoreExpected(error, 'best effort, opening the room never fails')
         return
       }
     }

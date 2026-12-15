@@ -8,6 +8,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { expected, ignoreExpected } from '@/domain/expected'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import {
   GIFS_STATE_TYPE,
@@ -209,10 +210,16 @@ async function addToSpace(
     )
   } catch (error) {
     // Never leave a room outside the space it was made for
-    // eslint-disable-next-line no-restricted-syntax -- expected: the room is already being abandoned, the first error is the one thrown
-    await client.leave(roomId).catch(() => undefined)
-    // eslint-disable-next-line no-restricted-syntax -- expected: same, the first error is the one thrown
-    await client.forget(roomId).catch(() => undefined)
+    await client
+      .leave(roomId)
+      .catch(
+        expected(
+          'the room is already being abandoned, the first error is the one thrown'
+        )
+      )
+    await client
+      .forget(roomId)
+      .catch(expected('same, the first error is the one thrown'))
     throw error
   }
 }
@@ -229,8 +236,9 @@ async function keepMembersFromPosting(
 ): Promise<void> {
   const levels: Record<string, unknown> = await client
     .getStateEvent(roomId, EventType.RoomPowerLevels, '')
-    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
-    .catch(() => ({ events_default: Infinity }))
+    .catch(
+      expected('best effort, the room is made', { events_default: Infinity })
+    )
   const members = readPowerLevel(levels, 'users_default')
   if (readPowerLevel(levels, 'events_default') > members) return
   await client
@@ -240,8 +248,7 @@ async function keepMembersFromPosting(
       { ...levels, events_default: Math.max(MODERATOR_LEVEL, members + 1) },
       ''
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
-    .catch(() => undefined)
+    .catch(expected('best effort, the room is made'))
 }
 
 /**
@@ -267,8 +274,8 @@ async function openMeetingsToModerators(
         ''
       )
     }
-    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'best effort, the room is made')
     return
   }
 }

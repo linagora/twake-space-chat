@@ -14,6 +14,7 @@ import {
   type RoomList,
   type RoomListProgress
 } from '@/application/ports/RoomList'
+import { ignoreExpected } from '@/domain/expected'
 import { ROOM_NOTIFICATION_PREFS_TYPE } from '@/domain/extensions'
 import {
   type RoomFlags,
@@ -528,8 +529,8 @@ export class MatrixRoomListReader implements RoomList {
     }
     try {
       await this.#client.setAccountData(ROOM_NOTIFICATION_PREFS_TYPE, content)
-      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user it was not saved')
       return { ok: false, error: 'request_failed' }
     }
     this.#notificationPrefsHere.set(roomId, stored)

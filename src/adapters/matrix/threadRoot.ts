@@ -5,6 +5,8 @@ import {
   type Room
 } from 'matrix-js-sdk'
 
+import { ignoreExpected } from '@/domain/expected'
+
 /**
  * `threadId`, the root of the thread the event answers in, to spread on what
  * is read from it; nothing for the main timeline or the root itself. Used by:
@@ -32,8 +34,11 @@ export async function threadRootFor(
       quoted = client.getEventMapper()(
         await client.fetchRoomEvent(room.roomId, quotedId)
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: no such event, the result tells the user it cannot move
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'no such event, the result tells the user it cannot move'
+      )
       return null
     }
   }

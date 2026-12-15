@@ -1,3 +1,4 @@
+import { ignoreExpected } from '@/domain/expected'
 const MAX_WIDTH = 1920
 const QUALITY = 0.85
 
@@ -27,8 +28,8 @@ export async function encodeJpeg(png: Uint8Array): Promise<Uint8Array | null> {
     })
     const jpeg = new Uint8Array(await blob.arrayBuffer())
     return jpeg.byteLength < png.byteLength ? jpeg : null
-    // eslint-disable-next-line no-restricted-syntax -- expected: no JPEG leaves the PNG as it is
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'no JPEG leaves the PNG as it is')
     return null
   } finally {
     bitmap?.close()

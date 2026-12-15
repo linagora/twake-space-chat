@@ -34,6 +34,7 @@ import {
   type CallMember,
   type CallRing
 } from '@/domain/call'
+import { expected } from '@/domain/expected'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
@@ -439,9 +440,9 @@ export class MatrixCalls implements Calls {
     // The caller alone writes the line of the call, once (D108: in the clear)
     const line = this.#outgoing.end(roomId, Date.now())
     if (line) {
-      await this.#sendInClear(roomId, line.type, line.content)
-        // eslint-disable-next-line no-restricted-syntax -- expected: a line not written is a call with no line, nothing else
-        .catch(() => undefined)
+      await this.#sendInClear(roomId, line.type, line.content).catch(
+        expected('a line not written is a call with no line, nothing else')
+      )
     }
   }
 

@@ -21,6 +21,7 @@ import {
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
 import { type Device, type DeviceSecurity } from '@/domain/encryption'
+import { ignoreExpected } from '@/domain/expected'
 import { type Result } from '@/domain/result'
 
 import { RecoveryKeyHolder } from './RecoveryKeyHolder'
@@ -174,8 +175,11 @@ export class MatrixEncryption implements Encryption {
       // set aside back
       const opening = await this.#findOpenedStorageKey(key)
       return opening.stored ? opening.keyId !== null : null
-      // eslint-disable-next-line no-restricted-syntax -- expected: a key description of an unknown algorithm, or the server down: cannot tell
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a key description of an unknown algorithm, or the server down: cannot tell'
+      )
       return null
     }
   }
@@ -229,8 +233,11 @@ export class MatrixEncryption implements Encryption {
   async #keyFromText(text: string): Promise<Uint8Array | null> {
     try {
       return decodeRecoveryKey(text)
-      // eslint-disable-next-line no-restricted-syntax -- expected: not a recovery key, so a phrase, if the account has one
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'not a recovery key, so a phrase, if the account has one'
+      )
       // see above
     }
     try {
@@ -243,8 +250,11 @@ export class MatrixEncryption implements Encryption {
         phrase.iterations,
         phrase.bits ?? 256
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: a failed derivation or read is a key that does not open
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a failed derivation or read is a key that does not open'
+      )
       return null
     }
   }
@@ -399,8 +409,11 @@ export class MatrixEncryption implements Encryption {
         .getCrypto()
         ?.getDeviceVerificationStatus(userId, deviceId)
       return status?.isVerified() === true
-      // eslint-disable-next-line no-restricted-syntax -- expected: a crypto that fails vouches for nothing, so the device is not verified
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a crypto that fails vouches for nothing, so the device is not verified'
+      )
       return false
     }
   }

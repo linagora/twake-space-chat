@@ -4,6 +4,7 @@ import {
   type MatrixEvent
 } from 'matrix-js-sdk'
 
+import { ignoreExpected } from '@/domain/expected'
 import { type MessageVersion } from '@/domain/message'
 
 import { readVersionText } from './readMessages'
@@ -25,8 +26,8 @@ export async function readMessageVersions(
     edits = (
       await client.relations(roomId, messageId, RelationType.Replace, null)
     ).events
-    // eslint-disable-next-line no-restricted-syntax -- expected: the edit the client holds stands in
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'the edit the client holds stands in')
     const replacing = event.replacingEvent()
     edits = replacing ? [replacing] : []
   }

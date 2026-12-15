@@ -2,6 +2,7 @@ import { createSdk, type Sdk } from '@linagora/twake-sdk'
 import Intents, { type StartedIntent } from 'cozy-interapp'
 
 import { type IntentFetch } from '@/application/ports/IntentFetch'
+import { expected } from '@/domain/expected'
 
 import { exchangeRenewing } from './tokenExchange'
 
@@ -254,8 +255,12 @@ export class ShownIntent {
         if (isAbandoned || run !== this.#run) started.stop()
         return null
       })
-      // eslint-disable-next-line no-restricted-syntax -- expected: the failure of the intent rejects `started`, handled below
-      .catch(() => null)
+      .catch(
+        expected(
+          'the failure of the intent rejects `started`, handled below',
+          null
+        )
+      )
     this.#started = started
     try {
       return await Promise.race([started, limit.expired, cancelled])

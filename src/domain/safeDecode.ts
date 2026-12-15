@@ -1,3 +1,4 @@
+import { ignoreExpected } from './expected'
 /**
  * The text a percent-encoded `text` stands for; null when one of its escapes
  * does not decode (`%E0`, `%`), where `decodeURIComponent` throws a URIError.
@@ -10,8 +11,8 @@
 export function safeDecode(text: string): string | null {
   try {
     return decodeURIComponent(text)
-    // eslint-disable-next-line no-restricted-syntax -- expected: a broken escape names nothing
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a broken escape names nothing')
     return null
   }
 }

@@ -1,5 +1,6 @@
 import { type CalendarAvailability } from '@/application/ports/CalendarAvailability'
 import { type BusyBlock, busyUntil } from '@/domain/busyBlock'
+import { ignoreExpected } from '@/domain/expected'
 
 // How far past now the freebusy looks: a busy time longer than that shows as
 // ending there
@@ -48,8 +49,8 @@ export class TwakeCalendarAvailability implements CalendarAvailability {
       for (const { email, id } of known) {
         until.set(email, busyUntil(blocks.get(String(id)) ?? [], now))
       }
-      // eslint-disable-next-line no-restricted-syntax -- expected: calendar out of reach, nobody is shown busy
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'calendar out of reach, nobody is shown busy')
       return new Map(emails.map(email => [email, null]))
     }
     return until

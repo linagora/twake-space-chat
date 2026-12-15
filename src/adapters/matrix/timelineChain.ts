@@ -6,6 +6,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type FetchOlderMessagesError } from '@/application/ports/ChatRepository'
+import { ignoreExpected } from '@/domain/expected'
 import { type Result } from '@/domain/result'
 
 import { eventsOf, mainTimelineOf } from './mainTimeline'
@@ -59,8 +60,11 @@ export class TimelineChains {
   ): Promise<EventTimeline | null> {
     try {
       return await this.#client.getEventTimeline(set, eventId)
-      // eslint-disable-next-line no-restricted-syntax -- expected: a message the server does not know, or one we may not read, leaves the latest messages
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a message the server does not know, or one we may not read, leaves the latest messages'
+      )
       return null
     }
   }
@@ -84,8 +88,8 @@ export class TimelineChains {
         backwards,
         limit: PAGE_SIZE
       })
-      // eslint-disable-next-line no-restricted-syntax -- expected: the caller is told by the result
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the caller is told by the result')
       return { ok: false, error: 'request_failed' }
     }
     await Promise.allSettled(

@@ -6,6 +6,9 @@ import {
   SlidingSyncState
 } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { expected } from '@/domain/expected'
+import { ignoreExpected } from '@/domain/expected'
+
 type FetchedEvent = ReturnType<MatrixClient['fetchRoomEvent']>
 
 /**
@@ -45,8 +48,10 @@ export function prefetchRelationParents(
     const request = started.get(key)
     if (!request) return fetchEvent(roomId, eventId)
     started.delete(key)
-    // eslint-disable-next-line no-restricted-syntax -- expected: asked again, whose own error reaches the caller
-    return request.catch(() => fetchEvent(roomId, eventId))
+    return request.catch((error: unknown) => {
+      ignoreExpected(error, 'asked again, whose own error reaches the caller')
+      return fetchEvent(roomId, eventId)
+    })
   }
 
   // Async: an id the SDK cannot write in a URL rejects, never throws in the
@@ -60,8 +65,11 @@ export function prefetchRelationParents(
     for (const [roomId, data] of Object.entries(response.rooms)) {
       for (const parentId of missingParents(client, roomId, data)) {
         const request = startRequest(roomId, parentId)
-        // eslint-disable-next-line no-restricted-syntax -- expected: whoever takes the request asks again; one nobody takes is no error
-        request.catch(() => undefined)
+        request.catch(
+          expected(
+            'whoever takes the request asks again; one nobody takes is no error'
+          )
+        )
         started.set(keyOf(roomId, parentId), request)
       }
     }

@@ -3,6 +3,8 @@ import {
   SlidingSyncEvent
 } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { ignoreExpected } from '@/domain/expected'
+
 /**
  * How long the sliding sync may go without a sign of life before it counts
  * as stopped: the long poll (30 s), the buffer of the SDK (10 s) and a margin.
@@ -83,8 +85,11 @@ export function watchSync(
       timer = setInterval(check, CHECK_MS)
     }
     const loop = start()
-    // eslint-disable-next-line no-restricted-syntax -- expected: the SDK logs the error itself (client.js startClient), which quietLogger reports
-    loop.then(unwatch).catch(() => {
+    loop.then(unwatch).catch((error: unknown) => {
+      ignoreExpected(
+        error,
+        'the SDK logs the error itself (client.js startClient), which quietLogger reports'
+      )
       stopped('loop-ended')
     })
     return loop

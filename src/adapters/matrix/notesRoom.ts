@@ -8,6 +8,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { expected } from '@/domain/expected'
 import { NOTES_ROOM_ACCOUNT_DATA, NOTES_ROOM_TYPE } from '@/domain/room'
 import { type CreateRoomResult } from '@/domain/roomManagement'
 
@@ -116,8 +117,11 @@ async function leaveEmptyDuplicates(
     duplicates.map(room =>
       client
         .leave(room.roomId)
-        // eslint-disable-next-line no-restricted-syntax -- expected: an empty duplicate left behind is tried again at the next open, the open never depends on it
-        .catch(() => undefined)
+        .catch(
+          expected(
+            'an empty duplicate left behind is tried again at the next open, the open never depends on it'
+          )
+        )
     )
   )
 }
