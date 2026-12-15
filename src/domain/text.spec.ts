@@ -4,6 +4,7 @@ import {
   isNameTooLong,
   nonBlank,
   normalizeStatus,
+  splitStatusEmoji,
   stripBidi
 } from './text'
 
@@ -47,5 +48,45 @@ describe('isNameTooLong', () => {
   it('accepts 100 characters once trimmed and refuses 101', () => {
     expect(isNameTooLong(` ${'x'.repeat(MAX_NAME_LENGTH)} `)).toBe(false)
     expect(isNameTooLong('x'.repeat(MAX_NAME_LENGTH + 1))).toBe(true)
+  })
+})
+
+describe('splitStatusEmoji, the emoji a status starts with', () => {
+  it('splits a leading emoji and the space after it', () => {
+    expect(splitStatusEmoji('🏖️ En vacances')).toEqual({
+      emoji: '🏖️',
+      text: 'En vacances'
+    })
+    expect(splitStatusEmoji('😀 Hello')).toEqual({
+      emoji: '😀',
+      text: 'Hello'
+    })
+  })
+
+  it('keeps a joined sequence, a flag and a keycap whole', () => {
+    expect(splitStatusEmoji('👩‍💻 Coding').emoji).toBe('👩‍💻')
+    expect(splitStatusEmoji('🇫🇷 Paris')).toEqual({
+      emoji: '🇫🇷',
+      text: 'Paris'
+    })
+    expect(splitStatusEmoji('1️⃣ First').emoji).toBe('1️⃣')
+  })
+
+  it('has no emoji when the status does not start with one', () => {
+    expect(splitStatusEmoji('En vacances')).toEqual({
+      emoji: null,
+      text: 'En vacances'
+    })
+    expect(splitStatusEmoji('Off 🏖️')).toEqual({ emoji: null, text: 'Off 🏖️' })
+    expect(splitStatusEmoji('')).toEqual({ emoji: null, text: '' })
+  })
+
+  it('does not take a digit or a symbol of the text for an emoji', () => {
+    expect(splitStatusEmoji('1 truc')).toEqual({ emoji: null, text: '1 truc' })
+    expect(splitStatusEmoji('#1 fan')).toEqual({ emoji: null, text: '#1 fan' })
+  })
+
+  it('leaves an empty text for an emoji alone', () => {
+    expect(splitStatusEmoji('🏖️')).toEqual({ emoji: '🏖️', text: '' })
   })
 })

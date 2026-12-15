@@ -9,9 +9,6 @@ import {
   within
 } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-
-import { Assistant, Icon } from '@linagora/twake-icons'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -242,10 +239,6 @@ const timeText = (): Text => {
 const tooltip = (): Promise<HTMLElement> =>
   screen.findByRole('tooltip', { hidden: true }, { timeout: 3000 })
 
-/** What an svg draws, whatever its size and the attributes of its root. */
-const drawingOf = (svg: string): string =>
-  svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')
-
 /** No way back to a translation: neither its button nor its word. */
 const expectNoTranslateAgain = (): void => {
   expect(screen.queryByTestId('message-show-translation')).toBeNull()
@@ -399,19 +392,14 @@ describe('the Scribe translates a message for the reader alone', () => {
     expect(screen.getByTestId('message-show-original')).toBe(mark)
   })
 
-  // The one the composer draws on its Scribe button, not a translate glyph
+  // The animated icon of the assistant (the one of the Scribe button), not a translate glyph
   it('draws the icon of the Scribe on the mark', async () => {
     await renderConversation()
     await translateInto('Russian')
     await screen.findByText(RUSSIAN)
 
-    const icons = screen
-      .getByRole('button', { name: MARK })
-      .querySelectorAll('svg')
-    expect(icons).toHaveLength(1)
-    expect(drawingOf(icons[0]?.outerHTML ?? '')).toBe(
-      drawingOf(renderToStaticMarkup(<Icon icon={Assistant} size={14} />))
-    )
+    const mark = screen.getByRole('button', { name: MARK })
+    expect(within(mark).getByTestId('assistant-icon')).toBeTruthy()
   })
 
   it('says « Translated by Scribe · Show original » in a tooltip when the pointer is on the mark, never in a native title', async () => {

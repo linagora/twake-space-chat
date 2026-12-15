@@ -23,7 +23,7 @@ function environmentOf(
 }
 
 /**
- * The token of an agent, shown once with a block ready to paste (D937). The
+ * The token of an agent, shown once with a block ready to paste (D943). The
  * token lives in the state of the screen that holds this panel and goes
  * nowhere else: the screen, the clipboard. Closing the panel drops it.
  *

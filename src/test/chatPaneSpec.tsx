@@ -108,6 +108,8 @@ export const OWNER: RoomPermissions = {
 export interface Seed {
   /** The room as the list has it; none: not in the list. */
   room?: Room
+  /** Other rooms of the list (where to forward to). */
+  otherRooms?: readonly Room[]
   /** The room as its timeline has it; none: the user is not in it. */
   info?: RoomInfo
   messages?: readonly Message[]
@@ -154,7 +156,7 @@ export interface Seed {
   calendar?: InMemoryCalendarAvailability
   /** Members whose identity changed (new device, new sign-in) and wait. */
   changedIdentities?: readonly string[]
-  /** The account on screen is a supervised bot account (D937). */
+  /** The account on screen is a supervised bot account (D943). */
   isSupervised?: boolean
   /** The display name of the account on screen, as its profile holds it. */
   ownName?: string
@@ -205,7 +207,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   // Read again on every fetch: `receive` changes it in place
   const served: Message[] = [...(seed.messages ?? [])]
   const repository = new InMemoryChatRepository({
-    rooms: seed.room ? [seed.room] : [],
+    rooms: [...(seed.room ? [seed.room] : []), ...(seed.otherRooms ?? [])],
     infos: seed.info ? [seed.info] : [],
     messages: { [ROOM]: served },
     olderPages: seed.olderPages ? { [ROOM]: seed.olderPages } : {},

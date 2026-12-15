@@ -103,7 +103,7 @@ describe('the registry of keys and the sync', () => {
     // From Twake Calendar, not the sync (D925)
     'busy',
     'myBot',
-    // The bots of the owner, read on their screen (D937)
+    // The bots of the owner, read on their screen (D943)
     'bots',
     // Asks Drive, not the sync: fresh 60 s, a save updates it in place (D904)
     'drive-saves',
@@ -145,7 +145,9 @@ describe('the registry of keys and the sync', () => {
     'intent-service',
     // The card of a task a message links to: read once when shown, Tasks is
     // not refetched at each sync
-    'task'
+    'task',
+    // The card of a Drive share: read from Drive, never by the Matrix sync
+    'drive-share'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

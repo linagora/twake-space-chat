@@ -15,13 +15,16 @@ import {
 
 import {
   MAX_STATUS_LENGTH,
+  splitStatusEmoji,
   STATUS_PRESETS,
   type StatusPreset
 } from '@/domain/text'
 import { ProfileChoices, type ChoiceDot } from '@/ds/ProfileCard/ProfileCard'
+import { Stack } from '@/ds/Stack/Stack'
 import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
+import { StatusEmojiPicker } from './StatusEmojiPicker'
 import { useChatApp } from './chatAppContext'
 import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
 import { lengthHint } from './lengthHint'
@@ -115,12 +118,20 @@ export function StatusDialog({
   const current = useStatus(userId)
   // The field starts from the saved status once it is read
   const [text, setText] = useState<string | null>(null)
+  // The emoji is the first grapheme of the status (`🏖️ Off`); undefined: the
+  // saved one, null: removed
+  const saved = splitStatusEmoji(current ?? '')
+  const [pickedEmoji, setPickedEmoji] = useState<string | null | undefined>()
+  const emoji = pickedEmoji === undefined ? saved.emoji : pickedEmoji
   const titleId = useId()
   const display = useDisplayPreferences()
   const isDoNotDisturb = useDoNotDisturb() === true
   const [picked, setPicked] = useState<StatusPreset | null>(null)
   const preset = picked ?? shownPreset(isDoNotDisturb, display.statusPreset)
-  const value = text ?? current ?? ''
+  const value = text ?? saved.text
+  // The 60 characters hold for the whole string, emoji and space included
+  const maxLength = MAX_STATUS_LENGTH - (emoji ? emoji.length + 1 : 0)
+  const whole = emoji ? `${emoji} ${value}` : value
 
   const save = useSaveStatus(preset, isDoNotDisturb, {
     ruleRefused: () => {
@@ -156,28 +167,31 @@ export function StatusDialog({
             if (next) setPicked(next)
           }}
         />
-        <TextField
-          fullWidth
-          margin="normal"
-          label={t('status.field')}
-          placeholder={t('status.placeholder')}
-          value={value}
-          // The counter of the poll fields (D344); a longer status pasted
-          // in is still cut by setStatus
-          helperText={lengthHint(value, MAX_STATUS_LENGTH)}
-          slotProps={{
-            htmlInput: {
-              maxLength: MAX_STATUS_LENGTH,
-              'data-testid': 'status-field'
-            }
-          }}
-          onChange={event => {
-            setText(event.target.value)
-          }}
-          onKeyDown={event => {
-            if (isSubmitEnter(event)) save.mutate(value)
-          }}
-        />
+        <Stack direction="row" align="center" gap={1}>
+          <StatusEmojiPicker emoji={emoji} onChange={setPickedEmoji} />
+          <TextField
+            fullWidth
+            margin="normal"
+            label={t('status.field')}
+            placeholder={t('status.placeholder')}
+            value={value}
+            // The counter of the poll fields (D344); a longer status pasted
+            // in is still cut by setStatus
+            helperText={lengthHint(value, maxLength)}
+            slotProps={{
+              htmlInput: {
+                maxLength,
+                'data-testid': 'status-field'
+              }
+            }}
+            onChange={event => {
+              setText(event.target.value)
+            }}
+            onKeyDown={event => {
+              if (isSubmitEnter(event)) save.mutate(whole)
+            }}
+          />
+        </Stack>
       </DialogContent>
       <DialogActions>
         <Button
@@ -194,7 +208,7 @@ export function StatusDialog({
           data-testid="status-save"
           disabled={isSaving}
           onClick={() => {
-            save.mutate(value)
+            save.mutate(whole)
           }}
         >
           {t('status.save')}

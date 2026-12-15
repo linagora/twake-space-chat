@@ -25,6 +25,21 @@
     "inserted": "Added to your draft",
     "summariseThread": "Summarise the thread"
   },
+  "summary": {
+    "menu": "Summarize",
+    "sinceRead": "Since my last read",
+    "today": "Today",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "custom": "Custom range…",
+    "dialogTitle": "Summarize a period",
+    "from": "From",
+    "to": "To",
+    "confirm": "Summarize",
+    "chipToday": "Summarise today",
+    "chipDays": "Summarise the last %{days} days",
+    "chipRange": "Summarise %{range}"
+  },
   "login": {
     "title": "Welcome to Twake Chat",
     "subtitle": "Sign in with your Twake account to reach your conversations.",
@@ -1361,6 +1376,11 @@
     "optionsFailed": "The choices of Twake Tasks could not be loaded.",
     "saveFailed": "Twake Tasks did not save the change."
   },
+  "driveCard": {
+    "folder": "Folder",
+    "site": "Twake Drive",
+    "open": "Open"
+  },
   "meeting": {
     "schedule": "Schedule a meeting",
     "unavailable": "Twake Calendar could not open here.",
@@ -1389,6 +1409,8 @@
     "alreadyAssociated": "This meeting is already in this room."
   },
   "status": {
+    "emoji": "Choose an emoji",
+    "noEmoji": "No emoji",
     "set": "Set my status",
     "title": "My status",
     "field": "What are you up to?",

@@ -39,6 +39,10 @@
     "status": "no-figma",
     "note": "Empty slot of the Twake Assistant intent (D933), no visual of its own"
   },
+  "AssistantIcon": {
+    "status": "no-figma",
+    "note": "Chat only, the animation of the assistant icon (Lottie), not in Library Twake"
+  },
   "AssistantMark": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
@@ -125,7 +129,7 @@
   },
   "CodeBlock": {
     "status": "no-figma",
-    "note": "Chat only: the token and the environment block of an agent in Settings › Bots (D937)"
+    "note": "Chat only: the token and the environment block of an agent in Settings › Bots (D943)"
   },
   "CollapsingHeader": {
     "status": "no-figma",
@@ -187,6 +191,10 @@
   "Divider": {
     "status": "no-figma",
     "note": "Day and « New messages » lines of the timeline; 🔷 divider is a plain rule"
+  },
+  "DriveFileCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake: the live card of a Twake Drive share under its message (D942), after TaskCard"
   },
   "DropZone": {
     "status": "no-figma",

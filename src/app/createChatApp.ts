@@ -22,6 +22,7 @@ import { type Directory } from '@/application/ports/Directory'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type DriveSaves } from '@/application/ports/DriveSaves'
+import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type IntentFetch } from '@/application/ports/IntentFetch'
@@ -372,7 +373,7 @@ export function createChatApp(deps: {
   contactsVisibility?: ContactsVisibilityStore
   /** Absent without ToM: the switch of the suggestions is not offered (D139). */
   assistantSuggestions?: AssistantSuggestions
-  /** Absent without a side service or a Twake SSO session: no bot accounts (D937). */
+  /** Absent without a side service or a Twake SSO session: no bot accounts (D943). */
   botAccounts?: BotAccounts
   /** Absent in tests: no card for the question of the assistant (D193). */
   assistantQuestions?: AssistantQuestions
@@ -429,6 +430,7 @@ export function createChatApp(deps: {
   taskCreator?: TaskCreator
   /** Absent without Twake Tasks and the Twake SSO: no card of a task. */
   taskReader?: TaskReader
+  driveShareReader?: DriveShareReader
   /** Absent without Twake Tasks and the Twake SSO: a card of a task is read only. */
   taskEditor?: TaskEditor
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
@@ -488,6 +490,7 @@ export function createChatApp(deps: {
     meetingScheduler,
     taskCreator,
     taskReader,
+    driveShareReader,
     taskEditor,
     callFrame,
     calendarAvailability,
@@ -620,6 +623,8 @@ export function createChatApp(deps: {
     taskReader: taskReader ?? null,
     /** Null without Twake Tasks and the Twake SSO: a card of a task is read only. */
     taskEditor: taskEditor ?? null,
+    /** Null without Twake Drive: no card of a share. */
+    driveShareReader: driveShareReader ?? null,
     /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
@@ -1191,7 +1196,7 @@ export function createChatApp(deps: {
         ? makeOpenSupport({ supportContact, roomManagement, analytics })
         : null
     },
-    /** The bot accounts of the user (D937); null without the side service. */
+    /** The bot accounts of the user (D943); null without the side service. */
     bots: botAccounts
       ? {
           list: makeListBots({ botAccounts, analytics }),

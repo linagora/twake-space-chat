@@ -135,6 +135,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
 | `assistant_panel_toggled` | The assistant is shown or hidden beside a room (D933) | `roomId`, `scope`: `room` or `thread`, `isOpen`: boolean, `input` |
+| `assistant_summary_period_picked` | A period is picked in « Summarize » of the header menu, the assistant opens on it (extends D933). Never a date | `roomId`, `period`: `unread`, `today`, `days7`, `days30`, `range`, `input` |
 | `assistant_panel_ready` | The assistant beside a room can be used | `roomId`, `scope` |
 | `assistant_panel_failed` | The assistant beside a room could not show | `roomId`, `errorCode` |
 | `assistant_answer_inserted` | An answer of the assistant is put in the composer. Never its text | `roomId`, `input` |
@@ -381,12 +382,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_remove_failed` | | `roomId`, `errorCode` |
 | `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D139) | `enabled`: boolean, `input` |
 | `assistant_suggestions_failed` | | `errorCode` |
-| `bot_created` | The user creates a bot account for an agent in Settings › Bots (D937) | `input` |
+| `bot_created` | The user creates a bot account for an agent in Settings › Bots (D943) | `input` |
 | `bot_renamed` | The user renames a bot account | `input` |
 | `bot_agent_token_issued` | The user asks the token of the agent of a bot, the first time or to regenerate it; the token is never in the event | `input` |
 | `bot_suspended` | The user suspends the agent of a bot (its device is deleted, the bot stays) | `input` |
 | `bot_removed` | The user deletes a bot account | `input` |
-| `bot_taken_over` | The owner presses « Take over » in a room of a supervised bot account, to write as the bot (D937) | `roomId`, `input` |
+| `bot_taken_over` | The owner presses « Take over » in a room of a supervised bot account, to write as the bot (D943) | `roomId`, `input` |
 | `bot_token_copied` | The user copies the token of an agent, or its environment block | `what`: `token`, `environment` (never the text copied), `input` |
 | `bot_failed` | A bot action failed or was refused before it left | `action`: `create`, `rename`, `issue_token`, `suspend`, `remove`, `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |

@@ -226,15 +226,18 @@ test('from the menu of a thread, the assistant is given that thread alone', asyn
 // The menu of the root of a thread (« … ») holds « Summarise the thread » in
 // its AI item: the same pane as the menu of the thread window, on that thread
 // alone, with no thread window opened.
-test('a user summarises a thread from the menu of its root message', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user summarises a thread from the menu of its root message', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, ASSISTANT)
   const stamp = String(Date.now())
   const name = `Assistant root menu ${stamp}`
   await createRoom(name, `Plan the trip ${stamp}`, [`By train ${stamp}?`])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.setViewport({ width: 1440, height: 900 })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   const root = screen.getByTestId('message').filter({
     hasText: `Plan the trip ${stamp}`
@@ -252,4 +255,44 @@ test('a user summarises a thread from the menu of its root message', async fixtu
     .getByTestId('assistant-content')
   await expect(content).toContainText(`By train ${stamp}?`, { timeout: 30_000 })
   await expect(content).toContainText(`Plan the trip ${stamp}`)
+})
+
+// « Summarize » of the « … » of the header (extends D933): a period opens the
+// same pane on the messages of that period, its first chip « Summarise the
+// last 7 days », nothing sent to the assistant until a chip is clicked.
+test('a user picks Summarize › Last 7 days in the header menu and gets the period chip first', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const services = await routeTwakeServices(browser, ASSISTANT)
+  const stamp = String(Date.now())
+  const name = `Assistant period ${stamp}`
+  await createRoom(name, `Planning ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-summarize').click()
+  await screen.getByTestId('summary-last7').click()
+
+  await expect(screen.getByTestId('assistant-panel')).toBeVisible({
+    timeout: 30_000
+  })
+  expect(JSON.parse(services.intent)).toMatchObject({
+    data: {
+      attributes: { action: 'OPEN', type: 'io.cozy.ai.chat.conversations' }
+    }
+  })
+  const assistant = browser.frameLocator(
+    '[data-testid="assistant-panel"] iframe'
+  )
+  await expect(assistant.getByTestId('assistant-content')).toContainText(
+    `Planning ${stamp}`,
+    { timeout: 30_000 }
+  )
+  // The period chip first, then the decisions chip
+  const chips = assistant.getByTestId('assistant-chip')
+  await expect(chips).toHaveCount(2)
+  await expect(chips.first()).toContainText('7 days')
 })

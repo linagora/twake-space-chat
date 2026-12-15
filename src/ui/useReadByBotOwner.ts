@@ -6,7 +6,7 @@ import { useChatApp } from './chatAppContext'
 import { knownMembersQuery } from './queries'
 
 /**
- * True when a bot account of an owner (D937) is among the members the client
+ * True when a bot account of an owner (D943) is among the members the client
  * holds: its owner can read the conversation, and the header says so. False
  * on a supervised bot account itself, whose owner already reads.
  *

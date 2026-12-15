@@ -49,7 +49,7 @@ export const chatKeys = {
   // The Members tab: never the partial list another screen cached (#1361)
   membersStrict: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'strict'] as const,
-  // The members the client holds already, never a /members request (D937)
+  // The members the client holds already, never a /members request (D943)
   membersKnown: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'known'] as const,
   // Not under `members`: their invalidation would reload the form of Calendar
@@ -155,6 +155,8 @@ export const chatKeys = {
     ['link-preview', accountKey, roomId, href] as const,
   task: (accountKey: string, boardId: string, key: string) =>
     ['task', accountKey, boardId, key] as const,
+  driveShare: (accountKey: string, stackUrl: string, sharecode: string) =>
+    ['drive-share', accountKey, stackUrl, sharecode] as const,
   taskOptions: (accountKey: string, boardId: string) =>
     ['task-options', accountKey, boardId] as const,
   linkedMessage: (accountKey: string, roomId: string, eventId: string) =>
@@ -332,6 +334,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   'link-preview': false,
   // Another service's page, read when shown and after a minute (not per sync)
   task: false,
+  'drive-share': false,
   // The sections and members of a board, read when a menu of a card opens
   'task-options': false,
   // A message of another room, maybe asked to the server: once per page, as

@@ -18,6 +18,7 @@ jest.mock('./useI18n', () => ({
 }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./VoiceRooms', () => ({ VoiceParticipants: () => null }))
+jest.mock('./StatusEmoji', () => ({ StatusEmoji: () => null }))
 
 const entryOf = (room: ReturnType<typeof aRoom>): RoomListEntry => ({
   room,

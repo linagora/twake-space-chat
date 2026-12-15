@@ -24,7 +24,7 @@ export function NoticeAlert({ notice }: { notice: BotNotice }): ReactElement {
 
 /**
  * The supervision of a new bot failed, so its agent has no token yet:
- * « Retry » runs the supervision again (D937).
+ * « Retry » runs the supervision again (D943).
  */
 export function IdentityAlert({
   error,
@@ -64,7 +64,7 @@ export function IdentityAlert({
 
 /**
  * « Suspended » under a bot the side service suspended, with one sentence
- * for the reason when this client knows it (D937). An active bot has none.
+ * for the reason when this client knows it (D943). An active bot has none.
  *
  * Used by: BotList.
  */

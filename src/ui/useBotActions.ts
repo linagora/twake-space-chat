@@ -22,7 +22,7 @@ export interface IssuedToken {
 }
 
 /**
- * The actions of Settings › Bots that act on the list itself (D937): giving
+ * The actions of Settings › Bots that act on the list itself (D943): giving
  * the agent its token, suspending it, and the answer of each. The token is
  * held in the state of the screen and nowhere else; `forgetToken` drops it.
  * `settle` runs an action of a dialog, then reads the list again.

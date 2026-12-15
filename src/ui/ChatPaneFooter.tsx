@@ -165,7 +165,7 @@ function DisabledComposer({
 }
 
 /**
- * The composer, except in a supervised bot account (D937): there a bar says
+ * The composer, except in a supervised bot account (D943): there a bar says
  * the room is read only, and « Take over » shows the composer. Kept in the
  * state of the pane, keyed by the room: taking over one room, or one opening
  * of it, never unlocks another.

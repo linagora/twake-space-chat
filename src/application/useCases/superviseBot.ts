@@ -1,6 +1,6 @@
 import { type UnlockDeviceOutcome } from './unlockDevice'
 
-/** The SUPERVISION device of a new bot, from Settings › Bots (D937). */
+/** The SUPERVISION device of a new bot, from Settings › Bots (D943). */
 export interface SupervisedCredentials {
   homeserverUrl: string
   userId: string

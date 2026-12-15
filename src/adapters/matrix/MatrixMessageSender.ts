@@ -67,7 +67,7 @@ export class MatrixMessageSender implements MessageSender {
 
   /**
    * What the owner writes as a supervised bot is marked, so that the bot, its
-   * agent and the other clients tell the owner from the agent (D937).
+   * agent and the other clients tell the owner from the agent (D943).
    */
   #marked<T extends object>(content: T): T {
     return this.#isSupervised

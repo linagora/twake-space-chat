@@ -18,7 +18,7 @@ import { AccountMenuItems } from './AccountsSettings'
 import { ChatAppProvider } from './chatAppContext'
 
 /*
- * D937: the account switcher shows a supervised bot account with the label
+ * D943: the account switcher shows a supervised bot account with the label
  * « Bot · supervised »; a person's account has none.
  */
 const ALICE = '@alice:test'

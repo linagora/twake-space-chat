@@ -15,12 +15,15 @@ import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
 import { useAdoptOnOpen } from './FormerConversations'
 import { MessageRun } from './MessageRun'
-import { MessageSelectionBar } from './MessageSelectionBar'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
+import { MessageSelectionBar } from './lazyPanels'
 import { showDateJumpFailed } from './showDateJumpFailed'
 import { useAnnouncement } from './useAnnouncement'
-import { useAssistantPanelAction } from './useAssistantPanelOffer'
+import {
+  useAssistantPanelAction,
+  type OpenAssistant
+} from './useAssistantPanelOffer'
 import { useConversationRoom } from './useConversationRoom'
 import { useFloatingHeader } from './useFloatingHeader'
 import { useI18n } from './useI18n'
@@ -28,7 +31,6 @@ import { useIdentityLines } from './useIdentityLines'
 import { useJumpToMention } from './useJumpToMention'
 import { useLinkedHighlight } from './useLinkedHighlight'
 import { useOpenQuestion } from './useOpenQuestion'
-import { useReadByBotOwner } from './useReadByBotOwner'
 import { useReadOnOpen } from './useReadOnOpen'
 import { useRoomAssistant } from './useRoomAssistant'
 import { useRoomComposer } from './useRoomComposer'
@@ -56,6 +58,8 @@ interface ChatPaneProps {
   isAssistantOpen?: boolean
   /** Opens or closes it; `newSinceId` is the first unread message. */
   onToggleAssistant?: (newSinceId: string | null) => void
+  /** Opens it on a period of the « Summarize › » menu, or replaces it. */
+  onOpenAssistant?: OpenAssistant
   /** The search of the room, in its info panel. */
   onSearch: () => void
   /** Several pins: the pinned bar opens them all in the side pane (D494). */
@@ -100,7 +104,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // link): kept here, not in the address, which the jump leaves (D560)
   const [anchor, setAnchor] = useState<string | null>(null)
   const room = useConversationRoom(roomId, isEmbedded, anchor)
-  const isReadByBotOwner = useReadByBotOwner(roomId)
   // An old group of two may be the conversation with its person (PR #1379)
   useAdoptOnOpen(roomId)
   const [problem, setProblem] = useState<string | null>(null)
@@ -187,7 +190,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // The assistant keeps its card above its messages (D153); an empty
   // conversation shows its card after its lines
   const [cardAbove, cardBelow] = isEmpty ? [null, card] : [card, null]
-  const paneHeader = (
+  const roomHeader = (
     <ChatPaneHeader
       roomId={roomId}
       info={room.view?.info}
@@ -206,7 +209,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       onToggleList={props.onToggleList}
       isAssistantRoom={assistant.isAssistantRoom}
       hasAssistant={assistant.hasAssistant}
-      isReadByBotOwner={isReadByBotOwner}
       assistantOffer={assistant.offer}
       onInviteAssistant={assistant.openPrivacy}
       assistantPanel={assistantPanel}
@@ -218,6 +220,18 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       onOpenProfile={onOpenProfile}
       isInMenu={contact.isInMenu}
       addContact={contact.menuAction}
+    />
+  )
+
+  // Ticked messages replace the room header; put away while the call thread shows
+  const paneHeader = (
+    <MessageSelectionBar
+      fallback={roomHeader}
+      roomId={roomId}
+      messages={room.messages}
+      ids={callThread.isCovered ? null : messageActions.selection.ids}
+      onDone={messageActions.selection.stop}
+      inHeader={{ isFramed }}
     />
   )
 
@@ -268,16 +282,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           onBack={composer.composeOnReturn}
           onOpenProfile={onOpenProfile}
         />
-        {/* Put away, not unmounted, while the call thread shows: its place
-            is kept */}
-        {!callThread.isCovered && messageActions.selection.ids ? (
-          <MessageSelectionBar
-            roomId={roomId}
-            messages={room.messages}
-            ids={messageActions.selection.ids}
-            onDone={messageActions.selection.stop}
-          />
-        ) : null}
         <Timeline
           label={t('chat.timeline')}
           announcement={announcement}

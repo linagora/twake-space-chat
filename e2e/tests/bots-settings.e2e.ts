@@ -1,4 +1,4 @@
-// Settings › Bots (DECISION.md D937): the user creates bot accounts for their
+// Settings › Bots (DECISION.md D943): the user creates bot accounts for their
 // agents, gives an agent its token once, suspends, renames and deletes. The
 // side service is answered here as it specifies it (GET /bots, POST /bots,
 // PUT /bots/:id/name, POST and DELETE /bots/:id/agent, DELETE /bots/:id), with

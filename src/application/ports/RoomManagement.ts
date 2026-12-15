@@ -51,7 +51,7 @@ export interface MembersOptions {
   strict?: boolean
   /**
    * Only the members the client already holds, with no `/members` request:
-   * for a read that must cost nothing on every opened room (D937).
+   * for a read that must cost nothing on every opened room (D943).
    */
   knownOnly?: boolean
 }

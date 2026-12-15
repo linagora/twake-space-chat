@@ -1,23 +1,27 @@
 import { type ReactElement } from 'react'
 
-import { Ai, Assistant, Icon, Magnifier } from '@linagora/twake-icons'
+import { Icon, Magnifier } from '@linagora/twake-icons'
 import { Skeleton, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ActionPill } from '@/ds/PaneHeader/ActionPill'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SidePanel } from '@/ds/icons'
 
+import { AssistantPanelAction } from './AssistantPanelAction'
 import { BackToList, ListFoldButton } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedChip } from './PinnedChip'
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { CallButton } from './calls/CallEntry'
 import { subtitleOf } from './headerSubtitle'
+import { type AssistantPanel } from './useAssistantPanelOffer'
 import { type Translate, useI18n } from './useI18n'
 import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
+import { useReadByBotOwner } from './useReadByBotOwner'
 
 /** The button about the user's assistant, or nothing to offer. */
 type AssistantAction = { label: string; onClick: (() => void) | null } | null
@@ -46,8 +50,6 @@ interface ChatPaneHeaderProps {
   onToggleList: () => void
   /** The direct room of the user's own assistant. */
   isAssistantRoom: boolean
-  /** A bot account of an owner is in the room: its owner can read it (D937). */
-  isReadByBotOwner: boolean
   /** An assistant someone brought in reads along. */
   hasAssistant: boolean
   assistantOffer: 'invite' | 'pending' | null
@@ -56,7 +58,7 @@ interface ChatPaneHeaderProps {
    * Twake Assistant in the side pane (D933): null where it is not offered.
    * The button of the header, or on a phone an item of the « … ».
    */
-  assistantPanel: { isOpen: boolean; onToggle: () => void } | null
+  assistantPanel: AssistantPanel | null
   isLanding: boolean
   mayPost: boolean
   isInfoOpen: boolean
@@ -95,6 +97,8 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
   const { roomId, info, isEmbedded, isFramed } = props
   // Once per opened room, so that existing rooms get the rule too
   useOpenMeetingsToAdmins(roomId)
+  // A bot account of an owner in the room: its owner can read it (D943)
+  const isReadByBotOwner = useReadByBotOwner(roomId)
   return (
     <PaneHeader
       level={1}
@@ -147,7 +151,9 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
       // The avatar, the name and the members open the info of the room
       onTitleClick={isEmbedded ? undefined : props.onToggleInfo}
       titleActionLabel={t('info.show')}
-      subtitle={info ? subtitleOf(props, info, t) : undefined}
+      subtitle={
+        info ? subtitleOf({ ...props, isReadByBotOwner }, info, t) : undefined
+      }
       actions={<HeaderActions {...props} />}
     />
   )
@@ -266,30 +272,7 @@ function AssistantHeaderAction({
       }
       onClick={action.onClick ?? undefined}
     >
-      <Icon icon={Assistant} />
-    </IconAction>
-  )
-}
-
-/**
- * Twake Assistant in the side pane. Not the sparkle of the invitation above:
- * its own icon, pressed while the pane is open.
- */
-function AssistantPanelAction({
-  panel
-}: {
-  panel: ChatPaneHeaderProps['assistantPanel']
-}): ReactElement | null {
-  const { t } = useI18n()
-  if (!panel) return null
-  return (
-    <IconAction
-      label={t('assistantPanel.title')}
-      data-testid="header-assistant-panel"
-      aria-pressed={panel.isOpen}
-      onClick={panel.onToggle}
-    >
-      <Icon icon={Ai} />
+      <AssistantIcon />
     </IconAction>
   )
 }
@@ -318,6 +301,7 @@ function RoomMenu(
             }
           }
         : {})}
+      summarize={props.assistantPanel?.summarize ?? null}
       addContact={props.addContact}
       onOpenInfo={() => {
         if (!isInfoOpen) onToggleInfo()

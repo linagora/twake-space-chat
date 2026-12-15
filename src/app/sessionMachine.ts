@@ -12,7 +12,7 @@ export interface ReadyAccount {
   accountKey: string
   /** The Twake platform of the user, for its bar (D64); null without it. */
   platform: Sdk | null
-  /** A bot account of the user, read only until they take over (D937). */
+  /** A bot account of the user, read only until they take over (D943). */
   isSupervised?: boolean
 }
 

@@ -17,9 +17,9 @@ interface ChatAppContextValue {
   /** One per account: the first part of every query key after the feature. */
   accountKey: string
   userId: string
-  /** The homeserver of this account, for what an agent must be told (D937). */
+  /** The homeserver of this account, for what an agent must be told (D943). */
   homeserverUrl?: string
-  /** A bot account of the user, read only until they take over (D937). */
+  /** A bot account of the user, read only until they take over (D943). */
   isSupervised?: boolean
   /** The help page of the deployment; absent or null: no link. */
   supportUrl?: string | null
@@ -29,6 +29,8 @@ interface ChatAppContextValue {
   twakeCalendarUrl?: string | null
   /** Twake Tasks, for « Create a task » on a message; absent or null: none. */
   twakeTasksUrl?: string | null
+  /** Twake Drive (template of TWAKE_DRIVE_URL), for the cards of its shares; absent or null: none. */
+  twakeDriveUrl?: string | null
   /**
    * The Release notes room of the deployment, where « Reload » of the new
    * version dialog lands; absent or null: the page just reloads.

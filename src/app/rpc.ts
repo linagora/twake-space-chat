@@ -227,6 +227,9 @@ export function connectRpc<Remote>(
   }
 }
 
+/** A call on the port of an account the worker does not run. */
+export const ACCOUNT_NOT_RUNNING = 'account_not_running'
+
 /**
  * The rpc target of a port of an account: the name of the port, a space,
  * the user id (a space is in no user id).

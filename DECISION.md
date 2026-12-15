@@ -2002,24 +2002,6 @@ true|false, "ts": …}}}`. Chat keeps the others when it writes one.
   `answers` is missing.
 - The harness reads the same (twake-harness #129).
 
-## D157. « Copy link » gives the link of the message where it was copied (asked by Quentin, 2026-10-09)
-
-A matrix.to link only redirects to a Matrix client: it did not bring the
-user to the message. Copied from Twake Chat, the link opens the message in
-Twake Chat, `<origin>/rooms/<room>?event=<message>` (`?event=` of D15).
-Sent in a message, such a link opens the message in place, as a matrix.to
-link does (`parsePermalink` with the origin of the app).
-
-- It is no longer a Matrix permalink: Element or a mobile client open it
-  as a web page. Chosen by Quentin: the link follows the app of whoever
-  copies it.
-
-- Copied inside Twake Space, it should open the message in the Chat tab of
-  the space (`/spaces/<space>/chat?event=<message>`, which Twake Space
-  passes to the frame). The frame knows the origin of Twake Space, not the
-  id of the space in its address: until Twake Space gives it, the link is
-  the one of Twake Chat.
-
 ## D158. The frame rules of ADR 010 in the Chat tab (asked by Quentin, 2026-10-10; completes D99 and D111)
 
 ADR 010 of Twake Space sets how an app fills the tab Space gives it.
@@ -2289,19 +2271,6 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
-## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
-
-Clément: an `.svg` shown only as a download chip. It is now an `image`
-(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
-Media tab show it. A script can hide in an SVG, so the SVG is never what the
-page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
-in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
-revokes that URL at once and keeps a PNG blob (at least 512 px on its long
-side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
-origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
-SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
-PDF: already opened in the viewer by the browser (#655); see the CSP below.
-
 ## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
 
 Security audit of 2026-10-16 (low findings):
@@ -2492,17 +2461,6 @@ toujours pas en auto acceptation… on devrait auto accepter ».
 ## D298. Dialogs close with the X in their corner, the footer holds the action (asked by Swann, 2026-10-21; updates D257)
 
 Review V4, point 2: no « Close » / « Cancel » button beside the action. Every dialog has the X at the top right (`ui/ClosableDialogTitle`, an `IconAction` named « Close », beside the heading so the heading alone names the dialog); the footer keeps its actions only. A confirm is one action plus the X. Kept: « Decline » of an incoming verification (a real answer, not a way out).
-## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
-
-- The name a user gives a person in « Edit » (address book of ToM) now shows
-  in the room list, the header and the senders of messages, not only in the
-  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
-  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
-  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
-  name a direct room takes.
-- « Edit » is offered for any direct conversation: a person not in the
-  address book is added to it under that name.
-- Not yet: names inside replies, mentions, reactions and thread summaries.
 ## D349. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
 
 - Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
@@ -2566,29 +2524,6 @@ Bob: « I renamed you, but I still see your default names in autocomplete ».
 - Not yet: the system notifications and the sender names of the Media, Links
   and Files tabs.
 
-## D360. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
-
-Bob, on the « Edit » of a channel: « This screen mixes two types of
-settings. Remove the section that describes the public link. »; Clément
-crossed out the title « Public page », its help and « Change the cover
-image ». Bob also asked that the colour tint the messages and be light;
-Clément settled it: the colour is the one of the public web page only, never
-a colour of the room in Chat, where every room looks the same.
-
-- **Edit**: under the switch « Public web page », one card « Colour of the
-  page », while the room has a public page, for whoever may change the
-  settings. No title, no help, no cover button: a cover set before stays on
-  the page (saving a colour keeps `cover_url`), it is no longer changed
-  from Chat.
-- **Palette**: ToM takes any `#rrggbb` in `accent_color` and has no palette
-  of its own (default `#2b6cb0`). It paints the accent behind the cover, the
-  avatar and the pressed reactions, with white text on them, and as the
-  border of the posts; the text of the posts never sits on it. So the light
-  pastels Bob asked for would be unreadable there: the dots are the colours
-  of the Drive palette on which white text keeps 4.5:1 (8 of 20), as the
-  page shows them. Lighter colours need ToM to draw dark text on them first.
-  The folders keep the whole palette (`ColorDots` takes a `palette`).
-- A colour picked before outside these dots is kept and shows no dot ticked.
 ## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
 
 Updated by D396: lifecycle fixes after the review.
@@ -4455,7 +4390,7 @@ Clément: a task created from Chat should show in the conversation, with its car
 Decided in a meeting with the assistant team: the side panel is Twake Assistant, as in Drive and Twake Space; the harness stays the bot of the user.
 
 - **What**: a button of the header opens Twake Assistant in the side pane, the Cozy intent `OPEN io.cozy.ai.chat.conversations`, never an address of our own. Chips summarise the new messages, the conversation, or list its decisions and tasks. « Insert » adds an answer to the draft. The menu of a thread opens it on that thread.
-- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version: reading a period on request is the next step.
+- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version. A period is read on request since D939.
 - **Never in an encrypted room**, even with the switch of D215 on: the switch promises one text at a time, while here the whole conversation would leave the encryption and the stack would keep it.
 - **Where not**: inside Twake Space, which has its own panel (D164); the room of the user's assistant; a space; without the stack of the workplace.
 - « Summarise the thread » folds the window of the thread (closes it on a phone): a window lies over the side pane and would hide the assistant.
@@ -4480,7 +4415,46 @@ A type error and a budget over its limit were found only at night and held `main
 - With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
 - `src/ui/ImageAlbum.tsx`, `reactionChips`.
 
-## D937. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
+## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
+
+Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) mints a one-time code with the stack token (`POST /auth/session_code`) and puts it on the address of its service (`?session_code=`): the stack turns it into the session cookie of the app, so the frame never walks the SSO login chain, which cannot finish in a frame (on chat-ng, the first « Summarise the thread » ended in a browser page). A refused code leaves the frame as before. Matrix spec (D418): not concerned.
+
+## D938. The status carries an emoji and shows beside the name (asked by Clément, 2026-12-15; updates D54, D466, D624)
+
+- **Emoji**: a button left of the field of « My status » opens the emoji picker of the folders; the emoji is the first grapheme of `status_msg` (`🏖️ En vacances`), the 60 characters of D624 included. No MSC gives a status a separate emoji, and a field of our own would stay unseen by other clients: as a prefix, every client shows it (D418).
+- **Shown**: the emoji after the author name of a message in a group or a channel (never in a direct room, as D468), after the name of a direct room in the list, the whole status in its tooltip; the members tab shows the status under the name of the rows near the view (D474).
+- **Cost**: the status and the presence of a person read at once share one `GET /presence` (`MatrixPresence`).
+- `splitStatusEmoji`, `src/ui/StatusEmoji.tsx`; `e2e/tests/status-emoji.e2e.ts`.
+
+## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
+
+- « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
+- A choice is a submenu, a form a dialog: never inside a menu.
+- Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
+
+## D940. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
+
+- **What**: the picker of Drive (`TwakeDrivePicker`) is given up as `intent-timeout` 60 s after the click, no longer 30 s. Mail, Calendar and Tasks keep 30 s.
+- **Why**: Sentry TWAKE-CHAT-2P (19 events, 5 users since 2026-11-26): the stack answers the intent (`POST /intents` 200), but Drive's frame sends no `readyToUse` within 30 s on slow links (users in Vietnam, an Android phone).
+- **Risk**: on a stack that really fails, the skeleton shows 30 s longer before the toast. The close button of the dialog stays shown meanwhile.
+- **Matrix spec** (D418): not concerned.
+
+## D941. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
+
+- **Before**: a dark band at the top of the timeline, under the glass header (D914), which covered it.
+- **Now**: in a room, the header shows the selection instead of the room: the cross and the count on the left, the actions (Forward, Download, Copy, Pin, Delete) in the glass pill on the right, as icons with a tooltip below `md`. One layer, the same height: nothing overlaps, nothing jumps. Escape or the cross brings the room back.
+- **Unchanged**: the thread window and the room list keep the band (`ds/SelectionBar`): neither has a floating header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/SelectionBar/SelectionHeader.tsx`, `PaneHeader` `bar`, `src/ui/MessageSelectionBar.tsx` `inHeader`.
+
+## D942. A link to a public share of Twake Drive shows a card under its message (asked by Clément, 2026-12-15; design https://claude.ai/artifact/1G2e5SGhN4rpie9K8kXyfM)
+
+- **What**: a message that links to `https://<label>-drive.<domain>/public?sharecode=<code>` (or `/preview`), where `<domain>` is the domain of `TWAKE_DRIVE_URL`, shows under it a card of the shared file, as the card of a task (D923): an icon of a file tinted by its family or of a folder, the name on one line, « ZIP · 5.9 MB » or « Folder », and « Twake Drive · Open ». The whole card opens the share in a tab. Three cards at most per message. No thumbnail yet.
+- **How**: the reader's browser asks the stack of the share (`https://<label>.<domain>`) `GET /permissions/self`, then `GET /files/<id>`, with the sharecode of the link as bearer: no SSO, no token of the reader. Read once per account and share (60 s). Any failure is no card, the link stays a link.
+- A share link is never sent to `/preview_url`: the homeserver used to draw a screenshot of Drive, and never sees the link now, in an encrypted room or not (D211).
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: a stack that stops allowing the origin of Chat in CORS, or a share revoked, shows no card; the sharecode, already in the message, goes only to the stack it came from.
+
+## D943. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
 
 People hand the token of their own account to an AI agent, which then reads the whole account while nobody sees what it sends. Each person now creates bot accounts for their agents from Chat and reads what each one sends and receives. Plan and review: https://claude.ai/artifact/XLWGp9HUYGTSEPtoGLoy95. D27's « one bot per user, nobody creates one » stays true of the assistants of twake-harness only.
 

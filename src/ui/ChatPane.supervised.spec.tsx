@@ -15,7 +15,7 @@ import {
 } from '@/test/chatPaneSpec'
 
 /*
- * D937. In a room of a supervised bot account the composer is replaced by a
+ * D943. In a room of a supervised bot account the composer is replaced by a
  * bar « Reading as <bot name> (read only) » with « Take over »; once taken
  * over the composer shows. For a person, a room with a bot account of an
  * owner says in its header that the owner can read the conversation.
