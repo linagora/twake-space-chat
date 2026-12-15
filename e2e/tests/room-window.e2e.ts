@@ -18,14 +18,17 @@ afterEach(async ({ browser }) => {
 const ROUNDS = 12
 const PER_ROUND = 10
 
-test('a room held long in memory opens on its latest page, earlier ones above', async fixtures => {
-  const { browser, screen } = fixtures
+test('a room held long in memory opens on its latest page, earlier ones above', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const first = `the very first ${stamp}`
   const busy = await createRoom(`Busy ${stamp}`, first)
   await createRoom(`Elsewhere ${stamp}`, 'the other room')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Busy ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Busy ${stamp}`)
   const timeline = screen.getByTestId('timeline')
   await expect(timeline).toContainText(first, { timeout: 30_000 })
 
@@ -34,11 +37,11 @@ test('a room held long in memory opens on its latest page, earlier ones above', 
   const said = (round: number, line: number): string =>
     `round ${String(round)} line ${String(line)}`
   for (let round = 0; round < ROUNDS; round += 1) {
-    await openRoom(fixtures, `Elsewhere ${stamp}`)
+    await openRoom({ screen }, `Elsewhere ${stamp}`)
     await expect(screen.getByTestId('timeline')).toContainText('the other room')
     for (let line = 0; line < PER_ROUND; line += 1)
       await bobSays(busy, said(round, line))
-    await openRoom(fixtures, `Busy ${stamp}`)
+    await openRoom({ screen }, `Busy ${stamp}`)
     await expect(
       screen
         .getByTestId('message')

@@ -12,6 +12,7 @@ import {
 } from '@linagora/twake-icons'
 
 import { type NotificationLevel } from '@/domain/notifications'
+import { type Result } from '@/domain/result'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { VolumeOff } from '@/ds/icons'
 
@@ -129,4 +130,15 @@ export function muteItem(
       choose(isMuted ? 'all' : 'none')
     }
   )
+}
+
+/** After a use case: `onOk` when it worked, else `fail` with its error. */
+export function settle<E extends string>(
+  result: Result<E>,
+  onOk: () => void,
+  fail: (error: E) => void
+): Result<E> {
+  if (result.ok) onOk()
+  else fail(result.error)
+  return result
 }

@@ -7,7 +7,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { showRoomInfo, signIn } from './flows'
+import { showRoomInfo, signIn, type Fixtures } from './flows'
 import { createDirectRoom } from './rooms'
 import { routeTwakeServices } from './twakeServices'
 
@@ -24,10 +24,10 @@ const cors = {
   'access-control-allow-methods': 'GET, POST'
 }
 
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
-
 /** Bob and his address, as ToM gives them. */
-async function stubAddressBook({ browser }: Fixtures): Promise<void> {
+async function stubAddressBook({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.route('**/_twake/addressbook**', route => {
     const { method, url } = route.request
     if (method === 'OPTIONS')
@@ -51,7 +51,7 @@ async function stubAddressBook({ browser }: Fixtures): Promise<void> {
  * hours), or the server answers `status`. Returns what it was asked.
  */
 async function stubCalendar(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   { busy, status = 200 }: { busy: [number, number][]; status?: number }
 ): Promise<{ bearers: string[]; freebusyCalls: number }> {
   const asked = { bearers: [] as string[], freebusyCalls: 0 }
@@ -93,19 +93,25 @@ async function stubCalendar(
   return asked
 }
 
-test('a direct message says that the person is in a meeting, until when, in the header and in their card', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a direct message says that the person is in a meeting, until when, in the header and in their card', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, undefined, ENV)
-  await stubAddressBook(fixtures)
+  await stubAddressBook({ browser })
   // Two meetings back to back: the line runs to the end of the second
-  const asked = await stubCalendar(fixtures, {
-    busy: [
-      [-0.5, 1],
-      [1, 2]
-    ]
-  })
+  const asked = await stubCalendar(
+    { browser },
+    {
+      busy: [
+        [-0.5, 1],
+        [1, 2]
+      ]
+    }
+  )
   const roomId = await createDirectRoom('hi')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
   const line = screen.getByTestId('pane-subtitle')
@@ -118,20 +124,23 @@ test('a direct message says that the person is in a meeting, until when, in the 
   // One freebusy for the person, whatever the screens that show them
   expect(asked.freebusyCalls).toBeGreaterThan(0)
 
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('profile-busy')).toContainText(
     /In a meeting until/,
     { timeout: 30_000 }
   )
 })
 
-test('a person who is free shows nothing more under their name', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a person who is free shows nothing more under their name', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, undefined, ENV)
-  await stubAddressBook(fixtures)
-  const asked = await stubCalendar(fixtures, { busy: [[1, 2]] })
+  await stubAddressBook({ browser })
+  const asked = await stubCalendar({ browser }, { busy: [[1, 2]] })
   const roomId = await createDirectRoom('hi')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
   await expect
@@ -142,13 +151,16 @@ test('a person who is free shows nothing more under their name', async fixtures 
   )
 })
 
-test('a calendar that refuses the request shows no line and no error', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a calendar that refuses the request shows no line and no error', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, undefined, ENV)
-  await stubAddressBook(fixtures)
-  const asked = await stubCalendar(fixtures, { busy: [], status: 401 })
+  await stubAddressBook({ browser })
+  const asked = await stubCalendar({ browser }, { busy: [], status: 401 })
   const roomId = await createDirectRoom('hi')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
   await expect
@@ -160,14 +172,17 @@ test('a calendar that refuses the request shows no line and no error', async fix
   await expect(screen.getByRole('alert')).toHaveCount(0)
 })
 
-test('without the calendar of the deployment, nothing is asked of it', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('without the calendar of the deployment, nothing is asked of it', async ({
+  app,
+  browser,
+  screen
+}) => {
   // No TWAKE_CALENDAR_API_URL in the `.env.js`
   await routeTwakeServices(browser)
-  await stubAddressBook(fixtures)
-  const asked = await stubCalendar(fixtures, { busy: [[-1, 1]] })
+  await stubAddressBook({ browser })
+  const asked = await stubCalendar({ browser }, { busy: [[-1, 1]] })
   const roomId = await createDirectRoom('hi')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
   await expect(screen.getByTestId('pane-header')).toBeVisible({

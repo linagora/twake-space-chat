@@ -13,14 +13,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a thread opens in a window that folds down and closes', async fixtures => {
-  const { screen } = fixtures
+test('a thread opens in a window that folds down and closes', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window ${stamp}`
   const reply = `Window reply ${stamp}`
   await createRoom(room, `Window root ${stamp}`, [reply])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   await screen
     .getByTestId('timeline')
@@ -53,16 +56,19 @@ test('a thread opens in a window that folds down and closes', async fixtures => 
   ).toBeFocused()
 })
 
-test('the thread window stays open while the user moves to another room', async fixtures => {
-  const { screen } = fixtures
+test('the thread window stays open while the user moves to another room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window stays ${stamp}`
   const other = `Window elsewhere ${stamp}`
   const answer = `Answer from elsewhere ${stamp}`
   await createRoom(room, `Window stays root ${stamp}`, [`First ${stamp}`])
   await createRoom(other, `Elsewhere root ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   await screen
     .getByTestId('timeline')
@@ -75,7 +81,7 @@ test('the thread window stays open while the user moves to another room', async 
   })
 
   // Another room on screen: the window stays, and answers in its own thread
-  await openRoom(fixtures, other)
+  await openRoom({ screen }, other)
   await expect(threadWindow).toContainText(`First ${stamp}`)
   await threadWindow.getByTestId('composer-input').fill(answer)
   await threadWindow.getByTestId('composer-send').click()
@@ -86,8 +92,11 @@ test('the thread window stays open while the user moves to another room', async 
   await expect(threadWindow).toHaveCount(0)
 })
 
-test('an expanded thread takes the middle column, then goes back to its window', async fixtures => {
-  const { screen } = fixtures
+test('an expanded thread takes the middle column, then goes back to its window', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window expand ${stamp}`
   const other = `Window expand elsewhere ${stamp}`
@@ -95,8 +104,8 @@ test('an expanded thread takes the middle column, then goes back to its window',
   const answer = `Expand answer ${stamp}`
   await createRoom(room, `Window expand root ${stamp}`, [reply])
   await createRoom(other, `Expand elsewhere root ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -126,25 +135,28 @@ test('an expanded thread takes the middle column, then goes back to its window',
   // Expanded, then another room: the thread goes back to its window
   await threadWindow.getByRole('button', { name: 'Expand the thread' }).click()
   await expect(threadWindow).toHaveCount(0)
-  await openRoom(fixtures, other)
+  await openRoom({ screen }, other)
   await expect(threadWindow).toContainText(answer)
   await expect(screen.getByTestId('timeline').first()).not.toContainText(answer)
 })
 
-test('several thread windows stay open side by side, each folding on its own', async fixtures => {
-  const { screen } = fixtures
+test('several thread windows stay open side by side, each folding on its own', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const first = `Windows one ${stamp}`
   const second = `Windows two ${stamp}`
   await createRoom(first, `Windows one root ${stamp}`, [`One ${stamp}`])
   await createRoom(second, `Windows two root ${stamp}`, [`Two ${stamp}`])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   for (const [room, root] of [
     [first, `Windows one root ${stamp}`],
     [second, `Windows two root ${stamp}`]
   ] as const) {
-    await openRoom(fixtures, room)
+    await openRoom({ screen }, room)
     // The card under the root of this room: while the room loads, the first
     // timeline on the page is the one of the window already open
     await screen
@@ -175,14 +187,17 @@ test('several thread windows stay open side by side, each folding on its own', a
   await expect(one).toHaveAttribute('data-minimized', 'true')
 })
 
-test('a video of a thread window opens in the viewer over the whole page, and comes back to the thread', async fixtures => {
-  const { screen, browser } = fixtures
+test('a video of a thread window opens in the viewer over the whole page, and comes back to the thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window video ${stamp}`
   const reply = `Window video reply ${stamp}`
   await createRoom(room, `Window video root ${stamp}`, [reply])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -225,13 +240,16 @@ test('a video of a thread window opens in the viewer over the whole page, and co
   await expect(threadWindow.getByText(reply)).toBeVisible()
 })
 
-test('the thread window, open or folded, leaves the send button of the room free', async fixtures => {
-  const { screen, browser } = fixtures
+test('the thread window, open or folded, leaves the send button of the room free', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window send ${stamp}`
   await createRoom(room, `Window send root ${stamp}`, [`Reply ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   const composer = screen.getByTestId('composer').first()
   await composer.getByRole('textbox').fill('hello')
   const send = composer.getByTestId('composer-send')
@@ -271,14 +289,17 @@ test('the thread window, open or folded, leaves the send button of the room free
   await expect.poll(isUncovered).toBe(true)
 })
 
-test('on a phone, the folded thread tab leaves the composer and its send button free', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a phone, the folded thread tab leaves the composer and its send button free', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window phone ${stamp}`
   await browser.setViewport({ width: 360, height: 732 })
   await createRoom(room, `Window phone root ${stamp}`, [`Reply ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -298,14 +319,17 @@ test('on a phone, the folded thread tab leaves the composer and its send button 
   expect(tab.y + tab.height).toBeLessThanOrEqual(field.y + 1)
 })
 
-test('a thread window is titled by its root message, « Thread » small under it, and a press on a card opens it', async fixtures => {
-  const { screen } = fixtures
+test('a thread window is titled by its root message, « Thread » small under it, and a press on a card opens it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window title ${stamp}`
   const root = `Title root ${stamp}`
   await createRoom(room, root, [`Title reply ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   // A press on the count of the card, « 1 comment »
   await screen
@@ -327,13 +351,16 @@ test('a thread window is titled by its root message, « Thread » small under it
   await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
 })
 
-test('a folded thread window opens from the empty part of its bar, and Close does not open it (D741)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a folded thread window opens from the empty part of its bar, and Close does not open it (D741)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window bar ${stamp}`
   await createRoom(room, `Bar root ${stamp}`, [`Bar reply ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -383,15 +410,18 @@ test('a folded thread window opens from the empty part of its bar, and Close doe
   await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
 })
 
-test('the thread window names its room and goes back to the original message', async fixtures => {
-  const { screen } = fixtures
+test('the thread window names its room and goes back to the original message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Window origin ${stamp}`
   const other = `Window origin elsewhere ${stamp}`
   await createRoom(room, `Window origin root ${stamp}`, [`Reply ${stamp}`])
   await createRoom(other, `Origin elsewhere root ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen
     .getByTestId('timeline')
     .first()
@@ -403,7 +433,7 @@ test('the thread window names its room and goes back to the original message', a
   })
 
   // From another room, the window says where the thread comes from
-  await openRoom(fixtures, other)
+  await openRoom({ screen }, other)
   const link = threadWindow.getByTestId('thread-room-link')
   await expect(link).toContainText(room)
   await link.click()
@@ -414,7 +444,7 @@ test('the thread window names its room and goes back to the original message', a
   await expect(threadWindow).toContainText(`Reply ${stamp}`)
 
   // The « … » menu goes there too
-  await openRoom(fixtures, other)
+  await openRoom({ screen }, other)
   await threadWindow.getByTestId('thread-menu').click()
   await screen.getByTestId('thread-go-to-message').click()
   await expect(screen.getByTestId('timeline').first()).toContainText(
@@ -424,7 +454,7 @@ test('the thread window names its room and goes back to the original message', a
 
   // The quote of a reply of the window goes to the quoted message, in its room
   const quoted = `Quoted answer ${stamp}`
-  await openRoom(fixtures, other)
+  await openRoom({ screen }, other)
   await threadWindow.getByTestId('composer-input').fill(quoted)
   await threadWindow.getByTestId('composer-send').click()
   await expect(threadWindow).toContainText(quoted, { timeout: 30_000 })

@@ -8,7 +8,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import { createRoom } from './rooms'
 import { INTENT, routeTwakeServices } from './twakeServices'
 
@@ -20,8 +20,6 @@ afterEach(async ({ browser }) => {
 // the one of e2e.config.ts
 const TASKS = 'https://tasks.twake.test'
 const ENV = [`window.TWAKE_TASKS_URL = '${TASKS}'`]
-
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
 /**
  * The form of Tasks served for the intent: shows the title and the
@@ -54,7 +52,7 @@ parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
 async function createTaskFrom(
-  { screen }: Fixtures,
+  { screen }: Pick<Fixtures, 'screen'>,
   text: string
 ): Promise<void> {
   const message = screen.getByTestId('message').filter({ hasText: text })
@@ -63,8 +61,11 @@ async function createTaskFrom(
   await screen.getByRole('menuitem', { name: 'Create a task' }).click()
 }
 
-test('a user without an assistant creates a task from a message, in the form of Twake Tasks', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user without an assistant creates a task from a message, in the form of Twake Tasks', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const text = `Fix the login page ${stamp}`
   const services = await routeTwakeServices(
@@ -73,10 +74,10 @@ test('a user without an assistant creates a task from a message, in the form of 
     ENV
   )
   const roomId = await createRoom(`Task ${stamp}`, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Task ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Task ${stamp}`)
 
-  await createTaskFrom(fixtures, text)
+  await createTaskFrom({ screen }, text)
 
   const tasks = browser.frameLocator('[data-testid="task-picker"] iframe')
   await expect(tasks.getByRole('heading', { name: text })).toBeVisible({
@@ -103,14 +104,17 @@ test('a user without an assistant creates a task from a message, in the form of 
   await expect(link).toHaveAttribute('target', '_blank')
 })
 
-test('a task created from the « + » of the composer is told to the room, with its link', async fixtures => {
-  const { browser, screen } = fixtures
+test('a task created from the « + » of the composer is told to the room, with its link', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const url = `${TASKS}/boards/b1?task=CHAT-1`
   await routeTwakeServices(browser, tasksForm(url), ENV)
   await createRoom(`Task message ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Task message ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Task message ${stamp}`)
 
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-task').click()

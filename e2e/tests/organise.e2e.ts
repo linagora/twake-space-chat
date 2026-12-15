@@ -19,11 +19,14 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user files a room among the favourites, then low priority', async fixtures => {
-  const { screen } = fixtures
+test('a user files a room among the favourites, then low priority', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Fav ${String(Date.now())}`
   const roomId = await createRoom(name, 'hello favourite')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
 
@@ -48,14 +51,17 @@ test('a user files a room among the favourites, then low priority', async fixtur
     .toBe(true)
 })
 
-test('a user leaves an open room from the options of its row, after confirming', async fixtures => {
-  const { screen } = fixtures
+test('a user leaves an open room from the options of its row, after confirming', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Leave ${String(Date.now())}`
   await createRoom(name, 'hello leave')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 
   await row.hover()
@@ -67,12 +73,15 @@ test('a user leaves an open room from the options of its row, after confirming',
   await expect(screen.getByTestId('timeline')).toHaveCount(0)
 })
 
-test('the header of a conversation has no star: the options of its row do', async fixtures => {
-  const { screen } = fixtures
+test('the header of a conversation has no star: the options of its row do', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Star ${String(Date.now())}`
   await createRoom(name, 'hello star')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('header-favourite')).toHaveCount(0)
 
@@ -84,15 +93,18 @@ test('the header of a conversation has no star: the options of its row do', asyn
   await expect(row).toBeVisible()
 })
 
-test('the Unread filter does not keep the open room once it is read (D666)', async fixtures => {
-  const { screen } = fixtures
+test('the Unread filter does not keep the open room once it is read (D666)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const read = `Read ${stamp}`
   const waiting = `Waiting ${stamp}`
   await createRoom(read, 'already read')
   await createRoom(waiting, 'still waiting')
-  await signIn(fixtures)
-  await openRoom(fixtures, read)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, read)
   await expect(screen.getByTestId('timeline')).toContainText('already read')
 
   await screen.getByTestId('room-view-unread').click()
@@ -105,20 +117,23 @@ test('the Unread filter does not keep the open room once it is read (D666)', asy
   ).toHaveCount(0)
 })
 
-test('the Unread filter chosen at / stays chosen when a room is opened from it', async fixtures => {
-  const { screen } = fixtures
+test('the Unread filter chosen at / stays chosen when a room is opened from it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const read = `Opened ${stamp}`
   const waiting = `Kept ${stamp}`
   await createRoom(read, 'to be read')
   await createRoom(waiting, 'still waiting')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   // At /, no room open: the list of this route is drawn again by the next one
   const unread = screen.getByTestId('room-view-unread')
   await unread.click()
   await expect(unread).toHaveAttribute('aria-pressed', 'true')
-  await openRoom(fixtures, read)
+  await openRoom({ screen }, read)
   await expect(screen.getByTestId('timeline')).toContainText('to be read')
 
   await expect(screen.getByTestId('room-view-unread')).toHaveAttribute(
@@ -133,18 +148,21 @@ test('the Unread filter chosen at / stays chosen when a room is opened from it',
   ).toHaveCount(0)
 })
 
-test('a user keeps a draft per conversation and sees it in the list', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user keeps a draft per conversation and sees it in the list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const first = `Draft ${stamp}`
   const second = `Other ${stamp}`
   await createRoom(first, 'write back')
   await createRoom(second, 'elsewhere')
-  await signIn(fixtures)
-  await openRoom(fixtures, first)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, first)
   await screen.getByTestId('composer-input').fill('half written')
 
-  await openRoom(fixtures, second)
+  await openRoom({ screen }, second)
   const row = screen.getByTestId('room-row').filter({ hasText: first })
   await expect(row).toContainText('Draft: half written')
   // Clément, 2026-11-28: the label in the red of errors, weight 500, the text
@@ -180,18 +198,21 @@ test('a user keeps a draft per conversation and sees it in the list', async fixt
   expect(red).toBeGreaterThan(blue)
 
   // Back in the room, the text is where the user left it
-  await openRoom(fixtures, first)
+  await openRoom({ screen }, first)
   await expect(screen.getByTestId('composer-input')).toHaveText('half written')
   await screen.getByTestId('composer-send').click()
-  await openRoom(fixtures, second)
+  await openRoom({ screen }, second)
   await expect(row).not.toContainText('Draft:')
 })
 
-test('Ctrl+K opens a conversation from the keyboard', async fixtures => {
-  const { browser, screen } = fixtures
+test('Ctrl+K opens a conversation from the keyboard', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Switch ${String(Date.now())}`
   await createRoom(name, 'found by its name')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -213,14 +234,17 @@ test('Ctrl+K opens a conversation from the keyboard', async fixtures => {
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })
 
-test('Spotchat finds a message this device has read and opens it at its place', async fixtures => {
-  const { browser, screen } = fixtures
+test('Spotchat finds a message this device has read and opens it at its place', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Spot messages ${String(Date.now())}`
   const word = `zebracode${String(Date.now())}`
   await createRoom(name, `the ${word} lives here`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // Read once, so that the local index holds it (D21)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText(word, {
     timeout: 30_000
   })
@@ -238,18 +262,21 @@ test('Spotchat finds a message this device has read and opens it at its place', 
   await expect(browser).toHaveURL(/\?event=/)
 })
 
-test('the room list search finds a message and opens it with its words marked', async fixtures => {
-  const { browser, screen } = fixtures
+test('the room list search finds a message and opens it with its words marked', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `List messages ${String(Date.now())}`
   const word = `quokkacode${String(Date.now())}`
   await createRoom(name, `the ${word} lives here`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // Read once, so that the local index holds it (D21)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText(word, {
     timeout: 30_000
   })
-  await fixtures.app.open('/')
+  await app.open('/')
 
   await screen.getByTestId('room-list-search').fill(word)
   const row = screen.getByTestId('message-row')
@@ -269,17 +296,20 @@ test('the room list search finds a message and opens it with its words marked', 
   await expect(found.getByTestId('highlight')).toHaveText(word)
 })
 
-test('a word closed with a space matches whole, and the chips filter the messages found', async fixtures => {
-  const { screen } = fixtures
+test('a word closed with a space matches whole, and the chips filter the messages found', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Whole word ${String(Date.now())}`
   const word = `okapicode${String(Date.now())}`
   await createRoom(name, `the ${word}s live here`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText(word, {
     timeout: 30_000
   })
-  await fixtures.app.open('/')
+  await app.open('/')
 
   // Part of a word finds it; the word closed by a space does not (D392)
   await screen.getByTestId('room-list-search').fill(word)
@@ -299,11 +329,14 @@ test('a word closed with a space matches whole, and the chips filter the message
   await expect(screen.getByTestId('message-row')).toHaveCount(0)
 })
 
-test('the search of the room list groups its results in titled sections', async fixtures => {
-  const { screen } = fixtures
+test('the search of the room list groups its results in titled sections', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Sectioned ${String(Date.now())}`
   await createRoom(name, 'hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('room-list-search').fill(name)
   await expect(screen.getByRole('heading', { name: 'Groups' })).toBeVisible({
     timeout: 30_000
@@ -317,10 +350,13 @@ test('the search of the room list groups its results in titled sections', async 
   })
 })
 
-test('Spotchat offers to create the channel nothing matched', async fixtures => {
-  const { browser, screen } = fixtures
+test('Spotchat offers to create the channel nothing matched', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Nowhere ${String(Date.now())}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -339,11 +375,14 @@ test('Spotchat offers to create the channel nothing matched', async fixtures => 
   })
 })
 
-test('Spotchat joins a channel of the public directory', async fixtures => {
-  const { browser, screen } = fixtures
+test('Spotchat joins a channel of the public directory', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Lobby ${String(Date.now())}`
   await createPublicRoom(name)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -370,11 +409,14 @@ test('Spotchat joins a channel of the public directory', async fixtures => {
   ).toBeVisible({ timeout: 30_000 })
 })
 
-test('the search of the room list finds a public space of the directory', async fixtures => {
-  const { screen } = fixtures
+test('the search of the room list finds a public space of the directory', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Open space ${String(Date.now())}`
   await createPublicRoom(name, { isSpace: true })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -382,7 +424,7 @@ test('the search of the room list finds a public space of the directory', async 
   await screen.getByTestId('room-list-search').fill(name)
   const row = screen.getByTestId('directory-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 10_000 })
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
   await row.click()
 
   // Joined: it is now one of her rooms
@@ -391,10 +433,13 @@ test('the search of the room list finds a public space of the directory', async 
   ).toBeVisible({ timeout: 30_000 })
 })
 
-test('a channel is public only when its creator asks', async fixtures => {
-  const { screen } = fixtures
+test('a channel is public only when its creator asks', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const create = async (name: string, isPublic: boolean): Promise<void> => {
     await screen.getByTestId('create-room').click()
     await screen.getByTestId('create-group').click()
@@ -422,11 +467,14 @@ test('a channel is public only when its creator asks', async fixtures => {
     .toEqual([`Open ${stamp}`])
 })
 
-test('Spotchat asks to join a channel on approval', async fixtures => {
-  const { browser, screen } = fixtures
+test('Spotchat asks to join a channel on approval', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Knock ${String(Date.now())}`
   const roomId = await aliceKnockRoom(name)
-  await signIn(fixtures, 'bob')
+  await signIn({ app, browser, screen }, 'bob')
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
@@ -446,13 +494,16 @@ test('Spotchat asks to join a channel on approval', async fixtures => {
     .toBe('knock')
 })
 
-test('Spotchat lists a message sent from this device once, even after a reload', async fixtures => {
-  const { browser, screen } = fixtures
+test('Spotchat lists a message sent from this device once, even after a reload', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Spot once ${String(Date.now())}`
   const word = `onecode${String(Date.now())}`
   await createRoom(name, 'hello once')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-input').fill(`plain ${word}`)
   await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('timeline')).toContainText(word, {
@@ -469,7 +520,7 @@ test('Spotchat lists a message sent from this device once, even after a reload',
     await browser.keyboard.press('Escape')
   }
   await findOnce()
-  await fixtures.app.open('/')
+  await app.open('/')
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
@@ -478,9 +529,12 @@ test('Spotchat lists a message sent from this device once, even after a reload',
 
 // The app says what is missing in the language of the app, never the bubble
 // of the browser; a feed's public switch never names Spotchat (QA audit)
-test('an empty name is said under the field of a new feed', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('an empty name is said under the field of a new feed', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-feed').click()
   await expect(screen.getByText(/Spotchat/)).toHaveCount(0)
@@ -493,15 +547,18 @@ test('an empty name is said under the field of a new feed', async fixtures => {
   await expect(screen.getByTestId('create-name')).toBeFocused()
 })
 
-test('a pinned channel comes first under its space, and shows no space name at the top', async fixtures => {
-  const { screen } = fixtures
+test('a pinned channel comes first under its space, and shows no space name at the top', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Pin space ${stamp}`
   const older = `Pin older ${stamp}`
   const newer = `Pin newer ${stamp}`
   const { spaceId } = await createSpaceWithChannel(space, older)
   await addChannelToSpace(spaceId, newer)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const rows = screen.getByTestId('room-row')
   const olderRow = rows.filter({ hasText: older })
   await expect(olderRow.first()).toBeVisible({ timeout: 30_000 })

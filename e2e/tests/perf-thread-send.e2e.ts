@@ -19,13 +19,12 @@ for (const encrypted of [false, true]) {
   test(
     `a thread reply shows and is confirmed as fast as a room message (${encrypted ? 'encrypted' : 'clear'})`,
     { tags: ['perf'] },
-    async fixtures => {
-      const { screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const name = `Thread speed ${stamp}`
       await createRoom(name, `Root ${stamp}`, [`First ${stamp}`], { encrypted })
-      await signIn(fixtures)
-      await openRoom(fixtures, name)
+      await signIn({ app, browser, screen })
+      await openRoom({ screen }, name)
 
       /** ms from the click on Send to the bubble, and to its confirmation. */
       const measure = async (
@@ -73,13 +72,16 @@ for (const encrypted of [false, true]) {
   )
 }
 
-test('a thread reply shows while the server has not answered, then is confirmed once', async fixtures => {
-  const { screen } = fixtures
+test('a thread reply shows while the server has not answered, then is confirmed once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Thread echo ${stamp}`
   await createRoom(name, `Root ${stamp}`, [`First ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('timeline')
     .first()

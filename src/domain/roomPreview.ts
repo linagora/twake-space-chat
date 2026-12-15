@@ -24,6 +24,8 @@ export interface RoomPreview {
   isFileName?: true
   senderId?: string
   senderName: string
+  /** `mxc://` picture of the sender; absent when none. */
+  senderAvatarUrl?: string | null
   isOwn: boolean
   /** Epoch milliseconds. */
   sentAt: number

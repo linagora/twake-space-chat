@@ -7,6 +7,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { expected } from '@/domain/expected'
 import { type Result } from '@/domain/result'
 import { PUBLIC_PAGE_STATE_TYPE } from '@/domain/room'
 import { type JoinRuleChoice, type RoomAccess } from '@/domain/roomManagement'
@@ -40,10 +41,11 @@ export async function readRoomAccess(
   // gives the SDK default, invite
   const rule = client.getRoom(roomId)?.getJoinRule()
   // A directory that cannot be read counts as not listing the room
-  const visibility = await client
-    .getRoomDirectoryVisibility(roomId)
-    // eslint-disable-next-line no-restricted-syntax -- expected: an unreadable directory shows the room as not listed
-    .catch(() => ({ visibility: Visibility.Private }))
+  const visibility = await client.getRoomDirectoryVisibility(roomId).catch(
+    expected('an unreadable directory shows the room as not listed', {
+      visibility: Visibility.Private
+    })
+  )
   return {
     joinRule: toJoinRuleChoice(rule),
     isListed: visibility.visibility === Visibility.Public

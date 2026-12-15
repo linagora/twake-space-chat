@@ -11,17 +11,20 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a room opens at its first unread message, then where the reader left it', async fixtures => {
-  const { browser, screen } = fixtures
+test('a room opens at its first unread message, then where the reader left it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Place A ${stamp}`, 'first')
   for (let index = 0; index < 20; index += 1)
     await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour`)
   await createRoom(`Place B ${stamp}`, 'other room')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   // Never opened in this tab, with unread messages off screen: at the divider
-  await openRoom(fixtures, `Place A ${stamp}`)
+  await openRoom({ screen }, `Place A ${stamp}`)
   const timeline = screen.getByTestId('timeline')
   await expect(timeline).toContainText('line 19')
   const dividerFromTop = (): Promise<number> =>
@@ -56,9 +59,9 @@ test('a room opens at its first unread message, then where the reader left it', 
   const before = await topOffset(middle)
 
   // Another room, and back: the same message is at the same place
-  await openRoom(fixtures, `Place B ${stamp}`)
+  await openRoom({ screen }, `Place B ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('other room')
-  await openRoom(fixtures, `Place A ${stamp}`)
+  await openRoom({ screen }, `Place A ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('line 19')
   await expect
     .poll(async () => Math.abs((await topOffset(middle)) - before), {

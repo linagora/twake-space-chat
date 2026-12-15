@@ -11,15 +11,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user pins and unpins several selected messages at once', async fixtures => {
-  const { screen } = fixtures
+test('a user pins and unpins several selected messages at once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Select pin ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
   await aliceSays(roomId, `One ${stamp}`)
   await aliceSays(roomId, `Two ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Two')).toBeVisible({ timeout: 30_000 })
@@ -44,16 +47,19 @@ test('a user pins and unpins several selected messages at once', async fixtures 
   await expect(message('Two').getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
-test('a user selects messages, copies two, then deletes them', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user selects messages, copies two, then deletes them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Select msgs ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
   await aliceSays(roomId, `One ${stamp}`)
   await aliceSays(roomId, `Two ${stamp}`)
   await aliceSays(roomId, `Three ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Three')).toBeVisible({ timeout: 30_000 })
@@ -117,13 +123,16 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('with a file ticked the bar says « 1 file », downloads it, and forwards (D183)', async fixtures => {
-  const { screen, browser } = fixtures
+test('with a file ticked the bar says « 1 file », downloads it, and forwards (D183)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Select files ${stamp}`
   await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   await screen.getByTestId('composer-send').click()
   const message = screen.getByTestId('message').filter({
@@ -165,15 +174,18 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
 })
 
-test('a press on a ticked message unticks it', async fixtures => {
-  const { screen } = fixtures
+test('a press on a ticked message unticks it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Untick ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
   await aliceSays(roomId, `One ${stamp}`)
   await aliceSays(roomId, `Two ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Two')).toBeVisible({ timeout: 30_000 })

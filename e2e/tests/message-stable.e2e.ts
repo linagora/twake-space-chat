@@ -73,16 +73,19 @@ const places = (): string[] => [
   )
 ]
 
-test('a message never moves (the scroll bar keeps its place) when hovered or right-clicked', async fixtures => {
-  const { browser, screen } = fixtures
+test('a message never moves (the scroll bar keeps its place) when hovered or right-clicked', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Stable ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   // Enough messages to scroll: the bar shows under the pointer
   for (let index = 0; index < 25; index++)
     await bobSays(roomId, `Line ${String(index)}`)
   await bobSays(roomId, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message-hover')
     .filter({ hasText: 'Hello' })
@@ -132,16 +135,19 @@ test('a message never moves (the scroll bar keeps its place) when hovered or rig
   await browser.keyboard.press('Escape')
 })
 
-test('the scroll bar of the conversation shows while it scrolls and goes after, in the same place: no message moves sideways', async fixtures => {
-  const { browser, screen } = fixtures
+test('the scroll bar of the conversation shows while it scrolls and goes after, in the same place: no message moves sideways', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Scroll bar ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   // Enough messages to scroll
   for (let index = 0; index < 25; index++)
     await bobSays(roomId, `Line ${String(index)}`)
   await bobSays(roomId, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message-hover')
     .filter({ hasText: 'Hello' })
@@ -200,8 +206,11 @@ test('the scroll bar of the conversation shows while it scrolls and goes after, 
     .toBe(false)
 })
 
-test('a bubble keeps its box when hovered, with many reactions and a short text', async fixtures => {
-  const { browser, screen } = fixtures
+test('a bubble keeps its box when hovered, with many reactions and a short text', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Bubble ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   const short = await bobSays(roomId, 'Hi')
@@ -223,8 +232,8 @@ test('a bubble keeps its box when hovered, with many reactions and a short text'
   // Her own message, long enough to wrap, on the right
   const own = await aliceSays(roomId, 'Own '.repeat(80))
   await bobReacts(roomId, own, '👍')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message-hover')
     .filter({ hasText: 'many reactions' })
@@ -255,13 +264,16 @@ test('a bubble keeps its box when hovered, with many reactions and a short text'
   }
 })
 
-test('a bubble draws the same with or without the pointer: its shadow is never clipped', async fixtures => {
-  const { browser, screen } = fixtures
+test('a bubble draws the same with or without the pointer: its shadow is never clipped', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Clip ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   await bobSays(roomId, 'Shadow under the bubble')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(
     screen.getByTestId('message-hover').filter({ hasText: 'Shadow under' })
   ).toBeVisible({ timeout: 30_000 })
@@ -295,13 +307,16 @@ test('a bubble draws the same with or without the pointer: its shadow is never c
   expect(clipped).toEqual([])
 })
 
-test('the text of a hovered message does not move by a pixel: its containment stays, its quick reactions fit in the clip margin', async fixtures => {
-  const { browser, screen } = fixtures
+test('the text of a hovered message does not move by a pixel: its containment stays, its quick reactions fit in the clip margin', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Contain ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   await bobSays(roomId, 'Text that must not move')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const hovered = screen
     .getByTestId('message-hover')
     .filter({ hasText: 'Text that must not move' })
@@ -329,8 +344,11 @@ test('the text of a hovered message does not move by a pixel: its containment st
   expect(state).toEqual({ contentVisibility: 'auto', fits: true })
 })
 
-test('an undecryptable pinned message with many reactions keeps its bubble and its reactions when hovered', async fixtures => {
-  const { browser, screen } = fixtures
+test('an undecryptable pinned message with many reactions keeps its bubble and its reactions when hovered', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Unreadable ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   const locked = await bobSaysUndecryptable(roomId)
@@ -348,8 +366,8 @@ test('an undecryptable pinned message with many reactions keeps its bubble and i
   ])
     await bobReacts(roomId, locked, key)
   await alicePins(roomId, [locked])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message-hover')
     .filter({ has: screen.getByTestId('undecryptable') })
@@ -373,13 +391,16 @@ test('an undecryptable pinned message with many reactions keeps its bubble and i
   }
 })
 
-test('an undecryptable message gives a help line that fits the device', async fixtures => {
-  const { screen } = fixtures
+test('an undecryptable message gives a help line that fits the device', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Unreadable help ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   await bobSaysUndecryptable(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   // Verify advice on an unverified device, "no key" on a verified one: never none
   await expect(screen.getByTestId('undecryptable')).toContainText(
     /Verify this device with your recovery key|No key for this message/,
@@ -410,14 +431,17 @@ const expectPillOnTheFoot = (pill: Box, bubble: Box): void => {
   expect(Math.abs(pill.y + pill.height - (bottom + 12))).toBeLessThanOrEqual(1)
 }
 
-test('a reaction on an own wide message straddles the foot of the bubble on its left, beside its time: the bubble keeps its size', async fixtures => {
-  const { screen } = fixtures
+test('a reaction on an own wide message straddles the foot of the bubble on its left, beside its time: the bubble keeps its size', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `React size ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   const text = 'Khaled and Quentin are the new Bob and Swann'
   const own = await aliceSays(roomId, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({ hasText: text })
   const bubble = message.getByTestId('message-bubble')
   await expect(bubble).toBeVisible({ timeout: 30_000 })
@@ -441,14 +465,17 @@ test('a reaction on an own wide message straddles the foot of the bubble on its 
   expect(intersects(pill, time)).toBe(false)
 })
 
-test('a reaction on a short message of someone else straddles the foot of the bubble on its left and never covers its time', async fixtures => {
-  const { screen } = fixtures
+test('a reaction on a short message of someone else straddles the foot of the bubble on its left and never covers its time', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `React short ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
   const short = await bobSays(roomId, 'ok')
   await bobReacts(roomId, short, '😂')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({ hasText: 'ok' })
   await expect(message.getByTestId('reactions')).toBeVisible({
     timeout: 30_000

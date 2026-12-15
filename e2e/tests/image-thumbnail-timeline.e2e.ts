@@ -46,12 +46,11 @@ async function lastImageMedia(
 test(
   'a large image shows in the timeline from its thumbnail, and the viewer shows the whole file',
   { timeout: 180_000 },
-  async fixtures => {
-    const { screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Timeline thumbnail ${String(Date.now())}`
     const roomId = await createRoom(name, 'Photos')
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     await screen.getByTestId('composer-file').setInputFiles(LARGE_PHOTO)
     await screen
       .getByTestId('attachment-dialog')
@@ -74,7 +73,7 @@ test(
 
     // A new page: the sender no longer holds the file it has just sent
     await browser.reload()
-    await openRoom(fixtures, name)
+    await openRoom({ screen }, name)
     await expect
       .poll(() =>
         browser.evaluate(() => navigator.serviceWorker.controller !== null)

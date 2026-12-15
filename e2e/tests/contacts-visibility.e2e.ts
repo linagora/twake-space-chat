@@ -11,9 +11,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user chooses who sees their e-mail and phone', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user chooses who sees their e-mail and phone', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('contacts-visibility')).toBeVisible({
     timeout: 30_000
@@ -30,9 +33,12 @@ test('a user chooses who sees their e-mail and phone', async fixtures => {
 })
 
 // #1256 (D701): the three choices keep their place while one is saved.
-test('changing who sees the e-mail and phone keeps the three choices on screen', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('changing who sees the e-mail and phone keeps the three choices on screen', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('contacts-visibility')).toBeVisible({
     timeout: 30_000

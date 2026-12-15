@@ -13,11 +13,14 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a direct message from a new person shows as an unread conversation, not an invitation', async fixtures => {
-  const { screen } = fixtures
+test('a direct message from a new person shows as an unread conversation, not an invitation', async ({
+  app,
+  browser,
+  screen
+}) => {
   const text = `Hi ${String(Date.now())}`
   const { username } = await strangerDirectInvitesAlice(text)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: username })
   await expect(row).toBeVisible({ timeout: 30_000 })
@@ -29,11 +32,14 @@ test('a direct message from a new person shows as an unread conversation, not an
   ).toHaveCount(0)
 })
 
-test('a group the user is invited to is joined at once, with no Join or Decline', async fixtures => {
-  const { screen } = fixtures
+test('a group the user is invited to is joined at once, with no Join or Decline', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Group ${String(Date.now())}`
   await bobInvitesAlice(name)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await expect(
     screen.getByTestId('room-row').filter({ hasText: name })

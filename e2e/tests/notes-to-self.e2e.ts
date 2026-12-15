@@ -11,10 +11,13 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('My notes (you) opens the same room each time, with the message sent, at the top of the list', async fixtures => {
-  const { screen, browser } = fixtures
+test('My notes (you) opens the same room each time, with the message sent, at the top of the list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const note = `Note to self ${String(Date.now())}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-my-notes')).toBeVisible({

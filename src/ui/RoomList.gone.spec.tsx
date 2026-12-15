@@ -15,6 +15,7 @@ jest.mock('react-router', () => ({
   useMatch: () => null,
   useNavigate: () => () => undefined
 }))
+jest.mock('./StatusEmoji', () => ({ StatusEmoji: () => null }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))

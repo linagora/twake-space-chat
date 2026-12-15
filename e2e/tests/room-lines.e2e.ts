@@ -12,13 +12,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a new group shows who created it and who was added, once', async fixtures => {
-  const { screen } = fixtures
+test('a new group shows who created it and who was added, once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Lines ${stamp}`
   await createRoom(name, `Hello ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const lines = screen.getByTestId('room-line')
   await expect(
     lines.filter({ hasText: /created the conversation/ })

@@ -1,6 +1,7 @@
 import { KnownMembership, MatrixError, type MatrixClient } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { expected } from '@/domain/expected'
 import { type Result } from '@/domain/result'
 import { isOnOtherServer, type RoomInvite } from '@/domain/roomManagement'
 
@@ -63,8 +64,9 @@ export function answerInvite(
     await client.joinRoom(roomId)
     // Joined all the same: the list only shows it as a group
     if (inviterId) {
-      // eslint-disable-next-line no-restricted-syntax -- expected: the room is joined, m.direct is a convenience
-      await addDirectRoom(client, inviterId, roomId).catch(() => undefined)
+      await addDirectRoom(client, inviterId, roomId).catch(
+        expected('the room is joined, m.direct is a convenience')
+      )
     }
   })
 }

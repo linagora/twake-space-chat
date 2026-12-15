@@ -178,3 +178,109 @@ describe('the toasts of the header menu', () => {
     expect(screen.queryByText('info.reported')).not.toBe(null)
   })
 })
+
+// « Summarize » of the « … » (extends D933): a submenu of periods, present
+// only where the assistant panel is offered (`summarize` given by ChatPane).
+describe('the Summarize submenu of the header menu', () => {
+  function renderWith(
+    summarize?: { onPick: (period: unknown) => void } | null
+  ): void {
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        {withToasts(
+          <RoomHeaderMenu
+            roomId="!room:localhost"
+            isDirect={false}
+            peerId={null}
+            name="Team"
+            notificationLevel="all"
+            onOpenInfo={() => undefined}
+            onOpenProfile={() => undefined}
+            summarize={summarize}
+          />
+        )}
+      </QueryClientProvider>
+    )
+  }
+  const openSubmenu = (): void => {
+    fireEvent.click(screen.getByTestId('header-more'))
+    fireEvent.click(screen.getByTestId('menu-summarize'))
+  }
+
+  it('lists the five periods under « Summarize »', () => {
+    renderWith({ onPick: jest.fn() })
+    openSubmenu()
+    for (const label of [
+      'summary.sinceRead',
+      'summary.today',
+      'summary.last7',
+      'summary.last30',
+      'summary.custom'
+    ]) {
+      expect(screen.getByText(label)).toBeTruthy()
+    }
+  })
+
+  it('is absent where the assistant panel is not offered', () => {
+    renderWith(null)
+    fireEvent.click(screen.getByTestId('header-more'))
+    expect(screen.queryByTestId('menu-summarize')).toBe(null)
+  })
+
+  it('is absent when the screen gives no way to summarize', () => {
+    renderWith()
+    fireEvent.click(screen.getByTestId('header-more'))
+    expect(screen.queryByTestId('menu-summarize')).toBe(null)
+  })
+
+  it('« Last 7 days » asks the screen to open the assistant on 7 days', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.last7'))
+    expect(onPick).toHaveBeenCalledWith({ kind: 'days', days: 7 })
+  })
+
+  it('« Today », « Last 30 days » and « Since my last read » ask for theirs', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.today'))
+    expect(onPick).toHaveBeenLastCalledWith({ kind: 'today' })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.last30'))
+    expect(onPick).toHaveBeenLastCalledWith({ kind: 'days', days: 30 })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.sinceRead'))
+    expect(onPick).toHaveBeenLastCalledWith('unread')
+  })
+
+  it('« Custom range… » opens the dialog and a confirmed range is picked', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.custom'))
+    expect(onPick).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('summary.from'), {
+      target: { value: '2026-12-01' }
+    })
+    fireEvent.change(screen.getByLabelText('summary.to'), {
+      target: { value: '2026-12-05' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'summary.confirm' }))
+    expect(onPick).toHaveBeenCalledWith({
+      kind: 'range',
+      from: '2026-12-01',
+      to: '2026-12-05'
+    })
+  })
+
+  it('closing the custom dialog by its cross picks nothing', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.custom'))
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    expect(onPick).not.toHaveBeenCalled()
+  })
+})

@@ -14,14 +14,17 @@ afterEach(async ({ browser }) => {
 // A header button opens Twake Assistant beside the room, as a Cozy intent
 // (OPEN io.cozy.ai.chat.conversations), given the messages of the room as
 // text. « Insert » under an answer adds it to the draft of the composer.
-test('a user summarises a room with Twake Assistant beside it and puts the answer in the draft', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user summarises a room with Twake Assistant beside it and puts the answer in the draft', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, ASSISTANT)
   const stamp = String(Date.now())
   const name = `Assistant panel ${stamp}`
   await createRoom(name, `Lunch at noon ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const input = screen.getByTestId('composer-input')
   await input.fill('Thanks for waiting')
@@ -74,16 +77,19 @@ test('a user summarises a room with Twake Assistant beside it and puts the answe
   await expect(button).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('no button in an encrypted conversation, nor anything sent to the assistant', async fixtures => {
-  const { browser, screen } = fixtures
+test('no button in an encrypted conversation, nor anything sent to the assistant', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, ASSISTANT)
   const name = `Assistant private ${String(Date.now())}`
   const roomId = await createRoom(name, 'Just between us', [], {
     encrypted: true
   })
   await aliceMarksDirectWithBob(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
@@ -92,22 +98,25 @@ test('no button in an encrypted conversation, nor anything sent to the assistant
   expect(services.intent).toBe('')
 })
 
-test('the assistant closes when the user goes to another room', async fixtures => {
-  const { browser, screen } = fixtures
+test('the assistant closes when the user goes to another room', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, ASSISTANT)
   const stamp = String(Date.now())
   const first = `Assistant first ${stamp}`
   const second = `Assistant second ${stamp}`
   await createRoom(first, `Secret of the first room ${stamp}`)
   await createRoom(second, `Talk of the second room ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, first)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, first)
   await screen.getByTestId('header-assistant-panel').click()
   await expect(screen.getByTestId('assistant-panel')).toBeVisible({
     timeout: 30_000
   })
 
-  await openRoom(fixtures, second)
+  await openRoom({ screen }, second)
 
   await expect(screen.getByTestId('assistant-panel')).toHaveCount(0)
   await expect(screen.getByTestId('header-assistant-panel')).toHaveAttribute(
@@ -116,13 +125,16 @@ test('the assistant closes when the user goes to another room', async fixtures =
   )
 })
 
-test('when the assistant does not show, the pane says so and offers to try again', async fixtures => {
-  const { browser, screen } = fixtures
+test('when the assistant does not show, the pane says so and offers to try again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, ASSISTANT)
   const name = `Assistant failing ${String(Date.now())}`
   await createRoom(name, 'Anyone there?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // The stack refuses the intent
   services.intentStatus = 500
@@ -149,15 +161,18 @@ test('when the assistant does not show, the pane says so and offers to try again
   await expect(screen.getByTestId('assistant-panel-failed')).toHaveCount(0)
 })
 
-test('closing the pane while it loads shows no error', async fixtures => {
-  const { browser, screen } = fixtures
+test('closing the pane while it loads shows no error', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser, ASSISTANT)
   // The stack is slow to answer
   services.ssoDelayMs = 2_000
   const name = `Assistant closing ${String(Date.now())}`
   await createRoom(name, 'Anyone there?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('header-assistant-panel').click()
   await expect(screen.getByTestId('assistant-panel-loading')).toBeVisible()
@@ -169,16 +184,19 @@ test('closing the pane while it loads shows no error', async fixtures => {
   await expect(screen.getByText('Anyone there?').first()).toBeVisible()
 })
 
-test('from the menu of a thread, the assistant is given that thread alone', async fixtures => {
-  const { browser, screen } = fixtures
+test('from the menu of a thread, the assistant is given that thread alone', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser, ASSISTANT)
   const stamp = String(Date.now())
   const name = `Assistant thread ${stamp}`
   await createRoom(name, `Plan the trip ${stamp}`, [`By train ${stamp}?`])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // The size where the thread window lay over the pane (1440 px)
   await browser.setViewport({ width: 1440, height: 900 })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   await screen
     .getByTestId('timeline')
@@ -203,4 +221,78 @@ test('from the menu of a thread, the assistant is given that thread alone', asyn
   const content = assistant.getByTestId('assistant-content')
   await expect(content).toContainText(`By train ${stamp}?`, { timeout: 30_000 })
   await expect(content).toContainText(`Plan the trip ${stamp}`)
+})
+
+// The menu of the root of a thread (« … ») holds « Summarise the thread » in
+// its AI item: the same pane as the menu of the thread window, on that thread
+// alone, with no thread window opened.
+test('a user summarises a thread from the menu of its root message', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await routeTwakeServices(browser, ASSISTANT)
+  const stamp = String(Date.now())
+  const name = `Assistant root menu ${stamp}`
+  await createRoom(name, `Plan the trip ${stamp}`, [`By train ${stamp}?`])
+  await signIn({ app, browser, screen })
+  await browser.setViewport({ width: 1440, height: 900 })
+  await openRoom({ screen }, name)
+
+  const root = screen.getByTestId('message').filter({
+    hasText: `Plan the trip ${stamp}`
+  })
+  await root.getByTestId('message-hover').hover()
+  await root.getByTestId('message-more').click()
+  await screen.getByTestId('message-ai').click()
+  await screen.getByTestId('message-summarise-thread').click()
+
+  await expect(screen.getByTestId('assistant-panel')).toBeVisible({
+    timeout: 30_000
+  })
+  const content = browser
+    .frameLocator('[data-testid="assistant-panel"] iframe')
+    .getByTestId('assistant-content')
+  await expect(content).toContainText(`By train ${stamp}?`, { timeout: 30_000 })
+  await expect(content).toContainText(`Plan the trip ${stamp}`)
+})
+
+// « Summarize » of the « … » of the header (extends D933): a period opens the
+// same pane on the messages of that period, its first chip « Summarise the
+// last 7 days », nothing sent to the assistant until a chip is clicked.
+test('a user picks Summarize › Last 7 days in the header menu and gets the period chip first', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const services = await routeTwakeServices(browser, ASSISTANT)
+  const stamp = String(Date.now())
+  const name = `Assistant period ${stamp}`
+  await createRoom(name, `Planning ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-summarize').click()
+  await screen.getByTestId('summary-last7').click()
+
+  await expect(screen.getByTestId('assistant-panel')).toBeVisible({
+    timeout: 30_000
+  })
+  expect(JSON.parse(services.intent)).toMatchObject({
+    data: {
+      attributes: { action: 'OPEN', type: 'io.cozy.ai.chat.conversations' }
+    }
+  })
+  const assistant = browser.frameLocator(
+    '[data-testid="assistant-panel"] iframe'
+  )
+  await expect(assistant.getByTestId('assistant-content')).toContainText(
+    `Planning ${stamp}`,
+    { timeout: 30_000 }
+  )
+  // The period chip first, then the decisions chip
+  const chips = assistant.getByTestId('assistant-chip')
+  await expect(chips).toHaveCount(2)
+  await expect(chips.first()).toContainText('7 days')
 })

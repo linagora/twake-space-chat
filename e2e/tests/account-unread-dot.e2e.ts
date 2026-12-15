@@ -16,12 +16,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-async function openAccountMenu({ screen }: Fixtures): Promise<void> {
+async function openAccountMenu({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
 }
 
-test('a message waiting in another account is a dot on the avatar, not on Chat; switching moves the count to Chat', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message waiting in another account is a dot on the avatar, not on Chat; switching moves the count to Chat', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const second = await secondAccountWithRoom(`Ghost ${stamp}`)
   // Both accounts on the very same homeserver URL, as in a deployment
@@ -32,7 +37,7 @@ test('a message waiting in another account is a dot on the avatar, not on Chat; 
       json: { 'm.homeserver': { base_url: HOMESERVER } }
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -40,7 +45,7 @@ test('a message waiting in another account is a dot on the avatar, not on Chat; 
   const avatar = screen.getByTestId('app-bar-account')
 
   // The second account signs in; alice comes back on screen
-  await openAccountMenu(fixtures)
+  await openAccountMenu({ screen })
   await screen.getByTestId('add-account').click()
   await screen.getByTestId('add-account-server').fill(HOMESERVER)
   await screen.getByTestId('add-account-continue').click()
@@ -53,7 +58,7 @@ test('a message waiting in another account is a dot on the avatar, not on Chat; 
   await expect(
     screen.getByTestId('room-row').filter({ hasText: `Ghost ${stamp}` })
   ).toBeVisible({ timeout: 60_000 })
-  await openAccountMenu(fixtures)
+  await openAccountMenu({ screen })
   await screen
     .getByTestId('account-switch')
     .filter({ hasText: '@alice:localhost' })
@@ -76,7 +81,7 @@ test('a message waiting in another account is a dot on the avatar, not on Chat; 
   await expect(chat).toHaveText(chatBefore ?? '')
 
   // The menu lists the unread of the second account
-  await openAccountMenu(fixtures)
+  await openAccountMenu({ screen })
   await expect(
     screen
       .getByTestId('account-switch')

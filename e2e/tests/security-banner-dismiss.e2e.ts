@@ -16,14 +16,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the warning of an unverified device is closed, stays closed after a reload, and Settings › Security verifies the device', async fixtures => {
-  const { screen, browser } = fixtures
+test('the warning of an unverified device is closed, stays closed after a reload, and Settings › Security verifies the device', async ({
+  app,
+  browser,
+  screen
+}) => {
   // ToM keeps no key for this device: it stays unverified, on an account
   // that has secret storage
   await browser.route('**/_twake/recoveryWords**', route =>
     route.fulfill({ status: 500, body: '' })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const banner = screen.getByTestId('security-banner')
   await expect(banner).toBeVisible({ timeout: 90_000 })

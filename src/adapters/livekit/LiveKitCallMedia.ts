@@ -29,6 +29,7 @@ import {
   recordingModeOf,
   type RecordingMode
 } from '@/domain/call'
+import { expected, ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
@@ -60,8 +61,8 @@ async function applyBackgroundEffectOrClear(room: Room): Promise<void> {
   if (effect === 'none') return
   try {
     await applyToCamera(room, effect)
-    // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a model or a browser that cannot process the camera')
     // The picture stays as the camera gives it
   }
 }
@@ -96,8 +97,8 @@ async function rememberDevice(
       STORAGE_KEYS.callDevice + kind,
       JSON.stringify({ id: deviceId, label })
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage or no list only loses the choice
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'blocked storage or no list only loses the choice')
     // Nothing kept
   }
 }
@@ -120,8 +121,11 @@ async function rememberedDevice(
       devices.find(({ deviceId }) => deviceId === id) ??
       devices.find(known => label && known.label === label)
     return device?.deviceId
-    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage or a damaged value reads as no choice
-  } catch {
+  } catch (error) {
+    ignoreExpected(
+      error,
+      'blocked storage or a damaged value reads as no choice'
+    )
     return undefined
   }
 }
@@ -344,8 +348,9 @@ export class LiveKitCallMedia implements CallMedia {
   }
 
   async startAudio(): Promise<void> {
-    // eslint-disable-next-line no-restricted-syntax -- expected: the browser decides, nothing to report
-    await this.#room?.startAudio().catch(() => undefined)
+    await this.#room
+      ?.startAudio()
+      .catch(expected('the browser decides, nothing to report'))
   }
 
   setMicrophone(isOn: boolean): Promise<boolean> {
@@ -376,8 +381,11 @@ export class LiveKitCallMedia implements CallMedia {
       if (this.#preview && !this.#preview.isClosed) {
         await applyBackgroundEffect(this.#preview.track, effect)
       }
-      // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a model or a browser that cannot process the camera'
+      )
       return false
     }
     keepBackgroundEffect(effect)

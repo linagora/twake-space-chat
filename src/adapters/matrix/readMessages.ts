@@ -58,7 +58,7 @@ import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
-import { authorOf, displayNameOf } from './members'
+import { authorOf, displayNameOf, withAvatar } from './members'
 import {
   lastReadersOf,
   lastThreadReadersOf,
@@ -690,7 +690,7 @@ export function readRoomPreview(
       ? { isCallThreadRoot: true }
       : {}),
     senderId,
-    senderName: stripBidi(authorOf(room, event)?.name ?? senderId),
+    ...previewSender(room, event, senderId),
     isOwn,
     sentAt: event.getTs(),
     // Receipts are read only for a message of the user
@@ -699,6 +699,19 @@ export function readRoomPreview(
         ? 'read'
         : 'sent'
       : null
+  }
+}
+
+/** The name and picture of the sender of a preview. */
+function previewSender(
+  room: Room,
+  event: MatrixEvent,
+  senderId: string
+): Pick<RoomPreview, 'senderName' | 'senderAvatarUrl'> {
+  const author = authorOf(room, event)
+  return {
+    senderName: stripBidi(author?.name ?? senderId),
+    ...withAvatar(author?.getMxcAvatarUrl())
   }
 }
 

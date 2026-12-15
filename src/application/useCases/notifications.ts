@@ -10,6 +10,7 @@ import { type Notifier } from '@/application/ports/Notifier'
 import { type RoomList } from '@/application/ports/RoomList'
 import { buildActivity, type Activity } from '@/domain/activity'
 import { isAfterDeletion } from '@/domain/deletedChats'
+import { ignoreExpected } from '@/domain/expected'
 import {
   shouldNotify,
   type BrowserPermission,
@@ -177,8 +178,11 @@ export function makeTellIncomingCall(deps: {
       let isOn = false
       try {
         isOn = await notificationRules.fetchDoNotDisturb()
-        // eslint-disable-next-line no-restricted-syntax -- expected: an unreadable rule counts as off, a call is never missed
-      } catch {
+      } catch (error) {
+        ignoreExpected(
+          error,
+          'an unreadable rule counts as off, a call is never missed'
+        )
         // off
       }
       if (!isOn && !isStopped) start()

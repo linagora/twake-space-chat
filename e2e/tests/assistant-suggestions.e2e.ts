@@ -12,8 +12,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user turns the suggestions of the assistant off, then on', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user turns the suggestions of the assistant off, then on', async ({
+  app,
+  browser,
+  screen
+}) => {
   let enabled = true
   const sent: unknown[] = []
   await browser.route(myAssistant('/suggestions'), route => {
@@ -29,7 +32,7 @@ test('a user turns the suggestions of the assistant off, then on', async fixture
     }
     return route.fulfill({ status: 200, headers: CORS, json: { enabled } })
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   // The section shows once the harness has answered
   await expect(screen.getByTestId('open-assistant')).toBeVisible({
@@ -48,8 +51,11 @@ test('a user turns the suggestions of the assistant off, then on', async fixture
   await expect.poll(() => sent).toEqual([{ enabled: false }, { enabled: true }])
 })
 
-test('the settings offer no switch where the harness cannot answer', async fixtures => {
-  const { screen, browser } = fixtures
+test('the settings offer no switch where the harness cannot answer', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.route(myAssistant('/suggestions'), route =>
     route.fulfill({
       status: 502,
@@ -57,7 +63,7 @@ test('the settings offer no switch where the harness cannot answer', async fixtu
       json: { errcode: 'M_UNKNOWN', error: 'The assistants failed' }
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   // The list is up: the block of the user, Profile no longer a row of it
   await expect(screen.getByTestId('open-notifications')).toBeVisible({

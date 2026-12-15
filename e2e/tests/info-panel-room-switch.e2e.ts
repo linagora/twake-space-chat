@@ -11,23 +11,26 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('another room opens on its conversation, its info closed', async fixtures => {
-  const { screen } = fixtures
+test('another room opens on its conversation, its info closed', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Info here ${stamp}`, 'the first room')
   await createRoom(`Info there ${stamp}`, 'the second room')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
-  await openRoom(fixtures, `Info here ${stamp}`)
-  await showRoomInfo(fixtures)
+  await openRoom({ screen }, `Info here ${stamp}`)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible()
 
-  await openRoom(fixtures, `Info there ${stamp}`)
+  await openRoom({ screen }, `Info there ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('the second room')
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
 
   // Back in the room left with its info open: its conversation, info closed.
-  await openRoom(fixtures, `Info here ${stamp}`)
+  await openRoom({ screen }, `Info here ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('the first room')
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
 })

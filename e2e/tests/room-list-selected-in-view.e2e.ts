@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { signIn, type Fixtures } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -15,7 +15,7 @@ const ROOMS_ABOVE = 30
 
 /** Is the selected row inside the visible part of the list? */
 async function selectedRowIsInView(
-  { browser }: Parameters<typeof signIn>[0],
+  { browser }: Pick<Fixtures, 'browser'>,
   name: string
 ): Promise<boolean> {
   return browser.evaluate(
@@ -37,8 +37,11 @@ async function selectedRowIsInView(
   )
 }
 
-test('a room opened from the quick switcher is selected and in view in the room list', async fixtures => {
-  const { browser, screen } = fixtures
+test('a room opened from the quick switcher is selected and in view in the room list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Far down ${stamp}`
   // The oldest room: the bottom of the list, under every other
@@ -46,7 +49,7 @@ test('a room opened from the quick switcher is selected and in view in the room 
   for (let index = 0; index < ROOMS_ABOVE; index += 1) {
     await createRoom(`Above ${String(index)} ${stamp}`, 'Above')
   }
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -60,6 +63,6 @@ test('a room opened from the quick switcher is selected and in view in the room 
 
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await expect
-    .poll(() => selectedRowIsInView(fixtures, name), { timeout: 15_000 })
+    .poll(() => selectedRowIsInView({ browser }, name), { timeout: 15_000 })
     .toBe(true)
 })

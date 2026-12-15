@@ -1,13 +1,16 @@
 // Local design system: the frame of a message in « All on the left » (Clément,
 // 2026-12-04): a flat row, as in Slack and Element, with no bubble.
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useRef } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { messageText } from '../text'
 import { AuthorButton } from './AuthorButton'
 import { FlatReplyQuote, quoteOffset } from './FlatReplyQuote'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
 import { type Quote } from './ReplyQuote'
+import { ENDS_WITH_LIST, lastItemSx } from './listEndSx'
+import { useStatusAfterLastWord } from './useStatusAfterLastWord'
 
 /**
  * Side padding of a message row and gap between the avatar column and the
@@ -149,11 +152,42 @@ export function FlatAvatar({
   )
 }
 
+// The status (16 px tick box) and the gap that keeps it off the last word
+const STATUS_ROOM = '24px'
+// The block of the formatted body that holds the text and no other block: a
+// table's scroll box is part of the content, not a text block
+const OWN = ':not([data-table-scroll])'
+const TEXT_BOX = `div${OWN}:not(:has(div${OWN}))`
+
 /**
- * The text of a flat row with its marks and its read tick right after it,
- * wrapping under it when the text fills the line; the text keeps its natural
- * width there. Without marks nor tick, its own block, so that the last line
- * below is no sibling of the text.
+ * The room the status takes at the end of the last line of the text, as
+ * Telegram does: an empty inline-block of the status width, so that the line
+ * breaks before it when the last word fills the line, and the box is never
+ * narrower than text + status.
+ */
+const reserveSx = {
+  content: '""',
+  display: 'inline-block',
+  width: STATUS_ROOM
+}
+
+/**
+ * The text of a flat row with its marks and its status (send clock, read
+ * ticks) at the bottom right of the text, as in Telegram: at the end of the
+ * last line when it has room (a short text keeps it right after it), under
+ * the text when that line is full or the text ends with a block (code, list).
+ *
+ * How it works: the box shrinks to its text (`fit-content`) and positions the
+ * status absolutely at its bottom right. The status takes no room by itself,
+ * so an empty inline `::after` of its width ends the last line of the text:
+ * on the body for plain text, on the last paragraph of a formatted body, or
+ * after its last block, which makes the line under a code block or a list.
+ * With no marks, `useStatusAfterLastWord` then moves the status right after
+ * the last word when that line has room, so a long text keeps it near the
+ * text, not at the far right of the box (Clément, 2026-12-15).
+ * Marks (edited, pin) have a width the CSS cannot know, so with them the box
+ * is a wrapping flex row, text then marks, and the marks carry the room of the
+ * status in their right padding.
  *
  * Used by: `FlatColumn`.
  */
@@ -166,21 +200,65 @@ function FlatText({
   marks: ReactNode
   after: ReactNode
 }): ReactElement {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const statusRef = useRef<HTMLDivElement>(null)
+  useStatusAfterLastWord(boxRef, statusRef, !marks && !!after, body)
   if (!marks && !after) return <Box sx={{ minWidth: 0 }}>{body}</Box>
   return (
     <Box
+      ref={boxRef}
       sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'baseline',
-        columnGap: 1,
+        position: 'relative',
+        width: 'fit-content',
+        maxWidth: '100%',
         minWidth: 0,
-        '& > [dir]': { flex: '0 1 auto' }
+        ...(marks
+          ? {
+              // The marks follow the text on its line when they fit, else
+              // wrap under it; the status room is padded after them
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'baseline',
+              columnGap: 1,
+              '& > [dir]': { flex: '0 1 auto' },
+              '& > :not([dir], [data-flat-status])': {
+                pr: after ? STATUS_ROOM : 0
+              }
+            }
+          : {
+              [`& > [dir]:not(:has(div${OWN})):not(${ENDS_WITH_LIST})::after`]:
+                reserveSx,
+              [`& > [dir] ${TEXT_BOX}:not(${ENDS_WITH_LIST})::after`]:
+                reserveSx,
+              ...lastItemSx('', reserveSx),
+              ...lastItemSx(TEXT_BOX, reserveSx),
+              [`& > [dir] ${TEXT_BOX}:has(> p:last-child)::after`]: {
+                display: 'none'
+              },
+              [`& > [dir] ${TEXT_BOX} > p:last-child::after`]: reserveSx
+            })
       }}
     >
       {body}
       {marks}
-      {after}
+      {after ? (
+        <Box
+          ref={statusRef}
+          data-flat-status
+          sx={{
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            fontSize: messageText.fontSize,
+            lineHeight: messageText.lineHeight,
+            // An icon has no baseline of its own: `middle` puts it on the
+            // middle of the x-height of the text
+            '& > *': { verticalAlign: 'middle' }
+          }}
+        >
+          {after}
+        </Box>
+      ) : null}
     </Box>
   )
 }

@@ -21,8 +21,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the wheel over the pinned banner browses the pins, the stepper follows, a click still opens the pane', async fixtures => {
-  const { screen, browser } = fixtures
+test('the wheel over the pinned banner browses the pins, the stepper follows, a click still opens the pane', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Wheel pins ${stamp}`
   const roomId = await createRoom(name, `first ${stamp}`)
@@ -36,8 +39,8 @@ test('the wheel over the pinned banner browses the pins, the stepper follows, a 
   // Four pins; the banner shows the last pinned as 1/4,
   // the long one is 4/4
   await alicePins(roomId, [long, third, second, last])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const banner = screen.getByTestId('pinned-banner')
   const segments = banner.getByTestId('pinned-segment')

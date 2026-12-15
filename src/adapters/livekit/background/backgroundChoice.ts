@@ -1,4 +1,5 @@
 import { type CallBackgroundEffect } from '@/domain/call'
+import { ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 
 /** The strengths of Meet (EffectsConfiguration.tsx): light 10, strong 20. */
@@ -20,8 +21,11 @@ export function readBackgroundEffect(): CallBackgroundEffect {
         effect => BLUR_RADIUS[effect] === kept.blurRadius
       ) ?? 'none'
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage or a damaged value reads as no effect
-  } catch {
+  } catch (error) {
+    ignoreExpected(
+      error,
+      'blocked storage or a damaged value reads as no effect'
+    )
     return 'none'
   }
 }
@@ -35,8 +39,8 @@ export function keepBackgroundEffect(effect: CallBackgroundEffect): void {
         STORAGE_KEYS.callBackground,
         JSON.stringify({ type: 'blur', blurRadius: BLUR_RADIUS[effect] })
       )
-    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage only loses the choice
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'blocked storage only loses the choice')
     // Nothing kept
   }
 }

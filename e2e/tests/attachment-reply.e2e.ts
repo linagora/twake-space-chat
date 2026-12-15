@@ -12,13 +12,16 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('a photo sent during a reply answers the quoted message', async fixtures => {
-  const { screen } = fixtures
+test('a photo sent during a reply answers the quoted message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const quoted = `Where is the photo ${stamp}`
   await createRoom(`Reply photo ${stamp}`, quoted)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Reply photo ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Reply photo ${stamp}`)
 
   const message = screen.getByTestId('message').filter({ hasText: quoted })
   await message.getByTestId('message-hover').hover()
@@ -42,12 +45,15 @@ test('a photo sent during a reply answers the quoted message', async fixtures =>
   await expect(screen.getByTestId('composer-context')).toBeHidden()
 })
 
-test('after a photo is sent or removed the message field has the focus', async fixtures => {
-  const { screen } = fixtures
+test('after a photo is sent or removed the message field has the focus', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Focus photo ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Focus photo ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Focus photo ${stamp}`)
   const tile = screen.getByTestId('composer-attachment')
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)

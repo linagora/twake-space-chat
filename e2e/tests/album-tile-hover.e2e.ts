@@ -7,11 +7,9 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import { bobSendsTwoPictures } from './pictures'
 import { createRoom } from './rooms'
-
-type Fixtures = Parameters<Parameters<typeof test>[2]>[0]
 
 /** Two boxes that share some area. */
 function overlap(
@@ -30,12 +28,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the quick reactions of an album tile stay within the album, its pill has round ends', async fixtures => {
-  const { screen, browser } = fixtures
+test('the quick reactions of an album tile stay within the album, its pill has round ends', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album hover ${String(Date.now())}`
   await createRoom(name, 'Two pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo])
@@ -102,13 +103,16 @@ test('the quick reactions of an album tile stay within the album, its pill has r
 // Found in a real browser after D622 (2026-11-09): the row of the right tile,
 // invisible but spread over the left one, caught the click meant for the row
 // of the left tile, and sent another reaction to the other image.
-test('a reaction of the hover row of a tile goes to the image of that tile', async fixtures => {
-  const { screen } = fixtures
+test('a reaction of the hover row of a tile goes to the image of that tile', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album react ${String(Date.now())}`
   const roomId = await createRoom(name, 'Two pictures')
   await bobSendsTwoPictures(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const tiles = screen.getByTestId('image-album').getByTestId('album-tile')
   await expect(tiles).toHaveCount(2, { timeout: 30_000 })
@@ -129,13 +133,16 @@ test('a reaction of the hover row of a tile goes to the image of that tile', asy
 
 // The name of the image (« Open a1.png ») opened over the row and hid three
 // of its reactions.
-test('the name of an image of an album never covers the hover row of its tile', async fixtures => {
-  const { screen } = fixtures
+test('the name of an image of an album never covers the hover row of its tile', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album tooltip ${String(Date.now())}`
   const roomId = await createRoom(name, 'Two pictures')
   await bobSendsTwoPictures(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const tiles = screen.getByTestId('image-album').getByTestId('album-tile')
   await expect(tiles).toHaveCount(2, { timeout: 30_000 })
@@ -158,13 +165,16 @@ test('the name of an image of an album never covers the hover row of its tile', 
 
 // At 390 px, the album of someone else kept its two columns of 158 px and ran
 // 14 px out of its bubble.
-test('on a phone, an album of someone else stays inside its bubble, two square images', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a phone, an album of someone else stays inside its bubble, two square images', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album phone ${String(Date.now())}`
   const roomId = await createRoom(name, 'Two pictures')
   await bobSendsTwoPictures(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const album = screen.getByTestId('image-album')
   const tiles = album.getByTestId('album-tile')
@@ -214,13 +224,16 @@ function rowOpacities(browser: Fixtures['browser']): Promise<number[]> {
 // After a reaction clicked on one tile, the clicked button kept the focus and
 // the row of that tile stayed shown, over the next tile: the next click there
 // would go to the first image again.
-test('after a reaction on one tile, the next tile hovered reacts to its own image', async fixtures => {
-  const { screen, browser } = fixtures
+test('after a reaction on one tile, the next tile hovered reacts to its own image', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album two reactions ${String(Date.now())}`
   const roomId = await createRoom(name, 'Two pictures')
   await bobSendsTwoPictures(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const tiles = screen.getByTestId('image-album').getByTestId('album-tile')
   await expect(tiles).toHaveCount(2, { timeout: 30_000 })

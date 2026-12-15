@@ -32,15 +32,18 @@ async function roomWithMyThread(
   return { roomId, rootId }
 }
 
-test('a row shows a thread icon for its thread, the number for the room, and each clears once read', async fixtures => {
-  const { screen } = fixtures
+test('a row shows a thread icon for its thread, the number for the room, and each clears once read', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Thread badge ${stamp}`
   const elsewhere = `Thread badge elsewhere ${stamp}`
   const { roomId, rootId } = await roomWithMyThread(name)
   await bobRoomAliceJoined(elsewhere)
-  await signIn(fixtures)
-  await openRoom(fixtures, elsewhere)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, elsewhere)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   const threadIcon = row.getByRole('img', { name: /thread/i })
 
@@ -57,7 +60,7 @@ test('a row shows a thread icon for its thread, the number for the room, and eac
   await expect(threadIcon).toHaveCount(1)
 
   // The room read: the number goes, the thread still waits
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(row.getByText('1', { exact: true })).toHaveCount(0, {
     timeout: 30_000
   })
@@ -71,15 +74,18 @@ test('a row shows a thread icon for its thread, the number for the room, and eac
   await expect(threadIcon).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('a « mentions only » room shows the same shapes in grey, and « Mark as read » clears them', async fixtures => {
-  const { browser, screen } = fixtures
+test('a « mentions only » room shows the same shapes in grey, and « Mark as read » clears them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Quiet thread badge ${stamp}`
   const { roomId, rootId } = await roomWithMyThread(name)
   await aliceHearsMentionsOnly(roomId)
   await bobSays(roomId, `Quiet reply ${stamp}`, rootId)
   await bobSays(roomId, `Quiet in the room ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-muted')).toBeVisible({ timeout: 30_000 })
   const threadIcon = row.getByRole('img', { name: /thread/i })

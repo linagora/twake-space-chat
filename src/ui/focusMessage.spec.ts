@@ -27,4 +27,13 @@ describe('focusMessage', () => {
     focusMessage('a')
     expect(document.activeElement?.id).toBe('message-a')
   })
+
+  it('never scrolls the conversation to show the bubble', () => {
+    list(['a'])
+    const focus = jest.spyOn(HTMLElement.prototype, 'focus')
+    focusMessage('a')
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(document.activeElement?.id).toBe('message-a')
+    focus.mockRestore()
+  })
 })

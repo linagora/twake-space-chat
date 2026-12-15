@@ -19,26 +19,32 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the « @ » list finds a person by a whole Matrix id', async fixtures => {
-  const { screen } = fixtures
+test('the « @ » list finds a person by a whole Matrix id', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Mention id ${stamp}`, 'Who checks the release?')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Mention id ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Mention id ${stamp}`)
 
   await screen.getByTestId('composer-input').fill('@bob:loc')
   await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
 })
 
-test('a deleted message keeps no reaction, and a reply to it quotes « Message deleted »', async fixtures => {
-  const { screen } = fixtures
+test('a deleted message keeps no reaction, and a reply to it quotes « Message deleted »', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Deleted ${stamp}`
   const roomId = await createRoom(name, `Anchor ${stamp}`)
   const eventId = await bobSays(roomId, `Soon gone ${stamp}`)
   await bobReacts(roomId, eventId, '👍')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message')
     .filter({ hasText: `Soon gone ${stamp}` })
@@ -58,15 +64,18 @@ test('a deleted message keeps no reaction, and a reply to it quotes « Message d
   await expect(screen.getByTestId('reaction')).toHaveCount(0)
 })
 
-test('an own message once deleted shows « Message deleted » and its time, with no tick', async fixtures => {
-  const { screen } = fixtures
+test('an own message once deleted shows « Message deleted » and its time, with no tick', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Deleted own ${stamp}`
   const text = `Mine soon gone ${stamp}`
   const roomId = await createRoom(name, `Anchor ${stamp}`)
   await aliceSays(roomId, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const mine = screen.getByTestId('message').filter({ hasText: text })
   await expect(mine.getByTestId('read-ticks')).toBeVisible({ timeout: 30_000 })
 
@@ -86,13 +95,16 @@ test('an own message once deleted shows « Message deleted » and its time, with
   await expect(gone.getByTestId('read-ticks')).toHaveCount(0)
 })
 
-test('a thread whose root is formatted is titled in plain text', async fixtures => {
-  const { screen } = fixtures
+test('a thread whose root is formatted is titled in plain text', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Plain title ${stamp}`
   await createRoom(name, '**bold**', [`Reply ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByTestId('timeline')

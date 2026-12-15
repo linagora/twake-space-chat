@@ -17,13 +17,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a place shared by another client links to OpenStreetMap', async fixtures => {
-  const { screen } = fixtures
+test('a place shared by another client links to OpenStreetMap', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Place ${stamp}`
   const roomId = await createRoom(name, 'Where are we meeting?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await bobSharesLocation(roomId, `Eiffel Tower ${stamp}`, 'geo:48.8584,2.2945')
 
@@ -39,8 +42,11 @@ test('a place shared by another client links to OpenStreetMap', async fixtures =
   )
 })
 
-test('a room picked after « # » is linked and opens in the app, never a conversation with people (D502)', async fixtures => {
-  const { screen } = fixtures
+test('a room picked after « # » is linked and opens in the app, never a conversation with people (D502)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const alias = `target${stamp}`
   await createRoom(`Target ${stamp}`, `Root of the target ${stamp}`, [], {
@@ -48,8 +54,8 @@ test('a room picked after « # » is linked and opens in the app, never a conver
   })
   const roomId = await createRoom(`Linker ${stamp}`, 'Which room?')
   await createUnnamedRoomWithBob(`Peer${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Linker ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Linker ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
   // A room named after its members is a conversation with people: not offered
@@ -87,13 +93,16 @@ test('a room picked after « # » is linked and opens in the app, never a conver
   )
 })
 
-test('an upgraded room gives its composer to a button to the new room', async fixtures => {
-  const { screen } = fixtures
+test('an upgraded room gives its composer to a button to the new room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Upgrade ${stamp}`
   const roomId = await createRoom(name, `Old root ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-input')).toBeVisible()
 
   await aliceUpgradesRoom(roomId)

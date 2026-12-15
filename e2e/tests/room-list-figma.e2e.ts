@@ -22,8 +22,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the chips Spaces and Direct filter the list, All brings everything back', async fixtures => {
-  const { screen } = fixtures
+test('the chips Spaces and Direct filter the list, All brings everything back', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const plain = `Plain ${stamp}`
   const space = `Space ${stamp}`
@@ -31,7 +34,7 @@ test('the chips Spaces and Direct filter the list, All brings everything back', 
   await createRoom(plain, `Hello ${stamp}`)
   await createSpaceWithChannel(space, channel)
   await createDirectRoom(`Direct ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(plain)).toBeVisible({ timeout: 30_000 })
@@ -56,10 +59,13 @@ test('the chips Spaces and Direct filter the list, All brings everything back', 
   await expect(row(space)).toBeVisible()
 })
 
-test('a user creates an encrypted group: add people, then create a group', async fixtures => {
-  const { screen } = fixtures
+test('a user creates an encrypted group: add people, then create a group', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Secret ${String(Date.now())}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The pen opens the Create page in place of the list
@@ -114,7 +120,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   // The id and the e-mail stay grey, even for someone online
   expect(
     await cssOf(
-      fixtures,
+      { browser },
       '[data-testid="create-people-option"] .MuiListItemText-secondary',
       'color'
     )
@@ -146,9 +152,12 @@ test('a user creates an encrypted group: add people, then create a group', async
   )
 })
 
-test('in Compact the people of « Add people » shrink as the room list (D349)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('in Compact the people of « Add people » shrink as the room list (D349)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const option = screen.getByTestId('create-people-option').first()
   const rowHeight = async (): Promise<number> => {
@@ -179,9 +188,12 @@ test('in Compact the people of « Add people » shrink as the room list (D349)',
   await screen.getByTestId('density-comfortable').click()
 })
 
-test('a contact of the Create page opens the direct conversation with them', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a contact of the Create page opens the direct conversation with them', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -196,12 +208,15 @@ test('a contact of the Create page opens the direct conversation with them', asy
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
 })
 
-test('a search finds an invited room, joined at once, and a search without a match says so (D187)', async fixtures => {
-  const { screen } = fixtures
+test('a search finds an invited room, joined at once, and a search without a match says so (D187)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Invited ${stamp}`
   await bobInvitesAlice(name)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const invite = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(invite).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('invite')).toHaveCount(0)
@@ -227,14 +242,17 @@ test('a search finds an invited room, joined at once, and a search without a mat
   )
 })
 
-test('a « mentions only » room keeps its count in grey, and neither the Chat badge nor the title count it (D187)', async fixtures => {
-  const { screen } = fixtures
+test('a « mentions only » room keeps its count in grey, and neither the Chat badge nor the title count it (D187)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Quiet count ${stamp}`
   const roomId = await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-more').click()
   await screen.getByTestId('level-mentions').click()
   const row = screen.getByTestId('room-row').filter({ hasText: name })
@@ -246,7 +264,7 @@ test('a « mentions only » room keeps its count in grey, and neither the Chat b
       ''
     )
   const titleCount = async (): Promise<string> =>
-    (await fixtures.browser.evaluate(() => document.title)).replace(
+    (await browser.evaluate(() => document.title)).replace(
       /^\((\d+)\).*$/,
       '$1'
     )
@@ -264,19 +282,22 @@ test('a « mentions only » room keeps its count in grey, and neither the Chat b
   }
   expect(kept).toBe(true)
   // The title says what the badge says
-  const title = await fixtures.browser.evaluate(() => document.title)
+  const title = await browser.evaluate(() => document.title)
   expect(title.startsWith('(') ? await titleCount() : '').toBe(
     await chatCount()
   )
 })
 
-test('the title of the tab counts the unread messages, as the Chat badge does (D182)', async fixtures => {
-  const { screen } = fixtures
+test('the title of the tab counts the unread messages, as the Chat badge does (D182)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Two messages ${stamp}`
   const roomId = await createRoom(name, 'First')
   await bobSays(roomId, `Second ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(
     screen.getByTestId('room-row').filter({ hasText: name })
   ).toBeVisible({ timeout: 30_000 })
@@ -291,15 +312,18 @@ test('the title of the tab counts the unread messages, as the Chat badge does (D
   await expect.poll(badge, { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
   const count = await badge()
   await expect
-    .poll(() => fixtures.browser.evaluate(() => document.title))
+    .poll(() => browser.evaluate(() => document.title))
     .toMatch(new RegExp(`^\\(${String(count)}\\) `))
 })
 
-test('a room named in lower case starts with a capital in the list (D209)', async fixtures => {
-  const { screen } = fixtures
+test('a room named in lower case starts with a capital in the list (D209)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`lower case ${stamp}`, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen
     .getByTestId('room-row')
     .filter({ hasText: new RegExp(`case ${stamp}`) })
@@ -309,20 +333,23 @@ test('a room named in lower case starts with a capital in the list (D209)', asyn
   )
 })
 
-test('the author of the last message starts with a capital, as the name (D209)', async fixtures => {
-  const { screen } = fixtures
+test('the author of the last message starts with a capital, as the name (D209)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Author case ${stamp}`
   const roomId = await createRoom(name, 'Hello')
   await bobSays(roomId, `Hi ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText(`Hi ${stamp}`, {
     timeout: 30_000
   })
 
   // The display name of bob stays « bob » in Matrix; the line draws « Bob »
-  const transform = await fixtures.browser.evaluate((roomName: string) => {
+  const transform = await browser.evaluate((roomName: string) => {
     const rows = [...document.querySelectorAll('[data-testid="room-row"]')]
     const line = rows
       .find(r => r.textContent?.includes(roomName))
@@ -332,15 +359,18 @@ test('the author of the last message starts with a capital, as the name (D209)',
   expect(transform).toBe('uppercase')
 })
 
-test('an unread room shows its count at the right end of its row, centred on it, its time hidden and its kind staying on its avatar', async fixtures => {
+test('an unread room shows its count at the right end of its row, centred on it, its time hidden and its kind staying on its avatar', async ({
+  app,
+  browser,
+  screen
+}) => {
   // Clément, 2026-11-06: « remet le badge rouge de notif à droite des tiles
   // [...] Quand le badge est présent l'heure n'est pas affichée, et le badge
   // est centré verticalement dans la tile. »
-  const { screen } = fixtures
   const name = `Count at right ${String(Date.now())}`
   // bob writes the first message: the room is unread for alice
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   const avatar = row.getByTestId('room-avatar')
   const badge = row.getByTestId('unread-badge')
@@ -378,7 +408,7 @@ test('an unread room shows its count at the right end of its row, centred on it,
   await expect(badge).not.toBeVisible()
 
   // Read: no count, the time back, the kind still on the avatar
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
@@ -389,8 +419,11 @@ test('an unread room shows its count at the right end of its row, centred on it,
   )
 })
 
-test('a space row shows no message of its room, which its card no longer shows (D170)', async fixtures => {
-  const { screen } = fixtures
+test('a space row shows no message of its room, which its card no longer shows (D170)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Quiet space ${stamp}`
   const { spaceId } = await createSpaceWithChannel(
@@ -398,7 +431,7 @@ test('a space row shows no message of its room, which its card no longer shows (
     `Quiet channel ${stamp}`
   )
   await aliceSays(spaceId, `Old space message ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
 
@@ -406,19 +439,22 @@ test('a space row shows no message of its room, which its card no longer shows (
   await expect(row).not.toContainText(`Old space message ${stamp}`)
 })
 
-test('a row follows the colours of NavItem of twake-mui: grey selection, name in the text colour (D241)', async fixtures => {
-  const { screen } = fixtures
+test('a row follows the colours of NavItem of twake-mui: grey selection, name in the text colour (D241)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Navspace ${stamp}`
   const channel = `Navchannel ${stamp}`
   await createSpaceWithChannel(space, channel)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: channel })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await row.click()
   await expect(row).toHaveAttribute('aria-current', 'page')
 
-  const colours = await fixtures.browser.evaluate((name: string) => {
+  const colours = await browser.evaluate((name: string) => {
     const rows = [...document.querySelectorAll('[data-testid="room-row"]')]
     const selected = rows.find(r => r.textContent?.includes(name))!
     const rgb = (value: string) => value.match(/[\d.]+/g)!.map(Number)
@@ -451,7 +487,7 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   expect(colours.chevron).toBe(colours.text)
 
   // The chevron never overlaps the time of its row
-  const gap = await fixtures.browser.evaluate(() => {
+  const gap = await browser.evaluate(() => {
     const chevron = document
       .querySelector('[data-testid="room-row-expander"]')!
       .getBoundingClientRect()
@@ -465,20 +501,23 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   expect(gap).toBeGreaterThanOrEqual(0)
 })
 
-test('the grey of the selected room sits as far from the left edge of the list as from the right, with 12 px corners, its avatar still 16 px in (D739)', async fixtures => {
+test('the grey of the selected room sits as far from the left edge of the list as from the right, with 12 px corners, its avatar still 16 px in (D739)', async ({
+  app,
+  browser,
+  screen
+}) => {
   // Clément, 2026-11-19 (reverses D603): the row keeps 8 px on each side and
   // its fill is a pill; the scroller reserves the gutter on both edges, so the
   // gap on the left equals the one the scrollbar makes on the right
-  const { screen } = fixtures
   const name = `Inset row ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await row.click()
   await expect(row).toHaveAttribute('aria-current', 'page')
 
-  const edges = await fixtures.browser.evaluate((roomName: string) => {
+  const edges = await browser.evaluate((roomName: string) => {
     const list = document.querySelector('[data-testid="room-list"]')!
     const selected = [
       ...document.querySelectorAll('[data-testid="room-row"]')
@@ -512,11 +551,14 @@ test('the grey of the selected room sits as far from the left edge of the list a
   expect(edges.radii).toEqual(['12px', '12px', '12px', '12px'])
 })
 
-test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async fixtures => {
-  const { screen, browser } = fixtures
+test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Header ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
 
@@ -550,16 +592,19 @@ test('the room list header has the folder and Create actions only, rows have a 4
   expect(navColor).toBe('rgb(10, 132, 255)')
 })
 
-test('a long press on a room row opens its menu and not the room', async fixtures => {
-  const { screen } = fixtures
+test('a long press on a room row opens its menu and not the room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Press ${stamp}`
   await createRoom(name, `Pressed ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   // The runner has no touch: the events a finger would send
-  await fixtures.browser.evaluate(async text => {
+  await browser.evaluate(async text => {
     const element = [
       ...document.querySelectorAll('[data-testid="room-row"]')
     ].find(candidate => candidate.textContent.includes(text))
@@ -581,18 +626,21 @@ test('a long press on a room row opens its menu and not the room', async fixture
   await expect(screen.getByTestId('toggle-mute')).toBeVisible()
   // The click that ended the press opened no room: the page did not move
   await expect(row).not.toHaveAttribute('aria-current', 'page')
-  expect(
-    await fixtures.browser.evaluate(() => location.pathname)
-  ).not.toContain('/rooms/')
-  await expectNoAxeViolations(fixtures.browser)
+  expect(await browser.evaluate(() => location.pathname)).not.toContain(
+    '/rooms/'
+  )
+  await expectNoAxeViolations(browser)
 })
 
-test('the line between two rooms runs from the start of the name to the time', async fixtures => {
-  const { screen } = fixtures
+test('the line between two rooms runs from the start of the name to the time', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Line one ${stamp}`, 'First')
   await createRoom(`Line two ${stamp}`, 'Second')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(
     screen.getByTestId('room-row').filter({ hasText: `Line two ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
@@ -600,7 +648,7 @@ test('the line between two rooms runs from the start of the name to the time', a
     screen.getByTestId('room-row').filter({ hasText: `Line one ${stamp}` })
   ).toBeVisible()
 
-  const gaps = await fixtures.browser.evaluate(() => {
+  const gaps = await browser.evaluate(() => {
     const row = [...document.querySelectorAll('[data-testid="room-row"]')]
       .map(el => el.closest('li'))
       .find(li => li?.previousElementSibling?.tagName === 'LI')

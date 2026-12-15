@@ -14,9 +14,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user copies the recovery key ToM keeps, after a warning', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user copies the recovery key ToM keeps, after a warning', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -39,9 +42,12 @@ test('a user copies the recovery key ToM keeps, after a warning', async fixtures
 
 // Issue #1571: another client reset the identity, ToM keeps a key that opens
 // nothing. Not run here (nightly): ToM is given a key of another account
-test('the recovery key ToM keeps is not offered when it no longer opens the encryption', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('the recovery key ToM keeps is not offered when it no longer opens the encryption', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await browser.route('**/_twake/recoveryWords**', route =>
     route.fulfill({
@@ -61,10 +67,13 @@ test('the recovery key ToM keeps is not offered when it no longer opens the encr
   await expect(row.getByTestId('recovery-key-copy')).toHaveCount(0)
 })
 
-test('the recovery key row fits a 360 px window, Copy included', async fixtures => {
-  const { screen, browser } = fixtures
+test('the recovery key row fits a 360 px window, Copy included', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.setViewport({ width: 360, height: 700 })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await browser.goto('/settings/security')
   const row = screen.getByTestId('recovery-key')
@@ -98,9 +107,12 @@ test('the recovery key row fits a 360 px window, Copy included', async fixtures 
   expect(rights?.widest).toBeLessThanOrEqual(361)
 })
 
-test('the device of this browser is listed by name, not by its id', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the device of this browser is listed by name, not by its id', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -112,9 +124,12 @@ test('the device of this browser is listed by name, not by its id', async fixtur
   )
 })
 
-test('the security settings, taller than the window, scroll in their pane, never the page', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('the security settings, taller than the window, scroll in their pane, never the page', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await browser.setViewport({ width: 1280, height: 480 })
 
@@ -130,9 +145,12 @@ test('the security settings, taller than the window, scroll in their pane, never
   expect(overflow).toBe(0)
 })
 
-test('a user sees their profile first in the settings, and copies their id', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user sees their profile first in the settings, and copies their id', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // As the Flutter client: the profile heads the settings
@@ -151,9 +169,12 @@ test('a user sees their profile first in the settings, and copies their id', asy
   await expect(profile.getByTestId('profile-edit-own')).toBeVisible()
 })
 
-test('a user changes her display name from the profile Edit and sees it (D239)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user changes her display name from the profile Edit and sees it (D239)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   const title = screen.getByTestId('profile-name')
@@ -186,11 +207,14 @@ test('a user changes her display name from the profile Edit and sees it (D239)',
   }
 })
 
-test('a user renames a device, and is offered to sign all the others out', async fixtures => {
-  const { screen } = fixtures
+test('a user renames a device, and is offered to sign all the others out', async ({
+  app,
+  browser,
+  screen
+}) => {
   const deviceId = await newAliceDevice()
   await newAliceDevice()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
@@ -213,11 +237,14 @@ test('a user renames a device, and is offered to sign all the others out', async
   await expect(screen.getByRole('dialog')).toHaveCount(0)
 })
 
-test('on a phone, the buttons of a device never cover its name or chips', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone, the buttons of a device never cover its name or chips', async ({
+  app,
+  browser,
+  screen
+}) => {
   const deviceId = await newAliceDevice()
   await browser.setViewport({ width: 390, height: 844 })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
   await expect(
@@ -246,10 +273,13 @@ test('on a phone, the buttons of a device never cover its name or chips', async 
   expect(overlaps.every(count => count === 0)).toBe(true)
 })
 
-test('a device never seen shows its id once (#463)', async fixtures => {
-  const { screen } = fixtures
+test('a device never seen shows its id once (#463)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const deviceId = await newNamelessAliceDevice()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
@@ -259,8 +289,11 @@ test('a device never seen shows its id once (#463)', async fixtures => {
   await expect(device.getByText(deviceId)).toHaveCount(1)
 })
 
-test('a user blocks another device of theirs, then unblocks it', async fixtures => {
-  const { screen } = fixtures
+test('a user blocks another device of theirs, then unblocks it', async ({
+  app,
+  browser,
+  screen
+}) => {
   // A device with keys, as another client: the block is for those only
   const name = `Laptop ${String(Date.now())}`
   const other = spawn(
@@ -281,7 +314,7 @@ test('a user blocks another device of theirs, then unblocks it', async fixtures 
         reject(new Error(`The other device left with code ${String(code)}`))
       })
     })
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })
@@ -310,11 +343,14 @@ test('a user blocks another device of theirs, then unblocks it', async fixtures 
   }
 })
 
-test('a user stops ignoring a person from the settings', async fixtures => {
-  const { screen } = fixtures
+test('a user stops ignoring a person from the settings', async ({
+  app,
+  browser,
+  screen
+}) => {
   const userId = `@ignored-${String(Date.now())}:localhost`
   await aliceIgnores(userId)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
@@ -326,12 +362,15 @@ test('a user stops ignoring a person from the settings', async fixtures => {
   await expect(person).toHaveCount(0)
 })
 
-test('a blocked person shows as a contact row: avatar, name, Matrix id and Unblock', async fixtures => {
-  const { screen } = fixtures
+test('a blocked person shows as a contact row: avatar, name, Matrix id and Unblock', async ({
+  app,
+  browser,
+  screen
+}) => {
   // Not in the directory: the Matrix id stands for the name
   const userId = `@blockedrow${String(Date.now())}:localhost`
   await aliceIgnores(userId)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
@@ -342,7 +381,7 @@ test('a blocked person shows as a contact row: avatar, name, Matrix id and Unblo
   await expect(person).toBeVisible({ timeout: 30_000 })
   await expect(person.getByText(userId).first()).toBeVisible()
   // The avatar of the row, 40 px, before the text
-  const avatarWidth = await fixtures.browser.evaluate((id: string) => {
+  const avatarWidth = await browser.evaluate((id: string) => {
     const row = [
       ...document.querySelectorAll('[data-testid="ignored-person"]')
     ].find(el => el.textContent.includes(id))
@@ -354,9 +393,12 @@ test('a blocked person shows as a contact row: avatar, name, Matrix id and Unblo
   ).toBeVisible()
 })
 
-test('the profile block of the settings is a button that opens Profile', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the profile block of the settings is a button that opens Profile', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
 
@@ -368,9 +410,12 @@ test('the profile block of the settings is a button that opens Profile', async f
   ).toBeVisible({ timeout: 30_000 })
 })
 
-test('a user reads the public key of this device, in groups of four', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user reads the public key of this device, in groups of four', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
@@ -381,9 +426,12 @@ test('a user reads the public key of this device, in groups of four', async fixt
   )
 })
 
-test('a user picks the language of the interface, kept on reload', async fixtures => {
-  const { app, screen } = fixtures
-  await signIn(fixtures)
+test('a user picks the language of the interface, kept on reload', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
@@ -411,9 +459,12 @@ test('a user picks the language of the interface, kept on reload', async fixture
   ).toBeVisible()
 })
 
-test('a user finds the help of the deployment in About', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user finds the help of the deployment in About', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-about').click()
@@ -425,9 +476,12 @@ test('a user finds the help of the deployment in About', async fixtures => {
   )
 })
 
-test('the tab is titled by the settings section and the Create page (D377, A10Y-9, A10Y-11, UX-6)', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('the tab is titled by the settings section and the Create page (D377, A10Y-9, A10Y-11, UX-6)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
@@ -454,9 +508,12 @@ test('the tab is titled by the settings section and the Create page (D377, A10Y-
     .toMatch(/^(\(\d+\) )?Create · /)
 })
 
-test('every settings page has its title and bold section headings', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('every settings page has its title and bold section headings', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
 
@@ -485,9 +542,12 @@ test('every settings page has its title and bold section headings', async fixtur
   )
 })
 
-test('a thin line parts the groups of a settings page, the same space on each side', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('a thin line parts the groups of a settings page, the same space on each side', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
@@ -590,9 +650,12 @@ test('a thin line parts the groups of a settings page, the same space on each si
   })
 })
 
-test('the settings blocks stay 610 px wide, rows hover, choices are cards', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the settings blocks stay 610 px wide, rows hover, choices are cards', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -603,7 +666,7 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
   // A wide window: the block keeps the width of the design
   const box = await page.getByTestId('directMessages-all').boundingBox()
   expect(box).not.toBeNull()
-  const card = fixtures.browser
+  const card = browser
     .locator('[data-testid="settings-notifications"] [role="radiogroup"]')
     .first()
   expect((await card.boundingBox())?.width).toBeLessThanOrEqual(610)
@@ -615,7 +678,7 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
   // The list of the settings: a hover state on its rows
   const row = screen.getByTestId('open-appearance')
   const background = () =>
-    fixtures.browser.evaluate(() => {
+    browser.evaluate(() => {
       const el = document.querySelector('[data-testid="open-appearance"]')
       return el ? getComputedStyle(el).backgroundColor : ''
     })

@@ -20,7 +20,12 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 jest.mock('./useI18n', () => ({
-  useI18n: () => ({ t: (key: string) => key, lang: 'en' })
+  useI18n: () => ({
+    // A reaction is named after its emoji, as in English; the other labels are their keys
+    t: (key: string, params?: { emoji?: string }) =>
+      key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
+    lang: 'en'
+  })
 }))
 
 const ROOM = '!r'
@@ -377,5 +382,117 @@ describe('ImageAlbum, the hovered tile is drawn above the others', () => {
     expect(hovered).not.toBeNull()
     expect(getComputedStyle(left).position).not.toBe('static')
     expect(hovered).toBeGreaterThan(highestZIndexIn(right))
+  })
+})
+
+// The caption of an album is the body of its last image (D89): the reactions
+// of that image go under the bubble, with the text they answer, and a right
+// click on the caption reacts to that image (a user right-clicked the caption,
+// picked 👍 and saw the thumb land on the image, not under the text).
+describe('ImageAlbum, the reactions of the captioned image', () => {
+  const CAPTION = 'Our holiday by the sea'
+  const thumb: Message['reactions'] = [
+    {
+      key: '👍',
+      count: 1,
+      ownReactionId: null,
+      senders: [{ name: 'Bob', avatarUrl: null }]
+    }
+  ]
+  const heart: Message['reactions'] = [
+    {
+      key: '💜',
+      count: 2,
+      ownReactionId: null,
+      senders: [
+        { name: 'Bob', avatarUrl: null },
+        { name: 'Cleo', avatarUrl: null }
+      ]
+    }
+  ]
+
+  /** Two images; the last carries `caption` and `lastReactions`. */
+  function renderCaptioned(
+    caption: string,
+    lastReactions: Message['reactions']
+  ): Map<string, MessageActions> {
+    stubMediaBrowser()
+    const messages = [
+      { ...anImage(1), reactions: heart },
+      { ...anImage(2), text: caption, reactions: lastReactions }
+    ]
+    const byId = new Map<string, MessageActions>()
+    const repository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: messages }
+    })
+    renderInChatApp(
+      <ImageAlbum
+        roomId={ROOM}
+        messages={messages}
+        isFirstOfGroup
+        isLastOfGroup
+        actionsFor={message => {
+          // One set per image, whatever the number of renders
+          const own = byId.get(message.id) ?? actions()
+          byId.set(message.id, own)
+          return own
+        }}
+      />,
+      repository
+    )
+    return byId
+  }
+
+  const chipsIn = (box: HTMLElement): HTMLElement[] =>
+    within(box).queryAllByRole('button', { name: 'chat.reaction' })
+
+  /** The chips of the album that sit on no tile: under the bubble. */
+  const chipsUnderBubble = (): HTMLElement[] =>
+    chipsIn(screen.getByTestId('image-album')).filter(
+      chip => !chip.closest('[data-testid="album-tile"]')
+    )
+
+  it('with a caption, the reactions of the last image show under the bubble, not on its tile', () => {
+    renderCaptioned(CAPTION, thumb)
+    const [, lastTile] = screen.getAllByTestId('album-tile')
+    if (!lastTile) throw new Error('missing tile')
+
+    expect(chipsIn(lastTile)).toHaveLength(0)
+    expect(chipsUnderBubble()).toHaveLength(1)
+  })
+
+  it('with a caption, the other tiles keep their own chips', () => {
+    renderCaptioned(CAPTION, thumb)
+    const [firstTile] = screen.getAllByTestId('album-tile')
+    if (!firstTile) throw new Error('missing tile')
+
+    expect(chipsIn(firstTile)).toHaveLength(1)
+    // Under the bubble: the last image's alone, not the first one's
+    expect(chipsUnderBubble()).toHaveLength(1)
+  })
+
+  it('without a caption, the reactions of the last image stay on its tile', () => {
+    renderCaptioned('', thumb)
+    const [, lastTile] = screen.getAllByTestId('album-tile')
+    if (!lastTile) throw new Error('missing tile')
+
+    expect(chipsIn(lastTile)).toHaveLength(1)
+    expect(chipsUnderBubble()).toHaveLength(0)
+  })
+
+  it('a right click on the caption opens the menu of the last image, where 👍 reacts to it', () => {
+    const byId = renderCaptioned(CAPTION, [])
+    const caption = screen.getByText(CAPTION)
+
+    fireEvent.mouseDown(caption, { button: 2, buttons: 2 })
+    fireEvent.contextMenu(caption, { button: 2, clientX: 120, clientY: 200 })
+
+    expect(screen.getByRole('menu', { name: 'chat.actions' })).toBeTruthy()
+    // The row of quick reactions heads the menu
+    const row = screen.getByRole('toolbar', { name: 'chat.actions' })
+    fireEvent.click(within(row).getByRole('button', { name: 'React with 👍' }))
+    expect(byId.get('$i2')?.onReact).toHaveBeenCalledWith('👍')
+    expect(byId.get('$i1')?.onReact).not.toHaveBeenCalled()
   })
 })

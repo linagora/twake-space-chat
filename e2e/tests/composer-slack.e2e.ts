@@ -16,13 +16,16 @@ afterEach(async ({ browser }) => {
 // The composer as Slack draws it (need of 2026-11-13): text on top, one row
 // of small icons under it, « Aa » and Scribe unfolding their tools in that
 // row, one at a time, the composer keeping its height.
-test('« Aa » and Scribe unfold in the row under the text, one at a time, the composer keeping its height', async fixtures => {
-  const { browser, screen } = fixtures
+test('« Aa » and Scribe unfold in the row under the text, one at a time, the composer keeping its height', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   const name = `Composer slack ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const height = async (): Promise<number> =>
     (await screen.getByTestId('composer-field').boundingBox())!.height
@@ -80,12 +83,15 @@ test('« Aa » and Scribe unfold in the row under the text, one at a time, the c
   expect(await height()).toBe(folded)
 })
 
-test('a file waiting shows Send at once, with no text, and the microphone goes', async fixtures => {
-  const { screen } = fixtures
+test('a file waiting shows Send at once, with no text, and the microphone goes', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Composer file ${String(Date.now())}`
   await createRoom(name, 'A file to send')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('composer-send')).toHaveCount(0)
   await expect(screen.getByTestId('composer-voice')).toBeVisible()
@@ -95,13 +101,16 @@ test('a file waiting shows Send at once, with no text, and the microphone goes',
   await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
 })
 
-test('on a phone the row of tools scrolls sideways instead of growing', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone the row of tools scrolls sideways instead of growing', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   const name = `Composer phone ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await browser.setViewport({ width: 320, height: 700 })
 
   await expect(screen.getByTestId('composer-attach')).toBeVisible()
@@ -122,13 +131,16 @@ test('on a phone the row of tools scrolls sideways instead of growing', async fi
   ).toBe(true)
 })
 
-test('on a phone Send stays in view, glued to the right, with text and Scribe unfolded', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone Send stays in view, glued to the right, with text and Scribe unfolded', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   const name = `Composer send ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await browser.setViewport({ width: 320, height: 700 })
 
   await screen.getByTestId('composer-input').fill('helo')

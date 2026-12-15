@@ -12,8 +12,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a folder of two rooms has its chip, which filters the list (D237)', async fixtures => {
-  const { screen } = fixtures
+test('a folder of two rooms has its chip, which filters the list (D237)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const [first, second, other] = ['A', 'B', 'C'].map(
     letter => `Folder ${letter} ${stamp}`
@@ -21,13 +24,13 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await createRoom(first, 'one')
   await createRoom(second, 'two')
   await createRoom(other, 'three')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const rowOf = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(rowOf(other)).toBeVisible({ timeout: 30_000 })
 
   // The icons of the header keep the size of those of the list (20 px)
-  const widths = await fixtures.browser.evaluate(() =>
+  const widths = await browser.evaluate(() =>
     ['nav-dnd', 'create-room'].map(
       id =>
         document
@@ -38,7 +41,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   expect(widths).toEqual([20, 20])
   // No round chip before « All » (D348): Settings › Folders makes them
   await expect(screen.getByTestId('room-view-create')).toHaveCount(0)
-  await fixtures.app.open('/settings/folders')
+  await app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
@@ -60,7 +63,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
     screen.getByTestId('folder-row').filter({ hasText: `Team ${stamp}` })
   ).toContainText('2 chats', { timeout: 30_000 })
 
-  await fixtures.app.open('/')
+  await app.open('/')
   const chip = screen.getByRole('button', {
     name: `Team ${stamp}`,
     exact: true
@@ -95,20 +98,23 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await expect(rowOf(other)).toBeVisible()
 })
 
-test('a folder takes in a kind of chats, new ones too, and keeps out the excluded (D348)', async fixtures => {
-  const { screen } = fixtures
+test('a folder takes in a kind of chats, new ones too, and keeps out the excluded (D348)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const [kept, excluded, later] = ['K', 'E', 'L'].map(
     letter => `Kind ${letter} ${stamp}`
   )
   await createRoom(kept, 'one')
   await createRoom(excluded, 'two')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const rowOf = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(rowOf(excluded)).toBeVisible({ timeout: 30_000 })
 
-  await fixtures.app.open('/settings/folders')
+  await app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
   const name = `Groups ${stamp}`
   await screen.getByTestId('folder-name').fill(name)
@@ -130,7 +136,7 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
     screen.getByTestId('folder-row').filter({ hasText: name })
   ).toBeVisible({ timeout: 30_000 })
 
-  await fixtures.app.open('/')
+  await app.open('/')
   const chip = screen.getByRole('button', { name, exact: true })
   await chip.click()
   await expect(rowOf(kept)).toBeVisible({ timeout: 30_000 })
@@ -144,8 +150,8 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await chip.getByTestId('room-view-menu').click()
   await expect(screen.getByTestId('folder-rename')).toHaveText('Edit folder')
   await expect(screen.getByTestId('folder-settings')).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
-  await fixtures.app.open('/settings/folders')
+  await browser.keyboard.press('Escape')
+  await app.open('/settings/folders')
   const row = screen.getByTestId('folder-row').filter({ hasText: name })
   await row.getByTestId('folder-row-menu').click()
   await screen.getByTestId('folder-delete').click()
@@ -153,14 +159,17 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await expect(row).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('a built-in filter is a folder: moved, renamed, deleted, added back; All stays first (D354)', async fixtures => {
-  const { screen } = fixtures
+test('a built-in filter is a folder: moved, renamed, deleted, added back; All stays first (D354)', async ({
+  app,
+  browser,
+  screen
+}) => {
   await resetAliceBuiltinFolders()
   try {
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     // The chips in their order, « All » first, the « ⋮ » of a chip aside
     const chips = () =>
-      fixtures.browser.evaluate(() =>
+      browser.evaluate(() =>
         [
           ...document.querySelectorAll(
             '[data-testid="room-view"] > [data-testid^="room-view-"]'
@@ -179,7 +188,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
       'room-view-favourites'
     ])
 
-    await fixtures.app.open('/settings/folders')
+    await app.open('/settings/folders')
     const rowOf = (name: RegExp) =>
       screen.getByTestId('folder-row').filter({ hasText: name })
     // « All » is no folder: not listed, never moved or deleted
@@ -218,7 +227,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
     await expect(screen.getByTestId('folder-recommended-spaces')).toBeVisible()
 
     // The chips follow
-    await fixtures.app.open('/')
+    await app.open('/')
     await expect(screen.getByTestId('room-view-favourites')).toHaveText(
       'Stars',
       { timeout: 30_000 }
@@ -233,11 +242,11 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
     ])
 
     // « Add » brings Spaces back, last
-    await fixtures.app.open('/settings/folders')
+    await app.open('/settings/folders')
     // On a phone its text ends before the button, never under it (D565)
-    await fixtures.browser.setViewport({ width: 390, height: 844 })
+    await browser.setViewport({ width: 390, height: 844 })
     await expect(screen.getByTestId('folder-add-spaces')).toBeVisible()
-    const gap = await fixtures.browser.evaluate(() => {
+    const gap = await browser.evaluate(() => {
       const row = document.querySelector(
         '[data-testid="folder-recommended-spaces"]'
       )!
@@ -248,7 +257,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
       )
     })
     expect(gap).toBeGreaterThanOrEqual(0)
-    await fixtures.browser.setViewport({ width: 1280, height: 720 })
+    await browser.setViewport({ width: 1280, height: 720 })
     await screen.getByTestId('folder-add-spaces').click()
     await expect(rowOf(/^Spaces/)).toBeVisible({ timeout: 30_000 })
     await expect(screen.getByTestId('folder-recommended-spaces')).toHaveCount(0)
@@ -257,11 +266,14 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
   }
 })
 
-test('« New folder » has the compact buttons of the other creation flows, its chats in the same column (D407)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('« New folder » has the compact buttons of the other creation flows, its chats in the same column (D407)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await fixtures.app.open('/settings/folders')
+  await app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   const cancel = await screen.getByTestId('folder-cancel').boundingBox()
@@ -279,15 +291,18 @@ test('« New folder » has the compact buttons of the other creation flows, its 
   await expect(screen.getByTestId('folder-page')).toHaveCount(0)
 })
 
-test('a long folder name ends in « … », its colour dot whole', async fixtures => {
-  const { screen, browser } = fixtures
+test('a long folder name ends in « … », its colour dot whole', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Long ${stamp}`, 'one')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(
     screen.getByTestId('room-row').filter({ hasText: `Long ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
-  await fixtures.app.open('/settings/folders')
+  await app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
   const name = `khjdfshdfjhsdjfhsdjhfskdjhfjshdfjhsdjf ${stamp}`
   await screen.getByTestId('folder-name').fill(name)
@@ -298,7 +313,7 @@ test('a long folder name ends in « … », its colour dot whole', async fixture
     screen.getByTestId('folder-row').filter({ hasText: name })
   ).toBeVisible({ timeout: 30_000 })
 
-  await fixtures.app.open('/')
+  await app.open('/')
   const chip = screen.getByRole('button', { name, exact: true })
   await expect(chip).toBeVisible({ timeout: 30_000 })
   const box = await chip.boundingBox()

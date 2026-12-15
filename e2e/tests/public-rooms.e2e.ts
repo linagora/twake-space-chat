@@ -11,14 +11,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the public groups are browsed and one is joined', async fixtures => {
-  const { browser, screen } = fixtures
+test('the public groups are browsed and one is joined', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Plaza ${stamp}`
   const channel = `Agora ${stamp}`
   await createPublicRoom(space, { isSpace: true })
   await createPublicRoom(channel)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   // Inside the field, opposite the magnifier, not beside it (Swann)
   const [planet, field] = await Promise.all([
@@ -50,14 +53,17 @@ test('the public groups are browsed and one is joined', async fixtures => {
   ).toBeVisible({ timeout: 30_000 })
 })
 
-test('the address of a channel in a message previews it and joins it', async fixtures => {
-  const { screen } = fixtures
+test('the address of a channel in a message previews it and joins it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const channel = `Forum ${stamp}`
   await createPublicRoom(channel, { alias: `forum-${stamp}` })
   await createRoom(`Pointer ${stamp}`, `come to #forum-${stamp}:localhost.`)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Pointer ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Pointer ${stamp}`)
 
   // The typed address is a link, opened in the app (D491)
   await screen.getByRole('link', { name: `#forum-${stamp}:localhost` }).click()
@@ -65,7 +71,7 @@ test('the address of a channel in a message previews it and joins it', async fix
   // Its name and members from the directory, and the join
   const preview = screen.getByTestId('room-unavailable')
   await expect(preview.getByText(channel)).toBeVisible({ timeout: 30_000 })
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
   await preview.getByRole('button', { name: /Join/ }).click()
 
   await expect(
@@ -77,14 +83,17 @@ test('the address of a channel in a message previews it and joins it', async fix
   })
 
   // Its info shares a link that opens it in Chat, not the bare #address (D517)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('share-link')).toHaveText(
     new RegExp(`^https?://[^/]+/rooms/%23forum-${stamp}%3Alocalhost$`)
   )
 })
 
-test('a matrix.to link names a room by its id and previews it at once', async fixtures => {
-  const { screen } = fixtures
+test('a matrix.to link names a room by its id and previews it at once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const channel = `Unlisted ${stamp}`
   // Out of the directory: only the summary of the room (MSC3266) names it;
@@ -92,8 +101,8 @@ test('a matrix.to link names a room by its id and previews it at once', async fi
   const roomId = await bobUnlistedRoom(channel, `Topic ${stamp}`)
   const link = `https://matrix.to/#/${encodeURIComponent(roomId)}?via=localhost`
   await createRoom(`Pointer ${stamp}`, `come to ${link}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Pointer ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Pointer ${stamp}`)
 
   await screen.getByRole('link', { name: link }).click()
 
@@ -101,7 +110,7 @@ test('a matrix.to link names a room by its id and previews it at once', async fi
   const preview = screen.getByTestId('room-unavailable')
   await expect(preview.getByText(channel)).toBeVisible({ timeout: 10_000 })
   await expect(preview.getByText(`Topic ${stamp}`)).toBeVisible()
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
   await preview.getByRole('button', { name: /Join/ }).click()
 
   // Joined: the history of the room, which its preview never shows

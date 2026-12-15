@@ -18,8 +18,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a reply of a thread answers one of its messages with a quote, and stays in the thread', async fixtures => {
-  const { screen } = fixtures
+test('a reply of a thread answers one of its messages with a quote, and stays in the thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Thread reply ${stamp}`
   const rootText = `Thread reply root ${stamp}`
@@ -28,8 +31,8 @@ test('a reply of a thread answers one of its messages with a quote, and stays in
   const roomId = await createRoom(room, `Thread reply start ${stamp}`)
   const rootId = await bobSays(roomId, rootText)
   const quotedId = await bobSays(roomId, quoted, rootId)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   await screen
     .getByTestId('message')
@@ -68,8 +71,11 @@ test('a reply of a thread answers one of its messages with a quote, and stays in
   })
 })
 
-test('a reply of a thread shows the avatar of whoever has seen it, once they read the thread (D470)', async fixtures => {
-  const { screen } = fixtures
+test('a reply of a thread shows the avatar of whoever has seen it, once they read the thread (D470)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Thread seen ${stamp}`
   const rootText = `Thread seen root ${stamp}`
@@ -77,12 +83,12 @@ test('a reply of a thread shows the avatar of whoever has seen it, once they rea
   const roomId = await createRoom(room, `Thread seen start ${stamp}`)
   const rootId = await bobSays(roomId, rootText)
   await bobSays(roomId, `Bob in the thread ${stamp}`, rootId)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // The readers as avatars, a choice of the settings (D470)
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('seen-style-avatars').click()
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
 
   await screen
     .getByTestId('message')

@@ -19,8 +19,11 @@ afterEach(async ({ browser }) => {
 
 const MEMBERS = '**/_matrix/client/*/rooms/*/members*'
 
-test('the Members tab says the members could not be loaded and recovers on « Retry »', async fixtures => {
-  const { screen, browser } = fixtures
+test('the Members tab says the members could not be loaded and recovers on « Retry »', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Members down ${String(Date.now())}`
   await createRoom(name, 'Who is here?')
   // The page runs the client, as without a shared worker: the routes of the
@@ -47,9 +50,9 @@ test('the Members tab says the members could not be loaded and recovers on « Re
       body: JSON.stringify({ errcode: 'M_UNKNOWN', error: 'Overloaded' })
     })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   await expect(panel.getByTestId('info-tab-members')).toHaveAttribute(

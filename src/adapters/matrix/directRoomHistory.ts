@@ -1,5 +1,7 @@
 import { Direction, EventType, Filter, type MatrixClient } from 'matrix-js-sdk'
 
+import { ignoreExpected } from '@/domain/expected'
+
 /** `state_key` is missing from the type of the SDK. */
 interface HistoryEvent {
   sender: string
@@ -32,11 +34,16 @@ export function hasDirectInvitation(
   reads.set(client, known)
   const cached = known.get(roomId)
   if (cached) return cached
-  // eslint-disable-next-line no-restricted-syntax -- expected: the server does not say, so nothing is read from it, and the read is asked again next time
-  const read = readDirectInvitation(client, roomId, pair).catch(() => {
-    known.delete(roomId)
-    return false
-  })
+  const read = readDirectInvitation(client, roomId, pair).catch(
+    (error: unknown) => {
+      ignoreExpected(
+        error,
+        'the server does not say, so nothing is read from it, and the read is asked again next time'
+      )
+      known.delete(roomId)
+      return false
+    }
+  )
   known.set(roomId, read)
   return read
 }

@@ -10,12 +10,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('pasting an address over a selection makes it a link', async fixtures => {
-  const { screen, browser } = fixtures
+test('pasting an address over a selection makes it a link', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Paste link ${String(Date.now())}`
   await createRoom(name, 'hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('read the docs')
@@ -39,12 +42,15 @@ test('pasting an address over a selection makes it a link', async fixtures => {
   await expect(input).toHaveText('read the [docs](https://example.org/docs)')
 })
 
-test('the Link button asks for the text and the address, and edits a link', async fixtures => {
-  const { screen, browser } = fixtures
+test('the Link button asks for the text and the address, and edits a link', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Link dialog ${String(Date.now())}`
   await createRoom(name, 'hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('read the docs')

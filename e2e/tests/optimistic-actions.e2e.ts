@@ -52,11 +52,18 @@ async function deleteMessage(fixtures: Fixtures, text: string): Promise<void> {
   await screen.getByTestId('confirm-delete').click()
 }
 
-test('a deleted message shows as deleted at once, before the server answers', async fixtures => {
-  const { browser, screen } = fixtures
+test('a deleted message shows as deleted at once, before the server answers', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const text = `delete at once ${stamp}`
-  await openWithOwnMessage(fixtures, `Delete echo ${stamp}`, text)
+  await openWithOwnMessage(
+    { app, browser, screen },
+    `Delete echo ${stamp}`,
+    text
+  )
 
   // The server holds the deletion until released
   let release = () => {}
@@ -67,7 +74,7 @@ test('a deleted message shows as deleted at once, before the server answers', as
     await held
     await route.continue()
   })
-  await deleteMessage(fixtures, text)
+  await deleteMessage({ app, browser, screen }, text)
 
   await expect(
     screen.getByTestId('message').filter({ hasText: text })
@@ -86,18 +93,25 @@ test('a deleted message shows as deleted at once, before the server answers', as
   await expect(screen.getByTestId('notice-deleted')).toBeVisible()
 })
 
-test('a deletion the server refuses puts the message back and says so in a toast', async fixtures => {
-  const { browser, screen } = fixtures
+test('a deletion the server refuses puts the message back and says so in a toast', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const text = `stays after all ${stamp}`
-  await openWithOwnMessage(fixtures, `Delete refused ${stamp}`, text)
+  await openWithOwnMessage(
+    { app, browser, screen },
+    `Delete refused ${stamp}`,
+    text
+  )
 
   await browser.route(REDACT, async route => {
     if (route.request.method === 'OPTIONS') return route.continue()
     await new Promise(resolve => setTimeout(resolve, 1_500))
     await route.fulfill(REFUSED)
   })
-  await deleteMessage(fixtures, text)
+  await deleteMessage({ app, browser, screen }, text)
 
   // Gone while the server thinks, back once it refused
   await expect(screen.getByTestId('notice-deleted')).toBeVisible({
@@ -114,15 +128,18 @@ test('a deletion the server refuses puts the message back and says so in a toast
   await expect(screen.getByTestId('confirm-delete')).toHaveCount(0)
 })
 
-test('the notification level chosen shows at once, before the server answers', async fixtures => {
-  const { browser, screen } = fixtures
+test('the notification level chosen shows at once, before the server answers', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Level echo ${stamp}`
   await createRoom(name, 'Hello')
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   // The server holds the push rules until released
   let release = () => {}
@@ -153,7 +170,7 @@ test('the notification level chosen shows at once, before the server answers', a
   )
   await browser.keyboard.press('Escape')
   await browser.reload()
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-more').click()
   await expect(screen.getByTestId('level-mentions')).toHaveAttribute(
     'aria-checked',
@@ -163,15 +180,18 @@ test('the notification level chosen shows at once, before the server answers', a
   await browser.keyboard.press('Escape')
 })
 
-test('a notification level the server refuses goes back to the old one, with a toast', async fixtures => {
-  const { browser, screen } = fixtures
+test('a notification level the server refuses goes back to the old one, with a toast', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Level refused ${stamp}`
   await createRoom(name, 'Hello')
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   await browser.route(PUSH_RULES, async route => {
     const method = route.request.method

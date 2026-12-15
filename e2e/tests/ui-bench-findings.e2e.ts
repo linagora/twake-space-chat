@@ -13,10 +13,13 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a person met in a direct chat shows once in the people of a new group', async fixtures => {
-  const { screen } = fixtures
+test('a person met in a direct chat shows once in the people of a new group', async ({
+  app,
+  browser,
+  screen
+}) => {
   await createDirectRoom(`Hi ${String(Date.now())}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -31,9 +34,12 @@ test('a person met in a direct chat shows once in the people of a new group', as
   await expect(bob).toHaveCount(1)
 })
 
-test('the label of « In the space » sits above its value, never over it', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('the label of « In the space » sits above its value, never over it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -64,9 +70,12 @@ test('the label of « In the space » sits above its value, never over it', asyn
   expect(overlap).toBe(false)
 })
 
-test('closed on « No space », the field starts its text at its own left padding, no empty logo slot before it', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('closed on « No space », the field starts its text at its own left padding, no empty logo slot before it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -99,14 +108,17 @@ test('closed on « No space », the field starts its text at its own left paddin
   expect(Math.abs(shift ?? 99)).toBeLessThanOrEqual(2)
 })
 
-test('the tiles of the group info keep each label on one line at 360 px', async fixtures => {
-  const { screen, browser } = fixtures
+test('the tiles of the group info keep each label on one line at 360 px', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Tiles ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.setViewport({ width: 360, height: 800 })
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   const panel = screen.getByTestId('info-panel')
   await expect(panel.getByText('Search', { exact: true })).toBeVisible({
     timeout: 30_000

@@ -2,6 +2,7 @@ import { createSdk, type Sdk } from '@linagora/twake-sdk'
 import Intents, { type StartedIntent } from 'cozy-interapp'
 
 import { type IntentFetch } from '@/application/ports/IntentFetch'
+import { expected } from '@/domain/expected'
 
 import { exchangeRenewing } from './tokenExchange'
 
@@ -130,9 +131,43 @@ export function fetchOf(sdk: Sdk): IntentFetch {
     })
 }
 
-/** The intents of cozy-interapp, created by the stack with its token. */
+/** The hrefs of the services of an intent, each carrying the session code. */
+function withSessionCode(answer: unknown, code: string): unknown {
+  const services = (
+    answer as { data?: { attributes?: { services?: { href: string }[] } } }
+  ).data?.attributes?.services
+  for (const service of services ?? []) {
+    const url = new URL(service.href)
+    url.searchParams.set('session_code', code)
+    service.href = url.href
+  }
+  return answer
+}
+
+/**
+ * The intents of cozy-interapp, created by the stack with its token. Each
+ * service carries a one-time code: the stack turns it into the session
+ * cookie of the app, so the frame never goes through the SSO login chain,
+ * which cannot finish in a frame.
+ */
 export function intentsOf(sdk: Sdk): Intents {
-  return new Intents({ fetch: fetchOf(sdk) })
+  const fetch = fetchOf(sdk)
+  return new Intents({
+    fetch: async (method, path, body) => {
+      const answer = await fetch(method, path, body)
+      if (method !== 'POST' || path.replace(/^\/+/, '') !== 'intents') {
+        return answer
+      }
+      const minted = (await sdk
+        .fetchJSON('/auth/session_code', { method: 'POST' })
+        .catch(expected('no code: the frame opens as before', null))) as {
+        session_code?: unknown
+      } | null
+      return typeof minted?.session_code === 'string'
+        ? withSessionCode(answer, minted.session_code)
+        : answer
+    }
+  })
 }
 
 /** What the service of an intent shown in Chat says while it shows. */
@@ -254,8 +289,12 @@ export class ShownIntent {
         if (isAbandoned || run !== this.#run) started.stop()
         return null
       })
-      // eslint-disable-next-line no-restricted-syntax -- expected: the failure of the intent rejects `started`, handled below
-      .catch(() => null)
+      .catch(
+        expected(
+          'the failure of the intent rejects `started`, handled below',
+          null
+        )
+      )
     this.#started = started
     try {
       return await Promise.race([started, limit.expired, cancelled])

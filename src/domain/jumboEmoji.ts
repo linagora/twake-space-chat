@@ -11,3 +11,9 @@ export function isJumboEmoji(text: string): boolean {
   const [first, ...rest] = segmenter.segment(text.trim())
   return first !== undefined && rest.length === 0 && EMOJI.test(first.segment)
 }
+
+/** The emoji a text starts with, as one grapheme (`🏖️ Off`); null when none. */
+export function leadingEmoji(text: string): string | null {
+  const first = segmenter.segment(text)[Symbol.iterator]().next().value
+  return first && EMOJI.test(first.segment) ? first.segment : null
+}

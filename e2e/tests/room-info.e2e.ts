@@ -18,13 +18,16 @@ const cors = {
   'access-control-allow-methods': 'GET'
 }
 
-test('a user adds members to a room from its info, checking them in a list', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user adds members to a room from its info, checking them in a list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Add members ${String(Date.now())}`
   await createRoomAlone(name, 'Who joins us?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   // Members first: each one with their Matrix id and their role
   const panel = screen.getByTestId('info-panel')
@@ -99,12 +102,15 @@ test('a user adds members to a room from its info, checking them in a list', asy
   await expect(panel.getByTestId('room-members')).toBeVisible()
 })
 
-test('a user finds the pictures of a room in a grid and opens one in the viewer', async fixtures => {
-  const { screen } = fixtures
+test('a user finds the pictures of a room in a grid and opens one in the viewer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Media grid ${String(Date.now())}`
   await createRoom(name, 'Here is the plan')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
@@ -113,7 +119,7 @@ test('a user finds the pictures of a room in a grid and opens one in the viewer'
     timeout: 30_000
   })
 
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-media').click()
   const tile = screen.getByRole('button', { name: 'photo.png' })
   await expect(tile).toBeVisible()
@@ -122,7 +128,7 @@ test('a user finds the pictures of a room in a grid and opens one in the viewer'
   await expect
     .poll(
       () =>
-        fixtures.browser.evaluate(
+        browser.evaluate(
           () =>
             document.querySelector<HTMLImageElement>(
               '[data-testid="media-tile"] img'
@@ -141,8 +147,11 @@ test('a user finds the pictures of a room in a grid and opens one in the viewer'
   await expect(screen.getByTestId('info-panel')).toBeVisible()
 })
 
-test('a user reads the links of a room with their title and description', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user reads the links of a room with their title and description', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Links tab ${String(Date.now())}`
   const page = 'https://example.org/twake'
   await createRoom(name, `Read ${page}`)
@@ -161,9 +170,9 @@ test('a user reads the links of a room with their title and description', async 
       }
     })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-links').click()
 
   const row = screen.getByTestId('link-row')
@@ -175,13 +184,16 @@ test('a user reads the links of a room with their title and description', async 
   )
 })
 
-test('the info of a direct message has no members tab', async fixtures => {
-  const { screen, app } = fixtures
+test('the info of a direct message has no members tab', async ({
+  app,
+  browser,
+  screen
+}) => {
   const roomId = await createDirectRoom('hi')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
 
   // Between two people, what was shared, never the list of the two
   const panel = screen.getByTestId('info-panel')
@@ -194,8 +206,11 @@ test('the info of a direct message has no members tab', async fixtures => {
   await expect(panel.getByTestId('invite-member')).toHaveCount(0)
 })
 
-test('the contact info lists the chats in common and shares the contact (workshop 2.5)', async fixtures => {
-  const { screen, app, browser } = fixtures
+test('the contact info lists the chats in common and shares the contact (workshop 2.5)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const shared = `Common ${stamp}`
   await createRoom(shared, `Together ${stamp}`)
@@ -211,10 +226,10 @@ test('the contact info lists the chats in common and shares the contact (worksho
       return Promise.resolve()
     }
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   // The room of alice and bob is listed; the direct one and the stray one
@@ -245,14 +260,17 @@ test('the contact info lists the chats in common and shares the contact (worksho
   )
 })
 
-test('a name of a thousand characters from another client is cut, and the profile gives the owner a role select (D727)', async fixtures => {
-  const { screen, app } = fixtures
+test('a name of a thousand characters from another client is cut, and the profile gives the owner a role select (D727)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   // Longer than the 100 characters the app takes (D351): an older room
   const long =
     `Long ${stamp} ${'Lorem ipsum dolor sit amet '.repeat(40)}`.trimEnd()
   const roomId = await createRoom(long, `Together ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
   const profile = screen.getByTestId('profile-panel')
@@ -269,7 +287,7 @@ test('a name of a thousand characters from another client is cut, and the profil
   await expect(row).toBeVisible({ timeout: 30_000 })
   expect(
     await cssOf(
-      fixtures,
+      { browser },
       `[data-testid="shared-chat"] [title="${long}"]`,
       'text-overflow'
     )
@@ -278,26 +296,33 @@ test('a name of a thousand characters from another client is cut, and the profil
 
   // The name of the room info stops at three lines
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   const title = screen
     .getByTestId('info-panel')
     .getByRole('heading', { level: 2 })
     .filter({ hasText: `Long ${stamp}` })
   await expect(title).toBeVisible()
   expect(
-    await cssOf(fixtures, '[data-testid="info-panel"] h2', '-webkit-line-clamp')
+    await cssOf(
+      { browser },
+      '[data-testid="info-panel"] h2',
+      '-webkit-line-clamp'
+    )
   ).toBe('3')
   const box = await title.boundingBox()
   expect(box?.height ?? 0).toBeLessThan(160)
 })
 
-test('the info of a direct message is a Contact info page: tiles, copy buttons, Block user', async fixtures => {
-  const { screen, app } = fixtures
+test('the info of a direct message is a Contact info page: tiles, copy buttons, Block user', async ({
+  app,
+  browser,
+  screen
+}) => {
   const roomId = await createDirectRoom('hi')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   await expect(
@@ -340,18 +365,21 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
 
   // Shown alone, on a phone, « Message » goes back to the conversation,
   // on its composer
-  await fixtures.browser.setViewport({ width: 390, height: 844 })
+  await browser.setViewport({ width: 390, height: 844 })
   await panel.getByTestId('profile-message').click()
   await expect(panel).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })
 
-test('a user saves a file of a room from its info, which says who sent it and when', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user saves a file of a room from its info, which says who sent it and when', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Files ${String(Date.now())}`
   await createRoom(name, 'Here are the notes')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/notes.txt', import.meta.url).pathname)
@@ -362,7 +390,7 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     { timeout: 30_000 }
   )
 
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-files').click()
   const file = screen.getByTestId('shared-file')
   // A file name is no name: kept as it is, not capitalised (D209, #696)
@@ -400,13 +428,16 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     .toBe('notes.txt')
 })
 
-test('a user copies the link of a room from the menu of its info', async fixtures => {
-  const { screen } = fixtures
+test('a user copies the link of a room from the menu of its info', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Share ${String(Date.now())}`
   await createRoom(name, 'share me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-more').click({ timeout: 30_000 })
   await screen.getByTestId('share-room-link').click()
   // Copied, or told so where the browser refuses the clipboard
@@ -418,14 +449,17 @@ test('a user copies the link of a room from the menu of its info', async fixture
 
 // Every group shares a link, an alias or not: by its id, through the own
 // server (a room version 12 id names no server); invite only, it says so
-test('the info of a group without an alias shares a link to it by its id', async fixtures => {
-  const { screen } = fixtures
+test('the info of a group without an alias shares a link to it by its id', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `No alias ${String(Date.now())}`
   // No alias, invite only
   await createRoom(name, 'link me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   const info = screen.getByTestId('info-panel')
   await expect(info.getByTestId('share-link')).toHaveText(
@@ -444,17 +478,20 @@ test('the info of a group without an alias shares a link to it by its id', async
 // Clément, 2026-11-09 (D646): the hover and the press of the title of a room
 // cover its avatar, its name and its subtitle, not the whole row up to the
 // buttons, and stay clear of the bottom border of the header
-test('the title of a room opens its info from the name alone, not from the blank beside it', async fixtures => {
-  const { browser, screen } = fixtures
+test('the title of a room opens its info from the name alone, not from the blank beside it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Hdr ${String(Date.now())}`
   await createRoom(name, 'A short name, a wide header')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // Compact: the header is 48 px, as tall as an icon button
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('density-compact').click()
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(
     screen.getByRole('main').getByTestId('pane-title-button')
   ).toBeVisible({ timeout: 30_000 })
@@ -520,27 +557,33 @@ test('the title of a room opens its info from the name alone, not from the blank
   await screen.getByTestId('density-comfortable').click()
 })
 
-test('a member who cannot change who may join still reads it under the member count', async fixtures => {
-  const { screen } = fixtures
+test('a member who cannot change who may join still reads it under the member count', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Access line ${String(Date.now())}`
   // Alice owns it, bob joined at level 0: he may not set the join rule
   await createRoom(name, 'Who may join?')
-  await signIn(fixtures, 'bob')
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen }, 'bob')
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   const hero = screen.getByTestId('info-panel').getByTestId('detail-hero')
   await expect(hero).toContainText('2 members', { timeout: 30_000 })
   await expect(hero).toContainText('Private · Invite only')
 })
 
-test('the info of a direct message shows no access line', async fixtures => {
-  const { screen, app } = fixtures
+test('the info of a direct message shows no access line', async ({
+  app,
+  browser,
+  screen
+}) => {
   const roomId = await createDirectRoom('hi')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   await expect(panel.getByTestId('info-tab-media')).toHaveAttribute(
@@ -551,12 +594,15 @@ test('the info of a direct message shows no access line', async fixtures => {
   await expect(panel).not.toContainText('Private ·')
 })
 
-test('a click on the blank of the header of a room does not open its info (D741)', async fixtures => {
-  const { browser, screen } = fixtures
+test('a click on the blank of the header of a room does not open its info (D741)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Blank ${String(Date.now())}`
   await createRoom(name, 'A short name, a wide header')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(
     screen.getByRole('main').getByTestId('pane-title-button')
   ).toBeVisible({ timeout: 30_000 })

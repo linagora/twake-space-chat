@@ -22,6 +22,8 @@ export interface ActivityReaction {
   key: string
   senderId?: string
   senderName: string
+  /** `mxc://` picture of the sender; absent when none. */
+  senderAvatarUrl?: string | null
   reactedAt: number
   /** The message reacted to. */
   message: Message

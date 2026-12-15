@@ -24,7 +24,9 @@ afterEach(async ({ browser }) => {
 })
 
 /** Bob becomes moderator from « Add » of « Assign roles », already open. */
-async function makeBobModerator({ screen }: Fixtures): Promise<void> {
+async function makeBobModerator({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
   await dialog
@@ -37,13 +39,16 @@ async function makeBobModerator({ screen }: Fixtures): Promise<void> {
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
 }
 
-test('the members list holds no menu on a member, whatever the rights of the owner', async fixtures => {
-  const { screen } = fixtures
+test('the members list holds no menu on a member, whatever the rights of the owner', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `No menu ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   await expect(
@@ -52,13 +57,16 @@ test('the members list holds no menu on a member, whatever the rights of the own
   await expect(panel.getByTestId('member-menu')).toHaveCount(0)
 })
 
-test('the creator of a room v12 makes a member moderator from the permissions, never from the members list', async fixtures => {
-  const { screen } = fixtures
+test('the creator of a room v12 makes a member moderator from the permissions, never from the members list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Role ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   // The members list holds no action on roles
   const panel = screen.getByTestId('info-panel')
@@ -72,7 +80,7 @@ test('the creator of a room v12 makes a member moderator from the permissions, n
 
   // « Assign roles » lists and counts the Owners, Admins and Moderators
   // only (D421): Bob, a member, is not there until he gets a role
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   await expect(screen.getByTestId('edit-assign-roles')).toContainText('1', {
     timeout: 30_000
   })
@@ -84,21 +92,24 @@ test('the creator of a room v12 makes a member moderator from the permissions, n
     screen.getByTestId('permission-row').filter({ hasText: '@alice:localhost' })
   ).toBeVisible({ timeout: 30_000 })
   await expect(bob).toHaveCount(0)
-  await makeBobModerator(fixtures)
+  await makeBobModerator({ screen })
   await expect(bob).toContainText('Moderator', { timeout: 30_000 })
   await bob.getByTestId('role-select').click()
   await screen.getByTestId('role-member').click()
   await expect(bob).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('« Assign roles » picks members, then a role whose rights are the room thresholds', async fixtures => {
-  const { screen } = fixtures
+test('« Assign roles » picks members, then a role whose rights are the room thresholds', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Assign ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures, { toPermissions: true })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen }, { toPermissions: true })
 
   // Library Twake button: a real button with its icon and label
   await expect(
@@ -116,14 +127,14 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   ).toBeDisabled()
   // The search stays in view when the list scrolls
   const searchBox = await dialog.getByTestId('assign-search').boundingBox()
-  const height = await fixtures.browser.evaluate(() => window.innerHeight)
+  const height = await browser.evaluate(() => window.innerHeight)
   expect(searchBox !== null && searchBox.y >= 0 && searchBox.y < height).toBe(
     true
   )
   // Flush under the header: scrolled to the end, the top edge of the list
   // shows the search block, never a row through the padding above it
   expect(
-    await fixtures.browser.evaluate(() => {
+    await browser.evaluate(() => {
       const input = document.querySelector(
         '[data-testid="assign-roles"] [data-testid="assign-search"]'
       )
@@ -148,7 +159,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await member.click()
   await expect(member).toBeChecked()
   // A ticked row shows the selected state, the tick stays
-  await expect(fixtures.browser).toHaveClass(member, /Mui-selected/)
+  await expect(browser).toHaveClass(member, /Mui-selected/)
   // Bob shows in the footer, over « Next (1) »
   await expect(
     dialog.getByTestId('assign-footer').getByTestId('assign-picked-person')
@@ -169,13 +180,16 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   ).toContainText('Moderator', { timeout: 30_000 })
 })
 
-test('a delete button shows on a member row on hover and removes them after a confirmation', async fixtures => {
-  const { screen, browser } = fixtures
+test('a delete button shows on a member row on hover and removes them after a confirmation', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Hover remove ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
@@ -196,12 +210,15 @@ test('a delete button shows on a member row on hover and removes them after a co
   await expect(bob).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('a member removed from the room they read no longer sees it', async fixtures => {
-  const { screen } = fixtures
+test('a member removed from the room they read no longer sees it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Removed ${String(Date.now())}`
   const roomId = await bobRoomAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
@@ -220,13 +237,16 @@ test('a member removed from the room they read no longer sees it', async fixture
   ).toHaveCount(0)
 })
 
-test('the info of a room the user was removed from says so', async fixtures => {
-  const { screen } = fixtures
+test('the info of a room the user was removed from says so', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Removed info ${String(Date.now())}`
   const roomId = await bobRoomAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   const panel = screen.getByTestId('info-panel')
   await expect(panel.getByTestId('info-tab-members')).toBeVisible({
     timeout: 30_000
@@ -238,12 +258,15 @@ test('the info of a room the user was removed from says so', async fixtures => {
   await expect(panel.getByTestId('info-tab-members')).toHaveCount(0)
 })
 
-test('a member banned while the room is open is told so, and not offered to join', async fixtures => {
-  const { screen } = fixtures
+test('a member banned while the room is open is told so, and not offered to join', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Banned ${String(Date.now())}`
   const roomId = await bobRoomAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
@@ -263,12 +286,15 @@ test('a member banned while the room is open is told so, and not offered to join
   )
 })
 
-test('an empty room does not invite a read-only member to write', async fixtures => {
-  const { screen } = fixtures
+test('an empty room does not invite a read-only member to write', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Read only empty ${String(Date.now())}`
   await bobRoomAliceReadOnly(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('cannot-post')).toBeVisible({
     timeout: 30_000
@@ -287,39 +313,45 @@ test('an empty room does not invite a read-only member to write', async fixtures
   await expect(screen.getByTestId('composer-input')).toBeDisabled()
 })
 
-test('the info of a room where the user cannot post offers no Video tile, and offers it where they can', async fixtures => {
-  const { screen } = fixtures
+test('the info of a room where the user cannot post offers no Video tile, and offers it where they can', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const readOnly = `No video ${stamp}`
   const writable = `Video ${stamp}`
   await bobRoomAliceReadOnly(readOnly)
   await bobRoomAliceJoined(writable)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
-  await openRoom(fixtures, readOnly)
+  await openRoom({ screen }, readOnly)
   await expect(screen.getByTestId('cannot-post')).toBeVisible({
     timeout: 30_000
   })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-search')).toBeVisible()
   await expect(screen.getByTestId('info-video')).toHaveCount(0)
 
-  await openRoom(fixtures, writable)
+  await openRoom({ screen }, writable)
   await expect(screen.getByTestId('cannot-post')).toHaveCount(0)
   await expect(screen.getByTestId('info-video')).toBeVisible({
     timeout: 30_000
   })
 })
 
-test('« Admin » asks first, and says what it does in the room', async fixtures => {
-  const { screen } = fixtures
+test('« Admin » asks first, and says what it does in the room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Make admin ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures, { toPermissions: true })
-  await makeBobModerator(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen }, { toPermissions: true })
+  await makeBobModerator({ screen })
 
   const bob = screen
     .getByTestId('permission-row')
@@ -338,15 +370,18 @@ test('« Admin » asks first, and says what it does in the room', async fixtures
   await expect(bob).toContainText('Admin', { timeout: 30_000 })
 })
 
-test('the owner of a room below v12 makes a member Admin at 80 after a confirmation, and demotes them (D706)', async fixtures => {
-  const { screen } = fixtures
+test('the owner of a room below v12 makes a member Admin at 80 after a confirmation, and demotes them (D706)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Admin 80 ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures, { toPermissions: true })
-  await makeBobModerator(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen }, { toPermissions: true })
+  await makeBobModerator({ screen })
 
   const bob = screen
     .getByTestId('permission-row')
@@ -371,13 +406,16 @@ test('the owner of a room below v12 makes a member Admin at 80 after a confirmat
   await expect(bob).not.toContainText('Admin')
 })
 
-test('without the bans switch of the well-known, the members hold no ban and no banned section (D252)', async fixtures => {
-  const { screen } = fixtures
+test('without the bans switch of the well-known, the members hold no ban and no banned section (D252)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `No bans ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
@@ -388,14 +426,17 @@ test('without the bans switch of the well-known, the members hold no ban and no 
   await expect(panel.getByTestId('banned-members')).toHaveCount(0)
   // ponytail: the hover card of twake-mui 16 has an unnamed close button,
   // named from 18.3: closed before the check of the page
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
   await expect(screen.getByRole('button', { name: 'Copy email' })).toHaveCount(
     0
   )
 })
 
-test('with the bans switch of the well-known, an owner bans a member after a confirmation and lifts the ban (D252)', async fixtures => {
-  const { screen, browser } = fixtures
+test('with the bans switch of the well-known, an owner bans a member after a confirmation and lifts the ban (D252)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const wellKnown = (await (
     await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
   ).json()) as Record<string, Record<string, unknown>>
@@ -416,9 +457,9 @@ test('with the bans switch of the well-known, an owner bans a member after a con
   )
   const name = `Bans ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   const panel = screen.getByTestId('info-panel')
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
@@ -444,14 +485,17 @@ test('with the bans switch of the well-known, an owner bans a member after a con
   await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
 })
 
-test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', async fixtures => {
-  const { screen } = fixtures
+test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Transfer ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
 
   await screen.getByTestId('edit-ownership').click()
   const dialog = screen.getByTestId('ownership-dialog')
@@ -486,14 +530,17 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', 
   ).toHaveCount(1)
 })
 
-test('the ownership dialog of a room with only its creator says nobody else can take it', async fixtures => {
-  const { screen } = fixtures
+test('the ownership dialog of a room with only its creator says nobody else can take it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Alone ${String(Date.now())}`
   await createRoom(name, 'Hello', [])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
 
   await screen.getByTestId('edit-ownership').click()
   await expect(screen.getByTestId('ownership-dialog')).toContainText(
@@ -501,14 +548,17 @@ test('the ownership dialog of a room with only its creator says nobody else can 
   )
 })
 
-test('the creator of a room v12 adds an owner from « Edit », as ownership cannot move there (D346)', async fixtures => {
-  const { screen } = fixtures
+test('the creator of a room v12 adds an owner from « Edit », as ownership cannot move there (D346)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Add owner ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
 
   const row = screen.getByTestId('edit-ownership')
   await expect(row).toContainText('Add an owner')
@@ -531,14 +581,17 @@ test('the creator of a room v12 adds an owner from « Edit », as ownership cann
   ).toContainText('Admin', { timeout: 30_000 })
 })
 
-test('Assign roles: one line between the two roles, none after the last, and even margins', async fixtures => {
-  const { screen, browser } = fixtures
+test('Assign roles: one line between the two roles, none after the last, and even margins', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Roles layout ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures, { toPermissions: true })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen }, { toPermissions: true })
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
   await dialog.getByTestId('assign-option').first().click({ timeout: 30_000 })
@@ -584,14 +637,17 @@ test('Assign roles: one line between the two roles, none after the last, and eve
   expect(gaps?.bottom).toBeLessThanOrEqual(33)
 })
 
-test('Assign roles: the chips start where « Select role » does, and a role has air around it', async fixtures => {
-  const { screen, browser } = fixtures
+test('Assign roles: the chips start where « Select role » does, and a role has air around it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Roles insets ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures, { toPermissions: true })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen }, { toPermissions: true })
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
   await dialog.getByTestId('assign-option').first().click({ timeout: 30_000 })
@@ -628,12 +684,15 @@ test('Assign roles: the chips start where « Select role » does, and a role has
   expect(layout?.helpToDivider).toBeGreaterThanOrEqual(8)
 })
 
-test('an admin changes the role of a member from his profile, and « Permissions » follows (D727)', async fixtures => {
-  const { screen, app } = fixtures
+test('an admin changes the role of a member from his profile, and « Permissions » follows (D727)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Profile role ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello', [], { roomVersion: '12' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
   const profile = screen.getByTestId('profile-panel')
   await expect(profile).toBeVisible({ timeout: 30_000 })
@@ -645,19 +704,22 @@ test('an admin changes the role of a member from his profile, and « Permissions
     timeout: 30_000
   })
 
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures, { toPermissions: true })
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen }, { toPermissions: true })
   await expect(
     screen.getByTestId('permission-row').filter({ hasText: '@bob:localhost' })
   ).toContainText('Moderator', { timeout: 30_000 })
 })
 
-test('a member without the right to assign roles sees the role of another in a profile as a text (D727)', async fixtures => {
-  const { screen, app } = fixtures
+test('a member without the right to assign roles sees the role of another in a profile as a text (D727)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Profile role text ${String(Date.now())}`
   const roomId = await bobRoomAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
   const profile = screen.getByTestId('profile-panel')
   await expect(profile).toBeVisible({ timeout: 30_000 })
@@ -666,17 +728,20 @@ test('a member without the right to assign roles sees the role of another in a p
   await expect(profile.getByTestId('role-select')).toHaveCount(0)
 })
 
-test('the Role of a member is one line in his contact info: the word at the start, its value at the end', async fixtures => {
-  const { screen, app } = fixtures
+test('the Role of a member is one line in his contact info: the word at the start, its value at the end', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Profile role line ${String(Date.now())}`
   const roomId = await bobRoomAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
   const profile = screen.getByTestId('profile-panel')
   await expect(profile).toContainText('Owner', { timeout: 30_000 })
 
-  const line = await fixtures.browser.evaluate(() => {
+  const line = await browser.evaluate(() => {
     const title = [
       ...document.querySelectorAll('[data-testid="profile-panel"] h3')
     ].find(el => el.textContent === 'Role')

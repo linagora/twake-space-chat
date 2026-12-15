@@ -21,14 +21,17 @@ interface Disk {
   hasWrappedStoreKey: boolean
 }
 
-test('the crypto store holds no identity key in clear, and a reload opens it', async fixtures => {
-  const { browser, screen } = fixtures
+test('the crypto store holds no identity key in clear, and a reload opens it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `At rest ${String(Date.now())}`
   const roomId = await createRoom(name, 'Keys, please', [], {
     encrypted: true
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: text })
@@ -132,7 +135,7 @@ test('the crypto store holds no identity key in clear, and a reload opens it', a
     window.location.reload()
   })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(message('Before the reload')).toHaveCount(1)
   await input.fill('After the reload')
   await screen.getByTestId('composer-send').click()

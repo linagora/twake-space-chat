@@ -214,4 +214,48 @@ describe('readThreadSummaries, a name that would turn the text around it', () =>
     expect(name).toContain('Alicetxt.exe')
     expect(name).not.toContain('\u202E')
   })
+
+  describe('the picture of the author of the last reply', () => {
+    const lastReplyOf = (avatar?: string): unknown => {
+      const room = makeRoom()
+      room
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents([
+          new MatrixEvent({
+            type: EventType.RoomMember,
+            state_key: CLEMENT,
+            sender: CLEMENT,
+            event_id: '$join',
+            room_id: ROOM_ID,
+            content: {
+              membership: 'join',
+              ...(avatar && { avatar_url: avatar })
+            }
+          })
+        ])
+      const thread = room.createThread(
+        '$root',
+        makeEvent('$root', ME, 'question'),
+        [],
+        false
+      )
+      thread.addEvents(
+        [makeEvent('$r1', CLEMENT, 'answer', '$root', 10)],
+        false
+      )
+      return readThreadSummaries(room, ME)[0]?.lastReply
+    }
+
+    it('gives the picture of its author', () => {
+      expect(lastReplyOf('mxc://twake.app/clement')).toMatchObject({
+        senderAvatarUrl: 'mxc://twake.app/clement'
+      })
+    })
+
+    it('gives none when its author has no picture', () => {
+      const reply = lastReplyOf() as { senderAvatarUrl?: string | null }
+      expect(reply.senderAvatarUrl ?? null).toBeNull()
+    })
+  })
 })

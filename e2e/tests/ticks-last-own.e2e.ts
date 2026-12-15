@@ -13,8 +13,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('only the newest own message shows its ticks', async fixtures => {
-  const { screen } = fixtures
+test('only the newest own message shows its ticks', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Ticks last ${stamp}`
   const older = `First of mine ${stamp}`
@@ -22,8 +25,8 @@ test('only the newest own message shows its ticks', async fixtures => {
   const roomId = await createRoom(name, `Anchor ${stamp}`)
   await aliceSays(roomId, older)
   await aliceSays(roomId, newest)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const last = screen.getByTestId('message').filter({ hasText: newest })
   await expect(last.getByTestId('read-ticks')).toBeVisible({ timeout: 30_000 })

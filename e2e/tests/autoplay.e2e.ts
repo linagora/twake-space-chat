@@ -12,11 +12,14 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user stops animated images from playing by themselves', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user stops animated images from playing by themselves', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Autoplay ${String(Date.now())}`
   await createRoom(name, 'A GIF to come')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const toggle = async (isOn: boolean): Promise<void> => {
     await screen.getByTestId('open-settings').click()
@@ -26,7 +29,7 @@ test('a user stops animated images from playing by themselves', async fixtures =
     if ((await autoplay.isChecked()) !== isOn) await autoplay.click()
     await expect(autoplay).toBeChecked({ checked: isOn })
     await screen.getByTestId('nav-chat').click()
-    await openRoom(fixtures, name)
+    await openRoom({ screen }, name)
   }
   // Another run may have left it off: start from on
   await toggle(true)

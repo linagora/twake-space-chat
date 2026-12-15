@@ -23,8 +23,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T open and close a thread', async fixtures => {
-  const { screen, browser } = fixtures
+test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T open and close a thread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const threaded = `Keys thread ${stamp}`
   const other = `Keys other ${stamp}`
@@ -32,7 +35,7 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T 
   await createRoom(threaded, `Keys root ${stamp}`, [reply])
   const otherId = await createRoom(other, `Keys other root ${stamp}`)
   try {
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })
@@ -58,7 +61,7 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T 
 
     // Back to the rooms: Alt+N opens the room under the one shown
     await screen.getByTestId('nav-chat').click()
-    await openRoom(fixtures, other)
+    await openRoom({ screen }, other)
     await expect(browser).toHaveURL(roomUrl(otherId), { timeout: 30_000 })
     // The rows on screen, in their order, each room once
     const below = await browser.evaluate(id => {
@@ -79,7 +82,7 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T 
     await expect(browser).toHaveURL(roomUrl(otherId), { timeout: 30_000 })
 
     // Alt+T: the window of the newest thread of the room; Alt+Shift+T closes it
-    await openRoom(fixtures, threaded)
+    await openRoom({ screen }, threaded)
     await expect(screen.getByTestId('timeline').first()).toContainText(
       `Keys root ${stamp}`,
       { timeout: 30_000 }
@@ -98,10 +101,13 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T 
   }
 })
 
-test('a second click on « Change » gives up the recording and keeps the old key', async fixtures => {
-  const { screen, browser } = fixtures
+test('a second click on « Change » gives up the recording and keeps the old key', async ({
+  app,
+  browser,
+  screen
+}) => {
   try {
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })

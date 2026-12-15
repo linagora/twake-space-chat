@@ -10,6 +10,7 @@ import {
   type CallFrameOptions,
   type CallFrameResult
 } from '@/application/ports/CallFrame'
+import { ignoreExpected } from '@/domain/expected'
 
 import { meetRoomOf } from './MeetActions'
 import { watchServiceFrames } from './frameAccess'
@@ -121,8 +122,8 @@ export class CozyIntentCallFrame implements CallFrame {
     let sdk: Sdk
     try {
       sdk = await this.#stack.sdk()
-      // eslint-disable-next-line no-restricted-syntax -- expected: no sign-in to the stack means no frame
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'no sign-in to the stack means no frame')
       return UNAVAILABLE
     }
     // Left or closed during the sign-in: no frame

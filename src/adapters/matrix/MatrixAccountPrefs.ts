@@ -15,6 +15,7 @@ import {
   withDismissedQuestion,
   type DismissedQuestions
 } from '@/domain/dismissedQuestions'
+import { ignoreExpected } from '@/domain/expected'
 import {
   AUTO_TRANSLATE_TYPE,
   COMPOSER_STYLE_TYPE,
@@ -358,8 +359,8 @@ export class MatrixAccountPrefs implements AccountPrefs {
         AUTO_TRANSLATE_TYPE,
         prompt === null ? { enabled: false } : { enabled: true, prompt }
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user it was not saved')
       return { ok: false, error: 'request_failed' }
     }
     this.#autoTranslateHere = prompt
@@ -384,8 +385,8 @@ export class MatrixAccountPrefs implements AccountPrefs {
   ): Promise<Result<RoomRequestError>> {
     try {
       await this.#client.setAccountData(COMPOSER_STYLE_TYPE, { style })
-      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user it was not saved')
       return { ok: false, error: 'request_failed' }
     }
     this.#composerStyleHere = style
@@ -441,8 +442,8 @@ export class MatrixAccountPrefs implements AccountPrefs {
   ): Promise<Result<RoomRequestError>> {
     try {
       await this.#client.setAccountData(PERSONALIZED_TYPE, { seen })
-      // eslint-disable-next-line no-restricted-syntax -- expected: the dialog is shown again on the next visit
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the dialog is shown again on the next visit')
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }
@@ -476,8 +477,8 @@ export class MatrixAccountPrefs implements AccountPrefs {
       )
       try {
         await this.#client.setAccountData(DISMISSED_QUESTIONS_TYPE, next)
-        // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
-      } catch {
+      } catch (error) {
+        ignoreExpected(error, 'the result tells the user it was not saved')
         return { ok: false, error: 'request_failed' }
       }
       this.#notify()
@@ -502,8 +503,8 @@ export class MatrixAccountPrefs implements AccountPrefs {
       await this.#client.setAccountData(QUESTION_POPUPS_TYPE, {
         enabled: isEnabled
       })
-      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user it was not saved')
       return { ok: false, error: 'request_failed' }
     }
     this.#notify()

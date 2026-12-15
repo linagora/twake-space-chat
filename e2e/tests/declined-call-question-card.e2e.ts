@@ -20,19 +20,21 @@ afterEach(async ({ browser }) => {
 test(
   'declined, the call lets the question card of the assistant come back at once',
   { timeout: 300_000 },
-  async fixtures => {
-    const { app, browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const { roomId, strangerId, stranger } = await aliceDirectRoomWithStranger()
-    await answerAsAssistant(fixtures, {
-      userId: strangerId,
-      deviceId: 'A',
-      masterKey: 'none'
-    })
+    await answerAsAssistant(
+      { browser },
+      {
+        userId: strangerId,
+        deviceId: 'A',
+        masterKey: 'none'
+      }
+    )
     // The client in the page: the routes of the page do not see the
     // requests of a shared worker
     await browser.addInitScript('delete window.SharedWorker')
     await strangerAsks(stranger, roomId, 'Shall I wait for your call?')
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })

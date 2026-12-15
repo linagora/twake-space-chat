@@ -16,11 +16,14 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user picks a 24-hour clock and a compact layout', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user picks a 24-hour clock and a compact layout', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Display ${String(Date.now())}`
   await createRoom(name, 'what time is it')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Settings, Appearance (D32): the clock and the reduced view
@@ -46,7 +49,7 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await expect(
     screen.getByTestId('room-list').getByText('Groups', { exact: true })
   ).toBeVisible({ timeout: 30_000 })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   // The menu of a message follows Compact: items 24 px high, the WCAG 2.2 AA floor
   const first = screen.getByTestId('message').first()
   await first.getByTestId('message-hover').hover()
@@ -75,7 +78,7 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
     screen.getByTestId('message').filter({ hasText: 'what time is it' })
   ).toHaveAttribute('aria-label', /, \d{2}:\d{2}$/)
   // Its info beside it: both headers end on the same line, in compact too
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   const headerBottom = async (
     pane: ReturnType<typeof screen.getByTestId>
   ): Promise<number> => {
@@ -95,11 +98,14 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('order-recent').click()
 })
 
-test('the first visit asks how the app looks, and the settings hold the rest', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the first visit asks how the app looks, and the settings hold the rest', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Personal ${String(Date.now())}`
   await createRoom(name, 'something new')
-  await signIn(fixtures, 'alice', { isFirstVisit: true })
+  await signIn({ app, browser, screen }, 'alice', { isFirstVisit: true })
 
   // Once per browser (D261): layout, order of the list, theme, step by step,
   // with a live preview of the room list
@@ -230,9 +236,12 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
 // as erin (D652).
 // Since D654 the Activity bell is a tab of the bottom bar: the Do not
 // disturb bell sits left of the create pen.
-test('the appearance starts with the language, and « Do not disturb » is a bell of the room list', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('the appearance starts with the language, and « Do not disturb » is a bell of the room list', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The rule is off: the bell says so, left of the create pen
@@ -263,9 +272,12 @@ test('the appearance starts with the language, and « Do not disturb » is a bel
   await expect(screen.getByTestId('toggle-do_not_disturb')).toHaveCount(0)
 })
 
-test('the text of a message can stay out of the notifications', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the text of a message can stay out of the notifications', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
@@ -275,12 +287,15 @@ test('the text of a message can stay out of the notifications', async fixtures =
   await expect(screen.getByTestId('notification-text')).toBeChecked()
 })
 
-test('a user ignores someone, then sees their messages again', async fixtures => {
-  const { screen } = fixtures
+test('a user ignores someone, then sees their messages again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Ignore ${String(Date.now())}`
   await createRoomWithStranger(name, 'unwanted words')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const timeline = screen.getByTestId('timeline')
   await expect(timeline).toContainText('unwanted words')
 
@@ -299,13 +314,16 @@ test('a user ignores someone, then sees their messages again', async fixtures =>
   await expect(timeline).toContainText('unwanted words')
 })
 
-test('a user picks a large text and every message on the left', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user picks a large text and every message on the left', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Align ${String(Date.now())}`
   const roomId = await createRoom(name, 'bob words')
   await aliceSays(roomId, 'alice words')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const own = screen.getByTestId('message').filter({ hasText: 'alice words' })
   await expect(own).toBeVisible()
   const centre = (testId: string): Promise<{ x: number; width: number }> =>
@@ -357,7 +375,7 @@ test('a user picks a large text and every message on the left', async fixtures =
   await screen.getByTestId('text-size-large').click()
   await screen.getByTestId('align-left').click()
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(own).toBeVisible()
   const left = await centre('message')
   expect(left.x).toBeLessThan(left.width)
@@ -380,9 +398,12 @@ test('a user picks a large text and every message on the left', async fixtures =
   await screen.getByTestId('align-own-right').click()
 })
 
-test('a banner tells the user the browser is offline, then goes away', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('a banner tells the user the browser is offline, then goes away', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('offline-banner')).toBeHidden()
 
@@ -412,17 +433,20 @@ test('a banner tells the user the browser is offline, then goes away', async fix
   await expect(screen.getByTestId('offline-banner')).toBeHidden()
 })
 
-test('the 24-hour clock is the one of the times in the room list', async fixtures => {
-  const { screen } = fixtures
+test('the 24-hour clock is the one of the times in the room list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Clock ${String(Date.now())}`
   await createRoom(name, 'what time is it')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-24h').click()
   await screen.getByTestId('nav-chat').click()
   // Read: an unread row hides its time while its count shows (2026-11-06)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
@@ -439,11 +463,14 @@ test('the 24-hour clock is the one of the times in the room list', async fixture
   await screen.getByTestId('clock-auto').click()
 })
 
-test('an ignored person leaves the preview and the unread count of the room list', async fixtures => {
-  const { screen } = fixtures
+test('an ignored person leaves the preview and the unread count of the room list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Ignored list ${String(Date.now())}`
   const { strangerId } = await createRoomWithStranger(name, 'unwanted words')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText('unwanted words', {
     timeout: 30_000
@@ -455,14 +482,17 @@ test('an ignored person leaves the preview and the unread count of the room list
   await expect(row.getByTestId('unread-badge')).toHaveCount(0)
 })
 
-test('the reactions of an ignored person leave the messages', async fixtures => {
-  const { screen } = fixtures
+test('the reactions of an ignored person leave the messages', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Ignored reaction ${String(Date.now())}`
   const { roomId, strangerId } = await createRoomWithStranger(name, 'hello')
   const eventId = await aliceSays(roomId, 'Reacted message')
   await strangerReacts(strangerId, roomId, eventId, '😀')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message')
     .filter({ hasText: 'Reacted message' })
@@ -476,12 +506,15 @@ test('the reactions of an ignored person leave the messages', async fixtures => 
   })
 })
 
-test('a message sent while the browser is offline shows in the timeline at once', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message sent while the browser is offline shows in the timeline at once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Offline ${String(Date.now())}`
   await createRoom(name, 'before the cut')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(
     screen.getByTestId('message').filter({ hasText: 'before the cut' })
   ).toBeVisible({ timeout: 30_000 })
@@ -502,9 +535,12 @@ test('a message sent while the browser is offline shows in the timeline at once'
   ).toBeVisible({ timeout: 5000 })
 })
 
-test('high contrast is switched on in the settings and kept', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('high contrast is switched on in the settings and kept', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()

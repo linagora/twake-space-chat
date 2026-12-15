@@ -13,15 +13,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('on a phone the room info covers the viewport and keeps its way back in view', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a phone the room info covers the viewport and keeps its way back in view', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Phone info ${String(Date.now())}`
   await createRoom(name, 'info on a phone')
   await browser.setViewport({ width: 390, height: 600 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText('info on a phone')
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   const panel = screen.getByRole('dialog', { name: 'Details' })
   await expect(panel).toBeVisible()
   await expect(panel).toHaveAttribute('aria-modal', 'true')
@@ -82,14 +85,17 @@ test('on a phone the room info covers the viewport and keeps its way back in vie
   await browser.setViewport({ width: 1280, height: 720 })
 })
 
-test('above the phone breakpoint the room info stays a column beside the conversation', async fixtures => {
-  const { screen, browser } = fixtures
+test('above the phone breakpoint the room info stays a column beside the conversation', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Wide info ${String(Date.now())}`
   await createRoom(name, 'info on a desktop')
   await browser.setViewport({ width: 1280, height: 720 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   await expect(screen.getByRole('dialog', { name: 'Details' })).toHaveCount(0)
   await expect(screen.getByTestId('timeline')).toContainText(

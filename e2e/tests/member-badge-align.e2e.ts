@@ -24,8 +24,11 @@ afterEach(async ({ browser }) => {
 const MEMBER = '[data-testid="member"]'
 const BADGES = ['Owner', 'Moderator', 'Read-only', 'Read only', 'Invited']
 
-test('the role badges of the members end at the same x, whatever the name and the id', async fixtures => {
-  const { browser, screen } = fixtures
+test('the role badges of the members end at the same x, whatever the name and the id', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Badge align ${stamp}`
   const jo = await registerPerson('jo', 'Jo')
@@ -48,9 +51,9 @@ test('the role badges of the members end at the same x, whatever the name and th
   // Invited and nothing more
   await inviteAs(alice, roomId, guest.userId)
 
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
+  await showRoomInfo({ screen })
   await expect(
     screen.getByTestId('member').filter({ hasText: `Guest ${stamp}` })
   ).toContainText('Invited', { timeout: 30_000 })

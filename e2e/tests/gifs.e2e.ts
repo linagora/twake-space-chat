@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import { bobReadsLastContent, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -51,14 +51,12 @@ const gif = (id: string, title: string) => ({
   ]
 })
 
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
-
 /**
  * The proxy, answered here: two pages of trending, one result for « cat ».
  * Every call but the media carries the OpenID token of the real homeserver.
  */
 async function answerAsProxy(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   seen: { queries: string[]; tokens: Set<string>; servers: Set<string> }
 ): Promise<void> {
   await browser.route('**/.env.js', route =>
@@ -121,8 +119,11 @@ async function answerAsProxy(
   })
 }
 
-test('a user picks a GIF from the trending ones, searches, and sends it', async fixtures => {
-  const { screen } = fixtures
+test('a user picks a GIF from the trending ones, searches, and sends it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Gifs ${String(Date.now())}`
   const roomId = await createRoom(name, 'Show me a cat')
   const seen = {
@@ -130,9 +131,9 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
     tokens: new Set<string>(),
     servers: new Set<string>()
   }
-  await answerAsProxy(fixtures, seen)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await answerAsProxy({ browser }, seen)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-emoji').click()
   await screen.getByTestId('picker-tab-gif').click()
@@ -156,7 +157,7 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   ).toBeVisible()
   expect(seen.queries).toEqual(['cat'])
   // The open picker is checked too, not only the room behind it
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
 
   await screen.getByRole('button', { name: 'Dancing cat' }).click()
   // Closed at once, before the upload ends
@@ -181,19 +182,25 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   expect(openId).not.toMatch(/^Bearer syt_/)
 })
 
-test('a GIF sent during a reply answers the quoted message', async fixtures => {
-  const { screen } = fixtures
+test('a GIF sent during a reply answers the quoted message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const quoted = `Send me a GIF ${stamp}`
   const name = `Reply gif ${stamp}`
   await createRoom(name, quoted)
-  await answerAsProxy(fixtures, {
-    queries: [],
-    tokens: new Set(),
-    servers: new Set()
-  })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await answerAsProxy(
+    { browser },
+    {
+      queries: [],
+      tokens: new Set(),
+      servers: new Set()
+    }
+  )
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen.getByTestId('message').filter({ hasText: quoted })
   await message.getByTestId('message-hover').hover()

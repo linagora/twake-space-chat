@@ -1,3 +1,4 @@
+import { expected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 /** Prefix of the store of one account (THUMBNAIL_CACHE of public/media-auth.js). */
 const THUMBNAIL_CACHE = STORAGE_KEYS.thumbnailCache
@@ -9,6 +10,12 @@ export const thumbnailStoreName = (userId: string): string =>
 /** Drops the thumbnails of an account that left; the others keep theirs. */
 export async function clearThumbnailCache(userId: string): Promise<void> {
   if (!('caches' in globalThis)) return
-  // eslint-disable-next-line no-restricted-syntax -- expected: no Cache API (insecure context, private mode) means nothing was kept
-  await globalThis.caches.delete(thumbnailStoreName(userId)).catch(() => false)
+  await globalThis.caches
+    .delete(thumbnailStoreName(userId))
+    .catch(
+      expected(
+        'no Cache API (insecure context, private mode) means nothing was kept',
+        false
+      )
+    )
 }

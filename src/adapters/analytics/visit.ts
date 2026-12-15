@@ -1,3 +1,4 @@
+import { ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { randomId } from '@/domain/randomId'
 
@@ -22,8 +23,8 @@ const parse = (raw: string | null): Visit | null => {
       typeof lastAt === 'number'
       ? { id, lastAt }
       : null
-    // eslint-disable-next-line no-restricted-syntax -- expected: not JSON: no visit
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'not JSON: no visit')
     return null
   }
 }
@@ -37,16 +38,16 @@ export const touchVisit = (now: number, memory: Visit | null): Visit => {
   let known = memory
   try {
     known = parse(localStorage.getItem(KEY))
-    // eslint-disable-next-line no-restricted-syntax -- expected: a private window: the id lives in memory
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a private window: the id lives in memory')
     // a private window: the id lives in memory
   }
   const id = known && now - known.lastAt <= IDLE_MS ? known.id : randomId()
   const visit = { id, lastAt: now }
   try {
     localStorage.setItem(KEY, JSON.stringify(visit))
-    // eslint-disable-next-line no-restricted-syntax -- expected: a private window: the id lives in memory
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a private window: the id lives in memory')
     // see above
   }
   return visit
@@ -56,8 +57,8 @@ export const touchVisit = (now: number, memory: Visit | null): Visit => {
 export const forgetVisit = (): void => {
   try {
     localStorage.removeItem(KEY)
-    // eslint-disable-next-line no-restricted-syntax -- expected: a private window: nothing was kept
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a private window: nothing was kept')
     // nothing was kept
   }
 }

@@ -23,15 +23,18 @@ interface Box {
 
 const TESTIDS = ['microphone', 'camera', 'background'] as const
 
-test('on a phone, the buttons over the camera tile keep their places, smaller, without overlapping', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a phone, the buttons over the camera tile keep their places, smaller, without overlapping', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall small ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await browser.setViewport({ width: 360, height: 740 })
-  await startCall(fixtures)
+  await startCall({ screen })
   await expect(screen.getByTestId('precall-preview')).toBeVisible()
   await expect(screen.getByTestId('precall-background')).toBeVisible()
 

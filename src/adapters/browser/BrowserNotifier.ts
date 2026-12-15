@@ -1,5 +1,6 @@
 import { type Notifier } from '@/application/ports/Notifier'
 import { RING_MS } from '@/domain/call'
+import { expected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import {
   type BrowserPermission,
@@ -207,8 +208,9 @@ export class BrowserNotifier implements Notifier {
     listener: (roomId: string, isAnswer: boolean) => void
   ): () => void {
     this.#openListeners.add(listener)
-    // eslint-disable-next-line no-restricted-syntax -- expected: no store or a damaged entry only means the page rings
-    void this.#claimAnswer().catch(() => undefined)
+    void this.#claimAnswer().catch(
+      expected('no store or a damaged entry only means the page rings')
+    )
     if (this.#openListeners.size === 1 && 'serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', this.#onMessage)
       // Messages wait in a queue until the page asks for them

@@ -24,18 +24,19 @@ const videoSource = (fixtures: {
       )?.currentSrc ?? ''
   )
 
-test('a video of an unencrypted room streams from the homeserver', async fixtures => {
-  const { screen } = fixtures
+test('a video of an unencrypted room streams from the homeserver', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Stream ${String(Date.now())}`
   await createRoom(name, 'Stream clip')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   // The worker controls the page before the press, or the blob path is used
   await expect
     .poll(() =>
-      fixtures.browser.evaluate(
-        () => navigator.serviceWorker.controller !== null
-      )
+      browser.evaluate(() => navigator.serviceWorker.controller !== null)
     )
     .toBe(true)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
@@ -49,7 +50,7 @@ test('a video of an unencrypted room streams from the homeserver', async fixture
   })
   await expect
     .poll(() =>
-      fixtures.browser.evaluate(
+      browser.evaluate(
         () =>
           document.querySelector<HTMLVideoElement>(
             '[data-testid="image-viewer"] video'
@@ -57,17 +58,20 @@ test('a video of an unencrypted room streams from the homeserver', async fixture
       )
     )
     .toBeGreaterThan(0)
-  const source = await videoSource(fixtures)
+  const source = await videoSource({ browser })
   expect(source).toContain('/_matrix/client/v1/media/download/')
   expect(source.startsWith('blob:')).toBe(false)
 })
 
-test('a video of an encrypted room still plays from a blob', async fixtures => {
-  const { screen } = fixtures
+test('a video of an encrypted room still plays from a blob', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Stream sealed ${String(Date.now())}`
   await createRoom(name, 'Sealed clip', [], { encrypted: true })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
   await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-play')).toBeVisible({
@@ -77,7 +81,7 @@ test('a video of an encrypted room still plays from a blob', async fixtures => {
   await expect
     .poll(
       () =>
-        fixtures.browser.evaluate(
+        browser.evaluate(
           () =>
             document.querySelector<HTMLVideoElement>(
               '[data-testid="image-viewer"] video'
@@ -86,5 +90,5 @@ test('a video of an encrypted room still plays from a blob', async fixtures => {
       { timeout: 30_000 }
     )
     .toBeGreaterThan(0)
-  expect((await videoSource(fixtures)).startsWith('blob:')).toBe(true)
+  expect((await videoSource({ browser })).startsWith('blob:')).toBe(true)
 })

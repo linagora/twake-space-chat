@@ -41,15 +41,18 @@ async function aliceComposerStyle(content?: object): Promise<unknown> {
   return response.ok ? await response.json() : null
 }
 
-test('a user chooses the classic composer in Settings, and the room shows it, then goes back to the new one', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user chooses the classic composer in Settings, and the room shows it, then goes back to the new one', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   // Another run may have left it on classic: start from the default
   await aliceComposerStyle({ style: 'new' })
   const name = `Composer style ${String(Date.now())}`
   const roomId = await createRoom(name, 'Which composer?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // The new one: « Aa » in the row, no bar over the text, no Send while empty
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
@@ -68,7 +71,7 @@ test('a user chooses the classic composer in Settings, and the room shows it, th
   await expect.poll(() => aliceComposerStyle()).toEqual({ style: 'classic' })
 
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   // The classic one: the bar of formats over the text from the start, the
   // Scribe on its left, the lists in it, no « Aa »
@@ -117,7 +120,7 @@ test('a user chooses the classic composer in Settings, and the room shows it, th
 
   // The choice survives a reload: it is in the account
   await browser.reload()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
 
   // Back to the new one
@@ -127,20 +130,23 @@ test('a user chooses the classic composer in Settings, and the room shows it, th
   await screen.getByTestId('composer-style-new').click()
   await expect.poll(() => aliceComposerStyle()).toEqual({ style: 'new' })
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   await unfoldFormats(screen)
   await expect(screen.getByTestId('format-bullet_list')).toHaveCount(0)
 })
 
-test('a user who chose the classic composer on another device finds it in the room', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user who chose the classic composer on another device finds it in the room', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   await aliceComposerStyle({ style: 'new' })
   const name = `Composer other ${String(Date.now())}`
   await createRoom(name, 'Already classic')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
 
   // Another device chooses classic: the open room follows, with no reload
@@ -154,14 +160,17 @@ test('a user who chose the classic composer on another device finds it in the ro
   await aliceComposerStyle({ style: 'new' })
 })
 
-test('the classic composer keeps the Scribe: its options take the place of the formats', async fixtures => {
-  const { browser, screen } = fixtures
+test('the classic composer keeps the Scribe: its options take the place of the formats', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   await aliceComposerStyle({ style: 'classic' })
   const name = `Composer classic scribe ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-input').fill('helo every one')
   await screen.getByTestId('scribe-toggle').click()

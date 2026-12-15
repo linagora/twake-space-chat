@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -17,7 +17,7 @@ const PDF = new URL('../fixtures/report.pdf', import.meta.url).pathname
 const showsPdf = (shows: boolean): string =>
   `Object.defineProperty(navigator, 'pdfViewerEnabled', { get: () => ${String(shows)} })`
 
-async function sendPdf(fixtures: Parameters<typeof signIn>[0], name: string) {
+async function sendPdf(fixtures: Fixtures, name: string) {
   const { screen } = fixtures
   await createRoom(name, 'The report')
   await signIn(fixtures)
@@ -31,10 +31,16 @@ async function sendPdf(fixtures: Parameters<typeof signIn>[0], name: string) {
   return file
 }
 
-test('a user reads a PDF sent in a room without downloading it', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user reads a PDF sent in a room without downloading it', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.addInitScript(showsPdf(true))
-  const file = await sendPdf(fixtures, `Pdf viewer ${String(Date.now())}`)
+  const file = await sendPdf(
+    { app, browser, screen },
+    `Pdf viewer ${String(Date.now())}`
+  )
   await file.click()
 
   const viewer = screen.getByTestId('image-viewer')
@@ -50,10 +56,16 @@ test('a user reads a PDF sent in a room without downloading it', async fixtures 
   await expect(viewer).toHaveCount(0)
 })
 
-test('where the browser shows no PDF, its chip downloads it', async fixtures => {
-  const { screen, browser } = fixtures
+test('where the browser shows no PDF, its chip downloads it', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.addInitScript(showsPdf(false))
-  const file = await sendPdf(fixtures, `Pdf download ${String(Date.now())}`)
+  const file = await sendPdf(
+    { app, browser, screen },
+    `Pdf download ${String(Date.now())}`
+  )
   await file.hover()
   await expect(screen.getByRole('tooltip')).toHaveText('Download report.pdf')
   await file.click()

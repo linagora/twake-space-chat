@@ -24,8 +24,11 @@ async function listedIn(roomId: string): Promise<unknown> {
   return ((await response.json()) as { visibility?: string }).visibility
 }
 
-test('the owner turns the public page on and off: the link follows the switch', async fixtures => {
-  const { screen, browser } = fixtures
+test('the owner turns the public page on and off: the link follows the switch', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Public page ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello web')
   const alice = await login('alice')
@@ -39,13 +42,13 @@ test('the owner turns the public page on and off: the link follows the switch', 
       ].join('\n')
     })
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // History kept to the members: no page, no switch, no link
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
   await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-back').click()
@@ -54,9 +57,9 @@ test('the owner turns the public page on and off: the link follows the switch', 
   await putRoomState(alice, roomId, 'm.room.history_visibility', '', {
     history_visibility: 'world_readable'
   })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
   await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-back').click()
@@ -65,8 +68,8 @@ test('the owner turns the public page on and off: the link follows the switch', 
   await putRoomState(alice, roomId, 'm.room.join_rules', '', {
     join_rule: 'public'
   })
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   const page = screen.getByTestId('channel-public-page')
   await expect(page).not.toBeChecked({ timeout: 30_000 })
   await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
@@ -106,17 +109,20 @@ test('the owner turns the public page on and off: the link follows the switch', 
   })
 })
 
-test('a direct encrypted chat never offers the switch, whatever its history', async fixtures => {
-  const { screen } = fixtures
+test('a direct encrypted chat never offers the switch, whatever its history', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Public direct ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello', [], { encrypted: true })
   const alice = await login('alice')
   await putRoomState(alice, roomId, 'm.room.history_visibility', '', {
     history_visibility: 'world_readable'
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   // Its one « Edit » opens the settings where the switch would be
   await screen.getByTestId('info-edit').click()

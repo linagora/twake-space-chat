@@ -29,12 +29,15 @@ async function lastImageInfo(
   return (image?.content.info as Record<string, unknown> | undefined) ?? null
 }
 
-test('a large photo goes with a thumbnail other clients preview', async fixtures => {
-  const { screen } = fixtures
+test('a large photo goes with a thumbnail other clients preview', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Thumbnail ${stamp}`, `Photos ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Thumbnail ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Thumbnail ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(LARGE_PHOTO)
   await screen.getByTestId('composer-send').click()

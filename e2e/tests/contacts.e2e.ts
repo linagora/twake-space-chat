@@ -17,10 +17,13 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user finds a contact in the address book and writes to them', async fixtures => {
-  const { screen } = fixtures
+test('a user finds a contact in the address book and writes to them', async ({
+  app,
+  browser,
+  screen
+}) => {
   await bobInAliceAddressBook()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Nothing selected: the empty state carries its illustration (Swann, V3)
@@ -51,13 +54,16 @@ test('a user finds a contact in the address book and writes to them', async fixt
   )
 })
 
-test('a user adds a person to the contacts from their profile, then removes them', async fixtures => {
-  const { screen } = fixtures
+test('a user adds a person to the contacts from their profile, then removes them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Contact ${stamp}`
   const { strangerId } = await createRoomWithStranger(name, `Hello ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByTestId('message')
@@ -93,7 +99,7 @@ test('a user adds a person to the contacts from their profile, then removes them
   })
 
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('message')
     .filter({ hasText: `Hello ${stamp}` })
@@ -129,10 +135,13 @@ async function mailsTo(address: string): Promise<string[]> {
   )
 }
 
-test('the invitations a user sent are listed with their status, and the e-mail arrives', async fixtures => {
-  const { screen } = fixtures
+test('the invitations a user sent are listed with their status, and the e-mail arrives', async ({
+  app,
+  browser,
+  screen
+}) => {
   const address = `friend${String(Date.now())}@example.com`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('nav-contacts').click()
   await screen.getByTestId('contacts-search').fill(address)
   await screen.getByTestId('contacts-invite').click()
@@ -152,10 +161,13 @@ test('the invitations a user sent are listed with their status, and the e-mail a
   expect(text).toMatch(/invitation_token=[\w-]+/)
 })
 
-test('the search of the room list finds contacts too, and writes to them', async fixtures => {
-  const { screen } = fixtures
+test('the search of the room list finds contacts too, and writes to them', async ({
+  app,
+  browser,
+  screen
+}) => {
   await bobInAliceAddressBook()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Under the rooms, the people of the directory that match (D147)
@@ -172,9 +184,12 @@ test('the search of the room list finds contacts too, and writes to them', async
   await expect(screen.getByTestId('room-list-search')).toHaveValue('')
 })
 
-test('Spotchat opens from the Contacts tab', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('Spotchat opens from the Contacts tab', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('nav-contacts').click()
@@ -182,10 +197,13 @@ test('Spotchat opens from the Contacts tab', async fixtures => {
   await expect(screen.getByTestId('switcher-input')).toBeVisible()
 })
 
-test('Spotchat finds people by their name and writes to them', async fixtures => {
-  const { screen, browser } = fixtures
+test('Spotchat finds people by their name and writes to them', async ({
+  app,
+  browser,
+  screen
+}) => {
   await bobInAliceAddressBook()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The address book and the directory, not only the titles of rooms (D515):
@@ -205,12 +223,15 @@ test('Spotchat finds people by their name and writes to them', async fixtures =>
 
 // The design review (D205): Chats, Contacts and Activity share the title,
 // the height of a row and the size of an avatar
-test('the tabs of the left column share the title, rows and avatars of the room list', async fixtures => {
-  const { screen, browser } = fixtures
+test('the tabs of the left column share the title, rows and avatars of the room list', async ({
+  app,
+  browser,
+  screen
+}) => {
   await bobInAliceAddressBook()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await untilUnlocked(fixtures)
+  await untilUnlocked({ screen })
   const measure = (row: string): Promise<number[]> =>
     browser.evaluate(selector => {
       const title = document.querySelector('h1')
@@ -300,15 +321,18 @@ test('the tabs of the left column share the title, rows and avatars of the room 
 
 // The address book comes from ToM, not from the sync: a message of someone
 // else must not ask for it again
-test('the room list does not read the whole address book, the search of everything does', async fixtures => {
-  const { screen, browser } = fixtures
+test('the room list does not read the whole address book, the search of everything does', async ({
+  app,
+  browser,
+  screen
+}) => {
   let wholeBook = 0
   await browser.route('**/_twake/addressbook**', route => {
     const { method, url } = route.request
     if (method === 'GET' && !url.includes('personal=true')) wholeBook += 1
     return route.continue()
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   expect(wholeBook).toBe(0)
 
@@ -316,8 +340,11 @@ test('the room list does not read the whole address book, the search of everythi
   await expect.poll(() => wholeBook).toBeGreaterThan(0)
 })
 
-test('a new message does not fetch the address book again', async fixtures => {
-  const { screen, browser } = fixtures
+test('a new message does not fetch the address book again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Book ${Date.now()}`
   const roomId = await bobRoomAliceJoined(name)
   await bobInAliceAddressBook()
@@ -326,7 +353,7 @@ test('a new message does not fetch the address book again', async fixtures => {
     if (route.request.method === 'GET') fetches += 1
     return route.continue()
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('nav-contacts').click()
   await expect(
@@ -347,17 +374,20 @@ test('a new message does not fetch the address book again', async fixtures => {
 
 // The e-mail of a person is read again when the card opens: Bob shares it
 // while the page stays open (nothing announces it)
-test('the info of a direct room shows the e-mail Bob shared since it was last open', async fixtures => {
-  const { screen, app } = fixtures
+test('the info of a direct room shows the e-mail Bob shared since it was last open', async ({
+  app,
+  browser,
+  screen
+}) => {
   await bobShowsHisEmail('private')
   try {
     const roomId = await createDirectRoom('hi')
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })
     await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-    await showRoomInfo(fixtures)
+    await showRoomInfo({ screen })
     const panel = screen.getByTestId('info-panel')
     await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
     await expect(panel).not.toContainText('bob@twake.test')
@@ -365,16 +395,19 @@ test('the info of a direct room shows the e-mail Bob shared since it was last op
     await bobShowsHisEmail('public')
     await screen.getByTestId('info-back').click()
     await expect(panel).toHaveCount(0)
-    await showRoomInfo(fixtures)
+    await showRoomInfo({ screen })
     await expect(panel).toContainText('bob@twake.test', { timeout: 30_000 })
   } finally {
     await bobShowsHisEmail('public')
   }
 })
 
-test('a user adds a contact by hand and shares their invitation link', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user adds a contact by hand and shares their invitation link', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('nav-contacts').click()
 
@@ -388,7 +421,7 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await screen.getByTestId('new-contact-save').click()
   const added = screen.getByRole('status').filter({ hasText: /contact added/i })
   await expect(added).toBeVisible({ timeout: 30_000 })
-  const placed = await fixtures.browser.evaluate(() => {
+  const placed = await browser.evaluate(() => {
     const el = [...document.querySelectorAll('[role="status"]')].find(e =>
       /contact added/i.test(e.textContent)
     )
@@ -438,17 +471,20 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await expect(invite).toHaveCount(0)
 })
 
-test('a contact renamed from the info of a direct room keeps that name there', async fixtures => {
-  const { screen, app } = fixtures
+test('a contact renamed from the info of a direct room keeps that name there', async ({
+  app,
+  browser,
+  screen
+}) => {
   await bobInAliceAddressBook()
   try {
     const roomId = await createDirectRoom('hi')
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })
     await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-    await showRoomInfo(fixtures)
+    await showRoomInfo({ screen })
     const panel = screen.getByTestId('info-panel')
     await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
 
@@ -499,9 +535,12 @@ test('a contact renamed from the info of a direct room keeps that name there', a
   }
 })
 
-test('a contact whose Matrix id nobody holds says so and can be deleted, the list never frozen', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a contact whose Matrix id nobody holds says so and can be deleted, the list never frozen', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('nav-contacts').click()
 
@@ -533,8 +572,11 @@ test('a contact whose Matrix id nobody holds says so and can be deleted, the lis
   ).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('a contact the user added whose server does not answer says so on the Create page and in Contacts, where it can be deleted', async fixtures => {
-  const { screen, browser } = fixtures
+test('a contact the user added whose server does not answer says so on the Create page and in Contacts, where it can be deleted', async ({
+  app,
+  browser,
+  screen
+}) => {
   const far = `far-${String(Date.now())}`
   // The client in the page (D19): the routes of the page see its requests.
   // The homeserver answers 502 for a person whose server is down
@@ -548,7 +590,7 @@ test('a contact the user added whose server does not answer says so on the Creat
         })
       : route.continue()
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('nav-contacts').click()
   await screen.getByTestId('contacts-add').click()
@@ -583,9 +625,12 @@ test('a contact the user added whose server does not answer says so on the Creat
   await expect(row).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('the Create page says a Matrix id nobody holds at its top, its other rows never frozen', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the Create page says a Matrix id nobody holds at its top, its other rows never frozen', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('nav-contacts').click()
   const nobody = `nobody-${String(Date.now())}`
@@ -616,10 +661,13 @@ test('the Create page says a Matrix id nobody holds at its top, its other rows n
 // QA audit (2026-10-23): a highlighted id stays on one line, « no match »
 // waits for 2 letters and the answer of the directory, and the Contacts tab
 // searched says « no match », never « no contacts »
-test('a search of people highlights the id on one line and says « no match » only when nobody matches', async fixtures => {
-  const { screen } = fixtures
+test('a search of people highlights the id on one line and says « no match » only when nobody matches', async ({
+  app,
+  browser,
+  screen
+}) => {
   await bobInAliceAddressBook()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()

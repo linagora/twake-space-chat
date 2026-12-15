@@ -51,8 +51,11 @@ async function meetingLevel(roomId: string): Promise<number | null> {
   return events?.[MEETING] ?? null
 }
 
-test('an admin below state_default cannot associate a meeting until the owner has opened the room', async fixtures => {
-  const { browser, screen } = fixtures
+test('an admin below state_default cannot associate a meeting until the owner has opened the room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Admin meetings ${String(Date.now())}`
   await routeTwakeServices(browser, undefined, ENV)
   const roomId = await createRoom(name, 'Hello')
@@ -60,9 +63,9 @@ test('an admin below state_default cannot associate a meeting until the owner ha
   expect(await meetingLevel(roomId)).toBeNull()
 
   // Before: bob, an admin at 80, may not (the level is 100)
-  await signIn(fixtures, 'bob')
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen }, 'bob')
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-search')).toBeVisible({
     timeout: 30_000
   })
@@ -70,14 +73,14 @@ test('an admin below state_default cannot associate a meeting until the owner ha
   expect(await meetingLevel(roomId)).toBeNull()
 
   // The owner opens the room: the state of the meetings goes to 50
-  await signIn(fixtures, 'alice')
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen }, 'alice')
+  await openRoom({ screen }, name)
   await expect.poll(() => meetingLevel(roomId), { timeout: 30_000 }).toBe(50)
 
   // After: bob may
-  await signIn(fixtures, 'bob')
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen }, 'bob')
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('room-meetings-associate')).toBeVisible({
     timeout: 30_000
   })

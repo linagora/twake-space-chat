@@ -20,8 +20,7 @@ const SETTLE_MS = 3_000
 test(
   'a change in one room costs few reads, whichever room it is in',
   { tags: ['perf'] },
-  async fixtures => {
-    const { browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const open = `Refetch open ${stamp}`
     const other = `Refetch other ${stamp}`
@@ -29,8 +28,8 @@ test(
     const openId = await createRoom(open, `Root ${stamp}`, [`Reply ${stamp}`])
     const otherId = await createRoom(other, `Root ${stamp}`, [`Reply ${stamp}`])
     await createRoom(third, `Root ${stamp}`, [`Reply ${stamp}`])
-    await signIn(fixtures)
-    await openRoom(fixtures, open)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, open)
     await screen
       .getByTestId('message')
       .filter({ hasText: `Reply ${stamp}` })

@@ -2,7 +2,7 @@ import { afterEach, describe, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signedIn, startCall } from './flows'
+import { openRoom, signedIn, startCall, type Fixtures } from './flows'
 import { createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -53,7 +53,7 @@ const ERROR_MEET = FAKE_MEET.replace(
  * is the button (a click() of the runner works on a covered one too).
  */
 async function expectReachable(
-  { browser }: Parameters<Parameters<typeof test>[1]>[0],
+  { browser }: Pick<Fixtures, 'browser'>,
   testId: string
 ): Promise<void> {
   await expect
@@ -74,7 +74,7 @@ async function expectReachable(
 
 /** The well-known names a Meet, and that Meet is this origin (D662). */
 async function meetIsHere(
-  browser: Parameters<Parameters<typeof test>[1]>[0]['browser'],
+  browser: Fixtures['browser'],
   page: string = FAKE_MEET
 ): Promise<void> {
   const wellKnown = (await (
@@ -106,7 +106,7 @@ async function meetIsHere(
 async function turnTheSwitchOn({
   browser,
   screen
-}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
+}: Pick<Fixtures, 'browser' | 'screen'>): Promise<void> {
   await browser.setViewport({ width: 1280, height: 800 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-about').click()
@@ -120,7 +120,7 @@ async function turnTheSwitchOn({
 
 /** Meet says the user left, as its page would: a message from the frame. */
 async function frameSays(
-  { browser }: Parameters<Parameters<typeof test>[1]>[0],
+  { browser }: Pick<Fixtures, 'browser'>,
   type: string,
   fields: Record<string, unknown> = {}
 ): Promise<void> {
@@ -144,8 +144,7 @@ describe('the call in a frame of Meet', { serial: true }, () => {
   test(
     'asked by the switch: the frame shows, the call goes on detached across the rooms, and ends when Meet says the user left',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const callName = `Frame call ${stamp}`
       const roomId = await createRoom(callName, 'Hello')
@@ -153,12 +152,12 @@ describe('the call in a frame of Meet', { serial: true }, () => {
       await createRoom(otherName, 'Elsewhere')
       await meetIsHere(browser)
       try {
-        await signedIn(fixtures)
-        await turnTheSwitchOn(fixtures)
+        await signedIn({ app, browser, screen })
+        await turnTheSwitchOn({ browser, screen })
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
         // The call: the screen before it, then the frame, not the native view
-        await startCall(fixtures)
+        await startCall({ screen })
         await screen.getByTestId('join-call').click()
         const host = screen.getByTestId('call-frame-host')
         await expect(host).toBeVisible({ timeout: 60_000 })
@@ -188,7 +187,7 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         })
 
         // Another room: the call goes on in its window, the frame over it
-        await openRoom(fixtures, otherName)
+        await openRoom({ screen }, otherName)
         await expect(screen.getByTestId('call-window')).toBeVisible()
         await expect(screen.getByTestId('call-frame-host')).toBeVisible()
         await expect
@@ -206,10 +205,10 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         await expectNoAxeViolations(browser)
 
         // Meet says the user left: the frame and the window go away
-        await frameSays(fixtures, 'left', { reason: 'user' })
+        await frameSays({ browser }, 'left', { reason: 'user' })
         await expect(screen.getByTestId('call-frame-host')).toBeHidden()
         await expect(screen.getByTestId('call-window')).toHaveCount(0)
-        await openRoom(fixtures, callName)
+        await openRoom({ screen }, callName)
         await expect(screen.getByTestId('start-call')).toBeVisible({
           timeout: 30_000
         })
@@ -225,16 +224,15 @@ describe('the call in a frame of Meet', { serial: true }, () => {
   test(
     'leave from Chat: the room offers Leave beside the frame, and the call ends without the button of Meet',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const callName = `Frame leave ${String(Date.now())}`
       const roomId = await createRoom(callName, 'Hello')
       await meetIsHere(browser)
       try {
-        await signedIn(fixtures)
-        await turnTheSwitchOn(fixtures)
+        await signedIn({ app, browser, screen })
+        await turnTheSwitchOn({ browser, screen })
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-        await startCall(fixtures)
+        await startCall({ screen })
         await screen.getByTestId('join-call').click()
         await expect(screen.getByTestId('call-frame-host')).toBeVisible({
           timeout: 60_000
@@ -263,16 +261,15 @@ describe('the call in a frame of Meet', { serial: true }, () => {
   test(
     'detach from the room: the call goes to its window with the same frame, Leave in the window ends it',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const callName = `Frame detach ${String(Date.now())}`
       const roomId = await createRoom(callName, 'Hello')
       await meetIsHere(browser)
       try {
-        await signedIn(fixtures)
-        await turnTheSwitchOn(fixtures)
+        await signedIn({ app, browser, screen })
+        await turnTheSwitchOn({ browser, screen })
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-        await startCall(fixtures)
+        await startCall({ screen })
         await screen.getByTestId('join-call').click()
         await expect(screen.getByTestId('call-frame-host')).toBeVisible({
           timeout: 60_000
@@ -303,8 +300,8 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         // Leave is Chat's, so it stays in reach in a small window: seen AND
         // under the pointer, not behind the timeline the window lies over
         await expect(screen.getByTestId('leave-call')).toBeVisible()
-        await expectReachable(fixtures, 'leave-call')
-        await expectReachable(fixtures, 'call-detach')
+        await expectReachable({ browser }, 'leave-call')
+        await expectReachable({ browser }, 'call-detach')
         await screen.getByTestId('leave-call').click()
         await expect(screen.getByTestId('call-frame-host')).toBeHidden()
         await expect(screen.getByTestId('call-window')).toHaveCount(0)
@@ -320,16 +317,15 @@ describe('the call in a frame of Meet', { serial: true }, () => {
   test(
     'leave while the frame is opening: the screen before the call is gone and Leave is in reach',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const callName = `Frame opening ${String(Date.now())}`
       const roomId = await createRoom(callName, 'Hello')
       await meetIsHere(browser, SILENT_MEET)
       try {
-        await signedIn(fixtures)
-        await turnTheSwitchOn(fixtures)
+        await signedIn({ app, browser, screen })
+        await turnTheSwitchOn({ browser, screen })
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-        await startCall(fixtures)
+        await startCall({ screen })
         await screen.getByTestId('join-call').click()
 
         // Meet never says `joined`: the frame stays opening, and the screen
@@ -339,7 +335,7 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         })
         await expect(screen.getByTestId('pre-call-dialog')).toHaveCount(0)
         await expect(screen.getByTestId('leave-call')).toBeVisible()
-        await expectReachable(fixtures, 'leave-call')
+        await expectReachable({ browser }, 'leave-call')
 
         await screen.getByTestId('leave-call').click()
         await expect(screen.getByTestId('call-frame-host')).toBeHidden()
@@ -358,15 +354,14 @@ describe('the call in a frame of Meet', { serial: true }, () => {
   test(
     'Meet answers an error: a toast says the call could not be opened, no dialog, and Start a call comes back',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const roomId = await createRoom(`Frame error ${String(Date.now())}`, 'Hi')
       await meetIsHere(browser, ERROR_MEET)
       try {
-        await signedIn(fixtures)
-        await turnTheSwitchOn(fixtures)
+        await signedIn({ app, browser, screen })
+        await turnTheSwitchOn({ browser, screen })
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-        await startCall(fixtures)
+        await startCall({ screen })
         await screen.getByTestId('join-call').click()
 
         // One error toast (it stays until closed); the screen before the
@@ -393,14 +388,13 @@ describe('the call in a frame of Meet', { serial: true }, () => {
   test(
     'switch off (the default): the call is the native one, with no frame',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const roomId = await createRoom(`Native call ${String(Date.now())}`, 'Hi')
       await meetIsHere(browser)
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
 
       await expect(screen.getByTestId('call-stage')).toBeVisible({

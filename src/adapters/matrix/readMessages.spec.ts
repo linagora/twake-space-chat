@@ -887,6 +887,31 @@ describe('readRoomPreview', () => {
     return event ? readRoomPreview(event, room, ME) : null
   }
 
+  it('gives the picture of the sender of the last message', async () => {
+    const room = makeRoom()
+    setPierre(room, '$join', {
+      displayname: 'Pierre',
+      avatar_url: 'mxc://twake.app/pierre-photo'
+    })
+    await room.addLiveEvents([makeEvent('$1', PIERRE, 'hi')], {
+      addToState: false
+    })
+
+    expect(previewOf(room)).toMatchObject({
+      senderAvatarUrl: 'mxc://twake.app/pierre-photo'
+    })
+  })
+
+  it('gives none when the sender has no picture', async () => {
+    const room = makeRoom()
+    setPierre(room, '$join', { displayname: 'Pierre' })
+    await room.addLiveEvents([makeEvent('$1', PIERRE, 'hi')], {
+      addToState: false
+    })
+
+    expect(previewOf(room)?.senderAvatarUrl ?? null).toBeNull()
+  })
+
   it('skips the messages of an ignored person', async () => {
     const room = makeRoom()
     await room.addLiveEvents(

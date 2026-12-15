@@ -14,12 +14,15 @@ afterEach(async ({ browser }) => {
 
 const OGG = new URL('../fixtures/video.ogg', import.meta.url).pathname
 
-test('an .ogg with a video track is sent as a video message', async fixtures => {
-  const { screen } = fixtures
+test('an .ogg with a video track is sent as a video message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Ogg video ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here is the clip')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-file').setInputFiles(OGG)
   await screen.getByTestId('composer-send').click()

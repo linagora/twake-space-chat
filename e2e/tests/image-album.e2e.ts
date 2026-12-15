@@ -11,12 +11,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('three images picked at once go in one dialog and make one album', async fixtures => {
-  const { screen, browser } = fixtures
+test('three images picked at once go in one dialog and make one album', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album ${String(Date.now())}`
   await createRoom(name, 'Holiday pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
@@ -53,12 +56,50 @@ test('three images picked at once go in one dialog and make one album', async fi
   await expect(screen.getByTestId('message-delete')).toBeVisible()
 })
 
-test('two separate sends make two bubbles, not one album (#567)', async fixtures => {
-  const { screen } = fixtures
+test('a reaction picked from the caption shows under the bubble, not on the last image', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Album caption ${String(Date.now())}`
+  await createRoom(name, 'Captioned pictures')
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
+  await screen.getByTestId('composer-file').setInputFiles([photo, photo])
+  await screen.getByTestId('composer-input').fill('Our trip')
+  await screen.getByTestId('composer-send').click()
+  const album = screen.getByTestId('image-album')
+  const tiles = album.getByTestId('album-tile')
+  await expect(tiles).toHaveCount(2, { timeout: 30_000 })
+
+  // The caption is the last image's: its menu opens at the pointer
+  await album.getByText('Our trip').click({ button: 'right' })
+  await expect(screen.getByTestId('message-delete')).toBeVisible()
+  await screen
+    .getByRole('toolbar')
+    .getByRole('button', { name: 'React with 👍' })
+    .click()
+
+  // The chip sits under the text it answers, on no tile
+  await expect(album.getByTestId('reaction')).toHaveCount(1, {
+    timeout: 15_000
+  })
+  await expect(album.getByTestId('reaction')).toContainText('👍')
+  await expect(tiles.nth(1).getByTestId('reaction')).toHaveCount(0)
+  await expect(tiles.nth(0).getByTestId('reaction')).toHaveCount(0)
+})
+
+test('two separate sends make two bubbles, not one album (#567)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Two sends ${String(Date.now())}`
   await createRoom(name, 'Two sends')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   const sendPhotos = async (count: number): Promise<void> => {
@@ -82,15 +123,18 @@ test('two separate sends make two bubbles, not one album (#567)', async fixtures
   ).toHaveCount(2)
 })
 
-test('forwarding a tile of an album forwards the whole album', async fixtures => {
-  const { screen } = fixtures
+test('forwarding a tile of an album forwards the whole album', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const from = `Album from ${stamp}`
   const to = `Album to ${stamp}`
   await createRoom(from, 'Pictures to share')
   await createRoom(to, 'Waiting for pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, from)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, from)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
@@ -113,7 +157,7 @@ test('forwarding a tile of an album forwards the whole album', async fixtures =>
   // The album somebody sent says nothing of a forward
   await expect(screen.getByTestId('message-forwarded-mark')).toHaveCount(0)
 
-  await openRoom(fixtures, to)
+  await openRoom({ screen }, to)
   await expect(
     screen.getByTestId('image-album').getByTestId('album-tile')
   ).toHaveCount(3, { timeout: 30_000 })

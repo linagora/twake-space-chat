@@ -13,12 +13,15 @@ afterEach(async ({ browser }) => {
 
 const TONE = new URL('../fixtures/tone.wav', import.meta.url).pathname
 
-test('an audio file is played in the timeline, with its speed and download', async fixtures => {
-  const { screen } = fixtures
+test('an audio file is played in the timeline, with its speed and download', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Audio ${String(Date.now())}`
   const roomId = await createRoom(name, 'Listen to this')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-file').setInputFiles(TONE)
   await screen.getByTestId('composer-send').click()
@@ -49,12 +52,15 @@ test('an audio file is played in the timeline, with its speed and download', asy
 // cannot play it: a toast says so, and the button is « Play » again.
 const NOT_AUDIO = new URL('../fixtures/not-audio.wav', import.meta.url).pathname
 
-test('an audio file the browser cannot play says so in a toast', async fixtures => {
-  const { screen } = fixtures
+test('an audio file the browser cannot play says so in a toast', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Unplayable ${String(Date.now())}`
   await createRoom(name, 'Listen to this')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-file').setInputFiles(NOT_AUDIO)
   await screen.getByTestId('composer-send').click()

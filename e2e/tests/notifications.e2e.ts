@@ -45,8 +45,11 @@ async function webPushers(token: string): Promise<Pusher[]> {
   return pushers.filter(pusher => pusher.app_id === APP_ID)
 }
 
-test('browser notifications are on by default: « Turn on » of the arrival dialog asks the permission and sets push up for the tab closed', async fixtures => {
-  const { browser, screen } = fixtures
+test('browser notifications are on by default: « Turn on » of the arrival dialog asks the permission and sets push up for the tab closed', async ({
+  app,
+  browser,
+  screen
+}) => {
   const token = await aliceToken()
   try {
     // No push service in the test browser: a fake subscription, and a
@@ -85,7 +88,9 @@ test('browser notifications are on by default: « Turn on » of the arrival dial
         return Promise.resolve(permission)
       }
     })
-    await signIn(fixtures, 'alice', { isNotificationPrompt: true })
+    await signIn({ app, browser, screen }, 'alice', {
+      isNotificationPrompt: true
+    })
     await expect(screen.getByTestId('notification-prompt')).toBeVisible({
       timeout: 30_000
     })
@@ -159,8 +164,11 @@ test('browser notifications are on by default: « Turn on » of the arrival dial
   }
 })
 
-test('the arrival dialog offers to get notified, and « Later » hides it for the next visits', async fixtures => {
-  const { browser, screen } = fixtures
+test('the arrival dialog offers to get notified, and « Later » hides it for the next visits', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.addInitScript(() => {
     Object.defineProperty(Notification, 'permission', {
       get: () => 'default'
@@ -170,7 +178,9 @@ test('the arrival dialog offers to get notified, and « Later » hides it for th
       return Promise.resolve('default')
     }
   })
-  await signIn(fixtures, 'alice', { isNotificationPrompt: true })
+  await signIn({ app, browser, screen }, 'alice', {
+    isNotificationPrompt: true
+  })
   await expect(screen.getByTestId('notification-prompt')).toBeVisible({
     timeout: 30_000
   })
@@ -188,8 +198,11 @@ test('the arrival dialog offers to get notified, and « Later » hides it for th
   await expect(screen.getByTestId('notification-prompt')).toBeHidden()
 })
 
-test('a message elsewhere is notified with its author and room, opens it on a click, and « Mentions only » keeps quiet', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message elsewhere is notified with its author and room, opens it on a click, and « Mentions only » keeps quiet', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const here = `Here ${stamp}`
   const elsewhere = `Elsewhere ${stamp}`
@@ -227,8 +240,8 @@ test('a message elsewhere is notified with its author and room, opens it on a cl
           .map(n => n.title),
       text
     )
-  await signIn(fixtures)
-  await openRoom(fixtures, here)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, here)
 
   await bobSays(elsewhereId, `news ${stamp}`)
   await expect
@@ -254,10 +267,10 @@ test('a message elsewhere is notified with its author and room, opens it on a cl
 
   // « Mentions only »: a plain message arrives without a notification, a
   // mention with one
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-more').click()
   await screen.getByTestId('level-mentions').click()
-  await openRoom(fixtures, here)
+  await openRoom({ screen }, here)
   await bobSays(elsewhereId, `chatter ${stamp}`)
   const row = screen.getByTestId('room-row').filter({ hasText: elsewhere })
   await expect(row.getByTestId('room-preview')).toContainText(

@@ -11,14 +11,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('two rooms are selected, marked as read, then one is left', async fixtures => {
-  const { screen } = fixtures
+test('two rooms are selected, marked as read, then one is left', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const first = `Select A ${stamp}`
   const second = `Select B ${stamp}`
   await createRoom(first, 'Unread in A')
   await createRoom(second, 'Unread in B')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const rowOf = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(rowOf(first)).toBeVisible({ timeout: 30_000 })
@@ -43,7 +46,7 @@ test('two rooms are selected, marked as read, then one is left', async fixtures 
   const title = await rowOf(first).getByTestId('room-name').boundingBox()
   expect(check && title && check.x > title.x + title.width).toBe(true)
   // The mode with its checkboxes and bar holds AA too
-  await expectNoAxeViolations(fixtures.browser)
+  await expectNoAxeViolations(browser)
 
   await screen.getByTestId('bulk-mark-read').click()
   await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
@@ -56,7 +59,7 @@ test('two rooms are selected, marked as read, then one is left', async fixtures 
   await screen.getByRole('button', { name: `Options of ${first}` }).click()
   await screen.getByTestId('select-rooms').click()
   await expect(screen.getByTestId('room-selection-bar')).toBeVisible()
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
 
   // Leave one of them, after one confirmation
@@ -68,11 +71,14 @@ test('two rooms are selected, marked as read, then one is left', async fixtures 
   await expect(rowOf(second)).toBeVisible()
 })
 
-test('the row menu mutes and pins, the cross closes the selection', async fixtures => {
-  const { screen } = fixtures
+test('the row menu mutes and pins, the cross closes the selection', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Menu ${Date.now()}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   const open = () =>
     screen.getByRole('button', { name: `Options of ${name}` }).click()
@@ -94,7 +100,7 @@ test('the row menu mutes and pins, the cross closes the selection', async fixtur
   await open()
   await expect(screen.getByTestId('toggle-favourite')).toHaveText('Unpin')
   // Leave: icon and label in the error colour
-  const colours = await fixtures.browser.evaluate(() => {
+  const colours = await browser.evaluate(() => {
     const item = document.querySelector('[data-testid="row-leave-room"]')
     const icon = item?.querySelector('svg')
     return [item, icon].map((el, i) =>
@@ -111,14 +117,17 @@ test('the row menu mutes and pins, the cross closes the selection', async fixtur
   await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
 })
 
-test('the bar offers Unmute once every ticked room is muted, Mute otherwise', async fixtures => {
-  const { screen } = fixtures
+test('the bar offers Unmute once every ticked room is muted, Mute otherwise', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const first = `Mute A ${stamp}`
   const second = `Mute B ${stamp}`
   await createRoom(first, 'A')
   await createRoom(second, 'B')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const rowOf = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(rowOf(first)).toBeVisible({ timeout: 30_000 })

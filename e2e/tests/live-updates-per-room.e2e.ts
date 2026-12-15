@@ -12,13 +12,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a typing in another room leaves the open room responsive and intact', async fixtures => {
-  const { screen } = fixtures
+test('a typing in another room leaves the open room responsive and intact', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const open = await createRoom(`Open ${stamp}`, 'First of the open room')
   const other = await createRoom(`Other ${stamp}`, 'First of the other room')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Open ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Open ${stamp}`)
   const first = screen
     .getByTestId('message')
     .filter({ hasText: 'First of the open room' })

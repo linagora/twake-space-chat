@@ -21,6 +21,7 @@ import {
   type Watch
 } from './presencePolling'
 import { matrixRetryAfterMs } from './retryAfter'
+import { shareInFlight } from './shareInFlight'
 
 const MAX_RETRY_WAIT_MS = 10_000
 const MAX_RETRIES = 3
@@ -100,6 +101,7 @@ export class MatrixPresence implements Presence {
   /** The status saved here, and how many were: a reading started before one is out of date. */
   #saved: string | null = null
   #saves = 0
+  readonly #reading = new Map<string, Promise<PresenceContent | null>>()
 
   // The page pauses it while hidden (`pausedWhileHidden`): it may run in the
   // shared worker of the tabs, which sees no page
@@ -211,8 +213,12 @@ export class MatrixPresence implements Presence {
     }
   }
 
-  /** Read where the person is shown: what the next readings compare with. */
-  async #readShown(userId: string): Promise<PresenceContent | null> {
+  #readShown(userId: string): Promise<PresenceContent | null> {
+    return shareInFlight(this.#reading, userId, () => this.#readNow(userId))
+  }
+
+  /** Read where the person is shown (one GET for a status and a presence at once, `#readShown`). */
+  async #readNow(userId: string): Promise<PresenceContent | null> {
     if (this.#shown.has(userId)) this.#readAt.set(userId, Date.now())
     const content = await this.#read(userId)
     if (this.#shown.has(userId)) {

@@ -40,7 +40,7 @@ async function openThread(
  * the element met at its two ends and its centre.
  */
 async function reactionsCut(
-  { screen, browser }: Fixtures,
+  { screen, browser }: Pick<Fixtures, 'screen' | 'browser'>,
   text: string
 ): Promise<string[]> {
   const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
@@ -124,13 +124,17 @@ async function reactionsCut(
   return problems
 }
 
-test('the quick reactions of a short message of another person in the thread show whole', async fixtures => {
+test('the quick reactions of a short message of another person in the thread show whole', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Hover other ${stamp}`
   await createRoom(room, `Hover root ${stamp}`, ['te'])
-  await signIn(fixtures)
-  await openThread(fixtures, room, stamp)
-  expect(await reactionsCut(fixtures, 'te')).toEqual([])
+  await signIn({ app, browser, screen })
+  await openThread({ app, browser, screen }, room, stamp)
+  expect(await reactionsCut({ browser, screen }, 'te')).toEqual([])
 })
 
 // Every layout that puts a short own bubble, with its avatar, on the left
@@ -143,12 +147,15 @@ const LEFT_LAYOUTS = [
 ]
 
 for (const layout of LEFT_LAYOUTS)
-  test(`the quick reactions of a short own message in the thread show whole, ${layout.name}`, async fixtures => {
-    const { screen, browser, app } = fixtures
+  test(`the quick reactions of a short own message in the thread show whole, ${layout.name}`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     const stamp = String(Date.now())
     const room = `Hover left ${stamp}`
     await createRoom(room, `Hover root ${stamp}`, [`Hover reply ${stamp}`])
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     // Bubbles all on the left: read when the page loads
     await browser.evaluate(display => {
       localStorage.setItem(
@@ -161,25 +168,28 @@ for (const layout of LEFT_LAYOUTS)
       timeout: 30_000
     })
     await app.open('/')
-    await openThread(fixtures, room, stamp)
+    await openThread({ app, browser, screen }, room, stamp)
     const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
     await threadWindow.getByRole('textbox').fill('ok')
     await threadWindow.getByTestId('composer-send').click()
-    expect(await reactionsCut(fixtures, 'ok')).toEqual([])
+    expect(await reactionsCut({ browser, screen }, 'ok')).toEqual([])
     await browser.evaluate(() => {
       localStorage.removeItem('twake-chat.display')
     })
   })
 
-test('the quick reactions of a short own message in the thread show whole, bubbles on the right', async fixtures => {
-  const { screen } = fixtures
+test('the quick reactions of a short own message in the thread show whole, bubbles on the right', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Hover right ${stamp}`
   await createRoom(room, `Hover root ${stamp}`, [`Hover reply ${stamp}`])
-  await signIn(fixtures)
-  await openThread(fixtures, room, stamp)
+  await signIn({ app, browser, screen })
+  await openThread({ app, browser, screen }, room, stamp)
   const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
   await threadWindow.getByRole('textbox').fill('ok')
   await threadWindow.getByTestId('composer-send').click()
-  expect(await reactionsCut(fixtures, 'ok')).toEqual([])
+  expect(await reactionsCut({ browser, screen }, 'ok')).toEqual([])
 })

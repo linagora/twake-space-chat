@@ -32,8 +32,7 @@ afterEach(async ({ browser }) => {
 test(
   'a pin 1 600 messages back shows within its budget, in three requests',
   { tags: ['perf'], timeout: 300_000 },
-  async fixtures => {
-    const { browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Perf pin jump ${stamp}`
     const { pinnedId } = await createRoomWithPinFarBack(
@@ -41,8 +40,8 @@ test(
       `the pinned decision ${stamp}`,
       FILLERS
     )
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     await expect(
       screen
         .getByTestId('message')

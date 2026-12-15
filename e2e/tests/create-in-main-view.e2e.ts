@@ -14,15 +14,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a group is created in the main view, the room list beside it', async fixtures => {
-  const { screen } = fixtures
+test('a group is created in the main view, the room list beside it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Stays ${stamp}`
   const name = `Made ${stamp}`
   await createRoom(room, `Hello ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('browse-public-rooms')).toHaveCount(0)
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
   await expect(
     screen.getByTestId('timeline').getByText(`Hello ${stamp}`)
   ).toBeVisible({ timeout: 30_000 })
@@ -37,7 +40,7 @@ test('a group is created in the main view, the room list beside it', async fixtu
   })
   // The page fills the main view to its right edge, not a column in its
   // centre (D340, updates D326)
-  const edges = await fixtures.browser.evaluate(() => {
+  const edges = await browser.evaluate(() => {
     const list = document.querySelector('[data-testid="room-list"]')!
     const hub = document.querySelector('[data-testid="create-hub"]')!
     return {
@@ -65,7 +68,7 @@ test('a group is created in the main view, the room list beside it', async fixtu
   await expect(screen.getByTestId('create-name')).toBeVisible()
   // The page still fills the main view; its fields and button are a column
   // of 680 px in its centre, the button at the right edge of it (D361)
-  const form = await fixtures.browser.evaluate(() => {
+  const form = await browser.evaluate(() => {
     const box = (id: string): DOMRect =>
       document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
     const list = box('room-list')
@@ -94,10 +97,13 @@ test('a group is created in the main view, the room list beside it', async fixtu
   })
 })
 
-test('a new group opens as soon as it exists, with the person picked', async fixtures => {
-  const { screen } = fixtures
+test('a new group opens as soon as it exists, with the person picked', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `People ${Date.now()}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
   await expect(screen.getByTestId('create-people-option').first()).toBeVisible({
@@ -121,9 +127,12 @@ test('a new group opens as soon as it exists, with the person picked', async fix
   })
 })
 
-test('the Create page and its button follow twake-mui: primary light icons of 48 px, a standard contained button (design review V2)', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('the Create page and its button follow twake-mui: primary light icons of 48 px, a standard contained button (design review V2)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()
   // Each kind says what it is (D379)
@@ -163,9 +172,12 @@ test('the Create page and its button follow twake-mui: primary light icons of 48
   expect(button.background).toBe(button.main)
 })
 
-test('in the dark theme, the icons of the Create page are not pale blue discs', async fixtures => {
-  const { screen, browser, app } = fixtures
-  await signIn(fixtures)
+test('in the dark theme, the icons of the Create page are not pale blue discs', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('theme-dark').click()
@@ -212,9 +224,12 @@ test('in the dark theme, the icons of the Create page are not pale blue discs', 
   await screen.getByTestId('theme-system').click()
 })
 
-test('people you already talk to are offered before any search, and the cross of a picked person is named (UX-2, A10Y-8, A10Y-3, D376)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('people you already talk to are offered before any search, and the cross of a picked person is named (UX-2, A10Y-8, A10Y-3, D376)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   // A direct chat with the first contact makes that person someone talked to
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-contact').first()).toBeVisible({
@@ -267,9 +282,12 @@ test('people you already talk to are offered before any search, and the cross of
   ).toHaveCount(1, { timeout: 30_000 })
 })
 
-test('every creation flow has « Cancel » right before « Create », same size, which leaves the flow (D407)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('every creation flow has « Cancel » right before « Create », same size, which leaves the flow (D407)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   for (const kind of ['feed', 'space', 'page']) {
     await screen.getByTestId('create-room').click()

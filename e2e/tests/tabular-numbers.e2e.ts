@@ -23,14 +23,17 @@ const pause = (ms: number): Promise<void> =>
 const figuresOf = (fixtures: Fixtures, testId: string): Promise<string> =>
   cssOf(fixtures, `[data-testid="${testId}"]`, 'font-variant-numeric')
 
-test('the unread count and the times of the room list keep their width', async fixtures => {
-  const { screen } = fixtures
+test('the unread count and the times of the room list keep their width', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   // bob writes first: unread for alice, its row shows the count
   await createRoom(`Tabular unread ${stamp}`, 'Hello')
   // alice wrote last: read, its row shows the time
   await createRoomAlone(`Tabular time ${stamp}`, 'Mine')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const unread = screen
     .getByTestId('room-row')
@@ -43,45 +46,61 @@ test('the unread count and the times of the room list keep their width', async f
     .filter({ hasText: `Tabular time ${stamp}` })
   await expect(read.getByTestId('room-time')).toBeVisible()
 
-  expect(await figuresOf(fixtures, 'unread-badge')).toContain('tabular-nums')
-  expect(await figuresOf(fixtures, 'room-time')).toContain('tabular-nums')
+  expect(await figuresOf({ app, browser, screen }, 'unread-badge')).toContain(
+    'tabular-nums'
+  )
+  expect(await figuresOf({ app, browser, screen }, 'room-time')).toContain(
+    'tabular-nums'
+  )
 })
 
-test('the count of a reaction keeps its width as it grows', async fixtures => {
-  const { screen } = fixtures
+test('the count of a reaction keeps its width as it grows', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Tabular reaction ${stamp}`
   const roomId = await createRoom(name, 'React to the next one')
   const eventId = await bobSays(roomId, `Count me ${stamp}`)
   await bobReacts(roomId, eventId, '👍')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('reaction').first()).toBeVisible({
     timeout: 30_000
   })
-  expect(await figuresOf(fixtures, 'reaction')).toContain('tabular-nums')
+  expect(await figuresOf({ app, browser, screen }, 'reaction')).toContain(
+    'tabular-nums'
+  )
 })
 
-test('the time of a recording, of a voice message and of an audio file keeps its width', async fixtures => {
-  const { screen } = fixtures
+test('the time of a recording, of a voice message and of an audio file keeps its width', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Tabular timers ${String(Date.now())}`
   await createRoom(name, 'Say it and play it')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // While recording, with the fake microphone of fake-media.js
   await screen.getByTestId('composer-voice').click()
   await pause(1500)
   await expect(screen.getByTestId('voice-elapsed')).toContainText('0:0')
-  expect(await figuresOf(fixtures, 'voice-elapsed')).toContain('tabular-nums')
+  expect(await figuresOf({ app, browser, screen }, 'voice-elapsed')).toContain(
+    'tabular-nums'
+  )
   await screen.getByTestId('voice-send').click()
 
   // The voice message in the timeline
   await expect(screen.getByTestId('voice-time')).toBeVisible({
     timeout: 30_000
   })
-  expect(await figuresOf(fixtures, 'voice-time')).toContain('tabular-nums')
+  expect(await figuresOf({ app, browser, screen }, 'voice-time')).toContain(
+    'tabular-nums'
+  )
 
   // An audio file that is no voice message
   await screen.getByTestId('composer-file').setInputFiles(TONE)
@@ -92,5 +111,7 @@ test('the time of a recording, of a voice message and of an audio file keeps its
   await expect(screen.getByTestId('audio-time')).toBeVisible({
     timeout: 30_000
   })
-  expect(await figuresOf(fixtures, 'audio-time')).toContain('tabular-nums')
+  expect(await figuresOf({ app, browser, screen }, 'audio-time')).toContain(
+    'tabular-nums'
+  )
 })

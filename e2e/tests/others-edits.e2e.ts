@@ -21,8 +21,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the edit, the reply and the deletion of someone else show at once, in the list too, and the deletion stays after a reload', async fixtures => {
-  const { screen, browser } = fixtures
+test('the edit, the reply and the deletion of someone else show at once, in the list too, and the deletion stays after a reload', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Live edits ${stamp}`
   const original = `Meeting at 10 ${stamp}`
@@ -30,8 +33,8 @@ test('the edit, the reply and the deletion of someone else show at once, in the 
   const answer = `Who brings coffee? ${stamp}`
   const roomId = await createRoom(name, 'Hello')
   const eventId = await bobSays(roomId, original)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(screen.getByTestId('timeline')).toContainText(original, {
     timeout: 30_000
@@ -68,7 +71,7 @@ test('the edit, the reply and the deletion of someone else show at once, in the 
   // Not the live region, which announces what arrived (as redact-others)
   await expect(row.getByTestId('room-preview')).not.toContainText(fixed)
   await expect(screen.getByTestId('timeline')).not.toContainText(fixed)
-  expect(await shownOutsideLiveRegion(fixtures, fixed)).toBe(false)
+  expect(await shownOutsideLiveRegion({ browser }, fixed)).toBe(false)
 
   // After a reload, from what the device kept: still gone
   await browser.reload()
@@ -80,19 +83,22 @@ test('the edit, the reply and the deletion of someone else show at once, in the 
   await expect(reply.getByTestId('message-quote')).not.toContainText(fixed)
   await expect(row.getByTestId('room-preview')).not.toContainText(fixed)
   await expect(screen.getByTestId('timeline')).not.toContainText(fixed)
-  expect(await shownOutsideLiveRegion(fixtures, fixed)).toBe(false)
+  expect(await shownOutsideLiveRegion({ browser }, fixed)).toBe(false)
 })
 
-test('an edit alice makes in the app reaches the server as an m.replace with the new text', async fixtures => {
-  const { screen } = fixtures
+test('an edit alice makes in the app reaches the server as an m.replace with the new text', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Own edit ${stamp}`
   const original = `Lunch at noon ${stamp}`
   const fixed = `Lunch at one ${stamp}`
   const roomId = await createRoom(name, 'Hello')
   const eventId = await aliceSays(roomId, original)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const mine = screen.getByTestId('message').filter({ hasText: original })
   await expect(mine).toBeVisible({ timeout: 30_000 })
@@ -115,8 +121,11 @@ test('an edit alice makes in the app reaches the server as an m.replace with the
     })
 })
 
-test("in a thread, bob's edit and deletion of a reply update the thread window and its card", async fixtures => {
-  const { screen } = fixtures
+test("in a thread, bob's edit and deletion of a reply update the thread window and its card", async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Thread edits ${stamp}`
   const original = `Deploy on Monday ${stamp}`
@@ -125,8 +134,8 @@ test("in a thread, bob's edit and deletion of a reply update the thread window a
   const rootId = await bobSays(roomId, `Release plan ${stamp}`)
   await bobSays(roomId, `First thoughts ${stamp}`, rootId)
   const replyId = await bobSays(roomId, original, rootId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // The card counts the replies (no preview since the Figma row of
   // 2026-11-25); the window opens from it. One thread, one card: not the
@@ -161,7 +170,7 @@ test("in a thread, bob's edit and deletion of a reply update the thread window a
  * announces what arrived (as redact-others): a preview, a quote, a tooltip.
  */
 function shownOutsideLiveRegion(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   text: string
 ): Promise<boolean> {
   return browser.evaluate(

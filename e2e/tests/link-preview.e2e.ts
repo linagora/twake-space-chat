@@ -20,8 +20,11 @@ const cors = {
   'access-control-allow-methods': 'GET'
 }
 
-test('a user reads what a linked page is under its message, without opening it', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user reads what a linked page is under its message, without opening it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Link preview ${String(Date.now())}`
   const page = 'https://example.org/twake'
   await createRoom(name, `Read ${page}`)
@@ -62,8 +65,8 @@ test('a user reads what a linked page is under its message, without opening it',
       })
     }
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // No hover: the card is under the message, as in the links of the info
   const message = screen.getByTestId('message').filter({ hasText: page })
@@ -87,14 +90,17 @@ test('a user reads what a linked page is under its message, without opening it',
   await expect(card).toHaveAttribute('href', page)
   await expect(card).toHaveAttribute('target', '_blank')
   // The links of the info show it from the same request
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-links').click()
   await expect(screen.getByTestId('link-row')).toContainText('Twake Workplace')
   expect(asked).toEqual([page])
 })
 
-test('a bare domain is a link, previewed and listed as its https address', async fixtures => {
-  const { screen, browser } = fixtures
+test('a bare domain is a link, previewed and listed as its https address', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Bare domain ${String(Date.now())}`
   await createRoom(name, 'Read example.org/twake')
   await browser.addInitScript('delete window.SharedWorker')
@@ -109,8 +115,8 @@ test('a bare domain is a link, previewed and listed as its https address', async
       json: { 'og:title': 'Twake Workplace' }
     })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen
     .getByTestId('message')
@@ -121,14 +127,17 @@ test('a bare domain is a link, previewed and listed as its https address', async
   await expect(message.getByTestId('link-preview-title')).toHaveText(
     'Twake Workplace'
   )
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-links').click()
   await expect(screen.getByTestId('link-row')).toContainText('Twake Workplace')
   expect(asked).toEqual(['https://example.org/twake'])
 })
 
-test('a link of an encrypted room is never asked of the homeserver', async fixtures => {
-  const { screen, browser } = fixtures
+test('a link of an encrypted room is never asked of the homeserver', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Link secret ${String(Date.now())}`
   const page = 'https://example.org/secret'
   await createRoom(name, `Read ${page}`, [], { encrypted: true })
@@ -142,8 +151,8 @@ test('a link of an encrypted room is never asked of the homeserver', async fixtu
       json: { 'og:title': 'Leaked' }
     })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByRole('link', { name: page })).toBeVisible()
   // Time for a preview to have been asked

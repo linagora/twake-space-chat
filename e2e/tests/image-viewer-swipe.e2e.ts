@@ -19,7 +19,7 @@ afterEach(async ({ browser }) => {
 
 /** A finger from (`fromX`, `fromY`) to (`toX`, `toY`) on the picture shown. */
 async function swipe(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   [fromX, fromY]: [number, number],
   [toX, toY]: [number, number]
 ): Promise<void> {
@@ -56,13 +56,16 @@ async function swipe(
   )
 }
 
-test('on a touch screen a swipe on the picture steps through the images, and the arrows leave it its width', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a touch screen a swipe on the picture steps through the images, and the arrows leave it its width', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Swipe ${stamp}`, 'Two photos')
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Swipe ${stamp}`)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Swipe ${stamp}`)
   for (const caption of ['First photo', 'Second photo']) {
     await screen
       .getByTestId('composer-file')
@@ -87,12 +90,12 @@ test('on a touch screen a swipe on the picture steps through the images, and the
   expect(widths.row).toBeGreaterThanOrEqual(widths.screen - 2)
 
   // A vertical move does nothing
-  await swipe(fixtures, [195, 200], [195, 420])
+  await swipe({ browser }, [195, 200], [195, 420])
   await expect(viewer).toContainText('2 of 2')
   // To the right: the previous one; to the left: the next one
-  await swipe(fixtures, [100, 300], [300, 300])
+  await swipe({ browser }, [100, 300], [300, 300])
   await expect(viewer).toContainText('1 of 2')
-  await swipe(fixtures, [300, 300], [100, 300])
+  await swipe({ browser }, [300, 300], [100, 300])
   await expect(viewer).toContainText('2 of 2')
   // The arrows and the keys still work
   await viewer.getByLabel('Previous image').click()
@@ -102,6 +105,6 @@ test('on a touch screen a swipe on the picture steps through the images, and the
 
   // Clear of the notch and the home bar
   expect(
-    await asksForSafeArea(fixtures, '[data-testid="image-viewer"]', 'top')
+    await asksForSafeArea({ browser }, '[data-testid="image-viewer"]', 'top')
   ).toBe(true)
 })

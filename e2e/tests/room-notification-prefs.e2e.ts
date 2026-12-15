@@ -30,8 +30,11 @@ async function savedPrefs(token: string): Promise<unknown> {
   return response.ok ? response.json() : null
 }
 
-test('a room that follows every thread folds the window of a thread I never wrote in', async fixtures => {
-  const { screen } = fixtures
+test('a room that follows every thread folds the window of a thread I never wrote in', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Follow all ${stamp}`
   const other = `Follow all elsewhere ${stamp}`
@@ -44,9 +47,9 @@ test('a room that follows every thread folds the window of a thread I never wrot
   const token = await login('alice')
 
   try {
-    await signIn(fixtures)
-    await openRoom(fixtures, room)
-    await showRoomInfo(fixtures)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, room)
+    await showRoomInfo({ screen })
     await screen.getByTestId('info-more').click({ timeout: 30_000 })
     await screen.getByRole('menuitem', { name: /Advanced settings/ }).click()
 
@@ -69,7 +72,7 @@ test('a room that follows every thread folds the window of a thread I never wrot
     await expect
       .poll(
         () =>
-          fixtures.browser.evaluate(() => {
+          browser.evaluate(() => {
             const row = document
               .querySelector('[data-testid="room-badge-every-message"]')
               ?.closest('label')
@@ -89,11 +92,11 @@ test('a room that follows every thread folds the window of a thread I never wrot
     await expect
       .poll(() => savedPrefs(token), { timeout: 15_000 })
       .toMatchObject({ rooms: { [roomId]: { follow_all_threads: true } } })
-    await fixtures.browser.keyboard.press('Escape')
+    await browser.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 
     // In another room, a reply in that thread folds its window, with its count
-    await openRoom(fixtures, other)
+    await openRoom({ screen }, other)
     await bobSays(roomId, reply, rootId)
     const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
     await expect(threadWindow).toHaveAttribute('data-minimized', 'true', {

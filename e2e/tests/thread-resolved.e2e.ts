@@ -11,16 +11,19 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user marks a thread resolved, sees the check, then reopens it', async fixtures => {
-  const { screen } = fixtures
+test('a user marks a thread resolved, sees the check, then reopens it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Resolve ${stamp}`
   const root = `Fix the build ${stamp}`
   const roomId = await createRoom(room, `Hello ${stamp}`)
   const rootId = await bobSays(roomId, root)
   await bobSays(roomId, `Looking ${stamp}`, rootId)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   await screen
     .getByTestId('timeline')

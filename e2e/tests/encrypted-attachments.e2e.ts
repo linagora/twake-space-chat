@@ -9,7 +9,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import { bobDeviceHasKeys, createRoom, login } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -37,7 +37,7 @@ async function lastEventType(roomId: string): Promise<string | null> {
  * steps below take the one of `main`.
  */
 async function aliceInAnEncryptedRoom(
-  fixtures: Parameters<typeof signIn>[0],
+  fixtures: Fixtures,
   name: string
 ): Promise<string> {
   const { screen, browser } = fixtures
@@ -55,10 +55,9 @@ async function aliceInAnEncryptedRoom(
 test(
   'a photo sent in an encrypted room shows its preview, opens in the viewer and is stored encrypted',
   { timeout: 240_000 },
-  async fixtures => {
-    const { screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Encrypted photo ${String(Date.now())}`
-    const roomId = await aliceInAnEncryptedRoom(fixtures, name)
+    const roomId = await aliceInAnEncryptedRoom({ app, browser, screen }, name)
 
     await browser
       .locator('main [data-testid="composer-file"]')
@@ -95,10 +94,9 @@ test(
 test(
   'a file sent in an encrypted room is sent and shown, stored encrypted (bob downloads it below)',
   { timeout: 240_000 },
-  async fixtures => {
-    const { screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Encrypted file ${String(Date.now())}`
-    const roomId = await aliceInAnEncryptedRoom(fixtures, name)
+    const roomId = await aliceInAnEncryptedRoom({ app, browser, screen }, name)
 
     await browser
       .locator('main [data-testid="composer-file"]')
@@ -121,13 +119,12 @@ test(
 test(
   'a PDF sent in an encrypted room opens in the viewer',
   { timeout: 240_000 },
-  async fixtures => {
-    const { screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     await browser.addInitScript(
       "Object.defineProperty(navigator, 'pdfViewerEnabled', { get: () => true })"
     )
     const name = `Encrypted pdf ${String(Date.now())}`
-    await aliceInAnEncryptedRoom(fixtures, name)
+    await aliceInAnEncryptedRoom({ app, browser, screen }, name)
 
     await browser
       .locator('main [data-testid="composer-file"]')
@@ -167,12 +164,11 @@ test(
 test(
   'the same photo in a clear room opens in the viewer (control)',
   { timeout: 120_000 },
-  async fixtures => {
-    const { screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Clear photo ${String(Date.now())}`
     await createRoom(name, 'Clear')
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     await browser
       .locator('main [data-testid="composer-file"]')
       .setInputFiles(PHOTO)
@@ -187,10 +183,9 @@ test(
 test(
   'bob, on his own device, previews, opens and downloads what alice sent in an encrypted room',
   { timeout: 360_000 },
-  async fixtures => {
-    const { screen, app, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Encrypted media for bob ${String(Date.now())}`
-    const roomId = await aliceInAnEncryptedRoom(fixtures, name)
+    const roomId = await aliceInAnEncryptedRoom({ app, browser, screen }, name)
 
     // Bob's app, a device that appeared just now, joined at once (D248)
     const bob = spawn(

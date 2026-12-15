@@ -25,6 +25,21 @@
     "inserted": "Ajouté à votre brouillon",
     "summariseThread": "Résumer le fil"
   },
+  "summary": {
+    "menu": "Résumer",
+    "sinceRead": "Depuis ma dernière lecture",
+    "today": "Aujourd’hui",
+    "last7": "7 derniers jours",
+    "last30": "30 derniers jours",
+    "custom": "Période personnalisée…",
+    "dialogTitle": "Résumer une période",
+    "from": "Du",
+    "to": "Au",
+    "confirm": "Résumer",
+    "chipToday": "Résumer aujourd’hui",
+    "chipDays": "Résumer les %{days} derniers jours",
+    "chipRange": "Résumer %{range}"
+  },
   "login": {
     "title": "Bienvenue sur Twake Chat",
     "subtitle": "Connectez-vous avec votre compte Twake pour accéder à vos conversations.",
@@ -1386,6 +1401,8 @@
     "alreadyAssociated": "Cette réunion est déjà dans ce salon."
   },
   "status": {
+    "emoji": "Choisir un emoji",
+    "noEmoji": "Aucun emoji",
     "set": "Définir mon statut",
     "title": "Mon statut",
     "field": "Que faites-vous ?",

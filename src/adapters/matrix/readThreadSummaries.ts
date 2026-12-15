@@ -8,6 +8,7 @@ import {
 import { type ThreadPref } from '@/domain/threadFollow'
 
 import { isShownMessage } from './isShownMessage'
+import { withAvatar } from './members'
 import { readBody } from './readBody'
 import { readThreadStates } from './readThreadStates'
 import { readResolvedThreadIds } from './threadResolved'
@@ -88,6 +89,7 @@ export function readThreadSummaries(
           lastReply: lastReply && {
             senderId: lastReply.getSender() ?? '',
             senderName: lastReply.sender?.name ?? lastReply.getSender() ?? '',
+            ...withAvatar(lastReply.sender?.getMxcAvatarUrl()),
             text: readBody(lastReply),
             sentAt: lastReply.getTs()
           },

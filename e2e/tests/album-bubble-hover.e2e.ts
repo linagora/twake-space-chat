@@ -14,12 +14,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the pointer on an album bubble, off its images, shows the actions of a message', async fixtures => {
-  const { screen, browser } = fixtures
+test('the pointer on an album bubble, off its images, shows the actions of a message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album bubble hover ${String(Date.now())}`
   await createRoom(name, 'Two pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo])

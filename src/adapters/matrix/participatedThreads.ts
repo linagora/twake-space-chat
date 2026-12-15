@@ -11,6 +11,8 @@ import {
 } from 'matrix-js-sdk'
 import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { ignoreExpected } from '@/domain/expected'
+
 import { readMainState } from './readMainState'
 
 /** One page is enough: the threads the user takes part in, newest first. */
@@ -178,8 +180,11 @@ function loadQueue(
     try {
       const room = client.getRoom(roomId)
       if (room && hasUnread(room)) void load(roomId)
-      // eslint-disable-next-line no-restricted-syntax -- expected: a room that cannot be read asks nothing, the next gap asks again
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a room that cannot be read asks nothing, the next gap asks again'
+      )
       // The next gap asks again
     }
   }
@@ -193,8 +198,8 @@ function loadQueue(
     asking.add(roomId)
     try {
       await loadThreads(client, roomId, onLoaded)
-      // eslint-disable-next-line no-restricted-syntax -- expected: the next gap asks again, nothing is lost
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the next gap asks again, nothing is lost')
       // The next gap asks again
     } finally {
       asking.delete(roomId)
@@ -265,8 +270,11 @@ export function watchParticipatedThreads(
       rooms.forEach(roomId => {
         try {
           ask(roomId)
-          // eslint-disable-next-line no-restricted-syntax -- expected: the end of a sync response must not fail for one room
-        } catch {
+        } catch (error) {
+          ignoreExpected(
+            error,
+            'the end of a sync response must not fail for one room'
+          )
           // A room that cannot be read asks nothing: the next gap asks again
         }
       })

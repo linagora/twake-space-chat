@@ -8,6 +8,7 @@ import { type StoreKeyDevice } from '@/adapters/matrix/persistentSession'
 import { KEYS_STORE_TAKEN } from '@/adapters/matrix/storeKey'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
+import { expected } from '@/domain/expected'
 
 import { watchKeysStore } from './keysStoreWatch'
 import {
@@ -16,7 +17,7 @@ import {
   type MatrixServices,
   type SessionEnd
 } from './matrixSession'
-import { connectRpc } from './rpc'
+import { ACCOUNT_NOT_RUNNING, connectRpc } from './rpc'
 import { holdStoreLock } from './storeLock'
 import { trackJoins } from './trackJoins'
 import { createWorkerDiagnostics, wireSdkSinks } from './workerDiagnostics'
@@ -267,15 +268,11 @@ async function startRunning(
 }
 
 async function probeServer(homeserverUrl: string): Promise<boolean> {
-  try {
-    const response = await fetch(`${homeserverUrl}/_matrix/client/versions`, {
-      signal: AbortSignal.timeout(5000)
-    })
-    return response.ok
-    // eslint-disable-next-line no-restricted-syntax -- expected: no answer is the answer, the worker is cut off
-  } catch {
-    return false
-  }
+  return await fetch(`${homeserverUrl}/_matrix/client/versions`, {
+    signal: AbortSignal.timeout(5000)
+  })
+    .then(response => response.ok)
+    .catch(expected('no answer is the answer, the worker is cut off', false))
 }
 
 // No broadcast: the tabs of this worker reload on the new generation
@@ -360,8 +357,11 @@ function serveTab(port: MessagePort): void {
     const space = target.indexOf(' ')
     const service = target.slice(0, space)
     const userId = target.slice(space + 1)
+    if (space < 0) return undefined
     const services = running.get(userId)?.services
-    if (space < 0 || !services) return undefined
+    // A worker WebKit relaunched runs none of the accounts of the page that
+    // calls it (Sentry 383, 432): the page reloads once it sees it
+    if (!services) throw new Error(ACCOUNT_NOT_RUNNING)
     if (service !== 'calls') return services[service as keyof MatrixServices]
     let rooms = joined.get(userId)
     if (!rooms) {

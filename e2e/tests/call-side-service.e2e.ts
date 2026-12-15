@@ -36,8 +36,7 @@ async function membershipOf(roomId: string): Promise<unknown> {
 test(
   'starting a call invites the account of the side service to the room',
   { timeout: 300_000 },
-  async fixtures => {
-    const { app, browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const wellKnown = (await (await fetch(WELL_KNOWN)).json()) as Record<
       string,
       Record<string, unknown>
@@ -62,7 +61,7 @@ test(
       `Side service ${String(Date.now())}`,
       'Recordings go to the thread'
     )
-    await signedIn(fixtures)
+    await signedIn({ app, browser, screen })
     await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
     // Nothing before the call

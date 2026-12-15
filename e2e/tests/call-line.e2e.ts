@@ -17,13 +17,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a call nobody answered is a bubble « Incoming Call · Missed », on the left, with no actions', async fixtures => {
-  const { screen } = fixtures
+test('a call nobody answered is a bubble « Incoming Call · Missed », on the left, with no actions', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Call line in ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before the call')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await bobRings(roomId)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   const line = screen.getByTestId('call-line')
   await expect(line).toBeVisible({ timeout: 30_000 })
@@ -40,14 +43,17 @@ test('a call nobody answered is a bubble « Incoming Call · Missed », on the l
   await expect(screen.getByTestId('notice-missedCall')).toHaveCount(0)
 })
 
-test('a call the user starts and leaves unanswered is « Outgoing Call · Canceled », on the right', async fixtures => {
-  const { screen } = fixtures
+test('a call the user starts and leaves unanswered is « Outgoing Call · Canceled », on the right', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Call line out ${String(Date.now())}`
   await createRoom(name, 'Calling nobody')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  await startCall(fixtures)
+  await startCall({ screen })
   await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-stage')).toBeVisible({
     timeout: 60_000
@@ -66,13 +72,16 @@ test('a call the user starts and leaves unanswered is « Outgoing Call · Cancel
   await expect(line).toHaveAttribute('data-own', 'true')
 })
 
-test('a received call bubble stands in the column of the received bubbles', async fixtures => {
-  const { screen } = fixtures
+test('a received call bubble stands in the column of the received bubbles', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Call line column ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before the call')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await bobRings(roomId)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   const line = screen.getByTestId('call-line')
   await expect(line).toBeVisible({ timeout: 30_000 })

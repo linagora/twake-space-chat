@@ -42,8 +42,11 @@ const weightOf = (browser: Browser, name: string): Promise<string | null> =>
     return found ? getComputedStyle(found).fontWeight : null
   }, name)
 
-test('a space is a row like the others, round avatar and no card, with its summary and « Add a room »', async fixtures => {
-  const { screen, browser } = fixtures
+test('a space is a row like the others, round avatar and no card, with its summary and « Add a room »', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Card ${stamp}`
   const first = `Card one ${stamp}`
@@ -55,7 +58,7 @@ test('a space is a row like the others, round avatar and no card, with its summa
   await joinAs(await login('bob'), channelId)
   for (const text of ['one', 'two', 'three']) await bobSays(channelId, text)
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const list = screen.getByTestId('room-list')
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
@@ -186,8 +189,11 @@ test('a space is a row like the others, round avatar and no card, with its summa
     .toBe(spaceId)
 })
 
-test('folded, a mention under the space ends its line with « · @ », and followed thread replies count as unread', async fixtures => {
-  const { screen, browser } = fixtures
+test('folded, a mention under the space ends its line with « · @ », and followed thread replies count as unread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Mention card ${stamp}`
   const named = `Mention one ${stamp}`
@@ -202,7 +208,7 @@ test('folded, a mention under the space ends its line with « · @ », and follo
   const rootId = await aliceSays(threadRoomId, `Root ${stamp}`)
   await aliceSays(threadRoomId, `Alice in the thread ${stamp}`, rootId)
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(named)).toBeVisible({ timeout: 30_000 })
@@ -263,8 +269,11 @@ test('folded, a mention under the space ends its line with « · @ », and follo
 // ui-auditor, 2026-11-28: at 320 px the folded summary was cut from its end,
 // the « @ » first. « · N unread » and « · @ » are never cut; only « N rooms »
 // ellipsizes. Also under the text spacing of WCAG 1.4.12.
-test('at 320 px, the « @ » and the unread count of a folded space stay whole, also with WCAG text spacing', async fixtures => {
-  const { screen, browser } = fixtures
+test('at 320 px, the « @ » and the unread count of a folded space stay whole, also with WCAG text spacing', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Narrow card ${stamp}`
   const named = `Narrow one ${stamp}`
@@ -276,7 +285,7 @@ test('at 320 px, the « @ » and the unread count of a folded space stay whole, 
   await bobMentionsAlice(channelId, `alice, look ${stamp}`)
   for (const text of ['one', 'two']) await bobSays(channelId, text)
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.setViewport({ width: 320, height: 640 })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
@@ -353,8 +362,11 @@ test('at 320 px, the « @ » and the unread count of a folded space stay whole, 
 // channels), « Your channels » with the last message and the unread count of
 // each row, « New group » on that title, no « To join » when every channel is
 // joined; a click on a row opens the channel.
-test('the page of a space lists its channels as the room list does, and opens one on a click', async fixtures => {
-  const { screen, browser } = fixtures
+test('the page of a space lists its channels as the room list does, and opens one on a click', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const space = `Page ${stamp}`
   const first = `Page one ${stamp}`
@@ -365,7 +377,7 @@ test('the page of a space lists its channels as the room list does, and opens on
   for (const text of ['one', 'two', `last ${stamp}`])
     await bobSays(channelId, text)
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen
     .getByTestId('room-row')
     .filter({ hasText: space })

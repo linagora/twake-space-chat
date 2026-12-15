@@ -18,14 +18,13 @@ afterEach(async ({ browser }) => {
 test(
   'a pin far back shows after one click, and the latest come back after it',
   { timeout: 180_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Pin far back ${stamp}`
     const pinText = `the decision ${stamp}`
     await createRoomWithPinFarBack(name, pinText, FILLERS)
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     const latest = screen
       .getByTestId('message')
       .filter({ hasText: `filler ${String(FILLERS - 1)}` })

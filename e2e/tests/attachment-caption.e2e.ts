@@ -20,13 +20,16 @@ afterEach(async ({ browser }) => {
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 const NOTES = new URL('../fixtures/notes.txt', import.meta.url).pathname
 
-test('the text typed before attaching a photo stays, and becomes its caption, in one message', async fixtures => {
-  const { screen } = fixtures
+test('the text typed before attaching a photo stays, and becomes its caption, in one message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const typed = `Our new office ${stamp}`
   const roomId = await createRoom(`Caption draft ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Caption draft ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Caption draft ${stamp}`)
 
   await screen.getByTestId('composer-input').fill(typed)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
@@ -54,12 +57,15 @@ test('the text typed before attaching a photo stays, and becomes its caption, in
     .toMatchObject({ msgtype: 'm.image', body: typed, filename: 'photo.png' })
 })
 
-test('a photo waits as a square above the field: it opens alone in the viewer, and its cross removes it without sending', async fixtures => {
-  const { screen } = fixtures
+test('a photo waits as a square above the field: it opens alone in the viewer, and its cross removes it without sending', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Caption square ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Caption square ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Caption square ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   const tile = screen.getByTestId('composer-attachment')
@@ -84,12 +90,15 @@ test('a photo waits as a square above the field: it opens alone in the viewer, a
   expect((await bobReadsLastContent(roomId)).body).toBe('Show me')
 })
 
-test('several files make several squares, and the text goes with the last one as the caption of one album', async fixtures => {
-  const { screen } = fixtures
+test('several files make several squares, and the text goes with the last one as the caption of one album', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Caption album ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Caption album ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Caption album ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles([PHOTO, PHOTO])
   await expect(screen.getByTestId('composer-attachment')).toHaveCount(2)
@@ -113,12 +122,15 @@ test('several files make several squares, and the text goes with the last one as
     .toMatchObject({ msgtype: 'm.image', body: `Two photos ${stamp}` })
 })
 
-test('a file that is not a picture waits as a square with an icon and its name, which opens no viewer', async fixtures => {
-  const { screen } = fixtures
+test('a file that is not a picture waits as a square with an icon and its name, which opens no viewer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Caption file ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Caption file ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Caption file ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(NOTES)
 
@@ -136,12 +148,15 @@ test('a file that is not a picture waits as a square with an icon and its name, 
     .toMatchObject({ msgtype: 'm.file', filename: 'notes.txt' })
 })
 
-test('a user mentions someone in the caption of a photo', async fixtures => {
-  const { screen } = fixtures
+test('a user mentions someone in the caption of a photo', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Caption mention ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Caption mention ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Caption mention ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   const caption = screen.getByTestId('composer-input')
@@ -176,14 +191,17 @@ test('a user mentions someone in the caption of a photo', async fixtures => {
   ).toHaveAttribute('href', /matrix\.to/)
 })
 
-test('the user edits the caption of their photo from the message menu', async fixtures => {
-  const { screen } = fixtures
+test('the user edits the caption of their photo from the message menu', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const before = `Old caption ${stamp}`
   const after = `New caption ${stamp}`
   await createRoom(`Caption edit ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Caption edit ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Caption edit ${stamp}`)
 
   await screen.getByTestId('composer-input').fill(before)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
@@ -204,12 +222,15 @@ test('the user edits the caption of their photo from the message menu', async fi
   await expect(screen.getByTestId('timeline')).not.toContainText(before)
 })
 
-test('a long caption grows on several lines, and Enter sends it', async fixtures => {
-  const { screen } = fixtures
+test('a long caption grows on several lines, and Enter sends it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Caption lines ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Caption lines ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Caption lines ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   const caption = screen.getByTestId('composer-input')
@@ -234,12 +255,15 @@ test('a long caption grows on several lines, and Enter sends it', async fixtures
     })
 })
 
-test('an SVG shows as an image drawn from a PNG, its script never runs', async fixtures => {
-  const { screen } = fixtures
+test('an SVG shows as an image drawn from a PNG, its script never runs', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Svg file ${stamp}`, 'Show me')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Svg file ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Svg file ${stamp}`)
 
   await screen
     .getByTestId('composer-file')
@@ -250,7 +274,5 @@ test('an SVG shows as an image drawn from a PNG, its script never runs', async f
   await expect(preview).toBeVisible({ timeout: 30_000 })
   // Drawn from a PNG: the script of the SVG never runs
   await expect(screen.getByTestId('timeline')).not.toContainText('pwned')
-  expect(await fixtures.browser.evaluate(() => document.title)).not.toBe(
-    'pwned'
-  )
+  expect(await browser.evaluate(() => document.title)).not.toBe('pwned')
 })

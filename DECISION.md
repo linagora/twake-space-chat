@@ -2002,24 +2002,6 @@ true|false, "ts": …}}}`. Chat keeps the others when it writes one.
   `answers` is missing.
 - The harness reads the same (twake-harness #129).
 
-## D157. « Copy link » gives the link of the message where it was copied (asked by Quentin, 2026-10-09)
-
-A matrix.to link only redirects to a Matrix client: it did not bring the
-user to the message. Copied from Twake Chat, the link opens the message in
-Twake Chat, `<origin>/rooms/<room>?event=<message>` (`?event=` of D15).
-Sent in a message, such a link opens the message in place, as a matrix.to
-link does (`parsePermalink` with the origin of the app).
-
-- It is no longer a Matrix permalink: Element or a mobile client open it
-  as a web page. Chosen by Quentin: the link follows the app of whoever
-  copies it.
-
-- Copied inside Twake Space, it should open the message in the Chat tab of
-  the space (`/spaces/<space>/chat?event=<message>`, which Twake Space
-  passes to the frame). The frame knows the origin of Twake Space, not the
-  id of the space in its address: until Twake Space gives it, the link is
-  the one of Twake Chat.
-
 ## D158. The frame rules of ADR 010 in the Chat tab (asked by Quentin, 2026-10-10; completes D99 and D111)
 
 ADR 010 of Twake Space sets how an app fills the tab Space gives it.
@@ -4515,7 +4497,7 @@ Clément: a task created from Chat should show in the conversation, with its car
 Decided in a meeting with the assistant team: the side panel is Twake Assistant, as in Drive and Twake Space; the harness stays the bot of the user.
 
 - **What**: a button of the header opens Twake Assistant in the side pane, the Cozy intent `OPEN io.cozy.ai.chat.conversations`, never an address of our own. Chips summarise the new messages, the conversation, or list its decisions and tasks. « Insert » adds an answer to the draft. The menu of a thread opens it on that thread.
-- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version: reading a period on request is the next step.
+- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version. A period is read on request since D939.
 - **Never in an encrypted room**, even with the switch of D215 on: the switch promises one text at a time, while here the whole conversation would leave the encryption and the stack would keep it.
 - **Where not**: inside Twake Space, which has its own panel (D164); the room of the user's assistant; a space; without the stack of the workplace.
 - « Summarise the thread » folds the window of the thread (closes it on a phone): a window lies over the side pane and would hide the assistant.
@@ -4524,7 +4506,40 @@ Decided in a meeting with the assistant team: the side panel is Twake Assistant,
 - **Risk**: a message may hold instructions for the model; it has no tool, and nothing is sent without a click of the user.
 - `src/domain/roomTranscript.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/adapters/assistant/TwakeAssistantPanel.ts`, `src/ui/AssistantPanel.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
 
-## D934. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
+## D935. A pull request also runs the typecheck and the size budgets (asked by Clément, 2026-12-15; updates D412, D922)
+
+A type error and a budget over its limit were found only at night and held `main` red (#1684, 9c68821d) while D922 kept them off pull requests.
+
+- **Now**: the `typecheck` job of `ci.yml` runs on a pull request too, and a `budget` job builds and checks the budgets there; both on a GitHub runner (D911): the 2 GiB `linagora` runners cannot hold tsc or the build.
+- **Unchanged**: the specs of a pull request (D922); the lint (D884); the image at night, by hand and for a tag (D411).
+- **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
+
+## D936. The reactions of an album caption show under the bubble (asked by Clément, 2026-12-15; updates D89)
+
+- The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
+- With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
+- `src/ui/ImageAlbum.tsx`, `reactionChips`.
+
+## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
+
+Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) mints a one-time code with the stack token (`POST /auth/session_code`) and puts it on the address of its service (`?session_code=`): the stack turns it into the session cookie of the app, so the frame never walks the SSO login chain, which cannot finish in a frame (on chat-ng, the first « Summarise the thread » ended in a browser page). A refused code leaves the frame as before. Matrix spec (D418): not concerned.
+
+## D938. The status carries an emoji and shows beside the name (asked by Clément, 2026-12-15; updates D54, D466, D624)
+
+- **Emoji**: a button left of the field of « My status » opens the emoji picker of the folders; the emoji is the first grapheme of `status_msg` (`🏖️ En vacances`), the 60 characters of D624 included. No MSC gives a status a separate emoji, and a field of our own would stay unseen by other clients: as a prefix, every client shows it (D418).
+- **Shown**: the emoji after the author name of a message in a group or a channel (never in a direct room, as D468), after the name of a direct room in the list, the whole status in its tooltip; the members tab shows the status under the name of the rows near the view (D474).
+- **Cost**: the status and the presence of a person read at once share one `GET /presence` (`MatrixPresence`).
+- `splitStatusEmoji`, `src/ui/StatusEmoji.tsx`; `e2e/tests/status-emoji.e2e.ts`.
+
+## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
+
+- « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
+- A choice is a submenu, a form a dialog: never inside a menu.
+- Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
+
+## D940. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
 
 - **What**: the picker of Drive (`TwakeDrivePicker`) is given up as `intent-timeout` 60 s after the click, no longer 30 s. Mail, Calendar and Tasks keep 30 s.
 - **Why**: Sentry TWAKE-CHAT-2P (19 events, 5 users since 2026-11-26): the stack answers the intent (`POST /intents` 200), but Drive's frame sends no `readyToUse` within 30 s on slow links (users in Vietnam, an Android phone).

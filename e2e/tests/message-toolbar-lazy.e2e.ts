@@ -13,12 +13,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the toolbar of a message exists under the pointer only, and the room holds one at most', async fixtures => {
-  const { screen, browser } = fixtures
+test('the toolbar of a message exists under the pointer only, and the room holds one at most', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Lazy toolbar ${String(Date.now())}`
   await createRoomWithOldMessage(name, 'The first message', 11)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const messages = screen.getByTestId('message')
   await expect(messages.last()).toBeVisible({ timeout: 30_000 })
   expect(await messages.count()).toBeGreaterThanOrEqual(12)

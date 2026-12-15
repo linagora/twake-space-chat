@@ -35,8 +35,11 @@ const cors = {
   'access-control-allow-methods': 'GET'
 }
 
-test('a meeting announced in a room shows as its card, without its raw links', async fixtures => {
-  const { screen, browser } = fixtures
+test('a meeting announced in a room shows as its card, without its raw links', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Meeting card ${String(Date.now())}`
   const title = `Sprint review ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello')
@@ -81,8 +84,8 @@ test('a meeting announced in a room shows as its card, without its raw links', a
       json: { 'og:title': 'Twake Calendar' }
     })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen.getByTestId('message').filter({ hasText: title })
   const card = message.getByTestId('meeting-card')

@@ -7,6 +7,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { expected, ignoreExpected } from '@/domain/expected'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import {
   type ConversationLink,
@@ -73,8 +74,9 @@ async function rememberDirectRoom(
   roomId: string
 ): Promise<void> {
   if (readDirectRooms(client)[userId]?.includes(roomId)) return
-  // eslint-disable-next-line no-restricted-syntax -- expected: the room is found, m.direct is a convenience
-  await addDirectRoom(client, userId, roomId).catch(() => undefined)
+  await addDirectRoom(client, userId, roomId).catch(
+    expected('the room is found, m.direct is a convenience')
+  )
 }
 
 /**
@@ -290,8 +292,8 @@ export async function adoptConversation(
     if (link?.found.roomId === roomId) {
       await adoptConversationRoom(client, link.peerId, roomId)
     }
-    // eslint-disable-next-line no-restricted-syntax -- expected: the open of the room never depends on its adoption
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'the open of the room never depends on its adoption')
     // Nothing to report
   }
 }

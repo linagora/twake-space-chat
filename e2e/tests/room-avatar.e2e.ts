@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import { namelessRoomWithPicturedStranger } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -12,7 +12,7 @@ afterEach(async ({ browser }) => {
 
 /** Whether the first `selector` holding `text` draws a picture in its avatar. */
 async function showsPicture(
-  { browser }: Parameters<Parameters<typeof test>[1]>[0],
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string,
   text: string
 ): Promise<boolean> {
@@ -32,27 +32,33 @@ async function showsPicture(
   return false
 }
 
-test('a conversation with one person shows their picture in the list and the header', async fixtures => {
-  const { screen } = fixtures
+test('a conversation with one person shows their picture in the list and the header', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = await namelessRoomWithPicturedStranger()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The picture the members and the messages show, not the initials
-  expect(await showsPicture(fixtures, '[data-testid="room-row"]', name)).toBe(
-    true
-  )
+  expect(
+    await showsPicture({ browser }, '[data-testid="room-row"]', name)
+  ).toBe(true)
   await screen.getByTestId('room-row').filter({ hasText: name }).click()
   expect(
-    await showsPicture(fixtures, 'main [data-testid="pane-header"]', name)
+    await showsPicture({ browser }, 'main [data-testid="pane-header"]', name)
   ).toBe(true)
 })
 
-test('a press on the picture in a profile shows it large, a second brings it back', async fixtures => {
-  const { screen } = fixtures
+test('a press on the picture in a profile shows it large, a second brings it back', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = await namelessRoomWithPicturedStranger()
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByRole('button', { name: `View the profile of ${name}` })
     .first()

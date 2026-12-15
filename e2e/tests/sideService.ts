@@ -1,6 +1,5 @@
 import { type test } from '@e2e-dev/web'
-
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
+import { type Fixtures } from './flows'
 
 // The base URL of the side service in the well-known of the stack
 // (side_service, D405; docker/synapse/homeserver.yaml)

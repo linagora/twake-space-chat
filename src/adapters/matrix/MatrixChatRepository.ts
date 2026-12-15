@@ -30,6 +30,7 @@ import {
   type Change
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { ignoreExpected } from '@/domain/expected'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type LinkedMessage, type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
@@ -579,8 +580,11 @@ export class MatrixChatRepository implements ChatRepository {
     for (const wake of this.#indexWaiters.splice(0)) wake()
     for (const wake of this.#backgroundWaiters.splice(0)) wake()
     if (this.#countPastWindow > 0) void this.#catchUpRooms()
-    // eslint-disable-next-line no-restricted-syntax -- expected: the callers of the index get the failure, this only asks again
-    request.catch(() => {
+    request.catch((error: unknown) => {
+      ignoreExpected(
+        error,
+        'the callers of the index get the failure, this only asks again'
+      )
       // ponytail: asked again at the next response of the sync, about every 30 s
       if (this.#index === request) this.#index = null
       this.#isIndexStale = true
@@ -686,8 +690,11 @@ export class MatrixChatRepository implements ChatRepository {
       if (missing.length === 0) return
       for (const roomId of missing) this.#caughtUp.add(roomId)
       this.#saveSubscriptions()
-      // eslint-disable-next-line no-restricted-syntax -- expected: the list stays as the window left it, and the index is asked again
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'the list stays as the window left it, and the index is asked again'
+      )
       // Nothing to report
     }
   }
@@ -762,8 +769,11 @@ export class MatrixChatRepository implements ChatRepository {
       return findIndexedRooms(await this.fetchIndex(), query, roomId =>
         this.#snapshots.has(roomId)
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: the search keeps the rooms already synced, and the index is asked again next time
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'the search keeps the rooms already synced, and the index is asked again next time'
+      )
       return []
     }
   }

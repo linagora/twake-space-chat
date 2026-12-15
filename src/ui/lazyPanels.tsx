@@ -91,6 +91,10 @@ const loaders = {
   AssistantPanel: () =>
     import('./AssistantPanel').then(module => ({
       default: module.AssistantPanel
+    })),
+  StatusDialog: () =>
+    import('./StatusDialog').then(module => ({
+      default: module.StatusDialog
     }))
 }
 
@@ -180,6 +184,7 @@ export const ScheduledMessagesView = panel(loaders.ScheduledMessagesView)
 export const RoomEditPanel = panel(loaders.RoomEditPanel)
 export const FolderPage = panel(loaders.FolderPage)
 export const AssistantPanel = panel(loaders.AssistantPanel)
+export const StatusDialog = panel(loaders.StatusDialog)
 export const EmojiPickerPanel = panel(
   loaders.EmojiPickerPanel,
   PickerPlaceholder

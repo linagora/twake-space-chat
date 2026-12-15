@@ -35,8 +35,7 @@ afterEach(async ({ browser }) => {
 test(
   'three jumps to the beginning and back leave no growth of the DOM, the listeners or the heap',
   { tags: ['perf'], timeout: 300_000 },
-  async fixtures => {
-    const { browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Perf jump beginning ${stamp}`
     await createRoomWithOldMessage(name, `first ${stamp}`, FILLERS)
@@ -47,8 +46,8 @@ test(
       EventTarget.prototype.addEventListener = function (...a) { window.__listeners++; return add.apply(this, a) }
       EventTarget.prototype.removeEventListener = function (...a) { window.__listeners--; return remove.apply(this, a) }
     `)
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     await expect(
       screen
         .getByTestId('message')

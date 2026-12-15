@@ -19,14 +19,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user corrects their message with the Scribe of Twake Assistant', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user corrects their message with the Scribe of Twake Assistant', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser)
 
   const name = `Scribe ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const input = screen.getByTestId('composer-input')
   await input.fill('helo every one')
@@ -63,13 +66,16 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
   expect(services.asked).toContain('Correct the grammar')
 })
 
-test('on a phone the composer has no formatting bar and the Scribe is an icon', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone the composer has no formatting bar and the Scribe is an icon', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   const name = `Scribe phone ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await browser.setViewport({ width: 390, height: 800 })
 
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
@@ -85,24 +91,30 @@ test('on a phone the composer has no formatting bar and the Scribe is an icon', 
   )
 })
 
-test('no Scribe in a private encrypted conversation', async fixtures => {
-  const { screen } = fixtures
-  await routeTwakeServices(fixtures.browser)
+test('no Scribe in a private encrypted conversation', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await routeTwakeServices(browser)
   const name = `Scribe private ${String(Date.now())}`
   const roomId = await createRoom(name, 'Just between us', [], {
     encrypted: true
   })
   await aliceMarksDirectWithBob(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-input').fill('helo')
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
   await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
 })
 
-test('no Scribe in an encrypted channel until its owner turns it on', async fixtures => {
-  const { screen, browser } = fixtures
+test('no Scribe in an encrypted channel until its owner turns it on', async ({
+  app,
+  browser,
+  screen
+}) => {
   await routeTwakeServices(browser)
   const name = `Scribe channel ${String(Date.now())}`
   const carol = await registerStranger()
@@ -110,8 +122,8 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
     userId: carol.strangerId,
     token: carol.stranger
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // Off: the draft stays under the encryption
   await screen.getByTestId('composer-input').fill('helo')
@@ -119,8 +131,8 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
   await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
 
   // The owner turns it on in the info of the channel
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   const scribe = screen.getByTestId('channel-scribe')
   await expect(scribe).not.toBeChecked()
   await scribe.click()
@@ -143,14 +155,17 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
   )
 })
 
-test('a reader translates a message of someone else with the Scribe, then reads the original again', async fixtures => {
-  const { browser, screen } = fixtures
+test('a reader translates a message of someone else with the Scribe, then reads the original again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser)
   const name = `Scribe translate ${String(Date.now())}`
   // Bob wrote it: a message of someone else for alice
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const messages = screen.getByTestId('message')
   await expect(messages.filter({ hasText: 'Who comes tomorrow?' })).toBeVisible(
@@ -276,13 +291,16 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   await expect(messages).toHaveCount(1)
 })
 
-test('a reader translates a message of someone else into one of the languages added to the Scribe (D718)', async fixtures => {
-  const { browser, screen } = fixtures
+test('a reader translates a message of someone else into one of the languages added to the Scribe (D718)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser)
   const name = `Scribe languages ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const messages = screen.getByTestId('message')
   await expect(messages.filter({ hasText: 'Who comes tomorrow?' })).toBeVisible(
@@ -317,13 +335,16 @@ test('a reader translates a message of someone else into one of the languages ad
   expect(services.asked).toContain('Translate the text to Mongolian')
 })
 
-test('the menu of a message has one AI item, which opens a submenu holding Translate with Scribe', async fixtures => {
-  const { screen } = fixtures
-  await routeTwakeServices(fixtures.browser)
+test('the menu of a message has one AI item, which opens a submenu holding Translate with Scribe', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await routeTwakeServices(browser)
   const name = `Scribe section ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const messages = screen.getByTestId('message')
   await expect(messages.filter({ hasText: 'Who comes tomorrow?' })).toBeVisible(
@@ -349,15 +370,18 @@ test('the menu of a message has one AI item, which opens a submenu holding Trans
   await expect(screen.getByTestId('message-translate-french')).toBeVisible()
 })
 
-test('a reader translates the caption of photos sent together, from a right click on the first photo', async fixtures => {
-  const { browser, screen } = fixtures
+test('a reader translates the caption of photos sent together, from a right click on the first photo', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser)
   const name = `Scribe album ${String(Date.now())}`
   const caption = 'Who comes to the sea tomorrow?'
   const roomId = await createRoom(name, 'Holiday pictures')
   await bobSendsTwoPictures(roomId, caption)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const album = screen.getByTestId('image-album')
   const tiles = album.getByTestId('album-tile')

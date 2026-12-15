@@ -10,20 +10,26 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the assistant shows what it does, sends a first request, and keeps its card above the messages', async fixtures => {
-  const { screen, browser } = fixtures
+test('the assistant shows what it does, sends a first request, and keeps its card above the messages', async ({
+  app,
+  browser,
+  screen
+}) => {
   // A new user plays the assistant of alice: its conversation is new, empty
   const { roomId, strangerId } = await aliceDirectRoomWithStranger()
-  await answerAsAssistant(fixtures, {
-    userId: strangerId,
-    deviceId: 'ASSISTANT',
-    masterKey: 'none'
-  })
-  await signIn(fixtures)
+  await answerAsAssistant(
+    { browser },
+    {
+      userId: strangerId,
+      deviceId: 'ASSISTANT',
+      masterKey: 'none'
+    }
+  )
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000
   })
-  await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
   const card = screen.getByTestId('empty-conversation')
   await expect(card).toContainText('Your assistant is ready', {

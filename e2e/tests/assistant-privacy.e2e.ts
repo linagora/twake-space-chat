@@ -25,30 +25,36 @@ afterEach(async ({ browser }) => {
 const CONSENT = 'app.twake.chat.assistant_consent'
 const REQUEST = 'app.twake.chat.assistant_request'
 
-test('the assistant of alice comes into her encrypted conversation with bob only once he accepts', async fixtures => {
-  const { screen, browser } = fixtures
+test('the assistant of alice comes into her encrypted conversation with bob only once he accepts', async ({
+  app,
+  browser,
+  screen
+}) => {
   // A new user plays the assistant of alice: the harness, answered here, says so
   const { strangerId, stranger } = await registerStranger('bot_stranger')
-  await answerAsAssistant(fixtures, {
-    userId: strangerId,
-    deviceId: 'ASSISTANT',
-    masterKey: 'none'
-  })
+  await answerAsAssistant(
+    { browser },
+    {
+      userId: strangerId,
+      deviceId: 'ASSISTANT',
+      masterKey: 'none'
+    }
+  )
   const stamp = String(Date.now())
   const secret = await createDirectRoom('hi')
   const channel = await createRoom(`Channel ${stamp}`, 'hi')
   const bob = await login('bob')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // In a channel in the clear of its owner, nothing to invite: the listener
   // reads it (D553); no star in any header
-  await fixtures.app.open(`/rooms/${encodeURIComponent(channel)}`)
+  await app.open(`/rooms/${encodeURIComponent(channel)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('header-favourite')).toHaveCount(0)
 
-  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await app.open(`/rooms/${encodeURIComponent(secret)}`)
   const invite = screen.getByTestId('header-invite-assistant')
   await expect(invite).toHaveAttribute('aria-label', 'Invite the assistant', {
     timeout: 30_000
@@ -125,7 +131,7 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await expect(row.getByTestId('room-name')).toContainText(/bob/i)
   await expect(row.getByTestId('room-name')).not.toContainText('bot_stranger')
   // Opened again after a reload: the same name, the same mark
-  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await app.open(`/rooms/${encodeURIComponent(secret)}`)
   await expect(screen.getByTestId('header-assistant')).toBeVisible({
     timeout: 30_000
   })
@@ -141,8 +147,11 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await expect(screen.getByTestId('header-assistant')).toHaveCount(0)
 })
 
-test('bob is asked before the assistant of alice comes in, and refuses', async fixtures => {
-  const { screen } = fixtures
+test('bob is asked before the assistant of alice comes in, and refuses', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { strangerId } = await registerStranger()
   const secret = await createDirectRoom('hi')
   // Alice asks, as her client does
@@ -156,9 +165,9 @@ test('bob is asked before the assistant of alice comes in, and refuses', async f
       requested: true
     }
   )
-  await signIn(fixtures, 'bob')
+  await signIn({ app, browser, screen }, 'bob')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await app.open(`/rooms/${encodeURIComponent(secret)}`)
   const asked = screen.getByTestId('assistant-request')
   await expect(asked).toContainText('asks to bring their assistant', {
     timeout: 30_000
@@ -170,23 +179,29 @@ test('bob is asked before the assistant of alice comes in, and refuses', async f
   expect(await membershipOf(secret, strangerId)).toBe(null)
 })
 
-test('in an encrypted channel, the assistant of alice comes in only once every other member accepts', async fixtures => {
-  const { screen, browser } = fixtures
+test('in an encrypted channel, the assistant of alice comes in only once every other member accepts', async ({
+  app,
+  browser,
+  screen
+}) => {
   const assistant = await registerStranger()
   const carol = await registerStranger()
-  await answerAsAssistant(fixtures, {
-    userId: assistant.strangerId,
-    deviceId: 'ASSISTANT',
-    masterKey: 'none'
-  })
+  await answerAsAssistant(
+    { browser },
+    {
+      userId: assistant.strangerId,
+      deviceId: 'ASSISTANT',
+      masterKey: 'none'
+    }
+  )
   const channel = await createEncryptedChannel(
     `Secret channel ${String(Date.now())}`,
     { userId: carol.strangerId, token: carol.stranger }
   )
   const bob = await login('bob')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await fixtures.app.open(`/rooms/${encodeURIComponent(channel)}`)
+  await app.open(`/rooms/${encodeURIComponent(channel)}`)
   const invite = screen.getByTestId('header-invite-assistant')
   await invite.click({ timeout: 30_000 })
   await screen.getByTestId('assistant-privacy-invite').click()
@@ -213,8 +228,11 @@ test('in an encrypted channel, the assistant of alice comes in only once every o
     .toBe('invite')
 })
 
-test('alice says yes to the assistants of two members, and both answers stay', async fixtures => {
-  const { screen } = fixtures
+test('alice says yes to the assistants of two members, and both answers stay', async ({
+  app,
+  browser,
+  screen
+}) => {
   const ofBob = await registerStranger('bot_ofbob')
   const ofCarol = await registerStranger('bot_ofcarol')
   const carol = await registerStranger()
@@ -234,9 +252,9 @@ test('alice says yes to the assistants of two members, and both answers stay', a
     assistant_id: ofCarol.strangerId,
     requested: true
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await fixtures.app.open(`/rooms/${encodeURIComponent(channel)}`)
+  await app.open(`/rooms/${encodeURIComponent(channel)}`)
   const asked = screen.getByTestId('assistant-request')
   // One request at a time: the second shows once the first is answered
   const accepted = async (): Promise<number> => {
@@ -273,15 +291,21 @@ test('alice says yes to the assistants of two members, and both answers stay', a
     .toEqual([true, true])
 })
 
-test('where only the assistant of bob reads, a band offers alice to invite hers (D193)', async fixtures => {
-  const { screen, browser } = fixtures
+test('where only the assistant of bob reads, a band offers alice to invite hers (D193)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const ofAlice = await registerStranger('bot_ofalice')
   const ofBob = await registerStranger('bot_ofbob')
-  await answerAsAssistant(fixtures, {
-    userId: ofAlice.strangerId,
-    deviceId: 'A',
-    masterKey: 'none'
-  })
+  await answerAsAssistant(
+    { browser },
+    {
+      userId: ofAlice.strangerId,
+      deviceId: 'A',
+      masterKey: 'none'
+    }
+  )
   const secret = await createDirectRoom('hi')
   // Bob asked, alice let it in: it reads, hers is not there
   await putRoomState(await login('bob'), secret, REQUEST, '@bob:localhost', {
@@ -290,9 +314,9 @@ test('where only the assistant of bob reads, a band offers alice to invite hers 
   })
   await inviteAs(await login('alice'), secret, ofBob.strangerId)
   await joinAs(ofBob.stranger, secret)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await app.open(`/rooms/${encodeURIComponent(secret)}`)
 
   // One band: who reads here, and the button to bring in hers
   const band = screen.getByTestId('assistant-present')
@@ -312,8 +336,11 @@ test('where only the assistant of bob reads, a band offers alice to invite hers 
   await expect(invite).toHaveCount(0)
 })
 
-test('a request to bring an assistant in is unread on the row of bob until he answers it', async fixtures => {
-  const { screen, browser } = fixtures
+test('a request to bring an assistant in is unread on the row of bob until he answers it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { strangerId } = await registerStranger()
   const secret = await createDirectRoom('hi')
   await putRoomState(
@@ -326,26 +353,32 @@ test('a request to bring an assistant in is unread on the row of bob until he an
       requested: true
     }
   )
-  await signIn(fixtures, 'bob')
+  await signIn({ app, browser, screen }, 'bob')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const row = browser.locator(`[data-select-id="${secret}"]`)
   await expect(row.getByTestId('unread-badge')).toBeVisible({ timeout: 30_000 })
 
-  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await app.open(`/rooms/${encodeURIComponent(secret)}`)
   await screen.getByTestId('assistant-request-refuse').click()
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
 })
 
-test('the notices of a conversation share one bar, the most urgent first, paged by arrows (D356)', async fixtures => {
-  const { screen, browser } = fixtures
+test('the notices of a conversation share one bar, the most urgent first, paged by arrows (D356)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const ofAlice = await registerStranger('bot_ofalice')
-  await answerAsAssistant(fixtures, {
-    userId: ofAlice.strangerId,
-    deviceId: 'A',
-    masterKey: 'none'
-  })
+  await answerAsAssistant(
+    { browser },
+    {
+      userId: ofAlice.strangerId,
+      deviceId: 'A',
+      masterKey: 'none'
+    }
+  )
   const ofBob = await registerStranger('bot_ofbob')
   const alice = await login('alice')
   const bob = await login('bob')
@@ -366,9 +399,9 @@ test('the notices of a conversation share one bar, the most urgent first, paged 
     ts: Date.now() + 1000,
     accepted: false
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await app.open(`/rooms/${encodeURIComponent(secret)}`)
 
   // The assistant at work shows, the refusal waits behind it
   const present = screen.getByTestId('assistant-present')

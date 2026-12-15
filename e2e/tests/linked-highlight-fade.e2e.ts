@@ -12,13 +12,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the message a link led to loses its highlight after about two seconds, without any press (#1203)', async fixtures => {
-  const { app, screen } = fixtures
+test('the message a link led to loses its highlight after about two seconds, without any press (#1203)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Fade ${stamp}`, `Start ${stamp}`)
   const eventId = await bobSays(roomId, `the faded one ${stamp}`)
   await bobSays(roomId, `after it ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(

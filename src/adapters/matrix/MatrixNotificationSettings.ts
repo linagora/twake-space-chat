@@ -13,6 +13,7 @@ import {
 
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
+import { ignoreExpected } from '@/domain/expected'
 import {
   ASSISTANT_REQUEST_RULE,
   PUSH_OFF_RULE_PREFIX
@@ -147,8 +148,8 @@ export class MatrixNotificationSettings implements NotificationRules {
         isOn,
         readNotificationLevel(this.pushRules(), roomId)
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the refusal is the result, `request_failed`')
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }
@@ -175,8 +176,8 @@ export class MatrixNotificationSettings implements NotificationRules {
       } else {
         await addPushOffRule(this.#client, ruleId, roomId)
       }
-      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the refusal is the result, `request_failed`')
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }
@@ -194,8 +195,8 @@ export class MatrixNotificationSettings implements NotificationRules {
         MASTER_RULE_ID,
         isOn
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the refusal is the result, `request_failed`')
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }

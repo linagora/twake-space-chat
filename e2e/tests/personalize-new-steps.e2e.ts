@@ -14,8 +14,11 @@ afterEach(async ({ browser }) => {
  * did the first run of an older release sees the steps added since, alone,
  * once. Written, not run here: the suite runs every night on main (D616).
  */
-test('a user who did the first run before the update sees only the new steps, once', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a user who did the first run before the update sees only the new steps, once', async ({
+  app,
+  browser,
+  screen
+}) => {
   // The scale the browser draws the first element of a test id at
   const scaleOf = (testId: string): Promise<number> =>
     browser.evaluate(
@@ -23,7 +26,7 @@ test('a user who did the first run before the update sees only the new steps, on
         document.querySelector(`[data-testid="${id}"]`)?.currentCSSZoom ?? 0,
       testId
     )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The mark of the first release: the three first steps seen, nothing more
@@ -93,10 +96,13 @@ test('a user who did the first run before the update sees only the new steps, on
   await expect(screen.getByTestId('personalize-dialog')).toHaveCount(0)
 })
 
-test('a user who has seen every step is not asked again', async fixtures => {
-  const { app, screen } = fixtures
+test('a user who has seen every step is not asked again', async ({
+  app,
+  browser,
+  screen
+}) => {
   // signIn marks every step seen in this browser
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open('/')

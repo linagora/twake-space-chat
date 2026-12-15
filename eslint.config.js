@@ -156,13 +156,13 @@ const SILENT_CATCH = [
   {
     selector: 'CatchClause[param=null]',
     message:
-      'A catch without the error drops its cause: report it, or comment `expected: <why>` and disable the rule on that line.'
+      'A catch without the error drops its cause: report it, or say why it is expected: `catch (error) { ignoreExpected(error, why) }` of @/domain/expected (never a disable comment).'
   },
   {
     selector:
       'CallExpression[callee.property.name="catch"] > ArrowFunctionExpression[params.length=0]',
     message:
-      'A .catch() that ignores the error drops its cause: report it, or comment `expected: <why>` and disable the rule on that line.'
+      'A .catch() that ignores the error drops its cause: report it, or say why it is expected: `.catch(expected(why))` of @/domain/expected (never a disable comment).'
   }
 ]
 
@@ -279,6 +279,7 @@ export default defineConfig(
     plugins: { ratchets },
     rules: {
       'ratchets/no-module-let': 'error',
+      'ratchets/no-expected-disable': 'error',
       'no-restricted-globals': [
         'error',
         {

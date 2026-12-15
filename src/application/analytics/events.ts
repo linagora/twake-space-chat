@@ -270,6 +270,13 @@ export type UiActionEvent =
       isOpen: boolean
       input: InputMethod
     }
+  | {
+      name: 'assistant_summary_period_picked'
+      roomId: string
+      /** The kind of period, never a date. */
+      period: 'unread' | 'today' | 'days7' | 'days30' | 'range'
+      input: InputMethod
+    }
   | { name: 'assistant_panel_ready'; roomId: string; scope: 'room' | 'thread' }
   | { name: 'assistant_panel_failed'; roomId: string; errorCode: string }
   | { name: 'assistant_answer_inserted'; roomId: string; input: InputMethod }

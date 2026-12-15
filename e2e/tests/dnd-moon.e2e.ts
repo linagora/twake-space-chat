@@ -58,8 +58,11 @@ async function roomOfAliceAndErin(name: string, text: string): Promise<void> {
 }
 
 describe('do not disturb, seen by the others', { serial: true }, () => {
-  test('erin turns Do not disturb on with the bell: alice sees a moon on her avatar', async fixtures => {
-    const { screen } = fixtures
+  test('erin turns Do not disturb on with the bell: alice sees a moon on her avatar', async ({
+    app,
+    browser,
+    screen
+  }) => {
     const stamp = String(Date.now())
     const name = `Moon ${stamp}`
     await setsDoNotDisturb('erin', false)
@@ -67,7 +70,7 @@ describe('do not disturb, seen by the others', { serial: true }, () => {
       await roomOfAliceAndErin(name, `Hello ${stamp}`)
 
       // Erin, in her browser
-      await signedIn(fixtures, 'erin')
+      await signedIn({ app, browser, screen }, 'erin')
       const bell = screen.getByTestId('nav-dnd')
       await expect(bell).toHaveAttribute('aria-pressed', 'false', {
         timeout: 30_000
@@ -95,15 +98,15 @@ describe('do not disturb, seen by the others', { serial: true }, () => {
 
       // Alice, as the next person to open the room (same browser: erin's
       // session is closed, her presence stays away for a while)
-      await fixtures.browser.evaluate(async () => {
+      await browser.evaluate(async () => {
         localStorage.clear()
         sessionStorage.clear()
         for (const db of await indexedDB.databases()) {
           if (db.name) indexedDB.deleteDatabase(db.name)
         }
       })
-      await signedIn(fixtures, 'alice')
-      await openRoom(fixtures, name)
+      await signedIn({ app, browser, screen }, 'alice')
+      await openRoom({ screen }, name)
       const message = screen
         .getByTestId('message')
         .filter({ hasText: `Hello ${stamp}` })

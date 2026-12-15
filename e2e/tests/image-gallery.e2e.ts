@@ -10,12 +10,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user steps through the images of a room in the viewer, from the timeline and from the Media tab', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user steps through the images of a room in the viewer, from the timeline and from the Media tab', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Gallery ${stamp}`, 'Two photos')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Gallery ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Gallery ${stamp}`)
 
   for (const caption of ['First photo', 'Second photo']) {
     await screen
@@ -47,7 +50,7 @@ test('a user steps through the images of a room in the viewer, from the timeline
   await expect(viewer).toBeHidden()
 
   // From the Media tab of the info (the newest first): ← goes to the older
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-media').click()
   await screen.getByTestId('shared-media').getByRole('button').first().click()
   await expect(screen.getByTestId('image-viewer')).toContainText('2 of 2')

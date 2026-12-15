@@ -12,8 +12,11 @@ import { findRoomId } from './rooms'
 
 // Every screen, in each theme, without one axe violation (phase 8)
 for (const scheme of ['light', 'dark'] as const) {
-  test(`every screen holds WCAG 2.1 AA in the ${scheme} theme`, async fixtures => {
-    const { browser, screen, app } = fixtures
+  test(`every screen holds WCAG 2.1 AA in the ${scheme} theme`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     // The choice MUI keeps on the device, set before the app reads it
     await browser.addInitScript((mode: string) => {
       localStorage.setItem('mui-mode', mode)
@@ -21,12 +24,12 @@ for (const scheme of ['light', 'dark'] as const) {
 
     // A first visit goes straight to the SSO: the login page shows only to a
     // visitor signed out on purpose, whose flag is set before the app loads
-    await seeNoAutoSignIn(fixtures)
+    await seeNoAutoSignIn({ browser })
     await app.open('/')
     await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
     await expectNoAxeViolations(browser)
 
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })
@@ -47,8 +50,8 @@ for (const scheme of ['light', 'dark'] as const) {
     ).toBe(true)
 
     // A room, its info panel, a thread, a profile
-    await openChildProject(fixtures)
-    await showRoomInfo(fixtures)
+    await openChildProject({ app, screen })
+    await showRoomInfo({ screen })
     await expect(screen.getByTestId('info-panel')).toBeVisible()
     await expectNoAxeViolations(browser)
     await screen.getByTestId('info-back').click()

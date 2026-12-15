@@ -7,7 +7,7 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. The suite runs every night on `main`, and only there
 (DECISION.md D616): write and update the tests, never run them on a pull
 request, by hand or locally; read the nightly results for a failure. The
-nightly runs `cd e2e && scripts/run.sh [files]` (`npx e2e run` behind it, then always the perf tests alone and their report, `docs/performance.md`), on the stack of
+nightly runs the suite (`npx e2e run --exclude-tag perf [files]`), the perf tests alone with their report (`scripts/run.sh --tag perf`, `docs/performance.md`) and the integration specs, as 3 jobs, each on a stack of its own, started by
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. « Do not disturb » is the master push rule of the
@@ -24,6 +24,7 @@ It builds twake-chat-side-service from `../twake-chat-side-service`, branch
 from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, D551).
 The images of the stack are pinned by digest (`tag@sha256`), and Dependabot is not
 watching them: bump one by hand with `docker buildx imagetools inspect <image>`.
+A test names the fixtures it uses by destructuring its first parameter (`async ({ app, browser, screen }) => …`): the runner sets up only those, and refuses `async fixtures =>`. A helper takes the same object (`Fixtures` of `tests/flows.ts`, or a `Pick` of it).
 Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice,
 bob and dana up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack

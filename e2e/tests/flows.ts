@@ -1,10 +1,18 @@
-import { type test } from '@e2e-dev/web'
-import { credentials, expect } from 'e2e'
+import { type WebFixtures } from '@e2e-dev/web'
+import { type TestFixtures, credentials, expect } from 'e2e'
 
 import { findRoomId } from './rooms'
 import { answerAsAssistant } from './sideService'
 
-export type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
+/**
+ * What the helpers of the suite read. A test names these three in its first
+ * parameter (the runner sets up only the fixtures a test destructures there),
+ * then hands the helper the object it destructured.
+ */
+export type Fixtures = Pick<
+  TestFixtures & WebFixtures,
+  'app' | 'browser' | 'screen'
+>
 
 /**
  * As if the dialog of the first visit (D261) had been closed already, every
@@ -13,7 +21,7 @@ export type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
  */
 export async function skipPersonalization({
   browser
-}: Fixtures): Promise<void> {
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.personalized',
@@ -36,7 +44,9 @@ export async function skipPersonalization({
  * otherwise, and what the test sets on the app's origin would land on the
  * login page of the identity provider. Call it before `app.open`.
  */
-export async function seeNoAutoSignIn({ browser }: Fixtures): Promise<void> {
+export async function seeNoAutoSignIn({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.addInitScript(() => {
     if (sessionStorage.getItem('e2e-no-auto-seeded') !== null) return
     sessionStorage.setItem('e2e-no-auto-seeded', '1')
@@ -49,7 +59,9 @@ export async function seeNoAutoSignIn({ browser }: Fixtures): Promise<void> {
  * page; one signed out on purpose (flag `twake-chat.no-auto-sign-in`) sees
  * its button. Either way the login form of the identity provider comes next.
  */
-export async function reachSsoLogin({ screen }: Fixtures): Promise<void> {
+export async function reachSsoLogin({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   const deadline = Date.now() + 30_000
   while (Date.now() < deadline) {
     if (
@@ -186,7 +198,7 @@ export async function signedIn(
 export async function openChildProject({
   app,
   screen
-}: Fixtures): Promise<void> {
+}: Pick<Fixtures, 'app' | 'screen'>): Promise<void> {
   const roomId = await findRoomId('Child project 1')
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
@@ -196,13 +208,15 @@ export async function openChildProject({
  * The info of the open room: it stays closed until a press on the header
  * (its avatar, its name), and takes the place of the conversation (D75).
  */
-export async function showRoomInfo({ screen }: Fixtures): Promise<void> {
+export async function showRoomInfo({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
 }
 
 /** « Edit » of the info of the open room, then its « Permissions » when asked (D236). */
 export async function openRoomEdit(
-  { screen }: Fixtures,
+  { screen }: Pick<Fixtures, 'screen'>,
   { toPermissions = false }: { toPermissions?: boolean } = {}
 ): Promise<void> {
   await screen.getByTestId('info-edit').click({ timeout: 30_000 })
@@ -213,7 +227,9 @@ export async function openRoomEdit(
  * The user goes to another window. Playwright keeps every page focused, so
  * the page is told, as a window left behind sees it (D558).
  */
-export async function userGoesAway({ browser }: Fixtures): Promise<void> {
+export async function userGoesAway({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.evaluate(() => {
     document.hasFocus = () => false
     window.dispatchEvent(new Event('blur'))
@@ -221,7 +237,9 @@ export async function userGoesAway({ browser }: Fixtures): Promise<void> {
 }
 
 /** The user is back on the page, where a room on screen reads (D558). */
-export async function userComesBack({ browser }: Fixtures): Promise<void> {
+export async function userComesBack({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.evaluate(() => {
     document.hasFocus = () => true
     window.dispatchEvent(new Event('focus'))
@@ -229,12 +247,14 @@ export async function userComesBack({ browser }: Fixtures): Promise<void> {
 }
 
 /** Starts the call of the open room: its button left of the search (D315). */
-export async function startCall({ screen }: Fixtures): Promise<void> {
+export async function startCall({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('start-call').click({ timeout: 30_000 })
 }
 
 export async function openRoom(
-  { screen }: Fixtures,
+  { screen }: Pick<Fixtures, 'screen'>,
   name: string
 ): Promise<void> {
   // The whole name: « Perf 5000 » must not open « Perf 5000 encrypted »
@@ -262,7 +282,7 @@ export async function bobIsTheAssistant(fixtures: Fixtures): Promise<void> {
 export async function aliceLoginToken({
   browser,
   screen
-}: Fixtures): Promise<string> {
+}: Pick<Fixtures, 'browser' | 'screen'>): Promise<string> {
   const account = credentials.user('alice')
   const back = `${process.env.E2E_APP_URL ?? 'http://127.0.0.1:3100'}/embed/callback?state=e2e`
   await browser.goto(
@@ -280,7 +300,7 @@ export async function aliceLoginToken({
  * none does: the runner has no toHaveCSS.
  */
 export function cssOf(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string,
   property: string
 ): Promise<string> {
@@ -298,7 +318,9 @@ export function cssOf(
  * the notice that says so sits above the list meanwhile, 50 px tall, and
  * moves what a test of the layout measures.
  */
-export async function untilUnlocked({ screen }: Fixtures): Promise<void> {
+export async function untilUnlocked({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000
   })

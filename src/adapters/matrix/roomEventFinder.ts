@@ -5,6 +5,8 @@ import {
   Method
 } from 'matrix-js-sdk'
 
+import { ignoreExpected } from '@/domain/expected'
+
 /**
  * The events a room points to (a pin, the card of a meeting): from its
  * timeline when held there, else fetched from the server once and kept.
@@ -56,8 +58,11 @@ export class RoomEventFinder {
     if (held) return held
     try {
       return await this.fetch(roomId, eventId)
-      // eslint-disable-next-line no-restricted-syntax -- expected: an event gone or never readable is shown as such by the caller
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'an event gone or never readable is shown as such by the caller'
+      )
       return null
     }
   }
