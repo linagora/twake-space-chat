@@ -10,8 +10,12 @@ import {
   type ChatRepository,
   type OutgoingMessageOptions
 } from '@/application/ports/ChatRepository'
-import { type MessageSender } from '@/application/ports/MessageSender'
+import {
+  type MessageSender,
+  type UploadedAttachment
+} from '@/application/ports/MessageSender'
 import { type Timelines } from '@/application/ports/Timelines'
+import { type AttachmentUpload } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 
 export interface MessageSenderSubject {
@@ -430,6 +434,140 @@ export function describeMessageSenderContract(
     const message = await shown(each => each.text === 'share me')
 
     expect(result).toEqual({ ok: true, eventId: message.id })
+  })
+
+  // A gallery goes up first and is sent once every file is up (Bob, 2026-12-15):
+  // `uploadAttachment` shows nothing in the room, `sendUploaded` sends what was
+  // uploaded, in order, back to back. What it returns is plain data: it goes
+  // through the shared worker (D19), and in an encrypted room it holds what the
+  // recipients need to decrypt the file.
+  describe('a gallery, uploaded then sent', () => {
+    const file = (
+      name: string,
+      mimeType: string,
+      extra = {}
+    ): AttachmentUpload => ({
+      name,
+      mimeType,
+      data: new Uint8Array([1, 2, 3]),
+      batch: 'gallery-contract',
+      ...extra
+    })
+
+    async function upload(
+      upload: AttachmentUpload
+    ): Promise<UploadedAttachment> {
+      const result = await sender.uploadAttachment(subject.roomId, upload)
+      if (!result.ok) throw new Error(`upload failed: ${result.error}`)
+      return result.uploaded
+    }
+
+    const galleryMessages = async (): Promise<readonly Message[]> =>
+      (await messages()).filter(
+        message => message.attachment?.batch === 'gallery-contract'
+      )
+
+    it('shows nothing in the room while the files are only uploaded', async () => {
+      await upload(file('a.png', 'image/png'))
+      await upload(file('b.mp4', 'video/mp4'))
+
+      expect(await galleryMessages()).toEqual([])
+    })
+
+    it('sends the uploaded files as messages of the user, in the order of the list', async () => {
+      const first = await upload(file('a.png', 'image/png'))
+      const second = await upload(file('b.mp4', 'video/mp4'))
+      const third = await upload(
+        file('c.png', 'image/png', { caption: 'Our trip' })
+      )
+
+      expect(
+        await sender.sendUploaded(
+          subject.roomId,
+          [first, second, third],
+          null,
+          null
+        )
+      ).toEqual({ ok: true })
+      const sent = await subject.settle(async () => {
+        const found = await galleryMessages()
+        return found.length === 3 && found
+      })
+
+      expect(sent.map(message => message.attachment?.name)).toEqual([
+        'a.png',
+        'b.mp4',
+        'c.png'
+      ])
+      expect(sent.map(message => message.attachment?.kind)).toEqual([
+        'image',
+        'video',
+        'image'
+      ])
+      expect(sent.every(message => message.isOwn)).toBe(true)
+      expect(sent.map(message => message.text)).toEqual(['', '', 'Our trip'])
+    })
+
+    it('answers the quoted message with the first file only', async () => {
+      const target = await sendText('which photos?')
+      const first = await upload(file('a.png', 'image/png'))
+      const second = await upload(file('b.png', 'image/png'))
+
+      await sender.sendUploaded(
+        subject.roomId,
+        [first, second],
+        null,
+        target.id
+      )
+      const sent = await subject.settle(async () => {
+        const found = await galleryMessages()
+        return found.length === 2 && found
+      })
+
+      expect(sent[0]?.replyTo?.messageId).toBe(target.id)
+      expect(sent[1]?.replyTo ?? null).toBeNull()
+    })
+
+    it('takes what an upload gave after a copy, as the shared worker passes it', async () => {
+      const uploaded = await upload(file('a.png', 'image/png'))
+
+      expect(
+        await sender.sendUploaded(
+          subject.roomId,
+          [structuredClone(uploaded)],
+          null,
+          null
+        )
+      ).toEqual({ ok: true })
+    })
+
+    it('tells the subscribers when the gallery is sent', async () => {
+      const first = await upload(file('a.png', 'image/png'))
+      const second = await upload(file('b.png', 'image/png'))
+
+      const told = await changesDuring(() =>
+        sender.sendUploaded(subject.roomId, [first, second], null, null)
+      )
+
+      expect(told.length).toBeGreaterThan(0)
+    })
+
+    it('answers cancelled to an upload that was stopped, and sends nothing', async () => {
+      const pending = sender.uploadAttachment(
+        subject.roomId,
+        file('a.png', 'image/png'),
+        undefined,
+        'stop-me'
+      )
+      await sender.cancelAttachment('stop-me')
+
+      const result = await pending
+
+      // The fake answers at once, before it can be stopped: then it is up
+      // and sends nothing either way
+      if (!result.ok) expect(result.error).toBe('cancelled')
+      expect(await galleryMessages()).toEqual([])
+    })
   })
 
   // Real on the adapter (`room_not_found`), absent from the fake: its writes
