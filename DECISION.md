@@ -4539,7 +4539,7 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - A choice is a submenu, a form a dialog: never inside a menu.
 - Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
 
-## Dxxx. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
+## D940. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
 
 - **Before**: ticked messages showed a dark band, `grey.900` in both schemes, at the top of the timeline. The glass header floats over the timeline (D914), so its title, pinned pill and actions covered the band and its buttons.
 - **Now**: in a room, the header shows the selection instead of the room: the cross and the count on the left, the actions (Forward, Download, Copy, Pin, Delete) in the glass pill on the right, as icons with a tooltip below `md`. One layer, the same height: nothing overlaps, nothing jumps. Escape or the cross brings the room back.
