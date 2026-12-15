@@ -20,8 +20,6 @@ export interface AlbumEntry {
   progress: number | null
   /** What the server holds once it is up: the message is sent from it. */
   uploaded: UploadedFile | null
-  caption: string
-  mentions: Mention[]
 }
 
 /** Images and videos confirmed together, shown as one bubble until sent. */
@@ -30,13 +28,16 @@ export interface OutgoingAlbumState {
   /** Shared by its files: they make one album (#567). */
   batch: string
   replyToId: string | null
+  /** The text of the gallery: it goes with the send, never with an upload. */
+  caption: string
+  mentions: Mention[]
   entries: readonly AlbumEntry[]
   /** Every file is up and the messages are going out. */
   isSending: boolean
 }
 
 /** A picture or a video: what an album can hold. */
-export function isAlbumMedia(file: File): boolean {
+function isAlbumMedia(file: File): boolean {
   const kind = computeAttachmentKind(inferMimeType(file.name, file.type))
   return kind === 'image' || kind === 'video'
 }
@@ -64,7 +65,7 @@ export function splitGallery(staged: readonly StagedFile[]): {
     : { media: [], others: staged }
 }
 
-/** The files just confirmed, as an album; the caption goes with the last (D89). */
+/** The files just confirmed, as an album; the caption goes with the send (D89). */
 export function newAlbum(
   staged: readonly StagedFile[],
   caption: string,
@@ -75,19 +76,16 @@ export function newAlbum(
     id: randomId(),
     batch: randomId(),
     replyToId,
+    caption,
+    mentions,
     isSending: false,
-    entries: staged.map((item, index) => {
-      const isLast = index === staged.length - 1
-      return {
-        id: randomId(),
-        item,
-        status: 'uploading',
-        progress: null,
-        uploaded: null,
-        caption: isLast ? caption : '',
-        mentions: isLast ? mentions : []
-      }
-    })
+    entries: staged.map(item => ({
+      id: randomId(),
+      item,
+      status: 'uploading',
+      progress: null,
+      uploaded: null
+    }))
   }
 }
 
@@ -119,6 +117,49 @@ export function patchEntry(
   )
 }
 
+/** The album with that change, the others untouched. */
+export function changeAlbum(
+  albums: readonly OutgoingAlbumState[],
+  albumId: string,
+  edit: (album: OutgoingAlbumState) => OutgoingAlbumState
+): readonly OutgoingAlbumState[] {
+  return albums.map(album => (album.id === albumId ? edit(album) : album))
+}
+
+/** The album without that file. */
+export function withoutEntry(
+  album: OutgoingAlbumState,
+  entryId: string
+): OutgoingAlbumState {
+  return {
+    ...album,
+    entries: album.entries.filter(each => each.id !== entryId)
+  }
+}
+
+/** What the server holds of the files, in the order picked. */
+export function uploadedOf(album: OutgoingAlbumState): UploadedFile[] {
+  return album.entries.flatMap(entry => entry.uploaded ?? [])
+}
+
+/** What goes with the send of the gallery. */
+export function sendOptions(
+  album: OutgoingAlbumState,
+  threadId: string | null
+): {
+  threadId: string | null
+  replyToId: string | null
+  caption: string
+  mentions: Mention[]
+} {
+  return {
+    threadId,
+    replyToId: album.replyToId,
+    caption: album.caption,
+    mentions: album.mentions
+  }
+}
+
 export function hasEntry(
   albums: readonly OutgoingAlbumState[],
   albumId: string,
@@ -142,8 +183,6 @@ export function uploadOf(
     name: file.name,
     mimeType: inferMimeType(file.name, file.type),
     data,
-    caption: entry.caption,
-    captionMentions: entry.mentions,
     batch: album.batch,
     ...info
   }

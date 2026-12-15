@@ -54,7 +54,7 @@ export function OutgoingAlbums({
           <OutgoingAlbum
             key={album.id}
             tiles={album.entries.map(tileOf)}
-            caption={album.entries.at(-1)?.caption ?? ''}
+            caption={album.caption}
             isStart={display.bubbleAlign === 'left'}
             labels={{
               sending: t('chat.sendingFile'),

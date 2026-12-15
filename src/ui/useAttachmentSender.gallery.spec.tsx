@@ -17,7 +17,8 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { useAttachmentSender } from './useAttachmentSender'
 
 type UploadResult =
-  { ok: true; uploaded: { name: string } } | { ok: false; error: string }
+  | { ok: true; uploaded: { name: string } }
+  | { ok: false; error: string; maxSize?: number }
 interface UploadCall {
   name: string
   uploadId: string | undefined
@@ -152,6 +153,24 @@ async function uploadOf(name: string): Promise<UploadCall> {
 /** Ends the upload of that file, ok unless told otherwise. */
 async function finish(name: string, result?: UploadResult): Promise<void> {
   const call = await uploadOf(name)
+  await act(async () => {
+    call.finish(result)
+    await Promise.resolve()
+  })
+}
+
+/** Ends the nth upload of that file (1 = the first), ok unless told otherwise. */
+async function finishAttempt(
+  name: string,
+  attempt: number,
+  result?: UploadResult
+): Promise<void> {
+  const call = await waitFor(() => {
+    const found = uploads.filter(each => each.name === name)[attempt - 1]
+    if (!found)
+      throw new Error(`${name} did not upload ${String(attempt)} times`)
+    return found
+  })
   await act(async () => {
     call.finish(result)
     await Promise.resolve()
@@ -313,10 +332,14 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
       expect(mockSendUploaded).toHaveBeenCalledWith(
         '!room',
         [{ name: 'photo.png' }, { name: 'clip.mp4' }, { name: 'snap.png' }],
-        expect.objectContaining({ threadId: null, replyToId: null })
+        expect.objectContaining({
+          threadId: null,
+          replyToId: null,
+          caption: 'Our trip'
+        })
       )
-      const captions = uploads.map(call => call.file.caption ?? '')
-      expect(captions).toEqual(['', '', 'Our trip'])
+      // The caption goes with the send, never baked into an upload
+      expect(uploads.map(call => call.file.caption ?? '')).toEqual(['', '', ''])
       expect(new Set(uploads.map(call => call.file.batch)).size).toBe(1)
     })
 
@@ -336,6 +359,27 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
         )
       })
       expect(clearReply).toHaveBeenCalledTimes(1)
+    })
+
+    it('sends the caption with the new last file when the captioned last one is discarded after it failed', async () => {
+      await sendTogether([PHOTO, CLIP, SNAP], 'Our trip')
+      await finish('photo.png')
+      await finish('clip.mp4')
+      await finish('snap.png', { ok: false, error: 'connection_failed' })
+      const [, , failed] = tiles() as [HTMLElement, HTMLElement, HTMLElement]
+
+      fireEvent.click(
+        within(failed).getByRole('button', { name: 'chat.discard' })
+      )
+
+      await waitFor(() => {
+        expect(mockSendUploaded).toHaveBeenCalledTimes(1)
+      })
+      expect(mockSendUploaded).toHaveBeenCalledWith(
+        '!room',
+        [{ name: 'photo.png' }, { name: 'clip.mp4' }],
+        expect.objectContaining({ caption: 'Our trip' })
+      )
     })
 
     it('sends nothing when the user stops every file', async () => {
@@ -507,6 +551,145 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
 
       expect(mockCancel).toHaveBeenCalledWith(call.uploadId)
       expect(tiles()).toHaveLength(2)
+    })
+  })
+
+  describe('the messages fail to go once every file is up', () => {
+    async function allUp(): Promise<void> {
+      await sendTogether([PHOTO, CLIP, SNAP], 'Our trip')
+      await finish('photo.png')
+      await finish('clip.mp4')
+      await finish('snap.png')
+    }
+
+    it('uploads the files again, then sends, when the room turned encrypted meanwhile', async () => {
+      mockSendUploaded.mockResolvedValueOnce({
+        ok: false,
+        error: 'room_encryption_changed'
+      })
+      await allUp()
+
+      await finishAttempt('photo.png', 2)
+      await finishAttempt('clip.mp4', 2)
+      await finishAttempt('snap.png', 2)
+
+      await waitFor(() => {
+        expect(mockSendUploaded).toHaveBeenCalledTimes(2)
+      })
+      expect(uploads).toHaveLength(6)
+      expect(mockSendUploaded).toHaveBeenLastCalledWith(
+        '!room',
+        [{ name: 'photo.png' }, { name: 'clip.mp4' }, { name: 'snap.png' }],
+        expect.objectContaining({ caption: 'Our trip' })
+      )
+    })
+
+    it('shows the tiles loading again while the files go up again, nothing failed', async () => {
+      mockSendUploaded.mockResolvedValueOnce({
+        ok: false,
+        error: 'room_encryption_changed'
+      })
+      await allUp()
+
+      await waitFor(() => {
+        expect(uploads).toHaveLength(6)
+      })
+      for (const tile of tiles()) {
+        expect(within(tile).getByRole('progressbar')).toBeTruthy()
+      }
+      expect(screen.queryAllByTestId('outgoing-failed')).toHaveLength(0)
+    })
+
+    it('shows a failed tile, with its words, for any other failure', async () => {
+      mockSendUploaded.mockResolvedValueOnce({
+        ok: false,
+        error: 'connection_failed'
+      })
+      await allUp()
+
+      await waitFor(() => {
+        expect(screen.getAllByTestId('outgoing-failed').length).toBeGreaterThan(
+          0
+        )
+      })
+      expect(mockReport).toHaveBeenCalledWith(expect.any(String))
+      expect(tiles()).toHaveLength(3)
+      expect(uploads).toHaveLength(3)
+    })
+
+    it('sends again, without uploading again, at « retry »', async () => {
+      mockSendUploaded.mockResolvedValueOnce({
+        ok: false,
+        error: 'connection_failed'
+      })
+      await allUp()
+      const [retry] = await screen.findAllByRole('button', {
+        name: 'common.retry'
+      })
+
+      fireEvent.click(retry as HTMLElement)
+
+      await waitFor(() => {
+        expect(mockSendUploaded).toHaveBeenCalledTimes(2)
+      })
+      expect(uploads).toHaveLength(3)
+      expect(mockSendUploaded).toHaveBeenLastCalledWith(
+        '!room',
+        [{ name: 'photo.png' }, { name: 'clip.mp4' }, { name: 'snap.png' }],
+        expect.objectContaining({ caption: 'Our trip' })
+      )
+      await waitFor(() => {
+        expect(screen.queryByTestId('outgoing-album')).toBeNull()
+      })
+    })
+  })
+
+  describe('a file refused before it goes up', () => {
+    it.each([
+      ['too_large', { maxSize: 2 }, 'chat.tooLarge'],
+      ['empty_file', {}, 'chat.sendFailed']
+    ])(
+      'drops its tile and says why (%s); the others go, the caption on the last one sent',
+      async (error, extra, words) => {
+        await sendTogether([PHOTO, CLIP, SNAP], 'Our trip')
+
+        await finish('photo.png')
+        await finish('clip.mp4')
+        await finish('snap.png', { ok: false, error, ...extra })
+
+        expect(mockReport).toHaveBeenCalledWith(expect.stringContaining(words))
+        await waitFor(() => {
+          expect(mockSendUploaded).toHaveBeenCalledTimes(1)
+        })
+        expect(mockSendUploaded).toHaveBeenCalledWith(
+          '!room',
+          [{ name: 'photo.png' }, { name: 'clip.mp4' }],
+          expect.objectContaining({ caption: 'Our trip' })
+        )
+      }
+    )
+  })
+
+  describe('a file stopped while it goes up', () => {
+    it('leaves the album and the others go, with the caption', async () => {
+      await sendTogether([PHOTO, CLIP, SNAP], 'Our trip')
+      const call = await uploadOf('photo.png')
+      const [first] = tiles() as [HTMLElement]
+
+      fireEvent.click(
+        within(first).getByRole('button', { name: 'common.cancel' })
+      )
+      await finish('clip.mp4')
+      await finish('snap.png')
+
+      expect(mockCancel).toHaveBeenCalledWith(call.uploadId)
+      await waitFor(() => {
+        expect(mockSendUploaded).toHaveBeenCalledWith(
+          '!room',
+          [{ name: 'clip.mp4' }, { name: 'snap.png' }],
+          expect.objectContaining({ caption: 'Our trip' })
+        )
+      })
     })
   })
 

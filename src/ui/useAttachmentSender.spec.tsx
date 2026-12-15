@@ -267,6 +267,11 @@ describe('useAttachmentSender, files in the composer', () => {
   })
 
   it('puts the caption on the last file only, so the images stay one album (D89)', async () => {
+    const uploadAttachment = jest.fn((_room: string, file: { name: string }) =>
+      Promise.resolve({ ok: true, uploaded: { name: file.name } })
+    )
+    const sendUploadedAttachments = jest.fn().mockResolvedValue({ ok: true })
+    Object.assign(attachments, { uploadAttachment, sendUploadedAttachments })
     renderHost()
     typeInto('Trip')
     pick(PHOTO)
@@ -278,21 +283,22 @@ describe('useAttachmentSender, files in the composer', () => {
     send()
 
     await waitFor(() => {
-      expect(attachments.sendAttachment).toHaveBeenCalledTimes(2)
+      expect(sendUploadedAttachments).toHaveBeenCalledTimes(1)
     })
-    const calls = (attachments.sendAttachment?.mock.calls ?? []) as [
-      unknown,
-      Sent
-    ][]
-    const a = nth(calls, 0)[1]
-    const b = nth(calls, 1)[1]
-    expect(a).toEqual(
-      expect.objectContaining({ name: 'photo.png', caption: '' })
+    expect(attachments.sendAttachment).not.toHaveBeenCalled()
+    expect(sendUploadedAttachments).toHaveBeenCalledWith(
+      '!room',
+      [{ name: 'photo.png' }, { name: 'snap.png' }],
+      expect.objectContaining({ caption: 'Trip' })
     )
-    expect(b).toEqual(
-      expect.objectContaining({ name: 'snap.png', caption: 'Trip' })
+    // One album: the files go up under one batch
+    const uploads = uploadAttachment.mock.calls.map(
+      ([, file]) => file as { name: string; batch?: string; caption?: string }
     )
-    expect(a.batch).toBe(b.batch)
+    expect(uploads.map(file => file.name)).toEqual(['photo.png', 'snap.png'])
+    expect(uploads[0]?.batch).toBeTruthy()
+    expect(uploads[0]?.batch).toBe(uploads[1]?.batch)
+    expect(uploads.map(file => file.caption || '')).toEqual(['', ''])
   })
 
   it('answers the reply in progress with the first file, then ends the reply', async () => {
