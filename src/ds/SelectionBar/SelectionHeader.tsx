@@ -70,22 +70,32 @@ export function SelectionHeader({
           }}
         >
           <IconAction
+            sx={{ flexShrink: 0 }}
             size="small"
             label={closeLabel}
             data-testid="bulk-cancel"
             onClick={onClose}
           >
-            <Icon icon={Cross} size={16} />
+            <Icon icon={Cross} size={20} />
           </IconAction>
           <Box
             component="span"
             role="status"
             data-testid="message-selection-count"
-            sx={{ mr: 'auto', whiteSpace: 'nowrap', typography: 'h5' }}
+            sx={{
+              mr: 'auto',
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              typography: 'h5'
+            }}
           >
             {count}
           </Box>
-          <ActionPill>{children}</ActionPill>
+          <Box sx={{ flexShrink: 0, display: 'flex' }}>
+            <ActionPill>{children}</ActionPill>
+          </Box>
         </Box>
       }
     />

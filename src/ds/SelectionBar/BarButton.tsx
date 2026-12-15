@@ -31,7 +31,7 @@ export function BarButton({
   onClick: () => void
 }): ReactElement {
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const iconNode = <Icon icon={icon} size={16} />
+  const iconNode = <Icon icon={icon} size={isInHeader ? 20 : 16} />
   if (isInHeader && isNarrow) {
     return (
       <IconAction label={label} size="small" color={color} {...rest}>
