@@ -4,7 +4,7 @@
 // configured Drive (`TWAKE_DRIVE_URL`, a template: its domain is its host
 // without the first label) counts; the stack that is asked is the same host
 // without `-drive`.
-import { driveShareLinksOf } from './driveShare'
+import { driveShareLinksOf, fileFamilyOf, fileTypeLabel } from './driveShare'
 
 const TEMPLATE = 'https://{workplaceFqdn.localpart}.twake.linagora.com'
 const LINK =
@@ -104,5 +104,103 @@ describe('driveShareLinksOf', () => {
 
   it('reads nothing in a text without a link', () => {
     expect(driveShareLinksOf('Nothing to see', TEMPLATE)).toEqual([])
+  })
+})
+
+describe('fileTypeLabel', () => {
+  it('shows the extension in upper case', () => {
+    expect(fileTypeLabel('report.zip')).toBe('ZIP')
+    expect(fileTypeLabel('Photo.JpG')).toBe('JPG')
+  })
+
+  it('keeps the last extension of a name with several dots', () => {
+    expect(fileTypeLabel('archive.tar.gz')).toBe('GZ')
+  })
+
+  it('shows none for a name without extension', () => {
+    expect(fileTypeLabel('README')).toBeNull()
+    expect(fileTypeLabel('')).toBeNull()
+  })
+
+  it('shows none for a hidden file or a trailing dot', () => {
+    expect(fileTypeLabel('.hidden')).toBeNull()
+    expect(fileTypeLabel('a.')).toBeNull()
+  })
+
+  it('reads a one-letter name and extension', () => {
+    expect(fileTypeLabel('a.b')).toBe('B')
+  })
+})
+
+describe('fileFamilyOf', () => {
+  it.each([
+    ['application/zip', 'archive'],
+    ['application/x-zip-compressed', 'archive'],
+    ['application/vnd.rar', 'archive'],
+    ['application/x-7z-compressed', 'archive'],
+    ['application/x-tar', 'archive'],
+    ['application/gzip', 'archive'],
+    ['application/pdf', 'pdf'],
+    ['image/png', 'image'],
+    ['video/mp4', 'video'],
+    ['audio/mpeg', 'audio'],
+    [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'sheet'
+    ],
+    ['application/vnd.ms-excel', 'sheet'],
+    ['text/csv', 'sheet'],
+    [
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'slide'
+    ],
+    ['application/vnd.ms-powerpoint', 'slide'],
+    [
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text'
+    ],
+    ['application/msword', 'text'],
+    ['text/plain', 'text']
+  ])('tints %s as %s', (mime, family) => {
+    expect(fileFamilyOf(mime, 'file')).toBe(family)
+  })
+
+  it('trusts the MIME over the extension', () => {
+    expect(fileFamilyOf('image/png', 'a.zip')).toBe('image')
+  })
+
+  it.each([
+    ['a.zip', 'archive'],
+    ['a.rar', 'archive'],
+    ['a.7z', 'archive'],
+    ['a.tar', 'archive'],
+    ['a.gz', 'archive'],
+    ['a.pdf', 'pdf'],
+    ['a.xls', 'sheet'],
+    ['a.xlsx', 'sheet'],
+    ['a.ods', 'sheet'],
+    ['a.csv', 'sheet'],
+    ['a.ppt', 'slide'],
+    ['a.pptx', 'slide'],
+    ['a.odp', 'slide'],
+    ['a.doc', 'text'],
+    ['a.docx', 'text'],
+    ['a.odt', 'text'],
+    ['a.txt', 'text'],
+    ['a.md', 'text'],
+    ['A.XLSX', 'sheet']
+  ])('reads %s by its extension without a MIME type', (name, family) => {
+    expect(fileFamilyOf(null, name)).toBe(family)
+  })
+
+  it('falls back on the extension when the MIME type is generic', () => {
+    expect(fileFamilyOf('application/octet-stream', 'a.xlsx')).toBe('sheet')
+    expect(fileFamilyOf('', 'a.pdf')).toBe('pdf')
+  })
+
+  it('is other for an unknown type and extension', () => {
+    expect(fileFamilyOf(null, 'a.xyz')).toBe('other')
+    expect(fileFamilyOf('application/octet-stream', 'README')).toBe('other')
+    expect(fileFamilyOf(null, '')).toBe('other')
   })
 })
