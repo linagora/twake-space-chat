@@ -2461,17 +2461,6 @@ toujours pas en auto acceptation… on devrait auto accepter ».
 ## D298. Dialogs close with the X in their corner, the footer holds the action (asked by Swann, 2026-10-21; updates D257)
 
 Review V4, point 2: no « Close » / « Cancel » button beside the action. Every dialog has the X at the top right (`ui/ClosableDialogTitle`, an `IconAction` named « Close », beside the heading so the heading alone names the dialog); the footer keeps its actions only. A confirm is one action plus the X. Kept: « Decline » of an incoming verification (a real answer, not a way out).
-## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
-
-- The name a user gives a person in « Edit » (address book of ToM) now shows
-  in the room list, the header and the senders of messages, not only in the
-  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
-  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
-  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
-  name a direct room takes.
-- « Edit » is offered for any direct conversation: a person not in the
-  address book is added to it under that name.
-- Not yet: names inside replies, mentions, reactions and thread summaries.
 ## D349. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
 
 - Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
