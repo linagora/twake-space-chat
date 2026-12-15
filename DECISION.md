@@ -4515,7 +4515,7 @@ Clément: a task created from Chat should show in the conversation, with its car
 Decided in a meeting with the assistant team: the side panel is Twake Assistant, as in Drive and Twake Space; the harness stays the bot of the user.
 
 - **What**: a button of the header opens Twake Assistant in the side pane, the Cozy intent `OPEN io.cozy.ai.chat.conversations`, never an address of our own. Chips summarise the new messages, the conversation, or list its decisions and tasks. « Insert » adds an answer to the draft. The menu of a thread opens it on that thread.
-- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version: reading a period on request is the next step.
+- **What it knows**: only the text Chat gives it at the opening: about 100 messages read back, the newest 40,000 characters (its model reads 32K tokens). It sees neither the screen nor the messages that come later. No tool in this version. A period is read on request since D939.
 - **Never in an encrypted room**, even with the switch of D215 on: the switch promises one text at a time, while here the whole conversation would leave the encryption and the stack would keep it.
 - **Where not**: inside Twake Space, which has its own panel (D164); the room of the user's assistant; a space; without the stack of the workplace.
 - « Summarise the thread » folds the window of the thread (closes it on a phone): a window lies over the side pane and would hide the assistant.
@@ -4539,3 +4539,16 @@ A type error and a budget over its limit were found only at night and held `main
 - The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
 - With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
 - `src/ui/ImageAlbum.tsx`, `reactionChips`.
+
+## D939. Twake Assistant summarises a period the user picks (asked by a user, decided by Clément, 2026-12-15; updates D933)
+
+A user of the panel of D933 asked to pick the dates of the summary of a conversation. Mockup validated by Clément: https://claude.ai/artifact/Aq82qRF2UnEodMshTwjA3c.
+
+- **What**: the header « … » menu has « Summarize › », a submenu (the one of the message menu): Since my last read, Today, Last 7 days, Last 30 days, Custom range…. « Custom range… » opens a small dialog, From and To, days of the user's time zone, both included, never after today; it closes by its cross. A pick opens the side pane of D933 on the messages of that period alone. Its first chip is « Summarise <period> », then the decisions. Nothing goes to the AI before the user clicks a chip (D933).
+- **Not a sub-form in the menu**: a first mockup unfolded chips and dates inside the menu, which stretched every other item; the menu keeps its width.
+- **Where**: where D933 offers the panel (in the clear, not a space, not inside Twake Space, not the room of the user's assistant, the stack there).
+- **How**: the client pages back from the live timeline until a message older than the start is loaded, 20 pages at most (about 600 messages), then keeps the messages of the period. The transcript keeps the newest 40,000 characters of it (D933). « Since my last read » is the « new messages » chip of D933.
+- **Ceiling**: a period older than 20 pages, or longer than 40,000 characters, is summarised from its newest part, without saying so. Upgrade: jump to its start with `/timestamp_to_event` (MSC3030) and page forward.
+- **Matrix spec** (D418): not concerned, nothing new is sent to the homeserver.
+- Event `assistant_summary_period_picked` (the kind of period, never a date).
+- `src/domain/summaryPeriod.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/ui/useSummarize.tsx`, `src/ui/SummaryRangeDialog.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
