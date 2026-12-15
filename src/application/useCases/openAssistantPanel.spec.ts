@@ -17,6 +17,7 @@ const LABELS = {
   summariseNew: 'Summarise the new messages',
   summarise: 'Summarise the conversation',
   actions: 'Decisions and tasks',
+  summarisePeriod: 'Summarise the last 7 days',
   insert: 'Insert'
 }
 const request = (
@@ -431,5 +432,142 @@ describe('closing the assistant while it loads', () => {
 
     await expect(open).resolves.toBeUndefined()
     expect(analytics.events).toEqual([])
+  })
+})
+
+describe('opening the assistant on a period', () => {
+  const FROM = 1_000
+  const TO = 2_000
+  const at = (id: string, sentAt: number, text = id): Message =>
+    aMessage({ id, text, sentAt, senderName: 'Alice' })
+
+  it('holds only the messages within the bounds, both ends included', async () => {
+    const { panel, run } = setup({
+      room: {},
+      messages: [
+        at('$before', FROM - 1, 'too early'),
+        at('$start', FROM, 'at start'),
+        at('$mid', 1_500, 'in between'),
+        at('$end', TO, 'at end'),
+        at('$after', TO + 1, 'too late')
+      ]
+    })
+    void run({ period: { fromTs: FROM, toTs: TO } })
+    await settle()
+
+    const content = panel.shown[0]?.context.content ?? ''
+    expect(content).toContain('at start')
+    expect(content).toContain('in between')
+    expect(content).toContain('at end')
+    expect(content).not.toContain('too early')
+    expect(content).not.toContain('too late')
+  })
+
+  it('reads older pages back until a message older than the start is loaded', async () => {
+    const { panel, run, saveOlderMessages } = setup({
+      room: {},
+      messages: [at('$new', 1_800, 'recent')],
+      // popped from the end: the nearest page last
+      olderPages: [
+        [at('$ancient', 10, 'ancient')],
+        [at('$old', FROM - 5, 'was old'), at('$inside', 1_200, 'inside')],
+        [at('$just', 1_400, 'just before')]
+      ]
+    })
+    void run({ period: { fromTs: FROM, toTs: TO } })
+    await settle()
+
+    // Two pages reach a message older than the start; the third is not read
+    expect(saveOlderMessages).toHaveBeenCalledTimes(2)
+    const content = panel.shown[0]?.context.content ?? ''
+    expect(content).toContain('inside')
+    expect(content).toContain('just before')
+    expect(content).not.toContain('was old')
+  })
+
+  it('does not page back while the period is already covered, even with few messages', async () => {
+    const { run, saveOlderMessages } = setup({
+      room: {},
+      messages: [at('$a', 500), at('$b', 1_500)],
+      olderPages: [[at('$c', 100)]]
+    })
+    void run({ period: { fromTs: FROM, toTs: TO } })
+    await settle()
+    expect(saveOlderMessages).not.toHaveBeenCalled()
+  })
+
+  it('does not stop at 100 messages: it pages on while the period is not reached', async () => {
+    const many = Array.from({ length: 120 }, (_, i) => at(`$m${i}`, 1_500 + i))
+    const { run, saveOlderMessages } = setup({
+      room: {},
+      messages: many,
+      olderPages: [[at('$older', 10)]]
+    })
+    void run({ period: { fromTs: 0, toTs: TO } })
+    await settle()
+    expect(saveOlderMessages).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops when there is nothing older', async () => {
+    const { panel, run, saveOlderMessages } = setup({
+      room: {},
+      messages: [at('$only', 1_500, 'only one')]
+    })
+    void run({ period: { fromTs: 0, toTs: TO } })
+    await settle()
+    expect(saveOlderMessages).not.toHaveBeenCalled()
+    expect(panel.shown[0]?.context.content).toContain('only one')
+  })
+
+  it('reads at most 20 pages back for a period older than the history it can reach', async () => {
+    const pages = Array.from({ length: 30 }, (_, i) => [
+      at(`$p${i}`, 1_900 - i)
+    ])
+    const { run, saveOlderMessages } = setup({
+      room: {},
+      messages: [at('$live', 1_950)],
+      olderPages: pages
+    })
+    void run({ period: { fromTs: 0, toTs: TO } })
+    await settle()
+    expect(saveOlderMessages).toHaveBeenCalledTimes(20)
+  })
+
+  it('gives the period chip first, with its label, then the decisions chip', async () => {
+    const { panel, run } = setup({
+      room: {},
+      messages: [at('$a', 1_500, 'hello')]
+    })
+    void run({ period: { fromTs: FROM, toTs: TO } })
+    await settle()
+
+    const chips = panel.shown[0]?.context.suggestions ?? []
+    expect(chips.map(chip => chip.name)).toEqual(['period', 'actions'])
+    expect(chips[0]?.message).toBe('Summarise the last 7 days')
+    expect(chips[0]?.instructions).toEqual(expect.any(String))
+  })
+
+  it('a period with no message offers no chip, as an empty room does', async () => {
+    const { panel, run } = setup({
+      room: {},
+      messages: [at('$a', 5_000, 'later')]
+    })
+    void run({ period: { fromTs: FROM, toTs: TO } })
+    await settle()
+    expect(panel.shown[0]?.context.suggestions).toEqual([])
+  })
+
+  it('without a period it is unchanged: the new, conversation and decisions chips', async () => {
+    const { panel, run } = setup({
+      room: {},
+      messages: [said('$1', 'a'), said('$2', 'b')]
+    })
+    void run({ newSinceId: '$2' })
+    await settle()
+    expect(panel.shown[0]?.context.suggestions.map(chip => chip.name)).toEqual([
+      'new',
+      'all',
+      'actions'
+    ])
   })
 })
