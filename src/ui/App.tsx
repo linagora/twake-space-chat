@@ -115,9 +115,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         <LiveUpdates />
         <SharedTheme />
         <SharedLanguage />
-        <BrowserRouter>
-          <Screen />
-        </BrowserRouter>
+        <Screen />
         {addAgain ? (
           <AddAccountDialog
             initialServer={addAgain}
@@ -132,10 +130,11 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
 }
 
 function Screen(): ReactElement {
-  return window.location.pathname === INTENTS_PATH ? (
-    <IntentsPage />
-  ) : (
-    <RoomsScreen />
+  if (window.location.pathname === INTENTS_PATH) return <IntentsPage />
+  return (
+    <BrowserRouter>
+      <RoomsScreen />
+    </BrowserRouter>
   )
 }
 

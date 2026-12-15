@@ -1920,6 +1920,9 @@
     "taken": "Bereits belegt durch „%{action}“",
     "help": "Diese Tasten gelten nur auf diesem Gerät."
   },
+  "intent": {
+    "unavailable": "Diese Anfrage konnte in Chat nicht geöffnet werden."
+  },
   "mailShare": {
     "title": "In Chat besprechen",
     "to": "Senden an",

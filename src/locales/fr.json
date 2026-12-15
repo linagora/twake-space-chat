@@ -1920,6 +1920,9 @@
     "taken": "Déjà prise par « %{action} »",
     "help": "Ces touches valent pour cet appareil seulement."
   },
+  "intent": {
+    "unavailable": "Impossible d’ouvrir cette demande dans Chat."
+  },
   "mailShare": {
     "title": "Discuter dans Chat",
     "to": "Envoyer à",

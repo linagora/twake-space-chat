@@ -1920,6 +1920,9 @@
     "taken": "Already used by %{action}",
     "help": "These keys work on this device only."
   },
+  "intent": {
+    "unavailable": "This request could not be opened in Chat."
+  },
   "mailShare": {
     "title": "Discuss in Chat",
     "to": "Send to",

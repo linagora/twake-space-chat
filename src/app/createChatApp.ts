@@ -344,7 +344,6 @@ import { type MeetFeatures } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
 
 import { lazyBots } from './lazyBots'
-import { startIntentService } from './startIntentService'
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- its return type is ChatApp
 export function createChatApp(deps: {
@@ -533,6 +532,7 @@ export function createChatApp(deps: {
     makeFetchThreadMessages({ timelines }),
     (messages, names) => messages && renameSenders(messages, names)
   )
+  const findMailSender = directory ? makeFindMailSender({ directory }) : null
   const requestIntent: IntentFetch = (method, path, body) =>
     intentFetch
       ? intentFetch(method, path, body)
@@ -555,7 +555,13 @@ export function createChatApp(deps: {
         })
       : null,
     mailComposer: mailComposer ?? null,
-    startIntentService: () => startIntentService(requestIntent),
+    startIntentService: async () => {
+      const { startIntentService } = await import('./startIntentService')
+      return startIntentService(
+        requestIntent,
+        async email => (await findMailSender?.(email))?.userId ?? null
+      )
+    },
     meetingScheduler: meetingScheduler ?? null,
     taskCreator: taskCreator ?? null,
     taskReader: taskReader ?? null,
@@ -845,7 +851,7 @@ export function createChatApp(deps: {
         ? makeSearchContacts({ directory, analytics })
         : null,
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
-      findMailSender: directory ? makeFindMailSender({ directory }) : null,
+      findMailSender,
       fetchPerson: directory
         ? remotePeople && ownUserId
           ? makeFetchPerson({ directory, remotePeople, ownUserId })

@@ -104,12 +104,12 @@ framed_policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-s
 cat >/tmp/nginx/csp-embed.conf <<EOF
 add_header Content-Security-Policy "$framed_policy $space_origin" always;
 EOF
-# /intents (intents-headers.conf): the page Twake Mail frames for the intent
-# SHARE of an e-mail, which signs in as /embed/ does. Twake Mail may itself
-# sit in Twake Space: every ancestor of the chain must be allowed
+# Mail and Calendar frame /intents. When either sits in Space, every
+# ancestor of the chain must be allowed, including on the sign-in relay.
 mail_origin=$(origin "${TWAKE_MAIL_URL:-}")
+calendar_origin=$(origin "${TWAKE_CALENDAR_URL:-}")
 cat >/tmp/nginx/csp-intents.conf <<EOF
-add_header Content-Security-Policy "$framed_policy $mail_origin $space_origin" always;
+add_header Content-Security-Policy "$framed_policy $calendar_origin $mail_origin $space_origin" always;
 EOF
 # The Sentry tunnel: the app sends its reports to /errors, on its own origin,
 # and nginx passes them to the envelope endpoint of the project of the DSN.

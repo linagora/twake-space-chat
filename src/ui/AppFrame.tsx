@@ -490,6 +490,26 @@ function LocalMenus({ menus }: { menus: LocalBarMenus }): ReactElement {
   )
 }
 
+export function RoomShell(props: ChatShellProps): ReactElement {
+  const isInCall = useCallRoomId() !== null
+  return (
+    <>
+      <MiniPlayer />
+      <ChatShell
+        {...props}
+        banner={
+          <>
+            <OfflineBanner />
+            {isInCall ? <FloatingCall /> : <CallPlacementNote />}
+            {isInCall && <PipCall />}
+            {props.banner}
+          </>
+        }
+      />
+    </>
+  )
+}
+
 function CallPlacementNote(): null {
   useNotePlacement()
   return null
@@ -502,22 +522,12 @@ export function FramedShell(
   const { platform = null } = useChatApp()
   const { signOut } = useSession()
   const menus = useLocalBarMenus()
-  const isInCall = useCallRoomId() !== null
   return (
     <>
       <QuickSwitcher />
       <PersonalizeDialog />
-      <MiniPlayer />
-      <ChatShell
+      <RoomShell
         {...props}
-        banner={
-          <>
-            <OfflineBanner />
-            {isInCall ? <FloatingCall /> : <CallPlacementNote />}
-            {isInCall && <PipCall />}
-            {props.banner}
-          </>
-        }
         labels={{
           ...props.labels,
           bottomBar: t('frame.rail'),

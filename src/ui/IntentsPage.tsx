@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, type ReactElement } from 'react'
+import { useEffect, useRef, type ReactElement } from 'react'
 
-import { Alert, Button } from '@linagora/twake-mui'
+import { type ChatApp } from '@/app/createChatApp'
+import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
-import { Stack } from '@/ds/Stack/Stack'
-
+import { DirectChatIntent } from './DirectChatIntent'
+import { IntentUnavailable } from './IntentUnavailable'
 import { MailShareScreen } from './MailShareScreen'
 import { useChatApp } from './chatAppContext'
 import { intentServiceQuery } from './queries'
@@ -14,40 +15,50 @@ export function IntentsPage(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { data, isError } = useQuery(intentServiceQuery(app, accountKey))
-  const service = data?.service
+  if (data?.kind === 'directChat') {
+    return <DirectChatIntent userId={data.userId} service={data.service} />
+  }
+  if (data) return <MailShareIntent data={data} />
+  if (!isError) return <SplashLoader label={t('common.loading')} />
+  return <IntentUnavailable message={t('intent.unavailable')} />
+}
+
+function MailShareIntent({
+  data
+}: {
+  data: Extract<
+    Awaited<ReturnType<ChatApp['startIntentService']>>,
+    { kind: 'mailShare' }
+  >
+}): ReactElement {
+  const { t } = useI18n()
+  const { service, share } = data
+  const notified = useRef<typeof service | null>(null)
   useEffect(() => {
-    service?.notifyReadyToUse()
+    if (notified.current === service) return
+    notified.current = service
+    service.notifyReadyToUse()
   }, [service])
 
-  if (data?.share) {
+  if (share) {
     return (
       <MailShareScreen
-        share={data.share}
+        share={share}
         onDone={done => {
-          data.service.terminate(done)
+          service.terminate(done)
         }}
         onCancel={() => {
-          data.service.cancel()
+          service.cancel()
         }}
       />
     )
   }
-  if (!data && !isError) return <></>
   return (
-    <Stack padding={2} gap={2} align="start">
-      <Alert severity="error" role="alert">
-        {t('mailShare.unavailable')}
-      </Alert>
-      {service ? (
-        <Button
-          data-testid="intents-close"
-          onClick={() => {
-            service.cancel()
-          }}
-        >
-          {t('common.close')}
-        </Button>
-      ) : null}
-    </Stack>
+    <IntentUnavailable
+      message={t('mailShare.unavailable')}
+      onClose={() => {
+        service.cancel()
+      }}
+    />
   )
 }

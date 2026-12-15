@@ -4249,3 +4249,9 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - **Matrix spec** (D418): not concerned.
 - **Risk**: none on a host that never served Flutter, where nothing registers this file.
 - `public/web/flutter_service_worker.js`, `public/web/push_sw.js`, `docker/40-twake-env.sh`, `docker/nginx/default.conf`, `docs/deploy.md`; specs `src/domain/retireFlutterWorker.spec.ts`, `src/app/flutterRetirement.spec.ts`.
+
+## D962. Calendar and Contacts open direct conversations by Cozy intent (Quentin's request, reported in the PR review on 2026-12-16, updates D924)
+
+- The manifest registers `OPEN io.cozy.chat.conversations` at `/intents`. The Cozy stack selects the service. Twake Space keeps its separate room frame at `/embed/`.
+- Send exactly one target, a Matrix `userId` or an `email` resolved through the same ToM lookup as D924.
+- **Risk**. An allowed client can create a DM and invite its recipient by opening the intent without a confirmation click. The CSP allows the configured Mail, Calendar and Space origins and Chat itself. The direct-chat handshake also requires the stack's `frameAncestors`.

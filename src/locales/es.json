@@ -1920,6 +1920,9 @@
     "taken": "Ya la usa «%{action}»",
     "help": "Estas teclas valen solo en este dispositivo."
   },
+  "intent": {
+    "unavailable": "No se pudo abrir esta solicitud en Chat."
+  },
   "mailShare": {
     "title": "Comentar en Chat",
     "to": "Enviar a",

@@ -14,10 +14,16 @@
   },
   "standalone": true,
   "client_url_flag": "chatng.embedded-app-url",
+  "service_url_flag": "chatng.embedded-app-url",
   "intents": [
     {
       "action": "SHARE",
       "type": ["io.cozy.mails"],
+      "href": "/intents"
+    },
+    {
+      "action": "OPEN",
+      "type": ["io.cozy.chat.conversations"],
       "href": "/intents"
     }
   ],

@@ -53,6 +53,8 @@ export const chatKeys = {
     ['mail-sender', accountKey, email] as const,
   intentService: (accountKey: string) =>
     ['intent-service', accountKey] as const,
+  directChatIntent: (accountKey: string, userId: string | null) =>
+    ['direct-chat-intent', accountKey, userId] as const,
   ownProfileEditable: (accountKey: string) =>
     ['ownProfileEditable', accountKey] as const,
   pins: (accountKey: string, roomId: string) =>
@@ -243,6 +245,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   ownProfileEditable: false,
   'mail-sender': false,
   'intent-service': false,
+  'direct-chat-intent': false,
   pins: true,
   'room-meetings': true,
   contactsVisibility: true,

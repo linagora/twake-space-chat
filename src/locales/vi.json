@@ -1920,6 +1920,9 @@
     "taken": "Đã dùng cho “%{action}”",
     "help": "Các phím này chỉ áp dụng trên thiết bị này."
   },
+  "intent": {
+    "unavailable": "Không thể mở yêu cầu này trong Chat."
+  },
   "mailShare": {
     "title": "Thảo luận trong Chat",
     "to": "Gửi đến",

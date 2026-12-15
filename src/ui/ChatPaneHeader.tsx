@@ -40,6 +40,7 @@ interface ChatPaneHeaderProps {
   isInCall: boolean
   isListFolded: boolean
   onToggleList: () => void
+  intentActions?: ReactElement | undefined
   isAssistantRoom: boolean
   hasAssistant: boolean
   assistantOffer: 'invite' | 'pending' | null
@@ -112,13 +113,18 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
       subtitle={
         info ? subtitleOf({ ...props, isReadByBotOwner }, info, t) : undefined
       }
-      actions={<HeaderActions {...props} />}
+      actions={
+        <>
+          <HeaderActions {...props} />
+          {props.intentActions}
+        </>
+      }
     />
   )
 }
 
 function HeaderNavigation(props: ChatPaneHeaderProps): ReactElement | null {
-  if (props.isEmbedded) return null
+  if (props.isEmbedded || props.intentActions) return null
   return (
     <>
       <BackToList />
@@ -132,9 +138,13 @@ function HeaderNavigation(props: ChatPaneHeaderProps): ReactElement | null {
   )
 }
 
+const putsSearchInMenu = (props: ChatPaneHeaderProps): boolean =>
+  props.isInMenu && !props.intentActions
+
 function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
   const { t } = useI18n()
   const { roomId, isEmbedded, isInMenu } = props
+  const searchInMenu = putsSearchInMenu(props)
   const assistant = assistantActionOf(props, t)
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const pins = <HeaderPins {...props} isButton={isNarrow} />
@@ -151,7 +161,7 @@ function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
           mayStart={props.mayPost}
         />
       )}
-      {isEmbedded || isInMenu ? null : (
+      {isEmbedded || searchInMenu ? null : (
         <IconAction
           label={t('info.search')}
           data-testid="header-search"
@@ -160,7 +170,7 @@ function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
           <Icon icon={Magnifier} />
         </IconAction>
       )}
-      <RoomMenu {...props} assistant={assistant} />
+      <RoomMenu {...props} assistant={assistant} searchInMenu={searchInMenu} />
       <InfoToggle {...props} />
     </>
   )
@@ -225,7 +235,10 @@ function AssistantHeaderAction({
 }
 
 function RoomMenu(
-  props: ChatPaneHeaderProps & { assistant: AssistantAction }
+  props: ChatPaneHeaderProps & {
+    assistant: AssistantAction
+    searchInMenu: boolean
+  }
 ): ReactElement | null {
   const { t } = useI18n()
   const { info, isInfoOpen, onToggleInfo, onOpenProfile } = props
@@ -248,6 +261,7 @@ function RoomMenu(
           }
         : {})}
       summarize={props.assistantPanel?.summarize ?? null}
+      {...(props.searchInMenu ? { onSearch: props.onSearch } : {})}
       addContact={props.addContact}
       onOpenInfo={() => {
         if (!isInfoOpen) onToggleInfo()

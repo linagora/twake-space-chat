@@ -1,22 +1,38 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { I18nProvider } from '@/app/i18n'
 import { createChatApp } from '@/app/createChatApp'
-import { aRoom } from '@/test/builders'
+import { I18nProvider } from '@/app/i18n'
+import { startIntentService } from '@/app/startIntentService'
+import { type IntentFetch } from '@/application/ports/IntentFetch'
+import { type Contact } from '@/domain/contact'
+import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
+import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { IntentsPage } from './IntentsPage'
 import { ChatAppProvider } from './chatAppContext'
 
+jest.mock('@/app/session', () => ({
+  useSession: () => ({ state: { status: 'loading' } })
+}))
+
+jest.mock('@/ds/SplashLoader/SplashLoader', () => ({
+  SplashLoader: () => null
+}))
+jest.mock('./FeedbackButton', () => ({ FeedbackButton: () => null }))
+
 const service = {
   getData: jest.fn(),
+  getIntent: jest.fn(),
   terminate: jest.fn(),
   cancel: jest.fn(),
   throw: jest.fn(),
@@ -25,11 +41,35 @@ const service = {
   onData: jest.fn(() => () => undefined)
 }
 const createService = jest.fn()
+const readIntent = jest.fn()
+const MAIL_SHARE = { action: 'SHARE', type: 'io.cozy.mails' }
+const DIRECT_CHAT = { action: 'OPEN', type: 'io.cozy.chat.conversations' }
+
+function useIntent(attributes: { action: string; type: string }): void {
+  readIntent.mockResolvedValue({ data: { attributes } })
+  service.getIntent.mockReturnValue({ attributes })
+}
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/intents?intent=test-intent')
+  jest.spyOn(window, 'parent', 'get').mockReturnValue({} as Window)
+  useIntent(MAIL_SHARE)
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+  window.history.replaceState(null, '', '/')
+})
 
 jest.mock('cozy-interapp', () => ({
   __esModule: true,
   default: class {
-    createService = (...args: unknown[]): unknown => createService(...args)
+    constructor(private readonly options: { fetch: IntentFetch }) {}
+
+    async createService(id: string, ...args: unknown[]): Promise<unknown> {
+      await this.options.fetch('GET', `/intents/${id}`)
+      return createService(id, ...args)
+    }
   }
 }))
 
@@ -41,11 +81,37 @@ const DATA = {
   mailUrl: 'https://mail.twake.app/#/mailbox/inbox/42'
 }
 
-function renderPage(data: unknown): InMemoryChatRepository {
+const PEER = '@bob:t'
+const DM = `!dm-${PEER}`
+
+function renderPage(
+  data: unknown,
+  roomManagement = new InMemoryRoomManagement(),
+  contacts: readonly Contact[] = []
+): InMemoryChatRepository {
   createService.mockResolvedValue(service)
   service.getData.mockReturnValue(data)
   const repository = new InMemoryChatRepository({
-    rooms: [aRoom({ id: '!general:t', name: 'General' })]
+    rooms: [
+      aRoom({ id: '!general:t', name: 'General' }),
+      aRoom({ id: DM, name: 'Bob', kind: 'direct', directUserId: PEER })
+    ],
+    infos: [
+      {
+        roomId: DM,
+        name: 'Bob',
+        avatarUrl: null,
+        memberCount: 2,
+        description: null,
+        shareAlias: null,
+        notificationLevel: 'all'
+      }
+    ],
+    messages: {
+      [DM]: [
+        aMessage({ senderId: PEER, senderName: 'Bob', text: 'Hello from Bob' })
+      ]
+    }
   })
   const saveMessage = repository.saveMessage.bind(repository)
   jest.spyOn(repository, 'saveMessage').mockImplementation(async (...args) => {
@@ -54,19 +120,25 @@ function renderPage(data: unknown): InMemoryChatRepository {
   })
   const app = createChatApp({
     ...chatPorts(repository),
-    roomManagement: new InMemoryRoomManagement(),
+    roomManagement,
+    intentFetch: readIntent,
+    directory: Object.assign(new InMemoryDirectory({}), {
+      fetchContacts: () => Promise.resolve(contacts)
+    }),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics()
   })
   renderWithTheme(
-    <I18nProvider lang="en">
-      <QueryClientProvider client={new QueryClient()}>
-        <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:t' }}>
-          <IntentsPage />
-        </ChatAppProvider>
-      </QueryClientProvider>
-    </I18nProvider>
+    <StrictMode>
+      <I18nProvider lang="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:t' }}>
+            <IntentsPage />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    </StrictMode>
   )
   return repository
 }
@@ -77,6 +149,16 @@ describe('the page of the intent SHARE', () => {
 
     expect(await screen.findByText('Quarterly report')).toBeTruthy()
     expect(createService).toHaveBeenCalledTimes(1)
+    expect(createService).toHaveBeenCalledWith('test-intent', window, {
+      requireFrameAncestors: false
+    })
+    expect(readIntent).toHaveBeenCalledTimes(1)
+    expect(readIntent).toHaveBeenCalledWith(
+      'GET',
+      '/intents/test-intent',
+      undefined
+    )
+    expect(service.notifyReadyToUse).toHaveBeenCalledTimes(1)
   })
 
   it('ends the intent with the room, the event and the permalink once the mail is sent', async () => {
@@ -127,6 +209,7 @@ describe('the page of the intent SHARE', () => {
     createService.mockRejectedValue(new Error('no intent'))
     const app = createChatApp({
       ...chatPorts(new InMemoryChatRepository({})),
+      intentFetch: readIntent,
       roomManagement: new InMemoryRoomManagement(),
       encryption: new InMemoryEncryption({ validKey: 'k' }),
       verification: new InMemoryEncryption({ validKey: 'k' }),
@@ -144,5 +227,140 @@ describe('the page of the intent SHARE', () => {
     )
 
     expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+})
+
+describe('the direct chat intent', () => {
+  beforeEach(() => {
+    useIntent(DIRECT_CHAT)
+  })
+
+  it.each([{ userId: PEER }, { email: 'ROBERT@example.com' }])(
+    'opens the regular direct conversation and closes it (%j)',
+    async target => {
+      stubMediaBrowser()
+      jest
+        .spyOn(HTMLCanvasElement.prototype, 'getContext')
+        .mockReturnValue(null)
+      Object.assign(performance, {
+        clearMarks: () => undefined,
+        clearMeasures: () => undefined,
+        mark: () => undefined,
+        measure: () => ({ duration: 0 }),
+        getEntriesByName: () => []
+      })
+      const roomManagement = new InMemoryRoomManagement()
+      renderPage(target, roomManagement, [
+        {
+          userId: PEER,
+          displayName: 'Bob',
+          firstName: null,
+          lastName: null,
+          emails: ['robert@example.com'],
+          phones: [],
+          avatarUrl: null
+        }
+      ])
+
+      expect(await screen.findByText('Hello from Bob')).toBeTruthy()
+      expect(await screen.findByTestId('composer-input')).toBeTruthy()
+      expect(screen.queryByTestId('room-list')).toBeNull()
+      expect(roomManagement.directWith).toEqual([PEER])
+      expect(createService).toHaveBeenCalledWith('test-intent', window, {
+        requireFrameAncestors: true
+      })
+      expect(readIntent).toHaveBeenCalledTimes(1)
+      expect(service.notifyReadyToUse).toHaveBeenCalledTimes(1)
+
+      fireEvent.click(screen.getByTestId('pane-title-button'))
+      expect(await screen.findByTestId('info-panel')).toBeTruthy()
+      fireEvent.click(screen.getByTestId('info-back'))
+
+      fireEvent.click(screen.getByTestId('direct-chat-intent-close'))
+      expect(service.terminate).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText('Hello from Bob')).toBeNull()
+      expect(window.location.pathname).toBe('/intents')
+    }
+  )
+
+  it.each([{ userId: '@me:t' }, { userId: 'bob@example.com' }, { roomId: DM }])(
+    'rejects data that does not identify another Matrix user (%j)',
+    async data => {
+      const roomManagement = new InMemoryRoomManagement()
+      renderPage(data, roomManagement)
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(roomManagement.directWith).toEqual([])
+      fireEvent.click(screen.getByTestId('intents-close'))
+      expect(service.cancel).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('rejects a direct chat with both target fields before looking up the email', async () => {
+    createService.mockResolvedValue(service)
+    service.getData.mockReturnValue({
+      userId: PEER,
+      email: 'robert@example.com'
+    })
+    const findUserByEmail = jest.fn().mockResolvedValue(PEER)
+
+    await expect(
+      startIntentService(readIntent, findUserByEmail)
+    ).resolves.toMatchObject({
+      kind: 'directChat',
+      userId: null
+    })
+    expect(findUserByEmail).not.toHaveBeenCalled()
+  })
+
+  it('times out after 30 seconds and tells a late client that Chat stopped waiting', async () => {
+    jest.useFakeTimers()
+    try {
+      const handshake = Promise.withResolvers<typeof service>()
+      createService.mockReturnValue(handshake.promise)
+      const intent = startIntentService(readIntent, jest.fn())
+      const onTimeout = jest.fn()
+      void intent.catch(onTimeout)
+      const rejected = expect(intent).rejects.toThrow(
+        'Chat intent did not answer'
+      )
+
+      await jest.advanceTimersByTimeAsync(29_999)
+      expect(createService).toHaveBeenCalledTimes(1)
+      expect(onTimeout).not.toHaveBeenCalled()
+      expect(service.throw).not.toHaveBeenCalled()
+      await jest.advanceTimersByTimeAsync(1)
+      await rejected
+
+      handshake.resolve(service)
+      await jest.advanceTimersByTimeAsync(0)
+      expect(service.throw).toHaveBeenCalledTimes(1)
+      expect(service.throw).toHaveBeenCalledWith(
+        new Error('Chat stopped waiting for the intent')
+      )
+      expect(service.getData).not.toHaveBeenCalled()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('rejects a different service type after starting the direct-chat handshake', async () => {
+    service.getIntent.mockReturnValue({
+      attributes: { action: 'SHARE', type: 'io.cozy.mails' }
+    })
+    const roomManagement = new InMemoryRoomManagement()
+    renderPage({ userId: PEER }, roomManagement)
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(roomManagement.directWith).toEqual([])
+    expect(service.cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects an unsupported stack intent before the client handshake', async () => {
+    useIntent({ action: 'OPEN', type: 'io.cozy.calendar.events' })
+    renderPage({ userId: PEER })
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(createService).not.toHaveBeenCalled()
   })
 })

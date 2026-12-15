@@ -68,7 +68,10 @@ export function useIncomingCalls(pollWhileRinging: boolean): {
   return { calls, isSynced: isSuccess && syncState === 'ready' }
 }
 
-export function useRingingRoom(answering: string | null): {
+export function useRingingRoom(
+  answering: string | null,
+  onlyRoomId?: string
+): {
   roomId: string | undefined
   room: Room | undefined
   declined: readonly string[]
@@ -86,8 +89,12 @@ export function useRingingRoom(answering: string | null): {
     if (stillOn.length !== declined.length) saveDeclined(userId, stillOn)
   }, [declined, calls.active, isSynced, userId])
   const currentRoomId = app.calls.callControls?.currentRoomId() ?? null
-  const asked = answerAsked(userId)
-  const { roomId, isAskedRinging } = pickRing(calls.ringing, {
+  const requested = answerAsked(userId)
+  const asked = onlyRoomId && requested !== onlyRoomId ? null : requested
+  const ringing = onlyRoomId
+    ? calls.ringing.filter(roomId => roomId === onlyRoomId)
+    : calls.ringing
+  const { roomId, isAskedRinging } = pickRing(ringing, {
     asked,
     answering,
     declined,

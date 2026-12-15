@@ -17,7 +17,7 @@ import {
   DialogContentText
 } from '@linagora/twake-mui'
 
-import { isEmbedded } from '@/app/embedSignIn'
+import { isSpaceEmbed } from '@/app/embedSignIn'
 import { type AskedMessage } from '@/application/useCases/assistant'
 import { type Attachment } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
@@ -235,7 +235,7 @@ export function useMessageActions(
   const hasAssistant = useMyBot() !== null
   const isAssistantRoom = useIsMyAssistant().isRoom(roomId)
   const askAssistant =
-    hasAssistant && !isAssistantRoom && !isEmbedded()
+    hasAssistant && !isAssistantRoom && !isSpaceEmbed()
       ? app.assistant.askAssistant
       : null
   const {

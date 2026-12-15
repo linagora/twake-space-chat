@@ -118,6 +118,7 @@ describe('the registry of keys and the sync', () => {
     'scheduled',
     'mail-sender',
     'intent-service',
+    'direct-chat-intent',
     'task',
     'drive-share'
   ]
