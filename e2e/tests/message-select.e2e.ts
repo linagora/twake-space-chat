@@ -72,10 +72,14 @@ test('a user selects messages, copies two, then deletes them', async ({
     '1 message selected'
   )
   await expect(message('One')).toHaveAttribute('aria-checked', 'true')
-  // The bar is at the top of the conversation, above the messages (D183)
-  const bar = await screen.getByTestId('message-selection-bar').boundingBox()
-  const first = await message('One').boundingBox()
-  expect((bar?.y ?? 1e9) < (first?.y ?? 0)).toBe(true)
+  // The selection is shown in the header of the room, in place of the room
+  // (option A, 2026-12-15): no band above the messages, no title meanwhile
+  const header = screen.getByTestId('pane-header')
+  await expect(header.getByTestId('message-selection-bar')).toBeVisible()
+  await expect(screen.getByTestId('message-selection-bar')).toHaveCount(1)
+  await expect(header.getByTestId('pane-title-button')).toHaveCount(0)
+  await expect(header.getByTestId('header-more')).toHaveCount(0)
+  await expect(header.getByTestId('bulk-cancel')).toBeVisible()
   // No file ticked: no Download
   await expect(screen.getByTestId('bulk-download')).toHaveCount(0)
 
@@ -103,6 +107,10 @@ test('a user selects messages, copies two, then deletes them', async ({
   await screen.getByTestId('message-select').click()
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
+  // The room is back in the header
+  await expect(
+    screen.getByTestId('pane-header').getByTestId('pane-title-button')
+  ).toBeVisible()
   await expect(message('One')).toBeVisible()
 
   // Shift ticks the range from the first to the last; delete the three
@@ -148,7 +156,9 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
   await expect(screen.getByTestId('message-selection-count')).toHaveText(
     '1 file'
   )
-  await expect(screen.getByTestId('bulk-forward')).toBeEnabled()
+  await expect(
+    screen.getByTestId('pane-header').getByTestId('bulk-forward')
+  ).toBeEnabled()
   await expectNoAxeViolations(browser)
 
   // Download saves the file: a link with its name is clicked

@@ -4539,3 +4539,11 @@ A type error and a budget over its limit were found only at night and held `main
 - The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
 - With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
 - `src/ui/ImageAlbum.tsx`, `reactionChips`.
+
+## Dxxx. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
+
+- **Before**: ticked messages showed a dark band, `grey.900` in both schemes, at the top of the timeline. The glass header floats over the timeline (D914), so its title, pinned pill and actions covered the band and its buttons.
+- **Now**: in a room, the header shows the selection instead of the room: the cross and the count on the left, the actions (Forward, Download, Copy, Pin, Delete) in the glass pill on the right, as icons with a tooltip below `md`. One layer, the same height: nothing overlaps, nothing jumps. Escape or the cross brings the room back.
+- **Unchanged**: the thread window and the room list keep the band (`ds/SelectionBar`): neither has a floating header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/SelectionBar/SelectionHeader.tsx`, `PaneHeader` `bar`, `src/ui/MessageSelectionBar.tsx` `inHeader`.

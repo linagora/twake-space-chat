@@ -77,6 +77,11 @@ export interface PaneHeaderProps {
    * accessible name of the heading, read by screen readers only.
    */
   titlePlaceholder?: ReactNode
+  /**
+   * Replaces everything the header holds (navigation, title, actions) with
+   * one element: the selection of messages takes the room's place (D183).
+   */
+  bar?: ReactNode
 }
 
 export function PaneHeader({
@@ -95,7 +100,8 @@ export function PaneHeader({
   onTitleClick,
   isBarClickable = false,
   titleActionLabel,
-  titlePlaceholder
+  titlePlaceholder,
+  bar
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   const actionId = useId()
@@ -150,152 +156,160 @@ export function PaneHeader({
             })
       }}
     >
-      {navigation}
-      {/* Takes the row up to the actions; what it holds may be narrower. In
+      {bar ?? (
+        <>
+          {navigation}
+          {/* Takes the row up to the actions; what it holds may be narrower. In
           a floating header the title keeps ~96 px beside its avatar: the pill
           of the pin, with a basis of its own, is what gives way */}
-      <Box
-        sx={{
-          flex: 1,
-          minWidth: isTransparent ? 152 : 0,
-          display: 'flex',
-          alignItems: 'center'
-        }}
-      >
-        <Box
-          sx={{
-            minWidth: 0,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            // Floating over the faded messages (mask of the list, D930): no
-            // pill, a soft shadow on the text keeps it readable
-            ...(isTransparent
-              ? {
-                  textShadow: '0 1px 2px rgba(255,255,255,.6)',
-                  ...theme.applyStyles('dark', {
-                    textShadow: '0 1px 2px rgba(0,0,0,.4)'
-                  })
-                }
-              : {}),
-            ...(onTitleClick
-              ? {
-                  // The button of the title covers the avatar and the
-                  // subtitle too, and its hover them alone: as wide as they
-                  // are, as tall (no vertical padding: it would reach the
-                  // border of the 48 px header), nothing moved
-                  position: 'relative',
-                  mx: -1,
-                  px: 1,
-                  borderRadius: '12px',
-                  cursor: 'pointer',
-                  [CAN_HOVER]: {
-                    '&:hover': { backgroundColor: 'action.hover' }
-                  },
-                  '&:has(button:focus-visible)': {
-                    outline: 2,
-                    outlineOffset: -2
-                  }
-                }
-              : { flex: 1 })
-          }}
-        >
-          {avatar}
-          <Box sx={isTitleHidden ? visuallyHidden : { flex: 1, minWidth: 0 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              {titleMark}
-              <Typography
-                variant="h5"
-                component={level === 1 ? 'h1' : 'h2'}
-                noWrap
-                // A name in Arabic keeps its start, the ellipsis at its end
-                dir="auto"
-                ref={heading}
-                tabIndex={focusKey === undefined ? undefined : -1}
-                sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
-              >
-                {titlePlaceholder ? (
-                  <>
-                    <Box component="span" sx={visuallyHidden}>
-                      {title}
-                    </Box>
-                    {titlePlaceholder}
-                  </>
-                ) : onTitleClick ? (
-                  // A button in the heading, not around it: a heading may not
-                  // sit in a button; its area stretches over the whole block
-                  <Box
-                    component="button"
-                    type="button"
-                    data-testid="pane-title-button"
-                    // The name stays the title (that of the heading too); what a
-                    // press does is its description
-                    aria-describedby={titleActionLabel ? actionId : undefined}
-                    onClick={onTitleClick}
-                    sx={{
-                      all: 'unset',
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: isTransparent ? 152 : 0,
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            <Box
+              sx={{
+                minWidth: 0,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                // Floating over the faded messages (mask of the list, D930): no
+                // pill, a soft shadow on the text keeps it readable
+                ...(isTransparent
+                  ? {
+                      textShadow: '0 1px 2px rgba(255,255,255,.6)',
+                      ...theme.applyStyles('dark', {
+                        textShadow: '0 1px 2px rgba(0,0,0,.4)'
+                      })
+                    }
+                  : {}),
+                ...(onTitleClick
+                  ? {
+                      // The button of the title covers the avatar and the
+                      // subtitle too, and its hover them alone: as wide as they
+                      // are, as tall (no vertical padding: it would reach the
+                      // border of the 48 px header), nothing moved
+                      position: 'relative',
+                      mx: -1,
+                      px: 1,
+                      borderRadius: '12px',
                       cursor: 'pointer',
-                      // A target of 24 px at least (WCAG 2.5.8)
-                      display: 'inline-block',
-                      minHeight: 24,
-                      lineHeight: '24px',
-                      maxWidth: '100%',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      verticalAlign: 'middle',
-                      '&::after': {
-                        content: '""',
-                        position: 'absolute',
-                        inset: 0
+                      [CAN_HOVER]: {
+                        '&:hover': { backgroundColor: 'action.hover' }
+                      },
+                      '&:has(button:focus-visible)': {
+                        outline: 2,
+                        outlineOffset: -2
+                      }
+                    }
+                  : { flex: 1 })
+              }}
+            >
+              {avatar}
+              <Box
+                sx={isTitleHidden ? visuallyHidden : { flex: 1, minWidth: 0 }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  {titleMark}
+                  <Typography
+                    variant="h5"
+                    component={level === 1 ? 'h1' : 'h2'}
+                    noWrap
+                    // A name in Arabic keeps its start, the ellipsis at its end
+                    dir="auto"
+                    ref={heading}
+                    tabIndex={focusKey === undefined ? undefined : -1}
+                    sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
+                  >
+                    {titlePlaceholder ? (
+                      <>
+                        <Box component="span" sx={visuallyHidden}>
+                          {title}
+                        </Box>
+                        {titlePlaceholder}
+                      </>
+                    ) : onTitleClick ? (
+                      // A button in the heading, not around it: a heading may not
+                      // sit in a button; its area stretches over the whole block
+                      <Box
+                        component="button"
+                        type="button"
+                        data-testid="pane-title-button"
+                        // The name stays the title (that of the heading too); what a
+                        // press does is its description
+                        aria-describedby={
+                          titleActionLabel ? actionId : undefined
+                        }
+                        onClick={onTitleClick}
+                        sx={{
+                          all: 'unset',
+                          cursor: 'pointer',
+                          // A target of 24 px at least (WCAG 2.5.8)
+                          display: 'inline-block',
+                          minHeight: 24,
+                          lineHeight: '24px',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          verticalAlign: 'middle',
+                          '&::after': {
+                            content: '""',
+                            position: 'absolute',
+                            inset: 0
+                          }
+                        }}
+                      >
+                        {title}
+                      </Box>
+                    ) : (
+                      title
+                    )}
+                  </Typography>
+                  {titleBadge}
+                </Box>
+                {subtitle ? (
+                  <Typography
+                    variant="caption"
+                    component="p"
+                    noWrap
+                    // The grey of the secondary line of a room row
+                    // minHeight: an empty line (D466, a direct message not yet
+                    // known) keeps its height, so the header does not jump
+                    sx={{
+                      color: theme.vars.palette.text.secondary,
+                      minHeight: '1lh',
+                      // A link in the subtitle ellipsises inside the line. noWrap
+                      // clips overflow, so its focus ring is drawn inside the box
+                      '& button': {
+                        maxWidth: '100%',
+                        verticalAlign: 'bottom',
+                        '&:focus-visible': {
+                          outline: `2px solid ${theme.vars.palette.primary.main}`,
+                          outlineOffset: '-2px',
+                          borderRadius: '4px',
+                          textDecoration: 'underline'
+                        }
                       }
                     }}
+                    data-testid="pane-subtitle"
                   >
-                    {title}
+                    {subtitle}
+                  </Typography>
+                ) : null}
+                {onTitleClick && titleActionLabel ? (
+                  <Box component="span" id={actionId} sx={visuallyHidden}>
+                    {titleActionLabel}
                   </Box>
-                ) : (
-                  title
-                )}
-              </Typography>
-              {titleBadge}
-            </Box>
-            {subtitle ? (
-              <Typography
-                variant="caption"
-                component="p"
-                noWrap
-                // The grey of the secondary line of a room row
-                // minHeight: an empty line (D466, a direct message not yet
-                // known) keeps its height, so the header does not jump
-                sx={{
-                  color: theme.vars.palette.text.secondary,
-                  minHeight: '1lh',
-                  // A link in the subtitle ellipsises inside the line. noWrap
-                  // clips overflow, so its focus ring is drawn inside the box
-                  '& button': {
-                    maxWidth: '100%',
-                    verticalAlign: 'bottom',
-                    '&:focus-visible': {
-                      outline: `2px solid ${theme.vars.palette.primary.main}`,
-                      outlineOffset: '-2px',
-                      borderRadius: '4px',
-                      textDecoration: 'underline'
-                    }
-                  }
-                }}
-                data-testid="pane-subtitle"
-              >
-                {subtitle}
-              </Typography>
-            ) : null}
-            {onTitleClick && titleActionLabel ? (
-              <Box component="span" id={actionId} sx={visuallyHidden}>
-                {titleActionLabel}
+                ) : null}
               </Box>
-            ) : null}
+            </Box>
           </Box>
-        </Box>
-      </Box>
-      {actions}
+          {actions}
+        </>
+      )}
     </Box>
   )
   return isFloating ? (

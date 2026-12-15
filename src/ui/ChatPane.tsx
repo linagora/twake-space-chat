@@ -185,7 +185,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // The assistant keeps its card above its messages (D153); an empty
   // conversation shows its card after its lines
   const [cardAbove, cardBelow] = isEmpty ? [null, card] : [card, null]
-  const paneHeader = (
+  const roomHeader = (
     <ChatPaneHeader
       roomId={roomId}
       info={room.view?.info}
@@ -217,6 +217,21 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       addContact={contact.menuAction}
     />
   )
+
+  // Ticked messages take the place of the room in its header (no band over
+  // the timeline); put away while the call thread shows
+  const paneHeader =
+    !callThread.isCovered && messageActions.selection.ids ? (
+      <MessageSelectionBar
+        roomId={roomId}
+        messages={room.messages}
+        ids={messageActions.selection.ids}
+        onDone={messageActions.selection.stop}
+        inHeader={{ isFramed }}
+      />
+    ) : (
+      roomHeader
+    )
 
   return (
     <DropZone
@@ -265,16 +280,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           onBack={composer.composeOnReturn}
           onOpenProfile={onOpenProfile}
         />
-        {/* Put away, not unmounted, while the call thread shows: its place
-            is kept */}
-        {!callThread.isCovered && messageActions.selection.ids ? (
-          <MessageSelectionBar
-            roomId={roomId}
-            messages={room.messages}
-            ids={messageActions.selection.ids}
-            onDone={messageActions.selection.stop}
-          />
-        ) : null}
         <Timeline
           label={t('chat.timeline')}
           announcement={announcement}
