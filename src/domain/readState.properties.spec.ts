@@ -35,18 +35,21 @@ const timelineArb = (id: string): fc.Arbitrary<TimelineReadState> =>
       mentionCount,
       // a timeline that counts something has an event a receipt can point to
       latestEventId: hasEvent || unreadCount + mentionCount > 0 ? id : null,
-      mentions: mentionTimes.map((at, i) => ({ eventId: `${id}-m${i}`, at }))
+      mentions: mentionTimes.map((at, i) => ({
+        eventId: `${id}-m${String(i)}`,
+        at
+      }))
     }))
 
 const threadArb = (index: number): fc.Arbitrary<ThreadReadState> =>
   fc
     .record({
-      timeline: timelineArb(`$reply${index}`),
+      timeline: timelineArb(`$reply${String(index)}`),
       isParticipating: fc.boolean()
     })
     .map(({ timeline, isParticipating }) => ({
       ...timeline,
-      threadId: `$root${index}`,
+      threadId: `$root${String(index)}`,
       isParticipating
     }))
 
@@ -164,10 +167,11 @@ describe('read state, properties', () => {
         const shown = computeRoomUnread(room, flags)
         expect(shown.unreadCount).toBeLessThanOrEqual(loud.unreadCount)
         expect(shown.mentionCount).toBeLessThanOrEqual(loud.mentionCount)
-        if (flags.notificationLevel === 'mentions')
-          expect(shown.mentionCount).toBe(loud.mentionCount)
-        if (flags.notificationLevel === 'none')
-          expect(shown.mentionCount).toBe(0)
+        const expectedMentions = {
+          mentions: loud.mentionCount,
+          none: 0
+        }[flags.notificationLevel as string]
+        expect(shown.mentionCount).toBe(expectedMentions ?? shown.mentionCount)
       })
     )
   })
@@ -191,7 +195,7 @@ describe('read state, properties', () => {
             computeThreadUnread(room, flags)
           )
           const key = (m: { at: number; eventId: string }): string =>
-            `${m.at}:${m.eventId}`
+            `${String(m.at)}:${m.eventId}`
           expect(listUnreadMentions(other, flags).map(key).sort()).toEqual(
             listUnreadMentions(room, flags).map(key).sort()
           )
@@ -237,7 +241,7 @@ describe('read state, properties', () => {
         fc.integer({ min: 0, max: 30 }),
         fc.array(fc.integer({ min: 0, max: 29 }), { maxLength: 20 }),
         (length, unread, shownIndexes) => {
-          const ids = Array.from({ length }, (_, i) => `$e${i}`)
+          const ids = Array.from({ length }, (_, i) => `$e${String(i)}`)
           let remaining = Math.min(unread, length)
           let readPoint = length - remaining - 1
           for (const i of shownIndexes) {
