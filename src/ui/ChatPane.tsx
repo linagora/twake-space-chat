@@ -15,9 +15,9 @@ import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
 import { useAdoptOnOpen } from './FormerConversations'
 import { MessageRun } from './MessageRun'
-import { MessageSelectionBar } from './MessageSelectionBar'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
+import { MessageSelectionBar } from './lazyPanels'
 import { showDateJumpFailed } from './showDateJumpFailed'
 import { useAnnouncement } from './useAnnouncement'
 import {
@@ -223,20 +223,17 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     />
   )
 
-  // Ticked messages take the place of the room in its header (no band over
-  // the timeline); put away while the call thread shows
-  const paneHeader =
-    !callThread.isCovered && messageActions.selection.ids ? (
-      <MessageSelectionBar
-        roomId={roomId}
-        messages={room.messages}
-        ids={messageActions.selection.ids}
-        onDone={messageActions.selection.stop}
-        inHeader={{ isFramed }}
-      />
-    ) : (
-      roomHeader
-    )
+  // Ticked messages replace the room header; put away while the call thread shows
+  const paneHeader = (
+    <MessageSelectionBar
+      fallback={roomHeader}
+      roomId={roomId}
+      messages={room.messages}
+      ids={callThread.isCovered ? null : messageActions.selection.ids}
+      onDone={messageActions.selection.stop}
+      inHeader={{ isFramed }}
+    />
+  )
 
   return (
     <DropZone

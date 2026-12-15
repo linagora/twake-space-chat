@@ -13,11 +13,11 @@ import { moveToBottom, Timeline } from '@/ds/Timeline/Timeline'
 
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
-import { MessageSelectionBar } from './MessageSelectionBar'
 import { useOffersScribe } from './RoomScribeSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
+import { MessageSelectionBar } from './lazyPanels'
 import {
   chatKeys,
   LOCAL_READ,
@@ -155,14 +155,12 @@ export function ThreadConversation({
       disabled={messageActions.composer.isEditing}
     >
       <Stack grow>
-        {messageActions.selection.ids ? (
-          <MessageSelectionBar
-            roomId={roomId}
-            messages={messages ?? []}
-            ids={messageActions.selection.ids}
-            onDone={messageActions.selection.stop}
-          />
-        ) : null}
+        <MessageSelectionBar
+          roomId={roomId}
+          messages={messages ?? []}
+          ids={messageActions.selection.ids}
+          onDone={messageActions.selection.stop}
+        />
         {/* A banner at the top, as in the room */}
         {problem ? (
           <Alert
