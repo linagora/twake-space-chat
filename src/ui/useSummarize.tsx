@@ -3,12 +3,12 @@ import { useRef, useState, type ReactElement } from 'react'
 import { Ai, Icon } from '@linagora/twake-icons'
 
 import { type SummaryPeriod } from '@/domain/summaryPeriod'
-import { ExpandMore } from '@/ds/icons'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import {
   Submenu,
   type MessageToolbarSubmenuRow
 } from '@/ds/MessageToolbar/Submenu'
+import { ChevronRight } from '@/ds/icons'
 
 import { SummaryRangeDialog } from './SummaryRangeDialog'
 import { useI18n } from './useI18n'
@@ -81,15 +81,7 @@ export function useSummarize(
         icon={<Icon icon={Ai} />}
         label={t('summary.menu')}
         hasSubmenu
-        trailing={
-          <ExpandMore
-            width={16}
-            height={16}
-            fill="currentColor"
-            aria-hidden
-            style={{ transform: 'rotate(-90deg)', marginLeft: 4 }}
-          />
-        }
+        trailing={<Icon icon={ChevronRight} size={16} />}
         onClick={event => {
           setAnchor(event.currentTarget)
         }}

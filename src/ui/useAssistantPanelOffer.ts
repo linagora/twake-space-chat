@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 
 import { offersAssistantPanel } from '@/domain/roomTranscript'
-
 import {
   summaryBounds,
   summaryPickOf,
@@ -48,6 +47,21 @@ export function useAssistantPanelOffer(roomId: string): boolean {
   )
 }
 
+/** What the screen does with a period of the « Summarize › » menu. */
+export type OpenAssistant = (request: {
+  pick: SummaryPick
+  newSinceId: string | null
+  period: AssistantRequest['period']
+}) => void
+
+/** The assistant button of the header, and its « Summarize › » menu. */
+export interface AssistantPanel {
+  isOpen: boolean
+  onToggle: () => void
+  /** « Summarize › » of the header menu, where the screen can open it. */
+  summarize: SummarizeAction | null
+}
+
 /**
  * The button of the header: null where the assistant is not offered or the
  * screen gave no handler, else its state and what a press does.
@@ -63,21 +77,10 @@ export function useAssistantPanelAction(
     roomId: string
     isAssistantOpen?: boolean | undefined
     onToggleAssistant?: ((newSinceId: string | null) => void) | undefined
-    onOpenAssistant?:
-      | ((request: {
-          pick: SummaryPick
-          newSinceId: string | null
-          period: AssistantRequest['period']
-        }) => void)
-      | undefined
+    onOpenAssistant?: OpenAssistant | undefined
   },
   firstNewId: string | null
-): {
-  isOpen: boolean
-  onToggle: () => void
-  /** « Summarize › » of the header menu, where the screen can open it. */
-  summarize: SummarizeAction | null
-} | null {
+): AssistantPanel | null {
   const { onToggleAssistant, onOpenAssistant } = props
   const { t, lang } = useI18n()
   const isOffered = useAssistantPanelOffer(props.roomId)
