@@ -8,9 +8,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('Ctrl+K offers to join a room of another server named by its address', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('Ctrl+K offers to join a room of another server named by its address', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
@@ -30,9 +33,12 @@ test('Ctrl+K offers to join a room of another server named by its address', asyn
   )
 })
 
-test('Ctrl+K offers no Join for plain words', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('Ctrl+K offers no Join for plain words', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await browser.keyboard.press('Control+k')
   await screen.getByTestId('switcher-input').fill('lobby other example')
   await expect(screen.getByText('Join', { exact: true })).toHaveCount(0)

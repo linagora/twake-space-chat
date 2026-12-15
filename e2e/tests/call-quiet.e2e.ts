@@ -37,19 +37,18 @@ async function notificationTypesOf(roomId: string): Promise<unknown[]> {
 test(
   'a call started without ringing notifies the room and rings nobody',
   { timeout: 300_000 },
-  async fixtures => {
-    const { app, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const roomId = await createRoom(
       `Quiet call ${String(Date.now())}`,
       'Join when you want'
     )
-    await signedIn(fixtures)
+    await signedIn({ app, browser, screen })
     await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
     await screen.getByTestId('start-call').click({ timeout: 60_000 })
     await expect(screen.getByTestId('start-call-quiet')).toBeVisible()
     await expect(screen.getByTestId('join-call')).toBeVisible()
-    await expectNoAxeViolations(fixtures.browser)
+    await expectNoAxeViolations(browser)
     await screen.getByTestId('start-call-quiet').click()
 
     await expect(screen.getByTestId('call-stage')).toBeVisible({

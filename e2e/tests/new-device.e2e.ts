@@ -12,9 +12,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a new device of alice is announced, and « Yes » dismisses it', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('a new device of alice is announced, and « Yes » dismisses it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   // This browser noted the devices that exist: nothing is announced
   const isSeeded = async (): Promise<boolean> =>
     browser.evaluate(() =>

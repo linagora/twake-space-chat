@@ -12,16 +12,19 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('two toasts in a row: the second waits until the first is closed, then goes by itself', async fixtures => {
-  const { screen } = fixtures
+test('two toasts in a row: the second waits until the first is closed, then goes by itself', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Toast room ${stamp}`
   const folder = `Toast folder ${stamp}`
   await createRoom(room, `Hello ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   // A folder of its own, to delete later from its chip
-  await fixtures.app.open('/settings/folders')
+  await app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
   await expect(screen.getByTestId('folder-page')).toBeVisible({
     timeout: 30_000
@@ -37,7 +40,7 @@ test('two toasts in a row: the second waits until the first is closed, then goes
   ).toBeVisible({ timeout: 30_000 })
 
   // First toast: « Chat deleted », which has Undo, so stays until closed
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
   await screen.getByTestId('header-more').click()
   await screen.getByTestId('menu-delete-chat').click()
   await screen.getByTestId('confirm').click()
@@ -46,7 +49,7 @@ test('two toasts in a row: the second waits until the first is closed, then goes
 
   // At the bottom of the window, where twake-mui puts it (D488)
   const box = await deleted.boundingBox()
-  const height = await fixtures.browser.evaluate(() => window.innerHeight)
+  const height = await browser.evaluate(() => window.innerHeight)
   expect((box?.y ?? 0) + (box?.height ?? 0) / 2).toBeGreaterThan(height / 2)
 
   // Second toast asked for while the first shows: « Folder deleted »

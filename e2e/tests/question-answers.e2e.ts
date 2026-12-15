@@ -17,17 +17,20 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('« Oui » answers the newest question of the assistant, encrypted, sent again after a failure', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('« Oui » answers the newest question of the assistant, encrypted, sent again after a failure', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Question ${String(Date.now())}`
   const roomId = await createRoom(name, 'Bonjour', [], { encrypted: true })
-  await bobIsTheAssistant(fixtures)
+  await bobIsTheAssistant({ app, browser, screen })
   // The client in the page, as where there is no shared worker (D19): the
   // routes of the page do not see the requests of a shared worker
   await browser.addInitScript('delete window.SharedWorker')
   await bobAsks(roomId, 'Faut-il prévenir Pierre ?')
   await bobAsks(roomId, 'Puis-je envoyer le compte rendu ?')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   // The app in French: the answer is « oui », not « yes »
   await browser.evaluate(() => {
@@ -37,7 +40,7 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
     )
   })
   await app.open('/')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   // Under the newest question, nowhere else
   const asked = screen
@@ -96,13 +99,16 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
   })
 })
 
-test('the creator gets « Yes » once named, a third party never; a written answer, in the room or a thread, or the expiry closes a question', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the creator gets « Yes » once named, a third party never; a written answer, in the room or a thread, or the expiry closes a question', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Creator ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello', ['Any news?'])
   await bobAsks(roomId, 'Shall I book the room?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // Bob is neither the assistant of alice nor the creator: no buttons
   const booking = screen
@@ -123,7 +129,7 @@ test('the creator gets « Yes » once named, a third party never; a written answ
     })
   )
   await app.open('/')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await booking.getByRole('button', { name: 'Yes' }).click({ timeout: 30_000 })
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
   // The app in English: « yes »

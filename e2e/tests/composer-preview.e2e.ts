@@ -18,7 +18,7 @@ afterEach(async ({ browser }) => {
  * it ends: the browser keeps it for the tests that follow.
  */
 async function setMarkdownPreview(
-  { screen }: Fixtures,
+  { screen }: Pick<Fixtures, 'screen'>,
   on: boolean
 ): Promise<void> {
   await screen.getByTestId('open-settings').click()
@@ -34,12 +34,15 @@ async function setMarkdownPreview(
 // Hidden by default (Clément, 2026-11-25): no eye until the user turns
 // « Markdown preview » on in Settings › Appearance, then the eye is there
 // without a reload; off again, it leaves.
-test('the eye of the preview shows only once « Markdown preview » is on in the settings', async fixtures => {
-  const { screen } = fixtures
+test('the eye of the preview shows only once « Markdown preview » is on in the settings', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Preview setting ${String(Date.now())}`
   await createRoom(name, 'Is the eye there?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
 
   // Off on a device that never chose: no eye, even with Markdown typed
@@ -59,7 +62,7 @@ test('the eye of the preview shows only once « Markdown preview » is on in the
   await expect(on).toBeChecked()
 
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const eye = screen.getByTestId('composer-preview-toggle')
   await expect(eye).toBeVisible()
   // The draft typed before may come back: the field holds this alone
@@ -68,9 +71,9 @@ test('the eye of the preview shows only once « Markdown preview » is on in the
   await expect(screen.getByTestId('composer-preview')).toHaveText('oui')
 
   // Off again: the eye leaves
-  await setMarkdownPreview(fixtures, false)
+  await setMarkdownPreview({ screen }, false)
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-input')).toBeVisible()
   await expect(screen.getByTestId('composer-preview-toggle')).toHaveCount(0)
   await expect(screen.getByTestId('composer-preview')).toHaveCount(0)
@@ -80,14 +83,17 @@ test('the eye of the preview shows only once « Markdown preview » is on in the
 // eye, once « Markdown preview » is on, shows the message as the bubble
 // will, read-only; pressed again, the raw Markdown is back, unchanged, the
 // caret in the field.
-test('the eye shows the message rendered, then gives the raw Markdown back to edit', async fixtures => {
-  const { browser, screen } = fixtures
+test('the eye shows the message rendered, then gives the raw Markdown back to edit', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Composer preview ${String(Date.now())}`
   await createRoom(name, 'Preview before sending')
-  await signIn(fixtures)
-  await setMarkdownPreview(fixtures, true)
+  await signIn({ app, browser, screen })
+  await setMarkdownPreview({ screen }, true)
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   const eye = screen.getByTestId('composer-preview-toggle')
 
@@ -142,21 +148,24 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
   await expect(eye).toHaveAttribute('aria-pressed', 'false')
   await expect(eye).toBeDisabled()
 
-  await setMarkdownPreview(fixtures, false)
+  await setMarkdownPreview({ screen }, false)
 })
 
 // Clément, 2026-11-25 (reverses D807, back to D803): the eye sits in the row
 // of the tool buttons, right after « Aa », before the smiley, under the
 // text; nothing at the top right of the text any more. The classic layout
 // has no « Aa »: the eye ends its formats bar, over the text.
-test('the eye sits in the row of tools right after « Aa », and ends the formats bar of the classic composer', async fixtures => {
-  const { screen } = fixtures
+test('the eye sits in the row of tools right after « Aa », and ends the formats bar of the classic composer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Preview eye ${String(Date.now())}`
   await createRoom(name, 'Where the eye is')
-  await signIn(fixtures)
-  await setMarkdownPreview(fixtures, true)
+  await signIn({ app, browser, screen })
+  await setMarkdownPreview({ screen }, true)
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('Salut **ça va** ?')
@@ -193,7 +202,7 @@ test('the eye sits in the row of tools right after « Aa », and ends the format
   await screen.getByTestId('composer-style-classic').click()
   await expect(screen.getByTestId('composer-style-classic')).toBeChecked()
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
   const classicEye = (await screen
     .getByTestId('composer-preview-toggle')
@@ -227,9 +236,12 @@ test('the eye sits in the row of tools right after « Aa », and ends the format
 // the other choices of the page: two cards, « Off » with the Markdown as
 // typed, « On » with the message formatted as the eye draws it. The cards
 // are pictures: inert, nothing in them is read or takes the focus.
-test('« Markdown preview » is two cards, « On » showing the message formatted', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('« Markdown preview » is two cards, « On » showing the message formatted', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   const off = screen.getByTestId('markdown-preview-off')
@@ -278,12 +290,15 @@ test('« Markdown preview » is two cards, « On » showing the message formatte
 
 // « / » at the start of a line lists the block formats (Quentin, 2026-11-25):
 // « /code » then Enter opens the code card of D35, nothing is sent.
-test('« /code » then Enter opens the code card, nothing sent', async fixtures => {
-  const { screen } = fixtures
+test('« /code » then Enter opens the code card, nothing sent', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Slash formats ${String(Date.now())}`
   await createRoom(name, 'Formats after a slash')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
 
   await input.click()

@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
-import { openRoom, signedIn, startCall } from './flows'
+import { openRoom, signedIn, startCall, type Fixtures } from './flows'
 import {
   bobRoomAliceReadOnly,
   createRoom,
@@ -22,8 +22,6 @@ import {
 // beyond the media (recording, captions, transcription, raised hands).
 // One at a time: every call rings Alice wherever she is, in a modal dialog,
 // so two of these tests at once would ring each other.
-
-type Fixtures = Parameters<Parameters<typeof test>[2]>[0]
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -140,16 +138,15 @@ describe('calls', { serial: true }, () => {
   test(
     'a call detached keeps going in its window across the rooms, and comes back as it was',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const callName = `Window call ${stamp}`
       const roomId = await createRoom(callName, 'Hello')
       const otherName = `Window other ${stamp}`
       await createRoom(otherName, 'Elsewhere')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -166,13 +163,13 @@ describe('calls', { serial: true }, () => {
       await screen.getByTestId('call-window-top-left').click()
 
       // Another room: the call stays, with its controls
-      await openRoom(fixtures, otherName)
+      await openRoom({ screen }, otherName)
       await expect(screen.getByTestId('call-window')).toBeVisible()
       await expect(screen.getByTestId('leave-call')).toBeVisible()
 
       // Back in its room: still detached, the conversation stays free. By
       // the list: loading the page again would leave the call
-      await openRoom(fixtures, callName)
+      await openRoom({ screen }, callName)
       await expect(screen.getByTestId('call-window')).toBeVisible()
       await expect(screen.getByTestId('composer')).toBeVisible()
 
@@ -190,11 +187,10 @@ describe('calls', { serial: true }, () => {
   test(
     'a call window pulled by its corner keeps the size it was let go at, whatever the pointer does after',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Pull window ${stamp}`, 'Hello')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await browser.evaluate(() => {
         localStorage.setItem(
           'twake-chat:call-window',
@@ -202,7 +198,7 @@ describe('calls', { serial: true }, () => {
         )
       })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -255,8 +251,7 @@ describe('calls', { serial: true }, () => {
   test(
     'on a touch screen, every edge of the call window is a target of 24 px at least (D629)',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Touch window ${stamp}`, 'Hello')
       // A tablet held flat: the call floats in a window there (md and up)
@@ -285,7 +280,7 @@ describe('calls', { serial: true }, () => {
               )
           )
       })
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await browser.evaluate(() => {
         sessionStorage.setItem('e2e-coarse-pointer', '1')
         // In the middle of the screen: every side of it can be pressed
@@ -295,7 +290,7 @@ describe('calls', { serial: true }, () => {
         )
       })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -423,8 +418,7 @@ describe('calls', { serial: true }, () => {
   test(
     'a call pops out of the tab into a window of its own, and comes back as it was',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       // Chrome calls the handler of the media session when the user leaves
       // the tab; Playwright cannot leave it, nor click in that window. The
       // page keeps the handler the app set, and calls it at a key press: the
@@ -480,13 +474,13 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Pop out call ${stamp}`, 'Hello')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
       )
       expect(await isOffered()).toBe(false)
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -557,8 +551,7 @@ describe('calls', { serial: true }, () => {
   test(
     'a call pops out of the tab from the menu of its window, and comes back to it',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       /** What the window of its own shows, null while none is open. */
       const popped = (): Promise<string[] | null> =>
         browser.evaluate(() => {
@@ -575,12 +568,12 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Pop out by hand ${stamp}`, 'Hello')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
       )
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -627,10 +620,9 @@ describe('calls', { serial: true }, () => {
   test(
     'a call out of the tab is never lost: the page says so, brings it back and hangs up',
     { timeout: 300_000 },
-    async fixtures => {
+    async ({ app, browser, screen }) => {
       // In Arc the window vanished with no word to the page: the call went
       // on, shown nowhere (Clément, 2026-11-09). The page keeps a way to it
-      const { app, browser, screen } = fixtures
       const popped = (): Promise<boolean> =>
         browser.evaluate(() =>
           Boolean(
@@ -644,12 +636,12 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Never lost ${stamp}`, 'Hello')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
       )
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -697,12 +689,11 @@ describe('calls', { serial: true }, () => {
   test(
     'with « Pop calls out into a window » on, the click that starts a call opens it in its window',
     { timeout: 300_000 },
-    async fixtures => {
+    async ({ app, browser, screen }) => {
       // Settings › Personalization (Clément, 2026-11-25), off by default: on,
       // the call opens in its window of the system (D618/D619) at the click
       // of « Start a call », a gesture Playwright gives as a user would. The
       // browser keeps the choice: the test turns it off again before it ends
-      const { app, browser, screen } = fixtures
       const popped = (): Promise<string[] | null> =>
         browser.evaluate(() => {
           const shown = (
@@ -729,7 +720,7 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Auto pop out ${stamp}`, 'Hello')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
       )
@@ -750,7 +741,7 @@ describe('calls', { serial: true }, () => {
 
       // The click of « Start a call »: the call in its window, at once
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect
         .poll(popped, { timeout: 60_000 })
@@ -770,7 +761,7 @@ describe('calls', { serial: true }, () => {
       // Off again: the next call stays in its room
       await setPopOutCalls(false)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -784,18 +775,17 @@ describe('calls', { serial: true }, () => {
   test(
     'the room list brought back during a call folds again for the next call (D591)',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const firstName = `Fold first ${stamp}`
       const firstId = await createRoom(firstName, 'First call')
       const secondName = `Fold second ${stamp}`
       await createRoom(secondName, 'Second call')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(firstId)}`)
 
       // The call starts: the list folds by itself; she brings it back
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -809,7 +799,7 @@ describe('calls', { serial: true }, () => {
 
       // A new call in the same room, without a reload (it would forget the
       // choice): the list folds again; she brings it back once more
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -822,8 +812,8 @@ describe('calls', { serial: true }, () => {
       await expect(screen.getByTestId('room-list')).toBeVisible()
 
       // Another call, in another room opened by the list: it folds again
-      await openRoom(fixtures, secondName)
-      await startCall(fixtures)
+      await openRoom({ screen }, secondName)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 60_000
@@ -838,13 +828,12 @@ describe('calls', { serial: true }, () => {
   test(
     'two people hold a call: each sees the other, and Bob is heard',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Call ${stamp}`, 'Call me when you can')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
-        await signedIn(fixtures)
+        await signedIn({ app, browser, screen })
         // Bob started the call of a group: everyone of the room is rung
         // (MSC4075), Alice too, wherever she is in the app
         await expect(screen.getByTestId('incoming-call')).toBeVisible({
@@ -1094,7 +1083,7 @@ describe('calls', { serial: true }, () => {
 
         // The next call of this browser starts on the device picked, even
         // after a reload; the reload also brings the real getUserMedia back
-        await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
         await screen.getByTestId('start-call').click()
         await screen.getByTestId('join-call').click()
         await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
@@ -1115,13 +1104,12 @@ describe('calls', { serial: true }, () => {
   test(
     'in a channel, Meet records the call, captions it, and shows the raised hands',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Meet ${stamp}`, 'Shall we record?')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
-        await aliceJoins(fixtures, roomId, 1)
+        await aliceJoins({ app, browser, screen }, roomId, 1)
         // A channel is in the clear (D17): Meet reads the media
         await expect(screen.getByTestId('call-stage')).toHaveAttribute(
           'data-encrypted',
@@ -1237,8 +1225,7 @@ describe('calls', { serial: true }, () => {
   test(
     'a call in an encrypted room is encrypted, and Meet offers only the hand',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Private ${stamp}`, 'Just us', [], {
         encrypted: true
@@ -1248,7 +1235,9 @@ describe('calls', { serial: true }, () => {
         // No ring expected here: Alice's device may be newer than the ring,
         // which came encrypted for the devices of its time; a real direct
         // room (m.direct) rings by its membership instead
-        await aliceJoins(fixtures, roomId, 1, 2, { ring: false })
+        await aliceJoins({ app, browser, screen }, roomId, 1, 2, {
+          ring: false
+        })
         await expect.poll(() => bob.tiles(), { timeout: 30_000 }).toBe(2)
 
         // Bob's media is decrypted with the key MatrixRTC shared for his
@@ -1283,14 +1272,13 @@ describe('calls', { serial: true }, () => {
   test(
     'the Video tile of the info of a channel opens the screen before the call',
     { timeout: 120_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const roomId = await createRoom(
         `Info video ${String(Date.now())}`,
         'Call from the info',
         []
       )
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await declineRing(screen, false)
       await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
@@ -1306,14 +1294,13 @@ describe('calls', { serial: true }, () => {
   test(
     'the camera of the header is the size of the search beside it',
     { timeout: 120_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const roomId = await createRoom(
         `Header icons ${String(Date.now())}`,
         'Camera beside the search',
         []
       )
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await declineRing(screen, false)
       await expect(screen.getByTestId('start-call')).toBeVisible({
@@ -1336,15 +1323,14 @@ describe('calls', { serial: true }, () => {
   test(
     'one person from two devices stays in the call twice',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Devices ${stamp}`, 'From two devices')
       const laptop = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       const phone = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         // Two devices, one person: the button counts people, the grid devices
-        await aliceJoins(fixtures, roomId, 1, 3)
+        await aliceJoins({ app, browser, screen }, roomId, 1, 3)
         // Nobody is thrown out for the other device of the same person
         await new Promise(resolve => setTimeout(resolve, 5_000))
         expect(laptop.tiles()).toBe(3)
@@ -1361,13 +1347,12 @@ describe('calls', { serial: true }, () => {
   test(
     'leaving a call while the other stays does not ring the one who left',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Leaver ${stamp}`, 'Stay a while')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
-        await aliceJoins(fixtures, roomId, 1)
+        await aliceJoins({ app, browser, screen }, roomId, 1)
         await screen.getByTestId('leave-call').click()
         await expect(screen.getByTestId('call-stage')).toHaveCount(0)
         // Bob stays in the call: it does not ring Alice again
@@ -1383,14 +1368,13 @@ describe('calls', { serial: true }, () => {
   test(
     'the chat of a call in a channel goes to a thread of the channel (D105)',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Standup ${stamp}`, 'Standup at ten')
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       // Alice starts the call: no one in it yet
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 30_000
@@ -1447,15 +1431,14 @@ describe('calls', { serial: true }, () => {
   test(
     'a thread opened from the channel beside a call replaces that column, with a Back button (#962)',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Lunch ${stamp}`, 'Lunch plans', [
         'Pizza at noon'
       ])
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       const column = screen.getByTestId('call-conversation')
       const toggle = screen.getByTestId('call-thread-toggle')
@@ -1500,8 +1483,7 @@ describe('calls', { serial: true }, () => {
   test(
     'typing in the thread of a call reads no history of the channel put away behind it',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       // More messages than an open room mounts (D628): older ones to read
       const roomId = await createRoomWithOldMessage(
@@ -1509,7 +1491,7 @@ describe('calls', { serial: true }, () => {
         'The oldest message',
         120
       )
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       // The first timeline of the page; found by test id even when put away
       const channel = screen
@@ -1517,7 +1499,7 @@ describe('calls', { serial: true }, () => {
         .first()
         .getByTestId('message')
       await expect(channel.first()).toBeVisible({ timeout: 30_000 })
-      await startCall(fixtures)
+      await startCall({ screen })
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-thread-toggle')).toHaveText(
         'Show the channel',
@@ -1543,13 +1525,12 @@ describe('calls', { serial: true }, () => {
   test(
     'a member who may not post is not offered to start a call',
     { timeout: 120_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const roomId = await bobRoomAliceReadOnly(
         `Read only call ${String(Date.now())}`,
         'Announcements only'
       )
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
       // Starting a call sends the message that opens its thread (D105)
@@ -1565,8 +1546,7 @@ describe('calls', { serial: true }, () => {
   test(
     'a 200-character name stays on its call tile, on one line, cut by an ellipsis',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const name = `${UNBREAKABLE} ${LONG_NAME}`.slice(0, 200)
       const caller = await registerPerson('longtile', name)
@@ -1575,7 +1555,7 @@ describe('calls', { serial: true }, () => {
       const localpart = caller.userId.slice(1, caller.userId.indexOf(':'))
       const other = await bobJoinsTheCall(app.baseUrl ?? '', roomId, localpart)
       try {
-        await aliceJoins(fixtures, roomId, 1)
+        await aliceJoins({ app, browser, screen }, roomId, 1)
         await expect(
           screen
             .getByTestId('call-tile')
@@ -1632,8 +1612,7 @@ describe('calls', { serial: true }, () => {
   test(
     'inside Twake Space, the call covers its whole page while it lasts',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Framed call ${stamp}`, 'Call from space')
       // A Twake Space that greets the frame on its load and when it says ready, and grows it as asked (D47)
@@ -1666,7 +1645,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open('/twake-space-e2e/call')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')
@@ -1700,8 +1679,7 @@ addEventListener('message', event => {
   test(
     'Twake Space starts a call in a small window, the call alone until it grows',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Meeting ${stamp}`, 'Instant meeting')
       // A Twake Space that boots the frame on `?call=start` and draws the
@@ -1733,7 +1711,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open('/twake-space-e2e/meeting')
       const chat = browser.frameLocator('iframe[title="Chat"]')
       const frameSearch = (): Promise<string> =>
@@ -1817,13 +1795,12 @@ addEventListener('message', event => {
   test(
     'in a call in one tab, the same call is not joined again from another tab',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Two tabs ${stamp}`, 'Call me')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
-        await aliceJoins(fixtures, roomId, 1)
+        await aliceJoins({ app, browser, screen }, roomId, 1)
         // The second tab of the same browser shares the session
         await browser.evaluate(id => {
           ;(window as unknown as { callTab?: Window | null }).callTab =
@@ -1881,8 +1858,7 @@ addEventListener('message', event => {
   test(
     'inside Twake Space, a call of another room rings, and is answered in place (D110)',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const shownId = await createRoom(`Space room ${stamp}`, 'Shown in Space')
       const callingId = await createRoom(`Other room ${stamp}`, 'Bob calls')
@@ -1931,7 +1907,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await app.open('/twake-space-e2e/ring')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')

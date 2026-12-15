@@ -56,8 +56,7 @@ async function bobMembership(roomId: string): Promise<string | null> {
 test(
   'alice creates an open Broadcast, posts, and its public page shows the post',
   { timeout: 300_000 },
-  async fixtures => {
-    const { browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Studio news ${stamp}`
     const slug = `studio-news-${stamp}`
@@ -67,7 +66,7 @@ test(
     await aliceBroadcastBobJoined(channel)
     const plain = `Plain talk ${stamp}`
     await createRoomAlone(plain, 'Anyone posts here')
-    await signIn(fixtures, 'alice')
+    await signIn({ app, browser, screen }, 'alice')
 
     // The « New » menu of the room list makes it
     await screen.getByTestId('create-room').click()
@@ -95,12 +94,12 @@ test(
     await expect(rowOf(plain)).toBeVisible()
 
     // Empty, it offers to copy the link of its public page (D112)
-    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await app.open(`/rooms/${encodeURIComponent(roomId)}`)
     await expect(screen.getByTestId('empty-public-link')).toBeVisible({
       timeout: 30_000
     })
     // Its info gives the link, beside the search too
-    await showRoomInfo(fixtures)
+    await showRoomInfo({ screen })
     await expect(screen.getByTestId('page-link')).toHaveText(
       `${PAGES}/b/${slug}`,
       { timeout: 30_000 }
@@ -134,8 +133,8 @@ test(
       )
       .toBe('#006BD8')
     // Still picked after a reload
-    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
-    await showRoomInfo(fixtures)
+    await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo({ screen })
     await screen.getByTestId('info-edit').click()
     await expect(screen.getByTestId('page-color-3')).toHaveAttribute(
       'aria-checked',
@@ -173,15 +172,15 @@ test(
     // join: its page is an opt-in of its owner, over a history anyone reads
     // (D178)
     const plainId = await findRoomId(plain)
-    await fixtures.app.open(`/rooms/${encodeURIComponent(plainId)}`)
-    await showRoomInfo(fixtures)
+    await app.open(`/rooms/${encodeURIComponent(plainId)}`)
+    await showRoomInfo({ screen })
     await expect(screen.getByTestId('info-more')).toBeVisible({
       timeout: 30_000
     })
     await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
     const channelId = await findRoomId(channel)
-    await fixtures.app.open(`/rooms/${encodeURIComponent(channelId)}`)
-    await showRoomInfo(fixtures)
+    await app.open(`/rooms/${encodeURIComponent(channelId)}`)
+    await showRoomInfo({ screen })
     await expect(screen.getByTestId('info-more')).toBeVisible({
       timeout: 30_000
     })
@@ -193,11 +192,10 @@ test(
 test(
   'a Broadcast on approval: no public page, bob asks, alice approves',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Members club ${stamp}`
-    await signIn(fixtures, 'alice')
+    await signIn({ app, browser, screen }, 'alice')
 
     await screen.getByTestId('create-room').click()
     await screen.getByTestId('create-page').click()
@@ -239,8 +237,8 @@ test(
       {}
     )
 
-    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
-    await showRoomInfo(fixtures)
+    await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo({ screen })
     const request = screen.getByTestId('follow-request')
     await expect(request).toContainText('@bob:localhost', { timeout: 30_000 })
     // No public page, so no cover or colour to style it, in « Edit » either
@@ -264,10 +262,9 @@ test(
 test(
   'the « address is taken » alert goes with the address field',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Twin address ${String(Date.now())}`
-    await signIn(fixtures, 'alice')
+    await signIn({ app, browser, screen }, 'alice')
 
     const submit = async (): Promise<void> => {
       await screen.getByTestId('create-room').click()
@@ -297,15 +294,14 @@ test(
 test(
   'a follower of a Broadcast is offered « Add members »',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Follower view ${String(Date.now())}`
     const roomId = await aliceBroadcastBobJoined(name)
     const room = `/rooms/${encodeURIComponent(roomId)}`
 
-    await signIn(fixtures, 'bob')
-    await fixtures.app.open(room)
-    await showRoomInfo(fixtures)
+    await signIn({ app, browser, screen }, 'bob')
+    await app.open(room)
+    await showRoomInfo({ screen })
     await screen.getByTestId('info-tab-members').click()
     await expect(screen.getByTestId('invite-member')).toBeVisible({
       timeout: 30_000
@@ -316,14 +312,13 @@ test(
 test(
   'the owner of a Broadcast is offered « Add members » in its members',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Owner view ${String(Date.now())}`
     const roomId = await aliceBroadcastBobJoined(name)
 
-    await signIn(fixtures, 'alice')
-    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
-    await showRoomInfo(fixtures)
+    await signIn({ app, browser, screen }, 'alice')
+    await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo({ screen })
     await screen.getByTestId('info-tab-members').click()
     await expect(screen.getByTestId('invite-member')).toBeVisible({
       timeout: 30_000
@@ -336,8 +331,7 @@ test(
 test(
   'the admin of a Broadcast invites bob as a Moderator, who may then post',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Invite moderator ${String(Date.now())}`
     const alice = await login('alice')
     const roomId = (
@@ -348,9 +342,9 @@ test(
       })
     ).room_id as string
 
-    await signIn(fixtures, 'alice')
-    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
-    await showRoomInfo(fixtures)
+    await signIn({ app, browser, screen }, 'alice')
+    await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo({ screen })
     await screen.getByTestId('info-tab-members').click()
     // The row and the dialog speak of readers, not of members
     await expect(screen.getByTestId('invite-member')).toContainText(

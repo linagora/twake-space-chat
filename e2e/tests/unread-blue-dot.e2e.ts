@@ -12,12 +12,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an unread badge is blue, on its row and on the bottom bar, never red', async fixtures => {
-  const { browser, screen } = fixtures
+test('an unread badge is blue, on its row and on the bottom bar, never red', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Blue badge ${String(Date.now())}`
   // bob writes the first message: the room is unread for alice
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('unread-badge')).toHaveText('1', {
     timeout: 30_000
@@ -54,17 +57,20 @@ test('an unread badge is blue, on its row and on the bottom bar, never red', asy
   expect(colours.nav).toBe(colours.primary)
 })
 
-test('a read room marked unread shows a dot, no number, until it is opened', async fixtures => {
-  const { screen } = fixtures
+test('a read room marked unread shows a dot, no number, until it is opened', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Dot ${stamp}`
   const elsewhere = `Elsewhere ${stamp}`
   // alice wrote last in both: nothing is unread
   await createRoomAlone(name, 'Read me later')
   await createRoomAlone(elsewhere, 'Somewhere else')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // Another room on screen: the one marked is not read again at once
-  await openRoom(fixtures, elsewhere)
+  await openRoom({ screen }, elsewhere)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row.getByTestId('unread-badge')).toHaveCount(0)
@@ -87,7 +93,7 @@ test('a read room marked unread shows a dot, no number, until it is opened', asy
   // The time gives way to the dot, as to the badge
   await expect(row.getByTestId('room-time')).not.toBeVisible()
 
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(row.getByTestId('unread-dot')).toHaveCount(0, {
     timeout: 30_000
   })

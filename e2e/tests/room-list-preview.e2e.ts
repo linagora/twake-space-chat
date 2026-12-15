@@ -18,13 +18,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a row of the list shows who wrote last, what, when, and the ticks of the user', async fixtures => {
-  const { screen } = fixtures
+test('a row of the list shows who wrote last, what, when, and the ticks of the user', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Preview ${stamp}`
   const fromBob = `Lunch at noon? ${stamp}`
   const roomId = await createRoom(name, fromBob)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText(fromBob, {
@@ -35,7 +38,7 @@ test('a row of the list shows who wrote last, what, when, and the ticks of the u
   await expect(row.getByTestId('read-ticks')).toHaveCount(0)
 
   // The time shows once the count is gone (Clément, 2026-11-06)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
@@ -56,13 +59,16 @@ test('a row of the list shows who wrote last, what, when, and the ticks of the u
   })
 })
 
-test('a row says who is typing, then a reaction to a message of the user (Figma « Typing », « Reaction »)', async fixtures => {
-  const { screen } = fixtures
+test('a row says who is typing, then a reaction to a message of the user (Figma « Typing », « Reaction »)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Lively ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
   const mine = await aliceSays(roomId, `My plan ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText(`My plan ${stamp}`, {
     timeout: 30_000
@@ -88,17 +94,20 @@ test('a row says who is typing, then a reaction to a message of the user (Figma 
   )
 })
 
-test('a muted room shows a crossed-out speaker beside its name', async fixtures => {
-  const { screen } = fixtures
+test('a muted room shows a crossed-out speaker beside its name', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Quiet ${stamp}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-muted')).toHaveCount(0)
 
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-more').click()
   await screen.getByTestId('level-mentions').click()
 
@@ -107,12 +116,15 @@ test('a muted room shows a crossed-out speaker beside its name', async fixtures 
   })
 })
 
-test('the compact view keeps the last message beside a smaller avatar', async fixtures => {
-  const { browser, screen } = fixtures
+test('the compact view keeps the last message beside a smaller avatar', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Reduced ${stamp}`
   await createRoom(name, `Still here? ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toBeVisible({ timeout: 30_000 })
 
@@ -160,7 +172,7 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   expect(full.previewSize - reduced.previewSize).toBe(2)
 
   // The choice is kept on this device
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
@@ -173,15 +185,18 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   await expect(screen.getByTestId('density-comfortable')).toBeChecked()
 })
 
-test('the preview of a row is one line: the author, then the start of the first line, its Markdown drawn', async fixtures => {
-  const { browser, screen } = fixtures
+test('the preview of a row is one line: the author, then the start of the first line, its Markdown drawn', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Marks ${stamp}`
   await createRoom(
     name,
     `📖 **Hermes Commands** \`/start\` ${stamp}\nnot this line`
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   // The first line only, its signs taken off
@@ -210,12 +225,15 @@ test('the preview of a row is one line: the author, then the start of the first 
   ).toEqual({ author: true, lines: 1, bold: true, code: '/start' })
 })
 
-test('the preview of a code block is its first line of code, not an empty line', async fixtures => {
-  const { screen } = fixtures
+test('the preview of a code block is its first line of code, not an empty line', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Fenced ${stamp}`
   await createRoom(name, `\`\`\`\nalpha ${stamp}\nbeta\n\`\`\``)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText(`alpha ${stamp}`, {
@@ -223,8 +241,11 @@ test('the preview of a code block is its first line of code, not an empty line',
   })
 })
 
-test('the preview of a file without a caption is its name, its signs not read as Markdown', async fixtures => {
-  const { screen } = fixtures
+test('the preview of a file without a caption is its name, its signs not read as Markdown', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Filed ${stamp}`
   const fileName = `__init__.${stamp}.py`
@@ -236,7 +257,7 @@ test('the preview of a file without a caption is its name, its signs not read as
     url: 'mxc://localhost/previewfile',
     info: { mimetype: 'text/x-python', size: 1_200 }
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText(fileName, {
@@ -244,14 +265,17 @@ test('the preview of a file without a caption is its name, its signs not read as
   })
 })
 
-test('an encrypted room shows a key beside its name, a clear one none', async fixtures => {
-  const { screen } = fixtures
+test('an encrypted room shows a key beside its name, a clear one none', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const secret = `Sealed ${stamp}`
   const open = `Open ${stamp}`
   await createRoom(secret, 'Hello', [], { encrypted: true })
   await createRoom(open, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(open)).toBeVisible({ timeout: 30_000 })

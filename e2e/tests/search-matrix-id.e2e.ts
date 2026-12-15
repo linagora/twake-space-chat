@@ -11,9 +11,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a Matrix id typed in full in the search offers that person and opens the conversation', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a Matrix id typed in full in the search offers that person and opens the conversation', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Surrounding spaces are ignored

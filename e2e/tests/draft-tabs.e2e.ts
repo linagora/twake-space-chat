@@ -17,12 +17,15 @@ declare global {
   }
 }
 
-test('a draft shows in another tab, and a send clears it there', async fixtures => {
-  const { browser, screen } = fixtures
+test('a draft shows in another tab, and a send clears it there', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Draft tabs ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Draft tabs ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Draft tabs ${stamp}`)
 
   // The second tab opens first: window.open copies the sessionStorage of its
   // opener, so a draft typed before would show there without any sync

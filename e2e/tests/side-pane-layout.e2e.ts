@@ -11,14 +11,17 @@ for (const [width, height, floats] of [
   [1280, 720, false],
   [1024, 768, true]
 ] as const) {
-  test(`the info pane keeps its width at ${String(width)} px`, async fixtures => {
-    const { browser, screen } = fixtures
+  test(`the info pane keeps its width at ${String(width)} px`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     const stamp = String(Date.now())
     await browser.setViewport({ width, height })
     await createRoom(`Pane ${stamp}`, 'Beside the pane')
-    await signIn(fixtures)
-    await openRoom(fixtures, `Pane ${stamp}`)
-    await showRoomInfo(fixtures)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, `Pane ${stamp}`)
+    await showRoomInfo({ screen })
     await expect(screen.getByTestId('info-panel')).toBeVisible()
     // Past its arrival motion
     await browser.evaluate(

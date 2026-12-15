@@ -13,14 +13,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('/discardsession sends the next message with a new session, and nothing to the room', async fixtures => {
-  const { screen } = fixtures
+test('/discardsession sends the next message with a new session, and nothing to the room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Discard ${String(Date.now())}`
   const roomId = await createRoom(name, 'Keys, please', [], {
     encrypted: true
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   const sent = (text: string) =>
     screen.getByTestId('message').filter({ hasText: text })
@@ -56,12 +59,15 @@ test('/discardsession sends the next message with a new session, and nothing to 
   expect(third.session_id).not.toBe(second.session_id)
 })
 
-test('/discardsession in a room that is not encrypted says so, and sends nothing', async fixtures => {
-  const { screen } = fixtures
+test('/discardsession in a room that is not encrypted says so, and sends nothing', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Discard clear ${String(Date.now())}`
   const roomId = await createRoom(name, 'Nothing to hide')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const before = await bobReadsLastContent(roomId)
 
   const input = screen.getByTestId('composer-input')

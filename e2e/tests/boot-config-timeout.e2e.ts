@@ -14,10 +14,13 @@ afterEach(async ({ browser }) => {
 
 const CONFIG = '**/config.json'
 
-test('a /config.json that never answers shows Retry, and Retry reaches sign-in once it answers', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a /config.json that never answers shows Retry, and Retry reaches sign-in once it answers', async ({
+  app,
+  browser,
+  screen
+}) => {
   // The welcome page with its button, not a straight redirect to the SSO
-  await seeNoAutoSignIn(fixtures)
+  await seeNoAutoSignIn({ browser })
   // The server holds /config.json, the early request of the head too
   let release = () => {}
   const held = new Promise<void>(resolve => {

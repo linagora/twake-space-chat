@@ -31,10 +31,13 @@ async function ruleActions(token: string, rule: string): Promise<unknown[]> {
   return ((await response.json()) as { actions: unknown[] }).actions
 }
 
-test('the switches of notices and member events write their push rules', async fixtures => {
-  const { screen } = fixtures
+test('the switches of notices and member events write their push rules', async ({
+  app,
+  browser,
+  screen
+}) => {
   const token = await aliceToken()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
 
@@ -78,11 +81,15 @@ test('the switches of notices and member events write their push rules', async f
   }
 })
 
-test('a request to bring an assistant in has a push rule: its state event matches no default rule', async fixtures => {
+test('a request to bring an assistant in has a push rule: its state event matches no default rule', async ({
+  app,
+  browser,
+  screen
+}) => {
   const token = await aliceToken()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // The app past its loading screen, which the check of every test reads
-  await expect(fixtures.screen.getByTestId('room-list')).toBeVisible({
+  await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
 

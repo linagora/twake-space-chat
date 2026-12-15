@@ -38,8 +38,11 @@ async function aliceAutoTranslate(content?: object): Promise<unknown> {
   return response.ok ? await response.json() : null
 }
 
-test('a reader turns on the automatic translation and reads a French message in English', async fixtures => {
-  const { browser, screen } = fixtures
+test('a reader turns on the automatic translation and reads a French message in English', async ({
+  app,
+  browser,
+  screen
+}) => {
   const services = await routeTwakeServices(browser)
   // Another run may have left it on: start from off
   await aliceAutoTranslate({ enabled: false, prompt: 'translate-english' })
@@ -47,7 +50,7 @@ test('a reader turns on the automatic translation and reads a French message in 
   const name = `Auto translate ${String(Date.now())}`
   // Bob wrote it: a message of someone else for alice
   await createRoom(name, french)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   // Off by default: neither the language nor its help, hidden, not greyed
   // out (D646)
@@ -91,7 +94,7 @@ test('a reader turns on the automatic translation and reads a French message in 
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   // The answer of the AI of the stack, in place of the text, marked as such
   const bubble = screen.getByTestId('message').first()

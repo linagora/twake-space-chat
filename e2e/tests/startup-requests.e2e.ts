@@ -13,8 +13,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a page loaded on the link of a room shows it and asks its first sync once', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a page loaded on the link of a room shows it and asks its first sync once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Startup ${stamp}`
   const roomId = await createRoom(name, `Root ${stamp}`)
@@ -23,7 +26,7 @@ test('a page loaded on the link of a room shows it and asks its first sync once'
   await browser.addInitScript(() => {
     Reflect.deleteProperty(window, 'SharedWorker')
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 60_000
   })

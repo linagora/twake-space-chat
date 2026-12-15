@@ -12,24 +12,27 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('a file waiting in the composer is still there after another room is opened', async fixtures => {
-  const { screen } = fixtures
+test('a file waiting in the composer is still there after another room is opened', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Draft file A ${stamp}`, 'First room')
   await createRoom(`Draft file B ${stamp}`, 'Second room')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Draft file A ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Draft file A ${stamp}`)
 
   // A file alone, no text, not sent
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   await expect(screen.getByTestId('composer-attachment')).toBeVisible()
 
   // Another room does not show it
-  await openRoom(fixtures, `Draft file B ${stamp}`)
+  await openRoom({ screen }, `Draft file B ${stamp}`)
   await expect(screen.getByTestId('composer-attachment')).toBeHidden()
 
   // Back: the file waits, and goes out from its own room
-  await openRoom(fixtures, `Draft file A ${stamp}`)
+  await openRoom({ screen }, `Draft file A ${stamp}`)
   await expect(screen.getByTestId('composer-attachment')).toBeVisible()
   await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('composer-attachment')).toBeHidden()

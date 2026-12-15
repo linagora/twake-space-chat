@@ -24,6 +24,7 @@ It builds twake-chat-side-service from `../twake-chat-side-service`, branch
 from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, D551).
 The images of the stack are pinned by digest (`tag@sha256`), and Dependabot is not
 watching them: bump one by hand with `docker buildx imagetools inspect <image>`.
+A test names the fixtures it uses by destructuring its first parameter (`async ({ app, browser, screen }) => …`): the runner sets up only those, and refuses `async fixtures =>`. A helper takes the same object (`Fixtures` of `tests/flows.ts`, or a `Pick` of it).
 Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice,
 bob and dana up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack

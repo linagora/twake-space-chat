@@ -13,8 +13,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a reply in a thread I take part in folds its window, with a badge, in another room', async fixtures => {
-  const { screen } = fixtures
+test('a reply in a thread I take part in folds its window, with a badge, in another room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Unread thread one ${stamp}`
   const other = `Unread thread two ${stamp}`
@@ -24,8 +27,8 @@ test('a reply in a thread I take part in folds its window, with a badge, in anot
   const rootId = await bobSays(roomId, `Unread root ${stamp}`)
   // Alice writes in the thread: she takes part in it
   await aliceSays(roomId, `Alice in the thread ${stamp}`, rootId)
-  await signIn(fixtures)
-  await openRoom(fixtures, other)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, other)
   await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
 
   await bobSays(roomId, reply, rootId)
@@ -43,16 +46,19 @@ test('a reply in a thread I take part in folds its window, with a badge, in anot
   await expect(threadWindow).toContainText(reply, { timeout: 30_000 })
 })
 
-test('a reply in a thread I take no part in opens no window', async fixtures => {
-  const { screen } = fixtures
+test('a reply in a thread I take no part in opens no window', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Unread thread alien ${stamp}`
   const other = `Unread thread alien elsewhere ${stamp}`
   const roomId = await bobRoomAliceJoined(room)
   await bobRoomAliceJoined(other)
   const rootId = await bobSays(roomId, `Alien root ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, other)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, other)
 
   const reply = `Alien reply ${stamp}`
   await bobSays(roomId, reply, rootId)

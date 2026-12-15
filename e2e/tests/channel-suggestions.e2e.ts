@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoomEdit, showRoomInfo, signIn } from './flows'
+import { openRoomEdit, showRoomInfo, signIn, type Fixtures } from './flows'
 import { login } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -50,7 +50,7 @@ async function listenerMembership(roomId: string): Promise<unknown> {
 /** The well-known names the listener, whatever the stack says. */
 async function nameListener({
   browser
-}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   const wellKnown = (await (await fetch(WELL_KNOWN)).json()) as Record<
     string,
     Record<string, unknown>
@@ -70,19 +70,22 @@ async function nameListener({
   )
 }
 
-test('the assistant listens to a new space and a channel of it, and its switch removes and invites it', async fixtures => {
-  const { screen, browser } = fixtures
+test('the assistant listens to a new space and a channel of it, and its switch removes and invites it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
-  await nameListener(fixtures)
-  await signIn(fixtures)
+  await nameListener({ browser })
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-space').click()
   await screen.getByTestId('create-name').fill(`Listen ${stamp}`)
   await screen.getByTestId('create-submit').click()
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
 
   // On by default: the listener is invited, and the section says so. Its row
   // is checked, not « Invited »: a test beside that runs bob in the app
@@ -103,13 +106,13 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await expect(
     screen.getByRole('heading', { level: 1, name: `Chan ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
   ).toBeVisible({ timeout: 30_000 })
 
   // Off: the listener is removed
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   const suggestions = screen.getByTestId('channel-suggestions')
   await expect(suggestions).toBeChecked()
   await expectNoAxeViolations(browser)
@@ -135,11 +138,14 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await browser.unroute(WELL_KNOWN)
 })
 
-test('turning the GIFs off leaves the assistant suggestions on', async fixtures => {
-  const { screen, browser } = fixtures
+test('turning the GIFs off leaves the assistant suggestions on', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Toggles ${String(Date.now())}`
-  await nameListener(fixtures)
-  await signIn(fixtures)
+  await nameListener({ browser })
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -150,8 +156,8 @@ test('turning the GIFs off leaves the assistant suggestions on', async fixtures 
   await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
     timeout: 30_000
   })
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   await expect(screen.getByTestId('channel-suggestions')).toBeChecked({
     timeout: 30_000
   })
@@ -166,11 +172,14 @@ test('turning the GIFs off leaves the assistant suggestions on', async fixtures 
   await browser.unroute(WELL_KNOWN)
 })
 
-test('the listener has joined: its switch removes it without an error', async fixtures => {
-  const { screen, browser } = fixtures
+test('the listener has joined: its switch removes it without an error', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Joined ${String(Date.now())}`
-  await nameListener(fixtures)
-  await signIn(fixtures)
+  await nameListener({ browser })
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -181,7 +190,7 @@ test('the listener has joined: its switch removes it without an error', async fi
   await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
     timeout: 30_000
   })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   const roomId = (await browser.url()).split('?')[0].split('/').pop() ?? ''
   const bobToken = await login('bob')
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -194,7 +203,7 @@ test('the listener has joined: its switch removes it without an error', async fi
     if (!joined.errcode) break
     await new Promise(resolve => setTimeout(resolve, 1000))
   }
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   const suggestions = screen.getByTestId('channel-suggestions')
   await expect(suggestions).toBeChecked()
   await suggestions.click()
@@ -203,11 +212,14 @@ test('the listener has joined: its switch removes it without an error', async fi
   await browser.unroute(WELL_KNOWN)
 })
 
-test('a new group outside any space gets the listener too (D102)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a new group outside any space gets the listener too (D102)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Loose ${String(Date.now())}`
-  await nameListener(fixtures)
-  await signIn(fixtures)
+  await nameListener({ browser })
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -218,19 +230,22 @@ test('a new group outside any space gets the listener too (D102)', async fixture
   await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
     timeout: 30_000
   })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
 
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
   ).toBeVisible({ timeout: 30_000 })
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   await expect(screen.getByTestId('channel-suggestions')).toBeChecked()
 
   await browser.unroute(WELL_KNOWN)
 })
 
-test('an encrypted room of a space has no section about the assistant, and the invitation is not sent', async fixtures => {
-  const { screen, browser } = fixtures
+test('an encrypted room of a space has no section about the assistant, and the invitation is not sent', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Secret ${String(Date.now())}`
   const alice = await login('alice')
   const spaceId = (
@@ -262,17 +277,17 @@ test('an encrypted room of a space has no section about the assistant, and the i
     alice,
     { via: ['localhost'] }
   )
-  await nameListener(fixtures)
-  await signIn(fixtures)
+  await nameListener({ browser })
+  await signIn({ app, browser, screen })
   await screen
     .getByTestId('room-row')
     .filter({ has: screen.getByText(name, { exact: true }) })
     .click({ timeout: 30_000 })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
 
   await expect(screen.getByTestId('info-panel')).toContainText(name)
   await expect(screen.getByTestId('info-tab-members')).toBeVisible()
-  await openRoomEdit(fixtures)
+  await openRoomEdit({ screen })
   await expect(screen.getByTestId('channel-suggestions')).toHaveCount(0)
   await expect(screen.getByTestId('edit-room')).not.toContainText(
     'Twake assistant'

@@ -15,12 +15,15 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('the image of the viewer is a blob, so « Save image as… » saves the picture', async fixtures => {
-  const { screen, browser } = fixtures
+test('the image of the viewer is a blob, so « Save image as… » saves the picture', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Viewer blob ${String(Date.now())}`
   await createRoom(name, 'Viewer blob')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   await screen
     .getByTestId('attachment-dialog')

@@ -10,15 +10,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the room list is a skeleton until the first sync is read, then the rows', async fixtures => {
-  const { browser, screen } = fixtures
+test('the room list is a skeleton until the first sync is read, then the rows', async ({
+  app,
+  browser,
+  screen
+}) => {
   // The first answers of the sliding sync come late
   await browser.route('**/org.matrix.simplified_msc3575/sync*', async route => {
     await new Promise(resolve => setTimeout(resolve, 4000))
     await route.continue()
   })
 
-  const signedIn = signIn(fixtures)
+  const signedIn = signIn({ app, browser, screen })
 
   await expect(screen.getByTestId('room-list-skeleton')).toBeVisible({
     timeout: 30_000

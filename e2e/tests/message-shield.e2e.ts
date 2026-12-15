@@ -13,16 +13,19 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a message sent in the clear in an encrypted room says it is not encrypted', async fixtures => {
-  const { screen } = fixtures
+test('a message sent in the clear in an encrypted room says it is not encrypted', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Shield ${stamp}`
   const clear = `sent in the clear ${stamp}`
   const sealed = `sent encrypted ${stamp}`
   // Bob writes through the API, which encrypts nothing
   await createRoom(name, clear, [], { encrypted: true })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const forged = screen.getByTestId('message').filter({ hasText: clear })
   await expect(forged).toBeVisible({ timeout: 30_000 })

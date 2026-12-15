@@ -10,15 +10,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user starts a thread on a message, and finds it under its room', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user starts a thread on a message, and finds it under its room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Threaded ${stamp}`
   const root = `Plan of the week ${stamp}`
   const reply = `First answer ${stamp}`
   await createRoom(room, root)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   // No thread yet: no card, the action of the message starts one
   // In the main timeline: the root shows in the thread panel too
@@ -81,8 +84,11 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await expect(screen.getByTestId('thread-panel')).toContainText(reply)
 })
 
-test('a reply of someone else in my thread shows live, makes the room unread, and is read for good', async fixtures => {
-  const { screen, app } = fixtures
+test('a reply of someone else in my thread shows live, makes the room unread, and is read for good', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Thread replies ${stamp}`
   const elsewhere = `Elsewhere ${stamp}`
@@ -94,8 +100,8 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
   const notesId = await bobSays(roomId, `Bob's notes ${stamp}`)
   await bobSays(roomId, `note 1 ${stamp}`, notesId)
   await createRoom(elsewhere, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   const card = screen
     .getByTestId('timeline')
     .first()
@@ -115,7 +121,7 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
   await panel.getByRole('button', { name: 'Close' }).click()
 
   // Only her thread counts: one, not two
-  await openRoom(fixtures, elsewhere)
+  await openRoom({ screen }, elsewhere)
   await bobSays(roomId, `note 2 ${stamp}`, notesId)
   const last = await bobSays(roomId, `Flights? ${stamp}`, rootId)
   const row = screen.getByTestId('room-row').filter({ hasText: room })
@@ -125,7 +131,7 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
   await expect(row.getByTestId('unread-badge')).toHaveCount(0)
 
   // The card says which thread, and the room stays unread until it is shown
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
   await expect(card).toContainText('1 unread message', { timeout: 30_000 })
   // The pointer rests on the row, whose hover hides the badge from sight
   await expect(threadIcon).toHaveCount(1)
@@ -138,7 +144,7 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
     .toBe(rootId)
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(threadIcon).toHaveCount(0)
-  await openRoom(fixtures, elsewhere)
+  await openRoom({ screen }, elsewhere)
   await app.open('/')
   await expect(row.getByTestId('room-preview')).toContainText(stamp, {
     timeout: 60_000

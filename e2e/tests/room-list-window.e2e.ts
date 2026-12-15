@@ -21,12 +21,11 @@ afterEach(async ({ browser }) => {
 test(
   'the furthest room of a large list is reached by scrolling and by keyboard',
   { tags: ['perf'] },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     isSeeded =
       (await findRoomId('Perf space', 'perf').catch(() => null)) !== null
     test.skip(!isSeeded, 'run scripts/seed-large.mjs first')
-    const { browser, screen } = fixtures
-    await signIn(fixtures, 'perf')
+    await signIn({ app, browser, screen }, 'perf')
     const rows = screen.getByTestId('room-row')
     await expect
       .poll(() => rows.count(), { timeout: 60_000 })

@@ -26,7 +26,7 @@ const MAIL = {
 
 /** Twake Mail: frames the intent, hands the data over, keeps what comes back. */
 async function playTwakeMail(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   data: unknown
 ): Promise<void> {
   await browser.route(`**/intents/${INTENT_ID}*`, route =>
@@ -67,12 +67,15 @@ window.addEventListener('message', event => {
   )
 }
 
-test('a user shares an e-mail of Twake Mail in a room with a comment', async fixtures => {
-  const { app, browser } = fixtures
+test('a user shares an e-mail of Twake Mail in a room with a comment', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Mail share ${String(Date.now())}`
   const roomId = await createRoom(name, 'Mail goes here')
-  await playTwakeMail(fixtures, MAIL)
-  await signIn(fixtures)
+  await playTwakeMail({ browser }, MAIL)
+  await signIn({ app, browser, screen })
   await app.open(MAIL_PAGE)
 
   const chat = browser.frameLocator('iframe[title="Chat"]')
@@ -122,12 +125,15 @@ test('a user shares an e-mail of Twake Mail in a room with a comment', async fix
     })
 })
 
-test('a user cancels the share: nothing is posted and Mail is told', async fixtures => {
-  const { app, browser } = fixtures
+test('a user cancels the share: nothing is posted and Mail is told', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Mail cancel ${String(Date.now())}`
   const roomId = await createRoom(name, 'Stays alone')
-  await playTwakeMail(fixtures, MAIL)
-  await signIn(fixtures)
+  await playTwakeMail({ browser }, MAIL)
+  await signIn({ app, browser, screen })
   await app.open(MAIL_PAGE)
 
   const chat = browser.frameLocator('iframe[title="Chat"]')
@@ -148,10 +154,13 @@ test('a user cancels the share: nothing is posted and Mail is told', async fixtu
   expect((await bobReadsLastContent(roomId)).body).toBe('Stays alone')
 })
 
-test('an e-mail Chat cannot read is told, with a way out', async fixtures => {
-  const { app, browser } = fixtures
-  await playTwakeMail(fixtures, { subject: 'No sender' })
-  await signIn(fixtures)
+test('an e-mail Chat cannot read is told, with a way out', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await playTwakeMail({ browser }, { subject: 'No sender' })
+  await signIn({ app, browser, screen })
   await app.open(MAIL_PAGE)
 
   const chat = browser.frameLocator('iframe[title="Chat"]')

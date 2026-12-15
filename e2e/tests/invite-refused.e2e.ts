@@ -13,8 +13,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an invitation refused by federation shows an error toast and keeps the dialog open', async fixtures => {
-  const { screen, browser } = fixtures
+test('an invitation refused by federation shows an error toast and keeps the dialog open', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Invite refused ${String(Date.now())}`
   await createRoomAlone(name, 'Who joins us?')
   // The page runs the client, as without a shared worker: the routes of the
@@ -22,9 +25,9 @@ test('an invitation refused by federation shows an error toast and keeps the dia
   await browser.addInitScript(() => {
     Reflect.deleteProperty(window, 'SharedWorker')
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  const panel = await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  const panel = await showRoomInfo({ screen })
 
   await browser.route('**/_matrix/client/*/rooms/*/invite', route => {
     if (route.request().method() === 'OPTIONS') {

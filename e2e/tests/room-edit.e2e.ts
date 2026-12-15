@@ -6,7 +6,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn, type Fixtures } from './flows'
 import {
   aliceMarksDirectWithBob,
   bobRoomAliceJoined,
@@ -21,7 +21,7 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-type Browser = Parameters<Parameters<typeof test>[1]>[0]['browser']
+type Browser = Fixtures['browser']
 
 /** Whether the avatar inside the element of `testId` draws a picture, within 30 s. */
 async function showsPicture(
@@ -41,13 +41,16 @@ async function showsPicture(
   return false
 }
 
-test('Done with an empty name says why and focuses the name (D377, A10Y-5)', async fixtures => {
-  const { screen } = fixtures
+test('Done with an empty name says why and focuses the name (D377, A10Y-5)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Edit empty ${String(Date.now())}`
   await createRoomAlone(name, 'Before the change')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-edit').click()
 
   await screen.getByTestId('edit-room-name').fill('')
@@ -58,15 +61,18 @@ test('Done with an empty name says why and focuses the name (D377, A10Y-5)', asy
   await expect(screen.getByTestId('edit-room')).toBeVisible()
 })
 
-test('the owner of a room changes its picture, name and description from its info', async fixtures => {
-  const { screen, browser } = fixtures
+test('the owner of a room changes its picture, name and description from its info', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Edit room ${stamp}`
   const renamed = `Renamed room ${stamp}`
   await createRoomAlone(name, 'Before the change')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   await screen.getByTestId('info-edit').click()
   const edit = screen.getByTestId('edit-room')
@@ -135,26 +141,32 @@ test('the owner of a room changes its picture, name and description from its inf
   await expect(screen.getByTestId('info-photo')).toBeVisible()
 })
 
-test('a member without the right to change a room sees no pen in its info', async fixtures => {
-  const { screen } = fixtures
+test('a member without the right to change a room sees no pen in its info', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Read only room ${String(Date.now())}`
   await bobRoomAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   await expect(screen.getByTestId('info-more')).toBeVisible()
   await expect(screen.getByTestId('info-edit')).toHaveCount(0)
 })
 
-test('a direct message in the clear is encrypted from the switch of its info, for good, and is left from its card', async fixtures => {
-  const { screen, browser } = fixtures
+test('a direct message in the clear is encrypted from the switch of its info, for good, and is left from its card', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Direct no leave ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello Alice')
   await aliceMarksDirectWithBob(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   await expect(screen.getByTestId('info-encrypted')).toBeVisible({
     timeout: 30_000
@@ -204,13 +216,16 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   await expect(screen.getByTestId('bulk-leave')).toBeDisabled()
 })
 
-test('the name of a new group and of a room in edit stops at 100 characters', async fixtures => {
-  const { screen } = fixtures
+test('the name of a new group and of a room in edit stops at 100 characters', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Long name ${stamp}`
   const long = 'a'.repeat(130)
   await createRoomAlone(name, '')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   // A new group: the field stops at 100, its counter shows from 80
   await screen.getByTestId('create-room').click()
@@ -223,8 +238,8 @@ test('the name of a new group and of a room in edit stops at 100 characters', as
   await expect(screen.getByText('100/100')).toBeVisible()
 
   // The name of a room in its Edit page, the same
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-edit').click()
   await screen.getByTestId('edit-room-name').fill(long)
   await expect(screen.getByTestId('edit-room-name')).toHaveValue(
@@ -233,13 +248,16 @@ test('the name of a new group and of a room in edit stops at 100 characters', as
   await expect(screen.getByText('100/100')).toBeVisible()
 })
 
-test('the pen on the picture never paints over the header of the edit panel when it scrolls', async fixtures => {
-  const { screen, browser } = fixtures
+test('the pen on the picture never paints over the header of the edit panel when it scrolls', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Edit scroll ${String(Date.now())}`
   await createRoomAlone(name, 'Before the change')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-edit').click()
   await expect(screen.getByTestId('edit-room')).toBeVisible()
 

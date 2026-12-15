@@ -11,12 +11,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an empty broadcast channel says when it was made, what it is for and invites followers', async fixtures => {
-  const { screen } = fixtures
+test('an empty broadcast channel says when it was made, what it is for and invites followers', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Announce empty ${String(Date.now())}`
   await aliceBroadcastBobJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const card = screen.getByTestId('empty-conversation')
   await expect(card).toContainText(`Channel "${name}" is created`)
@@ -29,13 +32,16 @@ test('an empty broadcast channel says when it was made, what it is for and invit
 
 // Never over the room lines: a card centred over the whole conversation is
 // only for a room without any line
-test('an empty broadcast channel shows its card under the room lines, in the flow, never over them', async fixtures => {
-  const { screen, browser } = fixtures
+test('an empty broadcast channel shows its card under the room lines, in the flow, never over them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Announce under lines ${String(Date.now())}`
   // « Alice created », « Bob joined »: no message yet
   await aliceBroadcastBobJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('empty-conversation')).toBeVisible({
     timeout: 30_000
@@ -83,11 +89,14 @@ test('an empty broadcast channel shows its card under the room lines, in the flo
   })
 })
 
-test('an empty channel and the nothing-selected pane share one borderless card style', async fixtures => {
-  const { screen, browser } = fixtures
+test('an empty channel and the nothing-selected pane share one borderless card style', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Announce card ${String(Date.now())}`
   await aliceBroadcastBobJoined(name)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   // Nothing selected: the mascot sits in the shared card
   const cardOf = (testId: string) =>
@@ -104,7 +113,7 @@ test('an empty channel and the nothing-selected pane share one borderless card s
   // No border: a bordered card looks like a button (#1044); still rounded
   expect(none).toMatch(/^0px 14px /)
 
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('empty-conversation')).toBeVisible()
   expect(await cardOf('empty-conversation')).toBe(none)
 })

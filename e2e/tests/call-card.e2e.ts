@@ -21,14 +21,13 @@ afterEach(async ({ browser }) => {
 test(
   'a call started in a channel is one card, its thread root: « Join » while it goes on, « Missed » after',
   { timeout: 300_000 },
-  async fixtures => {
-    const { app, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const roomId = await createRoom(`Call card ${stamp}`, 'Standup at ten')
     const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
     let isBobIn = true
     try {
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       // Bob rang the room (MSC4075): Alice lets the ring end, a minute (D579),
       // without answering nor declining
       await expect(screen.getByTestId('incoming-call')).toBeVisible({
@@ -50,7 +49,7 @@ test(
       // The ring is over, the call is not: no missed call of its own
       await expect(screen.getByTestId('notice-missedCall')).toHaveCount(0)
 
-      await expectNoAxeViolations(fixtures.browser)
+      await expectNoAxeViolations(browser)
 
       // Bob hangs up, nobody is left in the call: the same card, « Missed »
       bob.stop()
@@ -80,8 +79,7 @@ test(
 test(
   'in a narrow conversation column the call card holds its title and its thread button on one line',
   { timeout: 300_000 },
-  async fixtures => {
-    const { app, screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const roomId = await createRoom(
       `Call card narrow ${stamp}`,
@@ -93,7 +91,7 @@ test(
       const rootId = await callRootId(roomId)
       await bobSays(roomId, `Call card reply ${stamp}`, rootId)
       await browser.setViewport({ width: 900, height: 800 })
-      await signedIn(fixtures)
+      await signedIn({ app, browser, screen })
       await browser.evaluate(() => {
         localStorage.setItem(
           'twake-chat.display',

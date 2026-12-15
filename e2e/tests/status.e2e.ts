@@ -17,15 +17,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the status of bob shows in his profile and in the direct room', async fixtures => {
-  const { screen } = fixtures
+test('the status of bob shows in his profile and in the direct room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const status = `On holiday ${stamp}`
   const name = `Status ${stamp}`
   await createRoom(name, 'Back on Monday')
   await bobSetsStatus(status)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByRole('button', { name: /^View the profile of / })
@@ -37,7 +40,7 @@ test('the status of bob shows in his profile and in the direct room', async fixt
 
   // Its Message tile draws its icon at the size of the others (it filled
   // the tile, in black, on a phone)
-  const iconSizes = await fixtures.browser.evaluate(() =>
+  const iconSizes = await browser.evaluate(() =>
     ['profile-message', 'profile-video', 'profile-search'].map(id => {
       const svg = document.querySelector(
         `[data-testid="profile-panel"] [data-testid="${id}"] svg`
@@ -69,7 +72,7 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   await expect(
     screen.getByRole('main').getByTestId('pane-header')
   ).not.toContainText('members')
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   const info = screen.getByTestId('info-panel')
   await expect(info).not.toContainText('2 members')
   // Its Contact info shows the status too, as his profile (one person card)
@@ -79,14 +82,17 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   await expect(info.getByTestId('profile-presence')).toBeVisible()
 })
 
-test('a new status of bob shows while his profile stays open', async fixtures => {
-  const { screen } = fixtures
+test('a new status of bob shows while his profile stays open', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Live status ${stamp}`
   await createRoom(name, 'Still there?')
   await bobSetsStatus(`Before ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByRole('button', { name: /^View the profile of / })
@@ -103,15 +109,18 @@ test('a new status of bob shows while his profile stays open', async fixtures =>
   ).toHaveText(`After ${stamp}`, { timeout: 75_000 })
 })
 
-test('in a group, the avatar of a message carries the presence of its author', async fixtures => {
-  const { screen } = fixtures
+test('in a group, the avatar of a message carries the presence of its author', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Presence group ${stamp}`
   const roomId = await createRoom(name, 'Who is around?')
   await bobSetsStatus(`Here ${stamp}`)
   await bobSays(roomId, `Me ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen
     .getByTestId('message')
@@ -123,16 +132,19 @@ test('in a group, the avatar of a message carries the presence of its author', a
   )
 })
 
-test('in a run of messages, the avatar stands at the last one, the name at the first (D500)', async fixtures => {
-  const { screen } = fixtures
+test('in a run of messages, the avatar stands at the last one, the name at the first (D500)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Avatar run ${stamp}`
   const roomId = await createRoom(name, 'Who writes twice?')
   await bobSetsStatus(`Here ${stamp}`)
   await bobSays(roomId, `First ${stamp}`)
   await bobSays(roomId, `Second ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
@@ -151,16 +163,19 @@ test('in a run of messages, the avatar stands at the last one, the name at the f
   await expect(message('Second').getByTestId('message-author')).toHaveCount(1)
 })
 
-test('in a direct room too, the last message of a run has the avatar and the tail (D519)', async fixtures => {
-  const { screen } = fixtures
+test('in a direct room too, the last message of a run has the avatar and the tail (D519)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Tail run ${stamp}`
   const roomId = await createRoom(name, 'Who writes twice?')
   await aliceMarksDirectWithBob(roomId)
   await bobSays(roomId, `First ${stamp}`)
   await bobSays(roomId, `Second ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
@@ -175,10 +190,13 @@ test('in a direct room too, the last message of a run has the avatar and the tai
   await expect(message('First').getByTestId('message-author')).toHaveCount(0)
 })
 
-test('a user sets their status, then clears it', async fixtures => {
-  const { screen } = fixtures
+test('a user sets their status, then clears it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const status = `In a meeting ${String(Date.now())}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
   await screen.getByTestId('set-my-status').click()
@@ -198,12 +216,15 @@ test('a user sets their status, then clears it', async fixtures => {
 // #1255 (D700): the second change in a row stalled for the rate limit of the
 // server (retry_after); it applies at once now, the dialog closes and the
 // status shows without waiting.
-test('a second status change in a row applies at once, with no stall', async fixtures => {
-  const { screen } = fixtures
+test('a second status change in a row applies at once, with no stall', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const first = `First ${stamp}`
   const second = `Second ${stamp}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
   await screen.getByTestId('set-my-status').click()
@@ -233,12 +254,15 @@ test('a second status change in a row applies at once, with no stall', async fix
 
 // Bob, 2026-11-09: a status of 100 characters overflowed « Contact info »;
 // 60 at most, the field counts them close to the cap
-test('a status takes 60 characters at most, and the field counts them', async fixtures => {
-  const { screen } = fixtures
+test('a status takes 60 characters at most, and the field counts them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   // 60 characters, no space in them
   const typed = `M${stamp}`.padEnd(60, 'H')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
   await screen.getByTestId('set-my-status').click()
@@ -251,16 +275,19 @@ test('a status takes 60 characters at most, and the field counts them', async fi
   expect(await bobReadsStatusOf('@alice:localhost')).toBe(typed)
 })
 
-test('a long status of bob with no space in it stays inside his profile', async fixtures => {
-  const { screen } = fixtures
+test('a long status of bob with no space in it stays inside his profile', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Long status ${stamp}`
   await createRoom(name, 'What does it say?')
   // Another client: the server takes 100 characters
   const status = 'MMMMHHHH'.repeat(13).slice(0, 100)
   await bobSetsStatus(status)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByRole('button', { name: /^View the profile of / })
@@ -271,7 +298,7 @@ test('a long status of bob with no space in it stays inside his profile', async 
   ).toHaveText(status, {
     timeout: 30_000
   })
-  const fits = await fixtures.browser.evaluate(() => {
+  const fits = await browser.evaluate(() => {
     const panel = document.querySelector('[data-testid="profile-panel"]')
     const text = panel?.querySelector('[data-testid="profile-status"]')
     if (!panel || !text) return null
@@ -290,14 +317,17 @@ test('a long status of bob with no space in it stays inside his profile', async 
   })
 })
 
-test('alice sees that bob is online in his profile', async fixtures => {
-  const { screen } = fixtures
+test('alice sees that bob is online in his profile', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Presence ${String(Date.now())}`
   await createRoom(name, 'Is he here')
   // Online, with no status: the header says the presence
   await bobSetsStatus('')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByRole('button', { name: /^View the profile of / })
@@ -318,13 +348,16 @@ test('alice sees that bob is online in his profile', async fixtures => {
   )
 })
 
-test('the presence of bob stays shown while messages arrive, set by its poll only (D531)', async fixtures => {
-  const { screen } = fixtures
+test('the presence of bob stays shown while messages arrive, set by its poll only (D531)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Presence sync ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here?')
   await bobSetsStatus('')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByRole('button', { name: /^View the profile of / })
@@ -348,10 +381,13 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
 // Enter that confirms an IME candidate must not save (Japanese, Chinese,
 // Korean). A browser test cannot drive a real IME: the keydown is the one
 // Chromium sends while composing (isComposing, keyCode 229).
-test('Enter that confirms an IME candidate does not save the status, a plain Enter does', async fixtures => {
-  const { screen, browser } = fixtures
+test('Enter that confirms an IME candidate does not save the status, a plain Enter does', async ({
+  app,
+  browser,
+  screen
+}) => {
   const status = `Composing ${Date.now()}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('profile-set-status').click()
   await screen.getByTestId('status-field').fill(status)

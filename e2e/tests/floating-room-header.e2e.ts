@@ -16,15 +16,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the messages fade out under the header with no blur layer, the title has no pill, the pills are glass, the pinned pill sits in its line and opens the pins', async fixtures => {
-  const { screen, browser } = fixtures
+test('the messages fade out under the header with no blur layer, the title has no pill, the pills are glass, the pinned pill sits in its line and opens the pins', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Floating header ${stamp}`
   const roomId = await createRoom(name, `hello ${stamp}`)
   const pinned = await bobSays(roomId, `the agenda ${stamp}\nsecond line`)
   await alicePins(roomId, [pinned])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const header = screen.getByTestId('pane-header')
   const chip = header.getByTestId('pinned-chip')
@@ -35,7 +38,11 @@ test('the messages fade out under the header with no blur layer, the title has n
 
   // No solid band, no border
   expect(
-    await cssOf(fixtures, '[data-testid="pane-header"]', 'border-bottom-style')
+    await cssOf(
+      { browser },
+      '[data-testid="pane-header"]',
+      'border-bottom-style'
+    )
   ).not.toBe('solid')
 
   // No blur layer under the header any more: the list fades instead, its mask
@@ -46,7 +53,11 @@ test('the messages fade out under the header with no blur layer, the title has n
   // The messages fade progressively behind the header (Swann, 2026-12-13):
   // fully hidden from 40 px above its foot, a little visible at -24 and -8 px,
   // opaque 8 px below it
-  const mask = await cssOf(fixtures, '[data-testid="timeline"]', 'mask-image')
+  const mask = await cssOf(
+    { browser },
+    '[data-testid="timeline"]',
+    'mask-image'
+  )
   const footOfHeader = await browser.evaluate(() => {
     const bar = document.querySelector('[data-testid="pane-header"]')
     const list = document.querySelector('[data-testid="timeline"]')
@@ -69,24 +80,24 @@ test('the messages fade out under the header with no blur layer, the title has n
     '[data-testid="pinned-chip"]'
   ]) {
     expect(
-      alphaOf(await cssOf(fixtures, selector, 'background-color'))
+      alphaOf(await cssOf({ browser }, selector, 'background-color'))
     ).toBeLessThan(1)
-    expect(await cssOf(fixtures, selector, 'backdrop-filter')).toContain(
+    expect(await cssOf({ browser }, selector, 'backdrop-filter')).toContain(
       'blur('
     )
     // No border; the shadow starts with a 1px ring (designer, 2026-12-14)
-    expect(await cssOf(fixtures, selector, 'border-top-width')).toBe('0px')
-    expect(await cssOf(fixtures, selector, 'box-shadow')).toMatch(
+    expect(await cssOf({ browser }, selector, 'border-top-width')).toBe('0px')
+    expect(await cssOf({ browser }, selector, 'box-shadow')).toMatch(
       /0px 0px 0px 1px/
     )
   }
   // The title has no pill: no background up to the bar, a text shadow
-  expect(await titleZone(fixtures)).toEqual({
+  expect(await titleZone({ browser })).toEqual({
     hasBackground: false,
     hasShadow: true
   })
   // Well left of the actions pill on a wide screen
-  const { actions, title } = await headerBoxes(fixtures)
+  const { actions, title } = await headerBoxes({ browser })
   expect(title!.x + title!.width).toBeLessThan(actions!.x - 100)
 
   // The actions are one rounded group
@@ -100,16 +111,19 @@ test('the messages fade out under the header with no blur layer, the title has n
   await expectNoAxeViolations(browser)
 })
 
-test('below the md breakpoint a pin button in the actions opens the pins, with no preview text', async fixtures => {
-  const { screen, browser } = fixtures
+test('below the md breakpoint a pin button in the actions opens the pins, with no preview text', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Floating header phone ${stamp}`
   const roomId = await createRoom(name, `hello ${stamp}`)
   const pinned = await aliceSays(roomId, `the agenda ${stamp}`)
   await alicePins(roomId, [pinned])
   await browser.setViewport({ width: 390, height: 844 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const button = screen
     .getByTestId('header-actions')
@@ -127,7 +141,7 @@ test('below the md breakpoint a pin button in the actions opens the pins, with n
 type Box = { x: number; y: number; width: number; height: number }
 
 /** The boxes a user sees in the header of the room, by what they are. */
-async function headerBoxes({ browser }: Fixtures) {
+async function headerBoxes({ browser }: Pick<Fixtures, 'browser'>) {
   return browser.evaluate(() => {
     const rect = (node: Element | null) => {
       if (!node) return null
@@ -158,7 +172,7 @@ function alphaOf(color: string): number {
 
 /** Whether a box between the name and the bar paints a background, and
  * whether the name or its zone casts a text shadow. */
-async function titleZone({ browser }: Fixtures) {
+async function titleZone({ browser }: Pick<Fixtures, 'browser'>) {
   return browser.evaluate(() => {
     const bar = document.querySelector('[data-testid="pane-header"]')
     const name = bar?.querySelector('h1') ?? null
@@ -175,7 +189,7 @@ async function titleZone({ browser }: Fixtures) {
 }
 
 /** The box of the first element a selector finds. */
-async function boxOf({ browser }: Fixtures, selector: string) {
+async function boxOf({ browser }: Pick<Fixtures, 'browser'>, selector: string) {
   return browser.evaluate((query: string) => {
     const node = document.querySelector(query)
     if (!node) return null
@@ -205,8 +219,11 @@ function inside(inner: Box, outer: Box): boolean {
 }
 
 for (const width of [1440, 1024]) {
-  test(`a pin with a very long first line keeps its pill on one line, its text inside it, at ${String(width)} px`, async fixtures => {
-    const { screen, browser } = fixtures
+  test(`a pin with a very long first line keeps its pill on one line, its text inside it, at ${String(width)} px`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     const stamp = String(Date.now())
     const name = `Floating header long pin ${stamp}`
     const roomId = await createRoom(name, `hello ${stamp}`)
@@ -214,13 +231,13 @@ for (const width of [1440, 1024]) {
     const pinned = await bobSays(roomId, `${long}\nsecond line`)
     await alicePins(roomId, [pinned])
     await browser.setViewport({ width, height: 800 })
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
 
     const chip = screen.getByTestId('pane-header').getByTestId('pinned-chip')
     await expect(chip).toContainText(stamp, { timeout: 30_000 })
 
-    const { chip: pill, text } = await headerBoxes(fixtures)
+    const { chip: pill, text } = await headerBoxes({ browser })
     expect(pill!.height).toBeLessThanOrEqual(44)
     expect(text!.height).toBeLessThanOrEqual(pill!.height)
     expect(inside(text!, pill!)).toBe(true)
@@ -229,8 +246,11 @@ for (const width of [1440, 1024]) {
   })
 }
 
-test('at 800 px with the room list and three pins, the title keeps 96 px and nothing overlaps', async fixtures => {
-  const { screen, browser } = fixtures
+test('at 800 px with the room list and three pins, the title keeps 96 px and nothing overlaps', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Floating header narrow ${stamp}`
   const roomId = await createRoom(name, `hello ${stamp}`)
@@ -241,18 +261,18 @@ test('at 800 px with the room list and three pins, the title keeps 96 px and not
   ]
   await alicePins(roomId, pins)
   await browser.setViewport({ width: 800, height: 800 })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(
     screen.getByTestId('pane-header').getByTestId('pinned-chip')
   ).toBeVisible({ timeout: 30_000 })
   // The room list stays beside the room
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
-  const { chip, title, avatar } = await headerBoxes(fixtures)
+  const { chip, title, avatar } = await headerBoxes({ browser })
   expect(title!.width).toBeGreaterThanOrEqual(96)
   expect(overlap(title!, chip!)).toBe(false)
   expect(overlap(chip!, avatar!)).toBe(false)
@@ -260,8 +280,11 @@ test('at 800 px with the room list and three pins, the title keeps 96 px and not
   await browser.setViewport({ width: 1280, height: 720 })
 })
 
-test('a very long room name and a very long pin at 1024 px: title, pill and actions do not overlap', async fixtures => {
-  const { screen, browser } = fixtures
+test('a very long room name and a very long pin at 1024 px: title, pill and actions do not overlap', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Floating header ${stamp} ${'a very long room name '.repeat(5)}`
     .slice(0, 100)
@@ -273,13 +296,13 @@ test('a very long room name and a very long pin at 1024 px: title, pill and acti
   )
   await alicePins(roomId, [pinned])
   await browser.setViewport({ width: 1024, height: 800 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(
     screen.getByTestId('pane-header').getByTestId('pinned-chip')
   ).toContainText(stamp, { timeout: 30_000 })
 
-  const { title, chip, actions } = await headerBoxes(fixtures)
+  const { title, chip, actions } = await headerBoxes({ browser })
   expect(overlap(title!, chip!)).toBe(false)
   expect(overlap(title!, actions!)).toBe(false)
   expect(overlap(chip!, actions!)).toBe(false)

@@ -10,13 +10,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user reports a room with a reason', async fixtures => {
-  const { screen } = fixtures
+test('a user reports a room with a reason', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Report ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
 
   await screen.getByTestId('info-more').click()
   await screen.getByTestId('report-room').click()

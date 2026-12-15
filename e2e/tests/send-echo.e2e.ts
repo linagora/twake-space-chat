@@ -13,8 +13,11 @@ const SEND = '**/send/m.room.message/**'
 const UPLOAD = '**/_matrix/media/*/upload*'
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('a sent message shows at once, before the server answers', async fixtures => {
-  const { browser, screen } = fixtures
+test('a sent message shows at once, before the server answers', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Echo ${stamp}`
   const text = `at once ${stamp}`
@@ -22,8 +25,8 @@ test('a sent message shows at once, before the server answers', async fixtures =
   // The client in the page, as where there is no shared worker (D19): the
   // routes of the page see its requests
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // The server holds the message until released
   let release = () => {}
@@ -46,13 +49,16 @@ test('a sent message shows at once, before the server answers', async fixtures =
   })
 })
 
-test('the first file sent in a new room shows at once, without the empty card (D513)', async fixtures => {
-  const { browser, screen } = fixtures
+test('the first file sent in a new room shows at once, without the empty card (D513)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `First file ${String(Date.now())}`
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await createEmptyRoom(name)
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(
     screen.getByText('Congratulations on your new chat!')
   ).toBeVisible({ timeout: 30_000 })

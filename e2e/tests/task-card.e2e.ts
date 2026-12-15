@@ -74,8 +74,11 @@ const BOARD = {
   ]
 }
 
-test('a link to a task shows its card, read live with the token of the reader', async fixtures => {
-  const { browser, screen } = fixtures
+test('a link to a task shows its card, read live with the token of the reader', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Task card ${stamp}`
   const roomId = await createRoom(name, 'Hello')
@@ -103,8 +106,8 @@ test('a link to a task shows its card, read live with the token of the reader', 
     previewed.push(route.request.url)
     return route.fulfill({ status: 404, headers: cors, json: {} })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen.getByTestId('message').filter({ hasText: stamp })
   const card = message.getByTestId('task-card')
@@ -131,8 +134,11 @@ test('a link to a task shows its card, read live with the token of the reader', 
   await expectNoAxeViolations(browser)
 })
 
-test('a task Tasks does not give leaves its link a plain link', async fixtures => {
-  const { browser, screen } = fixtures
+test('a task Tasks does not give leaves its link a plain link', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Task gone ${stamp}`
   const roomId = await createRoom(name, 'Hello')
@@ -149,8 +155,8 @@ test('a task Tasks does not give leaves its link a plain link', async fixtures =
     asked += 1
     return route.fulfill({ status: 404, headers: cors, json: {} })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen.getByTestId('message').filter({ hasText: stamp })
   await expect(message).toBeVisible({ timeout: 30_000 })
@@ -210,8 +216,11 @@ async function routeEditableTasks(
   return edits
 }
 
-test('the card changes the section and the assignees of a task in place', async fixtures => {
-  const { browser, screen } = fixtures
+test('the card changes the section and the assignees of a task in place', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Task edit ${stamp}`
   const roomId = await createRoom(name, 'Hello')
@@ -222,8 +231,8 @@ test('the card changes the section and the assignees of a task in place', async 
   await routeTwakeServices(browser, undefined, ENV)
   await browser.addInitScript('delete window.SharedWorker')
   const edits = await routeEditableTasks(browser, { refuse: false })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const card = screen
     .getByTestId('message')
@@ -261,8 +270,11 @@ test('the card changes the section and the assignees of a task in place', async 
   await expectNoAxeViolations(browser)
 })
 
-test('a refused change goes back to the old value, with an error toast', async fixtures => {
-  const { browser, screen } = fixtures
+test('a refused change goes back to the old value, with an error toast', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Task refused ${stamp}`
   const roomId = await createRoom(name, 'Hello')
@@ -273,8 +285,8 @@ test('a refused change goes back to the old value, with an error toast', async f
   await routeTwakeServices(browser, undefined, ENV)
   await browser.addInitScript('delete window.SharedWorker')
   await routeEditableTasks(browser, { refuse: true })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const card = screen
     .getByTestId('message')
@@ -290,8 +302,11 @@ test('a refused change goes back to the old value, with an error toast', async f
   await expectNoAxeViolations(browser)
 })
 
-test('a task the reader may not edit shows no menu button', async fixtures => {
-  const { browser, screen } = fixtures
+test('a task the reader may not edit shows no menu button', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Task readonly ${stamp}`
   const roomId = await createRoom(name, 'Hello')
@@ -310,8 +325,8 @@ test('a task the reader may not edit shows no menu button', async fixtures => {
       json: { ...BOARD, role: 'viewer' }
     })
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const card = screen
     .getByTestId('message')

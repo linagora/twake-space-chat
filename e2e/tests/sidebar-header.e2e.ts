@@ -9,11 +9,14 @@ type Box = { x: number; y: number; width: number; height: number } | null
 // The top of the left column is one component in every tab (D343): going
 // from Contacts to Chat moves neither the title nor the search, in either
 // density
-test('the title and the search keep their place between Contacts and Chat', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the title and the search keep their place between Contacts and Chat', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await untilUnlocked(fixtures)
+  await untilUnlocked({ screen })
 
   const title = screen.getByTestId('sidebar-title')
   const search = screen.getByTestId('sidebar-search')
@@ -34,7 +37,7 @@ test('the title and the search keep their place between Contacts and Chat', asyn
     await screen.getByTestId('nav-contacts').click()
     await expect(screen.getByTestId('contacts-search')).toBeVisible()
     expect(place(await boxes())).toEqual(place(chat))
-    await expectNoAxeViolations(fixtures.browser)
+    await expectNoAxeViolations(browser)
   }
 
   await compare()
@@ -51,11 +54,14 @@ test('the title and the search keep their place between Contacts and Chat', asyn
 
 // One focus outline for the search of the room list: the blue line of the
 // whole pill, never a square ring around the input inside it
-test('a focused search draws its line around the pill, nothing around the input', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('a focused search draws its line around the pill, nothing around the input', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await untilUnlocked(fixtures)
+  await untilUnlocked({ screen })
 
   await screen.getByTestId('sidebar-search').getByRole('textbox').click()
 

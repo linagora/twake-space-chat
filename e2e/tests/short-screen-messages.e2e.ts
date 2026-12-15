@@ -48,7 +48,7 @@ interface Measure {
 
 /** Where everything of the message that says `text` is, in the page. */
 function measure(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   text: string,
   testId = 'message'
 ): Promise<Measure> {
@@ -122,7 +122,7 @@ function measure(
 
 /** The avatars shown as « avatars » (Settings › Appearance), then the room again. */
 async function showSeenAsAvatars(
-  { app, browser }: Fixtures,
+  { app, browser }: Pick<Fixtures, 'app' | 'browser'>,
   roomId: string,
   bubbleAlign: 'own-right' | 'left' = 'own-right'
 ): Promise<void> {
@@ -137,7 +137,10 @@ async function showSeenAsAvatars(
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 }
 
-async function alicePost({ screen }: Fixtures, text: string): Promise<void> {
+async function alicePost(
+  { screen }: Pick<Fixtures, 'screen'>,
+  text: string
+): Promise<void> {
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').click()
 }
@@ -150,16 +153,19 @@ const sameBox = (a: Box | null, b: Box | null): void => {
   }
 }
 
-test('on a short screen a message takes less height: time at the end of a short text, thin thread row, the same quote as on a normal screen; at 1440x900 nothing changes', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a short screen a message takes less height: time at the end of a short text, thin thread row, the same quote as on a normal screen; at 1440x900 nothing changes', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Short messages ${stamp}`
   const root = `Who brings the cake ${stamp}`
   const answer = `Count me in ${stamp}`
   await createRoom(room, root, ['I do'])
   await browser.setViewport(NORMAL)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   const rootMessage = screen
     .getByTestId('message')
@@ -168,7 +174,7 @@ test('on a short screen a message takes less height: time at the end of a short 
   await expect(rootMessage).toBeVisible({ timeout: 30_000 })
   await rootMessage.getByTestId('message-hover').hover()
   await rootMessage.getByRole('button', { name: 'Reply' }).click()
-  await alicePost(fixtures, answer)
+  await alicePost({ screen }, answer)
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toBeVisible({
     timeout: 30_000
@@ -181,7 +187,7 @@ test('on a short screen a message takes less height: time at the end of a short 
   }> => ({
     quote: (await reply.getByTestId('message-quote').boundingBox()) as Box,
     thread: (await rootMessage.getByTestId('thread-card').boundingBox()) as Box,
-    answer: await measure(fixtures, answer)
+    answer: await measure({ browser }, answer)
   })
 
   // Normal screen: the one-line quote with its author, the thread row of
@@ -225,17 +231,20 @@ test('on a short screen a message takes less height: time at the end of a short 
   expect(Math.round(again.thread.height)).toBe(41)
 })
 
-test('on a short screen the seen avatars stand beside the bubble and give way to the toolbar on hover, with no shift', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a short screen the seen avatars stand beside the bubble and give way to the toolbar on hover, with no shift', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Short seen ${stamp}`
   const mine = `Seen by Bob ${stamp}`
   const roomId = await createRoom(room, `Hello ${stamp}`)
   await browser.setViewport(SHORT)
-  await signIn(fixtures)
-  await showSeenAsAvatars(fixtures, roomId)
-  await openRoom(fixtures, room)
-  await alicePost(fixtures, mine)
+  await signIn({ app, browser, screen })
+  await showSeenAsAvatars({ app, browser }, roomId)
+  await openRoom({ screen }, room)
+  await alicePost({ screen }, mine)
   await expect(
     screen.getByTestId('message').filter({ hasText: mine })
   ).toBeVisible({ timeout: 30_000 })
@@ -245,7 +254,7 @@ test('on a short screen the seen avatars stand beside the bubble and give way to
 
   // At rest: the avatars left of the bubble (own message, on the right), at its foot
   await screen.getByTestId('composer-input').hover()
-  const rest = await measure(fixtures, mine)
+  const rest = await measure({ browser }, mine)
   expect(rest.seen!.x + rest.seen!.width).toBeLessThanOrEqual(
     rest.bubble!.x + 1
   )
@@ -261,7 +270,7 @@ test('on a short screen the seen avatars stand beside the bubble and give way to
   // Hover: the toolbar shows, the avatars hide, opacity only, nothing moves
   await message.getByTestId('message-hover').hover()
   await expect(message.getByRole('button', { name: 'Reply' })).toBeVisible()
-  const hover = await measure(fixtures, mine)
+  const hover = await measure({ browser }, mine)
   expect(hover.toolbarOpacity).toBe('1')
   expect(hover.seenOpacity).toBe('0')
   sameBox(hover.bubble, rest.bubble)
@@ -280,25 +289,28 @@ test('on a short screen the seen avatars stand beside the bubble and give way to
   // Away: the avatars come back
   await screen.getByTestId('composer-input').hover()
   await expect(message.getByTestId('seen-by')).toBeVisible()
-  expect((await measure(fixtures, mine)).seenOpacity).toBe('1')
+  expect((await measure({ browser }, mine)).seenOpacity).toBe('1')
 
   // On a normal screen: under the bubble, as before
   await browser.setViewport(NORMAL)
   await expect(message.getByTestId('seen-by')).toBeVisible()
-  const normal = await measure(fixtures, mine)
+  const normal = await measure({ browser }, mine)
   expect(normal.seen!.y).toBeGreaterThanOrEqual(
     normal.bubble!.y + normal.bubble!.height - 1
   )
 })
 
-test('on a short screen the pointer on a tile of an album hides the toolbar and keeps the avatars', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a short screen the pointer on a tile of an album hides the toolbar and keeps the avatars', async ({
+  app,
+  browser,
+  screen
+}) => {
   const room = `Short album ${String(Date.now())}`
   const roomId = await createRoom(room, 'Two pictures')
   await browser.setViewport(SHORT)
-  await signIn(fixtures)
-  await showSeenAsAvatars(fixtures, roomId)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await showSeenAsAvatars({ app, browser }, roomId)
+  await openRoom({ screen }, room)
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo])
   await screen.getByTestId('composer-send').click()
@@ -346,15 +358,18 @@ for (const [name, align] of [
   ['an own message on the right', 'own-right'],
   ['a message drawn on the left, as one of someone else', 'left']
 ] as const) {
-  test(`on a short screen the seen avatars are at most 12 px from the bubble: ${name}`, async fixtures => {
-    const { screen, browser } = fixtures
+  test(`on a short screen the seen avatars are at most 12 px from the bubble: ${name}`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     const mine = `Close seen ${String(Date.now())}`
     const roomId = await createRoom(`Short close ${mine}`, `Hello ${mine}`)
     await browser.setViewport(SHORT)
-    await signIn(fixtures)
-    await showSeenAsAvatars(fixtures, roomId, align)
-    await openRoom(fixtures, `Short close ${mine}`)
-    await alicePost(fixtures, mine)
+    await signIn({ app, browser, screen })
+    await showSeenAsAvatars({ app, browser }, roomId, align)
+    await openRoom({ screen }, `Short close ${mine}`)
+    await alicePost({ screen }, mine)
     const message = screen.getByTestId('message').filter({ hasText: mine })
     await expect(message).toBeVisible({ timeout: 30_000 })
     await bobReadsUpToLast(roomId)
@@ -363,7 +378,7 @@ for (const [name, align] of [
     })
 
     await screen.getByTestId('composer-input').hover()
-    const { bubble, seen } = await measure(fixtures, mine)
+    const { bubble, seen } = await measure({ browser }, mine)
     const gap =
       align === 'left'
         ? seen!.x - (bubble!.x + bubble!.width)
@@ -373,17 +388,20 @@ for (const [name, align] of [
   })
 }
 
-test('on a short screen the quick reactions end at the top of the one-line quote, and keyboard focus swaps the toolbar as the hover does, with no box moving', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a short screen the quick reactions end at the top of the one-line quote, and keyboard focus swaps the toolbar as the hover does, with no box moving', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Short focus ${stamp}`
   const root = `Who brings the cake ${stamp}`
   const answer = `Count me in ${stamp}`
   const roomId = await createRoom(room, root)
   await browser.setViewport(SHORT)
-  await signIn(fixtures)
-  await showSeenAsAvatars(fixtures, roomId)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await showSeenAsAvatars({ app, browser }, roomId)
+  await openRoom({ screen }, room)
   const rootMessage = screen
     .getByTestId('message')
     .filter({ hasText: root })
@@ -391,7 +409,7 @@ test('on a short screen the quick reactions end at the top of the one-line quote
   await expect(rootMessage).toBeVisible({ timeout: 30_000 })
   await rootMessage.getByTestId('message-hover').hover()
   await rootMessage.getByRole('button', { name: 'Reply' }).click()
-  await alicePost(fixtures, answer)
+  await alicePost({ screen }, answer)
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toBeVisible({
     timeout: 30_000
@@ -401,14 +419,14 @@ test('on a short screen the quick reactions end at the top of the one-line quote
 
   // At rest
   await screen.getByTestId('composer-input').hover()
-  const rest = await measure(fixtures, answer)
+  const rest = await measure({ browser }, answer)
   expect(rest.seenOpacity).toBe('1')
   expect(rest.toolbarOpacity).toBe('0')
 
   // Hover: the row of quick reactions ends where the quote starts
   await reply.getByTestId('message-hover').hover()
   await expect(reply.getByRole('button', { name: 'Reply' })).toBeVisible()
-  const hover = await measure(fixtures, answer)
+  const hover = await measure({ browser }, answer)
   expect(
     Math.abs(hover.reactions!.y + hover.reactions!.height - hover.quote!.y)
   ).toBeLessThanOrEqual(1)
@@ -425,7 +443,7 @@ test('on a short screen the quick reactions end at the top of the one-line quote
     if (inToolbar) break
     await browser.keyboard.press('Tab')
   }
-  const focus = await measure(fixtures, answer)
+  const focus = await measure({ browser }, answer)
   expect(focus.toolbarOpacity).toBe('1')
   expect(focus.seenOpacity).toBe('0')
   for (const key of [
@@ -440,8 +458,11 @@ test('on a short screen the quick reactions end at the top of the one-line quote
   }
 })
 
-test('in the quote of a reply a long quoted text is cut, never the name of its author', async fixtures => {
-  const { screen, browser } = fixtures
+test('in the quote of a reply a long quoted text is cut, never the name of its author', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Long quote ${stamp}`
   const root = `Two more issues on keyboard navigation: on the list screen, press the arrow keys and the focus jumps to the top ${stamp}`
@@ -450,8 +471,8 @@ test('in the quote of a reply a long quoted text is cut, never the name of its a
   const shortAnswer = `Me too ${stamp}`
   await createRoom(room, root, ['I do', shortText])
   await browser.setViewport(SHORT)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   const rootMessage = screen
     .getByTestId('message')
@@ -460,7 +481,7 @@ test('in the quote of a reply a long quoted text is cut, never the name of its a
   await expect(rootMessage).toBeVisible({ timeout: 30_000 })
   await rootMessage.getByTestId('message-hover').hover()
   await rootMessage.getByRole('button', { name: 'Reply' }).click()
-  await alicePost(fixtures, answer)
+  await alicePost({ screen }, answer)
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toBeVisible({
     timeout: 30_000
@@ -501,7 +522,7 @@ test('in the quote of a reply a long quoted text is cut, never the name of its a
   await expect(shortMessage).toBeVisible({ timeout: 30_000 })
   await shortMessage.getByTestId('message-hover').hover()
   await shortMessage.getByRole('button', { name: 'Reply' }).click()
-  await alicePost(fixtures, shortAnswer)
+  await alicePost({ screen }, shortAnswer)
   const shortReply = screen
     .getByTestId('message')
     .filter({ hasText: shortAnswer })

@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import {
   aliceBroadcastBobJoined,
   bobBroadcastAliceJoined,
@@ -20,7 +20,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-type Screen = Parameters<Parameters<typeof test>[1]>[0]['screen']
+type Screen = Fixtures['screen']
 
 /** Alice writes a poll in the open room. */
 async function createPoll(
@@ -43,14 +43,17 @@ async function createPoll(
   await screen.getByTestId('poll-submit').click()
 }
 
-test('alice creates a poll, bob and alice vote, alice ends it', async fixtures => {
-  const { screen } = fixtures
+test('alice creates a poll, bob and alice vote, alice ends it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Poll ${stamp}`
   const question = `Lunch ${stamp}?`
   const roomId = await createRoom(name, 'Who is hungry')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await createPoll(screen, question, ['Pizza', 'Sushi', 'Salad'])
   const poll = screen.getByTestId('poll').filter({ hasText: question })
@@ -79,14 +82,17 @@ test('alice creates a poll, bob and alice vote, alice ends it', async fixtures =
   await expect(row.getByTestId('room-preview')).toHaveText(question)
 })
 
-test('alice creates a poll of several answers and picks two', async fixtures => {
-  const { screen } = fixtures
+test('alice creates a poll of several answers and picks two', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Poll multiple ${stamp}`
   const question = `Drinks ${stamp}?`
   await createRoom(name, 'Who is thirsty')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await createPoll(screen, question, ['Tea', 'Coffee', 'Juice'], true)
   const poll = screen.getByTestId('poll').filter({ hasText: question })
@@ -107,14 +113,17 @@ test('alice creates a poll of several answers and picks two', async fixtures => 
   await expect(answers.nth(2)).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('alice edits her poll until someone votes, never forwards it (D414)', async fixtures => {
-  const { screen } = fixtures
+test('alice edits her poll until someone votes, never forwards it (D414)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Poll edit ${stamp}`
   const question = `Edit ${stamp}?`
   const roomId = await createRoom(name, 'Who is hungry')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await createPoll(screen, question, ['Pizza', 'Sushi'])
   const mine = screen.getByTestId('message').filter({ hasText: question })
@@ -139,14 +148,17 @@ test('alice edits her poll until someone votes, never forwards it (D414)', async
   await expect(screen.getByTestId('message-forward')).toHaveCount(0)
 })
 
-test('a channel of a space takes a poll too', async fixtures => {
-  const { screen } = fixtures
+test('a channel of a space takes a poll too', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const question = `Offsite ${stamp}?`
   await createSpaceWithChannel(`Poll space ${stamp}`, `Poll channel ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   // The space itself is no conversation (D170)
-  await openRoom(fixtures, `Poll channel ${stamp}`)
+  await openRoom({ screen }, `Poll channel ${stamp}`)
 
   // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()
@@ -161,14 +173,17 @@ test('a channel of a space takes a poll too', async fixtures => {
   await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
 })
 
-test('in a broadcast channel made before D54, a poll of a moderator lets everyone vote', async fixtures => {
-  const { screen } = fixtures
+test('in a broadcast channel made before D54, a poll of a moderator lets everyone vote', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Poll open ${stamp}`
   const question = `Open ${stamp}?`
   const roomId = await aliceBroadcastBobJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await createPoll(screen, question, ['Yes', 'No'])
   const poll = screen.getByTestId('poll').filter({ hasText: question })
@@ -182,16 +197,19 @@ test('in a broadcast channel made before D54, a poll of a moderator lets everyon
   await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
 })
 
-test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', async fixtures => {
-  const { screen } = fixtures
+test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Poll voters ${stamp}`
   const open = `Open vote ${stamp}?`
   const secret = `Secret vote ${stamp}?`
   const theirs = `Bob asks ${stamp}?`
   const roomId = await createRoom(name, 'Votes')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // Who voted shows beside the votes of the answer
   await createPoll(screen, open, ['Yes', 'No'])
@@ -223,15 +241,18 @@ test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', 
   await expect(others.getByTestId('poll-end')).toHaveCount(0)
 })
 
-test('in a broadcast channel made before D54, a member sees the poll of another but may not vote', async fixtures => {
-  const { screen } = fixtures
+test('in a broadcast channel made before D54, a member sees the poll of another but may not vote', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Poll broadcast ${stamp}`
   const question = `Townhall ${stamp}?`
   const roomId = await bobBroadcastAliceJoined(name)
   await bobStartsPoll(roomId, question, ['Monday', 'Friday'])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   await expect(poll.getByTestId('poll-answer').first()).toBeDisabled()
@@ -240,8 +261,11 @@ test('in a broadcast channel made before D54, a member sees the poll of another 
   )
 })
 
-test('a poll stays inside its bubble on a narrow screen', async fixtures => {
-  const { screen, browser } = fixtures
+test('a poll stays inside its bubble on a narrow screen', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Narrow poll ${stamp}`
   const question = `Where do we eat ${stamp}?`
@@ -251,8 +275,8 @@ test('a poll stays inside its bubble on a narrow screen', async fixtures => {
     'Sushi'
   ])
   await browser.setViewport({ width: 360, height: 700 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   await expect(poll.getByTestId('poll-answer')).toHaveCount(2)
 
@@ -281,12 +305,15 @@ test('a poll stays inside its bubble on a narrow screen', async fixtures => {
   await browser.setViewport({ width: 1280, height: 720 })
 })
 
-test('the question and the answers of a new poll stop at 150 characters', async fixtures => {
-  const { screen } = fixtures
+test('the question and the answers of a new poll stop at 150 characters', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Poll length ${String(Date.now())}`
   await createRoom(name, 'Long texts')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-poll').click()
@@ -300,8 +327,11 @@ test('the question and the answers of a new poll stop at 150 characters', async 
   await expect(screen.getByText('150/150').first()).toBeVisible()
 })
 
-test('a long answer of another client stays three lines', async fixtures => {
-  const { screen } = fixtures
+test('a long answer of another client stays three lines', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Long poll ${stamp}`
   const question = `Long answers ${stamp}?`
@@ -309,8 +339,8 @@ test('a long answer of another client stays three lines', async fixtures => {
   const long =
     'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '.repeat(20)
   await bobStartsPoll(roomId, question, [long, 'Short'])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   const answer = poll.getByTestId('poll-answer').first()
   await expect(answer).toHaveCount(1)
@@ -322,13 +352,16 @@ test('a long answer of another client stays three lines', async fixtures => {
 // D534, « the first use does not wait »: the poll dialog was fetched on idle, so
 // its first opening in a page that is a few seconds old is as quick as the next
 // ones (~30 ms), not held ~300 ms behind a placeholder by React.lazy
-test('the first opening of the poll dialog, once the page is a few seconds old, waits for nothing', async fixtures => {
-  const { browser, screen } = fixtures
+test('the first opening of the poll dialog, once the page is a few seconds old, waits for nothing', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Poll first ${stamp}`
   await createRoom(name, 'Who is hungry')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   // The idle prefetch runs at 5 s at the latest
   await browser.evaluate(
     () => new Promise(resolve => setTimeout(resolve, 7000))

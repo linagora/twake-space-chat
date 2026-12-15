@@ -36,7 +36,9 @@ async function roomWithPhoto(fixtures: Fixtures, name: string): Promise<void> {
 }
 
 /** Notes the name of every file the app saves: its link is never in the page. */
-async function watchDownloads({ browser }: Fixtures): Promise<void> {
+async function watchDownloads({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.evaluate(() => {
     const seen: string[] = []
     Object.assign(window, { seenDownloads: seen })
@@ -48,13 +50,17 @@ async function watchDownloads({ browser }: Fixtures): Promise<void> {
   })
 }
 
-const seenDownloads = ({ browser }: Fixtures): Promise<string[]> =>
+const seenDownloads = ({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<string[]> =>
   browser.evaluate(
     () => (window as unknown as { seenDownloads: string[] }).seenDownloads
   )
 
 /** Notes, last on the document, whether the page took each right click. */
-async function watchContextMenu({ browser }: Fixtures): Promise<void> {
+async function watchContextMenu({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.evaluate(() => {
     document.addEventListener('contextmenu', event => {
       document.body.dataset.contextMenuPrevented = String(
@@ -69,7 +75,7 @@ async function watchContextMenu({ browser }: Fixtures): Promise<void> {
  * the browser showed on a media URL of the homeserver (what saved a .json).
  */
 const savesAnImage = (
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   selector: string
 ): Promise<boolean> =>
   browser.evaluate((css: string) => {
@@ -78,11 +84,17 @@ const savesAnImage = (
     return isTakenByApp || !src.includes('/_matrix/client/v1/media/')
   }, selector)
 
-test('a right click on the image of a message opens the menu of the message, whose « Download » saves it under its name', async fixtures => {
-  const { screen } = fixtures
-  await roomWithPhoto(fixtures, `Save bubble ${String(Date.now())}`)
-  await watchContextMenu(fixtures)
-  await watchDownloads(fixtures)
+test('a right click on the image of a message opens the menu of the message, whose « Download » saves it under its name', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await roomWithPhoto(
+    { app, browser, screen },
+    `Save bubble ${String(Date.now())}`
+  )
+  await watchContextMenu({ browser })
+  await watchDownloads({ browser })
 
   await screen
     .getByTestId('image-preview')
@@ -90,44 +102,56 @@ test('a right click on the image of a message opens the menu of the message, who
     .click({ button: 'right' })
 
   expect(
-    await savesAnImage(fixtures, '[data-testid="image-preview"] img')
+    await savesAnImage({ browser }, '[data-testid="image-preview"] img')
   ).toBe(true)
   await screen.getByTestId('message-download').click()
-  await expect.poll(() => seenDownloads(fixtures)).toEqual(['photo.png'])
+  await expect.poll(() => seenDownloads({ browser })).toEqual(['photo.png'])
 })
 
-test('the viewer gives the browser a picture to save, and its « Download » saves it under its name', async fixtures => {
-  const { screen } = fixtures
-  await roomWithPhoto(fixtures, `Save viewer ${String(Date.now())}`)
+test('the viewer gives the browser a picture to save, and its « Download » saves it under its name', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await roomWithPhoto(
+    { app, browser, screen },
+    `Save viewer ${String(Date.now())}`
+  )
   await screen.getByTestId('image-preview').click()
   const viewer = screen.getByTestId('image-viewer')
   const image = viewer.getByRole('img', { name: 'photo.png' })
   await expect(image).toBeVisible({ timeout: 30_000 })
-  await watchContextMenu(fixtures)
-  await watchDownloads(fixtures)
+  await watchContextMenu({ browser })
+  await watchDownloads({ browser })
 
   // First: a menu of the browser left open would take the next click
   await screen.getByTestId('image-viewer-download').click()
-  await expect.poll(() => seenDownloads(fixtures)).toEqual(['photo.png'])
+  await expect.poll(() => seenDownloads({ browser })).toEqual(['photo.png'])
 
   await image.click({ button: 'right' })
 
-  expect(await savesAnImage(fixtures, '[data-testid="image-viewer"] img')).toBe(
-    true
-  )
+  expect(
+    await savesAnImage({ browser }, '[data-testid="image-viewer"] img')
+  ).toBe(true)
 })
 
-test('a right click on a picture of the Media tab never offers a media URL of the homeserver to save', async fixtures => {
-  const { screen } = fixtures
-  await roomWithPhoto(fixtures, `Save media tab ${String(Date.now())}`)
-  await showRoomInfo(fixtures)
+test('a right click on a picture of the Media tab never offers a media URL of the homeserver to save', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await roomWithPhoto(
+    { app, browser, screen },
+    `Save media tab ${String(Date.now())}`
+  )
+  await showRoomInfo({ screen })
   await screen.getByTestId('info-tab-media').click()
   const tile = screen.getByRole('button', { name: 'photo.png' })
   await expect(tile).toBeVisible({ timeout: 30_000 })
   await expect
     .poll(
       () =>
-        fixtures.browser.evaluate(
+        browser.evaluate(
           () =>
             document.querySelector<HTMLImageElement>(
               '[data-testid="media-tile"] img'
@@ -136,11 +160,11 @@ test('a right click on a picture of the Media tab never offers a media URL of th
       { timeout: 30_000 }
     )
     .toBeGreaterThan(0)
-  await watchContextMenu(fixtures)
+  await watchContextMenu({ browser })
 
   await tile.click({ button: 'right' })
 
-  expect(await savesAnImage(fixtures, '[data-testid="media-tile"] img')).toBe(
-    true
-  )
+  expect(
+    await savesAnImage({ browser }, '[data-testid="media-tile"] img')
+  ).toBe(true)
 })

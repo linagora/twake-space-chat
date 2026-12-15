@@ -66,8 +66,11 @@ async function createSpace(
   return id
 }
 
-test('a user moves a channel to a sub-space, then out of any space', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user moves a channel to a sub-space, then out of any space', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const alice = await login('alice')
   const top = await createSpace(alice, `Move top ${stamp}`)
@@ -81,10 +84,10 @@ test('a user moves a channel to a sub-space, then out of any space', async fixtu
   const joinRule = (await state(roomId, 'm.room.join_rules', '', alice))
     .join_rule
 
-  await signIn(fixtures)
-  await openRoom(fixtures, `Move me ${stamp}`)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Move me ${stamp}`)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
 
   await screen.getByRole('button', { name: 'Move to a Space' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Move to a Space' })
@@ -141,8 +144,11 @@ test('a user moves a channel to a sub-space, then out of any space', async fixtu
 
 // Clément's screenshot (2026-11-17): with many Spaces the list was cut and
 // could not scroll. It scrolls inside the dialog; title and close stay in view.
-test('with many Spaces the list scrolls inside the dialog', async fixtures => {
-  const { screen, browser } = fixtures
+test('with many Spaces the list scrolls inside the dialog', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const alice = await login('alice')
   for (let i = 0; i < 25; i++)
@@ -151,10 +157,10 @@ test('with many Spaces the list scrolls inside the dialog', async fixtures => {
     name: `Move crowd ${stamp}`
   })
 
-  await signIn(fixtures)
-  await openRoom(fixtures, `Move crowd ${stamp}`)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Move crowd ${stamp}`)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   await screen.getByRole('button', { name: 'Move to a Space' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Move to a Space' })
   await expect(dialog.getByRole('tree')).toBeVisible()

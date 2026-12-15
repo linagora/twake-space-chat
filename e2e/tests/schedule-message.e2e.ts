@@ -65,14 +65,17 @@ afterEach(async ({ browser }) => {
 // #1185, D763: « Schedule message », under « Send without sound » in the menu
 // of Send. The homeserver keeps the message (delayed events, MSC4140; the
 // stack allows 24 h) and sends it at its time.
-test('alice schedules a message, finds it in the scheduled messages, and it survives a reload', async fixtures => {
-  const { screen, browser } = fixtures
+test('alice schedules a message, finds it in the scheduled messages, and it survives a reload', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Schedule ${stamp}`
   const text = `later ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-scheduled')).toHaveCount(0)
 
   await screen.getByTestId('composer-input').fill(text)
@@ -120,8 +123,11 @@ test('alice schedules a message, finds it in the scheduled messages, and it surv
   await expect(item).toBeVisible()
 })
 
-test('alice edits, moves, then cancels a scheduled message; the button goes with the last one', async fixtures => {
-  const { screen } = fixtures
+test('alice edits, moves, then cancels a scheduled message; the button goes with the last one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Schedule edit ${stamp}`
   const text = `first words ${stamp}`
@@ -129,8 +135,8 @@ test('alice edits, moves, then cancels a scheduled message; the button goes with
   const roomId = await createRoom(name, `Seed ${stamp}`)
   // Scheduled from another device: the list is the server's
   await aliceSchedulesElsewhere(roomId, text, 120 * MINUTE)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-scheduled').click({ timeout: 30_000 })
   const item = screen.getByTestId('scheduled-message')
@@ -171,15 +177,18 @@ test('alice edits, moves, then cancels a scheduled message; the button goes with
   ).toHaveCount(0)
 })
 
-test('« Send now » delivers a scheduled message as a regular one', async fixtures => {
-  const { screen } = fixtures
+test('« Send now » delivers a scheduled message as a regular one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Schedule now ${stamp}`
   const text = `right away ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
   await aliceSchedulesElsewhere(roomId, text, 120 * MINUTE)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-scheduled').click({ timeout: 30_000 })
   await screen
@@ -197,14 +206,17 @@ test('« Send now » delivers a scheduled message as a regular one', async fixtu
   expect(await aliceScheduledIn(roomId)).toEqual([])
 })
 
-test('a message delivered at its time shows in the open room, and the button goes', async fixtures => {
-  const { screen } = fixtures
+test('a message delivered at its time shows in the open room, and the button goes', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Schedule due ${stamp}`
   const text = `on time ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-input')).toBeVisible()
   await aliceSchedulesElsewhere(roomId, text, 20_000)
 
@@ -214,14 +226,17 @@ test('a message delivered at its time shows in the open room, and the button goe
   await expect(screen.getByTestId('composer-scheduled')).toHaveCount(0)
 })
 
-test('a moment beyond what the server allows keeps the draft and says why', async fixtures => {
-  const { screen } = fixtures
+test('a moment beyond what the server allows keeps the draft and says why', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Schedule far ${stamp}`
   const text = `next week ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').click({ button: 'right' })
@@ -242,16 +257,19 @@ test('a moment beyond what the server allows keeps the draft and says why', asyn
   await expect(screen.getByTestId('composer-input')).toHaveText(text)
 })
 
-test('an encrypted room shows « Schedule message » disabled, with the reason', async fixtures => {
-  const { screen, browser } = fixtures
+test('an encrypted room shows « Schedule message » disabled, with the reason', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Schedule secret ${stamp}`
   const text = `secret ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`, [], {
     encrypted: true
   })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').click({ button: 'right' })

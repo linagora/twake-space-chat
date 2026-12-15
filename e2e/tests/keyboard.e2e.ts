@@ -52,12 +52,15 @@ async function tabTo(
 
 // The main path with the keyboard only (phase 8): open a room, read its
 // messages one by one, react, move between regions, write
-test('a keyboard user reads, reacts and writes without the pointer', async fixtures => {
-  const { browser, screen } = fixtures
+test('a keyboard user reads, reacts and writes without the pointer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Keys ${stamp}`
   await createRoom(name, `first message ${stamp}`, [])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // From the top of the page, the first stop is the link past the list. The
@@ -170,9 +173,12 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   await expectNoAxeViolations(browser)
 })
 
-test('an icon button shows its name in a tooltip, on the keyboard as on hover, and Escape hides it', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('an icon button shows its name in a tooltip, on the keyboard as on hover, and Escape hides it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   const newButton = screen.getByRole('button', { name: 'New conversation' })
   await expect(newButton).toBeVisible({ timeout: 30_000 })
   const tooltip = screen.getByRole('tooltip')
@@ -200,12 +206,15 @@ test('an icon button shows its name in a tooltip, on the keyboard as on hover, a
   await expect(tooltip).toHaveText('New conversation')
 })
 
-test('the emoji picker opens in its search field and a deleted message hands the keyboard to the next one', async fixtures => {
-  const { browser, screen } = fixtures
+test('the emoji picker opens in its search field and a deleted message hands the keyboard to the next one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Focus ${stamp}`
   await createRoom(name, `kept ${stamp}`, [])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen
     .getByTestId('room-row')
     .filter({ hasText: name })

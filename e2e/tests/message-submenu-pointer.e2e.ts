@@ -13,12 +13,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the readers of « Seen » follow the pointer in the message menu', async fixtures => {
-  const { browser, screen } = fixtures
+test('the readers of « Seen » follow the pointer in the message menu', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Submenu ${String(Date.now())}`
   const roomId = await createRoom(name, 'say something')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-input').fill('read me please')
   await browser.keyboard.press('Enter')
   const mine = screen.getByTestId('message').filter({

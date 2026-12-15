@@ -17,16 +17,19 @@ afterEach(async ({ browser }) => {
 const MESSAGES = 40
 const TIMELINE = '[data-testid="timeline"]'
 
-test('messages fade out above the composer when scrolled up, and not at the bottom', async fixtures => {
-  const { browser, screen } = fixtures
+test('messages fade out above the composer when scrolled up, and not at the bottom', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Edge fade ${stamp}`
   const roomId = await createRoom(name, 'Top of the room')
   for (let index = 0; index < MESSAGES; index += 1) {
     await aliceSays(roomId, `Line ${String(index)} ${stamp}`)
   }
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText(
     `Line 39 ${stamp}`,
     { timeout: 30_000 }
@@ -40,7 +43,7 @@ test('messages fade out above the composer when scrolled up, and not at the bott
   await expect
     .poll(
       async () =>
-        endsTransparent(await cssOf(fixtures, TIMELINE, 'mask-image')),
+        endsTransparent(await cssOf({ browser }, TIMELINE, 'mask-image')),
       { timeout: 10_000 }
     )
     .toBe(false)
@@ -53,7 +56,7 @@ test('messages fade out above the composer when scrolled up, and not at the bott
   await expect
     .poll(
       async () =>
-        endsTransparent(await cssOf(fixtures, TIMELINE, 'mask-image')),
+        endsTransparent(await cssOf({ browser }, TIMELINE, 'mask-image')),
       { timeout: 10_000 }
     )
     .toBe(true)

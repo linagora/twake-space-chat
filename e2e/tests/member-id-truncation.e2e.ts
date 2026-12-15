@@ -89,12 +89,15 @@ function idGlyphs(
   )
 }
 
-test('a Matrix id that fits in its row is one line', async fixtures => {
-  const { browser, screen } = fixtures
+test('a Matrix id that fits in its row is one line', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Short member ${stamp}`
   await aliceRoomWith(room, [])
-  await membersOf(fixtures, room, 1280)
+  await membersOf({ app, browser, screen }, room, 1280)
 
   await expect(
     screen.getByTestId('member').filter({ hasText: '@alice:localhost' })
@@ -109,13 +112,16 @@ test('a Matrix id that fits in its row is one line', async fixtures => {
   expect(await isTextInView(browser, MEMBER, ':localhost', '@alice')).toBe(true)
 })
 
-test('a Matrix id too long for its row takes two lines, its local part then its server', async fixtures => {
-  const { browser, screen } = fixtures
+test('a Matrix id too long for its row takes two lines, its local part then its server', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Long member ${stamp}`
   const member = await registerPerson(LONG_LOCALPART, `Member ${stamp}`)
   await aliceRoomWith(room, [member])
-  await membersOf(fixtures, room, 360)
+  await membersOf({ app, browser, screen }, room, 360)
 
   await expect(
     screen.getByTestId('member').filter({ hasText: `Member ${stamp}` })
@@ -137,8 +143,11 @@ test('a Matrix id too long for its row takes two lines, its local part then its 
   expect(await overflowsWidth(browser)).toBe(false)
 })
 
-test('the two lines of a long id stop before the label of someone invited', async fixtures => {
-  const { browser, screen } = fixtures
+test('the two lines of a long id stop before the label of someone invited', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Invited beside ${stamp}`
   const invited = await registerPerson(LONG_LOCALPART, `Guest ${stamp}`)
@@ -156,7 +165,7 @@ test('the two lines of a long id stop before the label of someone invited', asyn
     }
   )
   expect(response.ok).toBe(true)
-  await membersOf(fixtures, room, 360)
+  await membersOf({ app, browser, screen }, room, 360)
 
   const start = `@${LONG_LOCALPART.slice(0, 12)}`
   const server = invited.userId.slice(invited.userId.indexOf(':'))

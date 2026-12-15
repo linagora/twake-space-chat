@@ -12,13 +12,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a render error shows « Recharger », which brings the app back', async fixtures => {
-  const { browser, screen } = fixtures
+test('a render error shows « Recharger », which brings the app back', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Crash ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText(`Hello ${stamp}`)
 
   // The time of the next message cannot be formatted: its bubble throws

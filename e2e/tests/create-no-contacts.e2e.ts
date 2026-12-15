@@ -15,9 +15,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user with nobody to talk to sees the panda card on Create, and finds someone by their full Matrix id', async fixtures => {
-  const { app, screen } = fixtures
-  await signIn(fixtures, 'erin')
+test('a user with nobody to talk to sees the panda card on Create, and finds someone by their full Matrix id', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen }, 'erin')
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 60_000
   })

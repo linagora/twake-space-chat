@@ -66,14 +66,17 @@ async function bobMentionsAliceInThread(
   expect(response.ok).toBe(true)
 }
 
-test('« @ » goes from the oldest unread mention to the next, then leaves', async fixtures => {
-  const { browser, screen } = fixtures
+test('« @ » goes from the oldest unread mention to the next, then leaves', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Mention jump ${stamp}`
   const roomId = await bobRoomAliceJoined(name)
   // Sent while the app is open: it holds them all. The sync of a sign-in
   // brings only the latest messages of a room
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByText(name, { exact: true })).toBeVisible({
     timeout: 30_000
   })
@@ -87,7 +90,7 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
   await say('Between')
   const second = await bobMentionsAlice(roomId, `alice, second ${stamp}`)
   await say('After')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const button = screen.getByTestId('jump-to-mention')
   await expect(button).toHaveAttribute(
     'aria-label',
@@ -137,8 +140,11 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
     .toBe(true)
 })
 
-test('« @ » opens the thread of a mention on the reply', async fixtures => {
-  const { screen } = fixtures
+test('« @ » opens the thread of a mention on the reply', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Mention thread ${stamp}`
   const reply = `alice, in the thread ${stamp}`
@@ -147,8 +153,8 @@ test('« @ » opens the thread of a mention on the reply', async fixtures => {
   // Alice takes part: the window of the thread opens folded (D692)
   await aliceSays(roomId, `Alice in the thread ${stamp}`, rootId)
   await bobMentionsAliceInThread(roomId, rootId, reply)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
   await expect(threadWindow).toHaveAttribute('data-minimized', 'true', {
     timeout: 30_000

@@ -11,12 +11,15 @@ afterEach(async ({ browser }) => {
 
 // Bug of 2026-11-22: after one Escape the composer offered no list at all
 // until the page was reloaded
-test('Escape closes the list of the word being typed only: a new « @ » or « : » offers it again', async fixtures => {
-  const { screen } = fixtures
+test('Escape closes the list of the word being typed only: a new « @ » or « : » offers it again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Escape list ${String(Date.now())}`
   await createRoom(name, 'hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
 

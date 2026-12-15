@@ -12,9 +12,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the error of the id of a new contact does not push the buttons, and the field is not corrected', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the error of the id of a new contact does not push the buttons, and the field is not corrected', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('nav-contacts').click()
   await screen.getByTestId('contacts-add').click()
@@ -31,11 +34,14 @@ test('the error of the id of a new contact does not push the buttons, and the fi
   expect(after?.y).toBe(before?.y)
 })
 
-test('the error of a folder name already used does not push the chats below it', async fixtures => {
-  const { screen } = fixtures
+test('the error of a folder name already used does not push the chats below it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Twice ${String(Date.now())}`
-  await signIn(fixtures)
-  await fixtures.app.open('/settings/folders')
+  await signIn({ app, browser, screen })
+  await app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
   await screen.getByTestId('folder-name').fill(name)
   await screen.getByTestId('folder-save').click()

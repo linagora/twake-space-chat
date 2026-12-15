@@ -14,14 +14,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('with all bubbles on the left, the name is bold in the text colour, a reaction shows its number with an add button after it, and a following message has no time', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('with all bubbles on the left, the name is bold in the text colour, a reaction shows its number with an add button after it, and a following message has no time', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Flat figma ${stamp}`
   const root = `Figma root ${stamp}`
   const next = `Figma next ${stamp}`
   await createRoom(room, root, [next])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -30,7 +33,7 @@ test('with all bubbles on the left, the name is bold in the text colour, a react
     return true
   })
   await app.open('/')
-  await openRoom(fixtures, room)
+  await openRoom({ screen }, room)
 
   const first = screen.getByTestId('message').filter({ hasText: root })
   await expect(first).toBeVisible({ timeout: 30_000 })

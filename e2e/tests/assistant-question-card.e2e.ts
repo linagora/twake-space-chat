@@ -37,9 +37,12 @@ async function withAssistant(fixtures: Fixtures): Promise<{
   return { roomId, stranger }
 }
 
-test('the card shows the question over the app, « Yes » answers it once, Open goes to the assistant room', async fixtures => {
-  const { app, browser, screen } = fixtures
-  const { roomId, stranger } = await withAssistant(fixtures)
+test('the card shows the question over the app, « Yes » answers it once, Open goes to the assistant room', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const { roomId, stranger } = await withAssistant({ app, browser, screen })
   const start = Date.now() + 24 * 60 * 60 * 1000
   // The room of the meeting: bob is named by his name, never by his id
   const meetingRoom = await createRoom(`Meeting ${String(Date.now())}`, 'hi')
@@ -51,7 +54,7 @@ test('the card shows the question over the app, « Yes » answers it once, Open 
     with: ['@bob:localhost'],
     title: 'Call with Michel'
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Over the room list, not in the assistant room
@@ -90,13 +93,16 @@ test('the card shows the question over the app, « Yes » answers it once, Open 
     .toMatchObject({ body: 'yes' })
 })
 
-test('the card hides the question, with Yes / No, when the notification text is off', async fixtures => {
-  const { screen } = fixtures
-  const { roomId, stranger } = await withAssistant(fixtures)
-  await signIn(fixtures)
+test('the card hides the question, with Yes / No, when the notification text is off', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const { roomId, stranger } = await withAssistant({ app, browser, screen })
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   // A shared screen: the notifications show the person, never the text
-  await fixtures.browser.evaluate(() => {
+  await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.notifications',
       JSON.stringify({ showText: false })
@@ -118,9 +124,12 @@ test('the card hides the question, with Yes / No, when the notification text is 
   await expect(card).toHaveCount(0)
 })
 
-test('two open questions stack, the newest in front, the next one comes forward', async fixtures => {
-  const { browser, screen } = fixtures
-  const assistant = await withAssistant(fixtures)
+test('two open questions stack, the newest in front, the next one comes forward', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const assistant = await withAssistant({ app, browser, screen })
   // The creator of the platform has a direct room of his own with alice
   const creator = await aliceDirectRoomWithStranger()
   await browser.route('**/.env.js', route =>
@@ -140,7 +149,7 @@ test('two open questions stack, the newest in front, the next one comes forward'
   await strangerAsks(creator.stranger, creator.roomId, 'Newer question?', {
     title: 'Newer'
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   const front = screen.getByTestId('assistant-question-card')
@@ -163,11 +172,14 @@ test('two open questions stack, the newest in front, the next one comes forward'
   await expect(front).toHaveCount(0)
 })
 
-test('a closed question does not come back after a reload', async fixtures => {
-  const { app, screen } = fixtures
-  const { roomId, stranger } = await withAssistant(fixtures)
+test('a closed question does not come back after a reload', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const { roomId, stranger } = await withAssistant({ app, browser, screen })
   await strangerAsks(stranger, roomId, 'Shall I close it?')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const card = screen.getByTestId('assistant-question-card')
   await expect(card).toBeVisible({ timeout: 30_000 })
   await card.getByTestId('question-card-close').click()
@@ -182,11 +194,14 @@ test('a closed question does not come back after a reload', async fixtures => {
   await expect(card.getByTestId('question-body')).toHaveText('Another one?')
 })
 
-test('the setting « Questions in a pop-up » off keeps the card away', async fixtures => {
-  const { app, screen } = fixtures
-  const { roomId, stranger } = await withAssistant(fixtures)
+test('the setting « Questions in a pop-up » off keeps the card away', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const { roomId, stranger } = await withAssistant({ app, browser, screen })
   await strangerAsks(stranger, roomId, 'Anybody there?')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const card = screen.getByTestId('assistant-question-card')
   // Control: on by default, the question floats
   await expect(card).toBeVisible({ timeout: 30_000 })

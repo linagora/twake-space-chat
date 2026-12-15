@@ -16,8 +16,11 @@ afterEach(async ({ browser }) => {
 
 const CLIP = new URL('../fixtures/clip.mp4', import.meta.url).pathname
 
-test('a video says it loads in the viewer until its first frame', async fixtures => {
-  const { browser, screen } = fixtures
+test('a video says it loads in the viewer until its first frame', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Viewer loading ${String(Date.now())}`
   const roomId = await createRoom(name, 'Loading clip')
   // The file fetched by the page itself: neither the shared worker (D19) nor
@@ -25,8 +28,8 @@ test('a video says it loads in the viewer until its first frame', async fixtures
   await browser.addInitScript(
     'delete window.SharedWorker; delete Navigator.prototype.serviceWorker'
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
   await screen.getByTestId('composer-send').click()
   // The sender gave a still, shown in the bubble before the press

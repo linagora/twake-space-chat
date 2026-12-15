@@ -12,13 +12,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the chips filter the activity, and Mark all read empties Unread', async fixtures => {
-  const { screen, browser } = fixtures
+test('the chips filter the activity, and Mark all read empties Unread', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Filters ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
   await bobMentionsAlice(roomId, `alice, look ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('nav-activity').click()
   const mention = screen
@@ -74,12 +77,15 @@ test('the chips filter the activity, and Mark all read empties Unread', async fi
   await expect(screen.getByTestId('activity-empty')).toBeVisible()
 })
 
-test('the Activity counts the mentions, and its arrow goes back to the list', async fixtures => {
-  const { screen } = fixtures
+test('the Activity counts the mentions, and its arrow goes back to the list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = Date.now().toString(36)
   const roomId = await createRoom(`Way back ${stamp}`, `Hello ${stamp}`)
   await bobMentionsAlice(roomId, `alice, look ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('nav-activity').click()
   await expect(screen.getByTestId('activity-count')).toBeVisible({

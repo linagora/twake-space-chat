@@ -13,12 +13,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the quick reactions show on one message at a time and go with the pointer, also after a reaction from the picker', async fixtures => {
-  const { screen } = fixtures
+test('the quick reactions show on one message at a time and go with the pointer, also after a reaction from the picker', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Hover bars ${String(Date.now())}`
   await createRoom(name, 'First message')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-input').fill('Second message')
   await screen.getByTestId('composer-send').click()
   const messages = screen.getByTestId('message-hover')

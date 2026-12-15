@@ -19,9 +19,8 @@ const ROOM_LIST_RELOAD_MS = 3000
 test(
   'a reload shows the room list within its time budget',
   { tags: ['perf'] },
-  async fixtures => {
-    const { app, browser, screen } = fixtures
-    await signIn(fixtures)
+  async ({ app, browser, screen }) => {
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })
@@ -39,7 +38,7 @@ test(
     )
 
     console.log(`time to the room list on reload: ${shownAt.toFixed(0)} ms`)
-    const { heapMb, jsKb } = await pageWeight(fixtures)
+    const { heapMb, jsKb } = await pageWeight({ browser })
     recordPerf('room_list_reload_demo', shownAt, 'ms')
     recordPerf('js_loaded', jsKb, 'kB')
     recordPerf('heap_demo_after_reload', heapMb, 'MB')
@@ -49,9 +48,12 @@ test(
   }
 )
 
-test('the settings say which release runs', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('the settings say which release runs', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click({ timeout: 30_000 })
   await screen.getByTestId('open-about').click()
 

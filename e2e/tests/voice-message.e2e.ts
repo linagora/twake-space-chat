@@ -15,12 +15,15 @@ afterEach(async ({ browser }) => {
 const pause = (ms: number): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, ms))
 
-test('a user records a voice message, sends it, and plays it', async fixtures => {
-  const { screen } = fixtures
+test('a user records a voice message, sends it, and plays it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Voice ${String(Date.now())}`
   const roomId = await createRoom(name, 'Say it out loud')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   // The round button is the microphone while the field is empty, Send after
   await expect(screen.getByTestId('composer-send')).toHaveCount(0)
@@ -73,12 +76,15 @@ test('a user records a voice message, sends it, and plays it', async fixtures =>
   await expect(row.getByTestId('room-preview')).toHaveText('Voice message')
 })
 
-test('a voice message goes up encrypted in an encrypted room, and plays', async fixtures => {
-  const { screen } = fixtures
+test('a voice message goes up encrypted in an encrypted room, and plays', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Voice secret ${String(Date.now())}`
   const roomId = await createRoom(name, 'Whisper it', [], { encrypted: true })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-voice').click()
   await pause(1500)
@@ -98,12 +104,15 @@ test('a voice message goes up encrypted in an encrypted room, and plays', async 
   )
 })
 
-test('a missing microphone is not told as a refused one', async fixtures => {
-  const { screen, browser } = fixtures
+test('a missing microphone is not told as a refused one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Voice no mic ${String(Date.now())}`
   await createRoom(name, 'Nothing to record with')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const failWith = (reason: string): Promise<boolean> =>
     browser.evaluate(error => {

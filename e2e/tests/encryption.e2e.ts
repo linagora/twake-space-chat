@@ -38,12 +38,15 @@ declare global {
   }
 }
 
-test('a message written in an encrypted room is read on the next device', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message written in an encrypted room is read on the next device', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `History ${stamp}`
   const secret = `kept for my next device ${stamp}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 90_000
   })
@@ -80,22 +83,25 @@ test('a message written in an encrypted room is read on the next device', async 
   })
 
   // A new device reads it
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 90_000
   })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(
     screen.getByTestId('message').filter({ hasText: secret })
   ).toBeVisible({ timeout: 90_000 })
   await expect(screen.getByTestId('undecryptable')).toHaveCount(0)
 })
 
-test('two people write to each other in an encrypted group, each reads the other', async fixtures => {
-  const { screen, app } = fixtures
+test('two people write to each other in an encrypted group, each reads the other', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Encrypted pair ${stamp}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 90_000
   })
@@ -161,33 +167,32 @@ test('two people write to each other in an encrypted group, each reads the other
 test(
   'a direct message encrypted later from its info: bob, already in it, reads alice in his app, and she reads him',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen, app } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Encrypted later ${stamp}`
     const roomId = await createRoom(name, `Still in the clear ${stamp}`)
     await aliceMarksDirectWithBob(roomId)
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('device-unlocked')).toBeAttached({
       timeout: 90_000
     })
-    await openRoom(fixtures, name)
+    await openRoom({ screen }, name)
 
     // Bob was in the room before its key existed, his app open on it
     const bob = await bobInTheApp(app.baseUrl ?? '', roomId)
     try {
-      await showRoomInfo(fixtures)
+      await showRoomInfo({ screen })
       await screen.getByTestId('info-encrypted').click({ timeout: 30_000 })
       await expect
         .poll(() => readRoomState(roomId, 'm.room.encryption', ''), {
           timeout: 30_000
         })
         .toMatchObject({ algorithm: 'm.megolm.v1.aes-sha2' })
-      await closeRoomInfo(fixtures)
+      await closeRoomInfo({ screen })
       await untilAliceKnowsDeviceOf(bob)
 
       const secret = `secret after the switch ${stamp}`
-      await aliceWrites(fixtures, secret)
+      await aliceWrites({ screen }, secret)
       await bobReadsInHisApp(bob, secret)
 
       const answer = `answer of bob after the switch ${stamp}`
@@ -210,20 +215,19 @@ test(
 test(
   'a member added later to an encrypted group reads what is written after he joined',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen, app } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Added later ${stamp}`
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('device-unlocked')).toBeAttached({
       timeout: 90_000
     })
     // Nothing is written before he comes: a key made for the members of
     // that time is not his to read
-    const roomId = await aliceCreatesEncryptedGroup(fixtures, name)
+    const roomId = await aliceCreatesEncryptedGroup({ screen }, name)
 
     // « Add members » of the info
-    await showRoomInfo(fixtures)
+    await showRoomInfo({ screen })
     const panel = screen.getByTestId('info-panel')
     await panel.getByTestId('invite-member').click({ timeout: 30_000 })
     await screen.getByPlaceholder('Search contacts').fill('bob')
@@ -235,7 +239,7 @@ test(
     await expect(
       panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
     ).toContainText('Invited', { timeout: 30_000 })
-    await closeRoomInfo(fixtures)
+    await closeRoomInfo({ screen })
 
     // He joins, as his app does at once (D248), then opens it on a new device
     await joinAs(await login('bob'), roomId)
@@ -243,7 +247,7 @@ test(
     try {
       await untilAliceKnowsDeviceOf(bob)
       const secret = `for the newcomer ${stamp}`
-      await aliceWrites(fixtures, secret)
+      await aliceWrites({ screen }, secret)
       await bobReadsInHisApp(bob, secret)
     } finally {
       bob.stop()
@@ -254,16 +258,15 @@ test(
 test(
   "bob's message in an encrypted room is read on alice's next device",
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen, app } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `History of bob ${stamp}`
     const said = `from bob, for her next device ${stamp}`
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('device-unlocked')).toBeAttached({
       timeout: 90_000
     })
-    const roomId = await aliceCreatesEncryptedGroup(fixtures, name, {
+    const roomId = await aliceCreatesEncryptedGroup({ screen }, name, {
       withBob: true
     })
 
@@ -288,8 +291,8 @@ test(
       bob.stop()
     }
 
-    await aliceOnHerNextDevice(fixtures)
-    await openRoom(fixtures, name)
+    await aliceOnHerNextDevice({ app, browser, screen })
+    await openRoom({ screen }, name)
     await expect(
       screen.getByTestId('message').filter({ hasText: said })
     ).toBeVisible({ timeout: 90_000 })
@@ -300,20 +303,19 @@ test(
 test(
   'on the next device, « Load earlier messages » reads an encrypted history the app wrote, longer than a page',
   { timeout: 300_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Long history ${stamp}`
     // Two pages of history (30 each) beyond what the sync brings
     const count = 60
     const line = (n: number): string => `Line ${String(n)} of ${stamp}`
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
     await expect(screen.getByTestId('device-unlocked')).toBeAttached({
       timeout: 90_000
     })
-    const roomId = await aliceCreatesEncryptedGroup(fixtures, name)
+    const roomId = await aliceCreatesEncryptedGroup({ screen }, name)
     // Written in the app: the API cannot encrypt
-    for (let n = 1; n <= count; n += 1) await aliceWrites(fixtures, line(n))
+    for (let n = 1; n <= count; n += 1) await aliceWrites({ screen }, line(n))
     const { session_id: session } = await lastContentAs(
       await login('alice'),
       roomId
@@ -323,8 +325,8 @@ test(
       .poll(() => aliceBackedUpSessionIds(roomId), { timeout: 60_000 })
       .toContain(session)
 
-    await aliceOnHerNextDevice(fixtures)
-    await openRoom(fixtures, name)
+    await aliceOnHerNextDevice({ app, browser, screen })
+    await openRoom({ screen }, name)
     const timeline = screen.getByTestId('timeline')
     await expect(timeline).toContainText(line(count), { timeout: 90_000 })
     await expect(timeline).not.toContainText(line(1))
@@ -350,9 +352,12 @@ test(
   }
 )
 
-test('alice verifies bob by comparing emojis, then bob shows as verified', async fixtures => {
-  const { screen, browser, app } = fixtures
-  await signIn(fixtures)
+test('alice verifies bob by comparing emojis, then bob shows as verified', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   // The device holds the keys of the identity, which signing a person needs
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 90_000
@@ -452,7 +457,7 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
 
 /** Alice creates an encrypted group in the app, alone or with bob; its id. */
 async function aliceCreatesEncryptedGroup(
-  { screen }: Fixtures,
+  { screen }: Pick<Fixtures, 'screen'>,
   name: string,
   { withBob = false }: { withBob?: boolean } = {}
 ): Promise<string> {
@@ -477,7 +482,10 @@ async function aliceCreatesEncryptedGroup(
 }
 
 /** Alice writes in the open room, until the server has her message. */
-async function aliceWrites({ screen }: Fixtures, text: string): Promise<void> {
+async function aliceWrites(
+  { screen }: Pick<Fixtures, 'screen'>,
+  text: string
+): Promise<void> {
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').click()
   const sent = screen.getByTestId('message').filter({ hasText: text })
@@ -488,7 +496,9 @@ async function aliceWrites({ screen }: Fixtures, text: string): Promise<void> {
 }
 
 /** Back to the conversation: the info is a column beside it, or in its place. */
-async function closeRoomInfo({ screen }: Fixtures): Promise<void> {
+async function closeRoomInfo({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen
     .getByTestId('info-close')
     .or(screen.getByTestId('info-back'))

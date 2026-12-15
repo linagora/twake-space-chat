@@ -18,8 +18,7 @@ afterEach(async ({ browser }) => {
 test(
   'a reply to a message far back shows its author and its text, without a click',
   { timeout: 180_000 },
-  async fixtures => {
-    const { screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Quote far back ${stamp}`
     const quoted = `Where do we meet ${stamp}`
@@ -30,8 +29,8 @@ test(
       await bobSays(roomId, `filler ${String(i)}`)
     }
     await bobReplies(roomId, quotedId, answer)
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
 
     const reply = screen.getByTestId('message').filter({ hasText: answer })
     await expect(reply).toBeVisible({ timeout: 30_000 })

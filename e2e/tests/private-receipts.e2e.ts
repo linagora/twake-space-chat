@@ -15,15 +15,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user sends private read receipts, then public ones again', async fixtures => {
-  const { screen } = fixtures
+test('a user sends private read receipts, then public ones again', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const privateRoom = `Private ${stamp}`
   const publicRoom = `Public ${stamp}`
   const privateId = await createRoom(privateRoom, 'for your eyes only')
   const publicId = await createRoom(publicRoom, 'for everyone')
   await aliceSendsPublicReceipts()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   const toggle = async (): Promise<void> => {
@@ -35,7 +38,7 @@ test('a user sends private read receipts, then public ones again', async fixture
   await toggle()
   await expect(screen.getByTestId('toggle-private-receipts')).toBeChecked()
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, privateRoom)
+  await openRoom({ screen }, privateRoom)
   // What the server keeps: the receipts may leave the page or its shared
   // worker (D19)
   await expect
@@ -54,7 +57,7 @@ test('a user sends private read receipts, then public ones again', async fixture
   await toggle()
   await expect(screen.getByTestId('toggle-private-receipts')).not.toBeChecked()
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, publicRoom)
+  await openRoom({ screen }, publicRoom)
   await expect
     .poll(() => aliceReceiptTypes(publicId), { timeout: 15_000 })
     .toContain('m.read')

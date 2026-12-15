@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { signIn, type Fixtures } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -19,9 +19,12 @@ declare global {
   }
 }
 
-test('a second tab opens signed in, and both tabs stay live', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('a second tab opens signed in, and both tabs stay live', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The second tab: same origin, so this page reads what it shows
@@ -78,8 +81,11 @@ test('a second tab opens signed in, and both tabs stay live', async fixtures => 
 
 // The tabs of another build run another worker (its file is hashed): the
 // keys store it holds is taken without asking (D124)
-test('a new build takes the keys store from the old one, without asking', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('a new build takes the keys store from the old one, without asking', async ({
+  app,
+  browser,
+  screen
+}) => {
   await app.open('/')
   // A tab left open holds the lock of the keys store, as the worker of the
   // build before the deployment does
@@ -102,15 +108,13 @@ test('a new build takes the keys store from the old one, without asking', async 
       .catch(() => undefined)
   })
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('other-tab')).toHaveCount(0)
 })
 
 /** What the browser keeps of the session: sealed, never the token in clear. */
-const readSealedSession = (
-  browser: Parameters<Parameters<typeof test>[1]>[0]['browser']
-) =>
+const readSealedSession = (browser: Fixtures['browser']) =>
   browser.evaluate(
     () =>
       new Promise<{ sessions: number; clear: boolean; storeKeys: number }>(
@@ -147,9 +151,12 @@ const readSealedSession = (
       )
   )
 
-test('the session outlives the tab, sealed, and goes at sign-out', async fixtures => {
-  const { browser, screen } = fixtures
-  await signIn(fixtures)
+test('the session outlives the tab, sealed, and goes at sign-out', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect
     .poll(() => readSealedSession(browser), { timeout: 10_000 })
@@ -174,8 +181,11 @@ test('the session outlives the tab, sealed, and goes at sign-out', async fixture
   })
 })
 
-test('a keys store the server does not know is abandoned: a new device signs in', async fixtures => {
-  const { browser, screen } = fixtures
+test('a keys store the server does not know is abandoned: a new device signs in', async ({
+  app,
+  browser,
+  screen
+}) => {
   // The client runs in the page: a shared worker outlives the reload and
   // keeps the store open, which the deletion below would wait for
   await browser.addInitScript(
@@ -183,11 +193,11 @@ test('a keys store the server does not know is abandoned: a new device signs in'
   )
   // Once the device published its keys (the room list shows from its cache
   // before): what the server knows for it from then on
-  await fixtures.app.open('/')
+  await app.open('/')
   const published = browser.waitForResponse(/\/keys\/upload$/, {
     timeout: 60_000
   })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await published
   // One device id per account (D373)

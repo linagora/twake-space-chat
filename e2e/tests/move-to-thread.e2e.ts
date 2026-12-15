@@ -14,15 +14,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a reply moved to a thread leaves the conversation for the thread of the message it answered', async fixtures => {
-  const { screen } = fixtures
+test('a reply moved to a thread leaves the conversation for the thread of the message it answered', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Move ${stamp}`
   const root = `Where do we eat ${stamp}?`
   const answer = `At noon downstairs ${stamp}`
   await createRoom(room, root)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
 
   // Alice answers bob's message in the conversation, by a reply
   const question = screen.getByTestId('message').filter({ hasText: root })
@@ -65,15 +68,18 @@ test('a reply moved to a thread leaves the conversation for the thread of the me
 
 // Clément, 2026-11-25: widened to any message of the user; one that quotes
 // nothing goes into the thread chosen in the dialog « Move to thread »
-test('a message that answers nothing moves into the thread chosen in the dialog', async fixtures => {
-  const { screen } = fixtures
+test('a message that answers nothing moves into the thread chosen in the dialog', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Move pick ${stamp}`
   const root = `Trip plan ${stamp}`
   const mine = `I book the seats ${stamp}`
   await createRoom(room, root, [`Train at nine ${stamp}`])
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen.getByTestId('composer-input').fill(mine)
   await screen.getByTestId('composer-send').click()
   const message = screen.getByTestId('message').filter({ hasText: mine })
@@ -108,15 +114,18 @@ test('a message that answers nothing moves into the thread chosen in the dialog'
   ).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('a message of someone else offers no move to a thread, one of the user does', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message of someone else offers no move to a thread, one of the user does', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `No move ${stamp}`
   const root = `Bob speaks ${stamp}`
   const mine = `Alice speaks ${stamp}`
   await createRoom(room, root)
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
   await screen.getByTestId('composer-input').fill(mine)
   await screen.getByTestId('composer-send').click()
 

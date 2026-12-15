@@ -19,13 +19,18 @@ afterEach(async ({ browser }) => {
 })
 
 /** The room shown, from the address. */
-async function shownRoomId({ browser }: Fixtures): Promise<string> {
+async function shownRoomId({
+  browser
+}: Pick<Fixtures, 'browser'>): Promise<string> {
   const path = new URL(await browser.url()).pathname
   return decodeURIComponent(path.split('/rooms/')[1]?.split('/')[0] ?? '')
 }
 
 /** The rows of the list named after the person, as direct messages (no badge). */
-function directRowsNamed({ browser }: Fixtures, name: string): Promise<number> {
+function directRowsNamed(
+  { browser }: Pick<Fixtures, 'browser'>,
+  name: string
+): Promise<number> {
   return browser.evaluate(
     (personName: string) =>
       Array.from(document.querySelectorAll('[data-testid="room-row"]')).filter(
@@ -39,11 +44,14 @@ function directRowsNamed({ browser }: Fixtures, name: string): Promise<number> {
   )
 }
 
-test('an old group of two becomes the direct message, the others point to it', async fixtures => {
-  const { app, screen, browser } = fixtures
+test('an old group of two becomes the direct message, the others point to it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const seed = await oldGroupsOfTwoWithStranger(stamp)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // « Message » on the profile opens the group with the latest message, its
@@ -56,7 +64,7 @@ test('an old group of two becomes the direct message, the others point to it', a
     .getByTestId('profile-message')
     .click({ timeout: 30_000 })
   await expect
-    .poll(() => shownRoomId(fixtures), { timeout: 30_000 })
+    .poll(() => shownRoomId({ browser }), { timeout: 30_000 })
     .toBe(seed.newerGroupId)
   await expect(
     screen.getByTestId('message').filter({ hasText: `Newer words ${stamp}` })
@@ -79,7 +87,7 @@ test('an old group of two becomes the direct message, the others point to it', a
   // …and the only one for the person in the list: before, the empty direct
   // room was the one
   await expect
-    .poll(() => directRowsNamed(fixtures, seed.strangerName), {
+    .poll(() => directRowsNamed({ browser }, seed.strangerName), {
       timeout: 30_000
     })
     .toBe(1)
@@ -98,7 +106,7 @@ test('an old group of two becomes the direct message, the others point to it', a
   await expect(screen.getByTestId('composer-input')).toBeVisible()
   await screen.getByRole('button', { name: /^Open$/ }).click()
   await expect
-    .poll(() => shownRoomId(fixtures), { timeout: 30_000 })
+    .poll(() => shownRoomId({ browser }), { timeout: 30_000 })
     .toBe(seed.newerGroupId)
 
   // The direct message lists the earlier conversations, the older group among

@@ -13,8 +13,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the « @ » of a mention and the count of the bell are red, the plain counts blue', async fixtures => {
-  const { screen, browser } = fixtures
+test('the « @ » of a mention and the count of the bell are red, the plain counts blue', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const plain = `Badge plain ${stamp}`
   const mentioned = `Badge mention ${stamp}`
@@ -23,7 +26,7 @@ test('the « @ » of a mention and the count of the bell are red, the plain coun
   await bobSays(plainId, `Second ${stamp}`)
   const mentionId = await createRoom(mentioned, `Hi ${stamp}`)
   await bobMentionsAlice(mentionId, `alice, look ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   const plainBadge = screen

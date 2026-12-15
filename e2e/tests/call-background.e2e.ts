@@ -14,12 +14,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the blur picked over the preview before a call shows there, is kept, shown in the camera menu, and turned off there', async fixtures => {
-  const { screen, browser } = fixtures
+test('the blur picked over the preview before a call shows there, is kept, shown in the camera menu, and turned off there', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Call blur ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const previewPlays = (): Promise<boolean> =>
     browser.evaluate(() => {
@@ -29,7 +32,7 @@ test('the blur picked over the preview before a call shows there, is kept, shown
       return video !== null && video.videoWidth > 0 && !video.paused
     })
 
-  await startCall(fixtures)
+  await startCall({ screen })
   // The button is drawn over the tile, no radio under the pickers any more
   const tile = screen.getByTestId('precall-preview')
   await expect(screen.getByRole('radio')).toHaveCount(0)
@@ -48,7 +51,7 @@ test('the blur picked over the preview before a call shows there, is kept, shown
   // Kept by this browser: a new screen before the call shows it again
   await screen.getByTestId('pre-call-cancel').click()
   await expect(screen.getByTestId('pre-call-dialog')).toHaveCount(0)
-  await startCall(fixtures)
+  await startCall({ screen })
   await screen.getByTestId('precall-background').click()
   await expect(
     screen.getByRole('menuitemradio', { name: 'Strong blur' })

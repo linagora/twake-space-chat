@@ -22,12 +22,11 @@ afterEach(async ({ browser }) => {
 test(
   'the room list says it loads the rest, then holds every room without a scroll',
   { tags: ['perf'] },
-  async fixtures => {
+  async ({ app, browser, screen }) => {
     isSeeded =
       (await findRoomId('Perf space', 'perf').catch(() => null)) !== null
     test.skip(!isSeeded, 'run scripts/seed-large.mjs first')
-    const { screen } = fixtures
-    await signIn(fixtures, 'perf')
+    await signIn({ app, browser, screen }, 'perf')
 
     // The first window holds 100 rooms: the footer says the others come
     const footer = screen.getByTestId('room-list-more')

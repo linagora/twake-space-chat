@@ -44,17 +44,20 @@ async function pushOffRule(token: string, roomId: string): Promise<unknown> {
   return response.ok ? response.json() : null
 }
 
-test('Desktop and Mobile notifications of a room: on by default, saved off, and back on', async fixtures => {
-  const { screen } = fixtures
+test('Desktop and Mobile notifications of a room: on by default, saved off, and back on', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const room = `Devices ${stamp}`
   const roomId = await bobRoomAliceJoined(room)
   const token = await login('alice')
 
   try {
-    await signIn(fixtures)
-    await openRoom(fixtures, room)
-    await showRoomInfo(fixtures)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, room)
+    await showRoomInfo({ screen })
     await screen.getByTestId('info-more').click({ timeout: 30_000 })
     await screen.getByRole('menuitem', { name: /Advanced settings/ }).click()
 
@@ -85,7 +88,7 @@ test('Desktop and Mobile notifications of a room: on by default, saved off, and 
 
     // Desktop off, from the keyboard: kept for this room in the account data
     await desktop.focus()
-    await fixtures.browser.keyboard.press('Space')
+    await browser.keyboard.press('Space')
     await expect(desktop).not.toBeChecked()
     await expect
       .poll(() => savedPrefs(token), { timeout: 15_000 })
@@ -103,7 +106,7 @@ test('Desktop and Mobile notifications of a room: on by default, saved off, and 
     await expect(desktop).not.toBeChecked()
 
     // The level of the room is unchanged by that rule
-    await fixtures.browser.keyboard.press('Escape')
+    await browser.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await screen.getByTestId('info-more').click()
     await expect(

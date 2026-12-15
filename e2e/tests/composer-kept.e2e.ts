@@ -59,12 +59,11 @@ afterEach(async ({ browser }) => {
 test(
   'reloading inside a room, the composer never leaves once drawn and the layout shift stays good',
   { tags: ['perf'], timeout: 120_000 },
-  async fixtures => {
-    const { screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Kept ${String(Date.now())}`
     await createRoom(name, 'hello')
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     await expect(screen.getByTestId('message').first()).toBeVisible({
       timeout: 30_000
     })

@@ -10,12 +10,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a phone number in a message is a tel: link with a call and copy menu', async fixtures => {
-  const { screen, browser } = fixtures
+test('a phone number in a message is a tel: link with a call and copy menu', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Phone ${String(Date.now())}`
   await createRoom(name, 'Call me on +33 1 23 45 67 89, not on 2026-10-08')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const link = screen.getByRole('link', { name: '+33 1 23 45 67 89' })
   await expect(link).toHaveAttribute('href', 'tel:+33123456789')
