@@ -18,10 +18,9 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user sets a status with an emoji, and can take the emoji off', async fixtures => {
-  const { screen } = fixtures
+test('a user sets a status with an emoji, and can take the emoji off', async ({ app, browser, screen }) => {
   const text = `Focus ${String(Date.now())}`
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
   await screen.getByTestId('set-my-status').click()
@@ -44,15 +43,14 @@ test('a user sets a status with an emoji, and can take the emoji off', async fix
   expect(await bobReadsStatusOf('@alice:localhost')).toBe(text)
 })
 
-test('in a group, the emoji of the status of an author shows beside their name', async fixtures => {
-  const { screen } = fixtures
+test('in a group, the emoji of the status of an author shows beside their name', async ({ app, browser, screen }) => {
   const stamp = String(Date.now())
   const name = `Status emoji group ${stamp}`
   const roomId = await createRoom(name, 'Who is away?')
   await bobSetsStatus(`🏖️ On holiday ${stamp}`)
   await bobSays(roomId, `Me ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen
     .getByTestId('message')
@@ -63,20 +61,19 @@ test('in a group, the emoji of the status of an author shows beside their name',
   await expect(emoji).toHaveAccessibleName(`🏖️ On holiday ${stamp}`)
 })
 
-test('the row of a direct room shows the emoji of the status of the other person', async fixtures => {
-  const { screen } = fixtures
+test('the row of a direct room shows the emoji of the status of the other person', async ({ app, browser, screen }) => {
   const stamp = String(Date.now())
   const name = `Status emoji direct ${stamp}`
   const roomId = await createRoom(name, 'Are you there?')
   await aliceMarksDirectWithBob(roomId)
   await bobSetsStatus(`🏖️ On holiday ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('row-status-emoji')).toHaveText('🏖️', {
     timeout: 30_000
   })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   // One to one: no emoji beside an author name, the row says it
   await expect(
     screen.getByRole('main').getByTestId('author-status-emoji')
