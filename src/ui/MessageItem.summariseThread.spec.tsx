@@ -5,8 +5,9 @@
 // the room on that thread alone, `?assistant=<thread>`. Only where the
 // assistant panel is offered (stack of the workplace, room in the clear, not
 // inside Twake Space), and only for a message that carries a thread.
-import { Article, Icon } from '@linagora/twake-icons'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+
+import { Article, Icon } from '@linagora/twake-icons'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Room } from '@/domain/room'
@@ -31,9 +32,9 @@ jest.mock('./useI18n', () => ({
 const ROOM = '!r:x'
 const ROW = 'message-summarise-thread'
 
-const iconMarkup = (icon: typeof Article) =>
+const iconMarkup = (icon: typeof Article): HTMLElement =>
   render(<Icon icon={icon} size={16} />).container
-const pathsOf = (el: Element) =>
+const pathsOf = (el: Element): (string | null)[] =>
   [...el.querySelectorAll('svg path')].map(p => p.getAttribute('d'))
 
 async function openAiMenu({

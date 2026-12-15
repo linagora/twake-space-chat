@@ -2,8 +2,9 @@
 // « Summarise the thread » in the « … » menu of a thread window: Twake
 // Assistant beside the room, on the messages of that thread alone. The window
 // asks the screen for the pane through the address of the room.
-import { Article, Icon } from '@linagora/twake-icons'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+
+import { Article, Icon } from '@linagora/twake-icons'
 
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
@@ -101,9 +102,9 @@ beforeEach(() => {
 
 afterEach(restoreScreen)
 
-const iconMarkup = (icon: typeof Article) =>
+const iconMarkup = (icon: typeof Article): HTMLElement =>
   render(<Icon icon={icon} size={16} />).container
-const pathsOf = (el: Element) =>
+const pathsOf = (el: Element): (string | null)[] =>
   [...el.querySelectorAll('svg path')].map(p => p.getAttribute('d'))
 
 it('offers « Summarise the thread » in a clear room, and opens the assistant on that thread', async () => {
