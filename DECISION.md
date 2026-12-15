@@ -4530,3 +4530,10 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - **Unchanged**: the thread window and the room list keep the band (`ds/SelectionBar`): neither has a floating header.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/SelectionBar/SelectionHeader.tsx`, `PaneHeader` `bar`, `src/ui/MessageSelectionBar.tsx` `inHeader`.
+
+## D942. A link to a public share of Twake Drive shows a card under its message (asked by Clément, 2026-12-15; design https://claude.ai/artifact/1G2e5SGhN4rpie9K8kXyfM)
+
+- **What**: a message that links to `https://<label>-drive.<domain>/public?sharecode=<code>` (or `/preview`), where `<domain>` is the domain of `TWAKE_DRIVE_URL`, shows under it a card of the shared file, as the card of a task (D923): an icon of a file tinted by its family or of a folder, the name on one line, « ZIP · 5.9 MB » or « Folder », and « Twake Drive · Open ». The whole card opens the share in a tab. Three cards at most per message. No thumbnail yet.
+- **How**: the reader's browser asks the stack of the share (`https://<label>.<domain>`) `GET /permissions/self`, then `GET /files/<id>`, with the sharecode of the link as bearer: no SSO, no token of the reader. Read once per account and share (60 s). Any failure is no card, the link stays a link.
+- A share link is never sent to `/preview_url`: the homeserver used to draw a screenshot of Drive, and never sees the link now, in an encrypted room or not (D211).
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: a stack that stops allowing the origin of Chat in CORS, or a share revoked, shows no card; the sharecode, already in the message, goes only to the stack it came from.
