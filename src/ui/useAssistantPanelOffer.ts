@@ -16,8 +16,8 @@ import { useIsMyAssistant } from './useMyBot'
  * How it works: reads the room list with TanStack Query (`select` keeps the
  * one boolean, so the caller re-renders when that changes, not with the list).
  *
- * Used by: ChatPane (the header button), useThreadMenu (« Summarise the
- * thread »).
+ * Used by: ChatPane (the header button), useThreadMenu and useSummariseThreadItem
+ * (« Summarise the thread »).
  */
 export function useAssistantPanelOffer(roomId: string): boolean {
   const { app, accountKey } = useChatApp()

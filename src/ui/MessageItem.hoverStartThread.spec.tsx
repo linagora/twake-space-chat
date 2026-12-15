@@ -23,7 +23,8 @@ import { type MessageActions } from './useMessageActions'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
-  useNavigate: () => () => undefined
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/rooms/x', search: '' })
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })

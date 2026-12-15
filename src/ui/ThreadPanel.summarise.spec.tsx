@@ -2,7 +2,9 @@
 // « Summarise the thread » in the « … » menu of a thread window: Twake
 // Assistant beside the room, on the messages of that thread alone. The window
 // asks the screen for the pane through the address of the room.
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+
+import { Article, Icon } from '@linagora/twake-icons'
 
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
@@ -100,6 +102,11 @@ beforeEach(() => {
 
 afterEach(restoreScreen)
 
+const iconMarkup = (icon: typeof Article): HTMLElement =>
+  render(<Icon icon={icon} size={16} />).container
+const pathsOf = (el: Element): (string | null)[] =>
+  [...el.querySelectorAll('svg path')].map(p => p.getAttribute('d'))
+
 it('offers « Summarise the thread » in a clear room, and opens the assistant on that thread', async () => {
   await openMenu()
 
@@ -112,6 +119,13 @@ it('offers « Summarise the thread » in a clear room, and opens the assistant o
   expect(routerState.navigations[0]).toContain(encodeURIComponent(ROOM))
   expect(routerState.navigations[0]).toContain('assistant=')
   expect(routerState.navigations[0]).toContain(encodeURIComponent('$t'))
+})
+
+it('draws « Summarise the thread » with the outline Article icon, not the filled Ai one', async () => {
+  await openMenu()
+  const row = await screen.findByTestId('thread-summarise')
+
+  expect(pathsOf(row)).toEqual(pathsOf(iconMarkup(Article)))
 })
 
 it('offers nothing in the thread of an encrypted room', async () => {

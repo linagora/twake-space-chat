@@ -204,3 +204,34 @@ test('from the menu of a thread, the assistant is given that thread alone', asyn
   await expect(content).toContainText(`By train ${stamp}?`, { timeout: 30_000 })
   await expect(content).toContainText(`Plan the trip ${stamp}`)
 })
+
+// The menu of the root of a thread (« … ») holds « Summarise the thread » in
+// its AI item: the same pane as the menu of the thread window, on that thread
+// alone, with no thread window opened.
+test('a user summarises a thread from the menu of its root message', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, ASSISTANT)
+  const stamp = String(Date.now())
+  const name = `Assistant root menu ${stamp}`
+  await createRoom(name, `Plan the trip ${stamp}`, [`By train ${stamp}?`])
+  await signIn(fixtures)
+  await browser.setViewport({ width: 1440, height: 900 })
+  await openRoom(fixtures, name)
+
+  const root = screen.getByTestId('message').filter({
+    hasText: `Plan the trip ${stamp}`
+  })
+  await root.getByTestId('message-hover').hover()
+  await root.getByTestId('message-more').click()
+  await screen.getByTestId('message-ai').click()
+  await screen.getByTestId('message-summarise-thread').click()
+
+  await expect(screen.getByTestId('assistant-panel')).toBeVisible({
+    timeout: 30_000
+  })
+  const content = browser
+    .frameLocator('[data-testid="assistant-panel"] iframe')
+    .getByTestId('assistant-content')
+  await expect(content).toContainText(`By train ${stamp}?`, { timeout: 30_000 })
+  await expect(content).toContainText(`Plan the trip ${stamp}`)
+})
