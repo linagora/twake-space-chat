@@ -1921,6 +1921,8 @@
     "help": "Các phím này chỉ áp dụng trên thiết bị này."
   },
   "intent": {
+    "minimizeChat": "Thu nhỏ cuộc trò chuyện",
+    "restoreChat": "Khôi phục cuộc trò chuyện với %{name}",
     "unavailable": "Không thể mở yêu cầu này trong Chat."
   },
   "mailShare": {

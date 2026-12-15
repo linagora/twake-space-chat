@@ -1921,6 +1921,8 @@
     "help": "Diese Tasten gelten nur auf diesem Gerät."
   },
   "intent": {
+    "minimizeChat": "Chat minimieren",
+    "restoreChat": "Chat mit %{name} wiederherstellen",
     "unavailable": "Diese Anfrage konnte in Chat nicht geöffnet werden."
   },
   "mailShare": {

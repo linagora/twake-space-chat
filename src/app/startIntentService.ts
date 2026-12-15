@@ -90,7 +90,12 @@ type ChatIntent =
       service: IntentServiceAPI
       share: ReturnType<typeof parseMailShare>
     }
-  | { kind: 'directChat'; service: IntentServiceAPI; userId: string | null }
+  | {
+      kind: 'directChat'
+      service: IntentServiceAPI
+      userId: string | null
+      hasDock: boolean
+    }
 
 async function resolveChatTarget(
   data: unknown,
@@ -119,5 +124,6 @@ export async function startIntentService(
     return { kind, service, share: parseMailShare(data) }
   }
   const userId = await resolveChatTarget(data, findUserByEmail)
-  return { kind, service, userId }
+  const hasDock = isRecord(data) && data.chatDock === true
+  return { kind, service, userId, hasDock }
 }

@@ -1921,6 +1921,8 @@
     "help": "Estas teclas valen solo en este dispositivo."
   },
   "intent": {
+    "minimizeChat": "Minimizar chat",
+    "restoreChat": "Restaurar el chat con %{name}",
     "unavailable": "No se pudo abrir esta solicitud en Chat."
   },
   "mailShare": {

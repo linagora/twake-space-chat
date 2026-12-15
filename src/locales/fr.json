@@ -1921,6 +1921,8 @@
     "help": "Ces touches valent pour cet appareil seulement."
   },
   "intent": {
+    "minimizeChat": "Réduire la conversation",
+    "restoreChat": "Restaurer la conversation avec %{name}",
     "unavailable": "Impossible d’ouvrir cette demande dans Chat."
   },
   "mailShare": {

@@ -10,7 +10,11 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 
 import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
-import { IntentWindowActions } from './IntentDock'
+import {
+  IntentDock,
+  IntentWindowActions,
+  type IntentDockClient
+} from './IntentDock'
 import { IntentUnavailable } from './IntentUnavailable'
 import { RoomsScreen } from './RoomsScreen'
 import { useChatApp } from './chatAppContext'
@@ -19,7 +23,7 @@ import { useI18n } from './useI18n'
 
 const ROOM_SIZE = { width: 680, height: 740 }
 
-interface DirectChatService {
+interface DirectChatService extends IntentDockClient {
   notifyReadyToUse: () => void
   resizeClient: (dimensions: { width: number; height: number }) => void
   terminate: () => void
@@ -29,10 +33,12 @@ interface DirectChatService {
 /** Opens the usual room in the intent's iframe and keeps room navigation local. */
 export function DirectChatIntent({
   userId,
-  service
+  service,
+  hasDock
 }: {
   userId: string | null
   service: DirectChatService
+  hasDock: boolean
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
@@ -73,7 +79,13 @@ export function DirectChatIntent({
   }
   return (
     <MemoryRouter initialEntries={[`/rooms/${encodeURIComponent(roomId)}`]}>
-      <IntentRoom roomId={roomId} onClose={close} />
+      <IntentDock
+        roomId={roomId}
+        fallbackName={target}
+        client={hasDock ? service : null}
+      >
+        <IntentRoom roomId={roomId} onClose={close} />
+      </IntentDock>
     </MemoryRouter>
   )
 }

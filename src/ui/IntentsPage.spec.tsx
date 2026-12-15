@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -38,7 +38,8 @@ const service = {
   throw: jest.fn(),
   notifyReadyToUse: jest.fn(),
   resizeClient: jest.fn(),
-  onData: jest.fn(() => () => undefined)
+  onData: jest.fn((_listener: (data: unknown) => void) => () => undefined),
+  sendResult: jest.fn()
 }
 const createService = jest.fn()
 const readIntent = jest.fn()
@@ -235,7 +236,11 @@ describe('the direct chat intent', () => {
     useIntent(DIRECT_CHAT)
   })
 
-  it.each([{ userId: PEER }, { email: 'ROBERT@example.com' }])(
+  it.each([
+    { userId: PEER },
+    { email: 'ROBERT@example.com' },
+    { userId: PEER, chatDock: true }
+  ])(
     'opens the regular direct conversation and closes it (%j)',
     async target => {
       stubMediaBrowser()
@@ -263,7 +268,7 @@ describe('the direct chat intent', () => {
       ])
 
       expect(await screen.findByText('Hello from Bob')).toBeTruthy()
-      expect(await screen.findByTestId('composer-input')).toBeTruthy()
+      const composer = await screen.findByTestId('composer-input')
       expect(screen.queryByTestId('room-list')).toBeNull()
       expect(roomManagement.directWith).toEqual([PEER])
       expect(createService).toHaveBeenCalledWith('test-intent', window, {
@@ -271,6 +276,32 @@ describe('the direct chat intent', () => {
       })
       expect(readIntent).toHaveBeenCalledTimes(1)
       expect(service.notifyReadyToUse).toHaveBeenCalledTimes(1)
+
+      if ('chatDock' in target) {
+        const minimize = screen.getByTestId('direct-chat-intent-minimize')
+        const close = screen.getByTestId('direct-chat-intent-close')
+        expect(minimize.compareDocumentPosition(close)).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+        fireEvent.click(minimize)
+        expect(service.sendResult).toHaveBeenLastCalledWith({
+          chatDockAction: 'minimize'
+        })
+        const onData = service.onData.mock.lastCall?.[0]
+        act(() => onData?.({ chatDockMinimized: true }))
+        expect(composer.closest('.u-hide')).not.toBeNull()
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Restore chat with Bob' })
+        )
+        expect(service.sendResult).toHaveBeenLastCalledWith({
+          chatDockAction: 'restore'
+        })
+        act(() => onData?.({ chatDockMinimized: false }))
+        expect(screen.getByTestId('composer-input')).toBe(composer)
+        expect(composer.closest('.u-hide')).toBeNull()
+      } else {
+        expect(screen.queryByTestId('direct-chat-intent-minimize')).toBeNull()
+      }
 
       fireEvent.click(screen.getByTestId('pane-title-button'))
       expect(await screen.findByTestId('info-panel')).toBeTruthy()

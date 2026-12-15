@@ -16,7 +16,13 @@ export function IntentsPage(): ReactElement {
   const { app, accountKey } = useChatApp()
   const { data, isError } = useQuery(intentServiceQuery(app, accountKey))
   if (data?.kind === 'directChat') {
-    return <DirectChatIntent userId={data.userId} service={data.service} />
+    return (
+      <DirectChatIntent
+        userId={data.userId}
+        service={data.service}
+        hasDock={data.hasDock}
+      />
+    )
   }
   if (data) return <MailShareIntent data={data} />
   if (!isError) return <SplashLoader label={t('common.loading')} />
