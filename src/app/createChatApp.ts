@@ -5,6 +5,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type AssistantPanel } from '@/application/ports/AssistantPanel'
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AssistantSuggestions } from '@/application/ports/AssistantSuggestions'
+import { type BotAccounts } from '@/application/ports/BotAccounts'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type CalendarAvailability } from '@/application/ports/CalendarAvailability'
 import { type CallFrame } from '@/application/ports/CallFrame'
@@ -89,6 +90,14 @@ import {
   makeOpenAttachment,
   makeSendAttachment
 } from '@/application/useCases/attachments'
+import {
+  makeCreateBot,
+  makeIssueAgentToken,
+  makeListBots,
+  makeRemoveBot,
+  makeRenameBot,
+  makeSuspendBot
+} from '@/application/useCases/botAccounts'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeFetchBusyUntil } from '@/application/useCases/busy'
 import { makeCallControls } from '@/application/useCases/calls'
@@ -363,6 +372,8 @@ export function createChatApp(deps: {
   contactsVisibility?: ContactsVisibilityStore
   /** Absent without ToM: the switch of the suggestions is not offered (D139). */
   assistantSuggestions?: AssistantSuggestions
+  /** Absent without a side service or a Twake SSO session: no bot accounts (D937). */
+  botAccounts?: BotAccounts
   /** Absent in tests: no card for the question of the assistant (D193). */
   assistantQuestions?: AssistantQuestions
   commonSettingsUrl?: string | null
@@ -453,6 +464,7 @@ export function createChatApp(deps: {
     userSettings,
     contactsVisibility,
     assistantSuggestions,
+    botAccounts,
     assistantQuestions,
     commonSettingsUrl = null,
     contactNamesCache,
@@ -1179,6 +1191,17 @@ export function createChatApp(deps: {
         ? makeOpenSupport({ supportContact, roomManagement, analytics })
         : null
     },
+    /** The bot accounts of the user (D937); null without the side service. */
+    bots: botAccounts
+      ? {
+          list: makeListBots({ botAccounts, analytics }),
+          create: makeCreateBot({ botAccounts, analytics }),
+          rename: makeRenameBot({ botAccounts, analytics }),
+          issueAgentToken: makeIssueAgentToken({ botAccounts, analytics }),
+          suspend: makeSuspendBot({ botAccounts, analytics }),
+          remove: makeRemoveBot({ botAccounts, analytics })
+        }
+      : null,
     tracking: {
       trackPage: makeTrackPage({ analytics }),
       trackUiAction: makeTrackUiAction({ analytics }),

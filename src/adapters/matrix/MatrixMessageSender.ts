@@ -20,6 +20,7 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { SENT_BY_OWNER_KEY } from '@/domain/extensions'
 import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
@@ -52,9 +53,26 @@ export class MatrixMessageSender implements MessageSender {
   /** The uploads going up, by the id the screen gave them. */
   readonly #uploads = new Map<string, AbortController>()
 
-  constructor(client: MatrixClient, notify: () => void) {
+  readonly #isSupervised: boolean
+
+  constructor(
+    client: MatrixClient,
+    notify: () => void,
+    options: { isSupervised?: boolean } = {}
+  ) {
     this.#client = client
     this.#notify = notify
+    this.#isSupervised = options.isSupervised === true
+  }
+
+  /**
+   * What the owner writes as a supervised bot is marked, so that the bot, its
+   * agent and the other clients tell the owner from the agent (D937).
+   */
+  #marked<T extends object>(content: T): T {
+    return this.#isSupervised
+      ? { ...content, [SENT_BY_OWNER_KEY]: true }
+      : content
   }
 
   recordServerId(localId: string, serverId: string): void {
@@ -103,7 +121,8 @@ export class MatrixMessageSender implements MessageSender {
         // A quoted message still on its way has a local id
         replyToId ? await this.sentEventId(roomId, replyToId) : null,
         onProgress,
-        abortController
+        abortController,
+        this.#marked({})
       )
     } catch (error) {
       return {
@@ -179,7 +198,9 @@ export class MatrixMessageSender implements MessageSender {
     const result = await this.#send(roomId, async () => {
       ;({ event_id: eventId } = await this.#client.sendMessage(
         roomId,
-        buildOutgoingContent(this.#client, roomId, text, options) as never,
+        this.#marked(
+          buildOutgoingContent(this.#client, roomId, text, options)
+        ) as never,
         txnId
       ))
     })
@@ -261,21 +282,24 @@ export class MatrixMessageSender implements MessageSender {
     if (original && readAttachment(original)) {
       const content = buildCaptionEdit(original.getContent(), text, mentions)
       return this.#send(roomId, async () =>
-        this.#client.sendMessage(roomId, {
-          msgtype: content.msgtype,
-          // What clients without edits show
-          body: `* ${String(content.body)}`,
-          // Only who the message did not name yet is told
-          'm.mentions': newlyMentioned(
-            original.getContent()['m.mentions'] ?? {},
-            content['m.mentions'] ?? {}
-          ),
-          'm.new_content': content,
-          'm.relates_to': {
-            rel_type: RelationType.Replace,
-            event_id: await this.sentEventId(roomId, messageId)
-          }
-        } as never)
+        this.#client.sendMessage(
+          roomId,
+          this.#marked({
+            msgtype: content.msgtype,
+            // What clients without edits show
+            body: `* ${String(content.body)}`,
+            // Only who the message did not name yet is told
+            'm.mentions': newlyMentioned(
+              original.getContent()['m.mentions'] ?? {},
+              content['m.mentions'] ?? {}
+            ),
+            'm.new_content': content,
+            'm.relates_to': {
+              rel_type: RelationType.Replace,
+              event_id: await this.sentEventId(roomId, messageId)
+            }
+          }) as never
+        )
       )
     }
     // The correction is formatted as a new message is (Markdown), and stays
@@ -287,13 +311,16 @@ export class MatrixMessageSender implements MessageSender {
       original?.getContent().msgtype === MsgType.Emote
     )
     return this.#send(roomId, async () =>
-      this.#client.sendMessage(roomId, {
-        ...edit,
-        'm.relates_to': {
-          rel_type: RelationType.Replace,
-          event_id: await this.sentEventId(roomId, messageId)
-        }
-      } as never)
+      this.#client.sendMessage(
+        roomId,
+        this.#marked({
+          ...edit,
+          'm.relates_to': {
+            rel_type: RelationType.Replace,
+            event_id: await this.sentEventId(roomId, messageId)
+          }
+        }) as never
+      )
     )
   }
 
@@ -387,7 +414,7 @@ export class MatrixMessageSender implements MessageSender {
       this.#client.sendMessage(
         toRoomId,
         // Any content of a message goes as it came
-        toForwardedContent(event.getContent()) as never
+        this.#marked(toForwardedContent(event.getContent())) as never
       )
     )
   }
@@ -405,10 +432,12 @@ export class MatrixMessageSender implements MessageSender {
       return this.#sendInThread(
         roomId,
         threadId,
-        buildOutgoingContent(this.#client, roomId, text, {
-          ...options,
-          replyToId
-        }),
+        this.#marked(
+          buildOutgoingContent(this.#client, roomId, text, {
+            ...options,
+            replyToId
+          })
+        ),
         this.#client.makeTxnId()
       )
     })

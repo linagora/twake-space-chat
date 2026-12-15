@@ -310,7 +310,9 @@ export async function sendAttachment(
   replyToId: string | null = null,
   onProgress?: (progress: UploadProgress) => void,
   /** Aborts the upload; the message is not sent. */
-  abortController?: AbortController
+  abortController?: AbortController,
+  /** Added to the content of the message (the mark of a supervised bot). */
+  extraContent: Record<string, unknown> = {}
 ): Promise<void> {
   const base = buildContent(file)
   const content = {
@@ -384,7 +386,8 @@ export async function sendAttachment(
   await client.sendMessage(roomId, threadId, {
     ...content,
     info: { ...(base.info as object), ...thumbnailInfo },
-    ...uploaded
+    ...uploaded,
+    ...extraContent
   } as never)
 }
 

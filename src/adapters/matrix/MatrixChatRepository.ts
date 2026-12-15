@@ -152,14 +152,20 @@ export class MatrixChatRepository implements ChatRepository {
     client: MatrixClient,
     slidingSync: SlidingSync,
     /** Fed with every message read here: encrypted rooms are searched there. */
-    searchIndex?: SearchIndex
+    searchIndex?: SearchIndex,
+    /** A supervised bot account (D937): what it sends is marked. */
+    options: { isSupervised?: boolean } = {}
   ) {
     this.#client = client
     this.#slidingSync = slidingSync
     this.notificationRules = new MatrixNotificationSettings(client)
-    this.messageSender = new MatrixMessageSender(client, () => {
-      this.#scheduleNotify()
-    })
+    this.messageSender = new MatrixMessageSender(
+      client,
+      () => {
+        this.#scheduleNotify()
+      },
+      options
+    )
     this.scheduledMessages = new MatrixScheduledMessages(client)
     this.driveSaves = new MatrixDriveSaves(client)
     this.accountPrefs = new MatrixAccountPrefs(

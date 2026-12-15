@@ -1,0 +1,234 @@
+import { answer } from '@/test/http'
+
+import { SideServiceBotAccounts } from './SideServiceBotAccounts'
+
+// D937: the bot accounts of the user at the side service, always with the
+// Authorization header of the Twake SSO (never the OpenID token of Matrix).
+const BOT = '@bot.alice.hermes:localhost'
+const ENCODED = encodeURIComponent(BOT)
+
+describe('SideServiceBotAccounts', () => {
+  const realFetch = global.fetch
+  let fetchMock: jest.Mock
+  let authorization: string | null
+  let port: SideServiceBotAccounts
+
+  beforeEach(() => {
+    fetchMock = jest.fn()
+    global.fetch = fetchMock
+    authorization = 'Bearer sso-token'
+    port = new SideServiceBotAccounts('https://side', () =>
+      Promise.resolve(authorization)
+    )
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  /** The request number `index`, as the server sees it. */
+  function sent(index = 0): {
+    url: string
+    method: string
+    authorization: string | null
+    body: unknown
+  } {
+    const [url, init] = fetchMock.mock.calls[index] as [string, RequestInit]
+    const headers = new Headers(init.headers)
+    return {
+      url,
+      method: init.method ?? 'GET',
+      authorization: headers.get('authorization'),
+      body:
+        typeof init.body === 'string'
+          ? (JSON.parse(init.body) as unknown)
+          : undefined
+    }
+  }
+
+  it('lists the bots with GET /bots, keeping the id and the name', async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, [{ userId: BOT, name: 'Hermes', extra: 1 }])
+    )
+
+    expect(await port.fetchBots()).toEqual({
+      ok: true,
+      bots: [{ userId: BOT, name: 'Hermes' }]
+    })
+    expect(sent()).toMatchObject({
+      url: 'https://side/bots',
+      method: 'GET',
+      authorization: 'Bearer sso-token'
+    })
+  })
+
+  it('drops an entry of the list that has no id or no name', async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, [
+        { userId: BOT },
+        { name: 'x' },
+        7,
+        { userId: BOT, name: 'Ok' }
+      ])
+    )
+
+    expect(await port.fetchBots()).toEqual({
+      ok: true,
+      bots: [{ userId: BOT, name: 'Ok' }]
+    })
+  })
+
+  it('says a deployment without bots is unsupported (404 M_NOT_FOUND)', async () => {
+    fetchMock.mockResolvedValue(
+      answer(404, { errcode: 'M_NOT_FOUND', error: 'Not found' })
+    )
+
+    expect(await port.fetchBots()).toEqual({ ok: false, error: 'unsupported' })
+  })
+
+  it('creates a bot with POST /bots {slug, name} and gives its supervision credentials', async () => {
+    fetchMock.mockResolvedValue(
+      answer(201, {
+        userId: BOT,
+        supervision: { accessToken: 'sup-token', deviceId: 'SUPERVISION' }
+      })
+    )
+
+    expect(await port.createBot({ slug: 'hermes', name: 'Hermes' })).toEqual({
+      ok: true,
+      userId: BOT,
+      supervision: { accessToken: 'sup-token', deviceId: 'SUPERVISION' }
+    })
+    expect(sent()).toMatchObject({
+      url: 'https://side/bots',
+      method: 'POST',
+      authorization: 'Bearer sso-token',
+      body: { slug: 'hermes', name: 'Hermes' }
+    })
+  })
+
+  it('maps the quota (409 APP.TWAKE.BOT_QUOTA) and a slug taken (any other 409) apart', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(409, { errcode: 'APP.TWAKE.BOT_QUOTA', error: 'Quota' })
+    )
+    fetchMock.mockResolvedValueOnce(
+      answer(409, { errcode: 'M_USER_IN_USE', error: 'Taken' })
+    )
+
+    expect(await port.createBot({ slug: 'a1', name: 'A' })).toEqual({
+      ok: false,
+      error: 'quota_reached'
+    })
+    expect(await port.createBot({ slug: 'a1', name: 'A' })).toEqual({
+      ok: false,
+      error: 'slug_taken'
+    })
+  })
+
+  it('does not take a creation without credentials for a success', async () => {
+    fetchMock.mockResolvedValue(answer(201, { userId: BOT }))
+
+    expect(await port.createBot({ slug: 'hermes', name: 'Hermes' })).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+  })
+
+  it('renames with PUT /bots/:userId/name {name}', async () => {
+    fetchMock.mockResolvedValue(answer(204))
+
+    expect(await port.renameBot(BOT, 'Hermes 2')).toEqual({ ok: true })
+    expect(sent()).toMatchObject({
+      url: `https://side/bots/${ENCODED}/name`,
+      method: 'PUT',
+      authorization: 'Bearer sso-token',
+      body: { name: 'Hermes 2' }
+    })
+  })
+
+  it('asks the token of the agent with POST /bots/:userId/agent {identityReady: true}', async () => {
+    fetchMock.mockResolvedValue(
+      answer(201, { accessToken: 'agent-token', deviceId: 'AGENT' })
+    )
+
+    expect(await port.issueAgentToken(BOT)).toEqual({
+      ok: true,
+      accessToken: 'agent-token',
+      deviceId: 'AGENT'
+    })
+    expect(sent()).toMatchObject({
+      url: `https://side/bots/${ENCODED}/agent`,
+      method: 'POST',
+      authorization: 'Bearer sso-token',
+      body: { identityReady: true }
+    })
+  })
+
+  it('suspends the agent with DELETE /bots/:userId/agent', async () => {
+    fetchMock.mockResolvedValue(answer(204))
+
+    expect(await port.suspendBot(BOT)).toEqual({ ok: true })
+    expect(sent()).toMatchObject({
+      url: `https://side/bots/${ENCODED}/agent`,
+      method: 'DELETE',
+      authorization: 'Bearer sso-token'
+    })
+  })
+
+  it('removes the bot with DELETE /bots/:userId', async () => {
+    fetchMock.mockResolvedValue(answer(204))
+
+    expect(await port.removeBot(BOT)).toEqual({ ok: true })
+    expect(sent()).toMatchObject({
+      url: `https://side/bots/${ENCODED}`,
+      method: 'DELETE',
+      authorization: 'Bearer sso-token'
+    })
+  })
+
+  it('answers not_found to a bot the owner does not have (404)', async () => {
+    fetchMock.mockResolvedValue(answer(404, { errcode: 'M_NOT_FOUND' }))
+
+    expect(await port.removeBot(BOT)).toEqual({ ok: false, error: 'not_found' })
+  })
+
+  it('answers rate_limited to a 429, without asking again by itself', async () => {
+    fetchMock.mockResolvedValue(
+      answer(429, { errcode: 'M_LIMIT_EXCEEDED' }, { 'retry-after': '3' })
+    )
+
+    expect(await port.issueAgentToken(BOT)).toEqual({
+      ok: false,
+      error: 'rate_limited'
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([500, 502, 403])('answers request_failed to a %i', async status => {
+    fetchMock.mockResolvedValue(answer(status, {}))
+
+    expect(await port.suspendBot(BOT)).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+  })
+
+  it('answers request_failed when the network fails, and never throws', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    expect(await port.fetchBots()).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+  })
+
+  it('sends nothing without a session of the Twake SSO', async () => {
+    authorization = null
+
+    expect(await port.fetchBots()).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

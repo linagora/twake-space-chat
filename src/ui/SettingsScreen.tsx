@@ -12,6 +12,7 @@ import {
   FolderOutlined,
   Icon,
   InfoOutlined,
+  Key,
   Lock,
   Logout,
   Palette,
@@ -49,6 +50,7 @@ import {
   useAssistantSuggestions
 } from './AssistantSuggestionsSetting'
 import { BackToList } from './BackToList'
+import { BotsSetting } from './BotsSetting'
 import { DevelopmentSettings } from './DevelopmentSettings'
 import { FolderSettings } from './FolderSettings'
 import {
@@ -66,7 +68,9 @@ import { useChatApp } from './chatAppContext'
 import { useDevReveal } from './devFlags'
 import {} from './displayPreferences'
 import {} from './sharedLanguage'
+import { useHasBots } from './useBots'
 import { useI18n } from './useI18n'
+import { useSuperviseBot } from './useSuperviseBot'
 import {} from './useThemeMode'
 
 type SectionId =
@@ -78,6 +82,7 @@ type SectionId =
   | 'archive'
   | 'folders'
   | 'assistant'
+  | 'bots'
   | 'analytics'
   | 'security'
   | 'about'
@@ -93,7 +98,7 @@ export function SettingsScreen(): ReactElement {
   const size = useDense() ? 'small' : 'medium'
   // The same space above the line of a section as under it
   const gap = useSettingsGap()
-  const { app, userId, supportUrl } = useChatApp()
+  const { app, userId, supportUrl, homeserverUrl } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
   const { section: param } = useParams()
@@ -101,6 +106,8 @@ export function SettingsScreen(): ReactElement {
   const analyticsConsent = useAnalyticsConsent()
   const suggestions = useAssistantSuggestions()
   const hasAssistantAction = useHasMyAssistantAction()
+  const hasBots = useHasBots()
+  const superviseBot = useSuperviseBot()
   const profile = useOwnProfile()
   // 10 clicks on « About » reveal the Development section (per device)
   const dev = useDevReveal()
@@ -182,6 +189,27 @@ export function SettingsScreen(): ReactElement {
             )
           }
         ]),
+    // Only where the side service answers for the bot accounts (D937)
+    ...(hasBots
+      ? [
+          {
+            id: 'bots' as const,
+            label: t('bots.title'),
+            icon: <Icon icon={Key} />,
+            content: (
+              <BotsSetting
+                homeserverUrl={homeserverUrl ?? ''}
+                onSupervise={supervision =>
+                  superviseBot({
+                    ...supervision,
+                    homeserverUrl: homeserverUrl ?? ''
+                  })
+                }
+              />
+            )
+          }
+        ]
+      : []),
     // Without an analytics endpoint, nothing to consent to
     ...(analyticsConsent
       ? [

@@ -1,6 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement, useState } from 'react'
 import { useLocation } from 'react-router'
+
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { type Footer } from '@/domain/conversationParts'
 import { offersScribe } from '@/domain/room'
@@ -20,7 +22,7 @@ import { UnavailableNotice, UnblockBar } from './DirectBanners'
 import { RoomReplaced } from './RoomReplaced'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
-import { chatKeys } from './queries'
+import { chatKeys, ownProfileQuery } from './queries'
 import { useOpenScheduled } from './scheduledRoute'
 import { useComposerStyle } from './useComposerStyle'
 import { type ConversationRoom } from './useConversationRoom'
@@ -87,7 +89,7 @@ function FooterBar({
     case 'recorder':
       return props.composer.voice.recorder
     case 'composer':
-      return <RoomComposerField {...props} />
+      return <ComposerOrReadOnly key={roomId} {...props} />
     case 'replaced':
       return <RoomReplaced roomId={roomId} replacedBy={footer.replacedBy} />
     case 'cannot-post':
@@ -158,6 +160,49 @@ function DisabledComposer({
         sendLabel={t('common.send')}
         onSend={() => undefined}
       />
+    </Stack>
+  )
+}
+
+/**
+ * The composer, except in a supervised bot account (D937): there a bar says
+ * the room is read only, and « Take over » shows the composer. Kept in the
+ * state of the pane, keyed by the room: taking over one room, or one opening
+ * of it, never unlocks another.
+ */
+function ComposerOrReadOnly(props: FooterBarProps): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey, userId, isSupervised } = useChatApp()
+  const [isTakenOver, setIsTakenOver] = useState(false)
+  const profile = useQuery(ownProfileQuery(app, accountKey)).data
+  if (!isSupervised || isTakenOver) return <RoomComposerField {...props} />
+  return (
+    <Stack
+      direction="row"
+      align="center"
+      gap={2}
+      paddingX={3}
+      paddingY={2}
+      data-testid="supervised-bar"
+    >
+      <Typography variant="body2" color="text.secondary">
+        {t('chat.readingAs', { name: profile?.name ?? userId })}
+      </Typography>
+      <Button
+        size="small"
+        variant="contained"
+        data-testid="supervised-take-over"
+        onClick={() => {
+          app.tracking.trackUiAction({
+            name: 'bot_taken_over',
+            roomId: props.roomId,
+            input: 'pointer'
+          })
+          setIsTakenOver(true)
+        }}
+      >
+        {t('chat.takeOver')}
+      </Button>
     </Stack>
   )
 }

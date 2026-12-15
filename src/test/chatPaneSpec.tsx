@@ -154,6 +154,10 @@ export interface Seed {
   calendar?: InMemoryCalendarAvailability
   /** Members whose identity changed (new device, new sign-in) and wait. */
   changedIdentities?: readonly string[]
+  /** The account on screen is a supervised bot account (D937). */
+  isSupervised?: boolean
+  /** The display name of the account on screen, as its profile holds it. */
+  ownName?: string
 }
 
 export interface PaneProps {
@@ -283,6 +287,14 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
       callMedia: new InMemoryCallMedia()
     }),
     ...(hasBook && { directory }),
+    ...(seed.ownName !== undefined && {
+      ownProfile: {
+        fetchEditable: () => Promise.resolve({ name: true, avatar: true }),
+        fetchProfile: () =>
+          Promise.resolve({ name: seed.ownName ?? null, avatarUrl: null }),
+        saveProfile: () => Promise.resolve({ ok: true as const })
+      }
+    }),
     ...(seed.presence && { presence: seed.presence }),
     ...(seed.calendar && { calendarAvailability: seed.calendar }),
     ...(seed.hasAssistantPanel && { assistantPanel }),
@@ -309,6 +321,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
           app,
           accountKey: ME,
           userId: ME,
+          ...(seed.isSupervised && { isSupervised: true }),
           ...(seed.publicPagesUrl && { publicPagesUrl: seed.publicPagesUrl })
         }}
       >

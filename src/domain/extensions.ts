@@ -289,6 +289,9 @@ export const SILENT_KEY = 'app.twake.chat.silent'
  * Read by: Hermes, which writes it.
  */
 export const QUESTION_KEY = 'app.twake.assistant.question'
+
+/** Content key of a message the owner of a supervised bot account wrote (D937). */
+export const SENT_BY_OWNER_KEY = 'app.twake.bot.sent_by_owner'
 /** The prefix of every key of a content written by the app. */
 export const TWAKE_KEY_PREFIX = 'app.twake.'
 

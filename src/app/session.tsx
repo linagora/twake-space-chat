@@ -157,6 +157,14 @@ export interface SessionApi {
     user: string,
     password: string
   ) => Promise<void>
+  /**
+   * Adds a bot account of the user from its SUPERVISION credentials (D937):
+   * no sign-in, kept supervised (read only), the account on screen stays.
+   * Rejects `too_many_accounts` or `account_already_added`.
+   */
+  addSupervisedAccount: (
+    credentials: Omit<MatrixCredentials, 'isSupervised'>
+  ) => Promise<ReadyAccount>
 }
 
 // What signs each account out, and its app, by user id
@@ -619,7 +627,8 @@ async function startAccountNow(
     userId: started.userId,
     homeserverUrl: started.homeserverUrl,
     accountKey: started.userId,
-    platform: hasWorkplace ? platformOf(config, localpart) : null
+    platform: hasWorkplace ? platformOf(config, localpart) : null,
+    isSupervised: started.isSupervised === true
   }
 }
 
@@ -993,6 +1002,29 @@ async function addAccount(
 }
 
 /**
+ * Starts a bot account of the user with the credentials of its SUPERVISION
+ * device (D937), as `signInWith` starts a signed-in account: its session
+ * kept, then started (which keeps its device id), without a login. The
+ * session is forgotten again when it cannot start.
+ */
+async function addSupervisedAccount(
+  config: AppConfig,
+  fields: Omit<MatrixCredentials, 'isSupervised'>,
+  current: readonly ReadyAccount[]
+): Promise<ReadyAccount> {
+  const credentials: MatrixCredentials = { ...fields, isSupervised: true }
+  await storePersistentSession(sessionVault, credentials)
+  try {
+    const started = await startAccount(config, credentials, current)
+    if (started !== 'other-tab') return started
+    throw new Error('keys_store_unavailable')
+  } catch (error) {
+    await forgetPersistentSession(sessionVault, credentials.userId)
+    throw error
+  }
+}
+
+/**
  * Asks the browser to keep the storage of the app (session, encryption keys,
  * search index) when the disk runs short: without it a browser may wipe
  * every IndexedDB of the origin under a running session, and every send then
@@ -1048,20 +1080,20 @@ export function SessionProvider({
   const api = useMemo((): SessionApi => {
     const ready = readyState(state)
     const accounts = ready?.accounts ?? []
-    const join = (account: ReadyAccount): void => {
+    const join = (account: ReadyAccount, isActive = true): void => {
       setState(current => {
         const now = readyState(current)
         if (!now) return current
         return {
           ...now,
           accounts: [...now.accounts, account],
-          activeUserId: account.userId
+          activeUserId: isActive ? account.userId : now.activeUserId
         }
       })
     }
-    const checkRoom = (choices: LoginChoices): void => {
+    const checkRoom = (user: string | null): void => {
       if (accounts.length >= MAX_ACCOUNTS) throw new Error('too_many_accounts')
-      if (accounts.some(account => account.userId === choices.user)) {
+      if (accounts.some(account => account.userId === user)) {
         throw new Error('account_already_added')
       }
     }
@@ -1180,7 +1212,7 @@ export function SessionProvider({
         return reportCspBlock(() => discoverLogin(input))
       },
       addAccountWithSso: async (choices, idpId) => {
-        checkRoom(choices)
+        checkRoom(choices.user)
         // The popup opens at once, from the click; the page and its
         // accounts stay (the state of the popup is checked as D217 asks)
         const callback = await signInInPopup(ssoState =>
@@ -1214,7 +1246,7 @@ export function SessionProvider({
         join(await addAccount(config, credentials, accounts))
       },
       addAccountWithPassword: async (choices, user, password) => {
-        checkRoom(choices)
+        checkRoom(choices.user)
         if (accounts.some(account => account.userId === user)) {
           throw new Error('account_already_added')
         }
@@ -1225,6 +1257,12 @@ export function SessionProvider({
           loginOptions(choices.homeserverUrl, user)
         )
         join(await addAccount(config, credentials, accounts))
+      },
+      addSupervisedAccount: async credentials => {
+        checkRoom(credentials.userId)
+        const added = await addSupervisedAccount(config, credentials, accounts)
+        join(added, false)
+        return added
       }
     }
   }, [state, config])

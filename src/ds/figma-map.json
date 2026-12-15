@@ -123,6 +123,10 @@
     },
     "note": "The tick of ❖ Chat / Contact list; the code draws a round one before the row"
   },
+  "CodeBlock": {
+    "status": "no-figma",
+    "note": "Chat only: the token and the environment block of an agent in Settings › Bots (D937)"
+  },
   "CollapsingHeader": {
     "status": "no-figma",
     "note": "Behaviour only: a block that slides away on scroll down and returns on scroll up"

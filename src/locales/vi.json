@@ -421,7 +421,10 @@
     "banned": "Bạn đã bị cấm khỏi phòng này.",
     "bannedBy": "%{name} đã cấm bạn khỏi phòng này.",
     "bannedReason": "Lý do: %{reason}",
-    "deletedBefore": "Bạn đã xóa các tin nhắn trước đó vào %{date}"
+    "deletedBefore": "Bạn đã xóa các tin nhắn trước đó vào %{date}",
+    "ownerCanRead": "Chủ sở hữu của nó có thể đọc cuộc trò chuyện này",
+    "readingAs": "Đang đọc với tư cách %{name} (chỉ đọc)",
+    "takeOver": "Tiếp quản"
   },
   "info": {
     "title": {
@@ -1528,6 +1531,40 @@
     "help": "Trợ lý Twake đọc tin nhắn của bạn trong các kênh không mã hóa để đề xuất hành động, như một cuộc họp. Khi tắt, trợ lý không đọc tin nhắn nào của bạn ở đó và không đề xuất gì.",
     "failed": "Chưa lưu. Hãy thử lại."
   },
+  "bots": {
+    "title": "Bot",
+    "help": "Bot là một tài khoản cho một tác tử AI của bạn. Bạn tạo nó ở đây, đưa token cho tác tử và xem những gì nó gửi và nhận.",
+    "loading": "Đang tải các bot của bạn…",
+    "loadFailed": "Không tải được các bot của bạn.",
+    "empty": "Bạn chưa có bot nào.",
+    "create": "Tạo bot",
+    "quota": "Bạn có tối đa %{max} bot. Hãy xóa một bot để tạo bot khác.",
+    "name": "Tên",
+    "identifier": "Mã định danh",
+    "identifierHelp": "ID của bot kết thúc bằng mã này. 2 đến 32 chữ cái (a đến z), chữ số hoặc dấu gạch ngang.",
+    "createAction": "Tạo",
+    "slugTaken": "Mã định danh này đã được dùng. Hãy chọn mã khác.",
+    "failed": "Chưa thực hiện được. Hãy thử lại.",
+    "rateLimited": "Quá nhiều yêu cầu. Hãy thử lại sau giây lát.",
+    "giveToken": "Đưa token cho tác tử",
+    "suspend": "Tạm ngưng",
+    "suspended": "Tác tử của %{name} đã bị tạm ngưng.",
+    "rename": "Đổi tên",
+    "renameTitle": "Đổi tên bot",
+    "save": "Lưu",
+    "delete": "Xóa",
+    "deleteTitle": "Xóa bot này?",
+    "deleteText": "%{name} sẽ bị xóa cùng tác tử của nó, tác tử mất quyền truy cập ngay lập tức. Không thể hoàn tác.",
+    "tokenTitle": "Token của tác tử",
+    "tokenFor": "Cho %{name}",
+    "tokenOnce": "Token này chỉ hiển thị một lần. Hãy sao chép ngay: không thể đọc lại, chỉ có thể thay thế.",
+    "copyToken": "Sao chép token",
+    "copyEnvironment": "Sao chép môi trường",
+    "regenerate": "Tạo lại",
+    "done": "Xong",
+    "identityFailed": "Không thể thiết lập danh tính của bot này nên nó chưa có token.",
+    "notSupervisedHere": "Hãy mở bot này từ trình duyệt bạn đã dùng để tạo nó."
+  },
   "assistantQuestionPopups": {
     "label": "Câu hỏi trong cửa sổ bật lên",
     "help": "Câu hỏi của trợ lý nổi trên ứng dụng cho đến khi bạn trả lời hoặc đóng. Khi tắt, câu hỏi chỉ hiện trong cuộc trò chuyện với trợ lý.",
@@ -1776,7 +1813,8 @@
       "homeserver_blocked": "Bản cài đặt Twake Chat này không cho phép máy chủ này.",
       "account_mismatch": "Máy chủ này trả về một tài khoản của máy chủ khác.",
       "sign_in_hijacked": "Lần đăng nhập này trả về tài khoản Twake của bạn, không phải tài khoản của máy chủ này: đã bị dừng. Đừng thêm máy chủ này."
-    }
+    },
+    "supervised": "Bot · được giám sát"
   },
   "help": {
     "shortcuts": "Phím tắt",

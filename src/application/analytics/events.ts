@@ -345,6 +345,7 @@ export type UiActionEvent =
         | 'archive'
         | 'folders'
         | 'assistant'
+        | 'bots'
         | 'analytics'
         | 'security'
         | 'about'
@@ -382,6 +383,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'common_settings_opened'; input: InputMethod }
+  | {
+      name: 'bot_token_copied'
+      what: 'token' | 'environment'
+      input: InputMethod
+    }
+  | { name: 'bot_taken_over'; roomId: string; input: InputMethod }
   | { name: 'recovery_key_copied'; input: InputMethod }
   | { name: 'user_id_copied'; input: InputMethod }
   | { name: 'invite_link_copied'; input: InputMethod }
@@ -729,6 +736,16 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'assistant_suggestions_failed'; errorCode: string }
+  | { name: 'bot_created'; input: InputMethod }
+  | { name: 'bot_renamed'; input: InputMethod }
+  | { name: 'bot_agent_token_issued'; input: InputMethod }
+  | { name: 'bot_suspended'; input: InputMethod }
+  | { name: 'bot_removed'; input: InputMethod }
+  | {
+      name: 'bot_failed'
+      action: 'create' | 'rename' | 'issue_token' | 'suspend' | 'remove'
+      errorCode: string
+    }
   | { name: 'assistant_recovery_asked' }
   | { name: 'assistant_recovery_failed' }
   | { name: 'invite_answered'; accept: boolean; input: InputMethod }

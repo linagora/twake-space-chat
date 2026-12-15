@@ -63,7 +63,7 @@ export function NotificationsWatcher({
   onOpenRoom?: (roomId: string) => void
 } = {}): null {
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey, userId, isSupervised } = useChatApp()
   const isBackground = onOpenRoom !== undefined
   const openRoom = useRef(onOpenRoom)
   openRoom.current = onOpenRoom
@@ -82,30 +82,33 @@ export function NotificationsWatcher({
     enabled: openRoomId !== null
   })
 
+  // A supervised bot account never notifies (D937)
   useEffect(
     () =>
-      app.notifications.watchNotifications({
-        isRoomOnScreen: roomId =>
-          !isBackground &&
-          document.visibilityState === 'visible' &&
-          document.hasFocus() &&
-          pathname.current === `/rooms/${encodeURIComponent(roomId)}`,
-        onOpen: (roomId, isAnswer) => {
-          if (isAnswer) askToAnswer(roomId, userId)
-          if (openRoom.current) openRoom.current(roomId)
-          else void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-        },
-        assistantRequestText: t('notifications.pushAssistantRequest')
-      }),
-    [app, navigate, t, isBackground, userId]
+      isSupervised
+        ? undefined
+        : app.notifications.watchNotifications({
+            isRoomOnScreen: roomId =>
+              !isBackground &&
+              document.visibilityState === 'visible' &&
+              document.hasFocus() &&
+              pathname.current === `/rooms/${encodeURIComponent(roomId)}`,
+            onOpen: (roomId, isAnswer) => {
+              if (isAnswer) askToAnswer(roomId, userId)
+              if (openRoom.current) openRoom.current(roomId)
+              else void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+            },
+            assistantRequestText: t('notifications.pushAssistantRequest')
+          }),
+    [app, navigate, t, isBackground, userId, isSupervised]
   )
 
   // Notifications with the tab closed follow this device; kept in line at
   // start. The permission itself is asked by NotificationPrompt, on a click
   const syncWebPush = useSyncWebPush()
   useEffect(() => {
-    void syncWebPush()
-  }, [syncWebPush])
+    if (!isSupervised) void syncWebPush()
+  }, [syncWebPush, isSupervised])
 
   // The same total as the Chat badge (D182), with the other accounts (D373)
   let { unreadCount } = computeTotalUnread(

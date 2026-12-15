@@ -144,8 +144,8 @@ describe('read state, properties', () => {
           const some: RoomReadState = {
             ...room,
             main: picks[0] ? readAll.main : room.main,
-            threads: room.threads.map((t, i) =>
-              picks[i + 1] ? readAll.threads[i] : t
+            threads: room.threads.map(
+              (t, i) => (picks[i + 1] ? readAll.threads[i] : t) ?? t
             )
           }
           const before = computeRoomUnread(room, flags)

@@ -421,7 +421,10 @@
     "banned": "You were banned from this room.",
     "bannedBy": "%{name} banned you from this room.",
     "bannedReason": "Reason: %{reason}",
-    "deletedBefore": "You deleted the earlier messages on %{date}"
+    "deletedBefore": "You deleted the earlier messages on %{date}",
+    "ownerCanRead": "Its owner can read this conversation",
+    "readingAs": "Reading as %{name} (read only)",
+    "takeOver": "Take over"
   },
   "info": {
     "title": {
@@ -1528,6 +1531,40 @@
     "help": "The Twake assistant reads your messages in channels that are not encrypted to offer you actions, such as a meeting. Off, it reads none of your messages there and offers you nothing.",
     "failed": "Not saved. Try again."
   },
+  "bots": {
+    "title": "Bots",
+    "help": "A bot is an account for an AI agent of yours. You create it here, give the agent its token, and read what it sends and receives.",
+    "loading": "Loading your bots…",
+    "loadFailed": "Your bots could not be loaded.",
+    "empty": "You have no bots yet.",
+    "create": "Create a bot",
+    "quota": "You can have %{max} bots at most. Delete one to create another.",
+    "name": "Name",
+    "identifier": "Identifier",
+    "identifierHelp": "The id of the bot ends with it. 2 to 32 letters (a to z), digits or dashes.",
+    "createAction": "Create",
+    "slugTaken": "This identifier is taken. Choose another.",
+    "failed": "Not done. Try again.",
+    "rateLimited": "Too many requests. Try again in a moment.",
+    "giveToken": "Give the agent its token",
+    "suspend": "Suspend",
+    "suspended": "The agent of %{name} is suspended.",
+    "rename": "Rename",
+    "renameTitle": "Rename the bot",
+    "save": "Save",
+    "delete": "Delete",
+    "deleteTitle": "Delete this bot?",
+    "deleteText": "%{name} will be deleted with its agent, which loses access at once. This cannot be undone.",
+    "tokenTitle": "Agent token",
+    "tokenFor": "For %{name}",
+    "tokenOnce": "This token is shown only once. Copy it now: it cannot be read again, only replaced.",
+    "copyToken": "Copy token",
+    "copyEnvironment": "Copy environment",
+    "regenerate": "Regenerate",
+    "done": "Done",
+    "identityFailed": "The identity of this bot could not be set up, so it has no token yet.",
+    "notSupervisedHere": "Open this bot from the browser where you created it"
+  },
   "assistantQuestionPopups": {
     "label": "Questions in a pop-up",
     "help": "A question of your assistant floats over the app until you answer or close it. Off, questions show only in the assistant room.",
@@ -1776,7 +1813,8 @@
       "homeserver_blocked": "This installation of Twake Chat does not allow this server.",
       "account_mismatch": "This server answered with an account of another server.",
       "sign_in_hijacked": "This sign-in came back with your Twake account, not one of this server: it was stopped. Do not add this server."
-    }
+    },
+    "supervised": "Bot · supervised"
   },
   "help": {
     "shortcuts": "Keyboard shortcuts",

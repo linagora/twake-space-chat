@@ -28,6 +28,7 @@ import { useIdentityLines } from './useIdentityLines'
 import { useJumpToMention } from './useJumpToMention'
 import { useLinkedHighlight } from './useLinkedHighlight'
 import { useOpenQuestion } from './useOpenQuestion'
+import { useReadByBotOwner } from './useReadByBotOwner'
 import { useReadOnOpen } from './useReadOnOpen'
 import { useRoomAssistant } from './useRoomAssistant'
 import { useRoomComposer } from './useRoomComposer'
@@ -99,6 +100,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // link): kept here, not in the address, which the jump leaves (D560)
   const [anchor, setAnchor] = useState<string | null>(null)
   const room = useConversationRoom(roomId, isEmbedded, anchor)
+  const isReadByBotOwner = useReadByBotOwner(roomId)
   // An old group of two may be the conversation with its person (PR #1379)
   useAdoptOnOpen(roomId)
   const [problem, setProblem] = useState<string | null>(null)
@@ -204,6 +206,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       onToggleList={props.onToggleList}
       isAssistantRoom={assistant.isAssistantRoom}
       hasAssistant={assistant.hasAssistant}
+      isReadByBotOwner={isReadByBotOwner}
       assistantOffer={assistant.offer}
       onInviteAssistant={assistant.openPrivacy}
       assistantPanel={assistantPanel}

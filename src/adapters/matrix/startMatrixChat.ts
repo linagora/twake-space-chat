@@ -233,7 +233,8 @@ export async function startMatrixChat(
   const repository = new MatrixChatRepository(
     client,
     slidingSync,
-    options.searchIndex
+    options.searchIndex,
+    { isSupervised: credentials.isSupervised === true }
   )
   // Before the first request: the first message does not wait for a second
   if (options.openRoomId) void repository.saveOpenRoom(options.openRoomId)

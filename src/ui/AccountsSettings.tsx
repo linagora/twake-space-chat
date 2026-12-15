@@ -30,7 +30,9 @@ function InAccount({
         app: account.app,
         accountKey: account.accountKey,
         userId: account.userId,
-        platform: account.platform
+        homeserverUrl: account.homeserverUrl,
+        platform: account.platform,
+        isSupervised: account.isSupervised === true
       }}
     >
       {children}
@@ -47,7 +49,7 @@ function AccountIdentity({
   unread?: number
 }): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey, userId, isSupervised } = useChatApp()
   const profile = useQuery(ownProfileQuery(app, accountKey)).data
   const name = profile?.name ?? userId
   return (
@@ -64,6 +66,11 @@ function AccountIdentity({
         <Typography variant="caption" color="text.secondary" noWrap>
           {userId}
         </Typography>
+        {isSupervised ? (
+          <Typography variant="caption" color="text.secondary">
+            {t('accounts.supervised')}
+          </Typography>
+        ) : null}
         {unread > 0 ? (
           <Typography
             variant="caption"
