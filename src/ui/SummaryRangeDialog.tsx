@@ -73,9 +73,6 @@ export function SummaryRangeDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button data-testid="summary-range-cancel" onClick={onClose}>
-          {t('common.cancel')}
-        </Button>
         <Button
           variant="contained"
           data-testid="summary-range-confirm"
