@@ -11,6 +11,7 @@ import {
 
 import { requestVersionCheck } from '@linagora/twake-react-new-version'
 
+import { type DriveShareLink } from '@/domain/driveShare'
 import { type TaskLink } from '@/domain/task'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
@@ -206,6 +207,13 @@ export const PipCall = panel<object>(() =>
 // The card of a task of Twake Tasks, fetched when a message links one
 export const TaskCardOf = panel<{ link: TaskLink }>(() =>
   import('./TaskCardOf').then(module => ({ default: module.TaskCardOf }))
+)
+
+// The card of a share of Twake Drive, fetched when a message links one
+export const DriveFileCardOf = panel<{ link: DriveShareLink }>(() =>
+  import('./DriveFileCardOf').then(module => ({
+    default: module.DriveFileCardOf
+  }))
 )
 
 // The page of the intents Twake Mail frames (`/intents`): no room list, no

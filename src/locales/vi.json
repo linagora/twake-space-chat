@@ -1373,6 +1373,11 @@
     "optionsFailed": "Không thể tải các lựa chọn của Twake Tasks.",
     "saveFailed": "Twake Tasks chưa lưu thay đổi."
   },
+  "driveCard": {
+    "folder": "Thư mục",
+    "site": "Twake Drive",
+    "open": "Mở"
+  },
   "meeting": {
     "schedule": "Lên lịch họp",
     "unavailable": "Không thể mở Twake Calendar tại đây.",
