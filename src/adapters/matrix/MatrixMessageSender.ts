@@ -136,13 +136,12 @@ export class MatrixMessageSender implements MessageSender {
         onProgress,
         abortController
       )
-      const { name, mimeType, caption } = file
+      const { name, mimeType } = file
       return {
         ok: true,
         uploaded: {
           name,
           mimeType,
-          ...(caption && { caption }),
           isEncrypted,
           content
         }
@@ -176,7 +175,9 @@ export class MatrixMessageSender implements MessageSender {
         await sendUploadedContent(
           this.#client,
           roomId,
-          file.content,
+          file.caption
+            ? buildCaptionEdit(file.content, file.caption, file.captionMentions)
+            : file.content,
           threadId,
           index === 0 ? replyTo : null
         )

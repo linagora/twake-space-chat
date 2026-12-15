@@ -17,7 +17,7 @@ import {
   type AttachmentUpload,
   type UploadProgress
 } from '@/domain/attachment'
-import { keepPresentMentions } from '@/domain/mention'
+import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 import {
   computeSharedContent,
@@ -164,9 +164,10 @@ export function makeUploadAttachment(deps: {
     const maxSize = await chatRepository.fetchMaxUploadSize()
     const refused = refuseSize(file, maxSize)
     if (refused) return refused
+    const { caption: _caption, captionMentions: _mentions, ...bare } = file
     const result = await messageSender.uploadAttachment(
       roomId,
-      withPresentMentions(file),
+      bare,
       onProgress,
       uploadId
     )
@@ -191,7 +192,11 @@ export function makeUploadAttachment(deps: {
 export type SendUploadedAttachments = (
   roomId: string,
   files: readonly UploadedFile[],
-  options: Pick<SendAttachmentOptions, 'threadId' | 'replyToId'>
+  options: Pick<SendAttachmentOptions, 'threadId' | 'replyToId'> & {
+    /** Goes with the last file of the list, with the mentions it still names. */
+    caption?: string
+    mentions?: readonly Mention[]
+  }
 ) => Promise<Result<SendUploadedError>>
 
 /**
@@ -205,7 +210,20 @@ export function makeSendUploadedAttachments(deps: {
 }): SendUploadedAttachments {
   const { messageSender, analytics } = deps
 
-  return async (roomId, files, { threadId = null, replyToId = null }) => {
+  return async (
+    roomId,
+    gallery,
+    { threadId = null, replyToId = null, caption, mentions = [] }
+  ) => {
+    const files = gallery.map((file, index) =>
+      caption && index === gallery.length - 1
+        ? {
+            ...file,
+            caption,
+            captionMentions: keepPresentMentions(caption, mentions)
+          }
+        : file
+    )
     // Kind only: a file name is personal data
     const kinds = files.map(({ mimeType, caption, input }) => {
       const kind = computeAttachmentKind(mimeType)

@@ -2,7 +2,9 @@
 // the messages are sent once every file is up, back to back, so that the
 // recipient gets one ready gallery. `uploadAttachment` puts a file on the
 // server and sends nothing; `sendUploadedAttachments` sends what was
-// uploaded, in order.
+// uploaded, in order. The caption and its mentions are given at send time,
+// not at upload: they go with the last file actually sent, so that dropping
+// the last file of a gallery keeps the caption (feedback of 2026-12-15).
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
@@ -22,7 +24,6 @@ const CLIP = {
   name: 'clip.mp4',
   mimeType: 'video/mp4',
   data: new Uint8Array([4, 5, 6]),
-  caption: 'Our trip',
   batch: 'trip'
 }
 
@@ -144,7 +145,7 @@ describe('sendUploadedAttachments, the gallery goes out', () => {
     const files = await uploaded(upload)
     expect(chatRepository.sentAttachments).toEqual([])
 
-    const result = await sendUploaded('!a', files, {})
+    const result = await sendUploaded('!a', files, { caption: 'Our trip' })
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentAttachments.map(sent => sent.file.name)).toEqual([
@@ -174,34 +175,65 @@ describe('sendUploadedAttachments, the gallery goes out', () => {
     ])
   })
 
-  it('keeps only the mentions its caption still names', async () => {
+  it('puts the caption on the last file only', async () => {
     const { chatRepository, upload, sendUploaded } = setup()
-    const result = await upload(
-      '!a',
-      {
-        ...CLIP,
-        caption: 'Hello Ada',
-        captionMentions: [
-          { userId: '@ada:x', name: 'Ada' },
-          { userId: '@bob:x', name: 'Bob' }
-        ]
-      },
-      { input: 'pointer' }
-    )
-    if (!result.ok) throw new Error('upload failed')
+    const files = await uploaded(upload)
 
-    await sendUploaded('!a', [result.uploaded], {})
+    await sendUploaded('!a', files, { caption: 'Our trip' })
 
-    expect(chatRepository.sentAttachments[0]?.file.captionMentions).toEqual([
+    expect(
+      chatRepository.sentAttachments.map(sent => sent.file.caption || '')
+    ).toEqual(['', 'Our trip'])
+  })
+
+  it('puts the caption on the new last file when the captioned one is left out', async () => {
+    const { chatRepository, upload, sendUploaded } = setup()
+    const files = await uploaded(upload)
+
+    await sendUploaded('!a', files.slice(0, 1), { caption: 'Our trip' })
+
+    expect(chatRepository.sentAttachments).toHaveLength(1)
+    expect(chatRepository.sentAttachments[0]?.file.caption).toBe('Our trip')
+  })
+
+  it('keeps only the mentions its caption still names, on the last file', async () => {
+    const { chatRepository, upload, sendUploaded } = setup()
+    const files = await uploaded(upload)
+
+    await sendUploaded('!a', files, {
+      caption: 'Hello Ada',
+      mentions: [
+        { userId: '@ada:x', name: 'Ada' },
+        { userId: '@bob:x', name: 'Bob' }
+      ]
+    })
+
+    expect(
+      chatRepository.sentAttachments[0]?.file.captionMentions ?? []
+    ).toEqual([])
+    expect(chatRepository.sentAttachments[1]?.file.captionMentions).toEqual([
       { userId: '@ada:x', name: 'Ada' }
     ])
+  })
+
+  it('tracks that a caption was sent once, with the last file', async () => {
+    const { analytics, upload, sendUploaded } = setup()
+    const files = await uploaded(upload)
+
+    await sendUploaded('!a', files, { caption: 'Our trip' })
+
+    expect(
+      analytics.events
+        .filter(event => event.name === 'attachment_sent')
+        .map(event => ('hasCaption' in event ? event.hasCaption : null))
+    ).toEqual([false, true])
   })
 
   it('tracks each file sent, by its kind, never its name', async () => {
     const { analytics, upload, sendUploaded } = setup()
     const files = await uploaded(upload)
 
-    await sendUploaded('!a', files, {})
+    await sendUploaded('!a', files, { caption: 'Our trip' })
 
     expect(
       analytics.events.filter(

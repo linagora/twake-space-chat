@@ -655,13 +655,12 @@ export class InMemoryChatRepository
     const id = `upload${String(this.#uploaded.size + 1)}`
     this.#uploaded.set(id, file)
     onProgress?.({ loaded: file.data.length, total: file.data.length })
-    const { name, mimeType, caption } = file
+    const { name, mimeType } = file
     return Promise.resolve({
       ok: true,
       uploaded: {
         name,
         mimeType,
-        ...(caption && { caption }),
         isEncrypted: false,
         content: { id }
       }
@@ -676,8 +675,13 @@ export class InMemoryChatRepository
   ): Promise<Result<SendUploadedError>> {
     return this.#send(() => {
       uploaded.forEach((sent, index) => {
-        const file = this.#uploaded.get(String(sent.content.id))
-        if (!file) return
+        const up = this.#uploaded.get(String(sent.content.id))
+        if (!up) return
+        const file = {
+          ...up,
+          caption: sent.caption ?? up.caption,
+          captionMentions: sent.captionMentions ?? up.captionMentions
+        }
         const answers = index === 0 ? replyToId : null
         this.sentAttachments.push({
           roomId,

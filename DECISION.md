@@ -4537,3 +4537,4 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - The events of one send go out only once every file is uploaded, back to back, so the recipient gets one ready gallery.
 - A room that turned encrypted between upload and send refuses the send (`room_encryption_changed`); the screen uploads again.
 - Images and videos join one album; other files stay separate messages.
+- The caption and its mentions are given when the gallery is sent, not at upload: they go with the last file actually sent, so a discarded or refused last file does not take the caption with it.

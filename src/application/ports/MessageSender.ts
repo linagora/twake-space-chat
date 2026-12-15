@@ -19,7 +19,9 @@ import {
 export interface UploadedAttachment {
   name: string
   mimeType: string
+  /** Given at send time (`sendUploaded`), on the last file sent only. */
   caption?: string
+  captionMentions?: readonly Mention[]
   /** Encrypted for an encrypted room: a room that turned encrypted since refuses it. */
   isEncrypted: boolean
   content: Readonly<Record<string, unknown>>

@@ -508,6 +508,26 @@ export function describeMessageSenderContract(
       expect(sent.map(message => message.text)).toEqual(['', '', 'Our trip'])
     })
 
+    // The caption is given when the gallery is sent, on the last file sent
+    // (feedback of 2026-12-15): a file uploaded without one carries it then.
+    it('sends the caption given at send time with the file it is put on', async () => {
+      const first = await upload(file('a.png', 'image/png'))
+      const second = await upload(file('b.png', 'image/png'))
+
+      await sender.sendUploaded(
+        subject.roomId,
+        [first, { ...second, caption: 'Our trip' }],
+        null,
+        null
+      )
+      const sent = await subject.settle(async () => {
+        const found = await galleryMessages()
+        return found.length === 2 && found
+      })
+
+      expect(sent.map(message => message.text)).toEqual(['', 'Our trip'])
+    })
+
     it('answers the quoted message with the first file only', async () => {
       const target = await sendText('which photos?')
       const first = await upload(file('a.png', 'image/png'))
