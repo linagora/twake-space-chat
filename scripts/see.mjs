@@ -192,7 +192,18 @@ await page
   .catch(() => problems.push('still a spinner after 60 s'))
 await page.waitForTimeout(2000)
 await page.screenshot({ path: o.out })
+// A sign-in page is no proof of the screen asked for: the app sent the
+// browser to its SSO (another origin) or to its own /login
+const landed = new URL(page.url())
+const signedOut =
+  landed.origin !== new URL(app).origin || landed.pathname.startsWith('/login')
 await browser.close()
+if (signedOut) {
+  console.error(
+    `not signed in: the page ended on ${landed.href}, not on ${route} (is the app run with the env of e2e/e2e.config.ts?)`
+  )
+  process.exit(1)
+}
 console.log(
   `screenshot: ${new URL(o.out, `file://${process.cwd()}/`).pathname}`
 )
