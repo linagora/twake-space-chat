@@ -11,6 +11,7 @@ import { TwakeCalendarAvailability } from '@/adapters/calendar/TwakeCalendarAvai
 import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
 import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
+import { TwakeDriveShareReader } from '@/adapters/drive/TwakeDriveShareReader'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { stackFetch } from '@/adapters/drive/stackFetch'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
@@ -253,7 +254,11 @@ export function wireChatApp(
     taskCreator: workplace ? new TwakeTaskCreator(workplace) : undefined,
     // and the cards of tasks read and edit Tasks with the token of the SSO
     taskReader: tasks,
-    taskEditor: tasks
+    taskEditor: tasks,
+    // and the card of a Drive share reads it with its sharecode alone: no SSO
+    driveShareReader: config.twakeDriveUrl
+      ? new TwakeDriveShareReader()
+      : undefined
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()
