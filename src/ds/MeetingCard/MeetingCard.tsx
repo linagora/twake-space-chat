@@ -12,6 +12,7 @@ import { Box, Button, Typography } from '@linagora/twake-mui'
 import { AvatarStack } from '../AvatarStack/AvatarStack'
 import { IconAction } from '../IconAction/IconAction'
 import { Videocam } from '../icons'
+import { rem } from '../rem'
 import { visuallyHidden } from '../visuallyHidden'
 import { CardLink, DateTile, JoinLink } from './MeetingCardParts'
 
@@ -142,6 +143,10 @@ export function MeetingCard({
               variant="caption"
               component="p"
               sx={theme => ({
+                fontSize: rem(10.8),
+                lineHeight: '14.22px',
+                fontWeight: 500,
+                letterSpacing: '0.5px',
                 // The band's secondary colour: the deep orange, its light
                 // on the dark scheme (the mockup tints it)
                 color: theme.vars.palette.warning.dark,

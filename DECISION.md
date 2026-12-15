@@ -3839,6 +3839,8 @@ The message D672 sends when a meeting is created read as raw text: « 📅 » an
 - **Limits**: the card is the meeting as created: a change or a cancellation in Calendar does not reach it. Messages sent before this decision stay text.
 - `src/domain/meeting.ts`, `src/adapters/matrix/outgoingContent.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MeetingCard`, `src/ui/MessageItem.tsx`, `src/ui/useScheduleMeeting.tsx`, `e2e/tests/meeting-card.e2e.ts` (nightly).
 
+> Since D940: the card is drawn without a bubble, and the room panel shows an event icon instead of the date tile.
+
 ## D770. Desktop and Mobile notifications per room (asked by Clément, 2026-11-20; completes D767, updates D22, D60)
 
 Clément, after Slack's « Advanced settings » of a channel: « Desktop notifications » and « Mobile notifications » per room.
@@ -4538,3 +4540,12 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
 - A choice is a submenu, a form a dialog: never inside a menu.
 - Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
+
+## D940. The meeting card is drawn without a bubble; the room panel shows an event icon (Bob and Clément, 2026-12-15; updates D769)
+
+Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGaRlJnfPz4Pv0, node 44390:12286). Clément: every piece of information shown today stays, only its look follows the design.
+
+- **No bubble**: a message with a meeting is drawn as a jumbo emoji is (D226): bubble transparent, no shadow, no tail (`isBubbleless` of `MessageBubble`, same path, text size unchanged). The card keeps its own surface; time and status stay under it, on the right. This reverses « the bubble is its surface » of D769.
+- **Card**: white, 12 px radius; header band tinted with the warning orange; date icon 50 px, a white rounded square whose top third is an orange band with the month in white, the day under it; « See in your Calendar » in the primary colour. Title, date, zone, participants, Join, copy and answers stay.
+- **Orange of the band**: `#f67e35` is in no token of twake-mui (its warning scale has #ff8f00 and #ff6f00): one named constant in `MeetingCardParts`, until the design system has it.
+- **Room panel**: `room-meeting-icon`, the event icon (`CalendarToday`), takes the place of the date tile; the date and hours text stays as it was, for a series too, with no recurrence label (a room may hold several series, daily or weekly).

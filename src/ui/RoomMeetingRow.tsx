@@ -12,12 +12,12 @@ import {
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type InputMethod } from '@/application/analytics/events'
-import { meetingCardWhen, meetingTile } from '@/domain/meeting'
+import { meetingCardWhen } from '@/domain/meeting'
 import { type Result } from '@/domain/result'
 import { isMeetingOn, type RoomMeeting } from '@/domain/roomMeetings'
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { DateTile, JoinLink } from '@/ds/MeetingCard/MeetingCardParts'
+import { JoinLink } from '@/ds/MeetingCard/MeetingCardParts'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -29,7 +29,7 @@ import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
- * One meeting associated with a room: the date tile of its card (D769), its
+ * One meeting associated with a room: an event icon (D769), its
  * title and when it is, in the zone of the reader (a series: its occurrence
  * on or next, `occurrenceShown`), and its « … »: « See in
  * your Calendar » (a link of Calendar only), « Share in the room » and
@@ -85,7 +85,9 @@ export function RoomMeetingRow({
       }
     >
       <Stack direction="row" gap={1.5} align="center" grow>
-        {shown ? <DateTile {...meetingTile(shown, lang, readerZone)} /> : null}
+        <ListItemIcon data-testid="room-meeting-icon">
+          <Icon icon={CalendarToday} />
+        </ListItemIcon>
         <ListItemText
           primary={title}
           secondary={

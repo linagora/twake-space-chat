@@ -83,6 +83,11 @@ export interface MessageBubbleProps {
   isAllLeft?: boolean
   /** The content is one emoji alone: drawn big, with no bubble (D226). */
   jumboEmoji?: boolean
+  /**
+   * Drawn with no bubble as a jumbo emoji is (transparent, no shadow, no
+   * tail), at the normal text size: a card with its own surface (D769).
+   */
+  isBubbleless?: boolean
   author: string
   /** What a screen reader says of the message; absent: the author and the time. */
   label?: string
@@ -209,6 +214,7 @@ function MessageBubbleView({
   isOwn,
   isAllLeft = false,
   jumboEmoji,
+  isBubbleless = false,
   author,
   label,
   avatar,
@@ -276,7 +282,9 @@ function MessageBubbleView({
   const isShort = useShort()
   const isBeside = isOneLine && (!isShort || (!reactions && !hasChildren))
   const hasBottomRow = hasChildren && !isBeside
-  const underQuote = bubbleUnderQuote(theme, !!quote, !!jumboEmoji)
+  // A jumbo emoji and a card share the bubble-less look; only the emoji is big
+  const hasNoBubble = !!jumboEmoji || isBubbleless
+  const underQuote = bubbleUnderQuote(theme, !!quote, hasNoBubble)
   // The avatars give way to the toolbar: only where there is one to show
   const swap = seenSwap(!!seen && toolbar !== undefined)
   // A thread row takes the foot of the bubble: the reactions go under it
@@ -652,7 +660,7 @@ function MessageBubbleView({
                   onRight={onRight}
                   // Past the place of the avatar
                   indent={onRight ? 0 : AVATAR_SIZE + AVATAR_GAP}
-                  isFlat={!!jumboEmoji}
+                  isFlat={hasNoBubble}
                 />
               ) : null}
               {/* The avatar and the « … » stand at the foot of the bubble, never
@@ -700,14 +708,14 @@ function MessageBubbleView({
                     borderRadius: `${String(BUBBLE_RADIUS)}px`,
                     // The ring of the faces of the thread row takes it
                     '--bubble-color': bubbleColor,
-                    backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
-                    boxShadow: jumboEmoji
+                    backgroundColor: hasNoBubble ? 'transparent' : bubbleColor,
+                    boxShadow: hasNoBubble
                       ? 'none'
                       : '0 1px 1px rgba(0, 0, 0, 0.1)',
                     ...underQuote,
                     // Inside Twake Space the page is that paper too: a line sets
                     // the bubble of someone else apart, as its tiles and cards
-                    ...(isOwn || jumboEmoji
+                    ...(isOwn || hasNoBubble
                       ? {}
                       : {
                           'html[data-embedded] &': {
@@ -718,10 +726,10 @@ function MessageBubbleView({
                         })
                   }}
                 >
-                  {quote && !jumboEmoji ? <QuoteGap /> : null}
+                  {quote && !hasNoBubble ? <QuoteGap /> : null}
                   {/* On the last bubble of a group, beside the avatar, as
                       Twake Chat mobile (D519) */}
-                  {isLastOfGroup && !jumboEmoji ? (
+                  {isLastOfGroup && !hasNoBubble ? (
                     <BubbleTail color={bubbleColor} onRight={onRight} />
                   ) : null}
                   {showsAuthor ? authorName : null}

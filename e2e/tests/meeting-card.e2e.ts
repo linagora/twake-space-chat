@@ -150,3 +150,108 @@ test('a meeting announced in a room shows as its card, without its raw links', a
   expect(previewed).toEqual([])
   await expectNoAxeViolations(browser)
 })
+
+// Bob (designer) and Clément, 2026-12-15, Figma « Event card » (node
+// 44390:12286): the card is flat in the conversation, not in a bubble (the
+// way a jumbo emoji is), its date icon has an orange band with the month in
+// white, and « See in your Calendar » is in the primary colour. Written, not
+// run here (the e2e of Chat run nightly, D616).
+test('a meeting card is drawn flat, with the orange date icon and the primary Calendar link', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Meeting flat ${String(Date.now())}`
+  const title = `Design sync ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Hello')
+  await bobAnnouncesMeeting(
+    roomId,
+    [
+      `📅 ${title}`,
+      'Thursday, November 12, 2026, 10:00 – 11:00 AM',
+      EVENT
+    ].join('\n'),
+    {
+      uid: 'uid-flat',
+      title,
+      start: '2026-11-12T09:00:00Z',
+      end: '2026-11-12T10:00:00Z',
+      all_day: false,
+      time_zone: 'Europe/Paris',
+      video_conference_url: null,
+      url: EVENT,
+      attendees: []
+    }
+  )
+  await browser.addInitScript('delete window.SharedWorker')
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  const message = screen.getByTestId('message').filter({ hasText: title })
+  const card = message.getByTestId('meeting-card')
+  await expect(card).toBeVisible({ timeout: 30_000 })
+
+  // No bubble: transparent, no shadow, no tail; the card keeps its surface
+  const bubble = message.getByTestId('message-bubble')
+  await expect(bubble).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(bubble).toHaveCSS('box-shadow', 'none')
+  await expect(message.getByTestId('bubble-tail')).toHaveCount(0)
+  await expect(card).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+
+  // The month in the contrast text on the band of the date icon, the warning
+  // (orange) colour of the theme
+  await expect(card.getByText('Nov', { exact: true })).toHaveCSS(
+    'color',
+    'rgb(255, 255, 255)'
+  )
+  const month = (await card.getByText('Nov', { exact: true }).boundingBox())!
+  const day = (await card.getByText('12', { exact: true }).boundingBox())!
+  expect(day.y).toBeGreaterThan(month.y)
+  const band = await card
+    .getByText('Nov', { exact: true })
+    .evaluate(element => {
+      for (
+        let node: HTMLElement | null = element;
+        node;
+        node = node.parentElement
+      ) {
+        const { backgroundColor } = getComputedStyle(node)
+        if (backgroundColor !== 'rgba(0, 0, 0, 0)') return backgroundColor
+      }
+      return null
+    })
+  const warning = await browser.evaluate(() => {
+    const span = document.createElement('span')
+    span.style.color = 'var(--twake-palette-warning-main)'
+    document.body.append(span)
+    const resolved = getComputedStyle(span).color
+    span.remove()
+    return resolved
+  })
+  const channels = (colour: string | null): number[] =>
+    (colour?.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+  expect(warning).not.toBe('')
+  expect(channels(band)).toEqual(channels(warning))
+
+  // The Calendar link: the primary colour of the theme, not the orange
+  const link = card.getByRole('link', { name: 'See in your Calendar' })
+  await expect(link).toHaveAttribute('href', EVENT)
+  const colours = await link.evaluate(element => ({
+    link: getComputedStyle(element).color,
+    primary: getComputedStyle(document.documentElement).getPropertyValue(
+      '--twake-palette-primary-main'
+    )
+  }))
+  expect(colours.primary).not.toBe('')
+  const probe = await browser.evaluate((value: string) => {
+    const span = document.createElement('span')
+    span.style.color = value
+    document.body.append(span)
+    const resolved = getComputedStyle(span).color
+    span.remove()
+    return resolved
+  }, colours.primary)
+  expect(colours.link).toBe(probe)
+
+  await expectNoAxeViolations(browser)
+})

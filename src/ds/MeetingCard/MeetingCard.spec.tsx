@@ -255,6 +255,74 @@ describe('MeetingCard', () => {
   })
 })
 
+/*
+ * Redesign of the header after the Figma frame « Event card » (Bob, 2026-12-15,
+ * node 44390:12286): the date icon is a white square whose top band is the
+ * orange of the theme (its warning scale, #ff8f00 at 16 % in the Figma; D245:
+ * a colour of the theme, never a raw hex) holding the month in its contrast text;
+ * the day sits under it. The link to Calendar is in the primary (blue) colour
+ * of the theme, never the orange of the old card. jsdom draws no layout: only
+ * the colours of the elements are read.
+ */
+describe('MeetingCard, header after the Figma frame', () => {
+  const isWarningScale = (value: string): boolean =>
+    /^var\(--twake-palette-warning-[\w-]+\)$/.test(value)
+  const NO_FILL = ['', 'transparent', 'rgba(0, 0, 0, 0)']
+
+  /** The first ancestor of the month (itself included) with a background. */
+  function bandOfMonth(): HTMLElement {
+    let node: HTMLElement | null = screen.getByText('Nov')
+    while (node && node.dataset.testid !== 'meeting-card') {
+      const { backgroundColor } = getComputedStyle(node)
+      if (!NO_FILL.includes(backgroundColor)) return node
+      node = node.parentElement
+    }
+    throw new Error('the month has no band')
+  }
+
+  it('puts the month in the contrast text on a band of the warning (orange) colour of the theme', () => {
+    renderCard()
+
+    const band = bandOfMonth()
+    expect(isWarningScale(getComputedStyle(band).backgroundColor)).toBe(true)
+    expect(getComputedStyle(screen.getByText('Nov')).color).toMatch(
+      /^var\(--twake-palette-warning-contrastText\)$/
+    )
+  })
+
+  it('keeps the day out of the orange band, under the month', () => {
+    renderCard()
+
+    const band = bandOfMonth()
+    expect(band.contains(screen.getByText('12'))).toBe(false)
+    expect(
+      screen.getByText('Nov').compareDocumentPosition(screen.getByText('12')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('draws « See in your Calendar » in the primary colour of the theme, not the orange', () => {
+    renderCard()
+
+    expect(
+      getComputedStyle(
+        screen.getByRole('link', { name: 'See in your Calendar' })
+      ).color
+    ).toBe('var(--twake-palette-primary-main)')
+  })
+
+  it('shows the zone of the meeting on its own line under the date line', () => {
+    renderCard({ zone: 'Paris time (GMT+1)' })
+
+    const when = screen.getByText('Thursday, Nov 12 · 9:00 – 10:00 AM')
+    const zone = screen.getByText('Paris time (GMT+1)')
+    expect(when).not.toBe(zone)
+    expect(
+      when.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+})
+
 // D632: the title is what a user wrote in Calendar: its own direction.
 describe('MeetingCard, worst-case data', () => {
   it('reads a title in Arabic from right to left', () => {
