@@ -645,3 +645,42 @@ describe('MatrixPresence.saveStatus under the presence rate limit (#1255)', () =
     expect(sent).toEqual([{ presence: 'online', status_msg: 'Back at 3' }])
   })
 })
+
+// Clément, 2026-12-15: a status and a presence shown together cost one GET
+describe('MatrixPresence, one GET for a person read twice at once', () => {
+  it('answers fetchStatus and fetchPresence of the same person with one GET', async () => {
+    const server = polledServer({ held: true })
+    server.statuses.set(BOB, '🏖️ Off')
+
+    const status = server.presence.fetchStatus(BOB)
+    const state = server.presence.fetchPresence(BOB)
+    server.waiting.forEach(each => {
+      each.answer()
+    })
+
+    expect(await status).toBe('🏖️ Off')
+    expect(await state).not.toBeNull()
+    expect(server.reads(BOB)).toBe(1)
+  })
+
+  it('reads again once the first answer came', async () => {
+    const server = polledServer()
+
+    await server.presence.fetchStatus(BOB)
+    await server.presence.fetchPresence(BOB)
+
+    expect(server.reads(BOB)).toBe(2)
+  })
+
+  it('does not share a GET between two people', async () => {
+    const server = polledServer()
+
+    await Promise.all([
+      server.presence.fetchStatus(BOB),
+      server.presence.fetchStatus(CAROL)
+    ])
+
+    expect(server.reads(BOB)).toBe(1)
+    expect(server.reads(CAROL)).toBe(1)
+  })
+})
