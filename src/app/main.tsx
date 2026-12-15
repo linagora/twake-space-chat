@@ -16,6 +16,10 @@ import { isMiniVideoSrc } from '@/ds/VideoPreview/MiniPlayer'
 import { App } from '@/ui/App'
 import { CrashScreen, RootErrorBoundary } from '@/ui/RootErrorBoundary'
 import { useDisplayPreferences, useHighContrast } from '@/ui/displayPreferences'
+import {
+  connectIntentCallOverlay,
+  IntentCallOverlay
+} from '@/ui/intentCallOverlay'
 import { revokeMediaUrls } from '@/ui/revokeMediaUrls'
 import { followSystemByDefault } from '@/ui/useThemeMode'
 
@@ -37,7 +41,8 @@ const sentryChunk = readSentry(window)
 sentryChunk?.catch(() => undefined)
 connectTwakeSpace()
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
-const overlay = isEmbedded() ? connectChatOverlay() : null
+const intentCallOverlay = connectIntentCallOverlay()
+const overlay = isEmbedded() && !intentCallOverlay ? connectChatOverlay() : null
 const theme =
   overlay === null
     ? ACCESSIBLE_THEME
@@ -68,7 +73,9 @@ function Shell({ children }: { children: ReactNode }): ReactElement {
     <TwakeMuiThemeProvider themeOptions={theme}>
       <TextScale size={textSize}>
         <SpaceOverlayProvider overlay={overlay}>
-          <I18nProvider lang={lang}>{children}</I18nProvider>
+          <IntentCallOverlay.Provider value={intentCallOverlay}>
+            <I18nProvider lang={lang}>{children}</I18nProvider>
+          </IntentCallOverlay.Provider>
         </SpaceOverlayProvider>
       </TextScale>
     </TwakeMuiThemeProvider>

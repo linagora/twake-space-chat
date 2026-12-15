@@ -8,6 +8,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { ClosableDialogTitle } from '../ClosableDialogTitle'
 import { useChatApp } from '../chatAppContext'
+import { useIntentCallOverlay } from '../intentCallOverlay'
 import { roomListQuery } from '../queries'
 import { useI18n } from '../useI18n'
 import { PreCallBackground } from './PreCallBackground'
@@ -49,6 +50,7 @@ export function PreCallDialog({
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const overlay = useIntentCallOverlay()
   const call = useCall(roomId)
   const titleId = useId()
   const peopleCount = call?.peopleCount ?? 0
@@ -80,6 +82,7 @@ export function PreCallDialog({
       data-testid="pre-call-dialog"
       open
       size="large"
+      {...overlay}
       onClose={onClose}
       aria-labelledby={titleId}
     >
