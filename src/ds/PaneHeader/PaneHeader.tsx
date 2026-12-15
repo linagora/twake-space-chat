@@ -79,7 +79,7 @@ export interface PaneHeaderProps {
   titlePlaceholder?: ReactNode
   /**
    * Replaces everything the header holds (navigation, title, actions) with
-   * one element: the selection of messages takes the room's place (D940, updates D183).
+   * one element: the selection of messages takes the room's place (D941, updates D183).
    */
   bar?: ReactNode
 }
