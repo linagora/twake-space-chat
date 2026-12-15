@@ -497,7 +497,9 @@ describe('opening the assistant on a period', () => {
   })
 
   it('does not stop at 100 messages: it pages on while the period is not reached', async () => {
-    const many = Array.from({ length: 120 }, (_, i) => at(`$m${i}`, 1_500 + i))
+    const many = Array.from({ length: 120 }, (_, i) =>
+      at(`$m${String(i)}`, 1_500 + i)
+    )
     const { run, saveOlderMessages } = setup({
       room: {},
       messages: many,
@@ -521,7 +523,7 @@ describe('opening the assistant on a period', () => {
 
   it('reads at most 20 pages back for a period older than the history it can reach', async () => {
     const pages = Array.from({ length: 30 }, (_, i) => [
-      at(`$p${i}`, 1_900 - i)
+      at(`$p${String(i)}`, 1_900 - i)
     ])
     const { run, saveOlderMessages } = setup({
       room: {},

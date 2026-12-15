@@ -23,7 +23,7 @@ function renderDialog(): { onConfirm: jest.Mock; onClose: jest.Mock } {
   return { onConfirm, onClose }
 }
 const field = (name: string): HTMLInputElement =>
-  screen.getByLabelText(name) as HTMLInputElement
+  screen.getByLabelText<HTMLInputElement>(name)
 const type = (name: string, value: string): void => {
   fireEvent.change(field(name), { target: { value } })
 }
