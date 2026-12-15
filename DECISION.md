@@ -4523,3 +4523,13 @@ Decided in a meeting with the assistant team: the side panel is Twake Assistant,
 - **Matrix spec** (D418): not concerned, nothing is sent to the homeserver.
 - **Risk**: a message may hold instructions for the model; it has no tool, and nothing is sent without a click of the user.
 - `src/domain/roomTranscript.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/adapters/assistant/TwakeAssistantPanel.ts`, `src/ui/AssistantPanel.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
+
+## D935. A pull request also runs the typecheck and the size budgets (asked by Clément, 2026-12-15; updates D412, D922)
+
+A type error and a budget over its limit were found only at night and held `main` red (#1684, 9c68821d) while D922 kept them off pull requests.
+
+- **Now**: the `typecheck` job of `ci.yml` runs on a pull request too, and a `budget` job builds and checks the budgets there; both on a GitHub runner (D911): the 2 GiB `linagora` runners cannot hold tsc or the build.
+- **Unchanged**: the specs of a pull request (D922); the lint (D884); the image at night, by hand and for a tag (D411).
+- **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
