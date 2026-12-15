@@ -4164,6 +4164,19 @@ them from the state events of the main timeline already loaded, and
   on a phone too.
 - The capital of D209 is set on names only (class `capitalised-name`, from
   `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
+## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
+
+Clément: an `.svg` shown only as a download chip. It is now an `image`
+(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
+Media tab show it. A script can hide in an SVG, so the SVG is never what the
+page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
+in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
+revokes that URL at once and keeps a PNG blob (at least 512 px on its long
+side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
+origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
+SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
+PDF: already opened in the viewer by the browser (#655); see the CSP below.
+
 ## D393. Toasts are centred in the main pane, at the size of twake-mui (asked by Clément, 2026-10-26; Notion feedback 2026-10-23 #1; updates D273)
 
 - Tester: « Contact added. » showed centred on the whole window, over the
