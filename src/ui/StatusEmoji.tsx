@@ -26,8 +26,9 @@ export function StatusEmoji({
   const { emoji } = splitStatusEmoji(status)
   if (emoji === null) return null
   return (
-    // Below, so that it does not cover the quick reactions of a hovered message
-    <Tooltip title={status} placement="bottom">
+    // At the right, where the author line is empty: above it covers the quick reactions of a
+    // hovered message, below it covers the first line of the text
+    <Tooltip title={status} placement="right">
       <Typography
         component="span"
         variant="inherit"
