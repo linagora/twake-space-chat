@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
-import { Assistant, Icon } from '@linagora/twake-icons'
 import { Alert, Button } from '@linagora/twake-mui'
 
 import {
@@ -11,6 +10,7 @@ import {
   type AssistantConsent
 } from '@/domain/assistantConsent'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { RequestCard } from '@/ds/RequestCard/RequestCard'
 
 import { useChatApp } from './chatAppContext'
@@ -79,7 +79,7 @@ export function AssistantRequestCard({
     myBotId === null
       ? null
       : assistantConsentStatus(consent, myBotId, memberIds)
-  const icon = <Icon icon={Assistant} />
+  const icon = <AssistantIcon />
 
   if (waiting) {
     const name = nameOf(waiting.requesterId)
