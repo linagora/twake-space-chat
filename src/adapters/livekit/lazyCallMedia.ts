@@ -1,4 +1,5 @@
 import { type CallMedia } from '@/application/ports/CallMedia'
+import { expected } from '@/domain/expected'
 
 import { readBackgroundEffect } from './background/backgroundChoice'
 
@@ -45,8 +46,7 @@ export function lazyCallMedia(
 
   return {
     preload: () => {
-      // eslint-disable-next-line no-restricted-syntax -- expected: connect asks again and reports the failure
-      loaded().catch(() => undefined)
+      loaded().catch(expected('connect asks again and reports the failure'))
     },
     connect: (server, choice) =>
       loaded().then(

@@ -1,4 +1,5 @@
 import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
+import { ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 
@@ -24,8 +25,8 @@ export class StorageContactNamesCache implements ContactNamesCache {
           (entry): entry is [string, string] => typeof entry[1] === 'string'
         )
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: damaged or blocked storage reads as no copy
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'damaged or blocked storage reads as no copy')
       return null
     }
   }
@@ -36,8 +37,11 @@ export class StorageContactNamesCache implements ContactNamesCache {
         this.#key,
         JSON.stringify(Object.fromEntries(names))
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: a full or blocked storage only loses the head start
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a full or blocked storage only loses the head start'
+      )
       // A full or blocked storage only loses the head start of the next reload
     }
   }

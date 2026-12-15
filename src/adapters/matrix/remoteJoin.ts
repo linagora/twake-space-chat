@@ -11,6 +11,8 @@ import {
   type SlidingSync
 } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { ignoreExpected } from '@/domain/expected'
+
 const CREATE = 'm.room.create'
 /** Asked again until the server has the members: up to 30 minutes. */
 const MEMBERS_RETRY_MS = 30_000
@@ -71,8 +73,11 @@ async function countMembers(
         .getState(EventTimeline.FORWARDS)
         ?.setJoinedMemberCount(Object.keys(joined).length)
       return
-      // eslint-disable-next-line no-restricted-syntax -- expected: a proxy cuts the wait for the members (504), asked again later
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a proxy cuts the wait for the members (504), asked again later'
+      )
       await new Promise(resolve => setTimeout(resolve, retryMs))
     }
   }

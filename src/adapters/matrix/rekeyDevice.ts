@@ -2,6 +2,7 @@ import { createClient } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type Diagnostics } from '@/application/ports/Diagnostics'
+import { expected } from '@/domain/expected'
 
 import { type MatrixCredentials } from './matrixLogin'
 import { forgetStoreKey, type SessionVault } from './persistentSession'
@@ -69,8 +70,7 @@ export async function rekeyDevice(
         cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
       })
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: signed out already, the caller sweeps what stays
-    .catch(() => undefined)
+    .catch(expected('signed out already, the caller sweeps what stays'))
   return true
 }
 
@@ -90,8 +90,11 @@ export async function abandonDevice(
     ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
     .logout(true)
-    // eslint-disable-next-line no-restricted-syntax -- expected: the token may be dead already, the device is dropped locally anyway
-    .catch(() => undefined)
+    .catch(
+      expected(
+        'the token may be dead already, the device is dropped locally anyway'
+      )
+    )
   await forgetStoreKey(vault, credentials)
   for (const name of [
     `${prefix}::matrix-sdk-crypto`,

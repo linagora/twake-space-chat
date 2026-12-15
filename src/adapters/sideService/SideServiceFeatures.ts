@@ -1,4 +1,5 @@
 import { type OpenIdFetch } from '@/adapters/OpenIdFetch'
+import { ignoreExpected } from '@/domain/expected'
 import { isRecord } from '@/domain/json'
 
 // The start of the account waits for it: the token and the answer together
@@ -49,8 +50,8 @@ export class SideServiceFeatures {
       if (!response.ok) return false
       const body: unknown = await response.json()
       return isRecord(body) && body.scribe === true
-      // eslint-disable-next-line no-restricted-syntax -- expected: offline or timed out: off until the next start
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'offline or timed out: off until the next start')
       return false
     }
   }

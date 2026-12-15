@@ -1,5 +1,6 @@
 import { type CalendarAvailability } from '@/application/ports/CalendarAvailability'
 import { type Directory } from '@/application/ports/Directory'
+import { ignoreExpected } from '@/domain/expected'
 
 export type FetchBusyUntil = (userId: string) => Promise<number | null>
 
@@ -22,8 +23,8 @@ export function makeFetchBusyUntil(deps: {
         (await calendarAvailability.busyUntil([email], now())).get(email) ??
         null
       )
-      // eslint-disable-next-line no-restricted-syntax -- expected: ToM or the calendar out of reach is no busy line
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'ToM or the calendar out of reach is no busy line')
       return null
     }
   }

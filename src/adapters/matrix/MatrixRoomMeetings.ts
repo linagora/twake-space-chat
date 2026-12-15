@@ -10,6 +10,7 @@ import {
   type RoomRequestError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { expected, ignoreExpected } from '@/domain/expected'
 import { MEETING_KEY, type MeetingContent } from '@/domain/extensions'
 import {
   type AnnouncedMeeting,
@@ -154,8 +155,12 @@ export class MatrixRoomMeetings {
     return this.#queuedIn(roomId, async () => {
       const eventId = await this.#sender
         .sentEventId(roomId, messageId)
-        // eslint-disable-next-line no-restricted-syntax -- expected: a card never sent has no meeting to associate, refused below
-        .catch(() => null)
+        .catch(
+          expected(
+            'a card never sent has no meeting to associate, refused below',
+            null
+          )
+        )
       const event = eventId && (await this.#events.find(roomId, eventId))
       const meeting = event && meetingOf(event)
       if (!eventId || !meeting) return { ok: false, error: 'request_failed' }
@@ -246,8 +251,7 @@ export class MatrixRoomMeetings {
       return
     await this.#client
       .sendStateEvent(roomId, EventType.RoomPowerLevels, content, '')
-      // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room works without it
-      .catch(() => undefined)
+      .catch(expected('best effort, the room works without it'))
   }
 
   async #write(
@@ -260,8 +264,8 @@ export class MatrixRoomMeetings {
       ?.getId()
     try {
       await this.#client.sendStateEvent(roomId, MEETING_KEY, content, stateKey)
-      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user it was not saved')
       return { ok: false, error: 'request_failed' }
     }
     const written = this.#written.get(roomId) ?? new Map<string, Written>()

@@ -11,6 +11,8 @@ import {
   type AuthConfig
 } from '@linagora/twake-oidc'
 
+import { ignoreExpected } from '@/domain/expected'
+
 export interface TwakeOidcSession {
   /** Value of the `Authorization` header, null when signed out. */
   getAuthorizationHeader: () => Promise<string | null>
@@ -71,8 +73,8 @@ function expiresAt(jwt: string): number {
     const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
     const { exp } = JSON.parse(json) as { exp?: unknown }
     return typeof exp === 'number' ? exp * 1000 : 0
-    // eslint-disable-next-line no-restricted-syntax -- expected: not a JWT, read as expired
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'not a JWT, read as expired')
     return 0
   }
 }

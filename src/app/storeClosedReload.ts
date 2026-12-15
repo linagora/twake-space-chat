@@ -2,6 +2,7 @@
 // 2026-11-21): every send fails until the page loads again. The page reloads
 // by itself (D781), after the call of the tab, and never in a loop.
 import { type CallControls } from '@/application/useCases/calls'
+import { ignoreExpected } from '@/domain/expected'
 
 import { withTimeout } from './deadWorker'
 import { flushErrorReporting } from './errorReporting'
@@ -20,8 +21,8 @@ function hasReloadedLately(): boolean {
   try {
     const at = Number(sessionStorage.getItem(RELOADED_KEY))
     return Date.now() - at < RELOAD_WINDOW_MS
-    // eslint-disable-next-line no-restricted-syntax -- expected: private mode refuses the storage
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'private mode refuses the storage')
     return false
   }
 }
@@ -31,8 +32,8 @@ function markReloaded(): boolean {
   try {
     sessionStorage.setItem(RELOADED_KEY, String(Date.now()))
     return true
-    // eslint-disable-next-line no-restricted-syntax -- expected: private mode refuses the storage
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'private mode refuses the storage')
     return false
   }
 }

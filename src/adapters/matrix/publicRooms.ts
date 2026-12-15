@@ -7,6 +7,7 @@ import {
   type RoomSummary
 } from 'matrix-js-sdk'
 
+import { ignoreExpected } from '@/domain/expected'
 import { PAGE_ROOM_TYPE } from '@/domain/room'
 import {
   type PublicPage,
@@ -69,8 +70,8 @@ export async function readPublicPages(
         ...toPublicRoom(room),
         avatarUrl: room.avatar_url ?? null
       }))
-    // eslint-disable-next-line no-restricted-syntax -- expected: a directory that cannot be read lists nothing
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a directory that cannot be read lists nothing')
     return []
   }
 }
@@ -93,8 +94,8 @@ export async function readSpaceChildren(
         room.join_rule as JoinRule
       )
     }))
-    // eslint-disable-next-line no-restricted-syntax -- expected: a hierarchy that cannot be read lists no channel
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a hierarchy that cannot be read lists no channel')
     return []
   }
 }
@@ -110,8 +111,8 @@ export async function readPublicRooms(
       filter: { generic_search_term: term }
     })
     return chunk.map(toPublicRoom)
-    // eslint-disable-next-line no-restricted-syntax -- expected: a directory that cannot be read lists nothing
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a directory that cannot be read lists nothing')
     return []
   }
 }
@@ -160,8 +161,8 @@ export async function readAllPublicRooms(
       rooms.push(...page.chunk.map(toPublicRoom))
       since = page.next_batch
     } while (since && rooms.length < BROWSE_LIMIT)
-    // eslint-disable-next-line no-restricted-syntax -- expected: the pages read so far are shown
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'the pages read so far are shown')
     // The pages read so far
   }
   return rooms.slice(0, BROWSE_LIMIT)

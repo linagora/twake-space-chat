@@ -2,6 +2,7 @@
 // on answering `running()` while every fetch fails: every new tab reused it
 // and sat on the splash forever (issue #1210).
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import { expected, ignoreExpected } from '@/domain/expected'
 
 import { type SharedSessionControl } from './matrixWorker'
 import { reloadPage } from './reloadPage'
@@ -43,8 +44,8 @@ async function pageReaches(homeserverUrl: string): Promise<boolean> {
       'page_timeout'
     )
     return response.ok
-    // eslint-disable-next-line no-restricted-syntax -- expected: no answer from the page either
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'no answer from the page either')
     return false
   }
 }
@@ -55,8 +56,8 @@ const RECOVERED_KEY = 'twake-chat-worker-recovered'
 function clearRecovered(): void {
   try {
     sessionStorage.removeItem(RECOVERED_KEY)
-    // eslint-disable-next-line no-restricted-syntax -- expected: private mode refuses the storage
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'private mode refuses the storage')
     // nothing to clear
   }
 }
@@ -69,12 +70,9 @@ export async function runningWithin(
   control: SharedSessionControl,
   ms = PROBE_TIMEOUT_MS
 ): Promise<MatrixCredentials[] | null> {
-  return await withTimeout(
-    control.running(),
-    ms,
-    'running_timeout'
-    // eslint-disable-next-line no-restricted-syntax -- expected: no answer is reported as null
-  ).catch(() => null)
+  return await withTimeout(control.running(), ms, 'running_timeout').catch(
+    expected('no answer is reported as null', null)
+  )
 }
 
 /** True when the worker answers its probe in time. */
@@ -86,16 +84,15 @@ async function workerAlive(
     control.probe(homeserverUrl),
     PROBE_TIMEOUT_MS,
     'probe_timeout'
-    // eslint-disable-next-line no-restricted-syntax -- expected: no answer means a dead worker
-  ).catch(() => false)
+  ).catch(expected('no answer means a dead worker', false))
 }
 
 /** True when this tab session already recovered once (no reload loop). */
 function alreadyRecovered(): boolean {
   try {
     return sessionStorage.getItem(RECOVERED_KEY) !== null
-    // eslint-disable-next-line no-restricted-syntax -- expected: private mode refuses the storage
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'private mode refuses the storage')
     return false
   }
 }
@@ -105,20 +102,17 @@ function markRecovered(): boolean {
   try {
     sessionStorage.setItem(RECOVERED_KEY, '1')
     return true
-    // eslint-disable-next-line no-restricted-syntax -- expected: private mode refuses the storage
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'private mode refuses the storage')
     return false
   }
 }
 
 /** Stops the worker's sessions, bounded; a worker that cannot stop is left behind by the new name. */
 async function stopWithin(control: SharedSessionControl): Promise<void> {
-  await withTimeout(
-    control.stopAll(),
-    PROBE_TIMEOUT_MS,
-    'stop_timeout'
-    // eslint-disable-next-line no-restricted-syntax -- expected: a worker that cannot stop is left behind by the new name
-  ).catch(() => undefined)
+  await withTimeout(control.stopAll(), PROBE_TIMEOUT_MS, 'stop_timeout').catch(
+    expected('a worker that cannot stop is left behind by the new name')
+  )
 }
 
 /**

@@ -2,6 +2,7 @@ import { createLocalVideoTrack, type LocalVideoTrack } from 'livekit-client'
 
 import { type CameraPreviewHandle } from '@/application/ports/CallMedia'
 import { type CallBackgroundEffect } from '@/domain/call'
+import { expected, ignoreExpected } from '@/domain/expected'
 
 import {
   BLUR_RADIUS,
@@ -60,8 +61,9 @@ export class CameraPreview implements CameraPreviewHandle {
     if (this.isClosed) return
     this.isClosed = true
     if (this.track.getProcessor()) {
-      // eslint-disable-next-line no-restricted-syntax -- expected: the camera goes out anyway
-      void this.track.stopProcessor().catch(() => undefined)
+      void this.track
+        .stopProcessor()
+        .catch(expected('the camera goes out anyway'))
     }
     this.track.stop()
   }
@@ -79,8 +81,8 @@ export async function openCameraPreview(
     track = await createLocalVideoTrack(
       deviceId ? { deviceId: { exact: deviceId } } : {}
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: the browser refuses the camera
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'the browser refuses the camera')
     return null
   }
   const preview = new CameraPreview(track)
@@ -90,8 +92,11 @@ export async function openCameraPreview(
       if ((await loadProcessors()).isBackgroundSupported()) {
         await applyBackgroundEffect(track, effect)
       }
-      // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a model or a browser that cannot process the camera'
+      )
       // The picture stays as the camera gives it
     }
   }

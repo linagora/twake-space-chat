@@ -6,6 +6,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { ignoreExpected } from '@/domain/expected'
 import { ARCHIVE_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 import {
@@ -92,8 +93,11 @@ export class RoomArchiveKeeper {
           rooms: withArchived(rooms, roomId, room)
         })
         return true
-        // eslint-disable-next-line no-restricted-syntax -- expected: the archive is a convenience, never fail a leave over it
-      } catch {
+      } catch (error) {
+        ignoreExpected(
+          error,
+          'the archive is a convenience, never fail a leave over it'
+        )
         return false
       }
     })

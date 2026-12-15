@@ -7,6 +7,7 @@ import {
   type TaskReader,
   type TaskSummary
 } from '@/application/ports/TaskReader'
+import { ignoreExpected } from '@/domain/expected'
 
 type Fields = Record<string, unknown>
 
@@ -116,8 +117,11 @@ export class TwakeTasks implements TaskReader, TaskEditor {
   }): Promise<TaskSummary | null> {
     try {
       return summaryOf(await this.#readBoard(boardId), key)
-      // eslint-disable-next-line no-restricted-syntax -- expected: not a member, Tasks unreachable or another shape, no card
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'not a member, Tasks unreachable or another shape, no card'
+      )
       return null
     }
   }

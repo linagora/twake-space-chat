@@ -1,4 +1,5 @@
 import { type Diagnostics } from '@/application/ports/Diagnostics'
+import { ignoreExpected } from '@/domain/expected'
 
 import { withTimeout } from './deadWorker'
 
@@ -22,8 +23,8 @@ async function readStorageLeft(
     if (left < GIB) return 'under_1g'
     if (left < 5 * GIB) return 'under_5g'
     return left < 20 * GIB ? 'under_20g' : 'more'
-    // eslint-disable-next-line no-restricted-syntax -- expected: a browser that cannot estimate says nothing
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a browser that cannot estimate says nothing')
     return 'unknown'
   }
 }

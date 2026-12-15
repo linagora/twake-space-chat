@@ -1,5 +1,6 @@
 import { type MatrixClient } from 'matrix-js-sdk'
 
+import { expected } from '@/domain/expected'
 import { DIRECT_MIGRATED_TYPE } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 
@@ -47,7 +48,8 @@ export async function adoptConversationRoom(
   userId: string,
   roomId: string
 ): Promise<void> {
-  // eslint-disable-next-line no-restricted-syntax -- expected: m.direct is a convenience, the open never depends on it
-  const added = await putDirectRoom(client, userId, roomId).catch(() => false)
+  const added = await putDirectRoom(client, userId, roomId).catch(
+    expected('m.direct is a convenience, the open never depends on it', false)
+  )
   if (added) await attempt(() => writeRecord(client, { [roomId]: userId }))
 }

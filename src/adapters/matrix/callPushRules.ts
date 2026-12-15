@@ -7,6 +7,7 @@ import {
   type MatrixClient
 } from 'matrix-js-sdk'
 
+import { expected } from '@/domain/expected'
 import {
   CALL_QUIET_LEGACY_RULE,
   CALL_QUIET_RULE,
@@ -77,7 +78,6 @@ export async function saveCallPushRules(
           }
         ]
       })
-      // eslint-disable-next-line no-restricted-syntax -- expected: a rule not written now is written at the next start
-      .catch(() => undefined)
+      .catch(expected('a rule not written now is written at the next start'))
   }
 }

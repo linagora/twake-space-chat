@@ -8,6 +8,7 @@ import { type StoreKeyDevice } from '@/adapters/matrix/persistentSession'
 import { KEYS_STORE_TAKEN } from '@/adapters/matrix/storeKey'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
+import { expected } from '@/domain/expected'
 
 import { watchKeysStore } from './keysStoreWatch'
 import {
@@ -267,15 +268,11 @@ async function startRunning(
 }
 
 async function probeServer(homeserverUrl: string): Promise<boolean> {
-  try {
-    const response = await fetch(`${homeserverUrl}/_matrix/client/versions`, {
-      signal: AbortSignal.timeout(5000)
-    })
-    return response.ok
-    // eslint-disable-next-line no-restricted-syntax -- expected: no answer is the answer, the worker is cut off
-  } catch {
-    return false
-  }
+  return await fetch(`${homeserverUrl}/_matrix/client/versions`, {
+    signal: AbortSignal.timeout(5000)
+  })
+    .then(response => response.ok)
+    .catch(expected('no answer is the answer, the worker is cut off', false))
 }
 
 // No broadcast: the tabs of this worker reload on the new generation
