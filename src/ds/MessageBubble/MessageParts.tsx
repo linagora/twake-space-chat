@@ -143,7 +143,8 @@ export function AuthorName({
   authorMark?: ReactNode
   onAuthorClick: (() => void) | undefined
 }): ReactElement {
-  const palette = useTheme().vars.palette
+  const theme = useTheme()
+  const palette = theme.vars.palette
   return (
     <Box
       sx={{
@@ -179,7 +180,18 @@ export function AuthorName({
         </Typography>
       </AuthorButton>
       {authorMark ? (
-        <Box component="span" sx={{ ml: 0.5, flexShrink: 0 }}>
+        <Box
+          component="span"
+          // The mark takes the size of the name beside it
+          sx={{
+            ml: 0.5,
+            flexShrink: 0,
+            lineHeight: 1,
+            fontSize: isFlat
+              ? messageText.fontSize
+              : theme.typography.caption.fontSize
+          }}
+        >
           {authorMark}
         </Box>
       ) : null}

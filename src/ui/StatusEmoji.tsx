@@ -26,9 +26,13 @@ export function StatusEmoji({
   const { emoji } = splitStatusEmoji(status)
   if (emoji === null) return null
   return (
-    <Tooltip title={status}>
+    // Below, so that it does not cover the quick reactions of a hovered message
+    <Tooltip title={status} placement="bottom">
       <Typography
         component="span"
+        variant="inherit"
+        // Size and line of its wrapper (set in ds, as the name's), so it does
+        // not overflow the line
         role="img"
         aria-label={status}
         data-testid={testId}

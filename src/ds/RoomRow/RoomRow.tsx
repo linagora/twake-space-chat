@@ -723,7 +723,16 @@ export function RoomRow({
         ) : null}
       </Box>
       <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+        <Box
+          // fontSize: the status mark takes the size of the name
+          sx={{
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: 1,
+            fontSize: rem(14),
+            lineHeight: 1.2
+          }}
+        >
           <Typography
             variant="body2"
             component="div"
