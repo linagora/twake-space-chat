@@ -531,12 +531,12 @@ describe('the menus and dialogs of the frame', () => {
     ['app-bar-help', 'help-shortcuts', 'shortcuts-dialog'],
     ['app-bar-account', 'set-my-status', 'status-dialog'],
     ['app-bar-account', 'add-account', 'add-account-dialog']
-  ])('%s › %s opens a dialog that closes', (menu, item, dialog) => {
+  ])('%s › %s opens a dialog that closes', async (menu, item, dialog) => {
     renderAt('/')
 
     pick(menu)
     pick(item)
-    pick(dialog)
+    fireEvent.click(await screen.findByTestId(dialog))
 
     expect(screen.queryByTestId(dialog)).toBe(null)
   })
