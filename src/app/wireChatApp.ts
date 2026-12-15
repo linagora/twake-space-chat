@@ -11,7 +11,6 @@ import { TwakeCalendarAvailability } from '@/adapters/calendar/TwakeCalendarAvai
 import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
 import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
-import { TwakeDriveShareReader } from '@/adapters/drive/TwakeDriveShareReader'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { stackFetch } from '@/adapters/drive/stackFetch'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
@@ -30,6 +29,7 @@ import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { type CallMedia } from '@/application/ports/CallMedia'
+import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import {
   commonSettingsUrlFor,
   type TwakeServices
@@ -41,6 +41,18 @@ import { createChatApp, type ChatApp } from './createChatApp'
 import { type MatrixServices } from './matrixSession'
 import { pickCallFrame } from './pickCallFrame'
 import { twakeSsoOf } from './twakeSso'
+
+/**
+ * The reader of Drive shares, loaded at the first card to read: it is no part
+ * of the first page (budget of the initial JavaScript).
+ */
+const lazyDriveShareReader: DriveShareReader = {
+  readShare: async ref => {
+    const { TwakeDriveShareReader } =
+      await import('@/adapters/drive/TwakeDriveShareReader')
+    return new TwakeDriveShareReader().readShare(ref)
+  }
+}
 
 export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
@@ -256,9 +268,7 @@ export function wireChatApp(
     taskReader: tasks,
     taskEditor: tasks,
     // and the card of a Drive share reads it with its sharecode alone: no SSO
-    driveShareReader: config.twakeDriveUrl
-      ? new TwakeDriveShareReader()
-      : undefined
+    driveShareReader: config.twakeDriveUrl ? lazyDriveShareReader : undefined
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()
