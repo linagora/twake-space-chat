@@ -117,7 +117,9 @@ const page = await (
 const problems = []
 page.on(
   'console',
-  m => m.type() === 'error' && problems.push(`console: ${m.text()}`)
+  m =>
+    m.type() === 'error' &&
+    problems.push(`console: ${m.text()} ${m.location().url ?? ''}`.trim())
 )
 page.on('pageerror', e => problems.push(`pageerror: ${e.message}`))
 
