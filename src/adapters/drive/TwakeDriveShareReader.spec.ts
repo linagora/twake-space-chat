@@ -74,26 +74,27 @@ function stackPlayed(): { fetch: typeof fetch; calls: Call[] } {
   }
   return {
     calls,
-    fetch: ((input: string | URL | Request, init?: RequestInit) => {
-      calls.push({
-        url: input instanceof Request ? input.url : input.toString(),
-        init
-      })
+    fetch: (input: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: urlOf(input), init })
       return Promise.resolve(played(input, init))
-    }) as typeof fetch
+    }
   }
 }
 
-const readerWith = (answer: (call: Call) => Response | Promise<Response>) => {
+const urlOf = (input: string | URL | Request): string =>
+  input instanceof Request ? input.url : String(input)
+
+const readerWith = (
+  answer: (call: Call) => Response | Promise<Response>
+): { reader: TwakeDriveShareReader; calls: Call[] } => {
   const calls: Call[] = []
-  const reader = new TwakeDriveShareReader(((
-    input: string | URL | Request,
-    init?: RequestInit
-  ) => {
-    const call = { url: input.toString(), init }
-    calls.push(call)
-    return Promise.resolve(answer(call))
-  }) as typeof fetch)
+  const reader = new TwakeDriveShareReader(
+    (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const call = { url: urlOf(input), init }
+      calls.push(call)
+      return Promise.resolve(answer(call))
+    }
+  )
   return { reader, calls }
 }
 
@@ -200,8 +201,9 @@ describe('TwakeDriveShareReader', () => {
   })
 
   it('says null, and does not throw, when the network fails', async () => {
-    const reader = new TwakeDriveShareReader((() =>
-      Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch)
+    const reader = new TwakeDriveShareReader(() =>
+      Promise.reject(new TypeError('Failed to fetch'))
+    )
 
     await expect(reader.readShare(LINK)).resolves.toBeNull()
   })
