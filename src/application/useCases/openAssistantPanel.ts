@@ -99,50 +99,77 @@ function suggestionsOf(
   ]
 }
 
-export function makeOpenAssistantPanel(deps: {
-  assistantPanel: AssistantPanel
-  roomList: RoomList
+interface PagingDeps {
   timelines: Pick<Timelines, 'saveOlderMessages'>
   fetchChatView: FetchChatView
+}
+
+async function fetchRoomMessages(
+  { timelines, fetchChatView }: PagingDeps,
+  roomId: string
+): Promise<readonly Message[]> {
+  let view = await fetchChatView(roomId)
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const needsMore =
+      view?.hasOlderMessages && view.messages.length < ENOUGH_MESSAGES
+    if (!needsMore) break
+    // A page that fails leaves what is already read
+    if (!(await timelines.saveOlderMessages(roomId)).ok) break
+    view = await fetchChatView(roomId)
+  }
+  return view?.messages ?? []
+}
+
+/** Whether a loaded message is older than the period, which then starts in view. */
+function reachesBefore(
+  view: { messages: readonly Message[] },
+  fromTs: number
+): boolean {
+  return view.messages.some(message => message.sentAt < fromTs)
+}
+
+/** Pages back until a message older than the period is loaded. */
+async function fetchPeriodMessages(
+  { timelines, fetchChatView }: PagingDeps,
+  roomId: string,
+  { fromTs, toTs }: { fromTs: number; toTs: number }
+): Promise<readonly Message[]> {
+  let view = await fetchChatView(roomId)
+  for (let page = 0; page < MAX_PERIOD_PAGES; page += 1) {
+    if (!view?.hasOlderMessages || reachesBefore(view, fromTs)) break
+    if (!(await timelines.saveOlderMessages(roomId)).ok) break
+    view = await fetchChatView(roomId)
+  }
+  return (view?.messages ?? []).filter(
+    message => message.sentAt >= fromTs && message.sentAt <= toTs
+  )
+}
+
+type MessagesDeps = PagingDeps & {
   fetchThreadMessages: (
     roomId: string,
     threadId: string
   ) => Promise<readonly Message[] | null>
-  analytics: Analytics
-}): OpenAssistantPanel {
-  const { assistantPanel, roomList, timelines, analytics } = deps
+}
 
-  const fetchRoomMessages = async (
-    roomId: string
-  ): Promise<readonly Message[]> => {
-    let view = await deps.fetchChatView(roomId)
-    for (let page = 0; page < MAX_PAGES; page += 1) {
-      const needsMore =
-        view?.hasOlderMessages && view.messages.length < ENOUGH_MESSAGES
-      if (!needsMore) break
-      // A page that fails leaves what is already read
-      if (!(await timelines.saveOlderMessages(roomId)).ok) break
-      view = await deps.fetchChatView(roomId)
-    }
-    return view?.messages ?? []
-  }
+/** A thread wins over a period, a period over the room's last messages. */
+async function fetchMessages(
+  deps: MessagesDeps,
+  { roomId, threadId, period }: AssistantPanelRequest
+): Promise<readonly Message[]> {
+  if (threadId) return (await deps.fetchThreadMessages(roomId, threadId)) ?? []
+  if (period) return fetchPeriodMessages(deps, roomId, period)
+  return fetchRoomMessages(deps, roomId)
+}
 
-  /** Pages back until a message older than the period is loaded. */
-  const fetchPeriodMessages = async (
-    roomId: string,
-    { fromTs, toTs }: { fromTs: number; toTs: number }
-  ): Promise<readonly Message[]> => {
-    let view = await deps.fetchChatView(roomId)
-    for (let page = 0; page < MAX_PERIOD_PAGES; page += 1) {
-      const oldest = Math.min(...(view?.messages ?? []).map(m => m.sentAt))
-      if (!view?.hasOlderMessages || oldest < fromTs) break
-      if (!(await timelines.saveOlderMessages(roomId)).ok) break
-      view = await deps.fetchChatView(roomId)
-    }
-    return (view?.messages ?? []).filter(
-      message => message.sentAt >= fromTs && message.sentAt <= toTs
-    )
+export function makeOpenAssistantPanel(
+  deps: MessagesDeps & {
+    assistantPanel: AssistantPanel
+    roomList: RoomList
+    analytics: Analytics
   }
+): OpenAssistantPanel {
+  const { assistantPanel, roomList, analytics } = deps
 
   return async (container, request, events, signal) => {
     const { roomId, threadId, newSinceId, labels, theme, period } = request
@@ -153,11 +180,7 @@ export function makeOpenAssistantPanel(deps: {
       if (!entry || !offersAssistantPanel(entry.room)) {
         throw new Error('assistant_not_offered')
       }
-      const messages = threadId
-        ? ((await deps.fetchThreadMessages(roomId, threadId)) ?? [])
-        : period
-          ? await fetchPeriodMessages(roomId, period)
-          : await fetchRoomMessages(roomId)
+      const messages = await fetchMessages(deps, request)
       if (signal.aborted) return
       const transcript = makeTranscript(messages, newSinceId)
       await assistantPanel.open(
