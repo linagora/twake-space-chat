@@ -1563,7 +1563,14 @@
     "regenerate": "Neu erzeugen",
     "done": "Fertig",
     "identityFailed": "Die Identität dieses Bots konnte nicht eingerichtet werden, daher hat er noch kein Token.",
-    "notSupervisedHere": "Öffnen Sie diesen Bot in dem Browser, in dem Sie ihn erstellt haben."
+    "notSupervisedHere": "Öffnen Sie diesen Bot in dem Browser, in dem Sie ihn erstellt haben.",
+    "suspendedLabel": "Gesperrt",
+    "suspendedReason": {
+      "unknown_device": "Seine Geräte haben sich ohne Ihr Zutun geändert: Sein Agent wurde getrennt.",
+      "identity_changed": "Seine Identität hat sich ohne Ihr Zutun geändert: Sein Agent wurde getrennt.",
+      "backup_changed": "Seine Schlüsselsicherung hat sich ohne Ihr Zutun geändert: Sein Agent wurde getrennt."
+    },
+    "identityNotReady": "Die Verschlüsselung dieses Bots ist noch nicht bereit. Versuchen Sie es gleich noch einmal."
   },
   "assistantQuestionPopups": {
     "label": "Fragen als Popup",

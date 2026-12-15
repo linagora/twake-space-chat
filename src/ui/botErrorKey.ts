@@ -7,6 +7,8 @@ export function botErrorKey(error: BotError): string {
       return 'bots.slugTaken'
     case 'quota_reached':
       return 'bots.quota'
+    case 'identity_not_ready':
+      return 'bots.identityNotReady'
     case 'rate_limited':
       return 'bots.rateLimited'
     default:

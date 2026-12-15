@@ -1563,7 +1563,14 @@
     "regenerate": "Rigenera",
     "done": "Fatto",
     "identityFailed": "Non è stato possibile configurare l'identità di questo bot, quindi non ha ancora un token.",
-    "notSupervisedHere": "Apri questo bot dal browser in cui l'hai creato."
+    "notSupervisedHere": "Apri questo bot dal browser in cui l'hai creato.",
+    "suspendedLabel": "Sospeso",
+    "suspendedReason": {
+      "unknown_device": "I suoi dispositivi sono cambiati senza di te: il suo agente è stato disconnesso.",
+      "identity_changed": "La sua identità è cambiata senza di te: il suo agente è stato disconnesso.",
+      "backup_changed": "Il backup delle sue chiavi è cambiato senza di te: il suo agente è stato disconnesso."
+    },
+    "identityNotReady": "La cifratura di questo bot non è ancora pronta. Riprova tra un attimo."
   },
   "assistantQuestionPopups": {
     "label": "Domande in un popup",

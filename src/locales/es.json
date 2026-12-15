@@ -1563,7 +1563,14 @@
     "regenerate": "Regenerar",
     "done": "Hecho",
     "identityFailed": "No se pudo configurar la identidad de este bot, así que aún no tiene token.",
-    "notSupervisedHere": "Abre este bot desde el navegador donde lo creaste."
+    "notSupervisedHere": "Abre este bot desde el navegador donde lo creaste.",
+    "suspendedLabel": "Suspendido",
+    "suspendedReason": {
+      "unknown_device": "Sus dispositivos cambiaron sin ti: su agente fue desconectado.",
+      "identity_changed": "Su identidad cambió sin ti: su agente fue desconectado.",
+      "backup_changed": "Su copia de seguridad de claves cambió sin ti: su agente fue desconectado."
+    },
+    "identityNotReady": "El cifrado de este bot aún no está listo. Inténtalo de nuevo en un momento."
   },
   "assistantQuestionPopups": {
     "label": "Preguntas en ventana emergente",

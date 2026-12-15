@@ -8,7 +8,31 @@ const SLUG_PATTERN = /^[a-z0-9-]{2,32}$/
 export interface BotAccount {
   userId: string
   name: string
+  /** Only a bot the side service suspended carries it. */
+  status?: 'suspended'
+  /** Why, when the side service said and the reason is a known one. */
+  suspendedReason?: BotSuspendedReason
 }
+
+/** What made the side service suspend a bot: a change it did not make. */
+export type BotSuspendedReason =
+  'identity_changed' | 'backup_changed' | 'unknown_device'
+
+const SUSPENDED_REASONS: readonly string[] = [
+  'identity_changed',
+  'backup_changed',
+  'unknown_device'
+]
+
+/** A reason of the side service that this client knows how to say. */
+export const isBotSuspendedReason = (
+  value: unknown
+): value is BotSuspendedReason =>
+  typeof value === 'string' && SUSPENDED_REASONS.includes(value)
+
+/** The side service suspended this bot, whatever the reason (D937). */
+export const isBotSuspended = (bot: BotAccount): boolean =>
+  bot.status === 'suspended'
 
 /** A token and the device it belongs to, as the side service issues them. */
 export interface BotCredentials {
@@ -23,6 +47,8 @@ export type BotError =
   | 'quota_reached'
   | 'rate_limited'
   | 'request_failed'
+  /** The encryption of the bot is not set up yet (409 on its token). */
+  | 'identity_not_ready'
   | 'invalid'
 
 /** What a call to the bot accounts gives: its data, or why it failed. */

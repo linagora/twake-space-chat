@@ -1563,7 +1563,14 @@
     "regenerate": "Tạo lại",
     "done": "Xong",
     "identityFailed": "Không thể thiết lập danh tính của bot này nên nó chưa có token.",
-    "notSupervisedHere": "Hãy mở bot này từ trình duyệt bạn đã dùng để tạo nó."
+    "notSupervisedHere": "Hãy mở bot này từ trình duyệt bạn đã dùng để tạo nó.",
+    "suspendedLabel": "Đã tạm ngừng",
+    "suspendedReason": {
+      "unknown_device": "Thiết bị của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối.",
+      "identity_changed": "Danh tính của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối.",
+      "backup_changed": "Bản sao lưu khóa của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối."
+    },
+    "identityNotReady": "Mã hóa của bot này chưa sẵn sàng. Hãy thử lại sau giây lát."
   },
   "assistantQuestionPopups": {
     "label": "Câu hỏi trong cửa sổ bật lên",

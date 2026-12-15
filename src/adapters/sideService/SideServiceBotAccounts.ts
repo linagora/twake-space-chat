@@ -4,13 +4,16 @@ import {
   type BotAccount,
   type BotCredentials,
   type BotError,
-  type BotOutcome
+  type BotOutcome,
+  isBotSuspendedReason
 } from '@/domain/botAccount'
 import { expected, ignoreExpected } from '@/domain/expected'
 import { isRecord, readText } from '@/domain/json'
 
 /** The errcode of a 409 that says the owner has all the bots they may have. */
 const QUOTA_ERRCODE = 'APP.TWAKE.BOT_QUOTA'
+/** The errcode of a 409 on a token: the bot has no encryption set up yet. */
+const NOT_READY_ERRCODE = 'APP.TWAKE.BOT_IDENTITY_NOT_READY'
 
 const FAILED = { ok: false, error: 'request_failed' } as const
 
@@ -33,14 +36,24 @@ function textPair<A extends string, B extends string>(
 const credentialsOf = (value: unknown): BotCredentials | null =>
   textPair(value, 'accessToken', 'deviceId')
 
-const botOf = (value: unknown): BotAccount | null =>
-  textPair(value, 'userId', 'name')
+/** `status` and the reason count only for a suspended bot; any other is active. */
+function botOf(value: unknown): BotAccount | null {
+  const bot = textPair(value, 'userId', 'name')
+  if (!bot || !isRecord(value) || value.status !== 'suspended') return bot
+  const { suspendedReason } = value
+  return {
+    ...bot,
+    status: 'suspended',
+    ...(isBotSuspendedReason(suspendedReason) && { suspendedReason })
+  }
+}
 
 function errorOf(status: number, body: unknown): BotError {
   if (status === 404) return 'not_found'
   if (status === 429) return 'rate_limited'
   if (status === 409) {
     const errcode = isRecord(body) ? body.errcode : undefined
+    if (errcode === NOT_READY_ERRCODE) return 'identity_not_ready'
     return errcode === QUOTA_ERRCODE ? 'quota_reached' : 'slug_taken'
   }
   return 'request_failed'

@@ -455,6 +455,106 @@ describe('Settings › Bots, the token of the agent', () => {
   })
 })
 
+describe('Settings › Bots, a bot the side service suspended', () => {
+  const SUSPENDED: BotAccount = {
+    ...HERMES,
+    status: 'suspended',
+    suspendedReason: 'unknown_device'
+  }
+
+  it('labels it « Suspended », and labels no active bot', async () => {
+    setup({ bots: [SUSPENDED, ATLAS] })
+
+    const row = await rowOf('Hermes')
+    expect(within(row).getByText('Suspended')).toBeTruthy()
+    expect(within(await rowOf('Atlas')).queryByText('Suspended')).toBeNull()
+  })
+
+  it.each([
+    [
+      'unknown_device' as const,
+      'Its devices changed without you: its agent was disconnected.'
+    ],
+    [
+      'identity_changed' as const,
+      'Its identity changed without you: its agent was disconnected.'
+    ],
+    [
+      'backup_changed' as const,
+      'Its key backup changed without you: its agent was disconnected.'
+    ]
+  ])('says why, for %s', async (suspendedReason, sentence) => {
+    setup({ bots: [{ ...SUSPENDED, suspendedReason }] })
+
+    expect(within(await rowOf('Hermes')).getByText(sentence)).toBeTruthy()
+  })
+
+  it('still offers « Give the agent its token »', async () => {
+    setup({ bots: [SUSPENDED] })
+
+    const give = within(await rowOf('Hermes')).getByRole('button', {
+      name: 'Give the agent its token'
+    })
+    expect(isDisabled(give)).toBe(false)
+  })
+
+  it('gives a new token, and the bot is no longer suspended once it is', async () => {
+    setup({ bots: [SUSPENDED] })
+    fireEvent.click(
+      within(await rowOf('Hermes')).getByRole('button', {
+        name: 'Give the agent its token'
+      })
+    )
+
+    expect(
+      await screen.findByRole('region', { name: 'Agent token' })
+    ).toBeTruthy()
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('listitem')).queryByText('Suspended')
+      ).toBeNull()
+    })
+  })
+
+  it('says the encryption of the bot is not ready when the token is refused (409)', async () => {
+    const { port } = setup({ bots: [HERMES] })
+    await rowOf('Hermes')
+    port.failNext('identity_not_ready')
+
+    fireEvent.click(
+      within(await rowOf('Hermes')).getByRole('button', {
+        name: 'Give the agent its token'
+      })
+    )
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The encryption of this bot is not ready yet. Try again in a moment.'
+    )
+    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
+  })
+
+  it('says it in French: « Suspendu », and the encryption not ready', async () => {
+    const { port } = setup({ bots: [SUSPENDED], lang: 'fr' })
+    expect(within(await rowOf('Hermes')).getByText('Suspendu')).toBeTruthy()
+    expect(
+      within(await rowOf('Hermes')).getByText(
+        /ses appareils ont changé sans vous/i
+      )
+    ).toBeTruthy()
+    port.failNext('identity_not_ready')
+
+    fireEvent.click(
+      within(await rowOf('Hermes')).getByRole('button', {
+        name: /Donner son jeton/
+      })
+    )
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /pas encore prêt/
+    )
+  })
+})
+
 describe('Settings › Bots, suspend, rename, delete', () => {
   it('suspends the agent of a bot, and says so', async () => {
     const { port, analytics } = setup({ bots: [HERMES] })

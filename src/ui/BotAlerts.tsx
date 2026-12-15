@@ -1,8 +1,8 @@
 import { type ReactElement } from 'react'
 
-import { Alert, Button } from '@linagora/twake-mui'
+import { Alert, Button, Typography } from '@linagora/twake-mui'
 
-import { BOT_QUOTA } from '@/domain/botAccount'
+import { BOT_QUOTA, type BotAccount, isBotSuspended } from '@/domain/botAccount'
 
 import { botErrorKey } from './botErrorKey'
 import { type BotNotice } from './useBotActions'
@@ -59,5 +59,32 @@ export function IdentityAlert({
           : 'bots.identityFailed'
       )}
     </Alert>
+  )
+}
+
+/**
+ * « Suspended » under a bot the side service suspended, with one sentence
+ * for the reason when this client knows it (D937). An active bot has none.
+ *
+ * Used by: BotList.
+ */
+export function SuspendedNote({
+  bot
+}: {
+  bot: BotAccount
+}): ReactElement | null {
+  const { t } = useI18n()
+  if (!isBotSuspended(bot)) return null
+  return (
+    <>
+      <Typography variant="caption" color="error" data-testid="bot-suspended">
+        {t('bots.suspendedLabel')}
+      </Typography>
+      {bot.suspendedReason ? (
+        <Typography variant="caption" color="text.secondary">
+          {t(`bots.suspendedReason.${bot.suspendedReason}`)}
+        </Typography>
+      ) : null}
+    </>
   )
 }

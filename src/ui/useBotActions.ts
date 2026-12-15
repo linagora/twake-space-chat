@@ -60,6 +60,10 @@ export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
           options
         )
         setIssuing(false)
+        // A new token reactivates a suspended bot: read the list again
+        await queryClient.invalidateQueries({
+          queryKey: chatKeys.bots(accountKey)
+        })
         if (outcome.ok) {
           const { accessToken, deviceId } = outcome
           setIssued({ bot, credentials: { accessToken, deviceId } })

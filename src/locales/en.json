@@ -1563,7 +1563,14 @@
     "regenerate": "Regenerate",
     "done": "Done",
     "identityFailed": "The identity of this bot could not be set up, so it has no token yet.",
-    "notSupervisedHere": "Open this bot from the browser where you created it"
+    "notSupervisedHere": "Open this bot from the browser where you created it",
+    "suspendedLabel": "Suspended",
+    "suspendedReason": {
+      "unknown_device": "Its devices changed without you: its agent was disconnected.",
+      "identity_changed": "Its identity changed without you: its agent was disconnected.",
+      "backup_changed": "Its key backup changed without you: its agent was disconnected."
+    },
+    "identityNotReady": "The encryption of this bot is not ready yet. Try again in a moment."
   },
   "assistantQuestionPopups": {
     "label": "Questions in a pop-up",

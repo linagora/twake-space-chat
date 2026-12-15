@@ -1563,7 +1563,14 @@
     "regenerate": "Régénérer",
     "done": "Terminé",
     "identityFailed": "L'identité de ce bot n'a pas pu être mise en place : il n'a pas encore de jeton.",
-    "notSupervisedHere": "Ouvrez ce bot depuis le navigateur où vous l'avez créé."
+    "notSupervisedHere": "Ouvrez ce bot depuis le navigateur où vous l'avez créé.",
+    "suspendedLabel": "Suspendu",
+    "suspendedReason": {
+      "unknown_device": "Ses appareils ont changé sans vous : son agent a été déconnecté.",
+      "identity_changed": "Son identité a changé sans vous : son agent a été déconnecté.",
+      "backup_changed": "Sa sauvegarde de clés a changé sans vous : son agent a été déconnecté."
+    },
+    "identityNotReady": "Le chiffrement de ce bot n'est pas encore prêt. Réessayez dans un instant."
   },
   "assistantQuestionPopups": {
     "label": "Questions en fenêtre",

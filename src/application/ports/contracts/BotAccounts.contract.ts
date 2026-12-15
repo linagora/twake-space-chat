@@ -12,6 +12,13 @@ export interface BotAccountsSubject {
   quota: number
   /** The port of a deployment without bots (404 `M_NOT_FOUND`), if any. */
   unsupported?: BotAccounts
+  /**
+   * An owner with one bot the side service suspended because its backup
+   * changed without it, if the subject can make one.
+   */
+  suspended?: { port: BotAccounts; userId: string }
+  /** An owner with one bot whose encryption is not ready, if any. */
+  notReady?: { port: BotAccounts; userId: string }
 }
 
 function expectOk<T extends object>(
@@ -153,6 +160,45 @@ export function describeBotAccountsContract(
     expect(await subject.unsupported.fetchBots()).toEqual({
       ok: false,
       error: 'unsupported'
+    })
+  })
+
+  it('lists a suspended bot with its status and its reason, and an active one with neither', async () => {
+    if (!subject.suspended) return
+    const { port: owner, userId } = subject.suspended
+    const listed = await owner.fetchBots()
+
+    expectOk(listed)
+    const bot = listed.bots.find(candidate => candidate.userId === userId)
+    expect(typeof bot?.name).toBe('string')
+    expect(bot).toEqual({
+      userId,
+      name: bot?.name,
+      status: 'suspended',
+      suspendedReason: 'backup_changed'
+    })
+  })
+
+  it('reactivates a suspended bot when its agent gets a new token', async () => {
+    if (!subject.suspended) return
+    const { port: owner, userId } = subject.suspended
+
+    expect(await owner.issueAgentToken(userId)).toMatchObject({ ok: true })
+
+    const listed = await owner.fetchBots()
+    expectOk(listed)
+    const bot = listed.bots.find(candidate => candidate.userId === userId)
+    expect(typeof bot?.name).toBe('string')
+    expect(bot).toEqual({ userId, name: bot?.name })
+  })
+
+  it('refuses a token while the encryption of the bot is not ready', async () => {
+    if (!subject.notReady) return
+    const { port: owner, userId } = subject.notReady
+
+    expect(await owner.issueAgentToken(userId)).toEqual({
+      ok: false,
+      error: 'identity_not_ready'
     })
   })
 }

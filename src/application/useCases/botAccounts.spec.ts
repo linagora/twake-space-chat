@@ -184,6 +184,37 @@ describe('giving the agent its token', () => {
   })
 })
 
+describe('a token asked before the encryption of the bot is ready', () => {
+  it('says so and tracks bot_failed with the reason', async () => {
+    const { deps, analytics, port } = setup()
+    port.failNext('identity_not_ready')
+
+    expect(await makeIssueAgentToken(deps)(HERMES.userId, 'pointer')).toEqual({
+      ok: false,
+      error: 'identity_not_ready'
+    })
+    expect(analytics.events).toEqual([
+      {
+        name: 'bot_failed',
+        action: 'issue_token',
+        errorCode: 'identity_not_ready'
+      }
+    ])
+  })
+
+  it('lists a bot the side service suspended with its reason', async () => {
+    const { deps, port } = setup()
+    port.suspendBecause(HERMES.userId, 'backup_changed')
+
+    expect(await makeListBots(deps)()).toEqual({
+      ok: true,
+      bots: [
+        { ...HERMES, status: 'suspended', suspendedReason: 'backup_changed' }
+      ]
+    })
+  })
+})
+
 describe('suspending and removing a bot', () => {
   it('suspends the agent and tracks bot_suspended', async () => {
     const { deps, analytics } = setup()

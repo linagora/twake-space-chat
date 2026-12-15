@@ -16,7 +16,7 @@ import {
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { IdentityAlert, NoticeAlert } from './BotAlerts'
+import { IdentityAlert, NoticeAlert, SuspendedNote } from './BotAlerts'
 import { CreateBotDialog, DeleteBotDialog, RenameBotDialog } from './BotDialogs'
 import { BotTokenPanel } from './BotTokenPanel'
 import { useChatApp } from './chatAppContext'
@@ -281,6 +281,7 @@ function BotList({
             <Typography variant="caption" color="text.secondary">
               {bot.userId}
             </Typography>
+            <SuspendedNote bot={bot} />
           </Stack>
           <Stack direction="row" gap={1} wrap>
             <Button

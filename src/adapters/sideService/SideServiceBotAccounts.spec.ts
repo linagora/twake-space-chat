@@ -62,6 +62,47 @@ describe('SideServiceBotAccounts', () => {
     })
   })
 
+  it.each(['identity_changed', 'backup_changed', 'unknown_device'])(
+    'reads a suspended bot and why it was suspended (%s)',
+    async suspendedReason => {
+      fetchMock.mockResolvedValue(
+        answer(200, [
+          { userId: BOT, name: 'Hermes', status: 'suspended', suspendedReason }
+        ])
+      )
+
+      expect(await port.fetchBots()).toEqual({
+        ok: true,
+        bots: [
+          { userId: BOT, name: 'Hermes', status: 'suspended', suspendedReason }
+        ]
+      })
+    }
+  )
+
+  it('keeps an active bot as { userId, name }, with a status « active » or an unknown one', async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, [
+        { userId: BOT, name: 'Hermes', status: 'active' },
+        { userId: '@bot.alice.b:localhost', name: 'B', status: 'frozen' },
+        {
+          userId: '@bot.alice.c:localhost',
+          name: 'C',
+          suspendedReason: 'unknown_device'
+        }
+      ])
+    )
+
+    expect(await port.fetchBots()).toEqual({
+      ok: true,
+      bots: [
+        { userId: BOT, name: 'Hermes' },
+        { userId: '@bot.alice.b:localhost', name: 'B' },
+        { userId: '@bot.alice.c:localhost', name: 'C' }
+      ]
+    })
+  })
+
   it('drops an entry of the list that has no id or no name', async () => {
     fetchMock.mockResolvedValue(
       answer(200, [
@@ -161,6 +202,20 @@ describe('SideServiceBotAccounts', () => {
       method: 'POST',
       authorization: 'Bearer sso-token',
       body: { identityReady: true }
+    })
+  })
+
+  it('says the encryption of the bot is not ready (409 APP.TWAKE.BOT_IDENTITY_NOT_READY)', async () => {
+    fetchMock.mockResolvedValue(
+      answer(409, {
+        errcode: 'APP.TWAKE.BOT_IDENTITY_NOT_READY',
+        error: 'No backup'
+      })
+    )
+
+    expect(await port.issueAgentToken(BOT)).toEqual({
+      ok: false,
+      error: 'identity_not_ready'
     })
   })
 

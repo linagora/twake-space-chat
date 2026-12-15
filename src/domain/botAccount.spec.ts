@@ -2,6 +2,7 @@ import {
   BOT_NAME_MAX,
   BOT_QUOTA,
   botSlugFromName,
+  isBotSuspended,
   isValidBotName,
   isValidBotSlug
 } from './botAccount'
@@ -75,4 +76,24 @@ describe('a valid name, 1 to 48 characters', () => {
 
 it('allows 5 bots to an owner', () => {
   expect(BOT_QUOTA).toBe(5)
+})
+
+describe('a bot suspended by the side service (D937)', () => {
+  const ACTIVE = { userId: '@bot.alice.hermes:localhost', name: 'Hermes' }
+
+  it('is suspended when its status says so, whatever the reason', () => {
+    for (const suspendedReason of [
+      'identity_changed',
+      'backup_changed',
+      'unknown_device'
+    ] as const) {
+      expect(
+        isBotSuspended({ ...ACTIVE, status: 'suspended', suspendedReason })
+      ).toBe(true)
+    }
+  })
+
+  it('is active when it carries nothing but its id and its name', () => {
+    expect(isBotSuspended(ACTIVE)).toBe(false)
+  })
 })

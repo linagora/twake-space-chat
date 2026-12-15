@@ -2,6 +2,7 @@ import { type BotAccounts } from '@/application/ports/BotAccounts'
 import {
   BOT_QUOTA,
   type BotAccount,
+  type BotSuspendedReason,
   type BotCredentials,
   type BotError,
   type BotOutcome
@@ -26,6 +27,7 @@ export class InMemoryBotAccounts implements BotAccounts {
   readonly #quota: number
   #issued = 0
   #next: BotError | null = null
+  readonly #notReady = new Set<string>()
 
   constructor({
     bots = [],
@@ -44,6 +46,18 @@ export class InMemoryBotAccounts implements BotAccounts {
   /** The next call answers this error, whatever it asks (tests only). */
   failNext(error: BotError): void {
     this.#next = error
+  }
+
+  /** The side service suspended this bot, as its devices or keys changed. */
+  suspendBecause(userId: string, reason: BotSuspendedReason): void {
+    const bot = this.#bots.find(candidate => candidate.userId === userId)
+    if (bot)
+      Object.assign(bot, { status: 'suspended', suspendedReason: reason })
+  }
+
+  /** The backup or the master key of this bot is missing (tests only). */
+  breakIdentity(userId: string): void {
+    this.#notReady.add(userId)
   }
 
   fetchBots(): Promise<BotOutcome<{ bots: BotAccount[] }>> {
@@ -88,6 +102,15 @@ export class InMemoryBotAccounts implements BotAccounts {
   issueAgentToken(userId: string): Promise<BotOutcome<BotCredentials>> {
     const refused = this.#refused() ?? this.#missing(userId)
     if (refused) return Promise.resolve(refused)
+    if (this.#notReady.has(userId)) {
+      return Promise.resolve({ ok: false, error: 'identity_not_ready' })
+    }
+    // A new token reactivates a bot the side service suspended
+    const bot = this.#bots.find(candidate => candidate.userId === userId)
+    if (bot) {
+      delete bot.status
+      delete bot.suspendedReason
+    }
     this.#issued += 1
     return Promise.resolve({
       ok: true,
