@@ -56,6 +56,41 @@ test('three images picked at once go in one dialog and make one album', async ({
   await expect(screen.getByTestId('message-delete')).toBeVisible()
 })
 
+test('a reaction picked from the caption shows under the bubble, not on the last image', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Album caption ${String(Date.now())}`
+  await createRoom(name, 'Captioned pictures')
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
+  await screen.getByTestId('composer-file').setInputFiles([photo, photo])
+  await screen.getByTestId('composer-input').fill('Our trip')
+  await screen.getByTestId('composer-send').click()
+  const album = screen.getByTestId('image-album')
+  const tiles = album.getByTestId('album-tile')
+  await expect(tiles).toHaveCount(2, { timeout: 30_000 })
+
+  // The caption is the last image's: its menu opens at the pointer
+  await album.getByText('Our trip').click({ button: 'right' })
+  await expect(screen.getByTestId('message-delete')).toBeVisible()
+  await screen
+    .getByRole('toolbar')
+    .getByRole('button', { name: 'React with 👍' })
+    .click()
+
+  // The chip sits under the text it answers, on no tile
+  await expect(album.getByTestId('reaction')).toHaveCount(1, {
+    timeout: 15_000
+  })
+  await expect(album.getByTestId('reaction')).toContainText('👍')
+  await expect(tiles.nth(1).getByTestId('reaction')).toHaveCount(0)
+  await expect(tiles.nth(0).getByTestId('reaction')).toHaveCount(0)
+})
+
 test('two separate sends make two bubbles, not one album (#567)', async ({
   app,
   browser,

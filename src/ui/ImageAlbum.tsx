@@ -1,43 +1,22 @@
-import {
-  useState,
-  type Dispatch,
-  type ReactElement,
-  type SetStateAction
-} from 'react'
+import { useState, type ReactElement } from 'react'
 
 import { type Message } from '@/domain/message'
-import { type ScribePrompt } from '@/domain/scribe'
-import {
-  AlbumGrid,
-  AlbumTile as AlbumTileFrame,
-  albumTileSize
-} from '@/ds/AlbumGrid/AlbumGrid'
-import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
+import { AlbumGrid } from '@/ds/AlbumGrid/AlbumGrid'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 
 import { AlbumCaption } from './AlbumCaption'
-import {
-  AVATAR_SIZE,
-  MessageToolbarFor,
-  isOnRight,
-  useSeenPlacement
-} from './MessageItem'
-import { MessageReactions } from './MessageReactions'
+import { AlbumTile, reactionChips } from './AlbumTile'
+import { AVATAR_SIZE, isOnRight, useSeenPlacement } from './MessageItem'
 import { TranslationMark, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { albumToolbar, useMenuReport } from './albumToolbar'
-import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
-import { RoomImageViewer } from './lazyPanels'
 import { replyCaption } from './replyCaption'
-import { useSmallPreview } from './useAttachmentPreview'
-import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
-import { useStillFrame } from './useStillFrame'
 
 /** « Forward » on a tile forwards the whole album: one message to its sender. */
 function forwardingAlbum(
@@ -53,123 +32,6 @@ function forwardingAlbum(
         }
       }
     : actions
-}
-
-/**
- * One image of an album, still a message of its own: its menu of actions,
- * its reactions, its place for a link (`message-<id>`).
- */
-function AlbumTile({
-  roomId,
-  message,
-  isWide,
-  column,
-  isHighlighted,
-  actions,
-  onOpenThread,
-  onOpenProfile,
-  onTranslate,
-  setMenuOwner
-}: {
-  roomId: string
-  message: Message
-  /** The last of an odd count takes both columns. */
-  isWide: boolean
-  /** Its column: the edge of the tile its hover row holds, the inner one,
-   * so that the row grows over the album and never out of it (D622). The
-   * wide tile, as wide as the album, keeps the left one. */
-  column: 'left' | 'right'
-  isHighlighted: boolean
-  actions?: MessageActions
-  /** Absent in a thread. */
-  onOpenThread?: (threadId: string) => void
-  onOpenProfile?: (userId: string, source: 'author') => void
-  /** Translates the caption of the album, whichever tile is clicked. */
-  onTranslate?: (prompt: ScribePrompt) => void
-  /** Where the album learns which menu is open (its row is tinted). */
-  setMenuOwner: Dispatch<SetStateAction<string | null>>
-}): ReactElement | null {
-  const { t } = useI18n()
-  const { app } = useChatApp()
-  const { attachment } = message
-  const onMenuOpenChange = useMenuReport(setMenuOwner, message.id)
-  const preview = useSmallPreview(roomId, message.id, attachment)
-  const [isViewerOpen, setIsViewerOpen] = useState(false)
-  const isAutoplay = useAutoplay()
-  const still = useStillFrame(
-    preview ?? null,
-    !isAutoplay && attachment?.mimeType === 'image/gif'
-  )
-  if (!attachment) return null
-  return (
-    <AlbumTileFrame
-      anchorId={`message-${message.id}`}
-      isWide={isWide}
-      isHighlighted={isHighlighted}
-      image={
-        <ImagePreview
-          src={still}
-          alt={attachment.name}
-          {...albumTileSize(isWide)}
-          isFlush
-          isTipBelow
-          label={t('chat.openImage', { name: attachment.name })}
-          failedLabel={t('chat.imageUndisplayable')}
-          onClick={() => {
-            if (!preview) return
-            setIsViewerOpen(true)
-            app.tracking.trackUiAction({
-              name: 'attachment_viewed',
-              roomId,
-              input: 'pointer'
-            })
-          }}
-        />
-      }
-      menu={
-        actions ? (
-          <MessageToolbarFor
-            roomId={roomId}
-            messageId={message.id}
-            actions={actions}
-            reactions={message.reactions}
-            onOpenProfile={onOpenProfile}
-            onTranslate={onTranslate}
-            onMenuOpenChange={onMenuOpenChange}
-            hoverAlign={column}
-            onStartThread={
-              // The image leaves the album for its thread card
-              onOpenThread && actions.onReply
-                ? () => {
-                    onOpenThread(message.id)
-                  }
-                : undefined
-            }
-          />
-        ) : undefined
-      }
-      reactions={
-        actions && message.reactions.length > 0 ? (
-          <MessageReactions
-            reactions={message.reactions}
-            onReact={actions.onReact}
-          />
-        ) : undefined
-      }
-      footer={
-        preview && isViewerOpen ? (
-          <RoomImageViewer
-            roomId={roomId}
-            start={{ messageId: message.id, attachment }}
-            alt={attachment.name}
-            onClose={() => {
-              setIsViewerOpen(false)
-            }}
-          />
-        ) : null
-      }
-    />
-  )
 }
 
 /**
@@ -295,6 +157,9 @@ export function ImageAlbum({
           onShowTranslation={translation.showTranslation}
         />
       }
+      // The caption is the last image's body (D89): a reaction to it is a
+      // reaction to that image, shown under the text, not on its tile
+      reactions={last.text ? reactionChips(last, lastActions) : undefined}
       time={formatTime(last.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
@@ -319,6 +184,7 @@ export function ImageAlbum({
             isWide={index === messages.length - 1 && messages.length % 2 === 1}
             column={index % 2 === 0 ? 'left' : 'right'}
             isHighlighted={message.id === focusEventId}
+            isReactionsUnderBubble={message === last && last.text !== ''}
             actions={allActions[index]}
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}
