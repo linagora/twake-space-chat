@@ -1401,6 +1401,8 @@
     "alreadyAssociated": "Cuộc họp này đã có trong phòng này."
   },
   "status": {
+    "emoji": "Chọn biểu tượng",
+    "noEmoji": "Không có biểu tượng",
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",
     "field": "Bạn đang làm gì?",

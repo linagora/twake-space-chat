@@ -91,6 +91,8 @@ export interface RoomRowProps {
   encryptedLabel?: string
   /** An assistant was brought in: its mark beside the name, named so. */
   assistantLabel?: string
+  /** Right after the name: the emoji of the status of the other person. */
+  nameMark?: ReactNode
   unreadCount: number
   /** Someone named the user: « @ » alone in the badge, without the count. */
   hasMention: boolean
@@ -582,6 +584,7 @@ export function RoomRow({
   pinnedLabel,
   encryptedLabel,
   assistantLabel,
+  nameMark,
   unreadCount,
   hasMention,
   threadLabel,
@@ -720,7 +723,16 @@ export function RoomRow({
         ) : null}
       </Box>
       <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+        <Box
+          // fontSize: the status mark takes the size of the name
+          sx={{
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: 1,
+            fontSize: rem(14),
+            lineHeight: 1.2
+          }}
+        >
           <Typography
             variant="body2"
             component="div"
@@ -747,6 +759,7 @@ export function RoomRow({
           >
             <Highlight text={name} query={query} />
           </Typography>
+          {nameMark}
           {assistantLabel ? (
             <AssistantMark
               label={assistantLabel}

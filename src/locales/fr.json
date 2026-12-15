@@ -1401,6 +1401,8 @@
     "alreadyAssociated": "Cette réunion est déjà dans ce salon."
   },
   "status": {
+    "emoji": "Choisir un emoji",
+    "noEmoji": "Aucun emoji",
     "set": "Définir mon statut",
     "title": "Mon statut",
     "field": "Que faites-vous ?",

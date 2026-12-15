@@ -2002,24 +2002,6 @@ true|false, "ts": …}}}`. Chat keeps the others when it writes one.
   `answers` is missing.
 - The harness reads the same (twake-harness #129).
 
-## D157. « Copy link » gives the link of the message where it was copied (asked by Quentin, 2026-10-09)
-
-A matrix.to link only redirects to a Matrix client: it did not bring the
-user to the message. Copied from Twake Chat, the link opens the message in
-Twake Chat, `<origin>/rooms/<room>?event=<message>` (`?event=` of D15).
-Sent in a message, such a link opens the message in place, as a matrix.to
-link does (`parsePermalink` with the origin of the app).
-
-- It is no longer a Matrix permalink: Element or a mobile client open it
-  as a web page. Chosen by Quentin: the link follows the app of whoever
-  copies it.
-
-- Copied inside Twake Space, it should open the message in the Chat tab of
-  the space (`/spaces/<space>/chat?event=<message>`, which Twake Space
-  passes to the frame). The frame knows the origin of Twake Space, not the
-  id of the space in its address: until Twake Space gives it, the link is
-  the one of Twake Chat.
-
 ## D158. The frame rules of ADR 010 in the Chat tab (asked by Quentin, 2026-10-10; completes D99 and D111)
 
 ADR 010 of Twake Space sets how an app fills the tab Space gives it.
@@ -4543,6 +4525,13 @@ A type error and a budget over its limit were found only at night and held `main
 ## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
 
 Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) mints a one-time code with the stack token (`POST /auth/session_code`) and puts it on the address of its service (`?session_code=`): the stack turns it into the session cookie of the app, so the frame never walks the SSO login chain, which cannot finish in a frame (on chat-ng, the first « Summarise the thread » ended in a browser page). A refused code leaves the frame as before. Matrix spec (D418): not concerned.
+
+## D938. The status carries an emoji and shows beside the name (asked by Clément, 2026-12-15; updates D54, D466, D624)
+
+- **Emoji**: a button left of the field of « My status » opens the emoji picker of the folders; the emoji is the first grapheme of `status_msg` (`🏖️ En vacances`), the 60 characters of D624 included. No MSC gives a status a separate emoji, and a field of our own would stay unseen by other clients: as a prefix, every client shows it (D418).
+- **Shown**: the emoji after the author name of a message in a group or a channel (never in a direct room, as D468), after the name of a direct room in the list, the whole status in its tooltip; the members tab shows the status under the name of the rows near the view (D474).
+- **Cost**: the status and the presence of a person read at once share one `GET /presence` (`MatrixPresence`).
+- `splitStatusEmoji`, `src/ui/StatusEmoji.tsx`; `e2e/tests/status-emoji.e2e.ts`.
 
 ## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
 

@@ -12,6 +12,7 @@ import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
 import { DeferredAvatar } from './DeferredAvatar'
 import { RoomRowMenu } from './RoomRowMenu'
+import { StatusEmoji } from './StatusEmoji'
 import { VoiceParticipants } from './VoiceRooms'
 import { type CreateKind } from './createPath'
 import { type ClockFormat } from './displayPreferences'
@@ -177,6 +178,14 @@ export const RoomListRow = memo(function RoomListRow({
             })
       }
       isNameBold={isNameBold}
+      nameMark={
+        room.kind === 'direct' && room.directUserId ? (
+          <StatusEmoji
+            userId={room.directUserId}
+            data-testid="row-status-emoji"
+          />
+        ) : null
+      }
       summary={summary}
       isSelected={isSelected}
       kind={isAssistant ? undefined : roomBadgeKind(room)}
