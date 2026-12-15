@@ -6,7 +6,8 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SummaryRangeDialog } from './SummaryRangeDialog'
 
 // « Custom range… » of the Summarize menu: a small dialog, From / To (dates
-// up to today, From not after To), Cancel / Summarize.
+// up to today, From not after To), a cross in the corner, Summarize alone in
+// the footer.
 
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
@@ -65,11 +66,22 @@ describe('the dialog « Summarize a period »', () => {
     })
   })
 
-  it('Cancel closes without a range', () => {
+  it('has a single button in its footer, Summarize, and no Cancel', () => {
+    renderDialog()
+    expect(screen.queryByRole('button', { name: 'common.cancel' })).toBeNull()
+    const cross = screen.getByRole('button', { name: 'common.close' })
+    const others = screen
+      .getAllByRole('button')
+      .filter(b => b !== cross)
+      .map(b => b.textContent)
+    expect(others).toEqual(['summary.confirm'])
+  })
+
+  it('the cross closes without a range', () => {
     const { onConfirm, onClose } = renderDialog()
     type('summary.from', '2026-12-01')
     type('summary.to', '2026-12-05')
-    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
     expect(onClose).toHaveBeenCalled()
     expect(onConfirm).not.toHaveBeenCalled()
   })

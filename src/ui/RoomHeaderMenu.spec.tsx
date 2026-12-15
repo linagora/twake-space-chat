@@ -275,12 +275,12 @@ describe('the Summarize submenu of the header menu', () => {
     })
   })
 
-  it('cancelling the custom dialog picks nothing', () => {
+  it('closing the custom dialog by its cross picks nothing', () => {
     const onPick = jest.fn()
     renderWith({ onPick })
     openSubmenu()
     fireEvent.click(screen.getByText('summary.custom'))
-    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
     expect(onPick).not.toHaveBeenCalled()
   })
 })
