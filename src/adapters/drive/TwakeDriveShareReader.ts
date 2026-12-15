@@ -24,8 +24,8 @@ function fileIdOf(permissions: unknown): string | null {
   if (!isFields(permissions)) return null
   for (const permission of Object.values(permissions)) {
     if (!isFields(permission) || permission.type !== 'io.cozy.files') continue
-    const [id] = Array.isArray(permission.values) ? permission.values : []
-    return textOrNull(id)
+    const values: unknown = permission.values
+    return Array.isArray(values) ? textOrNull((values as unknown[])[0]) : null
   }
   return null
 }
