@@ -29,6 +29,7 @@ import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { type CallMedia } from '@/application/ports/CallMedia'
+import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import {
   commonSettingsUrlFor,
   type TwakeServices
@@ -40,6 +41,18 @@ import { createChatApp, type ChatApp } from './createChatApp'
 import { type MatrixServices } from './matrixSession'
 import { pickCallFrame } from './pickCallFrame'
 import { twakeSsoOf } from './twakeSso'
+
+/**
+ * The reader of Drive shares, loaded at the first card to read: it is no part
+ * of the first page (budget of the initial JavaScript).
+ */
+const lazyDriveShareReader: DriveShareReader = {
+  readShare: async ref => {
+    const { TwakeDriveShareReader } =
+      await import('@/adapters/drive/TwakeDriveShareReader')
+    return new TwakeDriveShareReader().readShare(ref)
+  }
+}
 
 export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
@@ -253,7 +266,9 @@ export function wireChatApp(
     taskCreator: workplace ? new TwakeTaskCreator(workplace) : undefined,
     // and the cards of tasks read and edit Tasks with the token of the SSO
     taskReader: tasks,
-    taskEditor: tasks
+    taskEditor: tasks,
+    // and the card of a Drive share reads it with its sharecode alone: no SSO
+    driveShareReader: config.twakeDriveUrl ? lazyDriveShareReader : undefined
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()

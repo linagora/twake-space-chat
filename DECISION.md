@@ -2271,19 +2271,6 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
-## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
-
-Clément: an `.svg` shown only as a download chip. It is now an `image`
-(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
-Media tab show it. A script can hide in an SVG, so the SVG is never what the
-page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
-in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
-revokes that URL at once and keeps a PNG blob (at least 512 px on its long
-side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
-origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
-SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
-PDF: already opened in the viewer by the browser (#655); see the CSP below.
-
 ## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
 
 Security audit of 2026-10-16 (low findings):
@@ -2474,17 +2461,6 @@ toujours pas en auto acceptation… on devrait auto accepter ».
 ## D298. Dialogs close with the X in their corner, the footer holds the action (asked by Swann, 2026-10-21; updates D257)
 
 Review V4, point 2: no « Close » / « Cancel » button beside the action. Every dialog has the X at the top right (`ui/ClosableDialogTitle`, an `IconAction` named « Close », beside the heading so the heading alone names the dialog); the footer keeps its actions only. A confirm is one action plus the X. Kept: « Decline » of an incoming verification (a real answer, not a way out).
-## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
-
-- The name a user gives a person in « Edit » (address book of ToM) now shows
-  in the room list, the header and the senders of messages, not only in the
-  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
-  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
-  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
-  name a direct room takes.
-- « Edit » is offered for any direct conversation: a person not in the
-  address book is added to it under that name.
-- Not yet: names inside replies, mentions, reactions and thread summaries.
 ## D349. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
 
 - Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
@@ -4530,3 +4506,10 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - **Unchanged**: the thread window and the room list keep the band (`ds/SelectionBar`): neither has a floating header.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/SelectionBar/SelectionHeader.tsx`, `PaneHeader` `bar`, `src/ui/MessageSelectionBar.tsx` `inHeader`.
+
+## D942. A link to a public share of Twake Drive shows a card under its message (asked by Clément, 2026-12-15; design https://claude.ai/artifact/1G2e5SGhN4rpie9K8kXyfM)
+
+- **What**: a message that links to `https://<label>-drive.<domain>/public?sharecode=<code>` (or `/preview`), where `<domain>` is the domain of `TWAKE_DRIVE_URL`, shows under it a card of the shared file, as the card of a task (D923): an icon of a file tinted by its family or of a folder, the name on one line, « ZIP · 5.9 MB » or « Folder », and « Twake Drive · Open ». The whole card opens the share in a tab. Three cards at most per message. No thumbnail yet.
+- **How**: the reader's browser asks the stack of the share (`https://<label>.<domain>`) `GET /permissions/self`, then `GET /files/<id>`, with the sharecode of the link as bearer: no SSO, no token of the reader. Read once per account and share (60 s). Any failure is no card, the link stays a link.
+- A share link is never sent to `/preview_url`: the homeserver used to draw a screenshot of Drive, and never sees the link now, in an encrypted room or not (D211).
+- **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: a stack that stops allowing the origin of Chat in CORS, or a share revoked, shows no card; the sharecode, already in the message, goes only to the stack it came from.

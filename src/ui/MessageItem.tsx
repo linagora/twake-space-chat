@@ -45,6 +45,7 @@ import {
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
+import { driveShareLinksOf } from '@/domain/driveShare'
 import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { isJumboEmoji } from '@/domain/jumboEmoji'
@@ -101,6 +102,7 @@ import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useLongPressAround } from '@/ds/watchLongPress'
 
 import { CallMessage } from './CallMessage'
+import { DriveFileCards } from './DriveFileCards'
 import { LinkPreview } from './LinkPreview'
 import { findMessageLink, LinkedMessage } from './LinkedMessage'
 import { findRoomLink, LinkedRoom } from './LinkedRoom'
@@ -928,7 +930,13 @@ function MessageItemView({
   const assistant = useIsMyAssistant()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { t, lang } = useI18n()
-  const { app, accountKey, userId: ownUserId, twakeTasksUrl } = useChatApp()
+  const {
+    app,
+    accountKey,
+    userId: ownUserId,
+    twakeTasksUrl,
+    twakeDriveUrl
+  } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
     useRoomFacts(roomId)
@@ -977,12 +985,14 @@ function MessageItemView({
   const linkedMessage = findMessageLink(links, parseLink)
   // The card of a message wins over the one of a room
   const linkedRoom = linkedMessage ? null : findRoomLink(links, parseLink)
-  // A link to a task has its card instead (D211: the homeserver never sees it)
+  // A link to a task or a Drive share has its card instead (D211: the
+  // homeserver never sees it)
   const previewHref = links.find(
     href =>
       !href.startsWith('https://matrix.to/') &&
       parseLink(href) === null &&
-      taskLinksOf(href, twakeTasksUrl ?? '').length === 0
+      taskLinksOf(href, twakeTasksUrl ?? '').length === 0 &&
+      driveShareLinksOf(href, twakeDriveUrl ?? '').length === 0
   )
   // The servers of the link join a room of another server
   const openRoomLink = (
@@ -1247,6 +1257,7 @@ function MessageItemView({
               <LinkPreview roomId={roomId} href={previewHref} />
             ) : null}
             <TaskCards text={shown.text} />
+            <DriveFileCards text={shown.text} />
           </>
         )
       }

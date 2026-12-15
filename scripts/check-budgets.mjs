@@ -13,8 +13,10 @@ import { gzipSync } from 'node:zlib'
 // back to 640 (D644). 654 kB on 2026-12-09 after twenty PRs, the calendar
 // meetings moved out of the first page: 660, to deploy (D912). 661 kB on
 // 2026-12-15 with the status after the last word of flat rows, which must
-// place before the first paint: 662 (Clément)
-const INITIAL_JS_GZIP_KB = 662
+// place before the first paint: 662 (Clément). 663 kB on 2026-12-15 with the
+// card of a Drive share: its ten coloured file icons come with the one module
+// of twake-icons, which the first page loads: 664 (Clément, D942)
+const INITIAL_JS_GZIP_KB = 664
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(
