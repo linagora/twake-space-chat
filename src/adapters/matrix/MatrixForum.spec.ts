@@ -97,6 +97,8 @@ async function world(
     state?: { stateKey: string; content: object }[]
     failState?: boolean
     powerLevels?: Record<string, unknown>
+    /** What the server says of a thread; else what its loaded replies say. */
+    summaries?: Record<string, { length: number; latestReplyTs: number }>
   } = {}
 ): Promise<World> {
   const client = createClient({
@@ -147,7 +149,28 @@ async function world(
     const root = (options.posts ?? []).find(event => event.getId() === rootId)
     if (!root) throw new Error(`no root ${rootId}`)
     room.createThread(rootId, root, [], false)
-    room.getThread(rootId)?.addEvents([...replies], false)
+    const thread = room.getThread(rootId)
+    thread?.addEvents([...replies], false)
+    const summary = options.summaries?.[rootId]
+    const latest = replies.at(-1)
+    if (thread) {
+      jest
+        .spyOn(thread, 'length', 'get')
+        .mockReturnValue(summary?.length ?? replies.length)
+      jest
+        .spyOn(thread, 'replyToEvent', 'get')
+        .mockReturnValue(
+          summary
+            ? message(
+                '$latest',
+                BOB,
+                { body: 'dernier' },
+                summary.latestReplyTs,
+                rootId
+              )
+            : (latest ?? null)
+        )
+    }
   }
   client.store.storeRoom(room)
   const sent: World['sent'] = []
@@ -353,59 +376,12 @@ describe('MatrixForum.fetchPosts', () => {
     expect(status.get('$c')).toBeNull()
   })
 
-  it('does not count the notice of a status change as a reply', async () => {
+  it('counts the notice of a status change as a reply, and dates the activity by it', async () => {
     const { forum } = await world({
       posts: [post('$root', BOB, 'T', 'bug', '', 1)],
       replies: {
         $root: [
           message('$r', CLEMENT, { body: 'merci' }, 20, '$root'),
-          message(
-            '$n',
-            CLEMENT,
-            {
-              msgtype: 'm.notice',
-              body: 'Status: planned',
-              [STATUS]: { status: 'planned' }
-            },
-            30,
-            '$root'
-          )
-        ]
-      }
-    })
-
-    expect((await forum.fetchPosts(ROOM_ID))[0]?.replyCount).toBe(1)
-  })
-
-  it('dates the activity of a post by its latest real reply, never by the notice of a status change', async () => {
-    const { forum } = await world({
-      posts: [post('$root', BOB, 'T', 'bug', '', 1)],
-      replies: {
-        $root: [
-          message('$r', CLEMENT, { body: 'merci' }, 20, '$root'),
-          message(
-            '$n',
-            CLEMENT,
-            {
-              msgtype: 'm.notice',
-              body: 'Status: planned',
-              [STATUS]: { status: 'planned' }
-            },
-            30,
-            '$root'
-          )
-        ]
-      }
-    })
-
-    expect((await forum.fetchPosts(ROOM_ID))[0]?.lastActivityAt).toBe(20)
-  })
-
-  it('dates a post with only status notices by the post itself', async () => {
-    const { forum } = await world({
-      posts: [post('$root', BOB, 'T', 'bug', '', 7)],
-      replies: {
-        $root: [
           message(
             '$n',
             CLEMENT,
@@ -422,9 +398,43 @@ describe('MatrixForum.fetchPosts', () => {
     })
 
     expect((await forum.fetchPosts(ROOM_ID))[0]).toMatchObject({
-      lastActivityAt: 7,
-      replyCount: 0
+      replyCount: 2,
+      lastActivityAt: 30
     })
+  })
+
+  it('takes the reply count and the latest activity from the summary of the thread when no reply is loaded', async () => {
+    // As in the app: sliding sync gives the server summary of a thread, not
+    // its replies, until the thread is opened
+    const { forum } = await world({
+      posts: [post('$root', BOB, 'T', 'bug', '', 1)],
+      replies: { $root: [] },
+      summaries: { $root: { length: 12, latestReplyTs: 500 } }
+    })
+
+    expect((await forum.fetchPosts(ROOM_ID))[0]).toMatchObject({
+      replyCount: 12,
+      lastActivityAt: 500
+    })
+  })
+
+  it('gives each post the summary of its own thread', async () => {
+    const { forum } = await world({
+      posts: [
+        post('$a', BOB, 'A', 'bug', '', 1),
+        post('$b', BOB, 'B', 'bug', '', 2)
+      ],
+      replies: { $a: [], $b: [] },
+      summaries: {
+        $a: { length: 3, latestReplyTs: 40 },
+        $b: { length: 7, latestReplyTs: 90 }
+      }
+    })
+
+    const posts = new Map((await forum.fetchPosts(ROOM_ID)).map(p => [p.id, p]))
+
+    expect(posts.get('$a')).toMatchObject({ replyCount: 3, lastActivityAt: 40 })
+    expect(posts.get('$b')).toMatchObject({ replyCount: 7, lastActivityAt: 90 })
   })
 
   it('does not list a deleted message as a post', async () => {

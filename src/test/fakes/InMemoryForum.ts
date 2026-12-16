@@ -96,7 +96,13 @@ export class InMemoryForum implements Forum {
     if (!this.posts.has(roomId)) {
       return Promise.resolve({ ok: false, error: 'room_not_found' })
     }
-    if (post) post.status = status
+    if (post) {
+      // As the server: the notice of the change is a reply of the thread
+      this.clock += 1
+      post.status = status
+      post.replyCount += 1
+      post.lastActivityAt = this.clock
+    }
     return Promise.resolve({ ok: true })
   }
 }

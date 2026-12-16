@@ -200,4 +200,15 @@ export function describeForumContract(make: () => Promise<ForumSubject>): void {
       false
     )
   })
+
+  it('counts the change of a status as a reply of the post, and as its latest activity', async () => {
+    const postId = await newPost()
+    const before = await postWhen(postId)
+
+    await port.saveStatus(subject.roomId, postId, 'planned')
+
+    const after = await postWhen(postId, p => p.replyCount === 1)
+    expect(after.lastActivityAt).toBeGreaterThanOrEqual(before.lastActivityAt)
+    expect(after.replyCount).toBe(before.replyCount + 1)
+  })
 }
