@@ -56,6 +56,8 @@ export interface SettingsSnapshotEvent {
   popOutCalls: boolean
   isAutoplay: boolean
   composerStyle: 'new' | 'compact'
+  /** The arm of the composer A/B test the account falls in (Dxxx), never the id. */
+  composerArm: 'new' | 'compact'
   /** The prompt of the automatic translation, or `off`. */
   autoTranslate: string
   browser: 'chrome' | 'edge' | 'firefox' | 'safari' | 'other'
@@ -391,7 +393,7 @@ export type UiActionEvent =
     }
   | {
       name: 'personalize_dialog_closed'
-      action: 'done' | 'more_options'
+      action: 'done'
       input: InputMethod
     }
   | { name: 'common_settings_opened'; input: InputMethod }
@@ -1078,6 +1080,10 @@ export type AnalyticsEvent =
       input: InputMethod
       /** The first-run dialog, or Settings › Appearance. */
       source: 'dialog' | 'settings'
+      /** The dialog only: the style it started on (the arm of the account, Dxxx). */
+      preselected?: ComposerStyle
+      /** The dialog only: the user left it on the preselected style. */
+      kept?: boolean
       /** Width of the window and of the screen, in coarse buckets (D947). */
       viewport: WidthBucket
       screen: WidthBucket

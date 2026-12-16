@@ -76,6 +76,7 @@ export interface SettingsSnapshotInput {
   themeMode: SettingsSnapshotEvent['themeMode']
   isAutoplay: boolean
   composerStyle: SettingsSnapshotEvent['composerStyle']
+  composerArm: SettingsSnapshotEvent['composerArm']
   autoTranslate: ScribePrompt | null
   userAgent: string
   isInstalled: boolean
@@ -122,6 +123,7 @@ export function buildSettingsSnapshot(
     popOutCalls: display.popOutCalls,
     isAutoplay: input.isAutoplay,
     composerStyle: input.composerStyle,
+    composerArm: input.composerArm,
     autoTranslate: input.autoTranslate ?? 'off',
     browser: browserOf(input.userAgent),
     os: osOf(input.userAgent),

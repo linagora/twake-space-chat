@@ -22,6 +22,9 @@ export interface ComposerStylePlace {
   source: 'dialog' | 'settings'
   viewportWidth: number
   screenWidth: number
+  /** The dialog only: the style it started on, and whether the user kept it (Dxxx). */
+  preselected?: ComposerStyle
+  kept?: boolean
 }
 
 export type SaveComposerStyle = (
@@ -45,7 +48,11 @@ export function makeSaveComposerStyle(deps: {
         input,
         source: place.source,
         viewport: widthBucketOf(place.viewportWidth),
-        screen: widthBucketOf(place.screenWidth)
+        screen: widthBucketOf(place.screenWidth),
+        ...(place.preselected !== undefined && {
+          preselected: place.preselected,
+          kept: place.kept
+        })
       },
       () => accountPrefs.saveComposerStyle(style),
       errorCode => ({ name: 'composer_style_failed', errorCode })
