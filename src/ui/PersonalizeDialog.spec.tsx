@@ -305,8 +305,8 @@ describe('the dialog is mandatory', () => {
     await dialog()
     const backdrop = document.querySelector('.MuiBackdrop-root')
 
-    expect(backdrop).not.toBeNull()
-    fireEvent.click(backdrop as Element)
+    if (backdrop === null) throw new Error('no backdrop')
+    fireEvent.click(backdrop)
     await settled()
 
     expect(has('personalize-dialog')).toBe(true)
@@ -500,6 +500,60 @@ describe('the message field step, preselected by the arm of the account', () => 
         kept: true
       })
     )
+  })
+
+  it('saves the composer style once when « Next », « Back », « Next » change nothing', async () => {
+    didFirstRun()
+    const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('new'))
+    await dialog()
+    next()
+    next()
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(1)
+    })
+
+    fireEvent.click(screen.getByTestId('personalize-back'))
+    next()
+    await settled()
+
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(
+      account.analytics.events.filter(e => e.name === 'composer_style_changed')
+    ).toHaveLength(1)
+  })
+
+  it('saves the composer style a second time when « Back » then another card changes it', async () => {
+    didFirstRun()
+    const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('new'))
+    await dialog()
+    next()
+    next()
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(1)
+    })
+
+    fireEvent.click(screen.getByTestId('personalize-back'))
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
+    next()
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(2)
+    })
+    expect(save).toHaveBeenLastCalledWith('compact')
+    expect(
+      account.analytics.events.filter(e => e.name === 'composer_style_changed')
+    ).toEqual([
+      expect.objectContaining({ style: 'new', preselected: 'new', kept: true }),
+      expect.objectContaining({
+        style: 'compact',
+        preselected: 'new',
+        kept: false
+      })
+    ])
   })
 
   it('saves on « Done » when the message field is the last step', async () => {
