@@ -17,8 +17,8 @@ import { gzipSync } from 'node:zlib'
 // card of a Drive share: its ten coloured file icons come with the one module
 // of twake-icons, which the first page loads: 664 (Clément, D942). 665 kB on
 // 2026-12-16 with the bot accounts: the supervised account, its read-only
-// bar and header line must show at once, the rest loads on use: 665 (D943,
-// to be confirmed by Clément on #1740)
+// bar and header line must show at once, the rest loads on use: 665 (Clément,
+// D943)
 const INITIAL_JS_GZIP_KB = 665
 
 const html = readFileSync('dist/index.html', 'utf8')
