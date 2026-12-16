@@ -144,7 +144,7 @@ async function scheduleMeeting({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('composer-attach').click()
-  await screen.getByRole('menuitem', { name: 'Schedule a meeting' }).click()
+  await screen.getByTestId('composer-meeting').click()
 }
 
 /** The form of Calendar, in the dialog of Chat. */

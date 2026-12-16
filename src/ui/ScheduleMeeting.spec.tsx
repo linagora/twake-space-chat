@@ -209,7 +209,7 @@ function renderPane(seed: Seed = {}): Pane {
 }
 
 const meetingItem = (): HTMLElement | null =>
-  screen.queryByRole('menuitem', { name: SCHEDULE })
+  screen.queryByTestId('composer-meeting')
 
 /** The « + » of the composer, open. */
 async function openAttachMenu(): Promise<void> {
@@ -219,7 +219,7 @@ async function openAttachMenu(): Promise<void> {
 /** « Schedule a meeting », chosen by a pointer (detail 1, not the keyboard). */
 async function chooseScheduleMeeting(): Promise<void> {
   await openAttachMenu()
-  fireEvent.click(await screen.findByRole('menuitem', { name: SCHEDULE }), {
+  fireEvent.click(await screen.findByTestId('composer-meeting'), {
     detail: 1
   })
 }
@@ -333,9 +333,7 @@ describe('Schedule a meeting from the composer', () => {
 
       await openAttachMenu()
 
-      expect(
-        await screen.findByRole('menuitem', { name: SCHEDULE })
-      ).toBeTruthy()
+      expect(await screen.findByTestId('composer-meeting')).toBeTruthy()
     })
 
     it('offers nothing without Twake Calendar', async () => {
@@ -364,9 +362,7 @@ describe('Schedule a meeting from the composer', () => {
 
       await openAttachMenu()
 
-      expect(
-        await screen.findByRole('menuitem', { name: SCHEDULE })
-      ).toBeTruthy()
+      expect(await screen.findByTestId('composer-meeting')).toBeTruthy()
     })
 
     it('opens the form of Calendar in a tab, the other people invited', async () => {
@@ -435,7 +431,7 @@ describe('Schedule a meeting from the composer', () => {
       const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
       renderPane({ scheduler })
       await openAttachMenu()
-      const item = await screen.findByRole('menuitem', { name: SCHEDULE })
+      const item = await screen.findByTestId('composer-meeting')
 
       fireEvent.click(item, { detail: 1 })
 
@@ -1349,10 +1345,11 @@ describe('Schedule a meeting from the composer', () => {
     it('says the form was opened from the keyboard', async () => {
       const { analytics, scheduler } = renderPane()
       await openAttachMenu()
-      const item = await screen.findByRole('menuitem', { name: SCHEDULE })
+      await screen.findByTestId('composer-meeting')
+      const search = screen.getByRole('combobox', { name: 'Type to search' })
 
-      item.focus()
-      fireEvent.keyDown(item, { key: 'Enter' })
+      fireEvent.change(search, { target: { value: 'event' } })
+      fireEvent.keyDown(search, { key: 'Enter' })
 
       await screen.findByRole('dialog', { name: SCHEDULE })
       await waitFor(() => {

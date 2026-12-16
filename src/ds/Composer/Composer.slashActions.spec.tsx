@@ -87,19 +87,41 @@ const renderComposer = (props: Partial<ComposerProps> = {}): Own => {
       placeholder="Message"
       attachLabel="Attach"
       computerLabel="Add from device"
+      computerDescription="This device • Attach photos, videos or files"
+      attachMenu={{
+        closeLabel: 'Close',
+        searchPlaceholder: 'Type to search',
+        noResultsLabel: query => `No actions found for "${query}"`
+      }}
       sendLabel="Send"
       onSend={own.onSend}
       formatting={formatting}
       actionsLabel="Actions"
       onAttach={own.onFile}
-      drive={{ label: 'Drive', onClick: own.drive }}
-      poll={{ label: 'Poll', onClick: own.poll }}
-      meeting={{ label: 'Schedule a meeting', onClick: own.meeting }}
+      drive={{
+        label: 'Drive',
+        description: 'Twake Drive • Attach a file from your drive',
+        onClick: own.drive
+      }}
+      poll={{
+        label: 'Poll',
+        description: 'Polls • Ask a question with options',
+        onClick: own.poll
+      }}
+      meeting={{
+        label: 'Schedule a meeting',
+        description: 'Calendar • Create a new event invite',
+        onClick: own.meeting
+      }}
       associateMeeting={{
         label: 'Associate a meeting',
         onClick: own.associate
       }}
-      task={{ label: 'Create a task', onClick: own.task }}
+      task={{
+        label: 'Create a task',
+        description: 'Tasks • Create a task in this chat',
+        onClick: own.task
+      }}
       {...props}
     />
   )
@@ -387,7 +409,7 @@ describe('picking an action after « / »', () => {
     const own = renderComposer()
 
     fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Create a task' }))
+    fireEvent.click(screen.getByTestId('composer-task'))
 
     expect(own.task).toHaveBeenCalledTimes(1)
   })

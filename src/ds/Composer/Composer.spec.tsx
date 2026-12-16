@@ -188,19 +188,30 @@ describe('Composer', () => {
     renderComposer({
       onAttach,
       computerLabel: 'From this computer',
-      drive: { label: 'From Twake Drive', onClick: openDrive },
-      poll: { label: 'Poll', onClick: () => undefined }
+      computerDescription: 'This device • Attach photos, videos or files',
+      attachMenu: {
+        closeLabel: 'Close',
+        searchPlaceholder: 'Type to search',
+        noResultsLabel: query => `No actions found for "${query}"`
+      },
+      drive: {
+        label: 'From Twake Drive',
+        description: 'Twake Drive • Attach a file from your drive',
+        onClick: openDrive
+      },
+      poll: {
+        label: 'Poll',
+        description: 'Polls • Ask a question with options',
+        onClick: () => undefined
+      }
     })
     const plus = screen.getByRole('button', { name: 'Attach' })
-    expect(plus.getAttribute('aria-haspopup')).toBe('menu')
     fireEvent.click(plus)
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: 'From this computer' })
-    )
+    fireEvent.click(screen.getByTestId('composer-computer'))
     expect(pickFile).toHaveBeenCalledTimes(2)
-    fireEvent.click(plus)
-    expect(screen.getByRole('menuitem', { name: 'Poll' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'From Twake Drive' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+    expect(screen.getByTestId('composer-poll')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('composer-drive'))
     expect(openDrive).toHaveBeenCalled()
     pickFile.mockRestore()
   })
