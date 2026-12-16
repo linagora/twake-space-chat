@@ -222,6 +222,33 @@ class ParseConfig(unittest.TestCase):
         with self.assertRaises(ValueError):
             ClientStats.parse_config({"stats_token": TOKEN})
 
+    def test_accepts_http_to_a_service_inside_the_cluster(self):
+        for url in (
+            "http://twake-chat-chat-side-service.twake.svc.cluster.local:8080",
+            "http://twake-chat-chat-side-service.twake.svc.cluster.local",
+            "http://twake-chat-chat-side-service.twake.svc:8080",
+            "http://side.twake.svc",
+        ):
+            cfg = ClientStats.parse_config({"side_service_url": url, "stats_token": TOKEN})
+            self.assertEqual(cfg["stats_token"], TOKEN, url)
+
+    def test_refuses_http_outside_the_cluster(self):
+        for url in (
+            "http://side.example.com",
+            "http://localhost",
+            "http://localhost:8080",
+            "http://evil.svc.example.com",
+            "http://x.svc.cluster.local.evil.com",
+            "http://user@evil.com/.svc",
+            "http://evil.com/x.svc.cluster.local",
+            "http://evil.com?h=a.svc",
+            "http://svcx",
+            "ftp://side.twake.svc",
+            "ws://side.twake.svc",
+        ):
+            with self.assertRaises(ValueError, msg=url):
+                ClientStats.parse_config({"side_service_url": url, "stats_token": TOKEN})
+
     def test_refuses_a_missing_or_empty_token(self):
         for token in (None, "", 12):
             with self.assertRaises(ValueError, msg=token):
