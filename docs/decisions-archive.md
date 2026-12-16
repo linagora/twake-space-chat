@@ -8444,18 +8444,6 @@ asked for the pin icon alone on a small screen, with no preview.
   in `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
 
-## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927; updated 2026-12-14)
-
-Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
-
-- **Top**: no blur layer in `FloatingTop`. The timeline is masked, and its messages fade progressively behind the header: from the foot of the header, transparent 40 px above, 5 % at 24 px above, 15 % at 8 px above, opaque 8 px below (16, 32, 48 and 64 px under the 56 px header; Swann, 2026-12-13, tuned in the browser; was transparent down to the foot and opaque 48 px below). The stops follow the header height, so Compact fades the same. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
-- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 16 px from the sides and the bottom, 8 px in Compact (Clément, 2026-12-14; was 32 px and 24 px at every density), rounded 24 px, set apart by its border alone, without a shadow (Swann, 2026-12-13); its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades. The room under the thread windows (D785) already counts the composer, so the larger of the two applies to the last message and the round buttons, never the sum.
-- **Phone**: the field is rounded 28 px when collapsed and 22 px when open (was 28 px in both, D927), with the same easing.
-- The classic layout keeps D564.
-- **Matrix spec** (D418): not concerned, display only.
-- **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
-- `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
-
 ## Dxxx. In « All on the left », the hover toolbar holds the right edge of the content column (asked by Clément, 2026-12-11)
 
 - **Why**: the toolbar of a flat row (quick reactions, Reply, « … ») stood at the right edge of the whole row: on a wide screen, about 1000 px from a short message.
