@@ -30,40 +30,6 @@ Every heading, `##` and `###`, carries the date of its decision, and of each
 update, in its parentheses (D198): `grep -nE '^#{2,3} .*2026-10-14'
 DECISION.md` lists what one day decided or changed, for a review day by day.
 
-## D1. Twake Chat is the chat area of Twake Space, nothing around it (decided, 2026-10-05)
-
-Twake Chat is the central area of the Chat tab of Twake Space: message list,
-composer, info panel. The app bar, the Space sidebar, the global search, the
-tabs and the call buttons of the header belong to Twake Space. Twake Chat is
-embedded in an iframe, and shows one room at a time. See `AGENTS.md`.
-
-## D2. A Matrix Space is also a channel (decided, 2026-10-05; in Chat alone a space is no conversation since D170)
-
-In Twake Space, a space is associated with several apps (Feed, Chat, Files,
-Tasks, Agenda, Mail, Contact). The Chat tab of a space is the channel of that
-space.
-
-- **B2B Admin Panel** is a Matrix Space **and** a channel.
-- **Child project 1** and **Child project 2** are channels inside the Matrix
-  Space B2B Admin Panel.
-
-So a space can carry messages. The domain does not treat "space" and "channel"
-as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
-says who can post in it.
-
-### D2b. A child project is a sub-space (decided, 2026-10-05)
-
-The mockups offer "Add subspace" under a space, and each child project has its
-own apps, so I model it as a sub-space (`m.space.child` of the parent) that is
-also a channel. A plain room without apps inside a space is a channel too,
-without being a space.
-
-The room list shows it as a tree (2026-10-06, `domain/spaceTree.ts`): each
-channel and sub-space under its space, indented, a chevron that folds a space
-(remembered on the device), and « Add subspace » under each top space. A room
-in two spaces goes under the first one listed; a room whose space the user is
-not in stays among the channels.
-
 ## D3. Threads are shown like Discord (decided, 2026-10-05)
 
 Threads live in chats and channels. They appear:
@@ -4390,3 +4356,11 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Duplicates**: posts sharing min(2, words) words of 5+ letters by their first 5.
 - **Risk**: one request per post for the votes; other clients see threads and 👍.
 - **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
+
+## Dxxx. The assistant icon plays on mouse hover only; the mic is centred on a one-row Compact field (asked by Clément, 2026-12-16; updates PR #1734, D948)
+
+- **Why**: the icon moved when it appeared, and on touch screens a tap played it; the round button of the Compact composer sat 1 px low against the one-row pill.
+- **What**: `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. In Compact, the row of « + », field and microphone / Send is centred while the field has one row and stays at the bottom once it has more (`isTall`); Modern unchanged.
+- **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
+- **Matrix spec** (D418): not concerned.
+- `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.

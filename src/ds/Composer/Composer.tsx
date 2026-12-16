@@ -873,6 +873,16 @@ export function Composer({
       )}
     </Box>
   )
+  // More than one row: a line break or a card, a file, a reply, an open row
+  // of tools or the hint. A soft wrap keeps the radius the 100 px clamps to the
+  // height of the box
+  const isTall =
+    segments.length > 1 ||
+    text.includes('\n') ||
+    Boolean(context) ||
+    (attachments?.items.length ?? 0) > 0 ||
+    formats.tool !== null ||
+    hint.isShown
   return (
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
@@ -895,7 +905,15 @@ export function Composer({
       data-testid="composer"
       {...collapse.handlers}
     >
-      <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          // Compact: the round buttons sit on the middle of a one-row field
+          // (48 px against 46) and stay at the bottom once it grows (D948)
+          alignItems: isCompact && !isTall ? 'center' : 'flex-end',
+          gap: 1
+        }}
+      >
         {isCompact ? (
           <CompactLayout
             fieldRef={setFieldBox}
@@ -928,17 +946,7 @@ export function Composer({
               />
             }
             trailing={trailing}
-            // More than one row: a line break or a card, a file, a reply, an
-            // open row of tools or the hint. A soft wrap keeps the radius the
-            // 100 px clamps to the height of the box
-            isTall={
-              segments.length > 1 ||
-              text.includes('\n') ||
-              Boolean(context) ||
-              (attachments?.items.length ?? 0) > 0 ||
-              formats.tool !== null ||
-              hint.isShown
-            }
+            isTall={isTall}
           />
         ) : (
           <Box

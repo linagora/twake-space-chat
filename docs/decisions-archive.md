@@ -8512,3 +8512,37 @@ asked for the pin icon alone on a small screen, with no preview.
 - « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
 - A choice is a submenu, a form a dialog: never inside a menu.
 - Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
+
+## D1. Twake Chat is the chat area of Twake Space, nothing around it (decided, 2026-10-05)
+
+Twake Chat is the central area of the Chat tab of Twake Space: message list,
+composer, info panel. The app bar, the Space sidebar, the global search, the
+tabs and the call buttons of the header belong to Twake Space. Twake Chat is
+embedded in an iframe, and shows one room at a time. See `AGENTS.md`.
+
+## D2. A Matrix Space is also a channel (decided, 2026-10-05; in Chat alone a space is no conversation since D170)
+
+In Twake Space, a space is associated with several apps (Feed, Chat, Files,
+Tasks, Agenda, Mail, Contact). The Chat tab of a space is the channel of that
+space.
+
+- **B2B Admin Panel** is a Matrix Space **and** a channel.
+- **Child project 1** and **Child project 2** are channels inside the Matrix
+  Space B2B Admin Panel.
+
+So a space can carry messages. The domain does not treat "space" and "channel"
+as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
+says who can post in it.
+
+### D2b. A child project is a sub-space (decided, 2026-10-05)
+
+The mockups offer "Add subspace" under a space, and each child project has its
+own apps, so I model it as a sub-space (`m.space.child` of the parent) that is
+also a channel. A plain room without apps inside a space is a channel too,
+without being a space.
+
+The room list shows it as a tree (2026-10-06, `domain/spaceTree.ts`): each
+channel and sub-space under its space, indented, a chevron that folds a space
+(remembered on the device), and « Add subspace » under each top space. A room
+in two spaces goes under the first one listed; a room whose space the user is
+not in stays among the channels.

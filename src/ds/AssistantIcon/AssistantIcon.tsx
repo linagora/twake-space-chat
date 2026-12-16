@@ -1,6 +1,7 @@
-// Local design system: the icon of the assistant, animated once when it
-// appears and again when the pointer reaches its button. The player loads
-// lazily; the static icon shows until it is there.
+// Local design system: the icon of the assistant. It rests on its first frame
+// and plays only when a mouse reaches its button (never on a finger or a pen,
+// nor with reduced motion). The player loads lazily; the static icon shows
+// until it is there.
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import {
@@ -29,18 +30,20 @@ export function AssistantIcon({ size = 24 }: { size?: number }): ReactElement {
           container: node,
           renderer: 'svg',
           loop: false,
-          autoplay: !still,
+          autoplay: false,
           path: '/lottie/anim-scribe.json'
         })
         // The static icon is replaced once the drawing is in the box
         animation.addEventListener('DOMLoaded', () => {
           setLoaded(true)
-          if (still) animation.goToAndStop(0, true)
+          animation.goToAndStop(0, true)
         })
         // The button, link or menu item around the icon is what is pointed at
         const target = node.closest('button, a, [role="menuitem"]') ?? node
-        const replay = (): void => {
-          if (!still) animation.goToAndPlay(0, true)
+        const replay = (event: Event): void => {
+          if (!still && (event as PointerEvent).pointerType === 'mouse') {
+            animation.goToAndPlay(0, true)
+          }
         }
         target.addEventListener('pointerenter', replay)
         destroy = () => {
