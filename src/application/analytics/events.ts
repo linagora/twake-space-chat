@@ -54,7 +54,7 @@ export interface SettingsSnapshotEvent {
   /** Calls open in their own window (D821). */
   popOutCalls: boolean
   isAutoplay: boolean
-  composerStyle: 'new' | 'classic'
+  composerStyle: 'new' | 'compact'
   /** The prompt of the automatic translation, or `off`. */
   autoTranslate: string
   browser: 'chrome' | 'edge' | 'firefox' | 'safari' | 'other'

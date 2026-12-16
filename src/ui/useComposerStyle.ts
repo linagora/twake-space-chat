@@ -26,7 +26,7 @@ function readRemembered(accountKey: string): ComposerStyle {
  * composer at once. The account data stays the source of truth; until it
  * answers (first sync) the last style seen on this device, kept in
  * localStorage per account, is shown as a placeholder, so a user of the
- * classic composer never sees the new one flash. `new` when nothing is kept.
+ * compact composer never sees the modern one flash. `new` when nothing is kept.
  * An effect writes the style back whenever the query data changes.
  *
  * Used by: ConversationComposer, DisabledComposer, ComposerStyleSetting.

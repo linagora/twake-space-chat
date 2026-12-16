@@ -1092,7 +1092,7 @@
     "composerStyle": "Message field",
     "composerStyleChoice": {
       "new": "Modern",
-      "classic": "Classic"
+      "compact": "Compact"
     },
     "accessibility": "Accessibility",
     "grayscale": "Shades of grey (colour blindness)",
@@ -1442,6 +1442,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Scribe options",
+    "emptyHint": "Write a message first",
     "failed": "Twake Assistant could not rewrite the message. Try again.",
     "outside": "Sent outside the encryption to %{host}",
     "outsideUnknown": "Sent outside the encryption",

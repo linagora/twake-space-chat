@@ -1092,7 +1092,7 @@
     "composerStyle": "Поле сообщения",
     "composerStyleChoice": {
       "new": "Современное",
-      "classic": "Классическое"
+      "compact": "Компактное"
     },
     "accessibility": "Специальные возможности",
     "grayscale": "Оттенки серого (дальтонизм)",
@@ -1442,6 +1442,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Параметры Scribe",
+    "emptyHint": "Сначала напишите сообщение",
     "failed": "Twake Assistant не удалось переписать сообщение. Попробуйте ещё раз.",
     "outside": "Отправлено вне шифрования на %{host}",
     "outsideUnknown": "Отправлено вне шифрования",

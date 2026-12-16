@@ -1,10 +1,11 @@
 /**
- * The composer the user chose (D681): `new`, one row of small tools under the
- * field, the default; or `classic`, the formats bar over the text and the
- * round Send button beside the field. The composer of the design system names
- * the same two as its `layout`.
+ * The composer the user chose (D681): `new` (« Modern »), one row of small
+ * tools under the field, the default; or `compact`, one row with « + » and
+ * the round Send button outside a pill field. The composer of the design
+ * system names the same two as its `layout`. The removed `classic` reads as
+ * `new`.
  */
-export const COMPOSER_STYLES = ['new', 'classic'] as const
+export const COMPOSER_STYLES = ['new', 'compact'] as const
 export type ComposerStyle = (typeof COMPOSER_STYLES)[number]
 
 /**
