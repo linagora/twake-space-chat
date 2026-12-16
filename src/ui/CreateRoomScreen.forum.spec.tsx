@@ -33,7 +33,7 @@ beforeEach(() => {
 })
 
 const show = (): InMemoryRoomManagement =>
-  renderCreateRoom(<CreateRoomView kind={'forum' as never} />)
+  renderCreateRoom(<CreateRoomView kind={'forum'} />)
 
 async function createdRoom(
   management: InMemoryRoomManagement
@@ -118,7 +118,7 @@ describe('the form of a new forum', () => {
 
   it('made inside a space it goes under that space', async () => {
     const management = renderCreateRoom(
-      <CreateRoomView kind={'forum' as never} parentId={ALPHA} />
+      <CreateRoomView kind={'forum'} parentId={ALPHA} />
     )
 
     fireEvent.change(screen.getByTestId('create-name'), {

@@ -18,11 +18,11 @@ const VALUES: CreateValues = {
 
 describe('the room a Create page makes for a forum', () => {
   it('has the kind forum', () => {
-    expect(newRoomKind('forum' as never)).toBe('forum')
+    expect(newRoomKind('forum')).toBe('forum')
   })
 
   it('carries its name and topic, in no space, in the clear', () => {
-    const room = buildNewRoom('forum' as never, VALUES)
+    const room = buildNewRoom('forum', VALUES)
 
     expect(room).toMatchObject({
       name: 'Feedback',
@@ -35,12 +35,11 @@ describe('the room a Create page makes for a forum', () => {
 
   it('is encrypted when the creator asked', () => {
     expect(
-      buildNewRoom('forum' as never, { ...VALUES, isEncrypted: true })
-        .isEncrypted
+      buildNewRoom('forum', { ...VALUES, isEncrypted: true }).isEncrypted
     ).toBe(true)
   })
 
   it('has no broadcast page', () => {
-    expect(buildNewRoom('forum' as never, VALUES).page).toBeUndefined()
+    expect(buildNewRoom('forum', VALUES).page).toBeUndefined()
   })
 })

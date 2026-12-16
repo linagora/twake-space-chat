@@ -4,6 +4,7 @@ import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import { I18nProvider } from '@/app/i18n'
 import { type Forum } from '@/application/ports/Forum'
 import { type MyBot } from '@/domain/bot'
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
@@ -333,37 +334,39 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   let linked = props.focusEventId ?? null
   const tree = (focusEventId: string | null): ReactElement => (
     <QueryClientProvider client={client}>
-      <ChatAppProvider
-        value={{
-          app,
-          accountKey: ME,
-          userId: ME,
-          ...(seed.isSupervised && { isSupervised: true }),
-          ...(seed.publicPagesUrl && { publicPagesUrl: seed.publicPagesUrl })
-        }}
-      >
-        {withToasts(
-          <>
-            <ChatPane
-              key={opening}
-              roomId={ROOM}
-              isInfoOpen={props.isInfoOpen ?? false}
-              onToggleInfo={props.onToggleInfo ?? (() => undefined)}
-              onSearch={props.onSearch ?? (() => undefined)}
-              onOpenThread={props.onOpenThread ?? (() => undefined)}
-              onOpenProfile={() => undefined}
-              focusEventId={focusEventId}
-              isListFolded={false}
-              onToggleList={() => undefined}
-              isEmbedded={props.isEmbedded ?? false}
-              {...(props.onShowPins && { onShowPins: props.onShowPins })}
-              isAssistantOpen={props.isAssistantOpen ?? false}
-              onToggleAssistant={props.onToggleAssistant ?? (() => undefined)}
-            />
-            {seed.beside}
-          </>
-        )}
-      </ChatAppProvider>
+      <I18nProvider lang="en">
+        <ChatAppProvider
+          value={{
+            app,
+            accountKey: ME,
+            userId: ME,
+            ...(seed.isSupervised && { isSupervised: true }),
+            ...(seed.publicPagesUrl && { publicPagesUrl: seed.publicPagesUrl })
+          }}
+        >
+          {withToasts(
+            <>
+              <ChatPane
+                key={opening}
+                roomId={ROOM}
+                isInfoOpen={props.isInfoOpen ?? false}
+                onToggleInfo={props.onToggleInfo ?? (() => undefined)}
+                onSearch={props.onSearch ?? (() => undefined)}
+                onOpenThread={props.onOpenThread ?? (() => undefined)}
+                onOpenProfile={() => undefined}
+                focusEventId={focusEventId}
+                isListFolded={false}
+                onToggleList={() => undefined}
+                isEmbedded={props.isEmbedded ?? false}
+                {...(props.onShowPins && { onShowPins: props.onShowPins })}
+                isAssistantOpen={props.isAssistantOpen ?? false}
+                onToggleAssistant={props.onToggleAssistant ?? (() => undefined)}
+              />
+              {seed.beside}
+            </>
+          )}
+        </ChatAppProvider>
+      </I18nProvider>
     </QueryClientProvider>
   )
   const { rerender } = renderWithTheme(tree(props.focusEventId ?? null))

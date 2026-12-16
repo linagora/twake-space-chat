@@ -358,6 +358,17 @@ describe('searching before posting', () => {
     expect(titles()).toHaveLength(3)
   })
 
+  it('searches from exactly 3 letters', async () => {
+    await show(seed)
+    await screen.findByText('Dark mode flickers')
+
+    type(search(), 'xyz')
+
+    expect(screen.getByTestId('forum-notice').textContent).toMatch(
+      /Nothing close/
+    )
+  })
+
   it('the filters still apply to the close posts', async () => {
     await show(seed)
     await screen.findByText('Dark mode flickers')
