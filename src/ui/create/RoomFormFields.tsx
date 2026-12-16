@@ -31,6 +31,7 @@ export function RoomFormFields({
   const { values, patch } = form
   const isGroup = kind === 'group'
   const isPage = kind === 'page'
+  const isForum = kind === 'forum'
   const parentSelect = (
     <ParentSelect
       value={values.parent}
@@ -56,6 +57,7 @@ export function RoomFormFields({
       {isPage ? null : (
         <AccessToggles
           isGroup={isGroup}
+          isEncryptable={isGroup || isForum}
           isPublic={values.isPublic}
           isEncrypted={values.isEncrypted}
           onPublic={isPublic => {

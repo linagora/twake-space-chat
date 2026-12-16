@@ -438,6 +438,10 @@
     "status": "no-figma",
     "note": "Chat only: the grey shapes of the form of Twake Calendar while it loads, absent from Library Twake"
   },
+  "RowsSkeleton": {
+    "status": "no-figma",
+    "note": "Chat only: the shimmer of a list of rows that loads (the forum), absent from Library Twake"
+  },
   "MessagesSkeleton": {
     "status": "no-figma",
     "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"
@@ -708,5 +712,13 @@
   "PrimaryIcon": {
     "status": "no-figma",
     "note": "Wrapper only: colours a menu icon in the primary blue of the theme (D902)"
+  },
+  "PostRow": {
+    "status": "no-figma",
+    "note": "Chat only (forum, D949): the vote and the row of a post, drawn in its mockup"
+  },
+  "VoteButton": {
+    "status": "no-figma",
+    "note": "Chat only (forum, D949): the arrow over the count, drawn in its mockup"
   }
 }

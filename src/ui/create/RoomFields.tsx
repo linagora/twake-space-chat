@@ -66,17 +66,19 @@ export function NameFields({
 }
 
 /**
- * « Encrypted » (a group only) and « Public »: one turns the other off, a
- * public room being in the clear.
+ * « Encrypted » (a group or a forum) and « Public »: one turns the other off,
+ * a public room being in the clear.
  */
 export function AccessToggles({
   isGroup,
+  isEncryptable,
   isPublic,
   isEncrypted,
   onPublic,
   onEncrypted
 }: {
   isGroup: boolean
+  isEncryptable: boolean
   isPublic: boolean
   isEncrypted: boolean
   onPublic: (isPublic: boolean) => void
@@ -85,7 +87,7 @@ export function AccessToggles({
   const { t } = useI18n()
   return (
     <>
-      {isGroup ? (
+      {isEncryptable ? (
         <ToggleRow
           label={t('create.encrypted')}
           help={t('info.encryptedHelp')}

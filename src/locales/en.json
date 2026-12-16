@@ -660,7 +660,8 @@
       "feed": "New feed",
       "space": "New Space",
       "voice": "New voice room",
-      "page": "New broadcast"
+      "page": "New broadcast",
+      "forum": "New forum"
     },
     "page": {
       "access": "Who can follow",
@@ -697,7 +698,8 @@
       "group": "Everyone in it can write.",
       "feed": "Only you and the moderators post.",
       "space": "Brings people and several channels together.",
-      "page": "Posts for followers, with an optional public web page."
+      "page": "Posts for followers, with an optional public web page.",
+      "forum": "Bugs and ideas as posts that people vote for."
     }
   },
   "people": {
@@ -1892,5 +1894,56 @@
     "loadFailed": "Your chats could not be loaded.",
     "retry": "Try again",
     "unavailable": "This e-mail cannot be shared."
+  },
+  "forum": {
+    "posts": "%{smart_count} post |||| %{smart_count} posts",
+    "list": "Posts",
+    "search": "Describe the bug or the idea: we look for it first…",
+    "newPost": "New post",
+    "filters": "Filter the posts",
+    "sorts": "Sort the posts",
+    "filter": {
+      "all": "All",
+      "bug": "Bug",
+      "idea": "Idea",
+      "open": "Open"
+    },
+    "sort": {
+      "votes": "Most voted",
+      "recent": "Most recent"
+    },
+    "kind": {
+      "bug": "Bug",
+      "idea": "Idea"
+    },
+    "post": "Post",
+    "status": {
+      "review": "Under review",
+      "confirmed": "Confirmed",
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "done": "Done"
+    },
+    "replies": "%{smart_count} reply |||| %{smart_count} replies",
+    "vote": "Vote for %{title}",
+    "similar": "Already reported? %{smart_count} close post: vote for it or add to it rather than starting a new one. |||| Already reported? %{smart_count} close posts: vote or add to one rather than starting a new one.",
+    "nothingClose": "Nothing close: your post will be the first on this subject.",
+    "empty": "No post yet. Be the first to report a bug or share an idea.",
+    "noMatch": "No post matches.",
+    "loadFailed": "The posts could not be loaded.",
+    "voteFailed": "Your vote could not be saved.",
+    "postFailed": "The post could not be sent. Your words are kept.",
+    "statusFailed": "The status could not be changed.",
+    "form": {
+      "title": "Title",
+      "kind": "Kind",
+      "text": "Description",
+      "submit": "Post"
+    },
+    "meToo": "Me too · %{count}",
+    "setStatus": "Set the status",
+    "missing": "This post no longer exists.",
+    "reply": "Reply to this post…",
+    "replyFailed": "Your reply could not be sent."
   }
 }

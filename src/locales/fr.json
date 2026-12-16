@@ -660,7 +660,8 @@
       "feed": "Nouveau fil",
       "space": "Nouvel espace",
       "voice": "Nouveau salon vocal",
-      "page": "Nouvelle diffusion"
+      "page": "Nouvelle diffusion",
+      "forum": "Nouveau forum"
     },
     "page": {
       "access": "Qui peut s'abonner",
@@ -697,7 +698,8 @@
       "group": "Tous ses membres peuvent écrire.",
       "feed": "Seuls vous et les modérateurs publient.",
       "space": "Réunit des personnes et plusieurs salons.",
-      "page": "Publications pour des abonnés, avec une page web publique facultative."
+      "page": "Publications pour des abonnés, avec une page web publique facultative.",
+      "forum": "Des bugs et des idées en posts, que chacun peut voter."
     }
   },
   "people": {
@@ -1892,5 +1894,56 @@
     "loadFailed": "Vos conversations n'ont pas pu être chargées.",
     "retry": "Réessayer",
     "unavailable": "Cet e-mail ne peut pas être partagé."
+  },
+  "forum": {
+    "posts": "%{smart_count} post |||| %{smart_count} posts",
+    "list": "Posts",
+    "search": "Décrivez le bug ou l’idée : on cherche s’il existe déjà…",
+    "newPost": "Nouveau post",
+    "filters": "Filtrer les posts",
+    "sorts": "Trier les posts",
+    "filter": {
+      "all": "Tous",
+      "bug": "Bug",
+      "idea": "Idée",
+      "open": "Ouverts"
+    },
+    "sort": {
+      "votes": "Plus votés",
+      "recent": "Plus récents"
+    },
+    "kind": {
+      "bug": "Bug",
+      "idea": "Idée"
+    },
+    "post": "Post",
+    "status": {
+      "review": "À l’étude",
+      "confirmed": "Confirmé",
+      "planned": "Prévu",
+      "in_progress": "En cours",
+      "done": "Livré"
+    },
+    "replies": "%{smart_count} réponse |||| %{smart_count} réponses",
+    "vote": "Voter pour « %{title} »",
+    "similar": "Déjà signalé ? %{smart_count} post proche : votez ou ajoutez un complément plutôt que d’en créer un nouveau. |||| Déjà signalé ? %{smart_count} posts proches : votez ou ajoutez un complément plutôt que d’en créer un nouveau.",
+    "nothingClose": "Rien de proche : votre post sera le premier sur ce sujet.",
+    "empty": "Aucun post pour l’instant. Signalez le premier bug ou partagez une idée.",
+    "noMatch": "Aucun post ne correspond.",
+    "loadFailed": "Les posts n’ont pas pu être chargés.",
+    "voteFailed": "Votre vote n’a pas pu être enregistré.",
+    "postFailed": "Le post n’a pas pu être envoyé. Vos mots sont conservés.",
+    "statusFailed": "Le statut n’a pas pu être changé.",
+    "form": {
+      "title": "Titre",
+      "kind": "Type",
+      "text": "Description",
+      "submit": "Publier"
+    },
+    "meToo": "Moi aussi · %{count}",
+    "setStatus": "Donner un statut",
+    "missing": "Ce post n’existe plus.",
+    "reply": "Répondre à ce post…",
+    "replyFailed": "Votre réponse n’a pas pu être envoyée."
   }
 }

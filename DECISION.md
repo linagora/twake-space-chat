@@ -4389,3 +4389,4 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Status**: state `app.twake.chat.forum_status` keyed by the post (review, confirmed, planned, in_progress, done), plus an `m.notice` in its thread.
 - **Duplicates**: posts sharing min(2, words) words of 5+ letters by their first 5.
 - **Risk**: one request per post for the votes; other clients see threads and 👍.
+- **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.

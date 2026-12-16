@@ -660,7 +660,8 @@
       "feed": "Nuevo canal de difusión",
       "space": "Nuevo espacio",
       "voice": "Nueva sala de voz",
-      "page": "Nueva difusión"
+      "page": "Nueva difusión",
+      "forum": "Nuevo foro"
     },
     "page": {
       "access": "Quién puede seguir",
@@ -697,7 +698,8 @@
       "group": "Todos sus miembros pueden escribir.",
       "feed": "Solo usted y los moderadores publican.",
       "space": "Reúne a personas y varios canales.",
-      "page": "Publicaciones para seguidores, con una página web pública opcional."
+      "page": "Publicaciones para seguidores, con una página web pública opcional.",
+      "forum": "Errores e ideas como publicaciones por las que todos votan."
     }
   },
   "people": {
@@ -1892,5 +1894,56 @@
     "loadFailed": "No se pudieron cargar tus chats.",
     "retry": "Reintentar",
     "unavailable": "Este correo no se puede compartir."
+  },
+  "forum": {
+    "posts": "%{smart_count} publicación |||| %{smart_count} publicaciones",
+    "list": "Publicaciones",
+    "search": "Describe el error o la idea: la buscamos primero…",
+    "newPost": "Nueva publicación",
+    "filters": "Filtrar las publicaciones",
+    "sorts": "Ordenar las publicaciones",
+    "filter": {
+      "all": "Todos",
+      "bug": "Error",
+      "idea": "Idea",
+      "open": "Abiertos"
+    },
+    "sort": {
+      "votes": "Más votados",
+      "recent": "Más recientes"
+    },
+    "kind": {
+      "bug": "Error",
+      "idea": "Idea"
+    },
+    "post": "Publicación",
+    "status": {
+      "review": "En revisión",
+      "confirmed": "Confirmado",
+      "planned": "Planificado",
+      "in_progress": "En curso",
+      "done": "Hecho"
+    },
+    "replies": "%{smart_count} respuesta |||| %{smart_count} respuestas",
+    "vote": "Votar por %{title}",
+    "similar": "¿Ya se informó? %{smart_count} publicación parecida: vota o añade algo en lugar de crear una nueva. |||| ¿Ya se informó? %{smart_count} publicaciones parecidas: vota o añade algo en lugar de crear una nueva.",
+    "nothingClose": "Nada parecido: tu publicación será la primera sobre este tema.",
+    "empty": "Aún no hay publicaciones. Sé el primero en informar de un error o compartir una idea.",
+    "noMatch": "Ninguna publicación coincide.",
+    "loadFailed": "No se pudieron cargar las publicaciones.",
+    "voteFailed": "No se pudo guardar tu voto.",
+    "postFailed": "No se pudo enviar la publicación. Tu texto se conserva.",
+    "statusFailed": "No se pudo cambiar el estado.",
+    "form": {
+      "title": "Título",
+      "kind": "Tipo",
+      "text": "Descripción",
+      "submit": "Publicar"
+    },
+    "meToo": "Yo también · %{count}",
+    "setStatus": "Definir el estado",
+    "missing": "Esta publicación ya no existe.",
+    "reply": "Responder a esta publicación…",
+    "replyFailed": "No se pudo enviar tu respuesta."
   }
 }
