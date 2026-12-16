@@ -22,9 +22,9 @@ import { type Directory } from '@/application/ports/Directory'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type DriveSaves } from '@/application/ports/DriveSaves'
-import { type Forum } from '@/application/ports/Forum'
 import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type Forum } from '@/application/ports/Forum'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type IntentFetch } from '@/application/ports/IntentFetch'
 import { type MailComposer } from '@/application/ports/MailComposer'
@@ -42,6 +42,7 @@ import {
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
+import { type RemotePeople } from '@/application/ports/RemotePeople'
 import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
@@ -143,7 +144,6 @@ import {
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
 import { makeWatchDoNotDisturbPresence } from '@/application/useCases/doNotDisturbPresence'
 import { makeDriveSaves } from '@/application/useCases/driveSaves'
-import { makeForum } from '@/application/useCases/forum'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
@@ -151,6 +151,7 @@ import { makeFetchLinkedMessage } from '@/application/useCases/fetchLinkedMessag
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeFetchUnreadThreads } from '@/application/useCases/fetchUnreadThreads'
+import { makeForum } from '@/application/useCases/forum'
 import { makeSendGif } from '@/application/useCases/gifs'
 import { makeLoadNewerMessages } from '@/application/useCases/loadNewerMessages'
 import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
@@ -359,6 +360,9 @@ export function createChatApp(deps: {
   analytics: Analytics
   /** Absent without a ToM server. */
   directory?: Directory
+  /** The ToM of other servers (D952); with `ownUserId`, absent in tests. */
+  remotePeople?: RemotePeople
+  ownUserId?: string
   botProvisioning?: BotProvisioning
   /** The listener of the suggestions (D74); absent without one in the well-known. */
   suggestionsUserId?: string | null
@@ -460,6 +464,8 @@ export function createChatApp(deps: {
     verification,
     analytics,
     directory,
+    remotePeople,
+    ownUserId,
     botProvisioning,
     suggestionsUserId = null,
     sideServiceUserId = null,
@@ -928,7 +934,11 @@ export function createChatApp(deps: {
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
       /** Null without ToM: the person of Chat whose e-mail is the sender's. */
       findMailSender: directory ? makeFindMailSender({ directory }) : null,
-      fetchPerson: directory ? makeFetchPerson({ directory }) : null,
+      fetchPerson: directory
+        ? remotePeople && ownUserId
+          ? makeFetchPerson({ directory, remotePeople, ownUserId })
+          : (userId: string) => directory.fetchContact(userId)
+        : null,
       addContact: directory
         ? renames(makeAddContact({ directory, analytics }))
         : null,

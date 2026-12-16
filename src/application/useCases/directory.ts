@@ -5,6 +5,7 @@ import {
   type SaveContactError,
   type SaveInvitationError
 } from '@/application/ports/Directory'
+import { type RemotePeople } from '@/application/ports/RemotePeople'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   parseInvitationTarget,
@@ -93,9 +94,23 @@ export function makeInviteContact(deps: {
 
 export type FetchPerson = (userId: string) => Promise<Contact | null>
 
-/** What ToM knows of a person (e-mail, phone), for their card. */
-export function makeFetchPerson(deps: { directory: Directory }): FetchPerson {
-  return userId => deps.directory.fetchContact(userId)
+const serverOf = (userId: string): string =>
+  userId.slice(userId.indexOf(':') + 1)
+
+/**
+ * What ToM knows of a person (e-mail, phone), for their card: the own ToM for
+ * the own server, the ToM of their server for another (D952).
+ */
+export function makeFetchPerson(deps: {
+  directory: Directory
+  remotePeople: RemotePeople
+  ownUserId: string
+}): FetchPerson {
+  const ownServer = serverOf(deps.ownUserId)
+  return userId =>
+    serverOf(userId) === ownServer
+      ? deps.directory.fetchContact(userId)
+      : deps.remotePeople.fetchContact(userId)
 }
 
 export type FetchMeetingAttendees = (
