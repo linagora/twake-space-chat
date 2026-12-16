@@ -35,7 +35,9 @@ describe('the analytics catalogue, the snapshot of the settings', () => {
     'os',
     'isInstalled',
     'isEmbedded',
-    'accountCount'
+    'accountCount',
+    'viewport',
+    'screen'
   ]
 
   it('has settings_snapshot in the catalogue', () => {

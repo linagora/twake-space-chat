@@ -8451,3 +8451,16 @@ asked for the pin icon alone on a small screen, with no preview.
 - **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.
+
+## D940. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
+
+- **What**: the picker of Drive (`TwakeDrivePicker`) is given up as `intent-timeout` 60 s after the click, no longer 30 s. Mail, Calendar and Tasks keep 30 s.
+- **Why**: Sentry TWAKE-CHAT-2P (19 events, 5 users since 2026-11-26): the stack answers the intent (`POST /intents` 200), but Drive's frame sends no `readyToUse` within 30 s on slow links (users in Vietnam, an Android phone).
+- **Risk**: on a stack that really fails, the skeleton shows 30 s longer before the toast. The close button of the dialog stays shown meanwhile.
+- **Matrix spec** (D418): not concerned.
+
+## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
+
+- « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
+- A choice is a submenu, a form a dialog: never inside a menu.
+- Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).

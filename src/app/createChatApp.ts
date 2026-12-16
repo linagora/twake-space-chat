@@ -97,6 +97,10 @@ import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeFetchBusyUntil } from '@/application/useCases/busy'
 import { makeCallControls } from '@/application/useCases/calls'
 import {
+  makeFetchComposerStyle,
+  makeSaveComposerStyle
+} from '@/application/useCases/composerStyleActions'
+import {
   makeContactNames,
   nameOf,
   renameMessage,
@@ -238,8 +242,6 @@ import {
   makeFetchAutoplay,
   makeSaveAutoplay,
   makeFetchAutoTranslate,
-  makeFetchComposerStyle,
-  makeSaveComposerStyle,
   makeSaveAutoTranslate,
   makeDeleteChat,
   makeUndeleteChat,
