@@ -21,6 +21,12 @@ export interface IssuedToken {
   credentials: BotCredentials
 }
 
+/** A call that threw (the adapter's chunk failed to load): « Not done ». */
+const rejectedAsFailed = <T extends object>(
+  call: Promise<BotOutcome<T>>
+): Promise<BotOutcome<T>> =>
+  call.catch(() => ({ ok: false, error: 'request_failed' }) as const)
+
 /**
  * The actions of Settings › Bots that act on the list itself (D943): giving
  * the agent its token, suspending it, and the answer of each. The token is
@@ -54,10 +60,8 @@ export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
       void (async () => {
         setNotice(null)
         setIssuing(true)
-        const outcome = await bots.issueAgentToken(
-          bot.userId,
-          'pointer',
-          options
+        const outcome = await rejectedAsFailed(
+          bots.issueAgentToken(bot.userId, 'pointer', options)
         )
         setIssuing(false)
         // A new token reactivates a suspended bot: read the list again
@@ -67,7 +71,8 @@ export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
         if (outcome.ok) {
           const { accessToken, deviceId } = outcome
           setIssued({ bot, credentials: { accessToken, deviceId } })
-        } else {
+        } else if (outcome.error !== 'suspended') {
+          // Suspended is the answer, shown by the list read again above
           setNotice({ error: outcome.error })
         }
       })()
@@ -75,7 +80,13 @@ export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
     suspend: bot => {
       void (async () => {
         setNotice(null)
-        const outcome = await bots.suspend(bot.userId, 'pointer')
+        const outcome = await rejectedAsFailed(
+          bots.suspend(bot.userId, 'pointer')
+        )
+        // The list shows the bot suspended
+        await queryClient.invalidateQueries({
+          queryKey: chatKeys.bots(accountKey)
+        })
         setNotice(
           outcome.ok ? { suspended: bot.name } : { error: outcome.error }
         )

@@ -79,6 +79,7 @@ import { roomIdOfPath } from './openRoom'
 import { reloadPage } from './reloadPage'
 import { toLocalPath } from './returnTo'
 import { planAllowsScribe } from './scribeOffered'
+import { MAX_ACCOUNTS } from './sessionAccounts'
 import { SessionContext } from './sessionContext'
 import {
   transition,
@@ -122,7 +123,7 @@ const SIGN_IN_USER_KEY = STORAGE_KEYS.signInUser
 type AccountOf = Pick<MatrixCredentials, 'homeserverUrl' | 'userId'>
 
 /** Accounts at most in one browser (D373). */
-export const MAX_ACCOUNTS = 5
+export { MAX_ACCOUNTS }
 
 // The Matrix sessions outlive the tabs, sealed in IndexedDB (D72)
 const sessionVault = indexedDbSessionVault()

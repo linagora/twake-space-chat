@@ -1,11 +1,6 @@
 import { useState, type ReactElement } from 'react'
 
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Typography
-} from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
 import { type ChatApp } from '@/app/createChatApp'
 import {
@@ -16,8 +11,9 @@ import {
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { IdentityAlert, NoticeAlert, SuspendedNote } from './BotAlerts'
+import { IdentityAlert, NoticeAlert } from './BotAlerts'
 import { CreateBotDialog, DeleteBotDialog, RenameBotDialog } from './BotDialogs'
+import { BotList } from './BotList'
 import { BotTokenPanel } from './BotTokenPanel'
 import { useChatApp } from './chatAppContext'
 import { useBotActions } from './useBotActions'
@@ -60,9 +56,12 @@ type Dialog =
  */
 export function BotsSetting({
   homeserverUrl,
+  hasFreeAccountSlot = () => true,
   onSupervise
 }: {
   homeserverUrl: string
+  /** Chat holds 5 accounts at most (D373): a bot is one more (D943). */
+  hasFreeAccountSlot?: () => boolean
   onSupervise: Supervise
 }): ReactElement | null {
   const { app } = useChatApp()
@@ -70,6 +69,7 @@ export function BotsSetting({
     <BotsPanel
       bots={app.bots}
       homeserverUrl={homeserverUrl}
+      hasFreeAccountSlot={hasFreeAccountSlot}
       onSupervise={onSupervise}
     />
   ) : null
@@ -78,10 +78,12 @@ export function BotsSetting({
 function BotsPanel({
   bots,
   homeserverUrl,
+  hasFreeAccountSlot,
   onSupervise
 }: {
   bots: NonNullable<ChatApp['bots']>
   homeserverUrl: string
+  hasFreeAccountSlot: () => boolean
   onSupervise: Supervise
 }): ReactElement {
   const { t } = useI18n()
@@ -153,6 +155,7 @@ function BotsPanel({
       ) : null}
       <BotDialogHost
         bots={bots}
+        hasFreeAccountSlot={hasFreeAccountSlot}
         dialog={dialog}
         actions={actions}
         onSupervise={supervise}
@@ -170,12 +173,14 @@ type Bots = NonNullable<ChatApp['bots']>
 /** The dialog of the moment: create, rename or delete. */
 function BotDialogHost({
   bots,
+  hasFreeAccountSlot,
   dialog,
   actions,
   onSupervise,
   onClose
 }: {
   bots: Bots
+  hasFreeAccountSlot: () => boolean
   dialog: Dialog | null
   actions: Actions
   onSupervise: (next: FailedIdentity) => Promise<void>
@@ -188,6 +193,11 @@ function BotDialogHost({
       <CreateBotDialog
         onClose={onClose}
         onCreate={async input => {
+          // Refused before the side service is asked: a bot made there with
+          // no account to supervise it here could never get its token
+          if (!hasFreeAccountSlot()) {
+            return { ok: false, error: 'no_account_slot' }
+          }
           const created = await settle(bots.create(input, 'pointer'))
           if (created.ok) {
             void onSupervise({
@@ -218,114 +228,5 @@ function BotDialogHost({
         return outcome
       }}
     />
-  )
-}
-
-/** The loading, the failure with « Retry », the empty list, or the bots. */
-function BotList({
-  state,
-  isIssuing,
-  onIssue,
-  onSuspend,
-  onRename,
-  onDelete
-}: {
-  state: ReturnType<typeof useBotList>
-  isIssuing: boolean
-  onIssue: (bot: BotAccount) => void
-  onSuspend: (bot: BotAccount) => void
-  onRename: (bot: BotAccount) => void
-  onDelete: (bot: BotAccount) => void
-}): ReactElement {
-  const { t } = useI18n()
-  if (!state.data?.ok) {
-    return state.isPending ? (
-      <Alert
-        severity="info"
-        role="status"
-        icon={<CircularProgress size={20} color="inherit" aria-hidden />}
-      >
-        {t('bots.loading')}
-      </Alert>
-    ) : (
-      <Alert
-        severity="error"
-        role="alert"
-        data-testid="bots-load-error"
-        action={
-          <Button
-            color="inherit"
-            size="small"
-            data-testid="bots-retry"
-            onClick={() => {
-              void state.refetch()
-            }}
-          >
-            {t('common.retry')}
-          </Button>
-        }
-      >
-        {t('bots.loadFailed')}
-      </Alert>
-    )
-  }
-  if (state.data.bots.length === 0) {
-    return <Typography>{t('bots.empty')}</Typography>
-  }
-  return (
-    <Stack component="ul" gap={1.5} data-testid="bots-list">
-      {state.data.bots.map(bot => (
-        <Stack component="li" key={bot.userId} gap={1} data-testid="bot-row">
-          <Stack>
-            <Typography variant="body2">{bot.name}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              {bot.userId}
-            </Typography>
-            <SuspendedNote bot={bot} />
-          </Stack>
-          <Stack direction="row" gap={1} wrap>
-            <Button
-              size="small"
-              variant="outlined"
-              data-testid="bot-issue"
-              disabled={isIssuing}
-              onClick={() => {
-                onIssue(bot)
-              }}
-            >
-              {t('bots.giveToken')}
-            </Button>
-            <Button
-              size="small"
-              data-testid="bot-suspend"
-              onClick={() => {
-                onSuspend(bot)
-              }}
-            >
-              {t('bots.suspend')}
-            </Button>
-            <Button
-              size="small"
-              data-testid="bot-rename"
-              onClick={() => {
-                onRename(bot)
-              }}
-            >
-              {t('bots.rename')}
-            </Button>
-            <Button
-              size="small"
-              color="error"
-              data-testid="bot-delete"
-              onClick={() => {
-                onDelete(bot)
-              }}
-            >
-              {t('bots.delete')}
-            </Button>
-          </Stack>
-        </Stack>
-      ))}
-    </Stack>
   )
 }

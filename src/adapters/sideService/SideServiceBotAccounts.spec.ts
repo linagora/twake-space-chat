@@ -219,6 +219,24 @@ describe('SideServiceBotAccounts', () => {
     })
   })
 
+  it.each(['identity_changed', 'backup_changed', 'unknown_device'])(
+    'says the bot was suspended, and never reads the reason from the message (409 APP.TWAKE.BOT_SUSPENDED, %s)',
+    async reason => {
+      fetchMock.mockResolvedValue(
+        answer(409, {
+          errcode: 'APP.TWAKE.BOT_SUSPENDED',
+          error: `Suspended: ${reason}`,
+          reason
+        })
+      )
+
+      expect(await port.issueAgentToken(BOT)).toEqual({
+        ok: false,
+        error: 'suspended'
+      })
+    }
+  )
+
   it('suspends the agent with DELETE /bots/:userId/agent', async () => {
     fetchMock.mockResolvedValue(answer(204))
 

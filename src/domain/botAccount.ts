@@ -50,6 +50,10 @@ export type BotError =
   /** The encryption of the bot is not set up yet (409 on its token). */
   | 'identity_not_ready'
   | 'invalid'
+  /** Chat already holds its most accounts: the bot could not be supervised. */
+  | 'no_account_slot'
+  /** The side service suspended the bot: it asked for a token it may not have. */
+  | 'suspended'
 
 /** What a call to the bot accounts gives: its data, or why it failed. */
 export type BotOutcome<T extends object = object> =

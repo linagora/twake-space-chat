@@ -24,6 +24,7 @@ import {
   permissionsQuery,
   roomListQuery
 } from './queries'
+import { useIsReadOnly } from './takeOver'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -64,6 +65,7 @@ export function ThreadConversation({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const hasScribe = useOffersScribe(roomId)
+  const isReadOnly = useIsReadOnly(roomId)
   const scroller = useRef<HTMLDivElement>(null)
   const { data: messages } = useQuery({
     queryKey: chatKeys.thread(accountKey, roomId, threadId),
@@ -199,17 +201,20 @@ export function ThreadConversation({
           {attachments.outgoing}
         </Timeline>
         {uploads.progress}
-        <ConversationComposer
-          roomId={roomId}
-          placeholder={t('chat.replyInThread')}
-          messageActions={messageActions}
-          uploads={uploads}
-          botCommands={botCommands}
-          messages={messages ?? []}
-          report={onProblem}
-          hasScribe={hasScribe}
-          focusKey={focusKey}
-        />
+        {/* A supervised bot account writes nothing before « Take over » (D943) */}
+        {isReadOnly ? null : (
+          <ConversationComposer
+            roomId={roomId}
+            placeholder={t('chat.replyInThread')}
+            messageActions={messageActions}
+            uploads={uploads}
+            botCommands={botCommands}
+            messages={messages ?? []}
+            report={onProblem}
+            hasScribe={hasScribe}
+            focusKey={focusKey}
+          />
+        )}
         {messageActions.dialog}
         {uploads.dialogs}
       </Stack>

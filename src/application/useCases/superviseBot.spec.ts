@@ -46,7 +46,7 @@ describe('supervising a new bot', () => {
     ])
   })
 
-  it.each(['set_up', 'set_up_not_saved', 'verified_from_vault'])(
+  it.each(['set_up', 'verified_from_vault', 'already_verified'])(
     'is ready once the identity is %s',
     async status => {
       const { supervise } = setup({ unlock: () => Promise.resolve({ status }) })
@@ -54,6 +54,17 @@ describe('supervising a new bot', () => {
       expect(await supervise(CREDENTIALS)).toEqual({ ok: true })
     }
   )
+
+  it('is not ready when the recovery key was set up but not saved: identity_failed, so no AGENT token and a Retry', async () => {
+    const { supervise } = setup({
+      unlock: () => Promise.resolve({ status: 'set_up_not_saved' })
+    })
+
+    expect(await supervise(CREDENTIALS)).toEqual({
+      ok: false,
+      error: 'identity_failed'
+    })
+  })
 
   it('says the limit is reached, as the other ways to add an account do, and sets nothing up', async () => {
     const { steps, supervise } = setup({

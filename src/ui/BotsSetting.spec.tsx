@@ -6,13 +6,14 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
 import { type BotAccount } from '@/domain/botAccount'
+import { resolvePx } from '@/test/cssPx'
 import { InMemoryBotAccounts } from '@/test/fakes/InMemoryBotAccounts'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
-import { resolvePx } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { BotsSetting } from './BotsSetting'
 import { ChatAppProvider } from './chatAppContext'
@@ -80,7 +81,9 @@ function setup(
             userId: '@alice:localhost'
           }}
         >
-          <BotsSetting homeserverUrl={HOMESERVER} onSupervise={onSupervise} />
+          {withToasts(
+            <BotsSetting homeserverUrl={HOMESERVER} onSupervise={onSupervise} />
+          )}
         </ChatAppProvider>
       </QueryClientProvider>
     </I18nProvider>
@@ -919,5 +922,172 @@ describe('Settings › Bots, the spacing of a row', () => {
 
     expect(gapOf(row)).toBeGreaterThan(0)
     expect(gapOf(buttons)).toBeGreaterThan(0)
+  })
+})
+
+describe('Settings › Bots, when the call itself goes wrong', () => {
+  const giveToken = async (): Promise<void> => {
+    fireEvent.click(
+      within(await rowOf('Hermes')).getByRole('button', {
+        name: 'Give the agent its token'
+      })
+    )
+  }
+  const unhandled: unknown[] = []
+  const onUnhandled = (reason: unknown): void => {
+    unhandled.push(reason)
+  }
+  beforeEach(() => {
+    unhandled.length = 0
+    process.on('unhandledRejection', onUnhandled)
+  })
+  afterEach(() => {
+    process.off('unhandledRejection', onUnhandled)
+  })
+  const flush = (): Promise<void> =>
+    new Promise(resolve => setTimeout(resolve, 20))
+
+  it('says « Not done » and offers the token again when the adapter rejects while giving it', async () => {
+    const { port } = setup({ bots: [HERMES] })
+    jest.spyOn(port, 'issueAgentToken').mockRejectedValue(new Error('boom'))
+
+    await giveToken()
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Not done. Try again.'
+    )
+    expect(
+      isDisabled(
+        within(await rowOf('Hermes')).getByRole('button', {
+          name: 'Give the agent its token'
+        })
+      )
+    ).toBe(false)
+    await flush()
+    expect(unhandled).toEqual([])
+  })
+
+  it('disables « Give the agent its token » while the token is being issued', async () => {
+    const { port } = setup({ bots: [HERMES] })
+    jest
+      .spyOn(port, 'issueAgentToken')
+      .mockReturnValue(new Promise(() => undefined))
+
+    await giveToken()
+
+    await waitFor(() => {
+      expect(
+        isDisabled(
+          within(screen.getByRole('listitem')).getByRole('button', {
+            name: 'Give the agent its token'
+          })
+        )
+      ).toBe(true)
+    })
+  })
+
+  it('says « Not done » when the adapter rejects while suspending', async () => {
+    const { port } = setup({ bots: [HERMES] })
+    jest.spyOn(port, 'suspendBot').mockRejectedValue(new Error('boom'))
+
+    fireEvent.click(
+      within(await rowOf('Hermes')).getByRole('button', { name: 'Suspend' })
+    )
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Not done. Try again.'
+    )
+    await flush()
+    expect(unhandled).toEqual([])
+  })
+
+  it('reads the list again after « Suspend », as after a token', async () => {
+    const { port } = setup({ bots: [HERMES] })
+    const list = jest.spyOn(port, 'fetchBots')
+    await rowOf('Hermes')
+    const before = list.mock.calls.length
+
+    fireEvent.click(
+      within(await rowOf('Hermes')).getByRole('button', { name: 'Suspend' })
+    )
+
+    await waitFor(() => {
+      expect(list.mock.calls.length).toBeGreaterThan(before)
+    })
+  })
+
+  it('shows the bot suspended with its reason, and no token, when the side service says it drifted (409 BOT_SUSPENDED)', async () => {
+    const { port } = setup({ bots: [HERMES] })
+    jest.spyOn(port, 'issueAgentToken').mockImplementation(() => {
+      port.suspendBecause(HERMES.userId, 'backup_changed')
+      return Promise.resolve({
+        ok: false,
+        error: 'suspended'
+      } as never)
+    })
+
+    await giveToken()
+
+    const row = await rowOf('Hermes')
+    expect(await within(row).findByText('Suspended')).toBeTruthy()
+    expect(
+      within(row).getByText(
+        'Its key backup changed without you: its agent was disconnected.'
+      )
+    ).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
+    // The suspension is the answer, not a failure to try again
+    expect(screen.queryByText('Not done. Try again.')).toBeNull()
+  })
+
+  describe('« Copy token » with a clipboard that does not work', () => {
+    const copyToken = async (breakClipboard: () => void): Promise<void> => {
+      setup({ bots: [HERMES] })
+      await giveToken()
+      const panel = await screen.findByRole('region', { name: 'Agent token' })
+      breakClipboard()
+      fireEvent.click(within(panel).getByRole('button', { name: 'Copy token' }))
+    }
+    const noticeText = (): string =>
+      [...screen.queryAllByRole('alert'), ...screen.queryAllByRole('status')]
+        .map(node => node.textContent)
+        .join(' ')
+
+    it('says it could not copy when the browser refuses', async () => {
+      await copyToken(() => {
+        writeText.mockRejectedValue(new Error('denied'))
+      })
+
+      await waitFor(() => {
+        expect(noticeText()).toMatch(/cop/i)
+      })
+      await flush()
+      expect(unhandled).toEqual([])
+    })
+
+    it('keeps the notice of a refused copy on screen as an error, past the time of a plain toast', async () => {
+      await copyToken(() => {
+        writeText.mockRejectedValue(new Error('denied'))
+      })
+      await waitFor(() => {
+        expect(noticeText()).toMatch(/cop/i)
+      })
+
+      await new Promise(resolve => setTimeout(resolve, 6000))
+
+      expect(noticeText()).toMatch(/cop/i)
+    }, 15_000)
+
+    it('says it could not copy when there is no clipboard at all', async () => {
+      await copyToken(() => {
+        Object.assign(navigator, { clipboard: undefined })
+      })
+
+      await waitFor(() => {
+        expect(noticeText()).toMatch(/cop/i)
+      })
+      await flush()
+      expect(unhandled).toEqual([])
+    })
   })
 })

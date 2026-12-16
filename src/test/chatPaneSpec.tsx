@@ -160,6 +160,8 @@ export interface Seed {
   isSupervised?: boolean
   /** The display name of the account on screen, as its profile holds it. */
   ownName?: string
+  /** Rendered next to the pane, under the same providers (a thread window). */
+  beside?: ReactElement
 }
 
 export interface PaneProps {
@@ -328,22 +330,25 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
         }}
       >
         {withToasts(
-          <ChatPane
-            key={opening}
-            roomId={ROOM}
-            isInfoOpen={props.isInfoOpen ?? false}
-            onToggleInfo={props.onToggleInfo ?? (() => undefined)}
-            onSearch={props.onSearch ?? (() => undefined)}
-            onOpenThread={props.onOpenThread ?? (() => undefined)}
-            onOpenProfile={() => undefined}
-            focusEventId={focusEventId}
-            isListFolded={false}
-            onToggleList={() => undefined}
-            isEmbedded={props.isEmbedded ?? false}
-            {...(props.onShowPins && { onShowPins: props.onShowPins })}
-            isAssistantOpen={props.isAssistantOpen ?? false}
-            onToggleAssistant={props.onToggleAssistant ?? (() => undefined)}
-          />
+          <>
+            <ChatPane
+              key={opening}
+              roomId={ROOM}
+              isInfoOpen={props.isInfoOpen ?? false}
+              onToggleInfo={props.onToggleInfo ?? (() => undefined)}
+              onSearch={props.onSearch ?? (() => undefined)}
+              onOpenThread={props.onOpenThread ?? (() => undefined)}
+              onOpenProfile={() => undefined}
+              focusEventId={focusEventId}
+              isListFolded={false}
+              onToggleList={() => undefined}
+              isEmbedded={props.isEmbedded ?? false}
+              {...(props.onShowPins && { onShowPins: props.onShowPins })}
+              isAssistantOpen={props.isAssistantOpen ?? false}
+              onToggleAssistant={props.onToggleAssistant ?? (() => undefined)}
+            />
+            {seed.beside}
+          </>
         )}
       </ChatAppProvider>
     </QueryClientProvider>

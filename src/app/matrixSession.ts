@@ -254,6 +254,7 @@ export async function startMatrixServices(
     }
     void endHard()
   })
+  const isSupervised = credentials.isSupervised === true
   const services: MatrixServices = {
     chatRepository: chat.repository,
     timelines: chat.timelines,
@@ -271,10 +272,11 @@ export async function startMatrixServices(
     calls: new MatrixCalls(
       chat.client,
       () => Promise.resolve(options.liveKitUrl),
-      options.diagnostics
+      options.diagnostics,
+      { isSupervised }
     ),
     presence: new MatrixPresence(chat.client),
-    polls: new MatrixPolls(chat.client),
+    polls: new MatrixPolls(chat.client, { isSupervised }),
     ownProfile: new MatrixOwnProfile(chat.client),
     consentStore: new MatrixConsentStore(chat.client),
     pushPusher: new MatrixPushPusher(chat.client),
@@ -306,5 +308,5 @@ export async function startMatrixServices(
       subscribeSyncStopped: chat.subscribeSyncStopped
     }
   }
-  return credentials.isSupervised ? quietServices(services) : services
+  return isSupervised ? quietServices(services) : services
 }

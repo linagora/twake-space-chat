@@ -7,6 +7,7 @@ import { CodeBlock } from '@/ds/CodeBlock/CodeBlock'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /** What an agent needs to sign in as its bot, as environment variables. */
@@ -53,9 +54,15 @@ export function BotTokenPanel({
   )
   const copy = (what: 'token' | 'environment'): void => {
     const text = what === 'token' ? credentials.accessToken : environment
-    // A refused clipboard (no https, no permission) copies nothing: no event
+    // A refused or missing clipboard (no https, no permission) copies
+    // nothing: no event, and the owner is told
     void (async () => {
-      await navigator.clipboard.writeText(text)
+      try {
+        await navigator.clipboard.writeText(text)
+      } catch {
+        showToast({ message: t('chat.copyRefused'), isError: true })
+        return
+      }
       app.tracking.trackUiAction({
         name: 'bot_token_copied',
         what,

@@ -136,7 +136,9 @@ describe('the header of a room with a bot account', () => {
     ['no bot', [ME, PEER]],
     ['the assistant of twake-harness (@bot_)', [ME, '@bot_alice:test']],
     ['a bridge bot (_bot)', [ME, '@cs_bridge_bot:test']],
-    ['a person whose server is named bot', [ME, '@alice:bot.org']]
+    ['a person whose server is named bot', [ME, '@alice:bot.org']],
+    // Only the bots of this server are bot accounts of an owner (D943)
+    ['a @bot. account of another server', [ME, '@bot.alice.hermes:other.org']]
   ])('says nothing with %s', async (_name, memberIds) => {
     renderPane({ room: channel(), info: anInfo(), memberIds })
 

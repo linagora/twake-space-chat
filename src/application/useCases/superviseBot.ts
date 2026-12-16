@@ -15,11 +15,12 @@ export type SuperviseBotResult =
       error: 'too_many_accounts' | 'identity_failed' | 'not_supervised_here'
     }
 
+// `set_up_not_saved` is not ready: the recovery key exists nowhere else, so
+// the bot would get its token with an identity the owner could lose
 const READY = new Set<UnlockDeviceOutcome['status']>([
   'already_verified',
   'verified_from_vault',
-  'set_up',
-  'set_up_not_saved'
+  'set_up'
 ])
 
 /**

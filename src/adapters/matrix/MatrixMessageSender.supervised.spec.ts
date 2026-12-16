@@ -136,6 +136,16 @@ describe('a message written by the owner of a supervised bot account', () => {
     expect(sent[0]?.[MARK]).toBe(true)
   })
 
+  it('carries it on the copy of a message into a thread', async () => {
+    const { sender, sent } = await senderOf(true)
+
+    const result = await sender.saveCopyToThread(ROOM_ID, '$mine', '$root')
+
+    expect(result.ok).toBe(true)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.[MARK]).toBe(true)
+  })
+
   it('is not marked on the account of a person', async () => {
     const { sender, sent } = await senderOf(false)
 

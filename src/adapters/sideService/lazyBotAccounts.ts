@@ -6,7 +6,7 @@ import { type BotAccounts } from '@/application/ports/BotAccounts'
  * them, so the first page does not carry the adapter.
  *
  * How it works: each method waits for `import()` of the adapter, then passes
- * the call on; the module is loaded once and kept.
+ * the call on; the module is loaded once and kept, unless the load failed.
  *
  * Used by: wireChatApp.
  */
@@ -19,7 +19,12 @@ export function lazyBotAccounts(
       module => new module.SideServiceBotAccounts(baseUrl, getAuthorization)
     )
   let adapter: Promise<BotAccounts> | undefined
-  const port = (): Promise<BotAccounts> => (adapter ??= load())
+  // A failed load is forgotten: the next call imports the chunk again
+  const port = (): Promise<BotAccounts> =>
+    (adapter ??= load().catch((error: unknown) => {
+      adapter = undefined
+      throw error
+    }))
   return {
     fetchBots: async () => (await port()).fetchBots(),
     createBot: async input => (await port()).createBot(input),

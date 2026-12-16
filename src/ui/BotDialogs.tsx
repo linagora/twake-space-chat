@@ -10,6 +10,7 @@ import {
   TextField
 } from '@linagora/twake-mui'
 
+import { MAX_ACCOUNTS } from '@/app/sessionAccounts'
 import {
   BOT_QUOTA,
   botSlugFromName,
@@ -71,7 +72,9 @@ function BotDialog({
           {children}
           {error ? (
             <Alert severity="error" role="alert">
-              {t(botErrorKey(error), { max: BOT_QUOTA })}
+              {t(botErrorKey(error), {
+                max: error === 'no_account_slot' ? MAX_ACCOUNTS : BOT_QUOTA
+              })}
             </Alert>
           ) : null}
         </Stack>

@@ -42,6 +42,9 @@ export function quietServices<
       saveStatus: () => Promise.resolve({ ok: true }),
       savePreset: () => Promise.resolve({ ok: true }),
       syncDoNotDisturb: done,
+      // The loop behind `subscribe` also keeps the account online: a reader
+      // of the bot sees the people shown at their last known state
+      subscribe: () => () => undefined,
       subscribeFocus: () => () => undefined
     }),
     pushPusher: except(services.pushPusher, { save: done, remove: done }),

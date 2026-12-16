@@ -27,7 +27,8 @@ export function MessageReactions({
   onReact
 }: {
   reactions: Message['reactions']
-  onReact: (emoji: string) => void
+  /** Absent: the reactions show, nothing can be added or toggled (D943). */
+  onReact?: (emoji: string) => void
 }): ReactElement {
   const { t } = useI18n()
   const { bubbleAlign } = useDisplayPreferences()
@@ -51,10 +52,10 @@ export function MessageReactions({
             name: sender.name
           }))
         }))}
-        onToggle={onReact}
+        onToggle={emoji => onReact?.(emoji)}
         isFlat={bubbleAlign === 'left'}
         addLabel={t('chat.addReaction')}
-        onAdd={setAnchor}
+        onAdd={onReact ? setAnchor : undefined}
       />
       {isPickerBuilt ? (
         <ReactionPickerPopover
@@ -66,7 +67,7 @@ export function MessageReactions({
           onPick={emoji => {
             setAnchor(null)
             rememberEmoji(emoji)
-            onReact(emoji)
+            onReact?.(emoji)
           }}
         />
       ) : null}

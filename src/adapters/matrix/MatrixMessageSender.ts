@@ -20,7 +20,6 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
-import { SENT_BY_OWNER_KEY } from '@/domain/extensions'
 import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
@@ -35,6 +34,7 @@ import { buildOutgoingContent } from './outgoingContent'
 import { toCopiedContent, toForwardedContent } from './readMessages'
 import { isRoomEncrypted } from './roomEncryption'
 import { sendFailureReason } from './sendFailureReason'
+import { markedSentByOwner } from './sentByOwner'
 import { threadRootFor } from './threadRoot'
 
 // How long a message sent just after a reload waits for its room to sync
@@ -65,14 +65,9 @@ export class MatrixMessageSender implements MessageSender {
     this.#isSupervised = options.isSupervised === true
   }
 
-  /**
-   * What the owner writes as a supervised bot is marked, so that the bot, its
-   * agent and the other clients tell the owner from the agent (D943).
-   */
+  /** Marks what the owner writes as a supervised bot account (D943). */
   #marked<T extends object>(content: T): T {
-    return this.#isSupervised
-      ? { ...content, [SENT_BY_OWNER_KEY]: true }
-      : content
+    return markedSentByOwner(content, this.#isSupervised)
   }
 
   recordServerId(localId: string, serverId: string): void {
@@ -495,7 +490,9 @@ export class MatrixMessageSender implements MessageSender {
       this.#sendInThread(
         roomId,
         threadId,
-        toCopiedContent(event.getContent(), event.replyEventId !== undefined),
+        this.#marked(
+          toCopiedContent(event.getContent(), event.replyEventId !== undefined)
+        ),
         txnId
       )
     )

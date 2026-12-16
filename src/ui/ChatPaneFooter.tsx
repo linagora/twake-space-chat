@@ -24,6 +24,7 @@ import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { chatKeys, ownProfileQuery } from './queries'
 import { useOpenScheduled } from './scheduledRoute'
+import { useForgetTakeOver, useIsReadOnly, useTakeOver } from './takeOver'
 import { useComposerStyle } from './useComposerStyle'
 import { type ConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
@@ -54,6 +55,7 @@ export function ChatPaneFooter({
   footer: Footer | null
 } & FooterBarProps): ReactElement | null {
   const isFloating = useIsFloating(useComposerStyle())
+  useForgetTakeOver(bar.roomId)
   if (isHidden) return null
   return (
     <>
@@ -166,16 +168,17 @@ function DisabledComposer({
 
 /**
  * The composer, except in a supervised bot account (D943): there a bar says
- * the room is read only, and « Take over » shows the composer. Kept in the
- * state of the pane, keyed by the room: taking over one room, or one opening
- * of it, never unlocks another.
+ * the room is read only, and « Take over » shows the composer. The take-over
+ * is kept per room (`takeOver.ts`), so the thread window and the menus of
+ * its messages follow it; taking over one room never unlocks another.
  */
 function ComposerOrReadOnly(props: FooterBarProps): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, userId, isSupervised } = useChatApp()
-  const [isTakenOver, setIsTakenOver] = useState(false)
+  const { app, accountKey, userId } = useChatApp()
+  const isReadOnly = useIsReadOnly(props.roomId)
+  const takeOver = useTakeOver(props.roomId)
   const profile = useQuery(ownProfileQuery(app, accountKey)).data
-  if (!isSupervised || isTakenOver) return <RoomComposerField {...props} />
+  if (!isReadOnly) return <RoomComposerField {...props} />
   return (
     <Stack
       direction="row"
@@ -198,7 +201,7 @@ function ComposerOrReadOnly(props: FooterBarProps): ReactElement {
             roomId: props.roomId,
             input: 'pointer'
           })
-          setIsTakenOver(true)
+          takeOver()
         }}
       >
         {t('chat.takeOver')}

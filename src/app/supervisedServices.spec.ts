@@ -1,3 +1,6 @@
+import { type MatrixClient } from 'matrix-js-sdk'
+
+import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { makeMarkRoomAsRead } from '@/application/useCases/markRoomAsRead'
 import { InMemoryCalls } from '@/test/fakes/InMemoryCalls'
@@ -163,5 +166,35 @@ describe('the services of a supervised account', () => {
     expect(await quiet.calls.fetchActiveCallRoomIds()).toEqual(
       await calls.fetchActiveCallRoomIds()
     )
+  })
+})
+
+describe('the presence of a supervised account, listened to', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('never keeps the account online: no presence is sent while a screen listens', async () => {
+    const setPresence = jest.fn(() => Promise.resolve())
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the calls used
+    const client = {
+      getUserId: () => '@bot.alice.hermes:test',
+      getPresence: () => Promise.resolve({ status_msg: '' }),
+      setPresence
+    } as unknown as MatrixClient
+    const { quiet } = fakes()
+    const presence = quietServices({
+      ...quiet,
+      presence: new MatrixPresence(client)
+    }).presence
+
+    const stop = presence.subscribe(() => undefined)
+    await jest.advanceTimersByTimeAsync(5 * 60 * 1000)
+    stop()
+
+    expect(setPresence).not.toHaveBeenCalled()
   })
 })

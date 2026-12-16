@@ -15,6 +15,9 @@ const QUOTA_ERRCODE = 'APP.TWAKE.BOT_QUOTA'
 /** The errcode of a 409 on a token: the bot has no encryption set up yet. */
 const NOT_READY_ERRCODE = 'APP.TWAKE.BOT_IDENTITY_NOT_READY'
 
+/** The errcode of a 409 on a token: the bot drifted and is suspended. */
+const SUSPENDED_ERRCODE = 'APP.TWAKE.BOT_SUSPENDED'
+
 const FAILED = { ok: false, error: 'request_failed' } as const
 
 type Answer = { ok: true; body: unknown } | { ok: false; error: BotError }
@@ -54,6 +57,7 @@ function errorOf(status: number, body: unknown): BotError {
   if (status === 409) {
     const errcode = isRecord(body) ? body.errcode : undefined
     if (errcode === NOT_READY_ERRCODE) return 'identity_not_ready'
+    if (errcode === SUSPENDED_ERRCODE) return 'suspended'
     return errcode === QUOTA_ERRCODE ? 'quota_reached' : 'slug_taken'
   }
   return 'request_failed'

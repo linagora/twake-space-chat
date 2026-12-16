@@ -29,6 +29,7 @@ import {
 import { APP_VERSION } from '@/app/config'
 import {} from '@/app/languages'
 import { useSession } from '@/app/session'
+import { MAX_ACCOUNTS } from '@/app/sessionAccounts'
 import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { useDense } from '@/ds/Density/Density'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -99,7 +100,8 @@ export function SettingsScreen(): ReactElement {
   // The same space above the line of a section as under it
   const gap = useSettingsGap()
   const { app, userId, supportUrl, homeserverUrl } = useChatApp()
-  const { signOut } = useSession()
+  const session = useSession()
+  const { signOut } = session
   const navigate = useNavigate()
   const { section: param } = useParams()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
@@ -199,6 +201,10 @@ export function SettingsScreen(): ReactElement {
             content: (
               <BotsSetting
                 homeserverUrl={homeserverUrl ?? ''}
+                hasFreeAccountSlot={() =>
+                  session.state.status !== 'ready' ||
+                  session.state.accounts.length < MAX_ACCOUNTS
+                }
                 onSupervise={supervision =>
                   superviseBot({
                     ...supervision,
