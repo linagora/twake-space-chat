@@ -4236,6 +4236,14 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 
 Owner switch: on puts `m.space.child` at `users_default`; off (default) removes the key. Moves: channel admins. Risk: removal too.
 
+## D953. The card of a person of another server is read on the ToM of their server (asked by Clément, 2026-12-16; follows D11, D418)
+
+- **Why**: the own ToM has neither their e-mail nor the visibility they chose; their card showed neither.
+- **What**: `makeFetchPerson` reads the own server's people on the own ToM, the others through `RemoteTomPeople`: well-known of their server name, `POST /_matrix/identity/v2/account/register` with a Matrix OpenID token (Identity Service API v2) for a token, `GET /_twake/v1/user_info/{id}` with it. One token per server, one new registration on a 401, null on any failure; never a fallback to the own ToM.
+- **Matrix spec** (D418): Identity Service API v2; the access token is never sent to another server.
+- **Risk**: one request to their well-known and to their ToM per server; their ToM may ask for terms (`M_TERMS_NOT_SIGNED`), then the card stays bare.
+- `src/adapters/tom/RemoteTomPeople.ts`, `src/application/useCases/directory.ts`; specs `RemoteTomPeople.spec.ts`, `directory.spec.ts`.
+
 ## Dxxx. The « + » menu with search, in both composers (asked by Clément, 2026-12-16; prototype of Bob and Swann)
 
 The « + » of the Modern and of the Compact composer opens a panel of actions above the field, with a search.

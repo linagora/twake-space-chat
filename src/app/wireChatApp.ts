@@ -25,6 +25,7 @@ import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBo
 import { lazyBotAccounts } from '@/adapters/sideService/lazyBotAccounts'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
 import { TwakeTasks } from '@/adapters/tasks/TwakeTasks'
+import { RemoteTomPeople } from '@/adapters/tom/RemoteTomPeople'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
@@ -158,6 +159,8 @@ export function wireChatApp(
     directory: tomUrl
       ? new TomDirectory(tomUrl, getAuthorizationHeader)
       : undefined,
+    remotePeople: new RemoteTomPeople(() => matrix.session.getOpenIdToken()),
+    ownUserId: credentials.userId,
     botProvisioning: sideServiceUrl
       ? new SideServiceBotProvisioning(sideServiceUrl, sideServiceOpenId)
       : undefined,
