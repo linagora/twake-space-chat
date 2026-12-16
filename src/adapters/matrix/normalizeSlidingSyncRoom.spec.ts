@@ -124,6 +124,44 @@ describe('normalizeSlidingSyncRoom', () => {
     ).toBeUndefined()
   })
 
+  it('maps a room created as a forum, and keeps it between responses', () => {
+    const first = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('m.room.create', { type: 'app.twake.chat.forum' })
+        ]
+      })
+    )
+    const next = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      { name: 'Bugs & idées' },
+      first
+    )
+
+    expect(first.room.isForum).toBe(true)
+    expect(first.room.isSpace).toBe(false)
+    expect(first.room.isVoice).toBeFalsy()
+    expect(next.room.isForum).toBe(true)
+  })
+
+  it('does not take a channel, a voice room or a Broadcast for a forum', () => {
+    const typeOf = (type?: string): boolean | undefined =>
+      normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.create', type ? { type } : {})
+          ]
+        })
+      ).room.isForum
+
+    expect(typeOf()).toBeFalsy()
+    expect(typeOf('app.twake.chat.voice_room')).toBeFalsy()
+    expect(typeOf('app.twake.chat.page')).toBeFalsy()
+    expect(typeOf('m.space')).toBeFalsy()
+  })
+
   it('maps a room created as the notes of the user, and keeps it between responses', () => {
     const first = normalizeSlidingSyncRoom(
       ROOM_ID,

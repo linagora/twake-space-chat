@@ -4379,3 +4379,13 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Left for later**: voice gestures (hold to record, slide to cancel or lock; PR 2b); the « + » menu with search and the new actions (note, video link, document, presentation, spreadsheet; PR 2c); the mandatory first-run dialog with random preselection (PR 3).
 - **Risk**: whoever chose Classic lands on Modern until they choose again. A soft-wrapped single line keeps the clamped 100 px radius (the 24 px comes with a line break, a card or another row). The sizes are pinned by the e2e (written, not run, D616), not by the specs: jsdom has no layout.
 - `src/ds/Composer/CompactBar.tsx`; specs `Composer.compact.spec.tsx`; e2e `composer-style.e2e.ts`.
+
+## D949. A forum room: posts with votes and a status (asked by Clément, 2026-12-16; follows D3, D418)
+
+No spec nor MSC defines a forum: threads and reactions of the spec carry it.
+- **Room**: `app.twake.chat.forum` in `m.room.create` (`Room.isForum`); status state at power 50.
+- **Post**: a main timeline message, body « Title\n\nText », `app.twake.chat.forum_post` `{ title ≤ 200, kind: bug | idea }`; its thread holds the replies (count and activity from the server summary).
+- **Vote**: a « 👍 » `m.reaction`, distinct senders, read by `/relations` per post.
+- **Status**: state `app.twake.chat.forum_status` keyed by the post (review, confirmed, planned, in_progress, done), plus an `m.notice` in its thread.
+- **Duplicates**: posts sharing min(2, words) words of 5+ letters by their first 5.
+- **Risk**: one request per post for the votes; other clients see threads and 👍.

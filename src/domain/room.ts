@@ -38,6 +38,11 @@ export interface Room {
    * from a list kept by an older session.
    */
   isPage?: boolean
+  /**
+   * A forum room: feedback posts that people vote for and moderators give a
+   * status. Absent from a list kept by an older session.
+   */
+  isForum?: boolean
   /** `mxc://` URI of its picture; absent from a list kept by an older session. */
   avatarUrl?: string | null
   /** Its canonical alias, e.g. `#general:twake.app`; absent when it has none. */
@@ -83,6 +88,7 @@ export interface Room {
 
 // The custom types are declared in the registry; the room module keeps its names
 export {
+  FORUM_ROOM_TYPE,
   GIFS_STATE_TYPE,
   NOTES_ROOM_ACCOUNT_DATA,
   NOTES_ROOM_TYPE,

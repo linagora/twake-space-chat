@@ -9,8 +9,9 @@ import {
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
 import { expected, ignoreExpected } from '@/domain/expected'
-import { CALL_MEMBER_TYPE } from '@/domain/extensions'
+import { CALL_MEMBER_TYPE, FORUM_STATUS_TYPE } from '@/domain/extensions'
 import {
+  FORUM_ROOM_TYPE,
   GIFS_STATE_TYPE,
   PAGE_ROOM_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
@@ -50,6 +51,9 @@ function creationContent(
   }
   if (room.kind === 'page')
     return { creation_content: { type: PAGE_ROOM_TYPE } }
+  if (room.kind === 'forum') {
+    return { creation_content: { type: FORUM_ROOM_TYPE } }
+  }
   return {}
 }
 
@@ -80,6 +84,8 @@ function powerLevelsOverride(
       // The Scribe and the GIFs are switches of the owner too (D215, D146)
       [SCRIBE_STATE_TYPE]: ADMIN_LEVEL,
       [GIFS_STATE_TYPE]: ADMIN_LEVEL,
+      // Moderators give the status of a post of a forum
+      [FORUM_STATUS_TYPE]: MODERATOR_LEVEL,
       // Followers react when the Broadcast lets them (D90)
       ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
     }

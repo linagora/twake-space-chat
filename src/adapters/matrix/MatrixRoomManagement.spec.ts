@@ -321,6 +321,51 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
   })
 })
 
+describe('buildCreateRoomOptions of a forum room', () => {
+  const forum = {
+    name: 'Bugs & idées',
+    topic: '',
+    kind: 'forum' as const,
+    parentSpaceId: null
+  }
+
+  it('types a forum room in its creation, in the clear unless asked', () => {
+    const options = buildCreateRoomOptions(forum)
+
+    expect(options.creation_content).toEqual({ type: 'app.twake.chat.forum' })
+    expect(stateOf(options).map(event => event.type)).not.toContain(
+      'm.room.encryption'
+    )
+    expect(
+      stateOf(buildCreateRoomOptions({ ...forum, isEncrypted: true })).map(
+        event => event.type
+      )
+    ).toContain('m.room.encryption')
+  })
+
+  it('lets every member write a post, and keeps the status to moderators', () => {
+    const levels = buildCreateRoomOptions(forum)
+      .power_level_content_override as {
+      events_default?: number
+      events?: Record<string, number>
+    }
+
+    expect(levels.events_default).toBeUndefined()
+    expect(levels.events?.['app.twake.chat.forum_status']).toBe(50)
+  })
+
+  it('is made inside a space like any channel', () => {
+    const options = buildCreateRoomOptions({
+      ...forum,
+      parentSpaceId: '!space:twake.app'
+    })
+
+    expect(stateOf(options).map(event => event.type)).toContain(
+      'm.space.parent'
+    )
+  })
+})
+
 describe('MatrixRoomManagement.saveRoom in a space', () => {
   const forbidden = new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
   const client = (
