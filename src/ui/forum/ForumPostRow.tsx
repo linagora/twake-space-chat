@@ -45,7 +45,7 @@ export function ForumPostRow({
         />
       }
     >
-      <Stack gap={0.5}>
+      <Stack gap={0.5} grow>
         <PostChips kind={post.kind} status={post.status} />
         <Typography
           variant="subtitle1"
