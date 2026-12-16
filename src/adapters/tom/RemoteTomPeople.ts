@@ -13,7 +13,7 @@ import { tomRequest } from './tomRequest'
  * alone knows their e-mail and the visibility they chose. The client signs in
  * there with a token of the identity service got from a Matrix OpenID token
  * (Identity Service API v2, `/account/register`), never its access token
- * (DECISION.md D952). The token is kept per server.
+ * (DECISION.md D953). The token is kept per server.
  */
 export class RemoteTomPeople implements RemotePeople {
   readonly #getOpenIdToken: () => Promise<OpenIdToken>

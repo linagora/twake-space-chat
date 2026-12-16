@@ -39,6 +39,7 @@ import { usePublicPageSection } from './RoomPublicPageSection'
 import { useScribeSection } from './RoomScribeSection'
 import { RoomSettings } from './RoomSettings'
 import { useSuggestionsSection } from './RoomSuggestionsSection'
+import { useAddChannelsSection } from './SpaceAddChannelsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { lengthHint } from './lengthHint'
@@ -123,6 +124,7 @@ export function RoomEditPanel({
   ).length
   const suggestionsSection = useSuggestionsSection(info.roomId)
   const gifsSection = useGifsSection(info.roomId)
+  const addChannelsSection = useAddChannelsSection(info.roomId)
   const scribeSection = useScribeSection(info.roomId)
   const publicPageSection = usePublicPageSection(info.roomId)
   useEffect(() => {
@@ -237,6 +239,7 @@ export function RoomEditPanel({
     ...(suggestionsSection ? [suggestionsSection] : []),
     // A space has no composer: its GIFs mean nothing
     ...(gifsSection && !isSpace ? [gifsSection] : []),
+    ...(addChannelsSection ? [addChannelsSection] : []),
     ...(scribeSection ? [scribeSection] : []),
     ...(publicPageSection ? [publicPageSection] : [])
   ]

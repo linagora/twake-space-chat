@@ -414,6 +414,26 @@ export function makeSetChannelGifs({
     )
 }
 
+/** The switch « Members can add channels » of a space, for its owner (D952). */
+export function makeSetMembersAddChannels({
+  roomManagement,
+  analytics
+}: Deps): SetChannelGifs {
+  return (spaceId, enabled, input) =>
+    tracked(
+      analytics,
+      enabled
+        ? { name: 'space_members_add_channels_enabled', spaceId, input }
+        : { name: 'space_members_add_channels_disabled', spaceId, input },
+      () => roomManagement.saveMembersAddChannels(spaceId, enabled),
+      errorCode => ({
+        name: 'space_members_add_channels_toggle_failed',
+        spaceId,
+        errorCode
+      })
+    )
+}
+
 export type SetChannelScribe = SetChannelGifs
 
 /** The switch of the Scribe of an encrypted channel, for its owner (D215). */

@@ -55,8 +55,7 @@ import {
 import { createRoom, ENCRYPTION_STATE } from './roomCreation'
 import { isRoomEncrypted } from './roomEncryption'
 import { answerInvite, inviteMember, readInvites } from './roomInvites'
-import { attempt } from './roomManagementSupport'
-import { viaFor } from './roomManagementSupport'
+import { attempt, viaFor } from './roomManagementSupport'
 import {
   readBannedMembers,
   readFollowRequests,
@@ -70,6 +69,7 @@ import {
 } from './roomPermissions'
 import {
   changePageStyle,
+  changeMembersAddChannels,
   changeRoomAvatar,
   changeRoomSettings,
   changeRoomState,
@@ -78,12 +78,8 @@ import {
 import { moveRoomToSpace } from './spaceLinks'
 
 export { buildCreateRoomOptions } from './roomCreation'
-export {
-  hasCreators,
-  isSpaceManaged,
-  ownershipTransferContent,
-  spaceBridgeOf
-} from './roomPermissions'
+export { hasCreators, isSpaceManaged, spaceBridgeOf } from './roomPermissions'
+export { ownershipTransferContent }
 
 type Saved = Promise<Result<RoomManagementError>>
 
@@ -236,6 +232,10 @@ export class MatrixRoomManagement implements RoomManagement {
 
   saveRoomGifs(roomId: string, enabled: boolean): Saved {
     return changeRoomState(this.#client, roomId, GIFS_STATE_TYPE, { enabled })
+  }
+
+  saveMembersAddChannels(spaceId: string, enabled: boolean): Saved {
+    return changeMembersAddChannels(this.#client, spaceId, enabled)
   }
 
   saveRoomScribe(roomId: string, enabled: boolean): Saved {

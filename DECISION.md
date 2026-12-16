@@ -4322,7 +4322,11 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
 
-## D952. The card of a person of another server is read on the ToM of their server (asked by Clément, 2026-12-16; follows D11, D418)
+## D952. Members may add channels to a space (2026-12-16)
+
+Owner switch: on puts `m.space.child` at `users_default`; off (default) removes the key. Moves: channel admins. Risk: removal too.
+
+## D953. The card of a person of another server is read on the ToM of their server (asked by Clément, 2026-12-16; follows D11, D418)
 
 - **Why**: the own ToM has neither their e-mail nor the visibility they chose; their card showed neither.
 - **What**: `makeFetchPerson` reads the own server's people on the own ToM, the others through `RemoteTomPeople`: well-known of their server name, `POST /_matrix/identity/v2/account/register` with a Matrix OpenID token (Identity Service API v2) for a token, `GET /_twake/v1/user_info/{id}` with it. One token per server, one new registration on a 401, null on any failure; never a fallback to the own ToM.

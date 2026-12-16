@@ -91,6 +91,29 @@ export function ownershipTransferContent(
   }
 }
 
+/**
+ * The levels with `m.space.child` at `users_default` (D952), or without its
+ * key, so that `state_default` applies again.
+ */
+export function membersAddChannelsContent(
+  content: Record<string, unknown>,
+  enabled: boolean
+): Record<string, unknown> {
+  const { 'm.space.child': _removed, ...others } = isRecord(content.events)
+    ? content.events
+    : {}
+  const usersDefault = content.users_default
+  return {
+    ...content,
+    events: enabled
+      ? {
+          ...others,
+          'm.space.child': typeof usersDefault === 'number' ? usersDefault : 0
+        }
+      : others
+  }
+}
+
 /** Creators of a room v12: they sit above every power level and are never banned. */
 export function creatorsOf(room: Room): Set<string> {
   const create = liveState(room)?.getStateEvents(EventType.RoomCreate, '')

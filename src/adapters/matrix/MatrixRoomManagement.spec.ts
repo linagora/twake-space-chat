@@ -497,6 +497,100 @@ describe('transfer of ownership (D95, D680)', () => {
   })
 })
 
+describe('MatrixRoomManagement.saveMembersAddChannels (D952)', () => {
+  const run = async (
+    enabled: boolean,
+    levels: Record<string, unknown>
+  ): Promise<jest.SpyInstance> => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    jest.spyOn(fake, 'getRoom').mockReturnValue({
+      getLiveTimeline: () => ({
+        getState: () => ({
+          getStateEvents: () => ({ getContent: () => levels })
+        })
+      })
+    } as never)
+    const send = jest.spyOn(fake, 'sendStateEvent').mockResolvedValue({
+      event_id: '$e'
+    })
+    await expect(
+      new MatrixRoomManagement(fake).saveMembersAddChannels('!s', enabled)
+    ).resolves.toEqual({ ok: true })
+    return send
+  }
+
+  it('on: m.space.child takes users_default, the rest of the content kept', async () => {
+    const send = await run(true, {
+      users_default: 10,
+      state_default: 50,
+      events: { 'm.room.name': 50 },
+      users: { '@alice:t': 100 }
+    })
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledWith(
+      '!s',
+      'm.room.power_levels',
+      {
+        users_default: 10,
+        state_default: 50,
+        events: { 'm.room.name': 50, 'm.space.child': 10 },
+        users: { '@alice:t': 100 }
+      },
+      ''
+    )
+  })
+
+  it('on, with no users_default: level 0', async () => {
+    const send = await run(true, { users: { '@alice:t': 100 } })
+
+    expect(send).toHaveBeenCalledWith(
+      '!s',
+      'm.room.power_levels',
+      { users: { '@alice:t': 100 }, events: { 'm.space.child': 0 } },
+      ''
+    )
+  })
+
+  it('off: the key is removed, the other events kept', async () => {
+    const send = await run(false, {
+      users_default: 0,
+      events: { 'm.room.name': 50, 'm.space.child': 0 }
+    })
+
+    expect(send).toHaveBeenCalledWith(
+      '!s',
+      'm.room.power_levels',
+      { users_default: 0, events: { 'm.room.name': 50 } },
+      ''
+    )
+  })
+
+  it('answers not_found for a space the client does not know, and sends nothing', async () => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    jest.spyOn(fake, 'getRoom').mockReturnValue(null)
+    const send = jest.spyOn(fake, 'sendStateEvent')
+
+    await expect(
+      new MatrixRoomManagement(fake).saveMembersAddChannels('!nope', true)
+    ).resolves.toEqual({ ok: false, error: 'not_found' })
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('off, with no other event: no key left to remove, the content stays valid', async () => {
+    const send = await run(false, { events: { 'm.space.child': 0 } })
+
+    const [, , content] = send.mock.calls[0] as [string, string, object]
+    expect(JSON.stringify(content)).not.toContain('m.space.child')
+  })
+})
+
 describe('MatrixRoomManagement.saveInviteAnswer', () => {
   const client = (
     isDirect: boolean,

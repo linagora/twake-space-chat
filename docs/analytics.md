@@ -414,6 +414,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `channel_gifs_enabled` | The owner of a channel turns its GIFs back on (D146) | `roomId`, `input` |
 | `channel_gifs_disabled` | The owner of a channel turns its GIFs off (D146) | `roomId`, `input` |
 | `channel_gifs_toggle_failed` | | `roomId`, `errorCode` |
+| `space_members_add_channels_enabled` | The owner of a space lets its members add channels (D952) | `spaceId`, `input` |
+| `space_members_add_channels_disabled` | The owner of a space stops its members adding channels (D952) | `spaceId`, `input` |
+| `space_members_add_channels_toggle_failed` | | `spaceId`, `errorCode` |
 | `channel_scribe_enabled` | The owner of an encrypted channel turns its Scribe on (D215) | `roomId`, `input` |
 | `channel_scribe_disabled` | The owner of an encrypted channel turns its Scribe off (D215) | `roomId`, `input` |
 | `channel_scribe_toggle_failed` | | `roomId`, `errorCode` |

@@ -527,6 +527,11 @@
       "on": "GIFs show in this channel.",
       "off": "GIFs are turned off in this channel: Twake Chat neither sends nor shows them."
     },
+    "spaceAddChannels": {
+      "title": "Members can add channels",
+      "on": "Members can add the channels they administer to this space.",
+      "off": "Only admins can add channels."
+    },
     "scribe": {
       "title": "Writing help (Scribe)",
       "on": "A draft that a member rewrites with Scribe leaves the end-to-end encryption and goes to the AI of the organisation's workplace, one text at a time.",

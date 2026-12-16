@@ -99,7 +99,7 @@ const serverOf = (userId: string): string =>
 
 /**
  * What ToM knows of a person (e-mail, phone), for their card: the own ToM for
- * the own server, the ToM of their server for another (D952).
+ * the own server, the ToM of their server for another (D953).
  */
 export function makeFetchPerson(deps: {
   directory: Directory

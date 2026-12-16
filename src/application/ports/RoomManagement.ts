@@ -127,6 +127,11 @@ export interface RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>>
+  /** Lets the members of a space add channels to it, or stops it (D952). */
+  saveMembersAddChannels(
+    spaceId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>>
   /** Turns the Scribe of the encrypted room on or off (D215). */
   saveRoomScribe(
     roomId: string,

@@ -328,6 +328,10 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
+  "LinkPreviewRow": {
+    "status": "no-figma",
+    "note": "Chat only: the next links of a message under its LinkPreviewCard, absent from Library Twake"
+  },
   "LinkRow": {
     "status": "mapped",
     "figma": {

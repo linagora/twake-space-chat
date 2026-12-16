@@ -260,6 +260,7 @@ import {
   makeCreateRoom,
   makeFinishNewRoom,
   makeSetChannelGifs,
+  makeSetMembersAddChannels,
   makeSetChannelScribe,
   makeEncryptRoom,
   makeSetChannelPublicPage,
@@ -360,7 +361,7 @@ export function createChatApp(deps: {
   analytics: Analytics
   /** Absent without a ToM server. */
   directory?: Directory
-  /** The ToM of other servers (D952); with `ownUserId`, absent in tests. */
+  /** The ToM of other servers (D953); with `ownUserId`, absent in tests. */
   remotePeople?: RemotePeople
   ownUserId?: string
   botProvisioning?: BotProvisioning
@@ -652,6 +653,7 @@ export function createChatApp(deps: {
           }
         : null,
       setChannelGifs: makeSetChannelGifs(manage),
+      setMembersAddChannels: makeSetMembersAddChannels(manage),
       setChannelScribe: makeSetChannelScribe(manage),
       encryptRoom: makeEncryptRoom({ ...manage, suggestionsUserId }),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
