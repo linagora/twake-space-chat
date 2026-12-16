@@ -40,7 +40,11 @@ async function post(
   return saved.postId
 }
 
-function mount(forum: Forum, openPostId: string | null = null, lang?: 'fr') {
+function mount(
+  forum: Forum,
+  openPostId: string | null = null,
+  lang?: 'fr'
+): ReturnType<typeof renderForum> {
   return renderForum(
     <ForumView
       roomId={FORUM_ROOM}
@@ -66,9 +70,7 @@ async function show(
 const rows = (): HTMLElement[] =>
   within(screen.getByRole('list', { name: 'Posts' })).getAllByRole('listitem')
 const titles = (): string[] =>
-  rows().map(
-    row => within(row).getByTestId('forum-post-title').textContent ?? ''
-  )
+  rows().map(row => within(row).getByTestId('forum-post-title').textContent)
 const vote = (title: string): HTMLElement =>
   screen.getByRole('button', { name: `Vote for ${title}` })
 const search = (): HTMLElement =>

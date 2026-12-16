@@ -172,9 +172,10 @@ describe('an open post', () => {
 describe('« Me too »', () => {
   it('shows the count and whether the user voted', async () => {
     await open({
-      seed: async forum => {
+      seed: forum => {
         forum.voteAs('@a:test', POST)
         forum.voteAs('@b:test', POST)
+        return Promise.resolve()
       }
     })
 

@@ -103,7 +103,8 @@ describe('the form of a new forum', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalled()
     })
-    expect(String(mockNavigate.mock.calls[0]?.[0])).toContain('!new1')
+    const [to] = mockNavigate.mock.calls[0] as [string]
+    expect(to).toContain('!new1')
   })
 
   it('asks for a name before it makes anything, and goes nowhere', async () => {

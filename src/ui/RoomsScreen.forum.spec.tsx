@@ -7,7 +7,7 @@
  * another post opened scrolls the pane back to its top.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import {
   Children,
   createContext,
@@ -20,7 +20,6 @@ import {
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
-import { type Message } from '@/domain/message'
 import {
   NO_PERMISSIONS,
   computeRole,
