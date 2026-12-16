@@ -102,7 +102,7 @@ import { useLongPressAround } from '@/ds/watchLongPress'
 
 import { CallMessage } from './CallMessage'
 import { DriveFileCards } from './DriveFileCards'
-import { LinkPreview } from './LinkPreview'
+import { LinkPreviews } from './LinkPreview'
 import { findMessageLink, LinkedMessage } from './LinkedMessage'
 import { findRoomLink, LinkedRoom } from './LinkedRoom'
 import { useMessageEmails } from './MailCompose'
@@ -151,6 +151,8 @@ export const AVATAR_SIZE = 32
 
 /** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
+/** A message shows no more cards than this: it is written by anyone. */
+const MAX_LINK_PREVIEWS = 3
 
 /** The quick row of the message menu (mockup 4): fixed. */
 const QUICK_REACTIONS = ['💜', '👍', '👎', '😂', '😮', '😢']
@@ -991,13 +993,17 @@ function MessageItemView({
   const linkedRoom = linkedMessage ? null : findRoomLink(links, parseLink)
   // A link to a task or a Drive share has its card instead (D211: the
   // homeserver never sees it)
-  const previewHref = links.find(
-    href =>
+  const previewHrefs: string[] = []
+  for (const href of new Set(links)) {
+    if (previewHrefs.length === MAX_LINK_PREVIEWS) break
+    if (
       !href.startsWith('https://matrix.to/') &&
       parseLink(href) === null &&
       taskLinksOf(href, twakeTasksUrl ?? '').length === 0 &&
       driveShareLinksOf(href, twakeDriveUrl ?? '').length === 0
-  )
+    )
+      previewHrefs.push(href)
+  }
   // The servers of the link join a room of another server
   const openRoomLink = (
     roomId: string,
@@ -1163,7 +1169,7 @@ function MessageItemView({
           isTextAlone(
             message,
             shown.text,
-            previewHref !== undefined || linkedMessage !== null
+            previewHrefs.length > 0 || linkedMessage !== null
           ))
       }
       content={
@@ -1251,15 +1257,14 @@ function MessageItemView({
                 </TranslatedText>
               </LinkedRoom>
             </LinkedMessage>
-            {/* The first web link, previewed as in the links of the info
-              (#568); an encrypted room never asks the homeserver (D211). The
-              card of a linked message wins: one card per message */}
-            {previewHref &&
-            !isEncryptedRoom &&
-            !linkedMessage &&
-            !linkedRoom ? (
-              <LinkPreview roomId={roomId} href={previewHref} />
-            ) : null}
+            {/* The web links, previewed as in the links of the info (#568);
+              an encrypted room never asks the homeserver (D211). The card of
+              a linked message or room wins over them */}
+            {!isEncryptedRoom && !linkedMessage && !linkedRoom
+              ? previewHrefs.length > 0 && (
+                  <LinkPreviews roomId={roomId} hrefs={previewHrefs} />
+                )
+              : null}
             <TaskCards text={shown.text} />
             <DriveFileCards text={shown.text} />
           </>
