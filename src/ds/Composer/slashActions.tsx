@@ -56,7 +56,7 @@ export interface SlashEdit {
  * A click as the handlers of the buttons read it: no detail (0) is the
  * keyboard, any other the pointer (`inputOf`, for the analytics).
  */
-const clickOf = (input: 'pointer' | 'keyboard'): MouseEvent =>
+export const clickOf = (input: 'pointer' | 'keyboard'): MouseEvent =>
   new MouseEvent('click', { detail: input === 'keyboard' ? 0 : 1 })
 
 /**

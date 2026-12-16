@@ -441,6 +441,21 @@
     "readingAs": "Lecture en tant que %{name} (lecture seule)",
     "takeOver": "Prendre la main"
   },
+  "plusMenu": {
+    "close": "Fermer",
+    "search": "Tapez pour rechercher",
+    "noResults": "Aucune action trouvée pour « %{query} »",
+    "deviceTitle": "Importer depuis l'appareil",
+    "deviceDescription": "Cet appareil • Joindre des photos, vidéos ou fichiers",
+    "driveTitle": "Importer depuis Twake Drive",
+    "driveDescription": "Twake Drive • Joindre un fichier de votre drive",
+    "pollTitle": "Créer un sondage",
+    "pollDescription": "Sondages • Poser une question avec des options",
+    "eventTitle": "Créer un événement",
+    "eventDescription": "Agenda • Créer une invitation à un nouvel événement",
+    "taskTitle": "Créer une tâche",
+    "taskDescription": "Tâches • Créer une tâche dans cette conversation"
+  },
   "info": {
     "title": {
       "contact": "Infos du contact",

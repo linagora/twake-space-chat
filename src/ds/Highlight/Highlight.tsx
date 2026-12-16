@@ -9,15 +9,19 @@ import { findMatches } from './findMatches'
 export function Highlight({
   text,
   query,
-  isAccent = false
+  isAccent = false,
+  isFirstOnly = false
 }: {
   text: string
   query: string
   /** The match in the accent colour, as the people picker (no tint). */
   isAccent?: boolean
+  /** Only the first match is marked (a line that repeats the word). */
+  isFirstOnly?: boolean
 }): ReactElement {
   const theme = useTheme()
-  const ranges = findMatches(text, query)
+  const found = findMatches(text, query)
+  const ranges = isFirstOnly ? found.slice(0, 1) : found
   if (ranges.length === 0) return <>{text}</>
   const parts: ReactElement[] = []
   let at = 0

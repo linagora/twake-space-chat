@@ -35,11 +35,13 @@ import { Trailing } from './ComposerTools'
 import { type FormattingLabels, type ScribeProps } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
+import { PlusPanel, PlusSearch, type PlusMenuLabels } from './PlusPanel'
 import { ComposerPreview, PreviewToggle, usePreview } from './Preview'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
 import { eraseMention } from './mentionMarks'
+import { type PlusDialogSource, type PlusSource } from './plusRows'
 import {
   closeCodeBlock,
   openCodeBlock,
@@ -59,6 +61,7 @@ import {
 } from './types'
 import { useCollapsedOnPhone } from './useCollapsedOnPhone'
 import { useFormatting } from './useFormatting'
+import { usePlusMenu } from './usePlusMenu'
 import { useSuggestions } from './useSuggestions'
 import { isImeEnter, isSubmitEnter } from '../imeEnter'
 import { arriving, EASE_OUT } from '../motion'
@@ -92,6 +95,10 @@ export interface ComposerProps {
   attachLabel: string
   /** The file of the computer, in the menu of the « + »: « Add from device ». */
   computerLabel?: string
+  /** The rest of the subtitle of that row: « This device • Attach photos… ». */
+  computerDescription?: string
+  /** The words of the panel of the « + »: close, search, nothing found. */
+  attachMenu?: PlusMenuLabels
   sendLabel: string
   /**
    * The entry of the menu of Send (right click, long press, menu key):
@@ -164,9 +171,9 @@ export interface ComposerProps {
    */
   attachments?: ComposerAttachments
   /** Files of Twake Drive, in the menu of the « + » (D36); absent: none. */
-  drive?: { label: string; onClick: () => void }
+  drive?: PlusDialogSource
   /** A poll, in the menu of the « + » (D54); absent: none. */
-  poll?: { label: string; onClick: () => void }
+  poll?: PlusDialogSource
   /**
    * How it is drawn (the setting `composerStyle`, D675): `new`, the default,
    * a row of small tools under the text; `compact`, one row with « + » and
@@ -175,7 +182,7 @@ export interface ComposerProps {
    */
   layout?: ComposerLayout
   /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
-  meeting?: { label: string; onClick: (event: MouseEvent) => void }
+  meeting?: PlusSource
   /**
    * The app actions « / » offers after the block formats (2026-12-09), with
    * the items of the « + » above (the task is in both): « Associate a
@@ -186,7 +193,7 @@ export interface ComposerProps {
    */
   associateMeeting?: { label: string; onClick: (anchor: HTMLElement) => void }
   /** « Create a task »: in the « + » after the meeting, and in « / ». */
-  task?: { label: string; onClick: (event: MouseEvent) => void }
+  task?: PlusSource
   taskWithAssistant?: { label: string; onClick: (text: string) => void }
   /** The group label of those actions in the list of « / »: « Actions ». */
   actionsLabel?: string
@@ -257,6 +264,13 @@ function fieldRadius(isPhone: boolean, isCollapsed: boolean): string {
   return isCollapsed ? '28px' : '22px'
 }
 
+// ponytail: the screens always name them; the default keeps the panel named
+const DEFAULT_PLUS_LABELS: PlusMenuLabels = {
+  closeLabel: 'Close',
+  searchPlaceholder: 'Type to search',
+  noResultsLabel: query => `No actions found for "${query}"`
+}
+
 export function Composer({
   plain = false,
   allowEmpty = false,
@@ -264,6 +278,8 @@ export function Composer({
   placeholder,
   attachLabel,
   computerLabel,
+  computerDescription = '',
+  attachMenu = DEFAULT_PLUS_LABELS,
   sendLabel,
   sendSilentLabel,
   schedule,
@@ -318,6 +334,9 @@ export function Composer({
   // The box of the field, which the suggestions stand over: state, not a
   // ref, as the list reads it while rendering
   const [fieldBox, setFieldBox] = useState<HTMLElement | null>(null)
+  // The row of Compact (« + », pill, send): the panel of « + » starts at the
+  // « + », not at the pill
+  const [rowBox, setRowBox] = useState<HTMLElement | null>(null)
   // The field of the text being written
   const input = {
     get current(): FieldHandle | null {
@@ -462,6 +481,21 @@ export function Composer({
   // « / » at the start of a line offers the block formats first, then the
   // app actions (`slashActions`)
   const fileInput = useRef<HTMLInputElement>(null)
+  // The « + » panel, and the search that takes the place of the text
+  const plus = usePlusMenu(
+    {
+      computer: onAttach && {
+        label: computerLabel ?? attachLabel,
+        description: computerDescription,
+        onClick: () => fileInput.current?.click()
+      },
+      drive,
+      poll,
+      meeting,
+      task
+    },
+    () => input.current?.focus()
+  )
   const withoutQuery = (from: number, to: number): string =>
     text.slice(0, from) + text.slice(to)
   const rest = (from: number, to: number): string =>
@@ -673,13 +707,10 @@ export function Composer({
   ) : null
   const attachProps = {
     attachLabel,
-    computerLabel,
+    closeLabel: attachMenu.closeLabel,
     disabled,
     onAttach,
-    drive,
-    poll,
-    meeting,
-    task,
+    plus,
     fileInput
   }
   const isTextEmpty = message.trim() === ''
@@ -695,6 +726,11 @@ export function Composer({
   // The list of suggestions and the dialog of the link, over the field
   const popups = (
     <>
+      <PlusPanel
+        menu={plus}
+        labels={attachMenu}
+        anchor={isCompact ? rowBox : fieldBox}
+      />
       {suggestions.suggestions.length > 0 && suggestions.kind ? (
         <SuggestionList
           id={suggestions.listId}
@@ -740,7 +776,9 @@ export function Composer({
       sx={{
         flex: 1,
         minWidth: 0,
-        display: 'flex',
+        // The search takes its place while the « + » is open; the draft
+        // stays mounted, hidden, and comes back as it was
+        display: plus.isOpen ? 'none' : 'flex',
         flexDirection: 'column',
         gap: 0.5
       }}
@@ -873,6 +911,12 @@ export function Composer({
       )}
     </Box>
   )
+  const body = (
+    <>
+      {fields}
+      {plus.isOpen ? <PlusSearch menu={plus} labels={attachMenu} /> : null}
+    </>
+  )
   // More than one row: a line break or a card, a file, a reply, an open row
   // of tools or the hint. A soft wrap keeps the radius the 100 px clamps to the
   // height of the box
@@ -906,6 +950,7 @@ export function Composer({
       {...collapse.handlers}
     >
       <Box
+        ref={setRowBox}
         sx={{
           display: 'flex',
           // Compact: the round buttons sit on the middle of a one-row field
@@ -931,7 +976,7 @@ export function Composer({
               />
             }
             popups={popups}
-            fields={fields}
+            fields={body}
             tools={
               <PillTools
                 formatting={formatting}
@@ -989,7 +1034,7 @@ export function Composer({
                 pb: isCollapsed ? (isDense ? 0.5 : 1) : 0.25
               }}
             >
-              {fields}
+              {body}
             </Box>
             <ComposerBar
               attach={attachProps}

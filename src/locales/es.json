@@ -441,6 +441,21 @@
     "readingAs": "Leyendo como %{name} (solo lectura)",
     "takeOver": "Tomar el control"
   },
+  "plusMenu": {
+    "close": "Cerrar",
+    "search": "Escribe para buscar",
+    "noResults": "No se encontraron acciones para «%{query}»",
+    "deviceTitle": "Subir desde el dispositivo",
+    "deviceDescription": "Este dispositivo • Adjuntar fotos, vídeos o archivos",
+    "driveTitle": "Subir desde Twake Drive",
+    "driveDescription": "Twake Drive • Adjuntar un archivo de tu drive",
+    "pollTitle": "Crear encuesta",
+    "pollDescription": "Encuestas • Hacer una pregunta con opciones",
+    "eventTitle": "Crear evento",
+    "eventDescription": "Calendario • Crear una invitación a un nuevo evento",
+    "taskTitle": "Crear tarea",
+    "taskDescription": "Tareas • Crear una tarea en este chat"
+  },
   "info": {
     "title": {
       "contact": "Información del contacto",

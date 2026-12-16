@@ -18,6 +18,97 @@ section 9): an `/intents` route that receives the id of the space or room, ids
 only, never URLs. A change of room while the iframe is open goes through
 `postMessage` later.
 
+## D11. ToM server (proposed, 2026-10-05; from reading `linagora/twake-on-matrix`)
+
+How the Flutter client talks to ToM, and what Twake Chat takes from it.
+
+**Discovery.** The homeserver announces the ToM server in its
+`/.well-known/matrix/client`: `t.server` (`base_url`, `server_name`), and the
+identity server as `m.identity_server`. The same document carries
+`app.twake.chat`, `m.federated_identity_services` and the RTC focus. The client
+keeps the result per account. **Done**: `discoverTomConfiguration`, tested on
+the real Synapse of the test stack.
+
+**Authentication.** Every call to ToM carries the Matrix access token of the
+user as `Authorization: Bearer`. The identity server (`/_matrix/identity/v2`
+and `/_twake/identity/v1`) uses the standard flow: an OpenID token
+(`requestOpenIdToken`) exchanged on `/account/register`.
+
+**Endpoints** (ToM, under `/_twake/v1` unless noted):
+
+| Use            | Endpoint                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Contacts       | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
+| Address book   | `/_twake/addressbook` (GET, POST)                                                                                 |
+| Invitations    | `/invite`, `/invite/generate`, `/invite/{id}/status`                                                              |
+| User info      | `/user_info/{userId}` and its visibility                                                                          |
+| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE)                                                                       |
+
+**Matrix must work without ToM.** The Flutter client sets ToM up only when
+`t.server` is present and never lets a ToM failure block Matrix. Same here:
+discovery failure means « no ToM ».
+
+**Not taken: recovery words stored on ToM.** The Flutter client sends the
+recovery key to the ToM server so that the user does not have to keep it. A
+server that holds the recovery key can read the encrypted history, which
+removes what end-to-end encryption promises. D8 forbids it: the recovery key
+stays with the user. If the product wants a server-side recovery, it must be
+a decision of its own, with the key encrypted by something only the user has.
+
+**Next, when a ToM server runs in the test stack** (an image of
+`linagora/tom-server`, to confirm): contacts lookup, user info, invitations,
+each behind a port like the Matrix ones, with a test against the real server.
+Until then no ToM call is written: the endpoints above come from the Flutter
+code, not from a server I could run.
+
+### Found with mute and search against the real Synapse (2026-10-05)
+
+- Sliding sync does not bring the notification rules, so `client.pushRules`
+  is empty and a mute cannot be read nor written. They are fetched the first
+  time a room needs its mute state. **Fetching them inside `startMatrixChat`,
+  before it returned, made the recovery-key verification fail**
+  (`importCrossSigningKeys failed to import the keys`), reproducibly: keep
+  them lazy.
+- The mute rule the SDK writes has the action `dont_notify`, not an empty
+  list: both mean muted.
+- A search reads the history back page by page (at most 20 pages) and matches
+  what the client holds, because only the client can read an encrypted room.
+  It says when it stopped before the end of the history.
+
+### Found with a real ToM server (built from `linagora/ToM-Server`, pinned, 2026-10-05)
+
+No image is published and the `twake-on-matrix` repository holds no ToM
+configuration (its CI runs a plain Synapse). The test stack builds ToM from the
+sources, with Postgres (for Synapse and for ToM) and a mail catcher. What it
+showed:
+
+- ToM **starts and answers** `/_matrix/identity/v2`. Everything else needs more
+  than the stack has:
+  - **An LDAP user directory**: `/_twake/v1/user_info/...` answers
+    `500 Only LDAP userdb is supported`.
+  - **TLS federation**: ToM checks an OpenID token by calling
+    `https://<matrix_server_name>:8448/_matrix/federation/...`, so the
+    identity `register` answers `401 Token rejected` until Synapse serves
+    federation over HTTPS on that name.
+  - `/_twake/addressbook` and `/_twake/recoveryWords` never answer in this
+    setup.
+- So no ToM call (contacts, user info, invitations) is written: it would be
+  tested against nothing. To go on, the stack needs an LDAP server, a name for
+  Synapse that ToM can resolve, and a certificate for it (ToM runs with
+  `NODE_TLS_REJECT_UNAUTHORIZED=0` in its own dev setup), or a real ToM
+  deployment to test against. **Which one Twake runs in production (LDAP, OIDC
+  `issuer`, `features.*`) decides this: I need that configuration.**
+- ToM also serves the **environment config of the client** (`twake_chat`:
+  application name, privacy URL, registration URL, invitations switch, app grid):
+  Twake Chat should read it from ToM instead of hard-coding it.
+
+### Found with encryption, again (2026-10-05)
+
+- **Verifying a device right after it started could fail**
+  (`importCrossSigningKeys failed to import the keys`): the import checks the
+  secrets against the public cross-signing keys, which a just-started device
+  had not downloaded. `saveDeviceVerification` now forces that download first.
+
 ## D12. What the production homeservers say (read 2026-10-05, public GET)
 
 Read from `matrix.linagora.com` and `matrix.twake.app` (the two homeservers of
