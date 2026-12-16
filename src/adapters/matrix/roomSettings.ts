@@ -32,7 +32,7 @@ export function changeRoomState(
   })
 }
 
-/** The switch of D950: the power levels of the space, or `not_found`. */
+/** The switch of D952: the power levels of the space, or `not_found`. */
 export function changeMembersAddChannels(
   client: MatrixClient,
   spaceId: string,

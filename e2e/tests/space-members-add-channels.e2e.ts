@@ -1,4 +1,4 @@
-// D950: the owner of a space lets its members add their channels
+// D952: the owner of a space lets its members add their channels
 // (m.space.child at users_default in the power levels of the space); a member
 // who administers their own channel then moves it into the space.
 import { afterEach, test } from '@e2e-dev/web'

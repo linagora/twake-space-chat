@@ -414,7 +414,7 @@ export function makeSetChannelGifs({
     )
 }
 
-/** The switch « Members can add channels » of a space, for its owner (D950). */
+/** The switch « Members can add channels » of a space, for its owner (D952). */
 export function makeSetMembersAddChannels({
   roomManagement,
   analytics

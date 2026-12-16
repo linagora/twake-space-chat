@@ -127,7 +127,7 @@ export interface RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>>
-  /** Lets the members of a space add channels to it, or stops it (D950). */
+  /** Lets the members of a space add channels to it, or stops it (D952). */
   saveMembersAddChannels(
     spaceId: string,
     enabled: boolean

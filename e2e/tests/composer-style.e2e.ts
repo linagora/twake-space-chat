@@ -93,6 +93,14 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   expect(voice.width).toBe(48)
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
 
+  // One row: the round button is centred on the pill, not sunk below it
+  const centreY = (box: { y: number; height: number }): number =>
+    box.y + box.height / 2
+  expect(
+    Math.abs(centreY(voice) - centreY(field)),
+    'the microphone is centred on the one-row field'
+  ).toBeLessThanOrEqual(0.5)
+
   // « Aa » opens the formats over the field, the icons of the row stay
   const aaBefore = (await screen
     .getByTestId('composer-formatting-toggle')
@@ -108,6 +116,21 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   expect(Math.abs(aaAfter.y - aaBefore.y)).toBeLessThanOrEqual(1)
   await input.press('Escape')
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
+
+  // Several rows: the field grows upwards and the button stays at its bottom
+  await input.fill('one')
+  await input.press('Shift+Enter')
+  await input.pressSequentially('two')
+  await input.press('Shift+Enter')
+  await input.pressSequentially('three')
+  const tall = (await screen.getByTestId('composer-field').boundingBox())!
+  const sendTall = (await screen.getByTestId('composer-send').boundingBox())!
+  expect(tall.height).toBeGreaterThan(field.height + 20)
+  expect(
+    Math.abs(sendTall.y + sendTall.height - (tall.y + tall.height))
+  ).toBeLessThanOrEqual(1)
+  await input.fill('')
+  await expect(screen.getByTestId('composer-voice')).toBeVisible()
 
   // Type, Send takes the place of the microphone, send
   await input.fill('hello compact')

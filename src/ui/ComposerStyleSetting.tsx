@@ -17,7 +17,7 @@ export function ComposerStyleSetting(): ReactElement {
   const { t } = useI18n()
   return (
     <SettingsSection title={t('display.composerStyle')}>
-      <ComposerStyleCards testIdPrefix="composer-style" source="settings" />
+      <ComposerStyleCards testIdPrefix="composer-style" />
     </SettingsSection>
   )
 }

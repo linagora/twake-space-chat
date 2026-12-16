@@ -497,7 +497,7 @@ describe('transfer of ownership (D95, D680)', () => {
   })
 })
 
-describe('MatrixRoomManagement.saveMembersAddChannels (D950)', () => {
+describe('MatrixRoomManagement.saveMembersAddChannels (D952)', () => {
   const run = async (
     enabled: boolean,
     levels: Record<string, unknown>

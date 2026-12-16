@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// « Members can add channels » in the edit of a space (D950): a switch for the
+// « Members can add channels » in the edit of a space (D952): a switch for the
 // owner of the space, nothing for a member or for a channel.
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
@@ -79,7 +79,7 @@ function render({
 const SWITCH = 'space-members-add-channels'
 const isOn = (el: HTMLElement): boolean => (el as HTMLInputElement).checked
 
-describe('RoomEditPanel: Members can add channels (D950)', () => {
+describe('RoomEditPanel: Members can add channels (D952)', () => {
   it('is offered to the owner of a space, off by default', async () => {
     render()
 

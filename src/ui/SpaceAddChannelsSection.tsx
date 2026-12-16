@@ -63,7 +63,7 @@ function Status({
 
 /**
  * The section of the edit of a space that says whether its members may add
- * the channels they administer to it, and lets its owner change that (D950).
+ * the channels they administer to it, and lets its owner change that (D952).
  * Null for anything but a space. The switch shows the wanted state until the
  * room list brings it back.
  */

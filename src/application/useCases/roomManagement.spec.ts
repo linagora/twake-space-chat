@@ -857,7 +857,7 @@ describe('setChannelGifs', () => {
   })
 })
 
-describe('setMembersAddChannels (D950)', () => {
+describe('setMembersAddChannels (D952)', () => {
   it('lets the members of a space add their channels, then stops it', async () => {
     const deps = setup()
     const set = makeSetMembersAddChannels(deps)

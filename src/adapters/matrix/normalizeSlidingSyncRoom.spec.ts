@@ -523,7 +523,7 @@ describe('normalizeSlidingSyncRoom', () => {
     })
   })
 
-  describe('members add channels to a space (D950)', () => {
+  describe('members add channels to a space (D952)', () => {
     const spaceWith = (
       levels: Record<string, unknown>
     ): ReturnType<typeof normalizeSlidingSyncRoom> =>

@@ -10,7 +10,7 @@ export function readPowerLevel(
 }
 
 /**
- * Members may write `m.space.child` (D950): its own level, set and at most
+ * Members may write `m.space.child` (D952): its own level, set and at most
  * `users_default`. No fallback to `events_default`, the spec uses
  * `state_default` for a state event.
  */

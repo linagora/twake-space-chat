@@ -92,7 +92,7 @@ export function ownershipTransferContent(
 }
 
 /**
- * The levels with `m.space.child` at `users_default` (D950), or without its
+ * The levels with `m.space.child` at `users_default` (D952), or without its
  * key, so that `state_default` applies again.
  */
 export function membersAddChannelsContent(

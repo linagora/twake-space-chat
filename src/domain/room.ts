@@ -68,7 +68,7 @@ export interface Room {
    */
   gifsOff?: boolean
   /**
-   * Its members may add channels (D950): `m.space.child` asks no more than
+   * Its members may add channels (D952): `m.space.child` asks no more than
    * `users_default`. Only said of a space; absent when off.
    */
   membersAddChannels?: boolean
