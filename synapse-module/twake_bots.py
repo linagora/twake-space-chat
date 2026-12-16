@@ -20,6 +20,7 @@ twake-chat-side-service. This module keeps it to its owner:
           hs_token: "<hs_token of the registration of the bots>"
 """
 
+import asyncio
 import logging
 import re
 from typing import Any, Mapping, Optional, Tuple
@@ -32,6 +33,8 @@ PROFILE = "app.twake.bot.profile"
 NOT_SPAM = "NOT_SPAM"
 FORBIDDEN = "M_FORBIDDEN"
 MAX_NAME = 48
+TRIES = 3
+RETRY_WAIT = 1
 # The slug has no dot: the id reads from the right, the owner may hold dots
 BOT = re.compile(r"^@bot\.(?P<owner>[a-z0-9._=/+-]+)\.(?P<slug>[a-z0-9-]{2,32})$")
 # Bidi controls would reorder the suffix « (bot de …) » in the clients
@@ -173,11 +176,15 @@ class TwakeBots:
     ) -> None:
         if not deactivated or self._is_bot(user_id):
             return
-        try:
-            await self._api.http_client.post_json_get_json(
-                f"{self._url}/_twake/bots/owner-deactivated",
-                {"owner": user_id},
-                {b"Authorization": [f"Bearer {self._hs_token}".encode()]},
-            )
-        except Exception:
-            logger.error("the side service did not hear of the deactivation of %s", user_id)
+        for attempt in range(TRIES):
+            try:
+                await self._api.http_client.post_json_get_json(
+                    f"{self._url}/_twake/bots/owner-deactivated",
+                    {"owner": user_id},
+                    {b"Authorization": [f"Bearer {self._hs_token}".encode()]},
+                )
+                return
+            except Exception:
+                if attempt < TRIES - 1:
+                    await asyncio.sleep(RETRY_WAIT * 2**attempt)
+        logger.error("the side service did not hear of the deactivation of %s", user_id)

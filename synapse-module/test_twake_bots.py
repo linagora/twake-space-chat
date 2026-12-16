@@ -3,6 +3,7 @@
 import asyncio
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 from twake_bots import (
     TwakeBots,
@@ -472,6 +473,47 @@ class OwnerDeactivated(unittest.TestCase):
         bots, api = build()
         run(api.rules["on_user_deactivation_status_changed"](ALICE, False, True))
         self.assertEqual(api.posts, [])
+
+    def deactivate_while_failing(self, failures):
+        """The side service refuses the first `failures` calls; the waits are recorded."""
+        bots, api = build()
+        calls = []
+
+        async def post_json_get_json(uri, post_json, headers=None):
+            calls.append(uri)
+            if len(calls) <= failures:
+                raise RuntimeError("side service down")
+            return {}
+
+        api.http_client = SimpleNamespace(post_json_get_json=post_json_get_json)
+        waits = []
+
+        async def sleep(seconds):
+            waits.append(seconds)
+
+        with mock.patch("asyncio.sleep", sleep):
+            run(api.rules["on_user_deactivation_status_changed"](ALICE, True, False))
+        return calls, waits
+
+    def test_a_failed_call_is_tried_again_and_stops_once_it_works(self):
+        calls, waits = self.deactivate_while_failing(2)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(waits), 2)
+
+    def test_it_tries_three_times_then_gives_up_without_raising(self):
+        calls, waits = self.deactivate_while_failing(10)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(waits), 2)
+
+    def test_each_wait_is_longer_than_the_last(self):
+        _calls, waits = self.deactivate_while_failing(10)
+        self.assertEqual(len(waits), 2)
+        self.assertEqual(waits, sorted(set(waits)))
+        self.assertGreater(waits[0], 0)
+
+    def test_a_call_that_works_waits_for_nothing(self):
+        calls, waits = self.deactivate_while_failing(0)
+        self.assertEqual((len(calls), waits), (1, []))
 
 
 if __name__ == "__main__":
