@@ -6,7 +6,7 @@ import { useChatApp } from './chatAppContext'
 import { knownMembersQuery } from './queries'
 
 /**
- * True when a bot account of an owner (D945), of the own homeserver, is among the members the client
+ * True when a bot account of an owner (D946), of the own homeserver, is among the members the client
  * holds: its owner can read the conversation, and the header says so. False
  * on a supervised bot account itself, whose owner already reads.
  *
@@ -22,7 +22,7 @@ export function useReadByBotOwner(roomId: string): boolean {
     ...knownMembersQuery(app, accountKey, roomId),
     enabled: isSupervised !== true
   })
-  // Only the bots of the own homeserver have an owner who reads (D945)
+  // Only the bots of the own homeserver have an owner who reads (D946)
   const server = userId.slice(userId.indexOf(':'))
   return members.some(
     member =>

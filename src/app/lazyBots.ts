@@ -18,7 +18,7 @@ export interface LazyBots {
 }
 
 /**
- * The use cases of the bot accounts (D945), fetched as a chunk of their own
+ * The use cases of the bot accounts (D946), fetched as a chunk of their own
  * at the first call: only Settings › Bots calls them, so the first page does
  * not carry them (budget of the initial JavaScript).
  *

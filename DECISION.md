@@ -4398,7 +4398,15 @@ Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGa
 - Images and videos share an album; other files stay apart.
 - Caption and mentions are set at send time, on the last file sent.
 
-## D945. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
+## D945. Synapse counts the active devices per client and tells the side service once a day (asked by Clément, 2026-12-16)
+
+- **What**: once a day the module `synapse-module/twake_client_stats.py` counts the devices seen in the last 7 and 30 days per client (Twake Chat React, Twake Chat Flutter per system, Element Web / Desktop / X, bots, any other client by the software name of its user agent) and posts the counts to `POST /analytics/server-stats/<token>/clients` of the side service, which publishes them to PostHog. The counts carry the homeserver and the time, no user id, no device name. A client under 5 devices in 30 days is merged into `other`.
+- **How**: the module reads the visible rows of the table `devices` of Synapse (`display_name`, `user_agent`, `last_seen`) with `run_db_interaction`, in SQL that runs on PostgreSQL and SQLite, and runs its `looping_background_call` on the main process only: once, not on every worker. A failed post is logged without the token and tried again at the next turn.
+- **Matrix spec** (D418): no Matrix event and no client API: the counting is server-side, from the data Synapse keeps for its own `/devices`. The module reads that table directly, a deviation from the client API only in that it is a Synapse module, as `twake_public_rooms`.
+- **Risk**: a user who renames a device falls back on its user agent, so the client may be counted as `browser_unknown` or by the software name. A user agent product token is a software name, never a person, but a rare client is a small group: hence the minimum of 5 (k-anonymity), and `other`. The side service must refuse a wrong token.
+- `synapse-module/twake_client_stats.py`, `synapse-module/check-client-stats.sh`, `docs/deploy.md`.
+
+## D946. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
 
 People hand the token of their own account to an AI agent, which then reads the whole account while nobody sees what it sends. Each person now creates bot accounts for their agents from Chat and reads what each one sends and receives. Plan and review: https://claude.ai/artifact/XLWGp9HUYGTSEPtoGLoy95. D27's « one bot per user, nobody creates one » stays true of the assistants of twake-harness only.
 

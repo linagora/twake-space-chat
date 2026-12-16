@@ -25,7 +25,7 @@ import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { ThreadConversation } from './ThreadConversation'
 
 /*
- * D945: « read only until Take over in that room ». The composer is not the
+ * D946: « read only until Take over in that room ». The composer is not the
  * only way to write: reactions (quick ones, the menu, a pill), edit, delete,
  * pin and the composer of a thread window write as the bot too. None shows
  * on a supervised account until its owner takes the room over.

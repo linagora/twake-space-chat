@@ -1,4 +1,4 @@
-"""Synapse module: bot accounts of the people of this server (D945).
+"""Synapse module: bot accounts of the people of this server (D946).
 
 A bot is `@bot.<owner localpart>.<slug>`, made by the application service of
 twake-chat-side-service. This module keeps it to its owner:

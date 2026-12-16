@@ -1,6 +1,6 @@
 import { makeSuperviseBot } from './superviseBot'
 
-// D945: Settings › Bots hands Chat the SUPERVISION credentials of a new bot.
+// D946: Settings › Bots hands Chat the SUPERVISION credentials of a new bot.
 // Chat adds the bot as an account (D373), sets its encryption up on that
 // device as a new account does (recovery key reserved in ToM, then saved),
 // and only then says « identity ready »: Settings may then ask for the

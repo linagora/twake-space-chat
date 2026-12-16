@@ -79,7 +79,7 @@ export class MatrixMessageSender implements MessageSender {
     this.#isSupervised = options.isSupervised === true
   }
 
-  /** Marks what the owner writes as a supervised bot account (D945). */
+  /** Marks what the owner writes as a supervised bot account (D946). */
   #marked<T extends object>(content: T): T {
     return markedSentByOwner(content, this.#isSupervised)
   }

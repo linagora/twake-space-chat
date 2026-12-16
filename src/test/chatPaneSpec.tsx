@@ -158,7 +158,7 @@ export interface Seed {
   calendar?: InMemoryCalendarAvailability
   /** Members whose identity changed (new device, new sign-in) and wait. */
   changedIdentities?: readonly string[]
-  /** The account on screen is a supervised bot account (D945). */
+  /** The account on screen is a supervised bot account (D946). */
   isSupervised?: boolean
   /** The display name of the account on screen, as its profile holds it. */
   ownName?: string

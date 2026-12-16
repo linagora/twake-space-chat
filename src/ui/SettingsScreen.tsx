@@ -191,7 +191,7 @@ export function SettingsScreen(): ReactElement {
             )
           }
         ]),
-    // Only where the side service answers for the bot accounts (D945)
+    // Only where the side service answers for the bot accounts (D946)
     ...(hasBots
       ? [
           {

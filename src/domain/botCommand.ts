@@ -22,13 +22,13 @@ export interface BotCommand {
 /**
  * A bot is a member that announces commands, or whose id says so: a localpart
  * that starts with `bot_` (the assistants), `bot.` (the bot accounts of their
- * owners, D945) or `hermes_` (the demo bot of the e2e stack, also in
+ * owners, D946) or `hermes_` (the demo bot of the e2e stack, also in
  * the unit specs), or ends in `-bot` / `_bot` (`@cguyon-bot`, `@cs-bridge-bot`).
  * The server part is never read (`@alice:my-bot.org` is a person).
  */
 export const BOT_ID_PATTERN = /^@(bot[_.]|hermes_|[^:]*[-_]bot(:|$))/
 
-/** A bot account of an owner (D945): its owner may read what it reads. */
+/** A bot account of an owner (D946): its owner may read what it reads. */
 export const BOT_ACCOUNT_ID_PATTERN = /^@bot\./
 
 /** The assistant of a user, named after them (D27). */

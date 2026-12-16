@@ -58,7 +58,7 @@ export function OngoingCallBanner({
   const { t } = useI18n()
   const call = useCall(roomId)
   const preCall = usePreCall(roomId, isDirect, true)
-  // Not joined as the bot before « Take over » (D945)
+  // Not joined as the bot before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
   if (!call || call.isJoined || call.peopleCount === 0 || isReadOnly)
     return null
@@ -147,7 +147,7 @@ export function CallButton({
   const call = useCall(roomId)
   const isInCall = useIsInCall(roomId)
   // A supervised bot account neither starts nor joins a call before « Take
-  // over »: it would write as the bot (D945)
+  // over »: it would write as the bot (D946)
   const isReadOnly = useIsReadOnly(roomId)
   const { isOngoing, canShow: mayShow } = readCall(call, mayStart)
   const canShow = mayShow && !isReadOnly

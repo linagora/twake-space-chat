@@ -1,4 +1,4 @@
-// Supervised bot accounts (DECISION.md D945): the owner reads what their bot
+// Supervised bot accounts (DECISION.md D946): the owner reads what their bot
 // sends and receives from Chat. A person who shares a room with a bot account
 // is told its owner can read it; the bot, added as one more account, is read
 // only until the owner takes over, and what they then write is marked

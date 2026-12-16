@@ -382,12 +382,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_remove_failed` | | `roomId`, `errorCode` |
 | `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D139) | `enabled`: boolean, `input` |
 | `assistant_suggestions_failed` | | `errorCode` |
-| `bot_created` | The user creates a bot account for an agent in Settings › Bots (D945) | `input` |
+| `bot_created` | The user creates a bot account for an agent in Settings › Bots (D946) | `input` |
 | `bot_renamed` | The user renames a bot account | `input` |
 | `bot_agent_token_issued` | The user asks the token of the agent of a bot, the first time or to regenerate it; the token is never in the event | `input` |
 | `bot_suspended` | The user suspends the agent of a bot (its device is deleted, the bot stays) | `input` |
 | `bot_removed` | The user deletes a bot account | `input` |
-| `bot_taken_over` | The owner presses « Take over » in a room of a supervised bot account, to write as the bot (D945) | `roomId`, `input` |
+| `bot_taken_over` | The owner presses « Take over » in a room of a supervised bot account, to write as the bot (D946) | `roomId`, `input` |
 | `bot_token_copied` | The user copies the token of an agent, or its environment block | `what`: `token`, `environment` (never the text copied), `input` |
 | `bot_failed` | A bot action failed or was refused before it left | `action`: `create`, `rename`, `issue_token`, `suspend`, `remove`, `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |

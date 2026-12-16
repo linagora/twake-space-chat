@@ -115,7 +115,7 @@ export function RoomHeaderMenu({
 
   const item = makeItem(close)
   // A supervised bot account reports, blocks, deletes and leaves nothing
-  // before « Take over » (D945)
+  // before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
   const writes = <T,>(entries: T[]): T[] => (isReadOnly ? [] : entries)
   const summary = useSummarize(summarize, isOpen, close)

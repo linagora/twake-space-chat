@@ -101,7 +101,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // column on its right (D8)
   // Detached, the call floats: the room is as without a call
   const isInCall = useIsCallInRoom(roomId)
-  // A supervised bot account sends nothing before « Take over » (D945)
+  // A supervised bot account sends nothing before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
   // The message far back the view is around, after a jump to it (a pin, a
   // link): kept here, not in the address, which the jump leaves (D560)

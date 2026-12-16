@@ -166,7 +166,7 @@ export function wireChatApp(
     assistantSuggestions: sideServiceUrl
       ? new SideServiceAssistantSuggestions(sideServiceUrl, sideServiceOpenId)
       : undefined,
-    // The side service knows the owner by the token of the Twake SSO (D945):
+    // The side service knows the owner by the token of the Twake SSO (D946):
     // another homeserver's side service never gets it
     botAccounts:
       isDeployment && sideServiceUrl && sso

@@ -368,7 +368,7 @@ export function createChatApp(deps: {
   contactsVisibility?: ContactsVisibilityStore
   /** Absent without ToM: the switch of the suggestions is not offered (D139). */
   assistantSuggestions?: AssistantSuggestions
-  /** Absent without a side service or a Twake SSO session: no bot accounts (D945). */
+  /** Absent without a side service or a Twake SSO session: no bot accounts (D946). */
   botAccounts?: BotAccounts
   /** Absent in tests: no card for the question of the assistant (D193). */
   assistantQuestions?: AssistantQuestions
@@ -1200,7 +1200,7 @@ export function createChatApp(deps: {
         ? makeOpenSupport({ supportContact, roomManagement, analytics })
         : null
     },
-    /** The bot accounts of the user (D945); null without the side service. */
+    /** The bot accounts of the user (D946); null without the side service. */
     bots: botAccounts ? lazyBots({ botAccounts, analytics }) : null,
     tracking: {
       trackPage: makeTrackPage({ analytics }),

@@ -16,7 +16,7 @@ export type SuperviseRequest = Pick<
 
 /**
  * Adds a new bot as an account of Chat and sets its encryption up on its own
- * app (D945): the session adds it read only, then the device is unlocked as
+ * app (D946): the session adds it read only, then the device is unlocked as
  * a new account's is (recovery key reserved in ToM, then saved).
  *
  * How it works: with credentials, `makeSuperviseBot` with the session's

@@ -82,7 +82,7 @@ export function NotificationsWatcher({
     enabled: openRoomId !== null
   })
 
-  // A supervised bot account never notifies (D945)
+  // A supervised bot account never notifies (D946)
   useEffect(
     () =>
       isSupervised

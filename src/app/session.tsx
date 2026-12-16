@@ -162,7 +162,7 @@ export interface SessionApi {
     password: string
   ) => Promise<void>
   /**
-   * Adds a bot account of the user from its SUPERVISION credentials (D945):
+   * Adds a bot account of the user from its SUPERVISION credentials (D946):
    * no sign-in, kept supervised (read only), the account on screen stays.
    * Rejects `too_many_accounts` or `account_already_added`.
    */
@@ -170,7 +170,7 @@ export interface SessionApi {
     credentials: Omit<MatrixCredentials, 'isSupervised'>
   ) => Promise<ReadyAccount>
   /**
-   * Takes a supervised bot account out of this browser (D945): its client
+   * Takes a supervised bot account out of this browser (D946): its client
    * stops, its session is forgotten and its slot is free again. A person's
    * account is never removed this way.
    */
@@ -245,7 +245,7 @@ function ownsWorkplace(
   before: readonly AccountOf[],
   anywhere: readonly AccountOf[]
 ): boolean {
-  // A bot is not a person of the workplace (D945)
+  // A bot is not a person of the workplace (D946)
   if (credentials.isSupervised) return false
   if (!sameHomeserver(credentials.homeserverUrl, config.homeserverUrl))
     return false
@@ -1033,7 +1033,7 @@ async function addAccount(
 
 /**
  * Starts a bot account of the user with the credentials of its SUPERVISION
- * device (D945), as `signInWith` starts a signed-in account: its session
+ * device (D946), as `signInWith` starts a signed-in account: its session
  * kept, then started (which keeps its device id), without a login. The
  * session is forgotten again when it cannot start.
  */

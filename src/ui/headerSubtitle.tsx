@@ -13,7 +13,7 @@ interface SubtitleProps {
   peerStatus: string | null
   peerPresence: string | null
   typingLabel: string | null
-  /** A bot account of an owner is in the room: its owner can read it (D945). */
+  /** A bot account of an owner is in the room: its owner can read it (D946). */
   isReadByBotOwner: boolean
 }
 

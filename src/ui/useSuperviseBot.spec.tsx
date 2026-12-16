@@ -11,7 +11,7 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { useSuperviseBot } from './useSuperviseBot'
 
-// D945: Settings › Bots hands the SUPERVISION credentials of a new bot to this
+// D946: Settings › Bots hands the SUPERVISION credentials of a new bot to this
 // hook. It adds the account to the session, then sets the encryption of that
 // account up with its own `unlockDevice`, and answers the result.
 const CREDENTIALS = {

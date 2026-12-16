@@ -4,7 +4,7 @@ import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type AppConfig } from './config'
 import type { useSession } from './session'
 
-// D945: Settings › Bots hands the SUPERVISION credentials of a new bot to the
+// D946: Settings › Bots hands the SUPERVISION credentials of a new bot to the
 // session, which adds it as one more account (D373): no login flow, kept
 // supervised with its session, counted in the 5 accounts.
 const HS = 'https://hs.test'
@@ -247,7 +247,7 @@ describe('adding a supervised bot account', () => {
   })
 })
 
-// D945: Settings › Bots, « Delete » a bot: its account leaves this browser
+// D946: Settings › Bots, « Delete » a bot: its account leaves this browser
 // too, and its slot is free again. Assumed API: `removeSupervisedAccount`.
 describe('removing a supervised bot account', () => {
   const remove = (userId: string): Promise<void> => {

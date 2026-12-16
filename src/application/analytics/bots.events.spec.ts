@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// D945: every action on the bot accounts is an event of the catalogue,
+// D946: every action on the bot accounts is an event of the catalogue,
 // documented in docs/analytics.md
 const read = (path: string): string =>
   readFileSync(join(__dirname, path), 'utf8')

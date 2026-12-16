@@ -207,7 +207,7 @@ export function InfoPanel({
     entry => entry.userId === contact?.userId
   )
   const contactId = contactEntry?.contactId
-  // A supervised bot account edits nothing before « Take over » (D945)
+  // A supervised bot account edits nothing before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
   const canEditContact =
     contact !== undefined &&

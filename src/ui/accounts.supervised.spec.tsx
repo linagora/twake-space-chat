@@ -8,7 +8,7 @@ import { aRoom } from '@/test/builders'
 
 import { addOtherAccounts, useAccountsUnread } from './accounts'
 
-// D945: what waits in a supervised bot account is not the owner's: it adds to
+// D946: what waits in a supervised bot account is not the owner's: it adds to
 // neither the title and the favicon of the tab, nor the badges, nor the
 // counts of the account switcher (the owner reads the bot when they open it).
 interface FakeAccount {
