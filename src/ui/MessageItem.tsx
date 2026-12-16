@@ -102,7 +102,7 @@ import { useLongPressAround } from '@/ds/watchLongPress'
 
 import { CallMessage } from './CallMessage'
 import { DriveFileCards } from './DriveFileCards'
-import { LinkPreview } from './LinkPreview'
+import { LinkPreviews } from './LinkPreview'
 import { findMessageLink, LinkedMessage } from './LinkedMessage'
 import { findRoomLink, LinkedRoom } from './LinkedRoom'
 import { useMessageEmails } from './MailCompose'
@@ -1261,14 +1261,9 @@ function MessageItemView({
               an encrypted room never asks the homeserver (D211). The card of
               a linked message or room wins over them */}
             {!isEncryptedRoom && !linkedMessage && !linkedRoom
-              ? previewHrefs.map((href, index) => (
-                  <LinkPreview
-                    key={href}
-                    roomId={roomId}
-                    href={href}
-                    isCompact={index > 0}
-                  />
-                ))
+              ? previewHrefs.length > 0 && (
+                  <LinkPreviews roomId={roomId} hrefs={previewHrefs} />
+                )
               : null}
             <TaskCards text={shown.text} />
             <DriveFileCards text={shown.text} />

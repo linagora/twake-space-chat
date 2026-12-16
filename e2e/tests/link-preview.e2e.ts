@@ -96,7 +96,7 @@ test('a user reads what a linked page is under its message, without opening it',
   expect(asked).toEqual([page])
 })
 
-test('every link of a message has its card, not only the first', async ({
+test('every link of a message is previewed: a card, then one row each in the same frame', async ({
   app,
   browser,
   screen
@@ -120,7 +120,14 @@ test('every link of a message has its card, not only the first', async ({
   await openRoom({ screen }, name)
 
   const message = screen.getByTestId('message').filter({ hasText: 'Review' })
+  await expect(message.getByTestId('link-preview-frame')).toHaveCount(1)
+  await expect(message.getByTestId('link-preview')).toHaveCount(1)
+  await expect(message.getByTestId('link-preview-row')).toHaveCount(2)
   await expect(message.getByTestId('link-preview-title')).toHaveText(pages)
+  await expect(message.getByTestId('link-preview-row').first()).toHaveAttribute(
+    'href',
+    pages[1]
+  )
 })
 
 test('a bare domain is a link, previewed and listed as its https address', async ({
