@@ -416,7 +416,9 @@ describe('the meetings of a room in its info pane', () => {
       ])
     })
 
-    it('gives each meeting the day of its tile, its title and its hours', async () => {
+    // Clément, 2026-12-16: each row keeps its date tile (the card's date icon);
+    // the date and hours stay as text
+    it('gives each meeting the month and day of its tile, its title, its date and its hours', async () => {
       renderPane({ meetings: [associated('r', REVIEW)] })
 
       const section = await meetingsSection()
@@ -425,7 +427,9 @@ describe('the meetings of a room in its info pane', () => {
 
       expect(within(row).getByText('5', { exact: true })).toBeTruthy()
       expect(within(row).getByText('Jan', { exact: true })).toBeTruthy()
+      expect(within(row).queryByTestId('room-meeting-icon')).toBeNull()
       // 10:00 – 11:00 UTC, the zone of the reader here, whatever the clock
+      expect(row.textContent).toMatch(/Jan 5/)
       expect(row.textContent).toMatch(/10:00/)
       expect(row.textContent).toMatch(/11:00/)
     })
@@ -1361,19 +1365,26 @@ describe('the meetings of a room in its info pane', () => {
       jest.useRealTimers()
     })
 
-    it('shows the day and the hours of its next occurrence, not those of its master', async () => {
+    // Clément, 2026-12-16: a series keeps the tile of its next occurrence,
+    // with its date and hours as text and no recurrence label
+    it('gives a series the tile, the date and the hours of its next occurrence, not those of its master, and no recurrence label', async () => {
       renderPane({ meetings: [associated('d', DAILY)] })
 
       const section = await meetingsSection()
       const title = await within(section).findByText(DAILY.title)
       const row = title.closest('li') ?? section
 
-      // Tomorrow, Thursday 26 November, 09:00 – 10:00
+      expect(within(row).queryByTestId('room-meeting-icon')).toBeNull()
+      // Tomorrow, 26 November, 9:00 – 10:00: not the master of June
       expect(within(row).getByText('26', { exact: true })).toBeTruthy()
       expect(within(row).getByText('Nov', { exact: true })).toBeTruthy()
-      expect(row.textContent).toMatch(/9:00|09:00/)
+      expect(row.textContent).toMatch(/Nov 26/)
+      expect(row.textContent).toMatch(/9:00/)
       expect(row.textContent).toMatch(/10:00/)
       expect(row.textContent).not.toMatch(/Jun/)
+      // No « Daily », « Weekly »… beyond the title itself
+      const rest = row.textContent.replace(DAILY.title, '')
+      expect(rest).not.toMatch(/daily|weekly|monthly|yearly|repeat|recurr/i)
     })
 
     // The text every Matrix client reads, as for a series picked
@@ -1529,6 +1540,18 @@ describe('the meetings of a room in its info pane', () => {
       expect(join.getAttribute('href')).toBe(VIDEO)
       expect(join.getAttribute('target')).toBe('_blank')
       expect(join.getAttribute('rel')).toContain('noopener')
+    })
+
+    // Beside the title and the « … »: the width of its words, not of its row
+    it('keeps « Join » to the width of its label in the row', async () => {
+      renderPane({
+        meetings: [associated('s', STANDUP), associated('r', REVIEW)]
+      })
+
+      const row = await rowOf(await meetingsSection(), STANDUP.title)
+
+      const join = await within(row).findByRole('link', { name: JOIN })
+      expect(getComputedStyle(join).flexGrow).not.toBe('1')
     })
 
     it('offers « Join » from the very start of the meeting', async () => {
@@ -1715,7 +1738,8 @@ describe('the meetings of a room in its info pane', () => {
         'a site named like it',
         'https://twake.test.evil.test/calendar/events/1'
       ],
-      ['the same host without https', 'http://twake.test/calendar/events/1']
+      ['the same host without https', 'http://twake.test/calendar/events/1'],
+      ['an address that is none', 'not an address']
     ])(
       'offers no « See in your Calendar » for a link to %s',
       async (_case, url) => {
