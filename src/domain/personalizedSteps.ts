@@ -8,7 +8,7 @@ export const PERSONALIZE_STEPS = [
   'order',
   'theme',
   'seen-style',
-  'composer',
+  'composer-choice',
   'align'
 ] as const
 export type PersonalizeStep = (typeof PERSONALIZE_STEPS)[number]

@@ -68,25 +68,6 @@ provider (option "SSO Synapse", over MAS and JWT login). Calls: MatrixRTC with
 LiveKit, own UI, no Element Call. React 19 and `@linagora/twake-mui`, once its
 React 19 release is out. See `AGENTS.md`.
 
-## D5. Analytics (decided, 2026-10-05)
-
-PostHog on every Twake app, every user action tracked, self-hosted in the EU,
-consent first. See the `twake-react-app` skill, section 12.
-
-## D8. End-to-end encryption and calls (proposed, 2026-10-05)
-
-- **E2EE**: invisible by default. The device is verified at sign-in through
-  one path (recovery key or another device), never a fake success, and a
-  message that cannot be decrypted says why and offers to ask for the key
-  again. Aim: none of the first three complaints about Element.
-- **Calls**: started from the header buttons of Twake Space. Twake Chat shows
-  the call in its own area; a pre-call screen asks only whether the call is
-  encrypted (D-c), the microphone is asked for once the call shows, the
-  camera on demand (Clément, 2026-10-06). During a call the video comes
-  first: the conversation goes to a column on its right and the room list
-  folds by itself, back on demand and after the call.
-  After the messaging is solid.
-
 ## D9. Every feature has an e2e test written with `e2e` (decided, 2026-10-05)
 
 Every feature is tested end to end with the open source `e2e` framework
@@ -110,38 +91,6 @@ replay the cached actions without calling the model.
   twake-guidelines, not published yet). The axe accessibility check stays
   required on every screen; how it runs inside `e2e` is to settle with the
   first screen.
-
-## D10. Synapse and the identity provider are local (decided, 2026-10-05)
-
-No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
-(the identity provider), so the SSO sign-in of D4 is tested for real
-(`twake-react-app` section 11).
-
-### Found against the real Synapse (1.162, 2026-10-05)
-
-- The identity provider id of the SSO is `oidc-twake`: Synapse prefixes the
-  `idp_id` of its configuration with `oidc-`.
-- Simplified Sliding Sync (MSC4186) is there, but Synapse sends no
-  notification count with it: `notification_count` and `highlight_count` are
-  always 0 (its source says notifications can only be right on the client,
-  because of encrypted rooms). Twake Chat therefore computes every unread count
-  itself, from the read receipts and the messages it holds.
-
-### Found with encryption against the real Synapse (2026-10-05)
-
-- **A client sent in clear text in an encrypted room.** A room appears in
-  sliding sync before its state, and `m.room.encryption` was not even asked
-  for. Now the state is requested (`m.room.encryption`, members `$ME` and
-  `$LAZY`, history visibility, join rules, tombstone), and `saveMessage`
-  refuses (`room_not_ready`) until the state of the room has arrived.
-- **`isVerified()` is true for any device that looks at itself**
-  (`localVerified`). A device is verified only when signed by the identity of
-  the user (`crossSigningVerified`): that is what `DeviceSecurity` reports, so
-  the screen never shows a success the encryption did not confirm (D8).
-- **The recovery key flow works**: a second device of the same user, started
-  after the first one left, cannot read the message (`missing_keys`), refuses a
-  key that is not the account's (`invalid_key`), and reads the history once the
-  right key is entered.
 
 ## D11. ToM server (proposed, 2026-10-05; from reading `linagora/twake-on-matrix`)
 
@@ -4356,6 +4305,14 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Duplicates**: posts sharing min(2, words) words of 5+ letters by their first 5.
 - **Risk**: one request per post for the votes; other clients see threads and 👍.
 - **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
+
+## D950. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
+
+- **Why**: composer A/B, step 3 of 4 (Clément, 2026-12-16): every user must pick Modern or Compact, and the share that keeps what was preselected is measured.
+- **What**: the first-run dialog (`ui/PersonalizeDialog`) cannot be closed but by « Done »: no cross, Escape and the backdrop do nothing, « More options » is gone (button, `personalize.more`, the `more_options` action of `personalize_dialog_closed`). Its step `composer` is now `composer-choice`, so whoever saw the old one is asked again. The cards start on the arm of the account, `composerArm(userId)` (FNV-1a of the user id, 50/50, stable, nothing stored, the id never sent); a click selects only, leaving the step (Next or Done) saves once, `composer_style_changed` with `source: 'dialog'`, `preselected` (the arm) and `kept`. Settings keeps its immediate save without them. `settings_snapshot` gains `composerArm`. Below 769 px the step is not asked and stays unseen, so a desktop asks it later.
+- **Risk**: the dialog is not mounted inside Twake Space (`/embed/`) and blocked storage never shows it, so those users are not asked; whoever closes the tab without « Done » is asked again. A refused save shows the `composerStyle.failed` toast and the dialog goes on, the step counted as seen.
+- **Matrix spec** (D418): not concerned, the account data is unchanged.
+- `src/domain/composerArm.ts`, `src/ui/useComposerChoice.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PreferenceCards.tsx`; specs `composerArm.spec.ts`, `PersonalizeDialog.spec.tsx`; e2e `personalize-new-steps.e2e.ts`.
 
 ## Dxxx. The assistant icon plays on mouse hover only; the mic is centred on a one-row Compact field (asked by Clément, 2026-12-16; updates PR #1734, D948)
 

@@ -48,6 +48,21 @@ describe('scrubEvent', () => {
     ).toBe('https://a.test/[id]?access_token=[redacted]')
     expect(scrubEvent({})).toEqual({})
   })
+
+  it('keeps the debug ids that find the source maps', () => {
+    const debugMeta = {
+      images: [
+        {
+          type: 'sourcemap',
+          code_file: 'https://chat.test/static/js/index.0a1b2c3d.js',
+          debug_id: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d'
+        }
+      ]
+    }
+    expect(
+      scrubEvent({ message: 'failed', debug_meta: debugMeta }).debug_meta
+    ).toEqual(debugMeta)
+  })
 })
 
 describe('scrubEvent, the texts of an event', () => {

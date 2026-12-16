@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
 import { useAccountCount } from '@/app/sessionContext'
+import { composerArm } from '@/domain/composerArm'
 import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { useChatApp } from './chatAppContext'
@@ -49,7 +50,7 @@ const isInstalled = (): boolean =>
  * Used by: PageViews.
  */
 export function useSettingsSnapshot(isGranted: boolean): void {
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const isEmbedded = useLocation().pathname.startsWith('/embed/')
   const themeMode = useThemeMode().mode
   const accountCount = useAccountCount()
@@ -70,6 +71,7 @@ export function useSettingsSnapshot(isGranted: boolean): void {
         themeMode,
         isAutoplay,
         composerStyle,
+        composerArm: composerArm(userId),
         autoTranslate,
         userAgent: navigator.userAgent,
         isInstalled: isInstalled(),
@@ -86,6 +88,7 @@ export function useSettingsSnapshot(isGranted: boolean): void {
     themeMode,
     isAutoplay,
     composerStyle,
+    userId,
     autoTranslate,
     isEmbedded,
     accountCount
