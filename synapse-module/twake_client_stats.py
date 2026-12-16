@@ -19,12 +19,14 @@ import logging
 import re
 import time
 from typing import Any, Iterable, Optional
+from urllib.parse import urlsplit
 
 logger = logging.getLogger(__name__)
 
 DAY_MS = 24 * 3600 * 1000
 MINIMUM = 5
 FLUTTER_SYSTEMS = ("android", "ios", "macos", "windows", "linux", "web", "fuchsia")
+CLUSTER_SUFFIXES = (".svc", ".svc.cluster.local")
 BOT_PREFIXES = ("bot_", "hermes_")
 
 # hidden = '0' as Synapse does, a boolean on PostgreSQL and an integer on SQLite
@@ -107,6 +109,17 @@ def count_clients(rows: Iterable[tuple], now_ms: int, minimum: int = MINIMUM) ->
     return result
 
 
+def _private_url(url: Any) -> bool:
+    """The token rides in the path: https, or plain http to a service of the cluster."""
+    if not isinstance(url, str):
+        return False
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme == "http":
+        return host.endswith(CLUSTER_SUFFIXES)
+    return parts.scheme == "https" and bool(host)
+
+
 class ClientStats:
     def __init__(self, config: dict, api: Any):
         self._api = api
@@ -119,9 +132,10 @@ class ClientStats:
 
     @staticmethod
     def parse_config(config: dict) -> dict:
-        url = config.get("side_service_url")
-        if not isinstance(url, str) or not url.startswith("https://"):
-            raise ValueError("side_service_url must be an https URL")
+        if not _private_url(config.get("side_service_url")):
+            raise ValueError(
+                "side_service_url must be an https URL, or http inside the cluster (.svc)"
+            )
         token = config.get("stats_token")
         if not isinstance(token, str) or not token:
             raise ValueError("stats_token must be a non-empty string")
