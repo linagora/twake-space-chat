@@ -66,9 +66,9 @@ export interface SettingsSnapshotEvent {
   isEmbedded: boolean
   /** Accounts signed in on this browser, 1 to 5. */
   accountCount: number
-  /** Width of the window of this moment, in coarse buckets (D943). */
+  /** Width of the window of this moment, in coarse buckets (Dxxx). */
   viewport: WidthBucket
-  /** Width of the screen, in coarse buckets (D943). */
+  /** Width of the screen, in coarse buckets (Dxxx). */
   screen: WidthBucket
 }
 
@@ -1078,7 +1078,7 @@ export type AnalyticsEvent =
       input: InputMethod
       /** The first-run dialog, or Settings › Appearance. */
       source: 'dialog' | 'settings'
-      /** Width of the window and of the screen, in coarse buckets (D943). */
+      /** Width of the window and of the screen, in coarse buckets (Dxxx). */
       viewport: WidthBucket
       screen: WidthBucket
     }
