@@ -71,7 +71,7 @@ export function PersonalizeSteps({
       aria-labelledby={titleId}
       data-testid="personalize-dialog"
     >
-      {/* Mandatory (Dxxx): no onClose, so Escape and the backdrop do nothing */}
+      {/* Mandatory (D950): no onClose, so Escape and the backdrop do nothing */}
       <DialogTitleBar>
         <DialogTitle id={titleId}>{t('personalize.title')}</DialogTitle>
       </DialogTitleBar>

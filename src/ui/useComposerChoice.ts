@@ -10,7 +10,7 @@ import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
- * The message field step of the first-run dialog (Dxxx). Cards start on the arm
+ * The message field step of the first-run dialog (D950). Cards start on the arm
  * of the account (`composerArm`), a click only changes `value`, and `save`
  * writes it when the user leaves the step, unless it is the style already
  * saved by this dialog (a Back and Next with no change), telling whether it is still the

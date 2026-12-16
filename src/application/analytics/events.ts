@@ -56,7 +56,7 @@ export interface SettingsSnapshotEvent {
   popOutCalls: boolean
   isAutoplay: boolean
   composerStyle: 'new' | 'compact'
-  /** The arm of the composer A/B test the account falls in (Dxxx), never the id. */
+  /** The arm of the composer A/B test the account falls in (D950), never the id. */
   composerArm: 'new' | 'compact'
   /** The prompt of the automatic translation, or `off`. */
   autoTranslate: string
@@ -1080,7 +1080,7 @@ export type AnalyticsEvent =
       input: InputMethod
       /** The first-run dialog, or Settings › Appearance. */
       source: 'dialog' | 'settings'
-      /** The dialog only: the style it started on (the arm of the account, Dxxx). */
+      /** The dialog only: the style it started on (the arm of the account, D950). */
       preselected?: ComposerStyle
       /** The dialog only: the user left it on the preselected style. */
       kept?: boolean

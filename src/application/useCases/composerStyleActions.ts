@@ -22,7 +22,7 @@ export interface ComposerStylePlace {
   source: 'dialog' | 'settings'
   viewportWidth: number
   screenWidth: number
-  /** The dialog only: the style it started on, and whether the user kept it (Dxxx). */
+  /** The dialog only: the style it started on, and whether the user kept it (D950). */
   preselected?: ComposerStyle
   kept?: boolean
 }

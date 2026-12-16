@@ -131,7 +131,7 @@ function ThemeStep(): ReactElement {
   )
 }
 
-/** The style picked on the message field step, held by the dialog until the step is left (Dxxx). */
+/** The style picked on the message field step, held by the dialog until the step is left (D950). */
 export interface ComposerChoice {
   value: ComposerStyle
   onChange: (style: ComposerStyle) => void

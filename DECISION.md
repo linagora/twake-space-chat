@@ -4340,7 +4340,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Risk**: one request per post for the votes; other clients see threads and 👍.
 - **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
 
-## Dxxx. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
+## D950. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
 
 - **Why**: composer A/B, step 3 of 4 (Clément, 2026-12-16): every user must pick Modern or Compact, and the share that keeps what was preselected is measured.
 - **What**: the first-run dialog (`ui/PersonalizeDialog`) cannot be closed but by « Done »: no cross, Escape and the backdrop do nothing, « More options » is gone (button, `personalize.more`, the `more_options` action of `personalize_dialog_closed`). Its step `composer` is now `composer-choice`, so whoever saw the old one is asked again. The cards start on the arm of the account, `composerArm(userId)` (FNV-1a of the user id, 50/50, stable, nothing stored, the id never sent); a click selects only, leaving the step (Next or Done) saves once, `composer_style_changed` with `source: 'dialog'`, `preselected` (the arm) and `kept`. Settings keeps its immediate save without them. `settings_snapshot` gains `composerArm`. Below 769 px the step is not asked and stays unseen, so a desktop asks it later.

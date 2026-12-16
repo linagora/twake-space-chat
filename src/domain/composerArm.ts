@@ -1,7 +1,7 @@
 import { type ComposerStyle } from './composerStyle'
 
 /**
- * The arm of the composer A/B test (Dxxx) of an account: Modern or Compact,
+ * The arm of the composer A/B test (D950) of an account: Modern or Compact,
  * 50/50 over the accounts, the same every time, drawn from the user id with
  * nothing stored. FNV-1a over the code points, then one bit from the middle
  * of the hash: the lowest bit of FNV only counts the odd characters.
