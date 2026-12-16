@@ -542,6 +542,11 @@
       "on": "GIF được hiển thị trong kênh này.",
       "off": "GIF đã bị tắt trong kênh này: Twake Chat không gửi và không hiển thị chúng."
     },
+    "spaceAddChannels": {
+      "title": "Thành viên có thể thêm kênh",
+      "on": "Thành viên có thể thêm vào space này các kênh mà họ quản trị.",
+      "off": "Chỉ admin mới có thể thêm kênh."
+    },
     "scribe": {
       "title": "Trợ giúp viết (Scribe)",
       "on": "Bản nháp mà một thành viên viết lại bằng Scribe sẽ rời khỏi mã hóa đầu cuối và gửi tới AI của workplace của tổ chức, mỗi lần một văn bản.",

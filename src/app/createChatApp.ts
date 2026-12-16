@@ -259,6 +259,7 @@ import {
   makeCreateRoom,
   makeFinishNewRoom,
   makeSetChannelGifs,
+  makeSetMembersAddChannels,
   makeSetChannelScribe,
   makeEncryptRoom,
   makeSetChannelPublicPage,
@@ -646,6 +647,7 @@ export function createChatApp(deps: {
           }
         : null,
       setChannelGifs: makeSetChannelGifs(manage),
+      setMembersAddChannels: makeSetMembersAddChannels(manage),
       setChannelScribe: makeSetChannelScribe(manage),
       encryptRoom: makeEncryptRoom({ ...manage, suggestionsUserId }),
       setChannelPublicPage: makeSetChannelPublicPage(manage),

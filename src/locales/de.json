@@ -542,6 +542,11 @@
       "on": "GIFs werden in diesem Kanal angezeigt.",
       "off": "GIFs sind in diesem Kanal deaktiviert: Twake Chat sendet und zeigt sie nicht."
     },
+    "spaceAddChannels": {
+      "title": "Mitglieder können Kanäle hinzufügen",
+      "on": "Mitglieder können die Kanäle, die sie verwalten, zu diesem Space hinzufügen.",
+      "off": "Nur Admins können Kanäle hinzufügen."
+    },
     "scribe": {
       "title": "Schreibhilfe (Scribe)",
       "on": "Ein Entwurf, den ein Mitglied mit Scribe umschreibt, verlässt die Ende-zu-Ende-Verschlüsselung und geht an die KI des Workplace der Organisation, jeweils ein Text.",

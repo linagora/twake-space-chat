@@ -19,7 +19,6 @@ export interface LinkPreviewCardProps {
   imageHeight?: number | null
 }
 
-const WIDTH = 320
 /** A small or square picture: a square beside the text, as the Links tab. */
 export const THUMBNAIL = 56
 /** A wide picture on top, cut to this height (D508). */
@@ -35,6 +34,23 @@ export function isWidePicture(
   height: number | null | undefined
 ): boolean {
   return Boolean(width && height && width / height >= 1.5)
+}
+
+/** The site of a link, always known even when its page says nothing. */
+export function hostOf(href: string): string {
+  try {
+    return new URL(href).host
+  } catch {
+    return href
+  }
+}
+
+/** One capital for a site without a picture: its first letter, no `www.`. */
+export function hostLetter(host: string): string {
+  return host
+    .replace(/^www\./, '')
+    .charAt(0)
+    .toUpperCase()
 }
 
 /** At most `lines` lines, then « … ». */
@@ -60,13 +76,7 @@ export function LinkPreviewCard({
   const [isLoaded, setIsLoaded] = useState(false)
   const isWide = isWidePicture(imageWidth, imageHeight)
   // The host, always: the page may say nothing of itself
-  const host = (() => {
-    try {
-      return new URL(href).host
-    } catch {
-      return href
-    }
-  })()
+  const host = hostOf(href)
   return (
     // The whole card opens the page, as the link above it
     <Box
@@ -75,7 +85,7 @@ export function LinkPreviewCard({
       target="_blank"
       rel="noreferrer noopener"
       data-testid="link-preview"
-      sx={theme => ({
+      sx={{
         // A few lines and a picture beside them, or a wide one capped on
         // top: never a poster (D508)
         display: 'flex',
@@ -85,15 +95,9 @@ export function LinkPreviewCard({
         p: isWide ? 0 : 1.5,
         color: 'inherit',
         textDecoration: 'none',
-        width: WIDTH,
-        maxWidth: '100%',
-        mt: 1,
-        overflow: 'hidden',
-        borderRadius: '12px',
-        border: 1,
-        borderColor: 'divider',
-        backgroundColor: theme.vars.palette.background.paper
-      })}
+        // The frame around it draws the border, the width and the margin
+        overflow: 'hidden'
+      }}
     >
       <Box
         sx={{
