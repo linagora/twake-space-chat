@@ -1,5 +1,5 @@
 /**
- * A width in four coarse buckets, never exact pixels (D805, Dxxx). 769 px is
+ * A width in four coarse buckets, never exact pixels (D805, D947). 769 px is
  * where the app leaves its phone layout; 1280 and 1680 split laptops from
  * larger screens.
  */

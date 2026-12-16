@@ -4407,7 +4407,7 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Deviation from the spec**: nothing in the spec says « this is a bot »; Chat reads `@bot.` as it reads `@bot_` (`BOT_ID_PATTERN`), on any server: restricting it to the own one is the change left open by D214. The name « (bot de …) » is what a person of another client sees.
 - **Risks**: the agent holds a full token (Matrix has no narrower one) and may withhold the keys of its encrypted messages from `SUPERVISION` or replace the backup: the side service records the backup version and master key before the agent token, checks every bot each minute and, on another device, backup or master key, deletes every device but `SUPERVISION` and suspends the bot until a new token. What an agent reads goes to its AI provider, outside our control. The registration `@.*` of the side service, wider than this one, is to be narrowed separately.
 
-## Dxxx. Analytics tell the screen size, in coarse buckets (asked by Clément, 2026-12-16; updates D805)
+## D947. Analytics tell the screen size, in coarse buckets (asked by Clément, 2026-12-16; updates D805)
 
 - **Why**: to test the Modern composer against the Compact one by screen size. Next steps: the Compact composer, then a mandatory choice with a random preselection.
 - **What**: `settings_snapshot` carries `viewport` (the window) and `screen`; `composer_style_changed` carries `source` (`dialog` or `settings`), `viewport` and `screen`. Four buckets only: `under-769` (the phone layout), `769-1279`, `1280-1679`, `1680-up` (`widthBucketOf`, `src/domain/screenWidth.ts`). Never exact pixels.
