@@ -1,3 +1,4 @@
+import { type ForumPost } from '@/domain/forum'
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { type ThreadSummary } from '@/domain/thread'
@@ -46,5 +47,22 @@ export const aThread = (
   repliers: [{ userId: '@a:t', name: 'A', avatarUrl: null }],
   unread: { unreadCount: 0, mentionCount: 0 },
   isParticipating: true,
+  ...overrides
+})
+
+/** A post of a forum room with no vote and no reply; a spec overrides what it looks at. */
+export const aForumPost = (overrides: Partial<ForumPost> = {}): ForumPost => ({
+  id: '$post',
+  title: 'A post',
+  kind: 'bug',
+  body: '',
+  authorId: '@a:t',
+  authorName: 'A',
+  createdAt: 1,
+  votes: 0,
+  voted: false,
+  replyCount: 0,
+  lastActivityAt: 1,
+  status: null,
   ...overrides
 })
