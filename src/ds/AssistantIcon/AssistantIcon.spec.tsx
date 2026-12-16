@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -30,6 +30,15 @@ function mockReducedMotion(reduce: boolean): void {
     addEventListener: jest.fn(),
     removeEventListener: jest.fn()
   }))
+}
+
+// jsdom has no PointerEvent: it drops `pointerType`, so it is set by hand
+function enter(target: Element, pointerType: string): void {
+  const event = new Event('pointerenter')
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  act(() => {
+    target.dispatchEvent(event)
+  })
 }
 
 beforeEach(() => {
@@ -78,7 +87,7 @@ describe('AssistantIcon', () => {
     expect(screen.getByTestId('assistant-icon').querySelector('svg')).toBeNull()
   })
 
-  it('plays the scribe animation once when it appears', async () => {
+  it('does not play when it appears', async () => {
     renderWithTheme(<AssistantIcon />)
 
     await waitFor(() => {
@@ -88,11 +97,41 @@ describe('AssistantIcon', () => {
       expect.objectContaining({
         renderer: 'svg',
         loop: false,
-        autoplay: true,
+        autoplay: false,
         path: '/lottie/anim-scribe.json',
         container: screen.getByTestId('assistant-icon')
       })
     )
+    expect(animation.goToAndPlay).not.toHaveBeenCalled()
+  })
+
+  it('rests on its first frame once drawn, until the mouse comes', async () => {
+    renderWithTheme(<AssistantIcon />)
+    await waitFor(() => {
+      expect(loadAnimation).toHaveBeenCalledTimes(1)
+    })
+    const onLoaded = animation.addEventListener.mock.calls.find(
+      ([name]) => name === 'DOMLoaded'
+    )?.[1]
+    act(() => onLoaded?.())
+
+    expect(animation.goToAndPlay).not.toHaveBeenCalled()
+  })
+
+  it('does not play when a finger or a pen enters its button', async () => {
+    renderWithTheme(
+      <button type="button">
+        <AssistantIcon />
+      </button>
+    )
+    await waitFor(() => {
+      expect(loadAnimation).toHaveBeenCalledTimes(1)
+    })
+
+    enter(screen.getByRole('button'), 'touch')
+    enter(screen.getByRole('button'), 'pen')
+
+    expect(animation.goToAndPlay).not.toHaveBeenCalled()
   })
 
   it('does not autoplay and rests on its first frame under reduced motion', async () => {
@@ -114,7 +153,7 @@ describe('AssistantIcon', () => {
     expect(animation.goToAndStop).toHaveBeenCalledWith(0, true)
   })
 
-  it('never plays on hover under reduced motion', async () => {
+  it('never plays under reduced motion, even for the mouse', async () => {
     mockReducedMotion(true)
     renderWithTheme(
       <button type="button">
@@ -125,12 +164,12 @@ describe('AssistantIcon', () => {
       expect(loadAnimation).toHaveBeenCalledTimes(1)
     })
 
-    fireEvent.pointerEnter(screen.getByRole('button'))
+    enter(screen.getByRole('button'), 'mouse')
 
     expect(animation.goToAndPlay).not.toHaveBeenCalled()
   })
 
-  it('plays again from the start when the pointer enters its button', async () => {
+  it('plays from the start when the mouse enters its button', async () => {
     renderWithTheme(
       <button type="button">
         <AssistantIcon />
@@ -140,12 +179,12 @@ describe('AssistantIcon', () => {
       expect(loadAnimation).toHaveBeenCalledTimes(1)
     })
 
-    fireEvent.pointerEnter(screen.getByRole('button'))
+    enter(screen.getByRole('button'), 'mouse')
 
     expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
   })
 
-  it('plays again when the pointer enters a menu item holding it', async () => {
+  it('plays when the mouse enters a menu item holding it', async () => {
     renderWithTheme(
       <div role="menuitem">
         <AssistantIcon />
@@ -155,18 +194,18 @@ describe('AssistantIcon', () => {
       expect(loadAnimation).toHaveBeenCalledTimes(1)
     })
 
-    fireEvent.pointerEnter(screen.getByRole('menuitem'))
+    enter(screen.getByRole('menuitem'), 'mouse')
 
     expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
   })
 
-  it('plays again when the pointer enters its own box outside any control', async () => {
+  it('plays when the mouse enters its own box outside any control', async () => {
     renderWithTheme(<AssistantIcon />)
     await waitFor(() => {
       expect(loadAnimation).toHaveBeenCalledTimes(1)
     })
 
-    fireEvent.pointerEnter(screen.getByTestId('assistant-icon'))
+    enter(screen.getByTestId('assistant-icon'), 'mouse')
 
     expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
   })
