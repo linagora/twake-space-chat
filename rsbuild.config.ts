@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { defineConfig, type RsbuildPlugin } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
+import { pluginSentrySourceMaps } from '@linagora/twake-feedback/rsbuild'
+
 import { versionFileContent } from './src/app/versionFile'
 
 // ponytail: plain @rsbuild/core until rsbuild-config-twake-app is published
@@ -59,7 +61,12 @@ const pluginVersionFile: RsbuildPlugin = {
 }
 
 export default defineConfig({
-  plugins: [pluginReact(), pluginVersionFile],
+  plugins: [
+    pluginReact(),
+    pluginVersionFile,
+    // The release errorReporting.ts gives to Sentry.init
+    pluginSentrySourceMaps({ release: `${version}+${buildId}` })
+  ],
   html: { template: './public/index.html' },
   server: {
     host: process.env.HOST ?? 'localhost',
