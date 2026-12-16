@@ -5,7 +5,10 @@ import { type Forum } from '@/application/ports/Forum'
 import { InMemoryForum } from '@/test/fakes/InMemoryForum'
 import { FORUM_ROOM, ME, renderForum } from '@/test/renderForum'
 
+import { showToast } from '../toasts'
 import { ForumPostPane } from './ForumPostPane'
+
+jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 
 /*
  * Need (D945, Clément 2026-12-16): a click on a post opens it in the side
@@ -25,6 +28,7 @@ const close = jest.fn()
 
 beforeEach(() => {
   close.mockReset()
+  jest.mocked(showToast).mockClear()
 })
 
 const POST = '$post1'
@@ -135,7 +139,7 @@ describe('an open post', () => {
     expect(close).toHaveBeenCalled()
   })
 
-  it('shows it is loading while the post is read', () => {
+  it('shows a skeleton, not a text, while the post is read', () => {
     const forum = new InMemoryForum(ME, [FORUM_ROOM])
     forum.fetchPosts = () => new Promise(() => undefined)
     renderForum(
@@ -143,7 +147,8 @@ describe('an open post', () => {
       { forum }
     )
 
-    expect(screen.getByRole('status').textContent).toMatch(/Loading/)
+    expect(screen.getByRole('status', { name: /Loading/ })).toBeTruthy()
+    expect(screen.queryByText(/Loading/)).toBeNull()
   })
 
   it('a failed read says so and « Retry » reads again', async () => {
@@ -203,7 +208,7 @@ describe('« Me too »', () => {
     expect(meToo().textContent).toContain('Me too · 0')
   })
 
-  it('a vote the server refuses is said, and the count stays', async () => {
+  it('a vote the server refuses is said in a toast, and the count stays', async () => {
     const { forum } = await open()
     forum.saveVote = () =>
       Promise.resolve({ ok: false, error: 'request_failed' })
@@ -211,7 +216,12 @@ describe('« Me too »', () => {
 
     fireEvent.click(meToo())
 
-    expect(await screen.findByRole('alert')).toBeTruthy()
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ isError: true })
+      )
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(meToo().textContent).toContain('Me too · 0')
   })
 })
@@ -272,7 +282,7 @@ describe('the status', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('a status the server refuses is said, and the old one stays', async () => {
+  it('a status the server refuses is said in a toast, and the old one stays', async () => {
     const { forum } = await open({ isModerator: true })
     forum.saveStatus = () =>
       Promise.resolve({ ok: false, error: 'request_failed' })
@@ -287,7 +297,12 @@ describe('the status', () => {
       })
     )
 
-    expect(await screen.findByRole('alert')).toBeTruthy()
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ isError: true })
+      )
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByTestId('forum-post-status')).toBeNull()
   })
 
@@ -324,6 +339,25 @@ describe('replying', () => {
     ])
     expect(renderedAs.repository.sentMessages).toEqual([])
     expect(await screen.findByText('I can reproduce this')).toBeTruthy()
+  })
+})
+
+describe('a reply that fails', () => {
+  it('is told in a toast, with no alert in the pane, and the words stay typed', async () => {
+    const { renderedAs } = await open()
+    renderedAs.app.threads.replyInThread = () =>
+      Promise.resolve({ ok: false, error: 'request_failed' })
+    const field = await screen.findByRole('textbox', { name: /reply/i })
+
+    typeInto(field, 'Lost words')
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ isError: true })
+      )
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

@@ -6,7 +6,10 @@ import { type ForumKind } from '@/domain/forum'
 import { InMemoryForum } from '@/test/fakes/InMemoryForum'
 import { FORUM_ROOM, ME, renderForum } from '@/test/renderForum'
 
+import { showToast } from '../toasts'
 import { ForumView } from './ForumView'
+
+jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 
 /*
  * Need (D945, Clément 2026-12-16, mockup 7xc4J7hXXZPDVJsHraCszs): the centre
@@ -27,6 +30,7 @@ const open = jest.fn()
 
 beforeEach(() => {
   open.mockReset()
+  jest.mocked(showToast).mockClear()
 })
 
 async function post(
@@ -272,7 +276,7 @@ describe('the vote', () => {
     expect(open).not.toHaveBeenCalled()
   })
 
-  it('a vote the server refuses leaves the button as it was and says so', async () => {
+  it('a vote the server refuses leaves the button as it was and says so in a toast', async () => {
     const { forum } = await show(async seeded => {
       await post(seeded, 'Crash on start')
     })
@@ -282,7 +286,12 @@ describe('the vote', () => {
 
     fireEvent.click(vote('Crash on start'))
 
-    expect(await screen.findByRole('alert')).toBeTruthy()
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ isError: true })
+      )
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(vote('Crash on start').getAttribute('aria-pressed')).toBe('false')
   })
 })
@@ -516,7 +525,7 @@ describe('writing a post', () => {
     })
   })
 
-  it('a post the server refuses keeps the form and the words, and says so', async () => {
+  it('a post the server refuses keeps the form and the words, and says so in a toast', async () => {
     const { forum } = await show()
     forum.savePost = () =>
       Promise.resolve({ ok: false, error: 'request_failed' })
@@ -525,26 +534,36 @@ describe('writing a post', () => {
 
     fireEvent.click(send())
 
-    expect(await within(form()).findByRole('alert')).toBeTruthy()
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ isError: true })
+      )
+    })
+    expect(within(form()).queryByRole('alert')).toBeNull()
     expect(titleField().value).toBe('Lost words')
     expect(send().disabled).toBe(false)
   })
 })
 
 describe('the states of the screen', () => {
-  it('shows it is loading while the posts are read', () => {
+  it('shows a skeleton, not a text, while the posts are read', () => {
     const forum = new InMemoryForum(ME, [FORUM_ROOM])
     forum.fetchPosts = () => new Promise(() => undefined)
     mount(forum)
 
-    expect(screen.getByRole('status').textContent).toMatch(/Loading/)
+    // The skeleton of the design system says it loads to a screen reader only
+    expect(screen.getByRole('status', { name: /Loading/ })).toBeTruthy()
+    expect(screen.queryByText(/Loading/)).toBeNull()
     expect(screen.queryByRole('list', { name: 'Posts' })).toBeNull()
   })
 
   it('an empty forum says so and still offers « New post »', async () => {
     await show()
 
-    expect(await screen.findByTestId('forum-empty')).toBeTruthy()
+    const empty = await screen.findByTestId('forum-empty')
+    // The shared empty state of the design system: its illustration, a title
+    expect(empty.querySelector('img')?.getAttribute('src')).toBeTruthy()
+    expect(empty.textContent).not.toBe('')
     expect(screen.getByRole('button', { name: 'New post' })).toBeTruthy()
   })
 
