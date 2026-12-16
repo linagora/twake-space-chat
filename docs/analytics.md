@@ -283,6 +283,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `poll_end_failed` | | `roomId`, `errorCode` |
 | `poll_edited` | A poll nobody voted in is corrected by its author | `roomId`, `input` |
 | `poll_edit_failed` | | `roomId`, `errorCode` |
+| `forum_post_created` | A post is sent in a forum room; never its title nor its text | `roomId`, `kind` (`bug`, `idea`), `input` |
+| `forum_post_create_failed` | | `roomId`, `errorCode` |
+| `forum_vote_toggled` | The user votes for a post or takes the vote back | `roomId`, `isVoted`: boolean (the state asked for), `input` |
+| `forum_vote_failed` | | `roomId`, `errorCode` |
+| `forum_status_set` | A moderator gives a post its status | `roomId`, `status` (`review`, `confirmed`, `planned`, `in_progress`, `done`), `input` |
+| `forum_status_failed` | | `roomId`, `errorCode` |
 | `gif_picker_opened` | The GIFs tab of the picker of the composer opens (D63, D276) | `roomId`, `input` |
 | `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `gif_download_failed` | The GIF picked could not be downloaded (`expired`, `download_failed`) | `roomId`, `errorCode` |

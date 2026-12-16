@@ -7,6 +7,7 @@ import {
   GIFS_STATE_TYPE,
   SCRIBE_STATE_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
+  FORUM_ROOM_TYPE,
   PAGE_ROOM_TYPE,
   NOTES_ROOM_TYPE,
   VOICE_ROOM_TYPE,
@@ -62,6 +63,7 @@ export function normalizeSlidingSyncRoom(
   let isVoice = previous?.room.isVoice === true
   let isNotes = previous?.room.isNotes === true
   let isPage = previous?.room.isPage === true
+  let isForum = previous?.room.isForum === true
   let createdAt = previous?.room.createdAt
   // Encryption cannot be turned off once on
   let isEncrypted = previous?.room.isEncrypted === true
@@ -88,6 +90,7 @@ export function normalizeSlidingSyncRoom(
       isVoice = content.type === VOICE_ROOM_TYPE
       isNotes = content.type === NOTES_ROOM_TYPE
       isPage = content.type === PAGE_ROOM_TYPE
+      isForum = content.type === FORUM_ROOM_TYPE
       createdAt = event.origin_server_ts
     } else if (event.type === 'm.room.encryption') {
       isEncrypted = true
@@ -187,6 +190,7 @@ export function normalizeSlidingSyncRoom(
       ...(isVoice ? { isVoice } : {}),
       ...(isNotes ? { isNotes } : {}),
       ...(isPage ? { isPage } : {}),
+      ...(isForum ? { isForum } : {}),
       ...(createdAt !== undefined ? { createdAt } : {}),
       ...(isEncrypted ? { isEncrypted } : {}),
       ...(isWorldReadable ? { isWorldReadable } : {}),

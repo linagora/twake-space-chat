@@ -22,6 +22,7 @@ import { type Directory } from '@/application/ports/Directory'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type DriveSaves } from '@/application/ports/DriveSaves'
+import { type Forum } from '@/application/ports/Forum'
 import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
@@ -142,6 +143,7 @@ import {
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
 import { makeWatchDoNotDisturbPresence } from '@/application/useCases/doNotDisturbPresence'
 import { makeDriveSaves } from '@/application/useCases/driveSaves'
+import { makeForum } from '@/application/useCases/forum'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
@@ -437,6 +439,8 @@ export function createChatApp(deps: {
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
+  /** Absent in tests: no room is a forum. */
+  forum?: Forum
   /** Absent in tests: no scheduled messages (#1185). */
   scheduledMessages?: ScheduledMessages
   /** Absent in tests: no edit of the user's own profile (D239). */
@@ -493,6 +497,7 @@ export function createChatApp(deps: {
     calendarAvailability,
     presence,
     polls,
+    forum,
     scheduledMessages,
     ownProfile,
     gifs,
@@ -873,6 +878,7 @@ export function createChatApp(deps: {
       fetchMediaAuth: makeFetchMediaAuth({ chatRepository }),
       fetchSharedContent: makeFetchSharedContent({ timelines })
     },
+    forum: makeForum({ forum, accountPrefs, analytics }),
     threads: {
       fetchThreadMessages,
       trackThreadOpened: makeTrackThreadOpened({ analytics }),

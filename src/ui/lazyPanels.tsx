@@ -18,6 +18,7 @@ import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 import { type MessageSelectionBar as MessageSelectionBarType } from './MessageSelectionBar'
 import { PanelLoadFailed } from './PanelLoadFailed'
 import { loadEmojiCatalog } from './emojis'
+import { ForumSkeleton } from './forum/ForumSkeleton'
 
 // What a room does not need to show itself: each has its own chunk, loaded at
 // its first use and fetched on idle after the first paint (`prefetchPanels`),
@@ -97,6 +98,14 @@ const loaders = {
   StatusDialog: () =>
     import('./StatusDialog').then(module => ({
       default: module.StatusDialog
+    })),
+  ForumView: () =>
+    import('./forum/ForumView').then(module => ({
+      default: module.ForumView
+    })),
+  ForumPostPane: () =>
+    import('./forum/ForumPostPane').then(module => ({
+      default: module.ForumPostPane
     }))
 }
 
@@ -187,6 +196,8 @@ export const RoomEditPanel = panel(loaders.RoomEditPanel)
 export const FolderPage = panel(loaders.FolderPage)
 export const AssistantPanel = panel(loaders.AssistantPanel)
 export const StatusDialog = panel(loaders.StatusDialog)
+export const ForumView = panel(loaders.ForumView, ForumSkeleton)
+export const ForumPostPane = panel(loaders.ForumPostPane, ForumSkeleton)
 export const EmojiPickerPanel = panel(
   loaders.EmojiPickerPanel,
   PickerPlaceholder

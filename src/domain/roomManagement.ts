@@ -6,7 +6,7 @@ import type { Room } from './room'
  * always open (D61), or a space that holds channels (and is a channel itself, DECISION.md D2).
  */
 export type NewRoomKind =
-  'discussion' | 'broadcast' | 'space' | 'voice' | 'page'
+  'discussion' | 'broadcast' | 'space' | 'voice' | 'page' | 'forum'
 
 /**
  * Who may follow a Broadcast (D90): anyone (with its public web page), on

@@ -38,6 +38,7 @@ import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Diagnostics } from '@/application/ports/Diagnostics'
 import { type DriveSaves } from '@/application/ports/DriveSaves'
+import { type Forum } from '@/application/ports/Forum'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
@@ -98,6 +99,7 @@ export interface MatrixServices {
   calls: Calls
   presence: Presence
   polls: Polls
+  forum: Forum
   ownProfile: OwnProfile
   consentStore: ConsentStore
   pushPusher: PushPusher
@@ -277,6 +279,7 @@ export async function startMatrixServices(
     ),
     presence: new MatrixPresence(chat.client),
     polls: new MatrixPolls(chat.client, { isSupervised }),
+    forum: chat.forum,
     ownProfile: new MatrixOwnProfile(chat.client),
     consentStore: new MatrixConsentStore(chat.client),
     pushPusher: new MatrixPushPusher(chat.client),

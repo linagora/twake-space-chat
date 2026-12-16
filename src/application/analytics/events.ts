@@ -1240,6 +1240,28 @@ export type AnalyticsEvent =
   | { name: 'poll_end_failed'; roomId: string; errorCode: string }
   | { name: 'poll_edited'; roomId: string; input: InputMethod }
   | { name: 'poll_edit_failed'; roomId: string; errorCode: string }
+  // Never the title nor the text of a post
+  | {
+      name: 'forum_post_created'
+      roomId: string
+      kind: 'bug' | 'idea'
+      input: InputMethod
+    }
+  | { name: 'forum_post_create_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'forum_vote_toggled'
+      roomId: string
+      isVoted: boolean
+      input: InputMethod
+    }
+  | { name: 'forum_vote_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'forum_status_set'
+      roomId: string
+      status: 'review' | 'confirmed' | 'planned' | 'in_progress' | 'done'
+      input: InputMethod
+    }
+  | { name: 'forum_status_failed'; roomId: string; errorCode: string }
   // Never what was searched: it reaches Klipy through ToM, not us (D63)
   | { name: 'gif_sent'; roomId: string; input: InputMethod }
   | { name: 'gif_download_failed'; roomId: string; errorCode: string }

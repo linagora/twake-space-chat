@@ -370,7 +370,7 @@
       "plugins": ["jsx-a11y"]
     },
     {
-      "files": ["src/ui/queries.ts"],
+      "files": ["src/ui/queries.ts", "src/ui/forum/queries.ts"],
       "rules": {
         "typescript/explicit-function-return-type": "off"
       },

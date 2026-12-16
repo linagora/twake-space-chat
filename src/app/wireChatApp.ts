@@ -251,6 +251,7 @@ export function wireChatApp(
       : undefined,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
+    forum: matrix.forum,
     ownProfile: matrix.ownProfile,
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
     driveFiles: workplace ? new TwakeDriveFiles(workplace) : undefined,

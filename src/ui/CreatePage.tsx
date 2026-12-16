@@ -2,7 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import { Icon, Peoples, Previous, type IconProps } from '@linagora/twake-icons'
+import {
+  Icon,
+  Lightbulb,
+  Peoples,
+  Previous,
+  type IconProps
+} from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -15,18 +21,17 @@ import {
 import { normalizeForSearch } from '@/domain/search'
 import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 import { TintedIcon } from '@/ds/TintedIcon/TintedIcon'
 import { Campaign, Space } from '@/ds/icons'
 
-import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
-import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
-
 import { useOwnProfile } from './AppFrame'
-import { PersonAvatar } from './PersonAvatar'
 import { ContactSections } from './ContactSections'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { createBase, createPath, type CreateKind } from './createPath'
 import { roomListQuery } from './queries'
@@ -45,7 +50,8 @@ const ENTRIES: readonly {
   { kind: 'group', icon: Peoples },
   { kind: 'feed', icon: Campaign },
   { kind: 'space', icon: Space },
-  { kind: 'page', icon: Campaign }
+  { kind: 'page', icon: Campaign },
+  { kind: 'forum', icon: Lightbulb }
 ]
 
 /**

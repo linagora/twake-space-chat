@@ -660,7 +660,8 @@
       "feed": "Nuovo feed",
       "space": "Nuovo spazio",
       "voice": "Nuova stanza vocale",
-      "page": "Nuova diffusione"
+      "page": "Nuova diffusione",
+      "forum": "Nuovo forum"
     },
     "page": {
       "access": "Chi può seguire",
@@ -697,7 +698,8 @@
       "group": "Tutti i membri possono scrivere.",
       "feed": "Solo tu e i moderatori pubblicate.",
       "space": "Riunisce persone e più canali.",
-      "page": "Post per i follower, con una pagina web pubblica facoltativa."
+      "page": "Post per i follower, con una pagina web pubblica facoltativa.",
+      "forum": "Bug e idee come post per cui tutti votano."
     }
   },
   "people": {
@@ -1891,5 +1893,56 @@
     "loadFailed": "Impossibile caricare le tue chat.",
     "retry": "Riprova",
     "unavailable": "Questa e-mail non può essere condivisa."
+  },
+  "forum": {
+    "posts": "%{smart_count} post |||| %{smart_count} post",
+    "list": "Post",
+    "search": "Descrivi il bug o l’idea: la cerchiamo prima…",
+    "newPost": "Nuovo post",
+    "filters": "Filtra i post",
+    "sorts": "Ordina i post",
+    "filter": {
+      "all": "Tutti",
+      "bug": "Bug",
+      "idea": "Idea",
+      "open": "Aperti"
+    },
+    "sort": {
+      "votes": "Più votati",
+      "recent": "Più recenti"
+    },
+    "kind": {
+      "bug": "Bug",
+      "idea": "Idea"
+    },
+    "post": "Post",
+    "status": {
+      "review": "In esame",
+      "confirmed": "Confermato",
+      "planned": "Pianificato",
+      "in_progress": "In corso",
+      "done": "Fatto"
+    },
+    "replies": "%{smart_count} risposta |||| %{smart_count} risposte",
+    "vote": "Vota per %{title}",
+    "similar": "Già segnalato? %{smart_count} post simile: vota o aggiungi qualcosa invece di crearne uno nuovo. |||| Già segnalato? %{smart_count} post simili: vota o aggiungi qualcosa invece di crearne uno nuovo.",
+    "nothingClose": "Niente di simile: il tuo post sarà il primo su questo tema.",
+    "empty": "Ancora nessun post. Segnala per primo un bug o condividi un’idea.",
+    "noMatch": "Nessun post corrisponde.",
+    "loadFailed": "Non è stato possibile caricare i post.",
+    "voteFailed": "Non è stato possibile salvare il tuo voto.",
+    "postFailed": "Non è stato possibile inviare il post. Il testo è stato conservato.",
+    "statusFailed": "Non è stato possibile cambiare lo stato.",
+    "form": {
+      "title": "Titolo",
+      "kind": "Tipo",
+      "text": "Descrizione",
+      "submit": "Pubblica"
+    },
+    "meToo": "Anch’io · %{count}",
+    "setStatus": "Imposta lo stato",
+    "missing": "Questo post non esiste più.",
+    "reply": "Rispondi a questo post…",
+    "replyFailed": "Non è stato possibile inviare la tua risposta."
   }
 }

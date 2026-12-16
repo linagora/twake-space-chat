@@ -4335,7 +4335,7 @@ Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGa
 ## D945. Synapse counts the active devices per client and tells the side service once a day (asked by Clément, 2026-12-16)
 
 - **What**: once a day the module `synapse-module/twake_client_stats.py` counts the devices seen in the last 7 and 30 days per client (Twake Chat React, Twake Chat Flutter per system, Element Web / Desktop / X, bots, any other client by the software name of its user agent) and posts the counts to `POST /analytics/server-stats/<token>/clients` of the side service, which publishes them to PostHog. The counts carry the homeserver and the time, no user id, no device name. A client under 5 devices in 30 days is merged into `other`.
-- **How**: the module reads the visible rows of the table `devices` of Synapse (`display_name`, `user_agent`, `last_seen`) with `run_db_interaction`, in SQL that runs on PostgreSQL and SQLite, and runs its `looping_background_call` on the main process only: once, not on every worker. A failed post is logged without the token and tried again at the next turn.
+- **How**: the module reads the visible rows of the table `devices` of Synapse (`display_name`, `user_agent`, `last_seen`) with `run_db_interaction`, in SQL that runs on PostgreSQL and SQLite, and runs its `looping_background_call` on the main process only: once, not on every worker. A failed post is logged without the token and tried again at the next turn. The token is in the path, so the URL is https, or plain http to a service of the cluster (host ending in `.svc` or `.svc.cluster.local`), as Meet reaches the side service on dev, whose ingress does not expose the route.
 - **Matrix spec** (D418): no Matrix event and no client API: the counting is server-side, from the data Synapse keeps for its own `/devices`. The module reads that table directly, a deviation from the client API only in that it is a Synapse module, as `twake_public_rooms`.
 - **Risk**: a user who renames a device falls back on its user agent, so the client may be counted as `browser_unknown` or by the software name. A user agent product token is a software name, never a person, but a rare client is a small group: hence the minimum of 5 (k-anonymity), and `other`. The side service must refuse a wrong token.
 - `synapse-module/twake_client_stats.py`, `synapse-module/check-client-stats.sh`, `docs/deploy.md`.
@@ -4374,6 +4374,17 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Left for later**: voice gestures (hold to record, slide to cancel or lock; PR 2b); the « + » menu with search and the new actions (note, video link, document, presentation, spreadsheet; PR 2c); the mandatory first-run dialog with random preselection (PR 3).
 - **Risk**: whoever chose Classic lands on Modern until they choose again. A soft-wrapped single line keeps the clamped 100 px radius (the 24 px comes with a line break, a card or another row). The sizes are pinned by the e2e (written, not run, D616), not by the specs: jsdom has no layout.
 - `src/ds/Composer/CompactBar.tsx`; specs `Composer.compact.spec.tsx`; e2e `composer-style.e2e.ts`.
+
+## D949. A forum room: posts with votes and a status (asked by Clément, 2026-12-16; follows D3, D418)
+
+No spec nor MSC defines a forum: threads and reactions of the spec carry it.
+- **Room**: `app.twake.chat.forum` in `m.room.create` (`Room.isForum`); status state at power 50.
+- **Post**: a main timeline message, body « Title\n\nText », `app.twake.chat.forum_post` `{ title ≤ 200, kind: bug | idea }`; its thread holds the replies (count and activity from the server summary).
+- **Vote**: a « 👍 » `m.reaction`, distinct senders, read by `/relations` per post.
+- **Status**: state `app.twake.chat.forum_status` keyed by the post (review, confirmed, planned, in_progress, done), plus an `m.notice` in its thread.
+- **Duplicates**: posts sharing min(2, words) words of 5+ letters by their first 5.
+- **Risk**: one request per post for the votes; other clients see threads and 👍.
+- **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
 
 ## Dxxx. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
 

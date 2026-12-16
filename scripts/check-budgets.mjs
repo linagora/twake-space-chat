@@ -19,8 +19,10 @@ import { gzipSync } from 'node:zlib'
 // 2026-12-16 with the gallery shown at once on send, whose upload state runs
 // from the first send: 667 (Clément, D944). 668.1 kB on 2026-12-16 with the
 // bot accounts on top, read only on every write of a supervised account
-// before its first paint: 669 (Clément, D946)
-const INITIAL_JS_GZIP_KB = 669
+// before its first paint: 669 (Clément, D946). 670 kB on 2026-12-16 with the
+// forum room, its use cases and strings, its screens loaded on demand: 670
+// (Clément, D949)
+const INITIAL_JS_GZIP_KB = 670
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(

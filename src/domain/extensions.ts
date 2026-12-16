@@ -213,7 +213,23 @@ export const NOTES_ROOM_TYPE = 'app.twake.chat.notes'
 /** The `type` of the `m.room.create` of a Broadcast (D90). Read by: ToM. */
 export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 
+/** The `type` of the `m.room.create` of a forum room: feedback posts that people vote for. Read by: forum. */
+export const FORUM_ROOM_TYPE = 'app.twake.chat.forum'
+
 /* ------------------- event types and keys of a content -------------------- */
+
+/** Field of the content of the root of a post, `{ title, kind }`, beside its plain `body`. Read by: forum. */
+export const FORUM_POST_FIELD = 'app.twake.chat.forum_post'
+
+/**
+ * State, keyed by the id of the root of a post: `ForumStatusContent`. Also the
+ * field of the `m.notice` that tells the thread of the post of a change. Read
+ * by: forum.
+ */
+export const FORUM_STATUS_TYPE = 'app.twake.chat.forum_status'
+export interface ForumStatusContent {
+  status: string
+}
 
 /** The ring of a call under its unstable name (MSC4075), beside `m.rtc.notification`. */
 export const RTC_NOTIFICATION_UNSTABLE = 'org.matrix.msc4075.rtc.notification'

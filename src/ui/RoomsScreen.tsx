@@ -66,12 +66,15 @@ import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
 import { focusMessage } from './focusMessage'
+import { isForumRoom } from './forum/forumRooms'
+import { useForumPost } from './forum/useForumPost'
 import {
   AssistantPanel,
   CreatePage,
   CreateRoomScreen,
   CreateRoomView,
   FolderPage,
+  ForumPostPane,
   orLoadFailed,
   prefetchPanels
 } from './lazyPanels'
@@ -561,6 +564,31 @@ function sidePane({
   )
 }
 
+/** What the close of the side pane does: the profile, a forum post, or the info. */
+function endCloser(
+  profile: { profileId: string | null; closeProfile: () => void },
+  forum: { postId: string | null; closePost: () => void },
+  closeInfo: () => void
+): () => void {
+  if (profile.profileId) return profile.closeProfile
+  return forum.postId ? forum.closePost : closeInfo
+}
+
+/** The post of a forum room, in the side pane in place of its info (D949). */
+function forumPostPane(
+  roomId: string,
+  { postId, closePost }: { postId: string | null; closePost: () => void }
+): ReactElement | undefined {
+  return postId ? (
+    <ForumPostPane
+      key={postId}
+      roomId={roomId}
+      postId={postId}
+      onClose={closePost}
+    />
+  ) : undefined
+}
+
 interface RoomScreenProps {
   isEmbedded?: boolean
   onThread: (thread: OpenThread) => void
@@ -587,9 +615,15 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
     setSearchParams,
     props
   )
+  const forum = useForumPost(id, searchParams, setSearchParams)
   useForgetAddressOnCallSwitch(isAwayFromFrame, setSearchParams)
   const scheduled = useScheduledView(id)
   const closeInfo = info.close
+  // A post of a forum takes the place of the info in the side pane
+  const openPost: typeof openThread = (threadId, input, eventId) => {
+    info.setInfoPanel('closed')
+    openThread(threadId, input, eventId)
+  }
   const Shell = isEmbedded ? ChatShell : FramedShell
   return (
     <Shell
@@ -597,10 +631,10 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
       narrowPane={narrowPaneOf(
         tab,
         createKind !== null,
-        Boolean(profile.profileId) || info.isSideOpen
+        Boolean(profile.profileId) || info.isSideOpen || forum.postId !== null
       )}
       isStartFolded={isListFolded}
-      onEndClose={profile.profileId ? profile.closeProfile : closeInfo}
+      onEndClose={endCloser(profile, forum, closeInfo)}
       banner={<SecurityBanner />}
       start={listPane(isEmbedded, tab)}
       main={
@@ -611,7 +645,10 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
             isEmbedded={isEmbedded}
             isAwayFromFrame={isAwayFromFrame}
             isInfoOpen={info.isInfoOpen}
-            onToggleInfo={info.toggleInfo}
+            onToggleInfo={() => {
+              if (forum.postId) forum.closePost()
+              info.toggleInfo()
+            }}
             isAssistantOpen={info.infoPanel === 'assistant'}
             onToggleAssistant={info.toggleAssistant}
             onOpenAssistant={info.openAssistant}
@@ -621,7 +658,8 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
             onShowPins={() => {
               info.setInfoPanel('pins')
             }}
-            onOpenThread={openThread}
+            onOpenThread={forum.isForum ? openPost : openThread}
+            openPostId={forum.postId}
             onOpenProfile={profile.openProfile}
             focusEventId={focusEventId}
             isListFolded={isListFolded}
@@ -632,7 +670,8 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
       end={
         createKind !== null
           ? undefined
-          : sidePane({
+          : (forumPostPane(id, forum) ??
+            sidePane({
               id,
               isEmbedded,
               infoPanel: info.infoPanel,
@@ -640,7 +679,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
               closeInfo,
               profileId: profile.profileId,
               closeProfile: profile.closeProfile
-            })
+            }))
       }
     />
   )
@@ -857,6 +896,8 @@ export function RoomsScreen(): ReactElement {
     }
   }, [isPathEmbedded, location.pathname, location.search])
   const { app, accountKey, releaseNotesRoom } = useChatApp()
+  // The post of a forum room opens in its side pane, never in a window (D949)
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   // The panels a room opens later, and the emoji names of the language:
   // fetched while the browser is idle
   const { lang } = useI18n()
@@ -1142,7 +1183,11 @@ export function RoomsScreen(): ReactElement {
         </Routes>
       )}
       <FloatingWindowStack>
-        {threads.filter(thread => !thread.isExpanded).map(renderThread)}
+        {threads
+          .filter(
+            thread => !thread.isExpanded && !isForumRoom(rooms, thread.roomId)
+          )
+          .map(renderThread)}
       </FloatingWindowStack>
     </>
   )

@@ -4,6 +4,7 @@ import {
   type ComponentProps,
   type ElementType,
   type ReactElement,
+  type AriaRole,
   type ReactNode,
   type UIEvent
 } from 'react'
@@ -56,6 +57,8 @@ export interface StackProps {
   sticky?: boolean
   textAlign?: 'left' | 'center' | 'right'
   component?: ElementType
+  /** A live region (`status`) or a landmark of its own. */
+  role?: AriaRole
   /** With `scroll`: called once the reader has scrolled 80 % of it. */
   onNearEnd?: () => void
   /** With `scroll`: called with the `scrollTop` at each scroll. */
@@ -100,6 +103,7 @@ export function Stack({
   sticky = false,
   textAlign,
   component = 'div',
+  role,
   onNearEnd,
   onScroll,
   onSubmit,
@@ -111,6 +115,7 @@ export function Stack({
     <Box
       component={component}
       data-testid={testId}
+      role={role}
       // A ref that returns its cleanup (React 19): the same function at each
       // render, so the mark of a scroll outlives a render
       ref={scroll && barOnScroll ? showBarOnScroll : undefined}

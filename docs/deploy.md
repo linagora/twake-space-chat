@@ -137,7 +137,7 @@ the side service, how many devices of each Matrix client were seen in the last
 modules:
   - module: twake_client_stats.ClientStats
     config:
-      side_service_url: "https://chat-side.example.com" # https only
+      side_service_url: "https://chat-side.example.com" # https, or http to a service of the cluster (.svc)
       stats_token: "…" # the token of /analytics/server-stats/<token>/clients
       interval_hours: 24 # optional
 ```
