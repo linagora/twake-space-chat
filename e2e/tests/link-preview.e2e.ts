@@ -96,6 +96,33 @@ test('a user reads what a linked page is under its message, without opening it',
   expect(asked).toEqual([page])
 })
 
+test('every link of a message has its card, not only the first', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Three links ${String(Date.now())}`
+  const pages = ['one', 'two', 'three'].map(
+    page => `https://example.org/${page}`
+  )
+  await createRoom(name, `Review ${pages.join(' and ')}`)
+  await browser.addInitScript('delete window.SharedWorker')
+  await browser.route('**/preview_url?**', route => {
+    if (route.request.method === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors })
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      json: { 'og:title': new URL(route.request.url).searchParams.get('url') }
+    })
+  })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  const message = screen.getByTestId('message').filter({ hasText: 'Review' })
+  await expect(message.getByTestId('link-preview-title')).toHaveText(pages)
+})
+
 test('a bare domain is a link, previewed and listed as its https address', async ({
   app,
   browser,

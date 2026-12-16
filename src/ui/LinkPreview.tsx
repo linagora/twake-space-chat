@@ -34,15 +34,19 @@ export function useLinkPreview(
  */
 export function LinkPreview({
   roomId,
-  href
+  href,
+  isCompact
 }: {
   roomId: string
   href: string
+  /** A small picture even when it is wide: several on top fill the screen (D508). */
+  isCompact: boolean
 }): ReactElement | null {
   const { data } = useLinkPreview(roomId, href)
   // A wide picture whole, on top; any other a square beside the text, the
   // thumbnail of the Links tab, one request for both, sharp at 2x (D508)
-  const isWide = isWidePicture(data?.imageWidth, data?.imageHeight)
+  const isWide =
+    !isCompact && isWidePicture(data?.imageWidth, data?.imageHeight)
   const imageSrc = useMediaUrl(
     data?.imageMxc ?? null,
     isWide ? 640 : THUMBNAIL * 2,
@@ -57,8 +61,8 @@ export function LinkPreview({
       siteName={data.siteName}
       imageSrc={imageSrc}
       hasImage={Boolean(data.imageMxc)}
-      imageWidth={data.imageWidth}
-      imageHeight={data.imageHeight}
+      imageWidth={isWide ? data.imageWidth : null}
+      imageHeight={isWide ? data.imageHeight : null}
     />
   )
 }
