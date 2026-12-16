@@ -4,6 +4,7 @@ import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import { type Forum } from '@/application/ports/Forum'
 import { type MyBot } from '@/domain/bot'
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 import { type Contact } from '@/domain/contact'
@@ -164,6 +165,8 @@ export interface Seed {
   ownName?: string
   /** Rendered next to the pane, under the same providers (a thread window). */
   beside?: ReactElement
+  /** The forum port of the deployment: the posts of the forum rooms. */
+  forum?: Forum
 }
 
 export interface PaneProps {
@@ -299,6 +302,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
       calls: callsOf(seed),
       callMedia: new InMemoryCallMedia()
     }),
+    ...(seed.forum && { forum: seed.forum }),
     ...(hasBook && { directory }),
     ...(seed.ownName !== undefined && {
       ownProfile: {
