@@ -18,6 +18,7 @@ import {
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { ACCESSIBLE_THEME } from '@/app/theme'
+import { composerArm } from '@/domain/composerArm'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -199,6 +200,7 @@ describe('the weekly settings snapshot', () => {
       popOutCalls: false,
       isAutoplay: false,
       composerStyle: 'compact',
+      composerArm: composerArm('@a:hs'),
       autoTranslate: 'translate-french',
       browser: 'chrome',
       os: 'mac',

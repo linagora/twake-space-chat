@@ -11,6 +11,8 @@ import {
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
+import { composerArm } from '@/domain/composerArm'
+import { type ComposerStyle } from '@/domain/composerStyle'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -34,6 +36,11 @@ import {
  * user sees every step; whoever saw all sees nothing. Each choice is saved
  * at once; closing marks the steps shown as seen; blocked storage: never
  * shown, as before (D261).
+ *
+ * The composer A/B test (need of Clément, 2026-12-16): the dialog is
+ * mandatory (no cross, no Escape, no backdrop, no « More options »), its
+ * message field step starts on the arm of the user id and saves on leaving
+ * the step, and is not asked below 769 px.
  */
 
 const navigate = jest.fn()
@@ -48,13 +55,23 @@ const KEY = 'twake-chat.personalized'
 /** The three steps of the first release, kept under their ids (D261). */
 const FIRST_RUN = ['density', 'order', 'theme']
 /** The ids of the six steps, in the order the dialog asks them. */
-const ALL_STEPS = [...FIRST_RUN, 'seen-style', 'composer', 'align']
+const ALL_STEPS = [...FIRST_RUN, 'seen-style', 'composer-choice', 'align']
+/** The ids of the release before the composer choice: `composer` was asked. */
+const OLD_STEPS = [...FIRST_RUN, 'seen-style', 'composer', 'align']
 
-beforeAll(() => {
-  // jsdom has no media queries: none matches
+/** A user id whose composer arm is the one asked: the arm hashes the id. */
+const userWithArm = (arm: ComposerStyle): string => {
+  for (let n = 0; ; n++) {
+    const id = `@arm${String(n)}:twake.app`
+    if (composerArm(id) === arm) return id
+  }
+}
+
+/** Below 769 px every media query of the theme matches; above, none. */
+const setPhone = (isPhone: boolean): void => {
   Object.assign(window, {
     matchMedia: (query: string) => ({
-      matches: false,
+      matches: isPhone,
       media: query,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
@@ -62,6 +79,11 @@ beforeAll(() => {
       removeListener: () => undefined
     })
   })
+}
+
+beforeEach(() => {
+  // jsdom has no media queries: none matches, a desktop
+  setPhone(false)
 })
 
 beforeEach(() => {
@@ -101,7 +123,10 @@ const newAccount = (seen: string[] = []): Setup => {
   return { repository, analytics: new InMemoryAnalytics() }
 }
 
-const open = ({ repository, analytics }: Setup): void => {
+const open = (
+  { repository, analytics }: Setup,
+  userId: string = ACCOUNT
+): void => {
   const app = createChatApp({
     ...chatPorts(repository),
     roomManagement: new InMemoryRoomManagement(),
@@ -116,7 +141,7 @@ const open = ({ repository, analytics }: Setup): void => {
           new QueryClient({ defaultOptions: { queries: { retry: false } } })
         }
       >
-        <ChatAppProvider value={{ app, accountKey: ACCOUNT, userId: ACCOUNT }}>
+        <ChatAppProvider value={{ app, accountKey: userId, userId }}>
           {withToasts(<PersonalizeDialog />)}
         </ChatAppProvider>
       </QueryClientProvider>
@@ -254,16 +279,105 @@ describe('a user who did the first run before the update', () => {
 
     expect(has('personalize-dialog')).toBe(false)
   })
+})
 
-  it('sees them once even when closed by the cross on the first step: the steps shown count as seen', async () => {
+describe('the dialog is mandatory', () => {
+  it('has no close button', async () => {
+    open(newAccount())
+    await dialog()
+
+    expect(has('dialog-close')).toBe(false)
+    expect(screen.queryByRole('button', { name: /close/i })).toBeNull()
+  })
+
+  it('stays open on Escape', async () => {
+    open(newAccount())
+    const box = await dialog()
+
+    fireEvent.keyDown(box, { key: 'Escape', code: 'Escape' })
+    await settled()
+
+    expect(has('personalize-dialog')).toBe(true)
+  })
+
+  it('stays open on a click on the backdrop', async () => {
+    open(newAccount())
+    await dialog()
+    const backdrop = document.querySelector('.MuiBackdrop-root')
+
+    if (backdrop === null) throw new Error('no backdrop')
+    fireEvent.click(backdrop)
+    await settled()
+
+    expect(has('personalize-dialog')).toBe(true)
+  })
+
+  it('has no « More options », on any step', async () => {
+    didFirstRun()
+    open(newAccount())
+    await dialog()
+
+    expect(has('personalize-more')).toBe(false)
+    next()
+    expect(has('personalize-more')).toBe(false)
+    next()
+    expect(has('personalize-more')).toBe(false)
+    expect(screen.queryByText('More options')).toBeNull()
+  })
+
+  it('closes on « Done » alone, and the steps shown count as seen', async () => {
     didFirstRun()
     const account = newAccount()
     open(account)
     await dialog()
 
-    fireEvent.click(screen.getByTestId('dialog-close'))
+    closeByDone()
     await waitFor(() => {
       expect(has('personalize-dialog')).toBe(false)
+    })
+    expect(navigate).not.toHaveBeenCalled()
+    cleanup()
+    open(account)
+    await settled()
+
+    expect(has('personalize-dialog')).toBe(false)
+  })
+})
+
+describe('a user who saw the old message field step', () => {
+  it('is asked the message field again, alone', async () => {
+    const account = newAccount(OLD_STEPS)
+    open(account)
+
+    await dialog()
+    expect(step()).toBe('Step 1 of 1')
+    expect(has('personalize-composer-new')).toBe(true)
+    expect(has('personalize-composer-compact')).toBe(true)
+    expect(has('personalize-next')).toBe(false)
+    expect(has('personalize-done')).toBe(true)
+    expect(has('personalize-seen-ticks')).toBe(false)
+    expect(has('personalize-align-own-right')).toBe(false)
+  })
+
+  it('is asked it again from the browser too', async () => {
+    localStorage.setItem(KEY, JSON.stringify(OLD_STEPS))
+    open(newAccount())
+
+    await dialog()
+
+    expect(step()).toBe('Step 1 of 1')
+  })
+
+  it('is asked it once: « Done » ends it for good, and keeps the old ids', async () => {
+    const account = newAccount(OLD_STEPS)
+    open(account)
+    await dialog()
+
+    fireEvent.click(screen.getByTestId('personalize-done'))
+    await waitFor(() => {
+      expect(account.repository.personalizedSeen).toEqual(
+        expect.arrayContaining(['composer-choice', ...OLD_STEPS])
+      )
     })
     cleanup()
     open(account)
@@ -271,19 +385,283 @@ describe('a user who did the first run before the update', () => {
 
     expect(has('personalize-dialog')).toBe(false)
   })
+})
 
-  it('sees them once when « More options » opens the settings', async () => {
+describe('the message field step, preselected by the arm of the account', () => {
+  it.each<ComposerStyle>(['new', 'compact'])(
+    'starts on %s when that is the arm of the user id, whatever was stored',
+    async arm => {
+      const account = newAccount(OLD_STEPS)
+      account.repository.composerStyle = arm === 'new' ? 'compact' : 'new'
+      open(account, userWithArm(arm))
+      await dialog()
+      await settled()
+
+      expect(
+        screen.getByTestId<HTMLInputElement>(`personalize-composer-${arm}`)
+          .checked
+      ).toBe(true)
+    }
+  )
+
+  it('selects a card on click without saving anything yet', async () => {
+    const account = newAccount(OLD_STEPS)
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('new'))
+    await dialog()
+
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
+    await settled()
+
+    expect(
+      screen.getByTestId<HTMLInputElement>('personalize-composer-compact')
+        .checked
+    ).toBe(true)
+    expect(save).not.toHaveBeenCalled()
+    expect(account.repository.composerStyle).toBe('new')
+    expect(
+      account.analytics.events.filter(e => e.name === 'composer_style_changed')
+    ).toEqual([])
+  })
+
+  it('saves the chosen style once when leaving by « Next », and counts it as not kept', async () => {
     didFirstRun()
     const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('new'))
+    await dialog()
+    next()
+
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
+    next()
+
+    await waitFor(() => {
+      expect(account.repository.composerStyle).toBe('compact')
+    })
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(account.analytics.events).toContainEqual({
+      name: 'composer_style_changed',
+      style: 'compact',
+      input: 'pointer',
+      source: 'dialog',
+      viewport: '1280-1679',
+      screen: '1680-up',
+      preselected: 'new',
+      kept: false
+    })
+  })
+
+  it('saves the preselection when the user changes nothing, and counts it as kept', async () => {
+    didFirstRun()
+    const account = newAccount()
+    account.repository.composerStyle = 'new'
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('compact'))
+    await dialog()
+    next()
+
+    next()
+
+    await waitFor(() => {
+      expect(account.repository.composerStyle).toBe('compact')
+    })
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(account.analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'composer_style_changed',
+        style: 'compact',
+        source: 'dialog',
+        preselected: 'compact',
+        kept: true
+      })
+    )
+  })
+
+  it('counts a choice changed then changed back as kept, saved once', async () => {
+    didFirstRun()
+    const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('new'))
+    await dialog()
+    next()
+
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
+    fireEvent.click(screen.getByTestId('personalize-composer-new'))
+    next()
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(1)
+    })
+    expect(account.analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'composer_style_changed',
+        style: 'new',
+        preselected: 'new',
+        kept: true
+      })
+    )
+  })
+
+  it('saves the composer style once when « Next », « Back », « Next » change nothing', async () => {
+    didFirstRun()
+    const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('new'))
+    await dialog()
+    next()
+    next()
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(1)
+    })
+
+    fireEvent.click(screen.getByTestId('personalize-back'))
+    next()
+    await settled()
+
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(
+      account.analytics.events.filter(e => e.name === 'composer_style_changed')
+    ).toHaveLength(1)
+  })
+
+  it('saves the composer style a second time when « Back » then another card changes it', async () => {
+    didFirstRun()
+    const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('new'))
+    await dialog()
+    next()
+    next()
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(1)
+    })
+
+    fireEvent.click(screen.getByTestId('personalize-back'))
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
+    next()
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(2)
+    })
+    expect(save).toHaveBeenLastCalledWith('compact')
+    expect(
+      account.analytics.events.filter(e => e.name === 'composer_style_changed')
+    ).toEqual([
+      expect.objectContaining({ style: 'new', preselected: 'new', kept: true }),
+      expect.objectContaining({
+        style: 'compact',
+        preselected: 'new',
+        kept: false
+      })
+    ])
+  })
+
+  it('saves on « Done » when the message field is the last step', async () => {
+    const account = newAccount(OLD_STEPS)
+    open(account, userWithArm('new'))
+    await dialog()
+
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
+    fireEvent.click(screen.getByTestId('personalize-done'))
+
+    await waitFor(() => {
+      expect(account.repository.composerStyle).toBe('compact')
+    })
+    expect(account.analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'composer_style_changed',
+        source: 'dialog',
+        preselected: 'new',
+        kept: false
+      })
+    )
+    await waitFor(() => {
+      expect(has('personalize-dialog')).toBe(false)
+    })
+  })
+
+  it('saves nothing before the user leaves the step', async () => {
+    didFirstRun()
+    const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
+    open(account, userWithArm('compact'))
+    await dialog()
+
+    next()
+    await settled()
+
+    expect(save).not.toHaveBeenCalled()
+  })
+})
+
+describe('on a phone, below 769 px', () => {
+  it('does not ask the message field, the other steps stay', async () => {
+    setPhone(true)
+    open(newAccount())
+
+    await dialog()
+    expect(step()).toBe('Step 1 of 5')
+    for (let n = 0; n < 4; n++) {
+      expect(has('personalize-composer-new')).toBe(false)
+      next()
+    }
+    expect(has('personalize-align-own-right')).toBe(true)
+    expect(has('personalize-composer-new')).toBe(false)
+  })
+
+  it('does not mark the message field seen on « Done », and saves no style', async () => {
+    setPhone(true)
+    const account = newAccount()
+    const save = jest.spyOn(account.repository, 'saveComposerStyle')
     open(account)
     await dialog()
 
-    fireEvent.click(screen.getByTestId('personalize-more'))
+    closeByDone()
 
-    expect(navigate).toHaveBeenCalledWith('/settings/appearance')
-    cleanup()
+    await waitFor(() => {
+      expect(account.repository.personalizedSeen.length).toBeGreaterThan(0)
+    })
+    expect(account.repository.personalizedSeen).not.toContain('composer-choice')
+    expect(account.repository.personalizedSeen).toEqual(
+      expect.arrayContaining([
+        'density',
+        'order',
+        'theme',
+        'seen-style',
+        'align'
+      ])
+    )
+    expect(JSON.parse(localStorage.getItem(KEY) ?? '[]')).not.toContain(
+      'composer-choice'
+    )
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('asks the message field later on a desktop, alone', async () => {
+    setPhone(true)
+    const account = newAccount()
     open(account)
+    await dialog()
+    closeByDone()
+    await waitFor(() => {
+      expect(has('personalize-dialog')).toBe(false)
+    })
+    cleanup()
+
+    setPhone(false)
+    open(account)
+
+    await dialog()
+    expect(step()).toBe('Step 1 of 1')
+    expect(has('personalize-composer-new')).toBe(true)
+  })
+
+  it('shows no dialog when only the message field is left to ask', async () => {
+    setPhone(true)
+    open(newAccount([...FIRST_RUN, 'seen-style', 'align']))
+
     await settled()
+
     expect(has('personalize-dialog')).toBe(false)
   })
 })
@@ -408,48 +786,6 @@ describe('the choices of the new steps', () => {
     expect(readDisplayPreferences().seenStyle).toBe('avatars')
   })
 
-  it('saves « Compact » for the message field in the account at once, and counts it', async () => {
-    didFirstRun()
-    const account = newAccount()
-    open(account)
-    await dialog()
-    next()
-    expect(
-      screen.getByTestId<HTMLInputElement>('personalize-composer-new').checked
-    ).toBe(true)
-
-    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
-
-    await waitFor(() => {
-      expect(account.repository.composerStyle).toBe('compact')
-    })
-    expect(account.analytics.events).toContainEqual({
-      name: 'composer_style_changed',
-      style: 'compact',
-      input: 'pointer',
-      source: 'dialog',
-      viewport: '1280-1679',
-      screen: '1680-up'
-    })
-    expect(has('personalize-dialog')).toBe(true)
-  })
-
-  it('shows the message field already chosen in the account', async () => {
-    didFirstRun()
-    const account = newAccount()
-    account.repository.composerStyle = 'compact'
-    open(account)
-    await dialog()
-    next()
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId<HTMLInputElement>('personalize-composer-compact')
-          .checked
-      ).toBe(true)
-    })
-  })
-
   it('saves « All on the left » for the messages at once, and counts it', async () => {
     didFirstRun()
     const account = newAccount()
@@ -511,13 +847,13 @@ describe('the steps seen, kept', () => {
     })
   })
 
-  it('writes the first three as seen too when the user closes at once the dialog of the new steps', async () => {
+  it('writes the first three as seen too when the user finishes the dialog of the new steps', async () => {
     didFirstRun()
     const account = newAccount()
     open(account)
     await dialog()
 
-    fireEvent.click(screen.getByTestId('dialog-close'))
+    closeByDone()
 
     await waitFor(() => {
       expect([...account.repository.personalizedSeen].sort()).toEqual(
