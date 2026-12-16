@@ -100,8 +100,7 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
   const isFramed = isEmbedded && props.isAwayFromFrame !== true
   const { t } = useI18n()
   // In a call, on a large screen: the call first, the conversation in a
-  // column on its right (D8)
-  // Detached, the call floats: the room is as without a call
+  // column on its right (D8); detached, the call floats: as without a call
   const isInCall = useIsCallInRoom(roomId)
   // A supervised bot account sends nothing before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
