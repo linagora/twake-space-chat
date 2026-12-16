@@ -25,6 +25,7 @@ import {
 import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixChatRepository } from './MatrixChatRepository'
 import { type MatrixDriveSaves } from './MatrixDriveSaves'
+import { MatrixForum } from './MatrixForum'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixMessageSender } from './MatrixMessageSender'
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
@@ -143,6 +144,7 @@ export interface MatrixChat {
   messageSender: MatrixMessageSender
   scheduledMessages: MatrixScheduledMessages
   driveSaves: MatrixDriveSaves
+  forum: MatrixForum
   notificationRules: MatrixNotificationSettings
   accountPrefs: MatrixAccountPrefs
   roomList: MatrixRoomListReader
@@ -284,6 +286,7 @@ export async function startMatrixChat(
     messageSender: repository.messageSender,
     scheduledMessages: repository.scheduledMessages,
     driveSaves: repository.driveSaves,
+    forum: new MatrixForum(client),
     notificationRules: repository.notificationRules,
     accountPrefs: repository.accountPrefs,
     roomList: repository.roomList,

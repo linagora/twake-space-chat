@@ -111,6 +111,7 @@ export function connectSharedSession(): SharedSession | null {
           calls: remote('calls'),
           presence: remote('presence'),
           polls: remote('polls'),
+          forum: remote('forum'),
           ownProfile: remote('ownProfile'),
           consentStore: remote('consentStore'),
           pushPusher: remote('pushPusher'),
