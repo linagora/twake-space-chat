@@ -245,7 +245,8 @@ describe('« Message field »', () => {
     renderSettings()
     await screen.findByTestId('composer-style-new')
 
-    expect(screen.queryByTestId('composer-style-compact')).toBeNull()
+    expect(screen.queryByTestId('composer-style-classic')).toBeNull()
+    expect(screen.getByTestId('composer-style-compact')).toBeTruthy()
   })
 
   it('takes no focus: nothing of the drawn field is a control to tab to', async () => {
