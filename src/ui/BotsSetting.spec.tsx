@@ -18,7 +18,7 @@ import { withToasts } from '@/test/withToasts'
 import { BotsSetting } from './BotsSetting'
 import { ChatAppProvider } from './chatAppContext'
 
-// Need of 2026-12-15 (D943): Settings › Bots lists the bot accounts of the
+// Need of 2026-12-15 (D944): Settings › Bots lists the bot accounts of the
 // user, creates them (the supervision credentials go to `onSupervise`), gives
 // the agent its token once, regenerates it, suspends, renames and deletes.
 const HOMESERVER = 'https://matrix.test'
@@ -731,7 +731,7 @@ describe('Settings › Bots, suspend, rename, delete', () => {
   })
 })
 
-// D943: the AGENT token is asked of the side service only once Chat answered
+// D944: the AGENT token is asked of the side service only once Chat answered
 // that the supervision of the new bot is ready (its identity is set up on the
 // SUPERVISION device): `onSupervise` answers `{ ok: true }` or a failure.
 describe('Settings › Bots, the identity of a new bot', () => {

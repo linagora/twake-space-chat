@@ -10,7 +10,7 @@ import {
   makeSuspendBot
 } from './botAccounts'
 
-// D943: the bot accounts of the user. Every action is an event, never with a
+// D944: the bot accounts of the user. Every action is an event, never with a
 // name, an id or a token in it.
 const HERMES = { userId: '@bot.alice.hermes:localhost', name: 'Hermes' }
 

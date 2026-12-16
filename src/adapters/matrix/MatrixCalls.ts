@@ -105,7 +105,7 @@ export class MatrixCalls implements Calls {
   readonly #answerWatchers = new Map<string, () => void>()
   /** Rings the user declined, and rings of this user someone declined. */
   readonly #declined = new Set<string>()
-  /** A supervised bot account: what the owner writes is marked (D943). */
+  /** A supervised bot account: what the owner writes is marked (D944). */
   readonly #isSupervised: boolean
   /** Wakes the screens when the nearest membership expires (nothing else says so). */
   #expiryTimer: ReturnType<typeof setTimeout> | undefined

@@ -129,7 +129,7 @@
   },
   "CodeBlock": {
     "status": "no-figma",
-    "note": "Chat only: the token and the environment block of an agent in Settings › Bots (D943)"
+    "note": "Chat only: the token and the environment block of an agent in Settings › Bots (D944)"
   },
   "CollapsingHeader": {
     "status": "no-figma",
@@ -403,7 +403,7 @@
       "key": "d1e06407961a10a621adaed5da45f803890eaa45",
       "name": "Eventcardinvitation"
     },
-    "note": "« Calendar / Event Invitation Card », Property 1=Created (16123:31422; mobile 16123:31544, the layout kept for a bubble); no location, attendees nor answers: the message carries none"
+    "note": "« Calendar / Event Invitation Card », Property 1=Created (16123:31422; mobile 16123:31544, the layout kept for a bubble); redrawn after 44390:12286 (D943): no bubble, orange month band on the date icon; no location, attendees nor answers: the message carries none"
   },
   "MenuAction": {
     "status": "mapped",

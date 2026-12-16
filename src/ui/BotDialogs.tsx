@@ -131,7 +131,7 @@ function useAction(): {
 
 /**
  * « Create a bot »: the name, and the identifier that ends the id of the bot,
- * which follows the name until the owner edits it (D943). The dialog closes
+ * which follows the name until the owner edits it (D944). The dialog closes
  * through `onCreate`, which keeps what the creation answered.
  */
 export function CreateBotDialog({

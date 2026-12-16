@@ -17,9 +17,9 @@ interface ChatAppContextValue {
   /** One per account: the first part of every query key after the feature. */
   accountKey: string
   userId: string
-  /** The homeserver of this account, for what an agent must be told (D943). */
+  /** The homeserver of this account, for what an agent must be told (D944). */
   homeserverUrl?: string
-  /** A bot account of the user, read only until they take over (D943). */
+  /** A bot account of the user, read only until they take over (D944). */
   isSupervised?: boolean
   /** The help page of the deployment; absent or null: no link. */
   supportUrl?: string | null

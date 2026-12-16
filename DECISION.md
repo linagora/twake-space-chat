@@ -317,84 +317,6 @@ its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
 Twake Space needs from Chat (unread counts, threads of a channel) is to define
 with its team: without a frame it cannot come from `postMessage`.
 
-## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
-
-- **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
-  at creation) and written to `m.direct`, as every client does. Since D203,
-  in the clear unless asked.
-- **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
-  does in a call, and a history readable by late joiners. A channel created
-  in a space has the join rule `restricted`
-  to the members of that space: they find it in the space and join it without
-  an invitation. A channel outside a space is private (invitation only).
-- **Spaces are not encrypted**, as in Element: a space holds channels, its own
-  timeline (D2a; no longer shown in Chat alone, D170) carries no private
-  conversation.
-- **Broadcast**: `events_default` is raised to moderator (50); only moderators
-  and admins post (D2a; the space room itself is no conversation in Chat
-  alone, D170).
-- Invitations are listed apart from the room list; left rooms disappear from it.
-- A room created by the app lets any member write the state of a call
-  membership and of its bot commands (MSC4332): a bot invited later needs
-  no moderator to announce what it does.
-
-First proposed with channels in clear text; Clément first chose the
-behaviour of Element (channels encrypted), then the clear again (2026-10-06):
-with every channel encrypted, Meet showed nowhere (D-c). A call is now
-encrypted or not by the choice of whoever starts it (D-c), whatever the room.
-
-## D19. The tabs share one session; the room list is kept for reloads (decided, 2026-10-05; shared worker 2026-10-07)
-
-- Sliding sync keeps nothing on the device (matrix-js-sdk restores a saved
-  sync only for `/sync`), so a reload showed an empty list until the server
-  answered. The app keeps the last room list (names and counts, never
-  messages) in `localStorage`, per account, shows it until the first sync
-  answers, and forgets it at sign-out.
-- Two tabs of one browser share the device and its IndexedDB keys store; two
-  Rust crypto instances on one store corrupt it. A Web Lock per homeserver
-  (and per account, D373) gives the session to one tab. Another tab says so
-  and offers « Use it here », which steals the lock; the tab that lost it
-  reloads and says the same, as Element does with its « open in another window » screen.
-
-### Every tab shares one client (decided by Clément, 2026-10-07)
-
-One tab only was a reproach: a second tab asked to « Use it here ». The
-Matrix client, its keys store and its search index now run in a shared
-worker (`src/app/matrixWorker.ts`); every tab is a view on it, through
-`src/app/rpc.ts`. The first tab signs in and starts it; the next ones find it
-running and open signed in, without the SSO (`SharedSessionControl.current`).
-
-- The worker holds the Web Lock of the keys store, not the tab. A tab of
-  another build has another worker: it takes the store over by itself and
-  the old tabs reload (D124).
-- The ports cross as they are: every method answers a promise, the
-  `subscribe…` ones their unsubscribe at once. An error keeps its name,
-  message and cloneable fields, not its class: the `instanceof` stay in the
-  adapters, in the worker.
-- Each tab holds a Web Lock of its own as long as it lives: the worker learns
-  so that it closed, drops its subscriptions and leaves the calls it joined.
-  The media of a call stay in the tab (no WebRTC in a worker): one tab per
-  call, joining from a second one replaces the first on LiveKit.
-- The search index keeps a worker of its own, started by the shared worker:
-  on the thread of the sync and the keys, a search took ten times its
-  budget (`openDeviceSearchIndex`).
-- Only the reader's own scrolling (wheel, touch, keys, scroll bar) asks for
-  older messages: the reader put back after a page moved the timeline
-  again once the news of the page crossed the port, and chained pages.
-- The presence sync runs while one tab is visible (`pausedWhileHidden`).
-  Each open tab notifies; the tag of a notice makes the system show it once.
-- Where the browser has no shared worker (Chrome on Android), the page runs
-  its own client, one tab at a time as before.
-- The frame of Twake Space joins the shared worker too (2026-10-08, Clément,
-  found by Quentin's agent): when Space and Chat are same-site (both under
-  `lin-saas.com` on dev), the frame shares the storage and the locks of the
-  tabs, and a client of its own was locked out by any open tab of Chat
-  (« Open in another tab » after 5 s). Cross-site, the browser gives the
-  frame a worker of its own. The worker waits up to 5 s for the keys store
-  in the frame only (`waitMs`): Space replaces the frame when the user opens
-  another space.
-- A soft logout sends every tab back through the SSO at once.
-
 ## D21. The search index lives on the device, sealed, in a worker (decided, 2026-10-05; sealed 2026-10-06)
 
 Encrypted rooms can only be searched on the client. Every message this
@@ -3792,6 +3714,8 @@ The message D672 sends when a meeting is created read as raw text: « 📅 » an
 - **Limits**: the card is the meeting as created: a change or a cancellation in Calendar does not reach it. Messages sent before this decision stay text.
 - `src/domain/meeting.ts`, `src/adapters/matrix/outgoingContent.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MeetingCard`, `src/ui/MessageItem.tsx`, `src/ui/useScheduleMeeting.tsx`, `e2e/tests/meeting-card.e2e.ts` (nightly).
 
+> Since D943: the card is drawn without a bubble, and the room panel keeps its date tile, in the card's new look.
+
 ## D770. Desktop and Mobile notifications per room (asked by Clément, 2026-11-20; completes D767, updates D22, D60)
 
 Clément, after Slack's « Advanced settings » of a channel: « Desktop notifications » and « Mobile notifications » per room.
@@ -4454,7 +4378,16 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - A share link is never sent to `/preview_url`: the homeserver used to draw a screenshot of Drive, and never sees the link now, in an encrypted room or not (D211).
 - **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: a stack that stops allowing the origin of Chat in CORS, or a share revoked, shows no card; the sharecode, already in the message, goes only to the stack it came from.
 
-## D943. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
+## D943. The meeting card is drawn without a bubble; the room panel keeps its date tile (Bob and Clément, 2026-12-15; updates D769)
+
+Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGaRlJnfPz4Pv0, node 44390:12286). Clément: every piece of information shown today stays, only its look follows the design.
+
+- **No bubble**: a message with a meeting is drawn as a jumbo emoji is (D226): bubble transparent, no shadow, no tail (`isBubbleless` of `MessageBubble`, same path, text size unchanged). The card keeps its own surface; time and status stay under it, on the right. This reverses « the bubble is its surface » of D769.
+- **Card**: white, 12 px radius; header band tinted with the warning orange; date icon 50 px, a white rounded square whose top third is an orange band with the month in white, the day under it; « See in your Calendar » in the primary colour. Title, date, zone, participants, Join, copy and answers stay.
+- **Orange of the band**: `palette.warning.main` of the theme, the month in `palette.warning.contrastText` (D245: no raw hex); Figma's `#f67e35` is the nearest, not the same.
+- **Room panel**: each row keeps its date tile, now in the card's new look (orange band, month in white, day below; Clément, 2026-12-16); the date and hours text stays as it was, for a series too, with no recurrence label (a room may hold several series, daily or weekly).
+
+## D944. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
 
 People hand the token of their own account to an AI agent, which then reads the whole account while nobody sees what it sends. Each person now creates bot accounts for their agents from Chat and reads what each one sends and receives. Plan and review: https://claude.ai/artifact/XLWGp9HUYGTSEPtoGLoy95. D27's « one bot per user, nobody creates one » stays true of the assistants of twake-harness only.
 

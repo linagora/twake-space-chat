@@ -1,4 +1,4 @@
-/** The bots an owner may have at once (D943). */
+/** The bots an owner may have at once (D944). */
 export const BOT_QUOTA = 5
 /** The longest name an owner may give to a bot. */
 export const BOT_NAME_MAX = 48
@@ -30,7 +30,7 @@ export const isBotSuspendedReason = (
 ): value is BotSuspendedReason =>
   typeof value === 'string' && SUSPENDED_REASONS.includes(value)
 
-/** The side service suspended this bot, whatever the reason (D943). */
+/** The side service suspended this bot, whatever the reason (D944). */
 export const isBotSuspended = (bot: BotAccount): boolean =>
   bot.status === 'suspended'
 

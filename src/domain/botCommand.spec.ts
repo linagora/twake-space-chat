@@ -117,7 +117,7 @@ describe('a bot known by its id (BOT_ID_PATTERN)', () => {
     ['@cguyon-bot:linagora.com'],
     ['@cs-bridge-bot:linagora.com'],
     ['@cs_bridge_bot:linagora.com'],
-    // D943: the bot accounts of their owners, `@bot.<owner>.<slug>`
+    // D944: the bot accounts of their owners, `@bot.<owner>.<slug>`
     ['@bot.alice.hermes:linagora.com'],
     ['@bot.jean-pierre.agent-1:twake.app']
   ])('knows %s as a bot', userId => {
@@ -142,7 +142,7 @@ describe('a bot known by its id (BOT_ID_PATTERN)', () => {
   })
 })
 
-describe('the assistant pattern (ASSISTANT_ID_PATTERN) and the bot accounts of D943', () => {
+describe('the assistant pattern (ASSISTANT_ID_PATTERN) and the bot accounts of D944', () => {
   it('never takes a bot account of an owner for the assistant of twake-harness', () => {
     expect(ASSISTANT_ID_PATTERN.test('@bot_twake_alice:localhost')).toBe(true)
     expect(ASSISTANT_ID_PATTERN.test('@bot.alice.hermes:localhost')).toBe(false)

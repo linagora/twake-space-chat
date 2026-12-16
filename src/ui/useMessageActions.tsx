@@ -82,7 +82,7 @@ import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
 /**
- * What a bot account may not do before its owner takes the room over (D943):
+ * What a bot account may not do before its owner takes the room over (D944):
  * react, correct, delete, pin and forward write (and the selection bar, which forwards, pins
  * and deletes) as the bot, so their handlers go.
  */
@@ -117,7 +117,7 @@ export interface MessageActions {
   onSeeInDrive?: () => void
   /** Only for a message with a file or media. */
   onDownload?: () => void
-  /** Absent while the room is read only (D943): no reaction can be sent. */
+  /** Absent while the room is read only (D944): no reaction can be sent. */
   onReact?: (key: string) => void
   /** A message of the user that failed to go out. */
   onRetry: () => void
@@ -411,6 +411,7 @@ export function useMessageActions(
     fileIdOf: driveFileIdOf,
     recordSave: recordDriveSave,
     open: openInDrive,
+    organize: organizeInDrive,
     dialog: driveDialog
   } = useDriveSaves(roomId)
   // Within the click: the sign-in to the Twake SSO is silent, as the Scribe's
@@ -440,12 +441,13 @@ export function useMessageActions(
           roomId,
           input: 'pointer'
         })
-        showSavedToDrive(driveFiles, saved.fileId, t, () => {
+        showSavedToDrive(saved.fileId, t, fileId => {
           app.tracking.trackUiAction({
             name: 'attachment_organized_in_drive',
             roomId,
             input: 'pointer'
           })
+          organizeInDrive(fileId)
         })
       } catch {
         notifyMessageFailed(t('chat.saveToDriveFailed'))
@@ -453,7 +455,7 @@ export function useMessageActions(
         isSaving.current = false
       }
     },
-    [app, driveFiles, recordDriveSave, roomId, t]
+    [app, driveFiles, organizeInDrive, recordDriveSave, roomId, t]
   )
 
   const copyWebLink = useCallback(

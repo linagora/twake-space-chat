@@ -16,7 +16,7 @@ import { NotificationsWatcher } from './NotificationsWatcher'
 import { ChatAppProvider } from './chatAppContext'
 
 /*
- * D943: a supervised bot account never notifies: no browser notification of
+ * D944: a supervised bot account never notifies: no browser notification of
  * its messages, no web push registered for it. A person's account does.
  */
 jest.mock('react-router', () => ({

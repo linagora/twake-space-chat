@@ -1431,6 +1431,7 @@
     "saveTo": "Save to",
     "movedTo": "%{name} moved to %{path}",
     "moveFailed": "Could not move the file. It stays where it was saved.",
+    "moveTitle": "Move the file",
     "title": "Twake Drive",
     "open": "Add from Twake Drive",
     "attach": "Attach",

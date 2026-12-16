@@ -6,7 +6,7 @@ import {
 
 /**
  * The bot accounts of the user, kept by the side service for the owner it
- * knows from the Twake SSO token of each request (D943).
+ * knows from the Twake SSO token of each request (D944).
  */
 export interface BotAccounts {
   fetchBots(): Promise<BotOutcome<{ bots: BotAccount[] }>>
@@ -19,7 +19,7 @@ export interface BotAccounts {
   /**
    * A new token of the device `AGENT`; the previous one stops working.
    * `identityReady` says that Chat set the identity of the bot up (default:
-   * true, a bot supervised before); a new bot passes it once it did (D943).
+   * true, a bot supervised before); a new bot passes it once it did (D944).
    */
   issueAgentToken(
     userId: string,

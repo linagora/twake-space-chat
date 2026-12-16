@@ -7,7 +7,7 @@ import {
   isValidBotSlug
 } from './botAccount'
 
-// D943: the id of a bot account is `@bot.<owner localpart>.<slug>`, the slug
+// D944: the id of a bot account is `@bot.<owner localpart>.<slug>`, the slug
 // `[a-z0-9-]{2,32}` (no dot, so that the id reads from the right); the name
 // is chosen by the owner, 1 to 48 characters; 5 bots at most per owner.
 describe('the slug a bot account takes from its name', () => {
@@ -78,7 +78,7 @@ it('allows 5 bots to an owner', () => {
   expect(BOT_QUOTA).toBe(5)
 })
 
-describe('a bot suspended by the side service (D943)', () => {
+describe('a bot suspended by the side service (D944)', () => {
   const ACTIVE = { userId: '@bot.alice.hermes:localhost', name: 'Hermes' }
 
   it('is suspended when its status says so, whatever the reason', () => {

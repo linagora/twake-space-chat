@@ -6,7 +6,7 @@ import {
   type SessionVault
 } from './persistentSession'
 
-// D943: a bot account added for its owner stays « supervised » (read only,
+// D944: a bot account added for its owner stays « supervised » (read only,
 // no receipt, no typing, no push) after a reload: the mark is kept with its
 // session, never inferred again from the user id.
 const makeVault = (): SessionVault => {

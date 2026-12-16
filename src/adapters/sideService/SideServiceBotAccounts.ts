@@ -64,7 +64,7 @@ function errorOf(status: number, body: unknown): BotError {
 }
 
 /**
- * The bot accounts of the user at the side service (D943): `/bots`, with the
+ * The bot accounts of the user at the side service (D944): `/bots`, with the
  * `Authorization` header of the Twake SSO, which is how the service knows the
  * owner (never the OpenID token of Matrix). A call never throws and is never
  * tried again by itself. Neither the tokens nor the names are logged.

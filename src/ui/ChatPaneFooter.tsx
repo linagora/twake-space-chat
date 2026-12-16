@@ -167,7 +167,7 @@ function DisabledComposer({
 }
 
 /**
- * The composer, except in a supervised bot account (D943): there a bar says
+ * The composer, except in a supervised bot account (D944): there a bar says
  * the room is read only, and « Take over » shows the composer. The take-over
  * is kept per room (`takeOver.ts`), so the thread window and the menus of
  * its messages follow it; taking over one room never unlocks another.

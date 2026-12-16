@@ -80,7 +80,7 @@ No `ponytail:` comments.
   Analytics go to the side service, never to PostHog, and no event says who
   did it (D404, D805); every event is documented in `docs/analytics.md`.
 - **Public rooms** allow their own server alone (`m.room.server_acl`, D543).
-- **Bot accounts** (D943): `@bot.<owner>.<slug>`, made by the side service,
+- **Bot accounts** (D944): `@bot.<owner>.<slug>`, made by the side service,
   never through `/_synapse/admin`. A supervised one sends nothing on its own
   (`quietServices`); the agent token comes only once its identity is ready.
 - **Keyboard**: an Enter that submits or picks goes through `isSubmitEnter` /

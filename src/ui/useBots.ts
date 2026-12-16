@@ -6,7 +6,7 @@ import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 
 /**
- * The bot accounts of the user (D943), as `app.bots.list` answers: the
+ * The bot accounts of the user (D944), as `app.bots.list` answers: the
  * outcome itself, so that the screens tell « unsupported » from a failure.
  * Idle without the side service (`app.bots` is null).
  *

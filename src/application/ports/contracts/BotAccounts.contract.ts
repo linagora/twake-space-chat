@@ -1,6 +1,6 @@
 // One suite of behaviours for `BotAccounts`, run against the in-memory fake
 // (`npm test`) and against the side service (`npm run test:integration`).
-// D943: the bot accounts of the user, created and kept by the side service
+// D944: the bot accounts of the user, created and kept by the side service
 // for the owner known from the Twake SSO token of each request.
 import { type BotAccounts } from '@/application/ports/BotAccounts'
 import { type BotOutcome } from '@/domain/botAccount'
@@ -8,7 +8,7 @@ import { type BotOutcome } from '@/domain/botAccount'
 export interface BotAccountsSubject {
   /** The port of an owner who has no bot yet. */
   port: BotAccounts
-  /** The most bots an owner may have (5 in D943). */
+  /** The most bots an owner may have (5 in D944). */
   quota: number
   /** The port of a deployment without bots (404 `M_NOT_FOUND`), if any. */
   unsupported?: BotAccounts
