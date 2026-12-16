@@ -126,6 +126,27 @@ request blocked by the CSP fails the test that made it.
   when the user starts a call there. It is no person: hidden from the history
   and from direct rooms.
 
+## Counting the clients
+
+The Synapse module `synapse-module/twake_client_stats.py` posts once a day, to
+the side service, how many devices of each Matrix client were seen in the last
+7 and 30 days (DECISION.md D945): counts only, a client under 5 devices in
+`other`. The side service publishes them to PostHog.
+
+```yaml
+modules:
+  - module: twake_client_stats.ClientStats
+    config:
+      side_service_url: "https://chat-side.example.com" # https only
+      stats_token: "…" # the token of /analytics/server-stats/<token>/clients
+      interval_hours: 24 # optional
+```
+
+Synapse runs its daily call once, on the process that runs the background
+tasks (the main one by default, or the one of `run_background_tasks_on`), never
+on every worker. The check `synapse-module/check-client-stats.sh` runs it on a
+throwaway Synapse.
+
 ## Migrating old groups of two
 
 Old clients left rooms of two people that are not direct messages
