@@ -416,19 +416,18 @@ describe('the meetings of a room in its info pane', () => {
       ])
     })
 
-    // Bob, 2026-12-15: the right panel uses an event-type icon, not the date
-    // tile; a one-off meeting keeps its date as text
-    it('gives a one-off meeting an event icon, its title and its date and hours as text, no date tile', async () => {
+    // Clément, 2026-12-16: each row keeps its date tile (the card's date icon);
+    // the date and hours stay as text
+    it('gives each meeting the month and day of its tile, its title, its date and its hours', async () => {
       renderPane({ meetings: [associated('r', REVIEW)] })
 
       const section = await meetingsSection()
       const title = await within(section).findByText(REVIEW.title)
       const row = title.closest('li') ?? section
 
-      expect(within(row).getByTestId('room-meeting-icon')).toBeTruthy()
-      // No tile: the month and the day are not words of their own
-      expect(within(row).queryByText('Jan', { exact: true })).toBeNull()
-      expect(within(row).queryByText('5', { exact: true })).toBeNull()
+      expect(within(row).getByText('5', { exact: true })).toBeTruthy()
+      expect(within(row).getByText('Jan', { exact: true })).toBeTruthy()
+      expect(within(row).queryByTestId('room-meeting-icon')).toBeNull()
       // 10:00 – 11:00 UTC, the zone of the reader here, whatever the clock
       expect(row.textContent).toMatch(/Jan 5/)
       expect(row.textContent).toMatch(/10:00/)
@@ -1366,25 +1365,23 @@ describe('the meetings of a room in its info pane', () => {
       jest.useRealTimers()
     })
 
-    // Clément, 2026-12-15: every piece of information shown today stays, only
-    // the style follows Bob's design: a series keeps the date text of its
-    // next occurrence, with the event icon, no date tile and no recurrence label
-    it('gives a series the event icon and the date and hours of its next occurrence as text, no tile, no recurrence label', async () => {
+    // Clément, 2026-12-16: a series keeps the tile of its next occurrence,
+    // with its date and hours as text and no recurrence label
+    it('gives a series the tile, the date and the hours of its next occurrence, not those of its master, and no recurrence label', async () => {
       renderPane({ meetings: [associated('d', DAILY)] })
 
       const section = await meetingsSection()
       const title = await within(section).findByText(DAILY.title)
       const row = title.closest('li') ?? section
 
-      expect(within(row).getByTestId('room-meeting-icon')).toBeTruthy()
+      expect(within(row).queryByTestId('room-meeting-icon')).toBeNull()
       // Tomorrow, 26 November, 9:00 – 10:00: not the master of June
+      expect(within(row).getByText('26', { exact: true })).toBeTruthy()
+      expect(within(row).getByText('Nov', { exact: true })).toBeTruthy()
       expect(row.textContent).toMatch(/Nov 26/)
       expect(row.textContent).toMatch(/9:00/)
       expect(row.textContent).toMatch(/10:00/)
       expect(row.textContent).not.toMatch(/Jun/)
-      // No tile: the month and the day are not words of their own
-      expect(within(row).queryByText('Nov', { exact: true })).toBeNull()
-      expect(within(row).queryByText('26', { exact: true })).toBeNull()
       // No « Daily », « Weekly »… beyond the title itself
       const rest = row.textContent.replace(DAILY.title, '')
       expect(rest).not.toMatch(/daily|weekly|monthly|yearly|repeat|recurr/i)
