@@ -3,7 +3,7 @@
 // exist is not listed (never a dead row).
 import { type ComponentProps } from 'react'
 
-import { CalendarApp, Drive, Icon, Laptop } from '@linagora/twake-icons'
+import { CalendarApp, Drive, type Icon, Laptop } from '@linagora/twake-icons'
 
 import { findMatches } from '@/ds/Highlight/findMatches'
 
