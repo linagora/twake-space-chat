@@ -18,6 +18,7 @@ import {
   type PersonalizeStep
 } from '@/domain/personalizedSteps'
 import { useIsPhone } from '@/ds/Composer/rowButton'
+import { DialogTitleBar } from '@/ds/DialogTitleBar/DialogTitleBar'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonalizeStepBody } from './PersonalizeStepBody'
@@ -94,7 +95,9 @@ function PersonalizeSteps({
       data-testid="personalize-dialog"
     >
       {/* Mandatory (Dxxx): no onClose, so Escape and the backdrop do nothing */}
-      <DialogTitle id={titleId}>{t('personalize.title')}</DialogTitle>
+      <DialogTitleBar>
+        <DialogTitle id={titleId}>{t('personalize.title')}</DialogTitle>
+      </DialogTitleBar>
       <DialogContent>
         <Stack gap={1}>
           <Typography
