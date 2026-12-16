@@ -17,12 +17,6 @@ import { type MarkRoomAsRead } from './markRoomAsRead'
 import { dropMuteEnd } from './roomNotificationPrefs'
 import { tracked } from './tracked'
 
-// The specs of the composer style still import it from here
-export {
-  makeFetchComposerStyle,
-  makeSaveComposerStyle
-} from './composerStyleActions'
-
 // ponytail: the info panel still imports it from here; its lot moves it
 
 export type SetNotificationLevel = (
