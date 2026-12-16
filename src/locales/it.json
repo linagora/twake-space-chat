@@ -436,7 +436,10 @@
     "banned": "Sei stato bandito da questa stanza.",
     "bannedBy": "%{name} ti ha bandito da questa stanza.",
     "bannedReason": "Motivo: %{reason}",
-    "deletedBefore": "Hai eliminato i messaggi precedenti il %{date}"
+    "deletedBefore": "Hai eliminato i messaggi precedenti il %{date}",
+    "ownerCanRead": "Il suo proprietario può leggere questa conversazione",
+    "readingAs": "Lettura come %{name} (sola lettura)",
+    "takeOver": "Prendi il controllo"
   },
   "info": {
     "title": {
@@ -1551,6 +1554,47 @@
     "help": "L'assistente Twake legge i tuoi messaggi nei canali non cifrati per proporti azioni, come una riunione. Disattivato, non legge nessuno dei tuoi messaggi e non ti propone nulla.",
     "failed": "Non salvato. Riprova."
   },
+  "bots": {
+    "title": "Bot",
+    "help": "Un bot è un account per uno dei tuoi agenti IA. Lo crei qui, dai il suo token all'agente e leggi ciò che invia e riceve.",
+    "loading": "Caricamento dei tuoi bot…",
+    "loadFailed": "Impossibile caricare i tuoi bot.",
+    "empty": "Non hai ancora nessun bot.",
+    "create": "Crea un bot",
+    "quota": "Puoi avere al massimo %{max} bot. Eliminane uno per crearne un altro.",
+    "name": "Nome",
+    "identifier": "Identificatore",
+    "identifierHelp": "L'id del bot termina con esso. Da 2 a 32 lettere (da a a z), cifre o trattini.",
+    "createAction": "Crea",
+    "slugTaken": "Questo identificatore è già in uso. Scegline un altro.",
+    "failed": "Non riuscito. Riprova.",
+    "rateLimited": "Troppe richieste. Riprova tra un momento.",
+    "giveToken": "Dai il suo token all'agente",
+    "suspend": "Sospendi",
+    "suspended": "L'agente di %{name} è sospeso.",
+    "rename": "Rinomina",
+    "renameTitle": "Rinomina il bot",
+    "save": "Salva",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare questo bot?",
+    "deleteText": "%{name} verrà eliminato con il suo agente, che perde subito l'accesso. Non si può annullare.",
+    "tokenTitle": "Token dell'agente",
+    "tokenFor": "Per %{name}",
+    "tokenOnce": "Questo token viene mostrato una sola volta. Copialo adesso: non si può rileggere, solo sostituire.",
+    "copyToken": "Copia il token",
+    "copyEnvironment": "Copia l'ambiente",
+    "regenerate": "Rigenera",
+    "done": "Fatto",
+    "identityFailed": "Non è stato possibile configurare l'identità di questo bot, quindi non ha ancora un token.",
+    "notSupervisedHere": "Apri questo bot dal browser in cui l'hai creato.",
+    "suspendedLabel": "Sospeso",
+    "suspendedReason": {
+      "unknown_device": "I suoi dispositivi sono cambiati senza di te: il suo agente è stato disconnesso.",
+      "identity_changed": "La sua identità è cambiata senza di te: il suo agente è stato disconnesso.",
+      "backup_changed": "Il backup delle sue chiavi è cambiato senza di te: il suo agente è stato disconnesso."
+    },
+    "identityNotReady": "La cifratura di questo bot non è ancora pronta. Riprova tra un attimo."
+  },
   "assistantQuestionPopups": {
     "label": "Domande in un popup",
     "help": "Una domanda del tuo assistente appare sopra l'app finché non rispondi o la chiudi. Disattivato, le domande compaiono solo nella conversazione con l'assistente.",
@@ -1799,7 +1843,8 @@
       "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server.",
       "account_mismatch": "Questo server ha risposto con un account di un altro server.",
       "sign_in_hijacked": "Questo accesso è tornato con il tuo account Twake, non con uno di questo server: è stato fermato. Non aggiungere questo server."
-    }
+    },
+    "supervised": "Bot · supervisionato"
   },
   "help": {
     "shortcuts": "Scorciatoie da tastiera",

@@ -49,6 +49,11 @@ export interface MembersOptions {
    * alone, which says it could not load and offers « Retry ».
    */
   strict?: boolean
+  /**
+   * Only the members the client already holds, with no `/members` request:
+   * for a read that must cost nothing on every opened room (D946).
+   */
+  knownOnly?: boolean
 }
 
 /**

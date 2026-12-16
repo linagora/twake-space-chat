@@ -17,6 +17,10 @@ interface ChatAppContextValue {
   /** One per account: the first part of every query key after the feature. */
   accountKey: string
   userId: string
+  /** The homeserver of this account, for what an agent must be told (D946). */
+  homeserverUrl?: string
+  /** A bot account of the user, read only until they take over (D946). */
+  isSupervised?: boolean
   /** The help page of the deployment; absent or null: no link. */
   supportUrl?: string | null
   /** Twake Mail, for « Send an e-mail » of a profile; absent or null: none. */

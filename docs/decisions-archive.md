@@ -8403,3 +8403,51 @@ With the avatars style, an older own message kept its blue double tick while the
 - **Dependency**: `FeedbackBarButton` of `@linagora/twake-feedback` 2.x, which no longer exports `FeedbackButton`.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ui/FeedbackButton.tsx`, `src/ui/AppFrame.tsx`, `src/ds/AppBar/AppBar.tsx`; specs beside them, `e2e/tests/feedback.e2e.ts` (nightly).
+
+## D910. The room header floats over the conversation, and the pins sit in its line (decided in the feedback room, 2026-12-09; reverses the pinned banner « A3 » of 2026-11-28 in a room)
+
+Clément proposed the header of WhatsApp (mockups:
+https://claude.ai/artifact/CJ64M7rCV31KqPMa1EbZKG). In the feedback room,
+Taisiya picked the pins in the header line, Swann agreed for laptops and
+asked for the pin icon alone on a small screen, with no preview.
+
+- **Header** (a room, outside Twake Space and outside its call): no band, no
+  border; it floats over the conversation (`ds/FloatingTop`, measured by a
+  `ResizeObserver`), the notice bar, the ongoing call, the problem and the
+  search of the room with it. Its empty parts let the pointer through to the
+  messages.
+- **Fade** (Swann; removed by D913): the list is masked (`ds/Timeline/underHeader.ts`):
+  transparent under the floating block, then 16 px of fade. A mask, not a
+  colour, so it follows light, dark, a custom colour or a wallpaper, and a
+  message never shows under the header content.
+- **Actions** in one pill (`ds/PaneHeader/ActionPill`), in a call too.
+- **Pins** (from `md` up): a pill in the header line, before the actions
+  (`ds/PinnedPill`, `ui/PinnedChip`): pin icon, first line of the shown pin
+  on one line with an ellipsis, « 1/5 » with several, the wheel browses
+  them; a click opens the pane of them all. Below `md`: a pin button first
+  in the actions pill, no preview. Hidden in the room's call, as the banner
+  was. The title keeps priority: the pill shrinks first.
+- **Unchanged**: the windows of threads keep their pinned banner; inside
+  Twake Space the header floats as before (D135); during a call the header
+  keeps its band (the stage is under it).
+- **Not decided**: a « New » badge on a pin not seen yet; an A/B of banner
+  against no banner.
+- **Deviation**: the design principles put the pinned message under the
+  notice bar; this moves it into the header line.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- **Risk**: the pins lose the second line of the banner; the pane keeps them
+  all. Between 900 and 1199 px the floating info pane (D220) covers the end
+  of the header, as it covered it before.
+- `src/ui/ChatPane.tsx`, `ChatPaneTop.tsx`, `ChatPaneHeader.tsx`,
+  `PinnedChip.tsx`, `shownPin.tsx`, `useFloatingHeader.ts`,
+  `src/ds/FloatingTop/`, `PinnedPill/`, `PaneHeader/`, `Timeline/`; specs
+  in `src/ui/ChatPane.floatingHeader.spec.tsx`,
+  `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## Dxxx. In « All on the left », the hover toolbar holds the right edge of the content column (asked by Clément, 2026-12-11)
+
+- **Why**: the toolbar of a flat row (quick reactions, Reply, « … ») stood at the right edge of the whole row: on a wide screen, about 1000 px from a short message.
+- **Options**: the right edge of the row (Slack, Element: stable, far), the right edge of the content column (stable, closer), right after the text (closest, but it moves from one message to the next). Clément chose the column.
+- **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.

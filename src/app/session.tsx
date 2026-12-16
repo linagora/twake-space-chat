@@ -79,6 +79,7 @@ import { roomIdOfPath } from './openRoom'
 import { reloadPage } from './reloadPage'
 import { toLocalPath } from './returnTo'
 import { planAllowsScribe } from './scribeOffered'
+import { MAX_ACCOUNTS } from './sessionAccounts'
 import { SessionContext } from './sessionContext'
 import {
   transition,
@@ -119,10 +120,13 @@ const SESSION_ENDED_KEY = STORAGE_KEYS.sessionEnded
 const SIGN_IN_USER_KEY = STORAGE_KEYS.signInUser
 
 /** What names an account: its user id, on its homeserver. */
-type AccountOf = Pick<MatrixCredentials, 'homeserverUrl' | 'userId'>
+type AccountOf = Pick<
+  MatrixCredentials,
+  'homeserverUrl' | 'userId' | 'isSupervised'
+>
 
 /** Accounts at most in one browser (D373). */
-export const MAX_ACCOUNTS = 5
+export { MAX_ACCOUNTS }
 
 // The Matrix sessions outlive the tabs, sealed in IndexedDB (D72)
 const sessionVault = indexedDbSessionVault()
@@ -157,6 +161,20 @@ export interface SessionApi {
     user: string,
     password: string
   ) => Promise<void>
+  /**
+   * Adds a bot account of the user from its SUPERVISION credentials (D946):
+   * no sign-in, kept supervised (read only), the account on screen stays.
+   * Rejects `too_many_accounts` or `account_already_added`.
+   */
+  addSupervisedAccount: (
+    credentials: Omit<MatrixCredentials, 'isSupervised'>
+  ) => Promise<ReadyAccount>
+  /**
+   * Takes a supervised bot account out of this browser (D946): its client
+   * stops, its session is forgotten and its slot is free again. A person's
+   * account is never removed this way.
+   */
+  removeSupervisedAccount: (userId: string) => Promise<void>
 }
 
 // What signs each account out, and its app, by user id
@@ -227,6 +245,8 @@ function ownsWorkplace(
   before: readonly AccountOf[],
   anywhere: readonly AccountOf[]
 ): boolean {
+  // A bot is not a person of the workplace (D946)
+  if (credentials.isSupervised) return false
   if (!sameHomeserver(credentials.homeserverUrl, config.homeserverUrl))
     return false
   const sso = twakeSsoOf(config)
@@ -239,6 +259,7 @@ function ownsWorkplace(
     list.filter(
       other =>
         other.userId !== credentials.userId &&
+        !other.isSupervised &&
         sameHomeserver(other.homeserverUrl, config.homeserverUrl)
     ).length
   return ownsWorkplaceBy(names, localpartOf(credentials.userId), {
@@ -263,6 +284,23 @@ async function forgetAccount(
   clearDrafts(sessionStorage, credentials.userId)
   // Its own store: the other accounts of this browser keep theirs
   await clearThumbnailCache(credentials.userId)
+}
+
+/**
+ * Ends an account the user leaves: its client stops, its session and what
+ * it kept are forgotten. Its end is the user's (`leaving`).
+ */
+async function endAccount(account: AccountOf): Promise<void> {
+  leaving.add(account.userId)
+  const stop = stops.get(account.userId)
+  stops.delete(account.userId)
+  apps.delete(account.userId)
+  try {
+    await stop?.()
+  } catch {
+    // The session ends here whatever the server says
+  }
+  await forgetAccount(account, false)
 }
 
 function readyState(
@@ -619,7 +657,8 @@ async function startAccountNow(
     userId: started.userId,
     homeserverUrl: started.homeserverUrl,
     accountKey: started.userId,
-    platform: hasWorkplace ? platformOf(config, localpart) : null
+    platform: hasWorkplace ? platformOf(config, localpart) : null,
+    isSupervised: started.isSupervised === true
   }
 }
 
@@ -993,6 +1032,29 @@ async function addAccount(
 }
 
 /**
+ * Starts a bot account of the user with the credentials of its SUPERVISION
+ * device (D946), as `signInWith` starts a signed-in account: its session
+ * kept, then started (which keeps its device id), without a login. The
+ * session is forgotten again when it cannot start.
+ */
+async function addSupervisedAccount(
+  config: AppConfig,
+  fields: Omit<MatrixCredentials, 'isSupervised'>,
+  current: readonly ReadyAccount[]
+): Promise<ReadyAccount> {
+  const credentials: MatrixCredentials = { ...fields, isSupervised: true }
+  await storePersistentSession(sessionVault, credentials)
+  try {
+    const started = await startAccount(config, credentials, current)
+    if (started !== 'other-tab') return started
+    throw new Error('keys_store_unavailable')
+  } catch (error) {
+    await forgetPersistentSession(sessionVault, credentials.userId)
+    throw error
+  }
+}
+
+/**
  * Asks the browser to keep the storage of the app (session, encryption keys,
  * search index) when the disk runs short: without it a browser may wipe
  * every IndexedDB of the origin under a running session, and every send then
@@ -1048,20 +1110,20 @@ export function SessionProvider({
   const api = useMemo((): SessionApi => {
     const ready = readyState(state)
     const accounts = ready?.accounts ?? []
-    const join = (account: ReadyAccount): void => {
+    const join = (account: ReadyAccount, isActive = true): void => {
       setState(current => {
         const now = readyState(current)
         if (!now) return current
         return {
           ...now,
           accounts: [...now.accounts, account],
-          activeUserId: account.userId
+          activeUserId: isActive ? account.userId : now.activeUserId
         }
       })
     }
-    const checkRoom = (choices: LoginChoices): void => {
+    const checkRoom = (user: string | null): void => {
       if (accounts.length >= MAX_ACCOUNTS) throw new Error('too_many_accounts')
-      if (accounts.some(account => account.userId === choices.user)) {
+      if (accounts.some(account => account.userId === user)) {
         throw new Error('account_already_added')
       }
     }
@@ -1075,6 +1137,17 @@ export function SessionProvider({
         : null,
       deviceName: deviceDisplayName(navigator.userAgent)
     })
+    // The last account left: the page goes back to the start
+    const signedOutLast = (who: AccountOf): Promise<void> =>
+      runEffects(
+        config,
+        who,
+        transition(state, {
+          type: 'user-signed-out',
+          isLast: true,
+          isEmbedded: isEmbedded()
+        }).effects
+      )
     return {
       state,
       signIn: () => {
@@ -1102,16 +1175,7 @@ export function SessionProvider({
           account => account.userId === ready?.activeUserId
         )
         if (!active) return
-        leaving.add(active.userId)
-        const stop = stops.get(active.userId)
-        stops.delete(active.userId)
-        apps.delete(active.userId)
-        try {
-          await stop?.()
-        } catch {
-          // The session ends here whatever the server says
-        }
-        await forgetAccount(active, false)
+        await endAccount(active)
         if (accounts.length > 1) {
           // The next account starts at the room list
           window.history.replaceState(null, '', '/')
@@ -1122,38 +1186,13 @@ export function SessionProvider({
           if (next) await saveActiveSession(sessionVault, next.userId)
           return
         }
-        await runEffects(
-          config,
-          active,
-          transition(state, {
-            type: 'user-signed-out',
-            isLast: true,
-            isEmbedded: isEmbedded()
-          }).effects
-        )
+        await signedOutLast(active)
       },
       signOutAll: async () => {
         for (const account of accounts) {
-          leaving.add(account.userId)
-          const stop = stops.get(account.userId)
-          stops.delete(account.userId)
-          apps.delete(account.userId)
-          try {
-            await stop?.()
-          } catch {
-            // The session ends here whatever the server says
-          }
-          await forgetAccount(account, false)
+          await endAccount(account)
         }
-        await runEffects(
-          config,
-          { homeserverUrl: '', userId: '' },
-          transition(state, {
-            type: 'user-signed-out',
-            isLast: true,
-            isEmbedded: isEmbedded()
-          }).effects
-        )
+        await signedOutLast({ homeserverUrl: '', userId: '' })
       },
       switchAccount: (userId, path = '/') => {
         if (!accounts.some(account => account.userId === userId)) return
@@ -1180,7 +1219,7 @@ export function SessionProvider({
         return reportCspBlock(() => discoverLogin(input))
       },
       addAccountWithSso: async (choices, idpId) => {
-        checkRoom(choices)
+        checkRoom(choices.user)
         // The popup opens at once, from the click; the page and its
         // accounts stay (the state of the popup is checked as D217 asks)
         const callback = await signInInPopup(ssoState =>
@@ -1214,7 +1253,7 @@ export function SessionProvider({
         join(await addAccount(config, credentials, accounts))
       },
       addAccountWithPassword: async (choices, user, password) => {
-        checkRoom(choices)
+        checkRoom(choices.user)
         if (accounts.some(account => account.userId === user)) {
           throw new Error('account_already_added')
         }
@@ -1225,6 +1264,18 @@ export function SessionProvider({
           loginOptions(choices.homeserverUrl, user)
         )
         join(await addAccount(config, credentials, accounts))
+      },
+      addSupervisedAccount: async credentials => {
+        checkRoom(credentials.userId)
+        const added = await addSupervisedAccount(config, credentials, accounts)
+        join(added, false)
+        return added
+      },
+      removeSupervisedAccount: async userId => {
+        const bot = accounts.find(account => account.userId === userId)
+        if (!bot?.isSupervised) return
+        await endAccount(bot)
+        dropAccount(userId, 'signed-out')
       }
     }
   }, [state, config])

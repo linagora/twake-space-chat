@@ -30,6 +30,11 @@ export interface MatrixCredentials {
   deviceId: string
   /** Kept in memory only, like the OIDC tokens (twake-react-app §8). */
   accessToken: string
+  /**
+   * A bot account of the user, read only until they take over (D946): kept
+   * with the session, never inferred again from the user id.
+   */
+  isSupervised?: boolean
 }
 
 type DeviceIdStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>

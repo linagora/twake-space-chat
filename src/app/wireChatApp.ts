@@ -22,6 +22,7 @@ import { type TwakeOidcSession } from '@/adapters/oidc/TwakeOidcSession'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
 import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
+import { lazyBotAccounts } from '@/adapters/sideService/lazyBotAccounts'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
 import { TwakeTasks } from '@/adapters/tasks/TwakeTasks'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
@@ -165,6 +166,12 @@ export function wireChatApp(
     assistantSuggestions: sideServiceUrl
       ? new SideServiceAssistantSuggestions(sideServiceUrl, sideServiceOpenId)
       : undefined,
+    // The side service knows the owner by the token of the Twake SSO (D946):
+    // another homeserver's side service never gets it
+    botAccounts:
+      isDeployment && sideServiceUrl && sso
+        ? lazyBotAccounts(sideServiceUrl, () => sso.getAuthorizationHeader())
+        : undefined,
     // An OpenID token, never the access token: the proxy is another service
     gifs:
       isDeployment && config.twakeProxyUrl

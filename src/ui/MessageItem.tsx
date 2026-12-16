@@ -574,7 +574,7 @@ function MessageToolbarForBody({
 
   const react = (emoji: string): void => {
     rememberEmoji(emoji)
-    actions.onReact(emoji)
+    actions.onReact?.(emoji)
   }
   // An action of the menu closes it first
   const closing =
@@ -629,7 +629,7 @@ function MessageToolbarForBody({
 
   return (
     <>
-      {moreAnchor === null ? (
+      {moreAnchor === null && actions.onReact ? (
         <MessageHoverReactions
           label={t('chat.quickReactions')}
           actions={hoverReactions}
@@ -688,7 +688,12 @@ function MessageToolbarForBody({
         point={point}
         disableRestoreFocus={isPointer}
         header={
-          <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
+          actions.onReact ? (
+            <MessageToolbar
+              label={t('chat.actions')}
+              actions={toolbarActions}
+            />
+          ) : undefined
         }
         items={more}
         onClose={() => {

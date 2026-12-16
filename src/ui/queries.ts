@@ -49,6 +49,9 @@ export const chatKeys = {
   // The Members tab: never the partial list another screen cached (#1361)
   membersStrict: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'strict'] as const,
+  // The members the client holds already, never a /members request (D946)
+  membersKnown: (accountKey: string, roomId: string) =>
+    ['members', accountKey, roomId, 'known'] as const,
   // Not under `members`: their invalidation would reload the form of Calendar
   meetingAttendees: (accountKey: string, roomId: string, userId: string) =>
     ['meeting-attendees', accountKey, roomId, userId] as const,
@@ -75,6 +78,7 @@ export const chatKeys = {
     ['questionPopups', accountKey] as const,
   assistantSuggestions: (accountKey: string) =>
     ['assistantSuggestions', accountKey] as const,
+  bots: (accountKey: string) => ['bots', accountKey] as const,
   archive: (accountKey: string) => ['archive', accountKey] as const,
   folders: (accountKey: string) => ['folders', accountKey] as const,
   saved: (accountKey: string) => ['saved', accountKey] as const,
@@ -285,6 +289,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   dismissedQuestions: true,
   questionPopups: true,
   assistantSuggestions: true,
+  // Changed by its owner alone, read again after each action
+  bots: false,
   archive: true,
   folders: true,
   saved: true,
@@ -860,6 +866,21 @@ export const membersQuery = (
   queryOptions({
     queryKey: chatKeys.members(accountKey, roomId),
     queryFn: () => app.members.fetchMembers(roomId)
+  })
+
+/**
+ * The members the client already holds, for what is read on every opened
+ * room: no `/members` request. Under its own key, so that the partial list
+ * never serves a screen that needs the full one.
+ */
+export const knownMembersQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.membersKnown(accountKey, roomId),
+    queryFn: () => app.members.fetchMembers(roomId, { knownOnly: true })
   })
 
 /**

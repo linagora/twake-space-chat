@@ -108,3 +108,87 @@ describe('MatrixPolls', () => {
     )
   })
 })
+
+// D946: what the owner sends as a supervised bot account carries
+// `app.twake.bot.sent_by_owner: true`, a poll as a message.
+describe('MatrixPolls on a supervised bot account', () => {
+  const MARK = 'app.twake.bot.sent_by_owner'
+  it('marks the start of a poll', async () => {
+    const { client, sent } = fakeClient({})
+
+    await new MatrixPolls(client, { isSupervised: true }).saveStart(
+      '!r',
+      'Lunch?',
+      ['a', 'b'],
+      1,
+      false
+    )
+
+    expect(sent.at(-1)?.[2]).toMatchObject({ [MARK]: true })
+  })
+
+  it('marks the edit of a poll', async () => {
+    const { client, sent } = fakeClient({})
+
+    await new MatrixPolls(client, { isSupervised: true }).saveEdit(
+      '!r',
+      '$poll',
+      'Lunch?',
+      ['a', 'b'],
+      1,
+      false
+    )
+
+    expect(sent[0]?.[2]).toMatchObject({ [MARK]: true })
+  })
+
+  it('marks a vote', async () => {
+    const { client, sent } = fakeClient({}, { isEncrypted: false })
+
+    await new MatrixPolls(client, { isSupervised: true }).saveResponse(
+      '!r',
+      '$poll',
+      ['a']
+    )
+
+    expect(sent[0]?.[2]).toMatchObject({ [MARK]: true })
+  })
+
+  it('marks a vote sent in the clear in an encrypted broadcast', async () => {
+    const { client, requests } = fakeClient(
+      {},
+      { isEncrypted: true, mayEncrypt: false }
+    )
+
+    await new MatrixPolls(client, { isSupervised: true }).saveResponse(
+      '!r',
+      '$poll',
+      ['a']
+    )
+
+    expect(requests[0]?.[3]).toMatchObject({ [MARK]: true })
+  })
+
+  it('marks the end of a poll', async () => {
+    const { client, sent } = fakeClient({})
+
+    await new MatrixPolls(client, { isSupervised: true }).saveEnd('!r', '$poll')
+
+    expect(sent[0]?.[2]).toMatchObject({ [MARK]: true })
+  })
+
+  it('marks nothing on the account of a person', async () => {
+    const { client, sent } = fakeClient({})
+    const polls = new MatrixPolls(client)
+
+    await polls.saveStart('!r', 'Lunch?', ['a', 'b'], 1, false)
+    await polls.saveResponse('!r', '$poll', ['a'])
+    await polls.saveEnd('!r', '$poll')
+
+    expect(sent.map(call => MARK in (call[2] as object))).toEqual([
+      false,
+      false,
+      false
+    ])
+  })
+})

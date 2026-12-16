@@ -21,6 +21,7 @@ import { liveState } from './liveState'
 import { mentionsOfContent } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
 import { isRoomEncrypted } from './roomEncryption'
+import { markedSentByOwner } from './sentByOwner'
 
 const MSC4140 = DELAYED_EVENTS_FLAG
 const TOO_LARGE = ['M_DELAY_TOO_LARGE', 'ORG.MATRIX.MSC4140_DELAY_TOO_LARGE']
@@ -121,8 +122,11 @@ function failureOf(error: unknown): ScheduleMessageResult & { ok: false } {
 export class MatrixScheduledMessages implements ScheduledMessages {
   readonly #client: MatrixClient
 
-  constructor(client: MatrixClient) {
+  readonly #isSupervised: boolean
+
+  constructor(client: MatrixClient, options: { isSupervised?: boolean } = {}) {
     this.#client = client
+    this.#isSupervised = options.isSupervised === true
   }
 
   fetchCanSchedule(): Promise<boolean> {
@@ -153,7 +157,10 @@ export class MatrixScheduledMessages implements ScheduledMessages {
         { delay: sendAt - Date.now() },
         null,
         EventType.RoomMessage,
-        buildOutgoingContent(this.#client, roomId, text, options) as never
+        markedSentByOwner(
+          buildOutgoingContent(this.#client, roomId, text, options),
+          this.#isSupervised
+        ) as never
       )
       return { ok: true, id }
     } catch (error) {

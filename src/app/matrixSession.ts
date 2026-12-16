@@ -55,6 +55,8 @@ import { type Timelines } from '@/application/ports/Timelines'
 import { type Verification } from '@/application/ports/Verification'
 import { makeAssistantQuestions } from '@/application/useCases/assistantQuestions'
 
+import { quietServices } from './supervisedServices'
+
 /**
  * Why the Matrix session ended: the user signed out (here or in another
  * tab), or the server ended it, softly (the device and its keys stay) or not.
@@ -252,7 +254,8 @@ export async function startMatrixServices(
     }
     void endHard()
   })
-  return {
+  const isSupervised = credentials.isSupervised === true
+  const services: MatrixServices = {
     chatRepository: chat.repository,
     timelines: chat.timelines,
     messageSender: chat.messageSender,
@@ -269,10 +272,11 @@ export async function startMatrixServices(
     calls: new MatrixCalls(
       chat.client,
       () => Promise.resolve(options.liveKitUrl),
-      options.diagnostics
+      options.diagnostics,
+      { isSupervised }
     ),
     presence: new MatrixPresence(chat.client),
-    polls: new MatrixPolls(chat.client),
+    polls: new MatrixPolls(chat.client, { isSupervised }),
     ownProfile: new MatrixOwnProfile(chat.client),
     consentStore: new MatrixConsentStore(chat.client),
     pushPusher: new MatrixPushPusher(chat.client),
@@ -304,4 +308,5 @@ export async function startMatrixServices(
       subscribeSyncStopped: chat.subscribeSyncStopped
     }
   }
+  return isSupervised ? quietServices(services) : services
 }

@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement } from 'react'
 
 import { Icon, Magnifier } from '@linagora/twake-icons'
 import { Skeleton, useMediaQuery, useTheme } from '@linagora/twake-mui'
@@ -9,7 +9,6 @@ import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ActionPill } from '@/ds/PaneHeader/ActionPill'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { StatusLine } from '@/ds/StatusLine/StatusLine'
 import { SidePanel } from '@/ds/icons'
 
 import { AssistantPanelAction } from './AssistantPanelAction'
@@ -18,10 +17,11 @@ import { PersonAvatar } from './PersonAvatar'
 import { PinnedChip } from './PinnedChip'
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { CallButton } from './calls/CallEntry'
+import { subtitleOf } from './headerSubtitle'
 import { type AssistantPanel } from './useAssistantPanelOffer'
 import { type Translate, useI18n } from './useI18n'
 import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
-import { useBusyText } from './useStatus'
+import { useReadByBotOwner } from './useReadByBotOwner'
 
 /** The button about the user's assistant, or nothing to offer. */
 type AssistantAction = { label: string; onClick: (() => void) | null } | null
@@ -97,6 +97,8 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
   const { roomId, info, isEmbedded, isFramed } = props
   // Once per opened room, so that existing rooms get the rule too
   useOpenMeetingsToAdmins(roomId)
+  // A bot account of an owner in the room: its owner can read it (D946)
+  const isReadByBotOwner = useReadByBotOwner(roomId)
   return (
     <PaneHeader
       level={1}
@@ -149,39 +151,10 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
       // The avatar, the name and the members open the info of the room
       onTitleClick={isEmbedded ? undefined : props.onToggleInfo}
       titleActionLabel={t('info.show')}
-      subtitle={info ? subtitleOf(props, info, t) : undefined}
+      subtitle={
+        info ? subtitleOf({ ...props, isReadByBotOwner }, info, t) : undefined
+      }
       actions={<HeaderActions {...props} />}
-    />
-  )
-}
-
-/**
- * « Pierre is typing… » in place of the members, as in the Flutter client; a
- * direct message never counts its two members.
- */
-function subtitleOf(
-  props: ChatPaneHeaderProps,
-  info: RoomInfo,
-  t: Translate
-): ReactNode {
-  if (props.isDirect) return <DirectSubtitle {...props} />
-  return (
-    props.typingLabel ?? t('info.members', { smart_count: info.memberCount })
-  )
-}
-
-/**
- * Under the name of a direct message: what is typed, else the status, the
- * meeting the person is in (Twake Calendar) and their presence.
- */
-function DirectSubtitle(props: ChatPaneHeaderProps): ReactElement {
-  const busy = useBusyText(props.peerId)
-  return (
-    <StatusLine
-      typing={props.typingLabel}
-      status={props.peerStatus}
-      busy={busy}
-      presence={props.peerPresence}
     />
   )
 }

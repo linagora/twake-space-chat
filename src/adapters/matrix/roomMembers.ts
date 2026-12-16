@@ -105,9 +105,11 @@ async function loadAllMembers(client: MatrixClient, room: Room): Promise<void> {
 export async function readMembers(
   client: MatrixClient,
   roomId: string,
-  { strict = false }: MembersOptions = {}
+  { strict = false, knownOnly = false }: MembersOptions = {}
 ): Promise<RoomMemberDetail[]> {
-  const room = await loadedRoom(client, roomId, strict)
+  const room = knownOnly
+    ? client.getRoom(roomId)
+    : await loadedRoom(client, roomId, strict)
   if (!room) return []
   const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
   const creators = creatorsOf(room)

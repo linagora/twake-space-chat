@@ -46,6 +46,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         app: account.app,
         accountKey: account.accountKey,
         userId: account.userId,
+        homeserverUrl: account.homeserverUrl,
         supportUrl,
         twakeMailUrl,
         twakeCalendarUrl,
@@ -54,7 +55,8 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         releaseNotesRoom,
         publicPagesUrl,
         assistantCreatorId,
-        platform: account.platform
+        platform: account.platform,
+        isSupervised: account.isSupervised === true
       })),
     [
       ready,

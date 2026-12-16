@@ -6,7 +6,7 @@ import {
 } from './sessionMachine'
 
 /** Most accounts at once (D373). */
-const MAX_ACCOUNTS = 5
+export const MAX_ACCOUNTS = 5
 
 const clearPause: SessionEffect = {
   kind: 'clear-flag',

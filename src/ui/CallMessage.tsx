@@ -11,6 +11,7 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatCallDuration, formatTime } from './format'
 import { roomListQuery } from './queries'
+import { useIsReadOnly } from './takeOver'
 import { type Translate, useI18n } from './useI18n'
 
 type Call = NonNullable<Message['call']>
@@ -70,7 +71,9 @@ function useJoinOngoing(
   const { app } = useChatApp()
   const isInCall = useIsInCall(roomId)
   const preCall = usePreCall(roomId, isDirect, true)
-  const canJoin = isGoingOn && !!app.calls.callControls && !isInCall
+  const isReadOnly = useIsReadOnly(roomId)
+  const canJoin =
+    isGoingOn && !!app.calls.callControls && !isInCall && !isReadOnly
   return {
     join: canJoin
       ? { label: t('chat.call.join'), onClick: preCall.open }

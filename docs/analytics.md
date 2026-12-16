@@ -129,7 +129,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
 | `email_address_used` | An e-mail address of a message is written to in the mail composer (click, or « Compose an e-mail » of its menu) or opened in Twake Mail from its menu | `roomId`, `action`: `compose`, `open_in_mail`, `input` |
 | `shared_media_opened` | A picture or a video of the Media tab of the info is opened in the viewer | `roomId`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `shortcuts`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `shortcuts`, `archive`, `folders`, `assistant`, `bots`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
 | `dev_flag_changed` | A switch of the hidden Development section, kept on this device | `flag`: `meet_iframe` (Meet call in a frame, trial), `value` (`true` / `false`), `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `markdown_preview` (the eye of the Markdown preview in the composer), `pop_out_calls` (a call opens in its own window), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
@@ -382,6 +382,14 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_remove_failed` | | `roomId`, `errorCode` |
 | `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D139) | `enabled`: boolean, `input` |
 | `assistant_suggestions_failed` | | `errorCode` |
+| `bot_created` | The user creates a bot account for an agent in Settings › Bots (D946) | `input` |
+| `bot_renamed` | The user renames a bot account | `input` |
+| `bot_agent_token_issued` | The user asks the token of the agent of a bot, the first time or to regenerate it; the token is never in the event | `input` |
+| `bot_suspended` | The user suspends the agent of a bot (its device is deleted, the bot stays) | `input` |
+| `bot_removed` | The user deletes a bot account | `input` |
+| `bot_taken_over` | The owner presses « Take over » in a room of a supervised bot account, to write as the bot (D946) | `roomId`, `input` |
+| `bot_token_copied` | The user copies the token of an agent, or its environment block | `what`: `token`, `environment` (never the text copied), `input` |
+| `bot_failed` | A bot action failed or was refused before it left | `action`: `create`, `rename`, `issue_token`, `suspend`, `remove`, `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
 | `assistant_recovery_failed` | | |
 | `invite_answered` | An invitation is accepted or declined | `accept`: boolean, `input` |

@@ -50,6 +50,7 @@ import { liveState } from './liveState'
 import { OutgoingCalls } from './outgoingCalls'
 import { isMatrixErrcode } from './quietLogger'
 import { isRoomEncrypted } from './roomEncryption'
+import { markedSentByOwner } from './sentByOwner'
 
 /** The longest Retry-After waited for: a user is waiting to start a call. */
 const MAX_RETRY_WAIT_MS = 5000
@@ -104,6 +105,8 @@ export class MatrixCalls implements Calls {
   readonly #answerWatchers = new Map<string, () => void>()
   /** Rings the user declined, and rings of this user someone declined. */
   readonly #declined = new Set<string>()
+  /** A supervised bot account: what the owner writes is marked (D946). */
+  readonly #isSupervised: boolean
   /** Wakes the screens when the nearest membership expires (nothing else says so). */
   #expiryTimer: ReturnType<typeof setTimeout> | undefined
   readonly #onExpiry = (): void => {
@@ -119,8 +122,10 @@ export class MatrixCalls implements Calls {
   constructor(
     client: MatrixClient,
     focusUrl: () => Promise<string | null>,
-    diagnostics?: Diagnostics
+    diagnostics?: Diagnostics,
+    options: { isSupervised?: boolean } = {}
   ) {
+    this.#isSupervised = options.isSupervised === true
     this.#client = client
     this.#focusUrl = focusUrl
     this.#diagnostics = diagnostics
@@ -454,12 +459,19 @@ export class MatrixCalls implements Calls {
     if (!room || !userId) return
     if (!liveState(room)?.maySendEvent(EventType.RoomMessage, userId)) return
     // The SDK types no content of its own beside a message
-    await this.#client.sendEvent(roomId, EventType.RoomMessage, {
-      msgtype: MsgType.Text,
-      body: text,
-      'm.mentions': {},
-      [CALL_THREAD_KEY]: {}
-    } as never)
+    await this.#client.sendEvent(
+      roomId,
+      EventType.RoomMessage,
+      markedSentByOwner(
+        {
+          msgtype: MsgType.Text,
+          body: text,
+          'm.mentions': {},
+          [CALL_THREAD_KEY]: {}
+        },
+        this.#isSupervised
+      ) as never
+    )
   }
 
   fetchCallMembers(roomId: string): Promise<readonly CallMember[]> {

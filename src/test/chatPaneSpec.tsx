@@ -136,6 +136,8 @@ export interface Seed {
   isPublicOutside?: boolean
   /** The deployment has calls (LiveKit): the header offers one. */
   hasCalls?: boolean
+  /** A call is going on in the room, with these people in it (needs `hasCalls`). */
+  callMembers?: readonly { userId: string; deviceId: string }[]
   /** The room is the direct room of the user with their assistant. */
   isAssistantRoom?: boolean
   /** The deployment has the Scribe (the AI of the composer). */
@@ -156,6 +158,12 @@ export interface Seed {
   calendar?: InMemoryCalendarAvailability
   /** Members whose identity changed (new device, new sign-in) and wait. */
   changedIdentities?: readonly string[]
+  /** The account on screen is a supervised bot account (D946). */
+  isSupervised?: boolean
+  /** The display name of the account on screen, as its profile holds it. */
+  ownName?: string
+  /** Rendered next to the pane, under the same providers (a thread window). */
+  beside?: ReactElement
 }
 
 export interface PaneProps {
@@ -197,6 +205,13 @@ export interface Pane {
    * has no reason to read it: what is not shown by then never is.
    */
   settled: (isBookExpected?: boolean) => Promise<void>
+}
+
+/** The calls of the seed; a call already going on when `callMembers` says who is in. */
+function callsOf(seed: Seed): InMemoryCalls {
+  const calls = new InMemoryCalls()
+  if (seed.callMembers) calls.members.set(ROOM, [...seed.callMembers])
+  return calls
 }
 
 export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
@@ -281,10 +296,18 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     analytics,
     ...(seed.bot && { botProvisioning: new InMemoryBotProvisioning(seed.bot) }),
     ...(seed.hasCalls && {
-      calls: new InMemoryCalls(),
+      calls: callsOf(seed),
       callMedia: new InMemoryCallMedia()
     }),
     ...(hasBook && { directory }),
+    ...(seed.ownName !== undefined && {
+      ownProfile: {
+        fetchEditable: () => Promise.resolve({ name: true, avatar: true }),
+        fetchProfile: () =>
+          Promise.resolve({ name: seed.ownName ?? null, avatarUrl: null }),
+        saveProfile: () => Promise.resolve({ ok: true as const })
+      }
+    }),
     ...(seed.presence && { presence: seed.presence }),
     ...(seed.calendar && { calendarAvailability: seed.calendar }),
     ...(seed.hasAssistantPanel && { assistantPanel }),
@@ -311,26 +334,30 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
           app,
           accountKey: ME,
           userId: ME,
+          ...(seed.isSupervised && { isSupervised: true }),
           ...(seed.publicPagesUrl && { publicPagesUrl: seed.publicPagesUrl })
         }}
       >
         {withToasts(
-          <ChatPane
-            key={opening}
-            roomId={ROOM}
-            isInfoOpen={props.isInfoOpen ?? false}
-            onToggleInfo={props.onToggleInfo ?? (() => undefined)}
-            onSearch={props.onSearch ?? (() => undefined)}
-            onOpenThread={props.onOpenThread ?? (() => undefined)}
-            onOpenProfile={() => undefined}
-            focusEventId={focusEventId}
-            isListFolded={false}
-            onToggleList={() => undefined}
-            isEmbedded={props.isEmbedded ?? false}
-            {...(props.onShowPins && { onShowPins: props.onShowPins })}
-            isAssistantOpen={props.isAssistantOpen ?? false}
-            onToggleAssistant={props.onToggleAssistant ?? (() => undefined)}
-          />
+          <>
+            <ChatPane
+              key={opening}
+              roomId={ROOM}
+              isInfoOpen={props.isInfoOpen ?? false}
+              onToggleInfo={props.onToggleInfo ?? (() => undefined)}
+              onSearch={props.onSearch ?? (() => undefined)}
+              onOpenThread={props.onOpenThread ?? (() => undefined)}
+              onOpenProfile={() => undefined}
+              focusEventId={focusEventId}
+              isListFolded={false}
+              onToggleList={() => undefined}
+              isEmbedded={props.isEmbedded ?? false}
+              {...(props.onShowPins && { onShowPins: props.onShowPins })}
+              isAssistantOpen={props.isAssistantOpen ?? false}
+              onToggleAssistant={props.onToggleAssistant ?? (() => undefined)}
+            />
+            {seed.beside}
+          </>
         )}
       </ChatAppProvider>
     </QueryClientProvider>

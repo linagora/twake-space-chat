@@ -73,12 +73,31 @@ import {
   roomMeetingsQuery,
   savedQuery
 } from './queries'
+import { useIsReadOnly } from './takeOver'
 import { showToast } from './toasts'
 import { toggleReactionAtOnce } from './toggleReactionAtOnce'
 import { useCreateTask } from './useCreateTask'
 import { useDriveSaves } from './useDriveSaves'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
+
+/**
+ * What a bot account may not do before its owner takes the room over (D946):
+ * react, correct, delete, pin and forward write (and the selection bar, which forwards, pins
+ * and deletes) as the bot, so their handlers go.
+ */
+function withoutWrites(actions: MessageActions): MessageActions {
+  return {
+    ...actions,
+    onReact: undefined,
+    onEdit: undefined,
+    onDelete: undefined,
+    onForward: undefined,
+    onForwardMany: undefined,
+    onSelect: undefined,
+    pin: undefined
+  }
+}
 
 /** What a message lets the user do; an absent handler hides its button. */
 export interface MessageActions {
@@ -98,7 +117,8 @@ export interface MessageActions {
   onSeeInDrive?: () => void
   /** Only for a message with a file or media. */
   onDownload?: () => void
-  onReact: (key: string) => void
+  /** Absent while the room is read only (D946): no reaction can be sent. */
+  onReact?: (key: string) => void
   /** A message of the user that failed to go out. */
   onRetry: () => void
   onDiscard: () => void
@@ -284,6 +304,7 @@ export function useMessageActions(
     permissionsQuery(app, accountKey, roomId)
   )
   const canRedact = permissions?.canRedact ?? false
+  const isReadOnly = useIsReadOnly(roomId)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const hasAssistant = useMyBot() !== null
@@ -718,8 +739,9 @@ export function useMessageActions(
             }
           : undefined
       }
-      cache.set(message, actions)
-      return actions
+      const shown = isReadOnly ? withoutWrites(actions) : actions
+      cache.set(message, shown)
+      return shown
     }
   }, [
     app,
@@ -729,6 +751,7 @@ export function useMessageActions(
     autoPrompt,
     autoTranslateText,
     canReply,
+    isReadOnly,
     askAssistant,
     askAbout,
     canPin,

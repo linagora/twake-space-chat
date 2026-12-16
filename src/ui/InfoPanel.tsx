@@ -85,6 +85,7 @@ import {
   personQuery,
   roomListQuery
 } from './queries'
+import { useIsReadOnly } from './takeOver'
 import { showActionFailed, showToast } from './toasts'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
@@ -206,6 +207,8 @@ export function InfoPanel({
     entry => entry.userId === contact?.userId
   )
   const contactId = contactEntry?.contactId
+  // A supervised bot account edits nothing before « Take over » (D946)
+  const isReadOnly = useIsReadOnly(roomId)
   const canEditContact =
     contact !== undefined &&
     (contactId !== undefined
@@ -278,6 +281,7 @@ export function InfoPanel({
               when they are in the address book (its encryption is a switch
               of the card, D299) */}
           {view?.info &&
+          !isReadOnly &&
           (isDirect ? canEditContact : permissions?.canEditSettings) ? (
             <Button
               size="small"

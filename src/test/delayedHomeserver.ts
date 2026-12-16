@@ -154,7 +154,8 @@ const stateEvent = (
 
 /** The adapter on that homeserver, in a room in the clear and an encrypted one. */
 export function makeDelayedRepository(
-  homeserver: DelayedHomeserver
+  homeserver: DelayedHomeserver,
+  options: { isSupervised?: boolean } = {}
 ): MatrixChatRepository {
   const client = createClient({
     baseUrl: homeserver.url,
@@ -180,6 +181,8 @@ export function makeDelayedRepository(
   }
   return new MatrixChatRepository(
     client,
-    new SlidingSync(homeserver.url, new Map(), {}, client, 30_000)
+    new SlidingSync(homeserver.url, new Map(), {}, client, 30_000),
+    undefined,
+    options
   )
 }

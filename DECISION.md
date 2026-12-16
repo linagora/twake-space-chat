@@ -4183,46 +4183,6 @@ Mac, the banner of the second replaces the first after about 1 s.
   specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).
 
 
-## D910. The room header floats over the conversation, and the pins sit in its line (decided in the feedback room, 2026-12-09; reverses the pinned banner « A3 » of 2026-11-28 in a room)
-
-Clément proposed the header of WhatsApp (mockups:
-https://claude.ai/artifact/CJ64M7rCV31KqPMa1EbZKG). In the feedback room,
-Taisiya picked the pins in the header line, Swann agreed for laptops and
-asked for the pin icon alone on a small screen, with no preview.
-
-- **Header** (a room, outside Twake Space and outside its call): no band, no
-  border; it floats over the conversation (`ds/FloatingTop`, measured by a
-  `ResizeObserver`), the notice bar, the ongoing call, the problem and the
-  search of the room with it. Its empty parts let the pointer through to the
-  messages.
-- **Fade** (Swann; removed by D913): the list is masked (`ds/Timeline/underHeader.ts`):
-  transparent under the floating block, then 16 px of fade. A mask, not a
-  colour, so it follows light, dark, a custom colour or a wallpaper, and a
-  message never shows under the header content.
-- **Actions** in one pill (`ds/PaneHeader/ActionPill`), in a call too.
-- **Pins** (from `md` up): a pill in the header line, before the actions
-  (`ds/PinnedPill`, `ui/PinnedChip`): pin icon, first line of the shown pin
-  on one line with an ellipsis, « 1/5 » with several, the wheel browses
-  them; a click opens the pane of them all. Below `md`: a pin button first
-  in the actions pill, no preview. Hidden in the room's call, as the banner
-  was. The title keeps priority: the pill shrinks first.
-- **Unchanged**: the windows of threads keep their pinned banner; inside
-  Twake Space the header floats as before (D135); during a call the header
-  keeps its band (the stage is under it).
-- **Not decided**: a « New » badge on a pin not seen yet; an A/B of banner
-  against no banner.
-- **Deviation**: the design principles put the pinned message under the
-  notice bar; this moves it into the header line.
-- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
-- **Risk**: the pins lose the second line of the banner; the pane keeps them
-  all. Between 900 and 1199 px the floating info pane (D220) covers the end
-  of the header, as it covered it before.
-- `src/ui/ChatPane.tsx`, `ChatPaneTop.tsx`, `ChatPaneHeader.tsx`,
-  `PinnedChip.tsx`, `shownPin.tsx`, `useFloatingHeader.ts`,
-  `src/ds/FloatingTop/`, `PinnedPill/`, `PaneHeader/`, `Timeline/`; specs
-  in `src/ui/ChatPane.floatingHeader.spec.tsx`,
-  `e2e/tests/floating-room-header.e2e.ts` (nightly).
-
 ## D911. The typecheck runs on a GitHub runner (asked by Clément, 2026-12-09; updates D881)
 
 - **Was**: `npm run typecheck` ran in `check`, on a `linagora` runner (2 GiB in all, heap capped at 1536 MB). On 2026-12-09 `tsc` ran out of heap there (it needs about 1.55 GB): no image, no deploy.
@@ -4336,14 +4296,6 @@ Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is so
 - **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
 - `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
 
-## Dxxx. In « All on the left », the hover toolbar holds the right edge of the content column (asked by Clément, 2026-12-11)
-
-- **Why**: the toolbar of a flat row (quick reactions, Reply, « … ») stood at the right edge of the whole row: on a wide screen, about 1000 px from a short message.
-- **Options**: the right edge of the row (Slack, Element: stable, far), the right edge of the content column (stable, closer), right after the text (closest, but it moves from one message to the next). Clément chose the column.
-- **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
-- **Matrix spec** (D418): not concerned, display only.
-- `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.
-
 ## D931. A task created from the composer is sent to the room as its link (asked by Clément, 2026-12-11; updates D837, D903)
 
 Clément: a task created from Chat should show in the conversation, with its card, as a meeting does.
@@ -4453,3 +4405,17 @@ Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGa
 - **Matrix spec** (D418): no Matrix event and no client API: the counting is server-side, from the data Synapse keeps for its own `/devices`. The module reads that table directly, a deviation from the client API only in that it is a Synapse module, as `twake_public_rooms`.
 - **Risk**: a user who renames a device falls back on its user agent, so the client may be counted as `browser_unknown` or by the software name. A user agent product token is a software name, never a person, but a rare client is a small group: hence the minimum of 5 (k-anonymity), and `other`. The side service must refuse a wrong token.
 - `synapse-module/twake_client_stats.py`, `synapse-module/check-client-stats.sh`, `docs/deploy.md`.
+
+## D946. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
+
+People hand the token of their own account to an AI agent, which then reads the whole account while nobody sees what it sends. Each person now creates bot accounts for their agents from Chat and reads what each one sends and receives. Plan and review: https://claude.ai/artifact/XLWGp9HUYGTSEPtoGLoy95. D27's « one bot per user, nobody creates one » stays true of the assistants of twake-harness only.
+
+- **Matrix spec only, never `/_synapse/admin`** (Clément): the bots live in an application service of twake-chat-side-service, exclusive namespace `@bot\..*`, its own registration, without `io.element.msc4190`: with it Synapse 1.160.0 refuses `m.login.application_service`, so no agent could get a token. Without it, the same Synapse already deletes a device without user-interactive auth and lets the application service deactivate an account (tried on 1.160.0, 2026-12-15).
+- **Id**: `@bot.<owner localpart>.<slug>`, slug `[a-z0-9-]{2,32}` without a dot, so it reads from the right. `@bot_…` stays the namespace of twake-harness.
+- **Name chosen by the owner**, shown as « <name> (bot de <owner>) » in every client. The server forbids accounts to change their name; the side service sends the state `app.twake.bot.profile` (state key the bot localpart, `{ name }`) in a private control room, and `synapse-module/twake_bots.py` sets the name through the module API. No filter on the chosen name: the suffix stays.
+- **Owner**: known by the side service from the Twake SSO token of the request (userinfo, then the directory), never from a Matrix OpenID token (replayable, no audience) nor from another server. Quota 5.
+- **Rooms**: a bot joins or is invited only where its owner is a member, in a room created on this server; it creates none; it leaves when its owner leaves, is kicked or banned (`twake_bots.py`). Other servers are out for V0.
+- **Devices**: `SUPERVISION` first, for the owner's Chat, which builds the bot's cross-signing identity and key backup, its recovery key in ToM (D14); only then `AGENT`, whose token is shown once and never stored. Regenerate = new `AGENT`; suspend = delete `AGENT`; delete = deactivate the account (devices and key backup go with it). The owner's deactivation deletes their bots (the module calls the side service with the `hs_token`). The side service also asks the module each minute which owners are deactivated (`/_twake/bots/deactivated-owners`, `hs_token`, no admin API), so a call that was lost is made up.
+- **Supervision**: the bot is one more account of Chat (D373), read only by default: no receipt, typing, presence, push or ring. « Take over » writes as the bot, each message marked `app.twake.bot.sent_by_owner: true`. The header of a room with a bot says its owner may read it.
+- **Deviation from the spec**: nothing in the spec says « this is a bot »; Chat reads `@bot.` as it reads `@bot_` (`BOT_ID_PATTERN`), on any server: restricting it to the own one is the change left open by D214. The name « (bot de …) » is what a person of another client sees.
+- **Risks**: the agent holds a full token (Matrix has no narrower one) and may withhold the keys of its encrypted messages from `SUPERVISION` or replace the backup: the side service records the backup version and master key before the agent token, checks every bot each minute and, on another device, backup or master key, deletes every device but `SUPERVISION` and suspends the bot until a new token. What an agent reads goes to its AI provider, outside our control. The registration `@.*` of the side service, wider than this one, is to be narrowed separately.

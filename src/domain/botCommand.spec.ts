@@ -1,4 +1,5 @@
 import {
+  ASSISTANT_ID_PATTERN,
   BOT_ID_PATTERN,
   findCommandQuery,
   matchCommands,
@@ -115,7 +116,10 @@ describe('a bot known by its id (BOT_ID_PATTERN)', () => {
     ['@hermes_rh:twake.app'],
     ['@cguyon-bot:linagora.com'],
     ['@cs-bridge-bot:linagora.com'],
-    ['@cs_bridge_bot:linagora.com']
+    ['@cs_bridge_bot:linagora.com'],
+    // D946: the bot accounts of their owners, `@bot.<owner>.<slug>`
+    ['@bot.alice.hermes:linagora.com'],
+    ['@bot.jean-pierre.agent-1:twake.app']
   ])('knows %s as a bot', userId => {
     expect(BOT_ID_PATTERN.test(userId)).toBe(true)
   })
@@ -127,8 +131,20 @@ describe('a bot known by its id (BOT_ID_PATTERN)', () => {
     ['@bottle-bots:linagora.com'],
     // only the localpart counts, never the server
     ['@alice:my-bot.org'],
-    ['@alice:x_bot']
+    ['@alice:x_bot'],
+    ['@alice:bot.org'],
+    // `bot.` only opens a localpart: no dot, no bot account
+    ['@bot:linagora.com'],
+    ['@botanist.smith:linagora.com'],
+    ['@robot.alice.hermes:linagora.com']
   ])('takes %s for a person', userId => {
     expect(BOT_ID_PATTERN.test(userId)).toBe(false)
+  })
+})
+
+describe('the assistant pattern (ASSISTANT_ID_PATTERN) and the bot accounts of D946', () => {
+  it('never takes a bot account of an owner for the assistant of twake-harness', () => {
+    expect(ASSISTANT_ID_PATTERN.test('@bot_twake_alice:localhost')).toBe(true)
+    expect(ASSISTANT_ID_PATTERN.test('@bot.alice.hermes:localhost')).toBe(false)
   })
 })

@@ -17,13 +17,16 @@ import {
 } from './polls'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
 import { isRoomEncrypted } from './roomEncryption'
+import { markedSentByOwner } from './sentByOwner'
 
 /** Sends the events of a poll; the SDK encrypts them in an encrypted room. */
 export class MatrixPolls implements Polls {
   readonly #client: MatrixClient
+  readonly #isSupervised: boolean
 
-  constructor(client: MatrixClient) {
+  constructor(client: MatrixClient, options: { isSupervised?: boolean } = {}) {
     this.#client = client
+    this.#isSupervised = options.isSupervised === true
   }
 
   async #send(
@@ -35,7 +38,11 @@ export class MatrixPolls implements Polls {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      await this.#client.sendEvent(roomId, type, content)
+      await this.#client.sendEvent(
+        roomId,
+        type,
+        markedSentByOwner(content, this.#isSupervised)
+      )
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
@@ -119,7 +126,10 @@ export class MatrixPolls implements Polls {
     pollId: string,
     answerIds: readonly string[]
   ): Promise<Result<SavePollError>> {
-    const content = buildPollResponse(pollId, answerIds)
+    const content = markedSentByOwner(
+      buildPollResponse(pollId, answerIds),
+      this.#isSupervised
+    )
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     // Encrypted as any event of an encrypted room (D422), when the user may

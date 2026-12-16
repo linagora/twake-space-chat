@@ -10,6 +10,7 @@ import { Videocam } from '@/ds/icons'
 import { useI18n } from '../useI18n'
 import { PreCallDialog } from './PreCallDialog'
 import { useCall, useFrameState, useIsInCall } from './useCall'
+import { useIsReadOnly } from '../takeOver'
 
 /**
  * The screen before a call: `open` shows it, `dialog` is to be rendered.
@@ -57,7 +58,10 @@ export function OngoingCallBanner({
   const { t } = useI18n()
   const call = useCall(roomId)
   const preCall = usePreCall(roomId, isDirect, true)
-  if (!call || call.isJoined || call.peopleCount === 0) return null
+  // Not joined as the bot before « Take over » (D946)
+  const isReadOnly = useIsReadOnly(roomId)
+  if (!call || call.isJoined || call.peopleCount === 0 || isReadOnly)
+    return null
   return (
     <>
       <Alert
@@ -142,7 +146,11 @@ export function CallButton({
   const { t } = useI18n()
   const call = useCall(roomId)
   const isInCall = useIsInCall(roomId)
-  const { isOngoing, canShow } = readCall(call, mayStart)
+  // A supervised bot account neither starts nor joins a call before « Take
+  // over »: it would write as the bot (D946)
+  const isReadOnly = useIsReadOnly(roomId)
+  const { isOngoing, canShow: mayShow } = readCall(call, mayStart)
+  const canShow = mayShow && !isReadOnly
   const preCall = usePreCall(roomId, isDirect, isOngoing)
   useOpenOnStartQuery(canShow && !isInCall, preCall.open)
   if (!call || !canShow) return null

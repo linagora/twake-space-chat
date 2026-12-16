@@ -17,8 +17,10 @@ import { gzipSync } from 'node:zlib'
 // card of a Drive share: its ten coloured file icons come with the one module
 // of twake-icons, which the first page loads: 664 (Clément, D942). 666 kB on
 // 2026-12-16 with the gallery shown at once on send, whose upload state runs
-// from the first send: 667 (Clément, D944)
-const INITIAL_JS_GZIP_KB = 667
+// from the first send: 667 (Clément, D944). 668.1 kB on 2026-12-16 with the
+// bot accounts on top, read only on every write of a supervised account
+// before its first paint: 669 (Clément, D946)
+const INITIAL_JS_GZIP_KB = 669
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(
