@@ -430,6 +430,54 @@ Asked by Clément: the settings of Twake Chat Flutter
 - Newest first, 50 at most. A reaction taken back is dropped.
 - Analytics: `activity_reaction_opened`.
 
+## D55. Private read receipts (decided, 2026-10-07)
+
+- **Setting** (SEC-07): a switch in Settings, Security. On, the app sends
+  `m.read.private` in place of `m.read` for the main timeline and for the
+  threads (`saveReadReceipts`): others no longer see when the user read. Off
+  by default. The choice is in the account data
+  (`app.twake.chat.private_receipts`, `{ enabled }`), so it follows the user
+  from device to device.
+- **Unread state is unchanged**: the own receipt is the newer of the public
+  and the private one (`ownReadEventId`), so a room read with a private
+  receipt is not unread. Receipts already sent stay public.
+
+## D56. Resolved threads (decided, 2026-10-07)
+
+- **Convention** (THR-04): a state event `app.twake.chat.thread_resolved`
+  whose state key is the id of the thread root, content `{ resolved: true }`
+  (`false` reopens). Chosen over the room account data (per user, so not
+  shared) and over an annotation or a relation on the root (a reaction shows
+  in Element, a message event outside the loaded window is not found). A state
+  event is always in the room state, whatever the history loaded, and Element
+  ignores a type it does not know. It is in `REQUIRED_STATE`.
+- **Who may**: the default power levels keep state events to moderators. A
+  room the app creates gives this type level 0 (as the call membership), so
+  any member marks a thread resolved. In a room made before, the button shows
+  to the people who may send that state event only (`maySendStateEvent`).
+- **Encrypted rooms**: state events are never encrypted. Only the id of the
+  root and the flag leak; the text of the thread stays encrypted.
+- Shown as a check in the title of the thread panel and on its card in the
+  activity view. Analytics:
+  `thread_resolved_changed`.
+
+## D59. Saved messages (decided, 2026-10-07)
+
+- **Saved messages** (ORG-12): « Save » in the « More actions » menu of a
+  message keeps it for the user alone; the activity view lists them, newest
+  first, under « Saved messages ». A click opens the message (`?event=`); a
+  button on the row forgets it.
+- **Storage**: the account data `app.twake.chat.saved_messages`,
+  `{ messages: [{ roomId, eventId, savedAt }] }`, so that the list follows the
+  user from device to device. 200 at most: saving one more drops the oldest.
+- **Privacy**: the account data is not end-to-end encrypted, so only ids and
+  the time are stored, never text or sender. The excerpt is looked up in the
+  history the client holds (already decrypted, as the mentions of D58). A
+  message out of that history shows « Message not in the history loaded
+  here. », and the click still opens it. Whoever reads the account data
+  learns which messages the user saved, not what they say.
+- Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.
+
 ## D60. Follow and mute a thread (decided, 2026-10-07)
 
 - **Follow** (THR-03): taking part in a thread (replying, or having started
