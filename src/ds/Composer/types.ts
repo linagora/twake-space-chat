@@ -41,9 +41,17 @@ export interface ComposerTrigger {
 
 /**
  * How the composer is drawn: `new`, one row of small tools under the field
- * (the default, D675); `classic`, the formats bar above the text, the Scribe
- * at its left and a round Send or microphone button outside the field (D564,
- * D53, D181). The account setting names the same two (`ComposerStyle` of
+ * (the default, D675); `compact`, one row: « + » and a round Send or
+ * microphone button outside a pill field that holds the tools. The account setting names the same two (`ComposerStyle` of
  * `@/domain/composerStyle`): the design system does not import the domain.
  */
-export type ComposerLayout = 'new' | 'classic'
+export type ComposerLayout = 'new' | 'compact'
+
+/**
+ * The layout really drawn: a phone below 769 px always has the Modern
+ * composer (D906), whatever the setting.
+ */
+export const effectiveLayout = (
+  layout: ComposerLayout,
+  isPhone: boolean
+): ComposerLayout => (isPhone ? 'new' : layout)

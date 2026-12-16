@@ -1,8 +1,10 @@
 // The small buttons of the row under the text of the composer: 32 px, every icon 20 px,
-// as the classic toolbar (Clément, 2026-11-14; 24 was too big, were 26 and 16 before).
-import { useMediaQuery, useTheme } from '@linagora/twake-mui'
+// (Clément, 2026-11-14; 24 was too big, were 26 and 16 before).
+import { useMediaQuery, useTheme, type Theme } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '../hover'
 import { pressable } from '../motion'
+import { type ComposerLayout } from './types'
 
 export const ROW_BUTTON = 32
 export const ROW_ICON = 20
@@ -15,7 +17,59 @@ export const rowButtonSx = {
   ...pressable
 } as const
 
-/** A phone: below 769 px (`md`), as the classic bar reads it. */
+/**
+ * A tool of the row shown as open (« Aa », the Scribe): a grey disc in
+ * Modern; in Compact the light tint of the primary colour (the designers'
+ * #E3F1FF is the primary at 12%) and a primary icon.
+ */
+export function openedLook(
+  theme: Theme,
+  layout: ComposerLayout
+): Record<string, string> {
+  if (layout === 'new') return { backgroundColor: 'action.selected' }
+  return {
+    backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.12),
+    color: theme.vars.palette.primary.main
+  }
+}
+
+/**
+ * What the « + » looks like: a small tool of the row in Modern; in Compact a
+ * 48 px round button, the light primary of the theme (the designers'
+ * #D2E9FF) under a primary icon, as tall as the round Send. The hover tint
+ * applies to a mouse only (a tap leaves none, D634).
+ *
+ * Used by: AttachMenu.
+ */
+export function useAttachLook(layout: ComposerLayout): {
+  sx: Record<string, unknown>
+  iconSize: number
+} {
+  const theme = useTheme()
+  const rowColor = useRowColor()
+  if (layout === 'new')
+    return { sx: { ...rowButtonSx, color: rowColor }, iconSize: ROW_ICON }
+  const { primary } = theme.vars.palette
+  return {
+    iconSize: 24,
+    sx: {
+      ...pressable,
+      width: 48,
+      height: 48,
+      flex: 'none',
+      '&&': { borderRadius: '50%' },
+      color: primary.main,
+      backgroundColor: primary.light,
+      [CAN_HOVER]: {
+        '&:hover': {
+          backgroundColor: `color-mix(in srgb, ${primary.light}, #000 5%)`
+        }
+      }
+    }
+  }
+}
+
+/** A phone: below 769 px (`md`). */
 export function useIsPhone(): boolean {
   const theme = useTheme()
   return useMediaQuery(theme.breakpoints.down('md'))

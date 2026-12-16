@@ -11,7 +11,8 @@ import {
   CircularProgress,
   ListItemIcon,
   Menu,
-  MenuItem
+  MenuItem,
+  useTheme
 } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '@/ds/hover'
@@ -20,7 +21,8 @@ import { AssistantIcon } from '../AssistantIcon/AssistantIcon'
 import { IconAction } from '../IconAction/IconAction'
 import { unfolding, useUnfold } from '../motion'
 import { rem } from '../rem'
-import { SCRIBE_ICON, rowButtonSx } from './rowButton'
+import { SCRIBE_ICON, openedLook, rowButtonSx } from './rowButton'
+import { type ComposerLayout } from './types'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
 type ScribeOption =
@@ -45,6 +47,8 @@ export interface ScribeBarProps {
   onPick: (prompt: string) => void
   /** A grey line after the options, e.g. where the text goes (D215). */
   notice?: string
+  /** Compact only: what the Scribe says while the field is empty. */
+  emptyHint?: string
 }
 
 // The options, a little smaller than the 32 px buttons of the row; their
@@ -72,6 +76,56 @@ export const keepFocus = (event: { preventDefault: () => void }): void => {
 }
 
 /**
+ * The Scribe button: the animated sparkle (it plays on hover, not with
+ * reduced motion), a spinner while the AI works. Open, it shows as pressed.
+ *
+ * Used by: ScribeBar, PillTools.
+ */
+export function ScribeToggle({
+  label,
+  isOpen,
+  controls,
+  isBusy,
+  disabled = false,
+  layout = 'new',
+  onToggle
+}: {
+  label: string
+  isOpen: boolean
+  controls: string
+  isBusy: boolean
+  disabled?: boolean
+  layout?: ComposerLayout
+  onToggle: () => void
+}): ReactElement {
+  const theme = useTheme()
+  return (
+    <IconAction
+      size="small"
+      label={label}
+      aria-expanded={isOpen}
+      aria-controls={isOpen ? controls : undefined}
+      data-testid="scribe-toggle"
+      disabled={disabled}
+      // Keeps the selection and the focus of the text while clicking
+      onMouseDown={keepFocus}
+      onClick={onToggle}
+      sx={{
+        ...rowButtonSx,
+        color: 'primary.main',
+        ...(isOpen && openedLook(theme, layout))
+      }}
+    >
+      {isBusy ? (
+        <CircularProgress size={SCRIBE_ICON} data-testid="scribe-busy" />
+      ) : (
+        <AssistantIcon size={SCRIBE_ICON} />
+      )}
+    </IconAction>
+  )
+}
+
+/**
  * The Scribe of the row: its icon, then, once opened, its options.
  *
  * Used by: ComposerBar.
@@ -93,27 +147,13 @@ export function ScribeBar({
   const unfold = useUnfold(isOpen)
   return (
     <>
-      <IconAction
-        size="small"
+      <ScribeToggle
         label={label}
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? optionsId : undefined}
-        data-testid="scribe-toggle"
-        // Keeps the selection and the focus of the text while clicking
-        onMouseDown={keepFocus}
-        onClick={onToggle}
-        sx={{
-          ...rowButtonSx,
-          color: 'primary.main',
-          ...(isOpen && { backgroundColor: 'action.selected' })
-        }}
-      >
-        {isBusy ? (
-          <CircularProgress size={SCRIBE_ICON} data-testid="scribe-busy" />
-        ) : (
-          <AssistantIcon size={SCRIBE_ICON} />
-        )}
-      </IconAction>
+        isOpen={isOpen}
+        controls={optionsId}
+        isBusy={isBusy}
+        onToggle={onToggle}
+      />
       {unfold.isMounted ? (
         <ScribeOptions
           unfoldProps={unfold.props}
@@ -135,7 +175,7 @@ export function ScribeBar({
 /**
  * What the Scribe offers: on one line, a menu for an option that has some.
  *
- * Used by: ScribeBar, ClassicScribe.
+ * Used by: ScribeBar, CompactRow.
  */
 export function ScribeOptions({
   id,

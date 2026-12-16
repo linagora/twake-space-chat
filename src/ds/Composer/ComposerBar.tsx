@@ -5,7 +5,7 @@
 // row never changes height; a narrow row scrolls sideways.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Box, type SxProps, type Theme } from '@linagora/twake-mui'
+import { Box, useTheme, type SxProps, type Theme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -24,29 +24,33 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { ScribeBar } from './ScribeBar'
-import { rowButtonSx, useRowColor } from './rowButton'
+import { openedLook, rowButtonSx, useRowColor } from './rowButton'
+import { type ComposerLayout } from './types'
 import { type Formatting } from './useFormatting'
 
 type AttachProps = Parameters<typeof AttachMenu>[0]
 
 /**
- * « Aa »: unfolds the formats. It keeps the focus and the selection of the
+ * « Aa »: unfolds the formats (Modern: in the row; Compact: in a row over the field). It keeps the focus and the selection of the
  * text while it is pressed, so that a format applies to what is selected.
  */
-function FormatsToggle({
+export function FormatsToggle({
   label,
   isOpen,
   controls,
   disabled,
+  layout = 'new',
   onToggle
 }: {
   label: string
   isOpen: boolean
   controls: string
   disabled: boolean
+  layout?: ComposerLayout
   onToggle: () => void
 }): ReactElement {
   const color = useRowColor()
+  const theme = useTheme()
   return (
     <IconAction
       size="small"
@@ -62,7 +66,7 @@ function FormatsToggle({
       sx={{
         ...rowButtonSx,
         color,
-        ...(isOpen && { backgroundColor: 'action.selected' })
+        ...(isOpen && openedLook(theme, layout))
       }}
     >
       <Box

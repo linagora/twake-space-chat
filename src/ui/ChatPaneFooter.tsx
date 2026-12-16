@@ -126,7 +126,7 @@ function DisabledFooter({
     )
   }
   // The usual hint and the formats row, so that it is as tall as the real
-  // composer (the classic one draws a toolbar row above the text)
+  // composer (Compact draws its second row over the field)
   return (
     <DisabledComposer
       placeholder={t('chat.composer')}

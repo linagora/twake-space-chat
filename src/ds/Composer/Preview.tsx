@@ -10,8 +10,8 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { RichText } from '@/ds/RichText/RichText'
 import { typedTextSize, rem } from '@/ds/rem'
 
-import { FIELD_MAX_HEIGHT, fieldPadding } from './MarkdownField'
-import { ROW_BUTTON, ROW_ICON, rowButtonSx } from './rowButton'
+import { fieldMaxHeight, fieldPadding, type FieldShape } from './MarkdownField'
+import { ROW_ICON, rowButtonSx } from './rowButton'
 
 /**
  * Whether the composer shows the preview, and how it goes back to editing.
@@ -56,21 +56,19 @@ export function usePreview(focusEnd: () => void): {
  *
  * How it works: a toggle button (`aria-pressed`), primary while on; disabled
  * while there is no text to preview.
- * Used by: ComposerBar (right after « Aa »), ClassicToolbar (after the
- * formats, at the end of the bar over the text).
+ * Used by: ComposerBar (right after « Aa »), CompactRow (at the end
+ * of the formats row, over the field).
  */
 export function PreviewToggle({
   label,
   isOn,
   disabled,
-  onToggle,
-  layout = 'new'
+  onToggle
 }: {
   label: string
   isOn: boolean
   disabled: boolean
   onToggle: () => void
-  layout?: 'new' | 'classic'
 }): ReactElement {
   return (
     <IconAction
@@ -81,9 +79,7 @@ export function PreviewToggle({
       disabled={disabled}
       onClick={onToggle}
       sx={{
-        ...(layout === 'new'
-          ? rowButtonSx
-          : { width: ROW_BUTTON, height: ROW_BUTTON, flex: 'none' }),
+        ...rowButtonSx,
         color: isOn ? 'primary.main' : 'text.secondary'
       }}
     >
@@ -103,13 +99,13 @@ export function PreviewToggle({
 export function ComposerPreview({
   html,
   text,
-  isCompact,
+  shape,
   onEdit
 }: {
   /** The HTML the message will carry; null: a plain text. */
   html: string | null
   text: string
-  isCompact: boolean
+  shape: FieldShape
   onEdit: () => void
 }): ReactElement {
   return (
@@ -131,11 +127,11 @@ export function ComposerPreview({
         overflowY: 'auto',
         overflowWrap: 'anywhere',
         cursor: 'text',
-        maxHeight: FIELD_MAX_HEIGHT,
+        maxHeight: fieldMaxHeight(shape),
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
-        ...fieldPadding(isCompact)
+        ...fieldPadding(shape)
       }}
     >
       <RichText html={html} text={text} />

@@ -171,24 +171,31 @@ function select(root: HTMLElement, start: number, end: number): void {
   selection.setBaseAndExtent(startNode, startOffset, endNode, endOffset)
 }
 
-// Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
-// One row (collapsed phone): the text alone in the row, 8 px on both sides, centred
-// Classic: 10 px on both sides, as before D675
+// tools: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
+// row (collapsed phone): the text alone in the row, 8 px on both sides, centred
+// pill (Compact): 12 px above and below, a line plus them is the 44 px inside the 46 px pill
 /**
  * The field grows with the text up to 60% of the window, then scrolls (see DECISION.md, the message field cap);
  * a container shorter than the window (the thread window) sets a lower cap.
  */
 export const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
 
+/** The pill of Compact grows to about 180 px (the designers), then scrolls. */
+export const fieldMaxHeight = (shape: FieldShape): string =>
+  shape === 'pill' ? `min(180px, ${FIELD_MAX_HEIGHT})` : FIELD_MAX_HEIGHT
+
+/** Where the field stands: over a row of tools, alone in a row, or in the pill. */
+export type FieldShape = 'tools' | 'row' | 'pill'
+
+const PADDING: Record<FieldShape, Record<string, string | number>> = {
+  tools: { pt: '10px', pb: '6px', minHeight: 36 },
+  row: { py: '8px', minHeight: 36 },
+  pill: { py: '12px', minHeight: 44 }
+}
+
 export const fieldPadding = (
-  isCompact: boolean,
-  isOneRow = false
-): Record<string, string | number> =>
-  isOneRow
-    ? { py: '8px', minHeight: 36 }
-    : isCompact
-      ? { pt: '10px', pb: '6px', minHeight: 36 }
-      : { py: '10px', minHeight: 40 }
+  shape: FieldShape
+): Record<string, string | number> => PADDING[shape]
 
 /**
  * A field of plain Markdown text, inline code drawn as a chip. `onChange`
@@ -214,8 +221,7 @@ export function MarkdownField({
   onPaste,
   onFocus,
   isHidden = false,
-  isCompact,
-  isOneRow,
+  shape = 'tools',
   mentionPattern,
   aria,
   testId
@@ -232,10 +238,8 @@ export function MarkdownField({
   onFocus?: () => void
   /** Kept in the page but not shown (an empty line beside a card). */
   isHidden?: boolean
-  /** The compact composer (D675) puts its tools under the text: less room below. */
-  isCompact?: boolean
-  /** The field stands alone in a row of the collapsed phone composer: centred, 8 px above and below. */
-  isOneRow?: boolean
+  /** Where it stands, which sets its room above and below. */
+  shape?: FieldShape
   /** The names to mark as mentions (global, one group); absent: none. */
   mentionPattern?: RegExp | null
   aria: AriaAttributes & { 'aria-label': string }
@@ -475,7 +479,7 @@ export function MarkdownField({
         overflowY: 'auto',
         cursor: 'text',
         px: 1,
-        maxHeight: FIELD_MAX_HEIGHT,
+        maxHeight: fieldMaxHeight(shape),
         '&[data-empty]::before': {
           content: 'attr(data-placeholder)',
           color: 'text.secondary',
@@ -525,7 +529,7 @@ export function MarkdownField({
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
-        ...fieldPadding(isCompact !== false, isOneRow),
+        ...fieldPadding(shape),
         ...(isHidden && { display: 'none' })
       }}
     />

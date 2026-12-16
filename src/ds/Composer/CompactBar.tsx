@@ -1,0 +1,291 @@
+// The Compact composer (need of 2026-12-16, designers Bob and Swann): one row,
+// « + » and the round Send or microphone button outside a pill field that
+// holds the text and, at its right, the Scribe, « Aa » and the smiley. « Aa »
+// and the Scribe open their tools as a second row over the pill, one at a time.
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
+
+import { Box, useTheme } from '@linagora/twake-mui'
+
+import { FormatsToggle } from './ComposerBar'
+import { EmojiButton, ScheduledButton, type EmojiProps } from './ComposerTools'
+import {
+  FormatToolbar,
+  type FormattingLabels,
+  type ScribeProps
+} from './FormatToolbar'
+import { ScribeOptions, ScribeToggle } from './ScribeBar'
+import { type Formatting } from './useFormatting'
+
+/** How long « Write a message first » stays on screen. */
+const HINT_MS = 3000
+
+/**
+ * The hint of the Scribe pressed on an empty field: it shows for a few
+ * seconds, and not at all once there is text.
+ *
+ * How it works: a state set by `show`, cleared by a timer (an Effect that
+ * synchronises with the clock, cleaned up when the hint goes).
+ *
+ * Used by: Composer.
+ */
+export function useScribeHint(isTextEmpty: boolean): {
+  isShown: boolean
+  show: () => void
+} {
+  const [isOn, setOn] = useState(false)
+  useEffect(() => {
+    if (!isOn) return undefined
+    const timer = setTimeout(() => {
+      setOn(false)
+    }, HINT_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [isOn])
+  return {
+    isShown: isOn && isTextEmpty,
+    show: () => {
+      setOn(true)
+    }
+  }
+}
+
+/**
+ * The tools at the right of the text, inside the pill: Scribe, « Aa », the
+ * smiley, then the scheduled messages. They never move while a row opens.
+ * Pressing the Scribe on an empty field tells to write first and opens
+ * nothing (no call to the Scribe).
+ *
+ * Used by: CompactLayout (through Composer).
+ */
+export function PillTools({
+  formatting,
+  formats,
+  scribe,
+  isTextEmpty,
+  emoji,
+  onEmoji,
+  scheduled,
+  disabled,
+  onEmptyScribe
+}: {
+  formatting?: FormattingLabels
+  formats: Formatting
+  scribe?: ScribeProps
+  isTextEmpty: boolean
+  emoji?: EmojiProps
+  onEmoji: (emoji: string) => void
+  scheduled?: { label: string; onClick: () => void }
+  disabled: boolean
+  onEmptyScribe: () => void
+}): ReactElement {
+  const isScribeOpen = formats.tool === 'scribe'
+  return (
+    <>
+      {formatting && scribe ? (
+        <ScribeToggle
+          layout="compact"
+          label={scribe.label}
+          isOpen={isScribeOpen}
+          controls={`${formats.id}-scribe`}
+          isBusy={formats.isScribeBusy}
+          disabled={disabled}
+          onToggle={
+            isTextEmpty && !isScribeOpen ? onEmptyScribe : formats.toggleScribe
+          }
+        />
+      ) : null}
+      {formatting ? (
+        <FormatsToggle
+          layout="compact"
+          label={formatting.label}
+          isOpen={formats.tool === 'formats'}
+          controls={formats.id}
+          disabled={disabled}
+          onToggle={formats.toggleFormats}
+        />
+      ) : null}
+      {emoji ? (
+        <EmojiButton
+          layout="compact"
+          emoji={emoji}
+          disabled={disabled}
+          onInsert={onEmoji}
+        />
+      ) : null}
+      {scheduled ? <ScheduledButton {...scheduled} /> : null}
+    </>
+  )
+}
+
+/**
+ * The second row, over the pill: the formats (with the eye of the Markdown
+ * preview at their end) or the options of the Scribe, one at a time, and the
+ * hint of an empty field.
+ *
+ * Used by: CompactLayout (through Composer).
+ */
+export function CompactRow({
+  formatting,
+  formats,
+  scribe,
+  preview,
+  isTextEmpty,
+  disabled,
+  hint
+}: {
+  formatting?: FormattingLabels
+  formats: Formatting
+  scribe?: ScribeProps
+  /** The eye of the Markdown preview; null: none. */
+  preview?: ReactNode
+  isTextEmpty: boolean
+  disabled: boolean
+  /** « Write a message first », while it shows. */
+  hint?: string
+}): ReactElement | null {
+  const isFormats = formats.tool === 'formats' && formatting !== undefined
+  const isScribe = formats.tool === 'scribe' && scribe !== undefined
+  if (!isFormats && !isScribe && !hint) return null
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.25,
+        px: 1,
+        // A narrow composer scrolls the row sideways, never taller
+        overflowX: 'auto',
+        scrollbarWidth: 'none'
+      }}
+    >
+      {isFormats ? (
+        <>
+          <FormatToolbar
+            labels={formatting}
+            formatting={formats}
+            disabled={disabled}
+          />
+          {preview}
+        </>
+      ) : null}
+      {isScribe ? (
+        <ScribeOptions
+          id={`${formats.id}-scribe`}
+          options={scribe.options}
+          optionsLabel={scribe.optionsLabel}
+          labelFor={scribe.labelFor}
+          iconFor={scribe.iconFor}
+          notice={scribe.notice}
+          disabled={disabled || isTextEmpty}
+          isBusy={formats.isScribeBusy}
+          onPick={formats.pickScribe}
+        />
+      ) : null}
+      {hint ? <Hint text={hint} /> : null}
+    </Box>
+  )
+}
+
+/** « Write a message first », marked as a status for screen readers. */
+function Hint({ text }: { text: string }): ReactElement {
+  return (
+    <Box
+      role="status"
+      sx={{ typography: 'caption', color: 'text.secondary', px: 1 }}
+    >
+      {text}
+    </Box>
+  )
+}
+
+/**
+ * The frame of the Compact composer, in the row of the composer: « + » on the
+ * left, a column with what sits over the field (the reply, the files, the
+ * second row) then the pill, and the microphone or Send on the right.
+ *
+ * The pill is 46 px high with a 100 px radius, 24 px once the text takes more
+ * than one row; the text grows to about 180 px, then scrolls (MarkdownField).
+ * Everything sits at the bottom of the row, so the buttons stay in place
+ * while the field grows. Colours come from the theme (`divider`,
+ * `background.paper`).
+ *
+ * Used by: Composer.
+ */
+export function CompactLayout({
+  attach,
+  above,
+  row,
+  popups,
+  fields,
+  tools,
+  trailing,
+  isTall,
+  fieldRef
+}: {
+  attach: ReactNode
+  /** The files and the reply, over the pill. */
+  above: ReactNode
+  /** The second row (formats, Scribe). */
+  row: ReactNode
+  /** The suggestions and the dialog of the link, anchored to the pill. */
+  popups: ReactNode
+  /** The text (and its cards). */
+  fields: ReactNode
+  tools: ReactNode
+  trailing: ReactNode
+  /** More than one row of text. */
+  isTall: boolean
+  fieldRef: (element: HTMLElement | null) => void
+}): ReactElement {
+  const theme = useTheme()
+  return (
+    <>
+      {attach}
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0.5
+        }}
+      >
+        {above}
+        {row}
+        <Box
+          ref={fieldRef}
+          data-testid="composer-field"
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'flex-end',
+            minHeight: 46,
+            boxSizing: 'border-box',
+            borderWidth: 1,
+            borderStyle: 'solid',
+            borderColor: theme.vars.palette.divider,
+            borderRadius: isTall ? '24px' : '100px',
+            backgroundColor: 'background.paper'
+          }}
+        >
+          {popups}
+          <Box sx={{ flex: 1, minWidth: 0, pl: 2 }}>{fields}</Box>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.25,
+              // 7 px: a 32 px tool centred in the 46 px of the pill
+              p: '6px 7px 6px 4px',
+              flex: 'none'
+            }}
+          >
+            {tools}
+          </Box>
+        </Box>
+      </Box>
+      {trailing}
+    </>
+  )
+}

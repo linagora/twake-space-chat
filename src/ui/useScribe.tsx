@@ -61,6 +61,7 @@ export function useScribe(
   return {
     label: t('scribe.label'),
     optionsLabel: t('scribe.options'),
+    emptyHint: t('scribe.emptyHint'),
     // Only an encrypted room the owner allowed gets here: say where it goes
     ...(isEncrypted
       ? {
