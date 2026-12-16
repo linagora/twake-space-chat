@@ -11,6 +11,7 @@ import {
   type DriveSavesContent,
   type EnabledContent,
   type FoldersContent,
+  type ForumStatusContent,
   type MeetingContent,
   type PersonalizedContent,
   type PageStyleContent,
@@ -51,6 +52,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
 
   interface StateEvents {
     'app.twake.chat.gifs': EnabledContent
+    'app.twake.chat.forum_status': ForumStatusContent
     'app.twake.chat.scribe': EnabledContent
     'app.twake.chat.public_page': EnabledContent
     'app.twake.chat.page_style': PageStyleContent
