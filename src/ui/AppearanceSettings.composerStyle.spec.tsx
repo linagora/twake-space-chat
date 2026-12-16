@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -150,10 +150,15 @@ describe('the composer in Settings › Appearance', () => {
 
     // The name of a card is its label; its preview is drawn, not read
     // (2026-11-14): one word each, so one line
-    expect(screen.getByRole('radio', { name: 'Compact' })).toBe(
+    const composerChoices = within(
+      radio('new').closest<HTMLElement>('[role="radiogroup"]') as HTMLElement
+    )
+    expect(composerChoices.getByRole('radio', { name: 'Compact' })).toBe(
       radio('compact')
     )
-    expect(screen.getByRole('radio', { name: 'Modern' })).toBe(radio('new'))
+    expect(composerChoices.getByRole('radio', { name: 'Modern' })).toBe(
+      radio('new')
+    )
   })
 
   it('shows the compact composer chosen when the account holds it', async () => {

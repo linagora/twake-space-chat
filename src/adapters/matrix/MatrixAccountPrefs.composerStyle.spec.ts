@@ -46,7 +46,6 @@ describe('the composer style, read', () => {
   )
 
   it.each<[string, unknown]>([
-    ['the removed classic style', { style: 'compact' }],
     ['the removed classic style', { style: 'classic' }],
     ['an unknown style', { style: 'slack' }],
     ['a style that is no string', { style: 3 }],

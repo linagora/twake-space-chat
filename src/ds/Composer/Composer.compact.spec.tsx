@@ -408,6 +408,39 @@ describe('Compact Composer, the Scribe row', () => {
     expect(onPick).not.toHaveBeenCalled()
   })
 
+  it('lets the hint go after 3 seconds', () => {
+    jest.useFakeTimers()
+    try {
+      renderComposer(everything())
+      fireEvent.click(button('Scribe'))
+      expect(screen.getByText(HINT)).toBeTruthy()
+
+      act(() => {
+        jest.advanceTimersByTime(2900)
+      })
+      expect(screen.getByText(HINT)).toBeTruthy()
+
+      act(() => {
+        jest.advanceTimersByTime(200)
+      })
+      expect(screen.queryByText(HINT)).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('turns the options off when the field is emptied with the row open', () => {
+    renderComposer(everything())
+    typeInto('helo')
+    fireEvent.click(button('Scribe'))
+    expect(button('correct-grammar').hasAttribute('disabled')).toBe(false)
+
+    typeInto('')
+
+    for (const name of ['correct-grammar', 'improve', 'tone', 'summarize'])
+      expect(button(name).hasAttribute('disabled')).toBe(true)
+  })
+
   it('shows no hint once there is text', () => {
     renderComposer(everything())
     typeInto('helo')
