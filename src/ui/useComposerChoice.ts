@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { composerArm } from '@/domain/composerArm'
 import { type ComposerStyle } from '@/domain/composerStyle'
@@ -12,7 +12,8 @@ import { useI18n } from './useI18n'
 /**
  * The message field step of the first-run dialog (Dxxx). Cards start on the arm
  * of the account (`composerArm`), a click only changes `value`, and `save`
- * writes it once when the user leaves the step, telling whether it is still the
+ * writes it when the user leaves the step, unless it is the style already
+ * saved by this dialog (a Back and Next with no change), telling whether it is still the
  * arm (`kept`). A refused save shows the toast and the dialog goes on.
  *
  * Used by: PersonalizeDialog.
@@ -27,7 +28,11 @@ export function useComposerChoice(): {
   const queryClient = useQueryClient()
   const arm = composerArm(userId)
   const [value, onChange] = useState(arm)
+  // Last style saved by this dialog; a ref, since it never changes what is drawn
+  const saved = useRef<ComposerStyle | null>(null)
   const save = (): void => {
+    if (saved.current === value) return
+    saved.current = value
     void app.notifications
       .saveComposerStyle(value, 'pointer', {
         source: 'dialog',
