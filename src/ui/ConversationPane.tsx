@@ -9,7 +9,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { CallThreadBand, useCallThread } from './CallThreadBand'
 import { ChatPaneCall } from './ChatPaneCall'
-import { ChatPaneEmptyCard, emptyCardForRoom } from './ChatPaneEmptyCard'
+import { ConversationCard } from './ConversationCard'
 import { ChatPaneFooter, useBroadcastFollowers } from './ChatPaneFooter'
 import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
@@ -176,18 +176,12 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
   const mentionJump = useJumpToMention(roomId, onOpenThread)
 
   const card = (
-    <ChatPaneEmptyCard
-      card={emptyCardForRoom(room, {
-        isEmbedded,
-        isEmpty,
-        isAssistantRoom: assistant.isAssistantRoom
-      })}
+    <ConversationCard
+      room={room}
       roomId={roomId}
-      isInline={room.isCardInline}
+      isEmbedded={isEmbedded}
       isEmpty={isEmpty}
-      isDirect={room.isDirect}
-      listedRoom={room.listedRoom}
-      permissions={room.permissions}
+      isAssistantRoom={assistant.isAssistantRoom}
       broadcastActions={followers.actions}
     />
   )
