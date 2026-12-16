@@ -66,7 +66,6 @@ import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
 import { focusMessage } from './focusMessage'
-import { ForumPostPane } from './forum/ForumPostPane'
 import { isForumRoom } from './forum/forumRooms'
 import { useForumPost } from './forum/useForumPost'
 import {
@@ -75,6 +74,7 @@ import {
   CreateRoomScreen,
   CreateRoomView,
   FolderPage,
+  ForumPostPane,
   orLoadFailed,
   prefetchPanels
 } from './lazyPanels'

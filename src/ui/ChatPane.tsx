@@ -4,7 +4,7 @@ import { type ReactElement } from 'react'
 import { BackToList } from './BackToList'
 import { ConversationPane, type ChatPaneProps } from './ConversationPane'
 import { useChatApp } from './chatAppContext'
-import { ForumView } from './forum/ForumView'
+import { ForumView } from './lazyPanels'
 import { roomListQuery } from './queries'
 
 /**
