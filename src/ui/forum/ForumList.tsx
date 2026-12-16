@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 import { Icon, Plus, Warn } from '@linagora/twake-icons'
-import { Alert, Button, Typography } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
 import { type InputMethod } from '@/application/analytics/events'
 import {
@@ -9,6 +9,7 @@ import {
   type ForumPost,
   type ForumSort
 } from '@/domain/forum'
+import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { ListRows } from '@/ds/ListRow/ListRow'
 import { Notice } from '@/ds/Notice/Notice'
@@ -30,8 +31,11 @@ const FILTERS = [
 const SORTS = ['votes', 'recent'] as const satisfies readonly ForumSort[]
 
 /** « Already reported? 2 close posts… », or that nothing is close. */
-function CloseNotice({ count }: { count: number }): ReactElement {
+function CloseNotice({ count }: { count: number | null }): ReactElement {
   const { t } = useI18n()
+  // Too few letters to compare: a blank line of the same height
+  if (count === null)
+    return <Notice testId="forum-notice-space" title={'\u00a0'} />
   return (
     <Notice
       testId="forum-notice"
@@ -67,12 +71,12 @@ export function ForumList({
   const [filter, setFilter] = useState<ForumFilter>('all')
   const [sort, setSort] = useState<ForumSort>('votes')
   const [isWriting, setIsWriting] = useState(false)
-  const { vote, isFailed } = useForumVote(roomId)
+  const { vote } = useForumVote(roomId)
   const { shown, closeCount } = listForum(posts, { query, filter, sort })
   return (
     <>
-      <Stack direction="row" gap={1.5} paddingX={2} align="center">
-        <Stack grow>
+      <Stack direction="row" gap={1.5} paddingX={2} align="center" wrap>
+        <Stack basis="14rem">
           <SearchField
             placeholder={t('forum.search')}
             value={query}
@@ -105,13 +109,15 @@ export function ForumList({
           </Button>
         </Stack>
       </Stack>
-      {closeCount === null ? null : (
-        <Stack paddingX={2.5} paddingY={1.5}>
+      {query.trim() === '' ? null : (
+        // Announced politely; its place is kept from the first letter, so the
+        // list does not move as the notice comes and goes
+        <Stack paddingX={2.5} paddingY={1.5} role="status">
           <CloseNotice count={closeCount} />
         </Stack>
       )}
-      <Stack direction="row" gap={1} align="center" paddingY={1}>
-        <Stack grow>
+      <Stack direction="row" gap={1} align="center" paddingY={1} wrap>
+        <Stack basis="16rem">
           <FilterChips
             label={t('forum.filters')}
             data-testid="forum-filter"
@@ -136,13 +142,6 @@ export function ForumList({
           />
         </Stack>
       </Stack>
-      {isFailed ? (
-        <Stack paddingX={2} paddingBottom={1}>
-          <Alert severity="error" role="alert">
-            {t('forum.voteFailed')}
-          </Alert>
-        </Stack>
-      ) : null}
       <Stack grow scroll>
         <ListRows hasAvatars={false} isSpaced aria-label={t('forum.list')}>
           {shown.map(post => (
@@ -189,14 +188,11 @@ function Empty({
   const { t } = useI18n()
   if (!isForumEmpty && !isFiltered) return null
   return (
-    <Stack padding={3}>
-      <Typography
-        align="center"
-        color="text.secondary"
-        data-testid={isForumEmpty ? 'forum-empty' : 'forum-no-match'}
-      >
-        {t(isForumEmpty ? 'forum.empty' : 'forum.noMatch')}
-      </Typography>
-    </Stack>
+    <EmptyState
+      isInline
+      data-testid={isForumEmpty ? 'forum-empty' : 'forum-no-match'}
+      image="/images/empty-chat.svg"
+      title={t(isForumEmpty ? 'forum.empty' : 'forum.noMatch')}
+    />
   )
 }

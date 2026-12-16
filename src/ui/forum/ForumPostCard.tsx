@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
 import { Icon, Up } from '@linagora/twake-icons'
-import { Alert, Button, Typography } from '@linagora/twake-mui'
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { type ForumPost } from '@/domain/forum'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
@@ -35,7 +35,7 @@ export function ForumPostCard({
   const { data: canSetStatus = false } = useQuery(
     canSetStatusQuery(app, accountKey, roomId)
   )
-  const { vote, isFailed } = useForumVote(roomId)
+  const { vote } = useForumVote(roomId)
   return (
     <PanelSurface>
       <Stack gap={1.25} paddingY={2}>
@@ -76,11 +76,6 @@ export function ForumPostCard({
             <StatusMenu roomId={roomId} postId={post.id} status={post.status} />
           ) : null}
         </Stack>
-        {isFailed ? (
-          <Alert severity="error" role="alert">
-            {t('forum.voteFailed')}
-          </Alert>
-        ) : null}
       </Stack>
     </PanelSurface>
   )

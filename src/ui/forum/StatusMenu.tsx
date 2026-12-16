@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Alert, Button, Menu, MenuItem } from '@linagora/twake-mui'
+import { Button, Menu, MenuItem } from '@linagora/twake-mui'
 
 import { FORUM_STATUSES, type ForumStatus } from '@/domain/forum'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from '../chatAppContext'
 import { chatKeys } from '../queries'
+import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
@@ -35,6 +36,9 @@ export function StatusMenu({
     mutationFn: async (next: ForumStatus) => {
       const result = await app.forum.setStatus(roomId, postId, next, 'pointer')
       if (!result.ok) throw new Error(result.error)
+    },
+    onError: () => {
+      showToast({ message: t('forum.statusFailed'), isError: true })
     },
     onSettled: () =>
       Promise.all([
@@ -79,11 +83,6 @@ export function StatusMenu({
           </MenuItem>
         ))}
       </Menu>
-      {give.isError ? (
-        <Alert severity="error" role="alert">
-          {t('forum.statusFailed')}
-        </Alert>
-      ) : null}
     </Stack>
   )
 }

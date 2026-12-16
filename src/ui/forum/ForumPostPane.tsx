@@ -7,6 +7,7 @@ import { Alert, Button, Typography } from '@linagora/twake-mui'
 import { Composer } from '@/ds/Composer/Composer'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { RowsSkeleton } from '@/ds/RowsSkeleton/RowsSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from '../chatAppContext'
@@ -59,7 +60,7 @@ export function ForumPostPane({
   const { app, accountKey } = useChatApp()
   const posts = useQuery(forumPostsQuery(app, accountKey, roomId))
   const post = posts.data?.find(each => each.id === postId)
-  const { reply, isFailed } = useForumReply(roomId, postId)
+  const { reply } = useForumReply(roomId, postId)
   useScrolledToTop(postId)
   return (
     <Stack grow>
@@ -82,11 +83,6 @@ export function ForumPostPane({
             <ForumPostCard roomId={roomId} post={post} />
             <ForumReplies roomId={roomId} postId={postId} />
           </Stack>
-          {isFailed ? (
-            <Alert severity="error" role="alert">
-              {t('forum.replyFailed')}
-            </Alert>
-          ) : null}
           <Composer
             key={postId}
             plain
@@ -121,13 +117,7 @@ function Missing({
 }): ReactElement {
   const { t } = useI18n()
   if (isLoading) {
-    return (
-      <Stack padding={3}>
-        <Typography role="status" color="text.secondary">
-          {t('common.loading')}
-        </Typography>
-      </Stack>
-    )
+    return <RowsSkeleton label={t('common.loading')} />
   }
   if (isFailed) {
     return (

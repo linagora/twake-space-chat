@@ -438,6 +438,10 @@
     "status": "no-figma",
     "note": "Chat only: the grey shapes of the form of Twake Calendar while it loads, absent from Library Twake"
   },
+  "RowsSkeleton": {
+    "status": "no-figma",
+    "note": "Chat only: the shimmer of a list of rows that loads (the forum), absent from Library Twake"
+  },
   "MessagesSkeleton": {
     "status": "no-figma",
     "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"

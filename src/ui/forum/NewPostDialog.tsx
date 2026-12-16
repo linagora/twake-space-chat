@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
 import {
-  Alert,
   Button,
   Dialog,
   DialogActions,
@@ -17,6 +16,7 @@ import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 import { ClosableDialogTitle } from '../ClosableDialogTitle'
 import { useChatApp } from '../chatAppContext'
 import { lengthHint } from '../lengthHint'
+import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
@@ -54,6 +54,9 @@ export function NewPostDialog({
       )
       if (!result.ok) throw new Error(result.error)
     },
+    onError: () => {
+      showToast({ message: t('forum.postFailed'), isError: true })
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: forumKeys.posts(accountKey, roomId)
@@ -81,6 +84,10 @@ export function NewPostDialog({
           value={title}
           error={isTooLong}
           helperText={lengthHint(title, MAX_TITLE_LENGTH)}
+          // The field to fill first: focused as it mounts
+          inputRef={(input: HTMLInputElement | null) => {
+            input?.focus()
+          }}
           slotProps={{ htmlInput: { 'data-testid': 'forum-form-title' } }}
           onChange={event => {
             setTitle(event.target.value)
@@ -110,11 +117,6 @@ export function NewPostDialog({
             setText(event.target.value)
           }}
         />
-        {send.isError ? (
-          <Alert severity="error" role="alert">
-            {t('forum.postFailed')}
-          </Alert>
-        ) : null}
       </DialogContent>
       <DialogActions>
         <Button data-testid="forum-form-cancel" onClick={onClose}>

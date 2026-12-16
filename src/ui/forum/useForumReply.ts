@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useChatApp } from '../chatAppContext'
 import { chatKeys } from '../queries'
+import { showToast } from '../toasts'
+import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
 /**
@@ -12,7 +14,8 @@ import { forumKeys } from './queries'
 export function useForumReply(
   roomId: string,
   postId: string
-): { reply: (text: string) => void; isFailed: boolean } {
+): { reply: (text: string) => void } {
+  const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const mutation = useMutation({
@@ -21,6 +24,9 @@ export function useForumReply(
         input: 'keyboard'
       })
       if (!result.ok) throw new Error(result.error)
+    },
+    onError: () => {
+      showToast({ message: t('forum.replyFailed'), isError: true })
     },
     onSettled: () =>
       Promise.all([
@@ -32,5 +38,5 @@ export function useForumReply(
         })
       ])
   })
-  return { reply: mutation.mutate, isFailed: mutation.isError }
+  return { reply: mutation.mutate }
 }

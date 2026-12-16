@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Alert, Button, Typography } from '@linagora/twake-mui'
+import { Alert, Button } from '@linagora/twake-mui'
 
 import { type InputMethod } from '@/application/analytics/events'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { RowsSkeleton } from '@/ds/RowsSkeleton/RowsSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from '../chatAppContext'
@@ -47,13 +48,7 @@ export function ForumView({
   const { app, accountKey } = useChatApp()
   const posts = useQuery(forumPostsQuery(app, accountKey, roomId))
   if (posts.isPending) {
-    return (
-      <Stack padding={3}>
-        <Typography role="status" align="center" color="text.secondary">
-          {t('common.loading')}
-        </Typography>
-      </Stack>
-    )
+    return <RowsSkeleton label={t('common.loading')} />
   }
   return (
     <Stack grow>
