@@ -1942,6 +1942,8 @@
     },
     "meToo": "Yo también · %{count}",
     "setStatus": "Definir el estado",
-    "missing": "Esta publicación ya no existe."
+    "missing": "Esta publicación ya no existe.",
+    "reply": "Responder a esta publicación…",
+    "replyFailed": "No se pudo enviar tu respuesta."
   }
 }

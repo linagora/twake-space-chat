@@ -1942,6 +1942,8 @@
     },
     "meToo": "Anch’io · %{count}",
     "setStatus": "Imposta lo stato",
-    "missing": "Questo post non esiste più."
+    "missing": "Questo post non esiste più.",
+    "reply": "Rispondi a questo post…",
+    "replyFailed": "Non è stato possibile inviare la tua risposta."
   }
 }

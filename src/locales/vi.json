@@ -1942,6 +1942,8 @@
     },
     "meToo": "Tôi cũng vậy · %{count}",
     "setStatus": "Đặt trạng thái",
-    "missing": "Bài viết này không còn tồn tại."
+    "missing": "Bài viết này không còn tồn tại.",
+    "reply": "Trả lời bài viết này…",
+    "replyFailed": "Không thể gửi phản hồi của bạn."
   }
 }

@@ -1942,6 +1942,8 @@
     },
     "meToo": "Ich auch · %{count}",
     "setStatus": "Status setzen",
-    "missing": "Dieser Beitrag existiert nicht mehr."
+    "missing": "Dieser Beitrag existiert nicht mehr.",
+    "reply": "Auf diesen Beitrag antworten…",
+    "replyFailed": "Deine Antwort konnte nicht gesendet werden."
   }
 }

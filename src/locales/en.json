@@ -1942,6 +1942,8 @@
     },
     "meToo": "Me too · %{count}",
     "setStatus": "Set the status",
-    "missing": "This post no longer exists."
+    "missing": "This post no longer exists.",
+    "reply": "Reply to this post…",
+    "replyFailed": "Your reply could not be sent."
   }
 }
