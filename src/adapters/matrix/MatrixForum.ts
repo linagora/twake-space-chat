@@ -4,7 +4,8 @@ import {
   RelationType,
   type MatrixClient,
   type MatrixEvent,
-  type Room as ClientRoom
+  type Room as ClientRoom,
+  type Thread
 } from 'matrix-js-sdk'
 
 import { type Forum, type ForumError } from '@/application/ports/Forum'
@@ -38,11 +39,16 @@ const isPostRoot = (event: MatrixEvent): boolean =>
   !event.isRedacted() &&
   !event.getRelation()
 
-/** A reply of a person: the notice of a status change is no reply. */
-const isReply = (event: MatrixEvent): boolean =>
-  event.getType() === (EventType.RoomMessage as string) &&
-  !event.isRedacted() &&
-  !(FORUM_STATUS_TYPE in event.getContent())
+/** The server summary of the thread: its replies are not loaded until it is opened. */
+function threadSummary(
+  thread: Thread | null,
+  root: MatrixEvent
+): Pick<ForumPost, 'replyCount' | 'lastActivityAt'> {
+  return {
+    replyCount: thread?.length ?? 0,
+    lastActivityAt: thread?.replyToEvent?.getTs() ?? root.getTs()
+  }
+}
 
 /** The posts of forum rooms, the 👍 on them and the status moderators give. */
 export class MatrixForum implements Forum {
@@ -69,9 +75,6 @@ export class MatrixForum implements Forum {
   async #toPost(room: ClientRoom, root: MatrixEvent): Promise<ForumPost> {
     const id = root.getId() ?? ''
     const sender = root.getSender() ?? ''
-    const replies = (room.getThread(id)?.events ?? []).filter(
-      event => event.getId() !== id && isReply(event)
-    )
     const voters = new Set(
       (await this.#votesOn(room.roomId, id)).map(vote => vote.getSender())
     )
@@ -83,8 +86,7 @@ export class MatrixForum implements Forum {
       createdAt: root.getTs(),
       votes: voters.size,
       voted: voters.has(this.#client.getUserId() ?? ''),
-      replyCount: replies.length,
-      lastActivityAt: Math.max(root.getTs(), ...replies.map(r => r.getTs())),
+      ...threadSummary(room.getThread(id), root),
       status: parseForumStatus(
         liveState(room)?.getStateEvents(FORUM_STATUS_TYPE, id)?.getContent()
           .status
