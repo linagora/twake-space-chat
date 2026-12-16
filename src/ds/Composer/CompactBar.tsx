@@ -145,9 +145,7 @@ export function CompactRow({
   /** « Write a message first », while it shows. */
   hint?: string
 }): ReactElement | null {
-  const isFormats = formats.tool === 'formats' && formatting !== undefined
-  const isScribe = formats.tool === 'scribe' && scribe !== undefined
-  if (!isFormats && !isScribe && !hint) return null
+  if (formats.tool === null && !hint) return null
   return (
     <Box
       sx={{
@@ -164,32 +162,63 @@ export function CompactRow({
         scrollbarWidth: 'none'
       }}
     >
-      {isFormats ? (
-        <>
-          <FormatToolbar
-            labels={formatting}
-            formatting={formats}
-            disabled={disabled}
-          />
-          {preview}
-        </>
-      ) : null}
-      {isScribe ? (
-        <ScribeOptions
-          id={`${formats.id}-scribe`}
-          options={scribe.options}
-          optionsLabel={scribe.optionsLabel}
-          labelFor={scribe.labelFor}
-          iconFor={scribe.iconFor}
-          notice={scribe.notice}
-          disabled={disabled || isTextEmpty}
-          isBusy={formats.isScribeBusy}
-          onPick={formats.pickScribe}
-        />
-      ) : null}
+      <OpenTool
+        formatting={formatting}
+        formats={formats}
+        scribe={scribe}
+        preview={preview}
+        disabled={disabled || (formats.tool === 'scribe' && isTextEmpty)}
+      />
       {hint ? <Hint text={hint} /> : null}
     </Box>
   )
+}
+
+/**
+ * What the second row holds: the formats and the eye of the preview, or the
+ * options of the Scribe.
+ *
+ * Used by: CompactRow.
+ */
+function OpenTool({
+  formatting,
+  formats,
+  scribe,
+  preview,
+  disabled
+}: {
+  formatting?: FormattingLabels
+  formats: Formatting
+  scribe?: ScribeProps
+  preview?: ReactNode
+  disabled: boolean
+}): ReactElement | null {
+  if (formats.tool === 'formats' && formatting)
+    return (
+      <>
+        <FormatToolbar
+          labels={formatting}
+          formatting={formats}
+          disabled={disabled}
+        />
+        {preview}
+      </>
+    )
+  if (formats.tool === 'scribe' && scribe)
+    return (
+      <ScribeOptions
+        id={`${formats.id}-scribe`}
+        options={scribe.options}
+        optionsLabel={scribe.optionsLabel}
+        labelFor={scribe.labelFor}
+        iconFor={scribe.iconFor}
+        notice={scribe.notice}
+        disabled={disabled}
+        isBusy={formats.isScribeBusy}
+        onPick={formats.pickScribe}
+      />
+    )
+  return null
 }
 
 /** « Write a message first », marked as a status for screen readers. */
