@@ -15,8 +15,10 @@ import { gzipSync } from 'node:zlib'
 // 2026-12-15 with the status after the last word of flat rows, which must
 // place before the first paint: 662 (Clément). 663 kB on 2026-12-15 with the
 // card of a Drive share: its ten coloured file icons come with the one module
-// of twake-icons, which the first page loads: 664 (Clément, D942)
-const INITIAL_JS_GZIP_KB = 664
+// of twake-icons, which the first page loads: 664 (Clément, D942). 666 kB on
+// 2026-12-16 with the gallery shown at once on send, whose upload state runs
+// from the first send: 667 (Clément, D944)
+const INITIAL_JS_GZIP_KB = 667
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(
