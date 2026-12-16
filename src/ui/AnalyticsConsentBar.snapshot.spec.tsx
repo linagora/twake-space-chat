@@ -126,7 +126,7 @@ function renderTracked(
   const repository = new InMemoryChatRepository({})
   // The choices kept in the account data, on every device
   repository.autoplay = false
-  repository.composerStyle = 'classic'
+  repository.composerStyle = 'compact'
   repository.autoTranslate = 'translate-french'
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
@@ -198,7 +198,7 @@ describe('the weekly settings snapshot', () => {
       // Never stored on this device: the default of D821, off
       popOutCalls: false,
       isAutoplay: false,
-      composerStyle: 'classic',
+      composerStyle: 'compact',
       autoTranslate: 'translate-french',
       browser: 'chrome',
       os: 'mac',

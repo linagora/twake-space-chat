@@ -1,5 +1,5 @@
-// The « + » of the composer (first of its row of tools, or, classic, left of
-// the field): alone it picks a file of the computer; with
+// The « + » of the composer (first of its row of tools, or, compact, the round
+// button left of the field): alone it picks a file of the computer; with
 // Drive, a poll, a meeting or a task beside it, it opens a menu of them.
 import {
   useId,
@@ -19,8 +19,8 @@ import {
   type MessageToolbarMenuItem
 } from '@/ds/MessageToolbar/MessageToolbar'
 
-import { AddCircle, Poll, TasksApp } from '../icons'
-import { ROW_ICON, rowButtonSx, useRowColor } from './rowButton'
+import { Poll, TasksApp } from '../icons'
+import { useAttachLook } from './rowButton'
 import { type ComposerLayout } from './types'
 
 type Source =
@@ -108,8 +108,8 @@ export function AttachMenu({
   ]
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = dialogItems.length > 0
-  const isClassic = layout === 'classic'
-  const rowColor = useRowColor()
+  const isCompact = layout === 'compact'
+  const look = useAttachLook(layout)
   return (
     <>
       <input
@@ -130,7 +130,7 @@ export function AttachMenu({
           label={attachLabel}
           disabled={disabled}
           data-testid="composer-attach"
-          sx={isClassic ? undefined : { ...rowButtonSx, color: rowColor }}
+          sx={look.sx}
           {...(hasMenu && {
             'aria-haspopup': 'menu',
             'aria-expanded': anchor !== null,
@@ -141,9 +141,9 @@ export function AttachMenu({
             else fileInput.current?.click()
           }}
         >
-          <Icon icon={AddCircle} size={isClassic ? 24 : ROW_ICON} />
+          <Icon icon={look.icon} size={look.iconSize} />
         </IconAction>
-      ) : (
+      ) : isCompact ? null : (
         <Box sx={{ width: 8 }} />
       )}
       {/* The same menu as the one of a message and of a room row */}

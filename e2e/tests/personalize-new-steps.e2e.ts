@@ -54,12 +54,12 @@ test('a user who did the first run before the update sees only the new steps, on
   await expect(screen.getByTestId('personalize-seen-names')).toBeChecked()
   await expectNoAxeViolations(browser)
 
-  // The message field: the new one and the classic one, drawn
+  // The message field: Modern and Compact, drawn
   await screen.getByTestId('personalize-next').click()
   await expect(screen.getByTestId('personalize-step')).toHaveText('Step 2 of 3')
   await expect(screen.getByTestId('composer-style-preview')).toHaveCount(2)
-  await screen.getByTestId('personalize-composer-classic').click()
-  await expect(screen.getByTestId('personalize-composer-classic')).toBeChecked()
+  await screen.getByTestId('personalize-composer-compact').click()
+  await expect(screen.getByTestId('personalize-composer-compact')).toBeChecked()
   await expectNoAxeViolations(browser)
 
   // The messages: mine on the right, or everything on the left
@@ -77,7 +77,7 @@ test('a user who did the first run before the update sees only the new steps, on
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await expect(screen.getByTestId('seen-style-names')).toBeChecked()
-  await expect(screen.getByTestId('composer-style-classic')).toBeChecked()
+  await expect(screen.getByTestId('composer-style-compact')).toBeChecked()
   await expect(screen.getByTestId('align-left')).toBeChecked()
   // The same smaller examples as in the dialog
   expect(await scaleOf('preview-message')).toBeCloseTo(0.8)

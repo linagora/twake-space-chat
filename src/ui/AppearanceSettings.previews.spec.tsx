@@ -68,7 +68,7 @@ afterEach(() => {
 })
 
 const renderSettings = (
-  saved: 'new' | 'classic' = 'new'
+  saved: 'new' | 'compact' = 'new'
 ): { repository: InMemoryChatRepository; analytics: InMemoryAnalytics } => {
   const repository = new InMemoryChatRepository({})
   repository.composerStyle = saved
@@ -202,7 +202,7 @@ describe('« Message field »', () => {
     renderSettings()
     await screen.findByTestId('composer-style-new')
 
-    for (const choice of ['new', 'classic'] as const) {
+    for (const choice of ['new', 'compact'] as const) {
       const preview = previewOf(
         `composer-style-${choice}`,
         'composer-style-preview'
@@ -212,8 +212,8 @@ describe('« Message field »', () => {
     }
   })
 
-  it('draws the new field with its row of tools, « Aa » included, and no bar of formats', async () => {
-    renderSettings('classic')
+  it('draws the new field with its row of tools, « + » inside the field, no bar of formats', async () => {
+    renderSettings('compact')
     await screen.findByTestId('composer-style-new')
 
     const preview = previewOf('composer-style-new', 'composer-style-preview')
@@ -222,28 +222,46 @@ describe('« Message field »', () => {
       within(preview).queryByTestId('composer-formatting-toggle')
     ).not.toBeNull()
     expect(within(preview).queryByTestId('format-bullet_list')).toBeNull()
+    expect(
+      within(preview)
+        .getByTestId('composer-attach')
+        .closest('[data-testid="composer-field"]')
+    ).not.toBeNull()
   })
 
-  it('draws the classic field with its bar of formats over the text, and no « Aa »', async () => {
+  it('draws the compact field in one row, « + » outside the pill that holds the tools', async () => {
     renderSettings('new')
     await screen.findByTestId('composer-style-new')
 
     const preview = previewOf(
-      'composer-style-classic',
+      'composer-style-compact',
       'composer-style-preview'
     )
 
-    expect(within(preview).queryByTestId('format-bullet_list')).not.toBeNull()
     expect(
       within(preview).queryByTestId('composer-formatting-toggle')
+    ).not.toBeNull()
+    expect(within(preview).queryByTestId('format-bullet_list')).toBeNull()
+    expect(
+      within(preview)
+        .getByTestId('composer-attach')
+        .closest('[data-testid="composer-field"]')
     ).toBeNull()
+  })
+
+  it('offers no card for the removed classic composer', async () => {
+    renderSettings()
+    await screen.findByTestId('composer-style-new')
+
+    expect(screen.queryByTestId('composer-style-classic')).toBeNull()
+    expect(screen.getByTestId('composer-style-compact')).toBeTruthy()
   })
 
   it('takes no focus: nothing of the drawn field is a control to tab to', async () => {
     renderSettings()
     await screen.findByTestId('composer-style-new')
 
-    for (const choice of ['new', 'classic'] as const) {
+    for (const choice of ['new', 'compact'] as const) {
       const preview = previewOf(
         `composer-style-${choice}`,
         'composer-style-preview'
@@ -265,15 +283,15 @@ describe('« Message field »', () => {
     await screen.findByTestId('composer-style-new')
 
     fireEvent.click(
-      previewOf('composer-style-classic', 'composer-style-preview')
+      previewOf('composer-style-compact', 'composer-style-preview')
     )
 
     await waitFor(() => {
-      expect(repository.composerStyle).toBe('classic')
+      expect(repository.composerStyle).toBe('compact')
     })
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
-      style: 'classic',
+      style: 'compact',
       input: 'pointer',
       source: 'settings',
       viewport: '1280-1679',

@@ -14,14 +14,13 @@ import { type ComposerLayout } from './types'
 import { COMPOSER_FLOATS_ATTR, COMPOSER_HEIGHT_VAR } from '../Timeline/Timeline'
 
 /**
- * Does the composer float over the conversation? In the `new` layout, at
- * every width (as the designer draws it, Swann 2026-12-11); the classic
- * layout never floats.
+ * Does the composer float over the conversation? In both layouts, at every
+ * width (as the designer draws it, Swann 2026-12-11; Compact as Modern, D930).
  *
  * Used by: ChatPaneFooter.
  */
-export function useIsFloating(layout: ComposerLayout): boolean {
-  return layout === 'new'
+export function useIsFloating(_layout: ComposerLayout): boolean {
+  return true
 }
 
 /**
@@ -33,7 +32,7 @@ export function useIsFloating(layout: ComposerLayout): boolean {
  * How it works: a ResizeObserver (not a scroll or render loop) writes the
  * height in a CSS variable of the parent, which the timeline, its sibling,
  * reads for the room it keeps under its last message and for its fade. The
- * variable is set only while `isFloating`, so a classic composer is untouched.
+ * variable is set only while `isFloating`.
  *
  * Used by: ChatPaneFooter (the composer of the room).
  */

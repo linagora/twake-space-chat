@@ -1,6 +1,6 @@
 // The formats of the composer (bold, italic, link, quote, code…): the tools
-// « Aa » unfolds to its right in the row under the text, or, in the classic
-// composer, the bar over the text.
+// « Aa » unfolds to its right in the row under the text (Modern), or in a
+// row over the field (Compact).
 import { type ReactElement } from 'react'
 
 import {
@@ -16,7 +16,6 @@ import { type ScribeBarProps } from './ScribeBar'
 import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { ROW_ICON, rowButtonSx } from './rowButton'
-import { type ComposerLayout } from './types'
 import { type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
 import { hasCommandModifier } from '../commandModifier'
@@ -35,11 +34,7 @@ export type ScribeProps = Omit<
   'isOpen' | 'onToggle' | 'disabled' | 'isBusy' | 'onPick'
 >
 
-// What each layout draws: the 32 px buttons of the row, 20 px icons, the 32 px of the bar
-const LOOK = {
-  new: { button: rowButtonSx, icon: ROW_ICON, divider: 20 },
-  classic: { button: { width: 32, height: 32 }, icon: 20, divider: 20 }
-} as const
+const DIVIDER_HEIGHT = 20
 
 const UNFOLDED_SX = {
   ...unfolding,
@@ -70,24 +65,22 @@ const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
   ].join('+')
 
 /**
- * The formats, unfolded to the right of « Aa » (or, `classic`, in the bar over
- * the text): one tab stop, the arrows move between the buttons. A button
+ * The formats, unfolded to the right of « Aa » (or, in Compact, in the row
+ * over the field): one tab stop, the arrows move between the buttons. A button
  * keeps the selection of the text while it is clicked (`onMouseDown`), then
  * applies its format to it.
  *
- * Used by: ComposerBar, ClassicToolbar.
+ * Used by: ComposerBar, CompactRow.
  */
 export function FormatToolbar({
   labels,
   formatting,
   disabled,
-  layout = 'new',
   unfoldProps,
   rootSx = UNFOLDED_SX
 }: {
   /** From `useUnfold`: marks the toolbar while it folds. */
   unfoldProps?: object
-  layout?: ComposerLayout
   /** The frame of the toolbar; absent: unfolds in a row. */
   rootSx?: SxProps<Theme>
   labels: FormattingLabels
@@ -97,7 +90,6 @@ export function FormatToolbar({
   const theme = useTheme()
   const palette = theme.vars.palette
   const { shownFormats, activeFormat, setActiveFormat } = formatting
-  const look = LOOK[layout]
   return (
     <Box
       {...unfoldProps}
@@ -132,7 +124,7 @@ export function FormatToolbar({
                 aria-hidden
                 sx={{
                   width: '1px',
-                  height: look.divider,
+                  height: DIVIDER_HEIGHT,
                   flex: 'none',
                   mx: 0.5,
                   backgroundColor: palette.divider
@@ -183,13 +175,9 @@ export function FormatToolbar({
                 onClick={() => {
                   formatting.format(each, 'pointer')
                 }}
-                sx={{ ...look.button, color: 'text.secondary' }}
+                sx={{ ...rowButtonSx, color: 'text.secondary' }}
               >
-                <Glyph
-                  width={look.icon}
-                  height={look.icon}
-                  fill="currentColor"
-                />
+                <Glyph width={ROW_ICON} height={ROW_ICON} fill="currentColor" />
               </IconButton>
             </Tooltip>
           </Box>

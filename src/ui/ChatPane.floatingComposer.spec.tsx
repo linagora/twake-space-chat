@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
 import { aMessage } from '@/test/builders'
 import type * as Mocks from '@/test/chatPaneMocks'
@@ -68,7 +68,7 @@ describe('ChatPane, the composer over the conversation', () => {
     })
 
     /** A GIF goes out and never finishes: its bar stays on screen. */
-    async function sendingAGif(style: 'new' | 'classic'): Promise<HTMLElement> {
+    async function sendingAGif(style: 'new' | 'compact'): Promise<HTMLElement> {
       jest
         .spyOn(InMemoryChatRepository.prototype, 'fetchComposerStyle')
         .mockResolvedValue(style)
@@ -102,16 +102,11 @@ describe('ChatPane, the composer over the conversation', () => {
       }
     )
 
-    it('stays in the flow, under the timeline, with the classic composer', async () => {
-      atWidth(DESKTOP)
-      const bar = await sendingAGif('classic')
+    it('stays above the timeline on a phone with the compact composer, which is the Modern one there', async () => {
+      atWidth(PHONE)
+      const bar = await sendingAGif('compact')
 
-      await waitFor(() => {
-        expect(
-          screen.getByTestId('timeline').closest('[data-composer-floats]')
-        ).toBeNull()
-      })
-      expect(isAboveTimeline(bar)).toBe(false)
+      expect(isAboveTimeline(bar)).toBe(true)
     })
   })
 

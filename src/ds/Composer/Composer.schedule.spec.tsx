@@ -53,7 +53,7 @@ const openMenu = (): void => {
 // choosing it sends nothing and leaves the draft, the screen asks for the
 // moment. `scheduled = { label, onClick }`: the button that opens the
 // scheduled messages of the room.
-describe.each(['new', 'classic'] as const)(
+describe.each(['new', 'compact'] as const)(
   'Composer, schedule message (%s layout)',
   layout => {
     it('offers « Schedule message » under « Send without sound »', () => {

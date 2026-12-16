@@ -11,10 +11,9 @@ import {
   formatOfKey,
   type TextFormat
 } from './applyFormat'
-import { type ComposerLayout } from './types'
 
 // The row of the new composer: every format but the lists, a Markdown habit
-// with no button (need of 2026-11-13); the classic bar has them all (D506)
+// with no button (need of 2026-11-13)
 const SHOWN_FORMATS = FORMATS.filter(
   ({ format }) => format !== 'bullet_list' && format !== 'ordered_list'
 )
@@ -26,6 +25,8 @@ export interface Formatting {
   isScribeBusy: boolean
   toggleScribe: () => void
   toggleFormats: () => void
+  /** Folds the open tool (Escape), if any. */
+  closeTool: () => void
   pickScribe: (prompt: string) => void
   shownFormats: typeof FORMATS
   activeFormat: number
@@ -153,7 +154,6 @@ function useLinkDialog(
  * the message (`replaceText`), if any.
  */
 export function useFormatting({
-  layout = 'new',
   onFormat,
   scribe,
   text,
@@ -163,7 +163,6 @@ export function useFormatting({
   openCard,
   replaceText
 }: {
-  layout?: ComposerLayout
   onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
   scribe?: { onPick: (prompt: string, text: string) => Promise<string | null> }
   text: string
@@ -234,8 +233,11 @@ export function useFormatting({
     toggleFormats: (): void => {
       toggleTool('formats')
     },
+    closeTool: (): void => {
+      setTool(null)
+    },
     pickScribe,
-    shownFormats: layout === 'classic' ? FORMATS : SHOWN_FORMATS,
+    shownFormats: SHOWN_FORMATS,
     activeFormat,
     setActiveFormat,
     format,

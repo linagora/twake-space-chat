@@ -910,54 +910,6 @@ client has the first two; Element reads all three.
   threads; transcription of voice messages, a live waveform while
   recording; an away message, an end date on the status.
 
-## D55. Private read receipts (decided, 2026-10-07)
-
-- **Setting** (SEC-07): a switch in Settings, Security. On, the app sends
-  `m.read.private` in place of `m.read` for the main timeline and for the
-  threads (`saveReadReceipts`): others no longer see when the user read. Off
-  by default. The choice is in the account data
-  (`app.twake.chat.private_receipts`, `{ enabled }`), so it follows the user
-  from device to device.
-- **Unread state is unchanged**: the own receipt is the newer of the public
-  and the private one (`ownReadEventId`), so a room read with a private
-  receipt is not unread. Receipts already sent stay public.
-
-## D56. Resolved threads (decided, 2026-10-07)
-
-- **Convention** (THR-04): a state event `app.twake.chat.thread_resolved`
-  whose state key is the id of the thread root, content `{ resolved: true }`
-  (`false` reopens). Chosen over the room account data (per user, so not
-  shared) and over an annotation or a relation on the root (a reaction shows
-  in Element, a message event outside the loaded window is not found). A state
-  event is always in the room state, whatever the history loaded, and Element
-  ignores a type it does not know. It is in `REQUIRED_STATE`.
-- **Who may**: the default power levels keep state events to moderators. A
-  room the app creates gives this type level 0 (as the call membership), so
-  any member marks a thread resolved. In a room made before, the button shows
-  to the people who may send that state event only (`maySendStateEvent`).
-- **Encrypted rooms**: state events are never encrypted. Only the id of the
-  root and the flag leak; the text of the thread stays encrypted.
-- Shown as a check in the title of the thread panel and on its card in the
-  activity view. Analytics:
-  `thread_resolved_changed`.
-
-## D59. Saved messages (decided, 2026-10-07)
-
-- **Saved messages** (ORG-12): « Save » in the « More actions » menu of a
-  message keeps it for the user alone; the activity view lists them, newest
-  first, under « Saved messages ». A click opens the message (`?event=`); a
-  button on the row forgets it.
-- **Storage**: the account data `app.twake.chat.saved_messages`,
-  `{ messages: [{ roomId, eventId, savedAt }] }`, so that the list follows the
-  user from device to device. 200 at most: saving one more drops the oldest.
-- **Privacy**: the account data is not end-to-end encrypted, so only ids and
-  the time are stored, never text or sender. The excerpt is looked up in the
-  history the client holds (already decrypted, as the mentions of D58). A
-  message out of that history shows « Message not in the history loaded
-  here. », and the click still opens it. Whoever reads the account data
-  learns which messages the user saved, not what they say.
-- Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.
-
 ## D61. Voice room (decided, 2026-10-07)
 
 - **Voice room** (CAL-02): a room whose call is always open, Discord-like. It
@@ -4414,3 +4366,16 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Risk**: the screen width adds a little to fingerprinting: four buckets keep it coarse. The snapshot is weekly, so its window size is that of that moment.
 - **Matrix spec** (D418): not concerned, analytics only.
 - `src/ui/settingsSnapshot.ts`, `makeSaveComposerStyle`, `e2e/tests/analytics.e2e.ts`.
+
+## D948. The Compact composer replaces the Classic one (asked by Clément, 2026-12-16; updates D681, D675, D930; designers Bob and Swann)
+
+- **Why**: the composer A/B test (step 2 of 4) keeps two composers: Modern (`new`, unchanged, D675) and Compact. Classic is removed everywhere, code, locales and specs.
+- **Setting**: `ComposerStyle` and `ComposerLayout` are `new` | `compact`; labels « Modern » / « Compact » (Settings and the first-run dialog). A stored `classic`, or any unknown value, reads as `new`, in the adapter and in the fake (D446). Analytics: `composer_style_changed` and `settings_snapshot` value `new` | `compact`.
+- **Shape (from 769 px)**: one row. « + » (48 px round, `primary.light`, a plain 16 px plus: `primary.main`, the contrast text of the theme in dark) 8 px, a pill field (46 px high, radius 100 px, 24 px once it has more than one row: a line break, a card, a file, a reply, an open second row; 1 px `divider` border, placeholder « Message ») holding Scribe, « Aa » and the smiley (32 px, at its right, at the bottom), 8 px, then the microphone while empty or Send (48 px round, `primary.main`). The field grows to about 180 px, then scrolls; the buttons stay at the bottom.
+- **Second row**: « Aa » (the formats, then the eye of the Markdown preview at their end) or the Scribe (its options) opens as a row inside the field box, above the input line and a 1 px divider, one at a time; Escape folds it; the icons of the field never move; the opened icon is `primary.main` at 12% (designers' `#E3F1FF`). Colours come from the theme (D245): `#D2E9FF` is `primary.light`, `#0A84FF` is `primary.main`, `#E3F1FF` is `alpha(primary.main, 0.12)`.
+- **Scribe**: its icon plays `anim-scribe.json` on hover (`AssistantIcon`, not with reduced motion). On an empty field it stays enabled, says « Write a message first » (`scribe.emptyHint`) for 3 s, opens nothing and calls nothing.
+- **Phone**: below 769 px Compact draws the Modern phone composer (D906, one row until used); `effectiveLayout` (`ds/Composer/types.ts`) decides it in `Composer` alone. Compact floats over the conversation as Modern, at every width (D930).
+- **No voice yet**: the round button stays, Send disabled while empty, with no voice (no jump). The reply and the file tiles sit inside the box, above the input line.
+- **Left for later**: voice gestures (hold to record, slide to cancel or lock; PR 2b); the « + » menu with search and the new actions (note, video link, document, presentation, spreadsheet; PR 2c); the mandatory first-run dialog with random preselection (PR 3).
+- **Risk**: whoever chose Classic lands on Modern until they choose again. A soft-wrapped single line keeps the clamped 100 px radius (the 24 px comes with a line break, a card or another row). The sizes are pinned by the e2e (written, not run, D616), not by the specs: jsdom has no layout.
+- `src/ds/Composer/CompactBar.tsx`; specs `Composer.compact.spec.tsx`; e2e `composer-style.e2e.ts`.

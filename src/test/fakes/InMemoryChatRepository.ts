@@ -41,6 +41,7 @@ import {
   type UploadProgress
 } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
+import { readComposerStyle, type ComposerStyle } from '@/domain/composerStyle'
 import { type DeletedChats } from '@/domain/deletedChats'
 import {
   withDismissedQuestion,
@@ -922,15 +923,14 @@ export class InMemoryChatRepository
   }
 
   /** The composer the user chose, on every device; unset: the new one. */
-  composerStyle: 'new' | 'classic' = 'new'
+  composerStyle: ComposerStyle = 'new'
 
-  fetchComposerStyle(): Promise<'new' | 'classic'> {
-    return Promise.resolve(this.composerStyle)
+  fetchComposerStyle(): Promise<ComposerStyle> {
+    // As the adapter: a style no longer offered (classic) reads as new (D446)
+    return Promise.resolve(readComposerStyle({ style: this.composerStyle }))
   }
 
-  saveComposerStyle(
-    style: 'new' | 'classic'
-  ): Promise<Result<RoomRequestError>> {
+  saveComposerStyle(style: ComposerStyle): Promise<Result<RoomRequestError>> {
     this.composerStyle = style
     this.notifyChange()
     return Promise.resolve({ ok: true })

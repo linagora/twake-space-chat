@@ -1092,7 +1092,7 @@
     "composerStyle": "Khung soạn tin",
     "composerStyleChoice": {
       "new": "Hiện đại",
-      "classic": "Cổ điển"
+      "compact": "Gọn"
     },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)",
@@ -1442,6 +1442,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Tùy chọn Scribe",
+    "emptyHint": "Hãy viết tin nhắn trước",
     "failed": "Twake Assistant không thể viết lại tin nhắn. Hãy thử lại.",
     "outside": "Gửi ra ngoài mã hóa tới %{host}",
     "outsideUnknown": "Gửi ra ngoài mã hóa",

@@ -1092,7 +1092,7 @@
     "composerStyle": "Champ de message",
     "composerStyleChoice": {
       "new": "Moderne",
-      "classic": "Classique"
+      "compact": "Compact"
     },
     "accessibility": "Accessibilité",
     "grayscale": "Nuances de gris (daltonisme)",
@@ -1442,6 +1442,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Options du Scribe",
+    "emptyHint": "Écrivez d'abord un message",
     "failed": "Twake Assistant n'a pas pu réécrire le message. Réessayez.",
     "outside": "Envoyé hors du chiffrement vers %{host}",
     "outsideUnknown": "Envoyé hors du chiffrement",

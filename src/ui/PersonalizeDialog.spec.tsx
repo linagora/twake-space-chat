@@ -385,6 +385,18 @@ describe('the choices of the new steps', () => {
     expect(has('personalize-dialog')).toBe(true)
   })
 
+  it('offers Modern and Compact for the message field, no Classic', async () => {
+    didFirstRun()
+    open(newAccount())
+    await dialog()
+    next()
+
+    expect(screen.getByRole('radio', { name: 'Modern' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Compact' })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'Classic' })).toBeNull()
+    expect(has('personalize-composer-classic')).toBe(false)
+  })
+
   it('offers Ticks, Avatars and Names', async () => {
     didFirstRun()
     open(newAccount())
@@ -396,7 +408,7 @@ describe('the choices of the new steps', () => {
     expect(readDisplayPreferences().seenStyle).toBe('avatars')
   })
 
-  it('saves « Classic » for the message field in the account at once, and counts it', async () => {
+  it('saves « Compact » for the message field in the account at once, and counts it', async () => {
     didFirstRun()
     const account = newAccount()
     open(account)
@@ -406,14 +418,14 @@ describe('the choices of the new steps', () => {
       screen.getByTestId<HTMLInputElement>('personalize-composer-new').checked
     ).toBe(true)
 
-    fireEvent.click(screen.getByTestId('personalize-composer-classic'))
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
 
     await waitFor(() => {
-      expect(account.repository.composerStyle).toBe('classic')
+      expect(account.repository.composerStyle).toBe('compact')
     })
     expect(account.analytics.events).toContainEqual({
       name: 'composer_style_changed',
-      style: 'classic',
+      style: 'compact',
       input: 'pointer',
       source: 'dialog',
       viewport: '1280-1679',
@@ -425,14 +437,14 @@ describe('the choices of the new steps', () => {
   it('shows the message field already chosen in the account', async () => {
     didFirstRun()
     const account = newAccount()
-    account.repository.composerStyle = 'classic'
+    account.repository.composerStyle = 'compact'
     open(account)
     await dialog()
     next()
 
     await waitFor(() => {
       expect(
-        screen.getByTestId<HTMLInputElement>('personalize-composer-classic')
+        screen.getByTestId<HTMLInputElement>('personalize-composer-compact')
           .checked
       ).toBe(true)
     })
@@ -468,7 +480,7 @@ describe('the choices of the new steps', () => {
     await dialog()
     fireEvent.click(screen.getByTestId('personalize-seen-avatars'))
     next()
-    fireEvent.click(screen.getByTestId('personalize-composer-classic'))
+    fireEvent.click(screen.getByTestId('personalize-composer-compact'))
     next()
     fireEvent.click(screen.getByTestId('personalize-align-left'))
 
@@ -479,7 +491,7 @@ describe('the choices of the new steps', () => {
       bubbleAlign: 'left'
     })
     await waitFor(() => {
-      expect(account.repository.composerStyle).toBe('classic')
+      expect(account.repository.composerStyle).toBe('compact')
     })
   })
 })

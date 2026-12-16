@@ -1,6 +1,6 @@
 // The tools the two layouts of the composer share: the smiley with its
 // picker, and the microphone or Send, drawn small at the end of the row
-// (`new`) or as the round button beside the field (`classic`, D181).
+// (`new`) or as the round button beside the field (`compact`, D181).
 import { useState, type ReactElement } from 'react'
 
 import { Icon, Send } from '@linagora/twake-icons'
@@ -31,7 +31,7 @@ export interface EmojiProps {
 /**
  * The smiley and the popover of its picker (emojis and GIFs).
  *
- * Used by: ComposerBar, Composer (classic).
+ * Used by: ComposerBar, PillTools.
  */
 export function EmojiButton({
   emoji,
@@ -45,9 +45,9 @@ export function EmojiButton({
   onInsert: (emoji: string) => void
 }): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const isClassic = layout === 'classic'
   const rowColor = useRowColor()
-  const side = isClassic ? 'right' : 'left'
+  // At the end of the pill the picker opens towards its left
+  const side = layout === 'compact' ? 'right' : 'left'
   const close = (): void => {
     setAnchor(null)
   }
@@ -59,12 +59,12 @@ export function EmojiButton({
         aria-haspopup="dialog"
         data-testid="composer-emoji"
         disabled={disabled}
-        sx={isClassic ? undefined : { ...rowButtonSx, color: rowColor }}
+        sx={{ ...rowButtonSx, color: rowColor }}
         onClick={event => {
           setAnchor(event.currentTarget)
         }}
       >
-        <Icon icon={Smiley} size={isClassic ? 24 : ROW_ICON} />
+        <Icon icon={Smiley} size={ROW_ICON} />
       </IconAction>
       <Popover
         anchorEl={anchor}
@@ -99,28 +99,25 @@ export function EmojiButton({
  * The clock that opens the scheduled messages of the room (#1185), shown
  * while the sender has some.
  *
- * Used by: ComposerBar, Composer (classic).
+ * Used by: ComposerBar, PillTools.
  */
 export function ScheduledButton({
   label,
-  onClick,
-  layout = 'new'
+  onClick
 }: {
   label: string
   onClick: () => void
-  layout?: ComposerLayout
 }): ReactElement {
-  const isClassic = layout === 'classic'
   const rowColor = useRowColor()
   return (
     <IconAction
       size="small"
       label={label}
       data-testid="composer-scheduled"
-      sx={isClassic ? undefined : { ...rowButtonSx, color: rowColor }}
+      sx={{ ...rowButtonSx, color: rowColor }}
       onClick={onClick}
     >
-      <Icon icon={Schedule} size={isClassic ? 24 : ROW_ICON} />
+      <Icon icon={Schedule} size={ROW_ICON} />
     </IconAction>
   )
 }
@@ -150,16 +147,16 @@ function useSwap(showMic: boolean): (icon: ReactElement) => ReactElement {
     )
 }
 
-/** The microphone: a small tool of the row, or the round button (classic). */
+/** The microphone: a small tool of the row, or the round button (compact). */
 function MicButton({
   voice,
   disabled,
-  isClassic,
+  isCompact,
   swapped
 }: {
   voice: Voice
   disabled: boolean
-  isClassic: boolean
+  isCompact: boolean
   swapped: (icon: ReactElement) => ReactElement
 }): ReactElement {
   const rowColor = useRowColor()
@@ -171,7 +168,7 @@ function MicButton({
     'data-testid': 'composer-voice',
     onClick: voice.onClick
   }
-  return isClassic ? (
+  return isCompact ? (
     <RoundButton {...props}>
       {swapped(<Icon icon={Mic} size={24} />)}
     </RoundButton>
@@ -189,10 +186,10 @@ function MicButton({
 /**
  * The end of the row: the microphone while the composer holds nothing to
  * send, the round blue Send once it does (D181 reversed: no big round button
- * on an empty field). `classic`: the big round button beside the field, Send
+ * on an empty field). `compact`: the big round button beside the field, Send
  * shown disabled while empty (D181).
  *
- * Used by: ComposerBar, Composer (classic).
+ * Used by: ComposerBar, Composer (compact).
  */
 export function Trailing({
   layout = 'new',
@@ -223,21 +220,21 @@ export function Trailing({
   onSend: () => void
   onSendSilently?: () => void
 }): ReactElement | null {
-  const isClassic = layout === 'classic'
+  const isCompact = layout === 'compact'
   const swapped = useSwap(!hasContent && Boolean(voice))
   if (!hasContent && voice)
     return (
       <MicButton
         voice={voice}
         disabled={disabled}
-        isClassic={isClassic}
+        isCompact={isCompact}
         swapped={swapped}
       />
     )
-  if (!hasContent && !isClassic) return null
+  if (!hasContent && !isCompact) return null
   return (
     <SendButton
-      diameter={isClassic ? undefined : ROW_BUTTON}
+      diameter={isCompact ? undefined : ROW_BUTTON}
       label={sendLabel}
       silentLabel={sendSilentLabel}
       schedule={schedule}
@@ -247,7 +244,7 @@ export function Trailing({
     >
       {/* The Send glyph fills its whole viewBox, the others keep a margin:
           20 / 18 px give it the ink of their 24 / 20 px (measured) */}
-      {swapped(<Icon icon={Send} size={isClassic ? 20 : 18} />)}
+      {swapped(<Icon icon={Send} size={isCompact ? 20 : 18} />)}
     </SendButton>
   )
 }

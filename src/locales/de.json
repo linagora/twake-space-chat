@@ -1092,7 +1092,7 @@
     "composerStyle": "Nachrichtenfeld",
     "composerStyleChoice": {
       "new": "Modern",
-      "classic": "Klassisch"
+      "compact": "Kompakt"
     },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)",
@@ -1442,6 +1442,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Scribe-Optionen",
+    "emptyHint": "Schreiben Sie zuerst eine Nachricht",
     "failed": "Twake Assistant konnte die Nachricht nicht umschreiben. Versuchen Sie es erneut.",
     "outside": "Außerhalb der Verschlüsselung an %{host} gesendet",
     "outsideUnknown": "Außerhalb der Verschlüsselung gesendet",

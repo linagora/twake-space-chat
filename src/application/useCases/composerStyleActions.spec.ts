@@ -9,7 +9,7 @@ import {
 
 /*
  * The composer of the account (need of Clément, 2026-11-13): the new one,
- * one row of tools under the field, unless the user chose the classic one;
+ * one row of tools under the field, unless the user chose the compact one;
  * each choice counted in the analytics.
  */
 
@@ -41,20 +41,30 @@ describe('the composer style of the account', () => {
     expect(await makeFetchComposerStyle(ports)()).toBe('new')
   })
 
-  it('is the classic composer once saved, and counts the choice', async () => {
+  // The fake follows the adapter (D446): MatrixAccountPrefs reads a style it
+  // no longer knows as the new composer. No contract suite covers the account
+  // preferences, so the case lives here, against the fake
+  it('reads a classic left in the account by an older version as the new composer', async () => {
+    const { ports, repository } = setup()
+    repository.composerStyle = 'classic' as never
+
+    expect(await makeFetchComposerStyle(ports)()).toBe('new')
+  })
+
+  it('is the compact composer once saved, and counts the choice', async () => {
     const { ports, analytics } = setup()
 
     const result = await makeSaveComposerStyle(ports)(
-      'classic',
+      'compact',
       'pointer',
       PLACE
     )
 
     expect(result).toEqual({ ok: true })
-    expect(await makeFetchComposerStyle(ports)()).toBe('classic')
+    expect(await makeFetchComposerStyle(ports)()).toBe('compact')
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
-      style: 'classic',
+      style: 'compact',
       input: 'pointer',
       source: 'dialog',
       viewport: '769-1279',
@@ -64,7 +74,7 @@ describe('the composer style of the account', () => {
 
   it('is the new composer again once chosen back, and counts that too', async () => {
     const { ports, analytics } = setup()
-    await makeSaveComposerStyle(ports)('classic', 'pointer', PLACE)
+    await makeSaveComposerStyle(ports)('compact', 'pointer', PLACE)
 
     await makeSaveComposerStyle(ports)('new', 'keyboard', {
       source: 'settings',
@@ -89,7 +99,7 @@ describe('the composer style of the account', () => {
       Promise.resolve({ ok: false, error: 'request_failed' })
 
     const result = await makeSaveComposerStyle(ports)(
-      'classic',
+      'compact',
       'pointer',
       PLACE
     )

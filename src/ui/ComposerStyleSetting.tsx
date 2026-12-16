@@ -6,9 +6,9 @@ import { ComposerStyleCards } from './PreferenceCards'
 import { useI18n } from './useI18n'
 
 /**
- * The composer of the message field (D681): the new one, a row of small
- * tools under the text (the default), or the classic one, the formats bar
- * over the text and the round Send button beside the field. Each card shows
+ * The composer of the message field (D681): Modern, a row of small tools
+ * under the text (the default), or Compact, one row with « + » and the round
+ * Send button outside a pill field. Each card shows
  * its composer; the choice is kept by `ComposerStyleCards`.
  *
  * Used by: AppearanceSettings.

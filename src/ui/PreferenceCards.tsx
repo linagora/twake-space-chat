@@ -192,7 +192,7 @@ export function MarkdownPreviewCards(): ReactElement {
                 <ComposerPreview
                   html={markdownToHtml(sample)}
                   text={sample}
-                  isCompact={composerStyle !== 'classic'}
+                  shape={composerStyle === 'compact' ? 'pill' : 'tools'}
                   onEdit={() => undefined}
                 />
               ) : null

@@ -24,9 +24,14 @@ import { oneLine } from '@/ds/text'
 
 import { AttachMenu } from './AttachMenu'
 import { AttachmentStrip, type ComposerAttachments } from './AttachmentStrip'
-import { ClassicScribeIcon, ClassicToolbar } from './ClassicBar'
+import {
+  CompactLayout,
+  CompactRow,
+  PillTools,
+  useScribeHint
+} from './CompactBar'
 import { ComposerBar } from './ComposerBar'
-import { EmojiButton, ScheduledButton, Trailing } from './ComposerTools'
+import { Trailing } from './ComposerTools'
 import { type FormattingLabels, type ScribeProps } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
@@ -47,6 +52,7 @@ import { slashActionsOf } from './slashActions'
 import { withSlashFormats } from './slashFormats'
 import { closedFence, fenceClosing } from './typedFence'
 import {
+  effectiveLayout,
   type ComposerLayout,
   type ComposerSuggestion,
   type ComposerTrigger
@@ -163,9 +169,9 @@ export interface ComposerProps {
   poll?: { label: string; onClick: () => void }
   /**
    * How it is drawn (the setting `composerStyle`, D675): `new`, the default,
-   * a row of small tools under the text; `classic`, the formats bar over it,
-   * the Scribe chip at its left, the round Send or microphone button beside
-   * the field.
+   * a row of small tools under the text; `compact`, one row with « + » and
+   * the round Send or microphone button outside a pill field. Below 769 px
+   * both are the Modern phone composer (D906).
    */
   layout?: ComposerLayout
   /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
@@ -229,7 +235,7 @@ export interface ComposerProps {
   mentionPattern?: (names: readonly string[]) => RegExp | null
   /**
    * The HTML the message will be sent as (null: a plain text). With it, an
-   * eye beside « Aa » (at the end of the formats bar, classic) shows the
+   * eye beside « Aa » (at the end of the formats row, Compact) shows the
    * message rendered, read-only, in place of the field; absent: no eye.
    */
   toHtml?: (markdown: string) => string | null
@@ -242,16 +248,11 @@ export interface ComposerProps {
 const inserted = new Set<number>()
 
 /**
- * The radius of the field: 22 px in the classic bar, a 28 px pill on a phone
- * while collapsed and 22 px once open, a 24 px card from 769 px up (Swann,
- * 2026-12-11). Used by: Composer.
+ * The radius of the Modern field: a 28 px pill on a phone while collapsed and
+ * 22 px once open, a 24 px card from 769 px up (Swann, 2026-12-11).
+ * Used by: Composer.
  */
-function fieldRadius(
-  isClassic: boolean,
-  isPhone: boolean,
-  isCollapsed: boolean
-): string {
-  if (isClassic) return '22px'
+function fieldRadius(isPhone: boolean, isCollapsed: boolean): string {
   if (!isPhone) return '24px'
   return isCollapsed ? '28px' : '22px'
 }
@@ -300,7 +301,6 @@ export function Composer({
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
-  const isClassic = layout === 'classic'
   // With the toolbar, a code block is a card of its own (as in Slack): the
   // message is text and cards; `text` is the text being written in
   const [segments, setSegments] = useState<Segment[]>(() =>
@@ -441,7 +441,6 @@ export function Composer({
     focusField(last, end)
   }
   const formats = useFormatting({
-    layout,
     onFormat: formatting?.onFormat,
     scribe,
     text,
@@ -451,6 +450,15 @@ export function Composer({
     openCard,
     replaceText
   })
+  // A phone shows one row until the field is used or holds something
+  const collapse = useCollapsedOnPhone({
+    hasContent:
+      hasContent || Boolean(context) || isPreviewing || formats.tool !== null
+  })
+  const { isCollapsed, isPhone } = collapse
+  // The layout really drawn, decided here alone: a phone is always Modern (D906)
+  const isCompact = effectiveLayout(layout, isPhone) === 'compact'
+  const hint = useScribeHint(message.trim() === '')
   // « / » at the start of a line offers the block formats first, then the
   // app actions (`slashActions`)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -643,6 +651,12 @@ export function Composer({
       event.preventDefault()
       send()
     }
+    // Compact: Escape folds the row of formats or of the Scribe first
+    if (event.key === 'Escape' && isCompact && formats.tool) {
+      event.preventDefault()
+      formats.closeTool()
+      return
+    }
     if (event.key === 'Escape' && context) {
       event.preventDefault()
       context.onCancel()
@@ -651,20 +665,12 @@ export function Composer({
 
   const eye = toHtml ? (
     <PreviewToggle
-      layout={layout}
       label={previewLabel}
       isOn={isPreviewing}
       disabled={disabled || message.trim() === ''}
       onToggle={preview.toggle}
     />
   ) : null
-  // A phone shows one row until the field is used or holds something
-  const collapse = useCollapsedOnPhone({
-    isClassic,
-    hasContent:
-      hasContent || Boolean(context) || isPreviewing || formats.tool !== null
-  })
-  const { isCollapsed, isPhone } = collapse
   const attachProps = {
     attachLabel,
     computerLabel,
@@ -676,6 +682,197 @@ export function Composer({
     task,
     fileInput
   }
+  const isTextEmpty = message.trim() === ''
+  // The files and the reply: in the field of Modern, over the pill of Compact
+  const above = (
+    <>
+      {attachments && attachments.items.length > 0 ? (
+        <AttachmentStrip {...attachments} />
+      ) : null}
+      {context ? <ContextCard context={context} /> : null}
+    </>
+  )
+  // The list of suggestions and the dialog of the link, over the field
+  const popups = (
+    <>
+      {suggestions.suggestions.length > 0 && suggestions.kind ? (
+        <SuggestionList
+          id={suggestions.listId}
+          kind={suggestions.kind}
+          label={suggestions.label}
+          query={suggestions.query}
+          suggestions={suggestions.suggestions}
+          activeIndex={suggestions.activeIndex}
+          anchor={fieldBox}
+          onPick={suggestion => {
+            suggestions.pick(suggestion)
+          }}
+        />
+      ) : null}
+      {formatting && formats.link ? (
+        <LinkDialog
+          target={formats.link}
+          labels={formatting.linkDialog}
+          onSubmit={formats.submitLink}
+          onCancel={formats.closeLink}
+        />
+      ) : null}
+    </>
+  )
+  const scribeProps = formatting && scribe ? scribe : undefined
+  const fieldShape = isCompact ? 'pill' : isCollapsed ? 'row' : 'tools'
+  const trailing = (
+    <Trailing
+      layout="compact"
+      voice={voice}
+      sendLabel={sendLabel}
+      sendSilentLabel={sendSilentLabel}
+      schedule={scheduleEntry}
+      disabled={disabled}
+      hasContent={hasContent}
+      canSend={canSend}
+      onSend={send}
+      onSendSilently={sendSilently}
+    />
+  )
+  const fields = (
+    <Box
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 0.5
+      }}
+    >
+      {isPreviewing ? (
+        <ComposerPreview
+          html={toHtml(message)}
+          text={message}
+          shape={fieldShape}
+          onEdit={preview.edit}
+        />
+      ) : null}
+      {/* The fields leave while the preview shows */}
+      {(isPreviewing ? [] : segments).map((segment, index) =>
+        segment.kind === 'code' ? (
+          <CodeCard
+            key={`code-${String(index)}`}
+            value={segment.value}
+            label={formatting?.codeLabel ?? ''}
+            removeLabel={formatting?.removeCodeLabel ?? ''}
+            disabled={disabled}
+            inputRef={element => {
+              fieldRefs.current[index] = element
+            }}
+            onChange={(value, previous) => {
+              // « ``` » typed at the end of the code ends the card,
+              // the letter that committed a dead backtick going
+              // into the text after it
+              const closed = fenceClosing(previous, value)
+              const { code, after } = closed ?? {
+                code: value,
+                after: ''
+              }
+              changeSegments(writeCode(segments, index, code, after))
+              if (closed) enterTextAfter(index, after.length)
+            }}
+            onRemove={() => {
+              closeCard(index)
+            }}
+            onSend={send}
+            onFocus={() => {
+              setFocused(index)
+            }}
+            onLeave={direction => {
+              if (direction === 'down') {
+                enterTextAfter(index)
+                return
+              }
+              setEditing(index - 1)
+              setFocused(index - 1)
+              focusField(index - 1, segments[index - 1]?.value.length ?? 0)
+            }}
+          />
+        ) : (
+          <MarkdownField
+            key={`text-${String(index)}`}
+            shape={fieldShape}
+            placeholder={segments.length === 1 ? placeholder : undefined}
+            value={segment.value}
+            mentionPattern={pattern}
+            disabled={disabled}
+            // The first field keeps its name: the one tests and drafts know
+            testId={index === 0 ? 'composer-input' : 'composer-text'}
+            aria={{
+              'aria-label': placeholder,
+              // A text box that offers people after « @ », commands
+              // after « / » or emojis after « : »; the list and its
+              // active option are linked while it shows
+              ...(allTriggers.length > 0 && {
+                'aria-autocomplete': 'list',
+                ...(suggestions.suggestions.length > 0 && {
+                  'aria-controls': suggestions.listId,
+                  'aria-activedescendant': `${suggestions.listId}-${String(suggestions.activeIndex)}`
+                })
+              })
+            }}
+            onSelect={setCaret}
+            onPaste={event => {
+              const field = fieldRefs.current[index]
+              const link =
+                index === editing && field
+                  ? pasteLink(
+                      text,
+                      field.selectionStart,
+                      field.selectionEnd,
+                      event.clipboardData.getData('text/plain')
+                    )
+                  : null
+              if (link) {
+                event.preventDefault()
+                changeText(
+                  text.slice(0, link.from) + link.insert + text.slice(link.to),
+                  link.selection[1]
+                )
+                focusField(index, link.selection[1])
+                return
+              }
+              // A pasted file (a screenshot) is sent like an attached one
+              const files = [...event.clipboardData.files]
+              if (files.length === 0 || !onAttach) return
+              event.preventDefault()
+              files.forEach(onAttach)
+            }}
+            onChange={(value, at) => {
+              if (index !== editing) return
+              // « ```code``` » becomes a card once its closing
+              // « ``` » is typed, the caret in the text after it
+              const fence = formatting ? closedFence(text, value, at) : null
+              if (fence) {
+                const { from, to, code, tail } = fence
+                changeSegments(
+                  openCodeBlock(segments, index, from, to, code, tail)
+                )
+                enterTextAfter(index + 1, tail.length)
+              } else changeText(value, at)
+            }}
+            inputRef={handle => {
+              fieldRefs.current[index] = handle
+            }}
+            onFocus={() => {
+              setEditing(index)
+              setFocused(index)
+            }}
+            onKeyDown={handleKey}
+            isHidden={
+              segments.length > 1 && segment.value === '' && focused !== index
+            }
+          />
+        )
+      )}
+    </Box>
+  )
   return (
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
@@ -699,310 +896,99 @@ export function Composer({
       {...collapse.handlers}
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
-        <Box
-          ref={setFieldBox}
-          data-testid="composer-field"
-          sx={{
-            position: 'relative',
-            flex: 1,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: isCollapsed ? 'row' : 'column',
-            alignItems: isCollapsed ? 'center' : undefined,
-            // Collapsed: no gap, so the 8 px of the field itself are the whole
-            // distance from « + » to the text; the inset of « + » and the
-            // microphone is the one the bar gives them expanded, so they do
-            // not move on expand
-            px: isCollapsed ? (isDense ? 0.5 : 1) : undefined,
-            border: 1,
-            borderColor: edge,
-            // The radius eases between the shapes (the theme cuts it with
-            // « reduce motion »)
-            borderRadius: fieldRadius(isClassic, isPhone, isCollapsed),
-            transition: `border-radius 150ms ${EASE_OUT}`,
-            backgroundColor: 'background.paper'
-          }}
-        >
-          {attachments && attachments.items.length > 0 ? (
-            <AttachmentStrip {...attachments} />
-          ) : null}
-          {context ? (
-            <Box
-              data-testid="composer-context"
-              sx={{
-                // Used many times a day: barely a motion
-                ...arriving('translateY(4px)', 125),
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                // Inside the field, 4 px from its edge: the field keeps its
-                // border all around
-                m: '4px 4px 0',
-                pl: 1.5,
-                pr: 0.5,
-                py: 0.5,
-                borderRadius: '18px',
-                backgroundColor: 'action.hover'
-              }}
-            >
-              <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
-                {/* One line each, in the order of their own words: a long
-                    Matrix id stays clear of Cancel */}
-                <Box
-                  dir="auto"
-                  sx={{ fontWeight: 500, color: 'primary.main', ...oneLine }}
-                >
-                  {context.title}
-                </Box>
-                <Box dir="auto" sx={{ color: 'text.secondary', ...oneLine }}>
-                  {context.text}
-                </Box>
-              </Box>
-              <IconAction
-                size="small"
-                label={context.cancelLabel}
-                data-testid="composer-context-cancel"
-                onClick={context.onCancel}
-              >
-                <Icon icon={Cross} />
-              </IconAction>
-            </Box>
-          ) : null}
-          {suggestions.suggestions.length > 0 && suggestions.kind ? (
-            <SuggestionList
-              id={suggestions.listId}
-              kind={suggestions.kind}
-              label={suggestions.label}
-              query={suggestions.query}
-              suggestions={suggestions.suggestions}
-              activeIndex={suggestions.activeIndex}
-              anchor={fieldBox}
-              onPick={suggestion => {
-                suggestions.pick(suggestion)
-              }}
-            />
-          ) : null}
-          {formatting && formats.link ? (
-            <LinkDialog
-              target={formats.link}
-              labels={formatting.linkDialog}
-              onSubmit={formats.submitLink}
-              onCancel={formats.closeLink}
-            />
-          ) : null}
-          {isClassic && formatting ? (
-            <ClassicToolbar
-              labels={formatting}
-              scribe={scribe}
-              formats={formats}
-              disabled={disabled}
-              isTextEmpty={message.trim() === ''}
-              preview={eye}
-            />
-          ) : null}
-          <Box
-            sx={
-              isClassic
-                ? {
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    gap: 0.5,
-                    // One line is as tall as the send button (48 px): the 40
-                    // px icons, 3 px above and below, and the 1 px edge; 4 px
-                    // from the sides; flush in Compact (40 px)
-                    p: isDense ? 0 : '3px 4px'
-                  }
-                : {
-                    // Text on top, the row of tools under it (mockup of
-                    // 2026-11-13)
-                    display: 'flex',
-                    // Collapsed, the field is the middle of the row
-                    flex: isCollapsed ? 1 : undefined,
-                    minWidth: 0,
-                    px: isCollapsed ? 0 : isDense ? 1 : 1.75,
-                    pt: isDense ? 0.5 : 1,
-                    // Collapsed: the field pads itself 8 px above and under
-                    // its text (isOneRow), so the placeholder is centred
-                    pb: isCollapsed ? (isDense ? 0.5 : 1) : 0.25
-                  }
-            }
-          >
-            {isClassic ? (
-              <AttachMenu {...attachProps} layout="classic" />
-            ) : null}
-            <Box
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 0.5
-              }}
-            >
-              {isPreviewing ? (
-                <ComposerPreview
-                  html={toHtml(message)}
-                  text={message}
-                  isCompact={!isClassic}
-                  onEdit={preview.edit}
-                />
-              ) : null}
-              {/* The fields leave while the preview shows */}
-              {(isPreviewing ? [] : segments).map((segment, index) =>
-                segment.kind === 'code' ? (
-                  <CodeCard
-                    key={`code-${String(index)}`}
-                    value={segment.value}
-                    label={formatting?.codeLabel ?? ''}
-                    removeLabel={formatting?.removeCodeLabel ?? ''}
-                    disabled={disabled}
-                    inputRef={element => {
-                      fieldRefs.current[index] = element
-                    }}
-                    onChange={(value, previous) => {
-                      // « ``` » typed at the end of the code ends the card,
-                      // the letter that committed a dead backtick going
-                      // into the text after it
-                      const closed = fenceClosing(previous, value)
-                      const { code, after } = closed ?? {
-                        code: value,
-                        after: ''
-                      }
-                      changeSegments(writeCode(segments, index, code, after))
-                      if (closed) enterTextAfter(index, after.length)
-                    }}
-                    onRemove={() => {
-                      closeCard(index)
-                    }}
-                    onSend={send}
-                    onFocus={() => {
-                      setFocused(index)
-                    }}
-                    onLeave={direction => {
-                      if (direction === 'down') {
-                        enterTextAfter(index)
-                        return
-                      }
-                      setEditing(index - 1)
-                      setFocused(index - 1)
-                      focusField(
-                        index - 1,
-                        segments[index - 1]?.value.length ?? 0
-                      )
-                    }}
-                  />
-                ) : (
-                  <MarkdownField
-                    key={`text-${String(index)}`}
-                    isCompact={!isClassic}
-                    isOneRow={isCollapsed}
-                    placeholder={
-                      segments.length === 1 ? placeholder : undefined
-                    }
-                    value={segment.value}
-                    mentionPattern={pattern}
-                    disabled={disabled}
-                    // The first field keeps its name: the one tests and drafts know
-                    testId={index === 0 ? 'composer-input' : 'composer-text'}
-                    aria={{
-                      'aria-label': placeholder,
-                      // A text box that offers people after « @ », commands
-                      // after « / » or emojis after « : »; the list and its
-                      // active option are linked while it shows
-                      ...(allTriggers.length > 0 && {
-                        'aria-autocomplete': 'list',
-                        ...(suggestions.suggestions.length > 0 && {
-                          'aria-controls': suggestions.listId,
-                          'aria-activedescendant': `${suggestions.listId}-${String(suggestions.activeIndex)}`
-                        })
-                      })
-                    }}
-                    onSelect={setCaret}
-                    onPaste={event => {
-                      const field = fieldRefs.current[index]
-                      const link =
-                        index === editing && field
-                          ? pasteLink(
-                              text,
-                              field.selectionStart,
-                              field.selectionEnd,
-                              event.clipboardData.getData('text/plain')
-                            )
-                          : null
-                      if (link) {
-                        event.preventDefault()
-                        changeText(
-                          text.slice(0, link.from) +
-                            link.insert +
-                            text.slice(link.to),
-                          link.selection[1]
-                        )
-                        focusField(index, link.selection[1])
-                        return
-                      }
-                      // A pasted file (a screenshot) is sent like an attached one
-                      const files = [...event.clipboardData.files]
-                      if (files.length === 0 || !onAttach) return
-                      event.preventDefault()
-                      files.forEach(onAttach)
-                    }}
-                    onChange={(value, at) => {
-                      if (index !== editing) return
-                      // « ```code``` » becomes a card once its closing
-                      // « ``` » is typed, the caret in the text after it
-                      const fence = formatting
-                        ? closedFence(text, value, at)
-                        : null
-                      if (fence) {
-                        const { from, to, code, tail } = fence
-                        changeSegments(
-                          openCodeBlock(segments, index, from, to, code, tail)
-                        )
-                        enterTextAfter(index + 1, tail.length)
-                      } else changeText(value, at)
-                    }}
-                    inputRef={handle => {
-                      fieldRefs.current[index] = handle
-                    }}
-                    onFocus={() => {
-                      setEditing(index)
-                      setFocused(index)
-                    }}
-                    onKeyDown={handleKey}
-                    isHidden={
-                      segments.length > 1 &&
-                      segment.value === '' &&
-                      focused !== index
-                    }
-                  />
-                )
-              )}
-            </Box>
-            {isClassic && formatting && scribe ? (
-              <ClassicScribeIcon scribe={scribe} formats={formats} />
-            ) : null}
-            {isClassic && emoji ? (
-              <EmojiButton
-                emoji={emoji}
+        {isCompact ? (
+          <CompactLayout
+            fieldRef={setFieldBox}
+            attach={<AttachMenu {...attachProps} layout="compact" />}
+            above={above}
+            row={
+              <CompactRow
+                formatting={formatting}
+                formats={formats}
+                scribe={scribeProps}
+                preview={eye}
+                isTextEmpty={isTextEmpty}
                 disabled={disabled}
-                layout="classic"
-                onInsert={insertEmoji}
+                hint={hint.isShown ? scribe?.emptyHint : undefined}
               />
-            ) : null}
-            {isClassic && scheduled ? (
-              <ScheduledButton {...scheduled} layout="classic" />
-            ) : null}
-            {isClassic && !emoji && !scheduled ? (
-              <Box sx={{ width: 8 }} />
-            ) : null}
-          </Box>
-          {isClassic ? null : (
+            }
+            popups={popups}
+            fields={fields}
+            tools={
+              <PillTools
+                formatting={formatting}
+                formats={formats}
+                scribe={scribeProps}
+                isTextEmpty={isTextEmpty}
+                emoji={emoji}
+                onEmoji={insertEmoji}
+                scheduled={scheduled}
+                disabled={disabled}
+                onEmptyScribe={hint.show}
+              />
+            }
+            trailing={trailing}
+            // More than one row: a line break or a card, a file, a reply, an
+            // open row of tools or the hint. A soft wrap keeps the radius the
+            // 100 px clamps to the height of the box
+            isTall={
+              segments.length > 1 ||
+              text.includes('\n') ||
+              Boolean(context) ||
+              (attachments?.items.length ?? 0) > 0 ||
+              formats.tool !== null ||
+              hint.isShown
+            }
+          />
+        ) : (
+          <Box
+            ref={setFieldBox}
+            data-testid="composer-field"
+            sx={{
+              position: 'relative',
+              flex: 1,
+              minWidth: 0,
+              display: 'flex',
+              flexDirection: isCollapsed ? 'row' : 'column',
+              alignItems: isCollapsed ? 'center' : undefined,
+              // Collapsed: no gap, so the 8 px of the field itself are the whole
+              // distance from « + » to the text; the inset of « + » and the
+              // microphone is the one the bar gives them expanded, so they do
+              // not move on expand
+              px: isCollapsed ? (isDense ? 0.5 : 1) : undefined,
+              border: 1,
+              borderColor: edge,
+              // The radius eases between the shapes (the theme cuts it with
+              // « reduce motion »)
+              borderRadius: fieldRadius(isPhone, isCollapsed),
+              transition: `border-radius 150ms ${EASE_OUT}`,
+              backgroundColor: 'background.paper'
+            }}
+          >
+            {above}
+            {popups}
+            <Box
+              sx={{
+                // Text on top, the row of tools under it (mockup of 2026-11-13)
+                display: 'flex',
+                // Collapsed, the field is the middle of the row
+                flex: isCollapsed ? 1 : undefined,
+                minWidth: 0,
+                px: isCollapsed ? 0 : isDense ? 1 : 1.75,
+                pt: isDense ? 0.5 : 1,
+                // Collapsed: the field pads itself 8 px above and under its
+                // text (the `row` shape), so the placeholder is centred
+                pb: isCollapsed ? (isDense ? 0.5 : 1) : 0.25
+              }}
+            >
+              {fields}
+            </Box>
             <ComposerBar
               attach={attachProps}
               formatting={formatting}
               formats={formats}
-              scribe={formatting && scribe ? scribe : undefined}
-              isTextEmpty={message.trim() === ''}
+              scribe={scribeProps}
+              isTextEmpty={isTextEmpty}
               preview={eye}
               isCollapsed={isCollapsed}
               emoji={emoji}
@@ -1019,23 +1005,60 @@ export function Composer({
                 onSendSilently: sendSilently
               }}
             />
-          )}
-        </Box>
-        {isClassic ? (
-          <Trailing
-            layout="classic"
-            voice={voice}
-            sendLabel={sendLabel}
-            sendSilentLabel={sendSilentLabel}
-            schedule={scheduleEntry}
-            disabled={disabled}
-            hasContent={hasContent}
-            canSend={canSend}
-            onSend={send}
-            onSendSilently={sendSilently}
-          />
-        ) : null}
+          </Box>
+        )}
       </Box>
+    </Box>
+  )
+}
+
+/**
+ * The reply or the correction above the field: its title and text on one line
+ * each, and a button that cancels it.
+ *
+ * Used by: Composer.
+ */
+function ContextCard({ context }: { context: ComposerContext }): ReactElement {
+  return (
+    <Box
+      data-testid="composer-context"
+      sx={{
+        // Used many times a day: barely a motion
+        ...arriving('translateY(4px)', 125),
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        // Inside the field, 4 px from its edge: the field keeps its
+        // border all around
+        m: '4px 4px 0',
+        pl: 1.5,
+        pr: 0.5,
+        py: 0.5,
+        borderRadius: '18px',
+        backgroundColor: 'action.hover'
+      }}
+    >
+      <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
+        {/* One line each, in the order of their own words: a long
+            Matrix id stays clear of Cancel */}
+        <Box
+          dir="auto"
+          sx={{ fontWeight: 500, color: 'primary.main', ...oneLine }}
+        >
+          {context.title}
+        </Box>
+        <Box dir="auto" sx={{ color: 'text.secondary', ...oneLine }}>
+          {context.text}
+        </Box>
+      </Box>
+      <IconAction
+        size="small"
+        label={context.cancelLabel}
+        data-testid="composer-context-cancel"
+        onClick={context.onCancel}
+      >
+        <Icon icon={Cross} />
+      </IconAction>
     </Box>
   )
 }

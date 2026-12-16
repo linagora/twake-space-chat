@@ -4,8 +4,7 @@
 // (aria-pressed) replaces it with the message rendered read-only, as the
 // bubble will show it. Pressed again, or a click on the preview, goes back
 // to editing, the text unchanged and the focus in the field. In the row of
-// the tool buttons, right after « Aa »; at the end of the formats bar in the
-// classic layout, which has no « Aa » (Clément, 2026-11-25: back to D803,
+// the tool buttons, right after « Aa » (Clément, 2026-11-25: back to D803,
 // the top-right corner of D807 is dropped). Disabled while the text is
 // empty; off after a send; absent without `toHtml`.
 import { act, fireEvent, screen, within } from '@testing-library/react'
@@ -206,9 +205,7 @@ describe('Composer, the Markdown preview', () => {
 describe('Composer, where the eye button is', () => {
   // Clément, 2026-11-25 (reverses D807, back to D803): the eye sits in the
   // row of the tool buttons, beside « + », the Scribe, « Aa » and the smiley,
-  // right after « Aa »; nothing at the top right of the text any more. The
-  // classic layout has no « Aa »: the eye ends its formats bar, over the text,
-  // as D803 had it. A button of the ds is wrapped in a span (IconAction): the
+  // right after « Aa »; nothing at the top right of the text any more. A button of the ds is wrapped in a span (IconAction): the
   // place is read on the child of the row that holds it. jsdom has no
   // layout: the pixels are checked by composer-preview.e2e.ts.
   const aa = (): HTMLElement =>
@@ -278,30 +275,5 @@ describe('Composer, where the eye button is', () => {
     const row = toolRow()
     expect(childOf(row, eye())).toBe(childOf(row, aa())?.nextElementSibling)
     expect(isBefore(preview(), eye())).toBe(true)
-  })
-
-  it('ends the formats bar of the classic layout, over the text, out of the row of the text', () => {
-    renderComposer({ layout: 'classic' })
-
-    const formats = screen.getByRole('toolbar', { name: 'Formatting' })
-    const lastFormat = within(formats).getAllByRole('button').at(-1)
-    if (!lastFormat) throw new Error('no format in the classic bar')
-    expect(isBefore(lastFormat, eye())).toBe(true)
-    // Over the text, in the bar, not beside the text with « + » and the smiley
-    expect(isBefore(eye(), field())).toBe(true)
-    expect(commonRow(attach(), field()).contains(eye())).toBe(false)
-    // The bar of the formats and the eye are one row
-    const bar = commonRow(formats, eye())
-    expect(bar.contains(field())).toBe(false)
-  })
-
-  it('renders the message in the classic layout too', () => {
-    renderComposer({ layout: 'classic' })
-    typeInto('Salut **ça va** ?')
-
-    fireEvent.click(eye())
-
-    expect(within(preview()).getByText('ça va').tagName).toBe('STRONG')
-    expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull()
   })
 })

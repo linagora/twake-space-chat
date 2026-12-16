@@ -18,7 +18,7 @@ const KEYBOARD_WAIT_MS = 350
 const PORTALED = '[role="presentation"], [role="dialog"], [role="menu"]'
 
 /**
- * On a phone the composer of the `new` layout is one row (« + », the field,
+ * On a phone the composer (always the Modern one, D906) is one row (« + », the field,
  * the microphone) until it is used: the field has the focus, or something is
  * in it. Elsewhere it is never collapsed.
  *
@@ -39,10 +39,8 @@ const PORTALED = '[role="presentation"], [role="dialog"], [role="menu"]'
  * Used by: Composer.
  */
 export function useCollapsedOnPhone({
-  isClassic,
   hasContent
 }: {
-  isClassic: boolean
   /** Text, a file, a reply or an edit, a preview, an open tool: stays open. */
   hasContent: boolean
 }): {
@@ -102,7 +100,7 @@ export function useCollapsedOnPhone({
     pressedAt.current = Date.now()
   }
   return {
-    isCollapsed: isPhone && !isClassic && phase !== 'open' && !hasContent,
+    isCollapsed: isPhone && phase !== 'open' && !hasContent,
     isPhone,
     handlers: {
       onFocus: event => {
