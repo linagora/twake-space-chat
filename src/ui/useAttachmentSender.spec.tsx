@@ -42,12 +42,6 @@ jest.mock('./useMemberSuggestions', () => ({
 
 let revokeObjectURL: jest.Mock
 
-interface Sent {
-  name: string
-  caption: string
-  batch: string
-}
-
 const clearReply = jest.fn()
 let threadId: string | null = null
 let sender: ReturnType<typeof useAttachmentSender> | undefined
@@ -298,7 +292,7 @@ describe('useAttachmentSender, files in the composer', () => {
     expect(uploads.map(file => file.name)).toEqual(['photo.png', 'snap.png'])
     expect(uploads[0]?.batch).toBeTruthy()
     expect(uploads[0]?.batch).toBe(uploads[1]?.batch)
-    expect(uploads.map(file => file.caption || '')).toEqual(['', ''])
+    expect(uploads.map(file => file.caption ?? '')).toEqual(['', ''])
   })
 
   it('answers the reply in progress with the first file, then ends the reply', async () => {

@@ -72,6 +72,13 @@ const CLIP = new File(['x'], 'clip.mp4', { type: 'video/mp4' })
 let threadId: string | null = null
 let replyId: string | null = null
 const clearReply = jest.fn()
+const revokeObjectURL = jest.fn()
+
+function present<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('expected a value')
+  return value
+}
+
 let queryClient: QueryClient
 
 function Host(): ReactElement {
@@ -209,8 +216,9 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
             uploadId: options.uploadId,
             onProgress: options.onProgress,
             file,
-            finish: result =>
+            finish: result => {
               resolve(result ?? { ok: true, uploaded: { name: file.name } })
+            }
           })
         })
     )
@@ -226,7 +234,7 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
       removeEventListener: jest.fn()
     })
     URL.createObjectURL = jest.fn(() => 'blob:x')
-    URL.revokeObjectURL = jest.fn()
+    URL.revokeObjectURL = revokeObjectURL
   })
 
   describe('while it uploads', () => {
@@ -253,7 +261,7 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
 
       const [first] = tiles()
       expect(
-        within(first as HTMLElement)
+        within(present(first))
           .getByRole('img', { name: 'photo.png' })
           .getAttribute('src')
       ).toBe('blob:x')
@@ -453,7 +461,7 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
       await waitFor(() => {
         expect(screen.queryByTestId('outgoing-album')).toBeNull()
       })
-      expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
+      expect(revokeObjectURL).toHaveBeenCalledTimes(2)
     })
   })
 
@@ -627,7 +635,7 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
         name: 'common.retry'
       })
 
-      fireEvent.click(retry as HTMLElement)
+      fireEvent.click(present(retry))
 
       await waitFor(() => {
         expect(mockSendUploaded).toHaveBeenCalledTimes(2)
@@ -776,7 +784,7 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
         const [retry] = await screen.findAllByRole('button', {
           name: 'common.retry'
         })
-        fireEvent.click(retry as HTMLElement)
+        fireEvent.click(present(retry))
         await waitFor(() => {
           expect(mockSendUploaded).toHaveBeenCalledTimes(attempt)
         })

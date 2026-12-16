@@ -28,6 +28,11 @@ jest.mock('./mediaWorker', () => ({
   canStreamMedia: () => false
 }))
 
+function present<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('expected a value')
+  return value
+}
+
 const ROOM = '!r'
 
 const photo: Attachment = {
@@ -121,14 +126,14 @@ describe('ImageAlbum, a video among the images', () => {
     renderInChatApp(
       <ImageAlbum
         roomId={ROOM}
-        messages={[messages[0] as Message, bare]}
+        messages={[present(messages[0]), bare]}
         isFirstOfGroup
         isLastOfGroup
         actionsFor={() => undefined}
       />,
       new InMemoryChatRepository({
         rooms: [aRoom({ id: ROOM })],
-        messages: { [ROOM]: [messages[0] as Message, bare] }
+        messages: { [ROOM]: [present(messages[0]), bare] }
       })
     )
     const tile = screen.getAllByTestId('album-tile')[1]

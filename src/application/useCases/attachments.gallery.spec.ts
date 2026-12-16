@@ -182,7 +182,7 @@ describe('sendUploadedAttachments, the gallery goes out', () => {
     await sendUploaded('!a', files, { caption: 'Our trip' })
 
     expect(
-      chatRepository.sentAttachments.map(sent => sent.file.caption || '')
+      chatRepository.sentAttachments.map(sent => sent.file.caption ?? '')
     ).toEqual(['', 'Our trip'])
   })
 
