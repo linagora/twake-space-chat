@@ -418,6 +418,18 @@ describe('MatrixForum.fetchPosts', () => {
     })
   })
 
+  it('dates a post by itself and counts no reply when its thread has none, loaded or announced', async () => {
+    const { forum } = await world({
+      posts: [post('$root', BOB, 'T', 'bug', '', 7)],
+      replies: { $root: [] }
+    })
+
+    expect((await forum.fetchPosts(ROOM_ID))[0]).toMatchObject({
+      replyCount: 0,
+      lastActivityAt: 7
+    })
+  })
+
   it('gives each post the summary of its own thread', async () => {
     const { forum } = await world({
       posts: [
