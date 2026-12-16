@@ -17,7 +17,7 @@ import {
   type MatrixServices,
   type SessionEnd
 } from './matrixSession'
-import { connectRpc } from './rpc'
+import { ACCOUNT_NOT_RUNNING, connectRpc } from './rpc'
 import { holdStoreLock } from './storeLock'
 import { trackJoins } from './trackJoins'
 import { createWorkerDiagnostics, wireSdkSinks } from './workerDiagnostics'
@@ -357,8 +357,11 @@ function serveTab(port: MessagePort): void {
     const space = target.indexOf(' ')
     const service = target.slice(0, space)
     const userId = target.slice(space + 1)
+    if (space < 0) return undefined
     const services = running.get(userId)?.services
-    if (space < 0 || !services) return undefined
+    // A worker WebKit relaunched runs none of the accounts of the page that
+    // calls it (Sentry 383, 432): the page reloads once it sees it
+    if (!services) throw new Error(ACCOUNT_NOT_RUNNING)
     if (service !== 'calls') return services[service as keyof MatrixServices]
     let rooms = joined.get(userId)
     if (!rooms) {

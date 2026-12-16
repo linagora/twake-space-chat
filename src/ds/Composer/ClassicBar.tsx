@@ -4,7 +4,6 @@
 // formats, the Scribe, the link) is `useFormatting`, the same for both.
 import { useId, type ReactElement, type ReactNode } from 'react'
 
-import { Assistant, Icon } from '@linagora/twake-icons'
 import {
   Box,
   ButtonBase,
@@ -13,6 +12,7 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { EASE_OUT } from '../motion'
@@ -88,7 +88,7 @@ function ScribeChip({
             data-testid="scribe-busy"
           />
         ) : (
-          <Icon icon={Assistant} size={16} />
+          <AssistantIcon size={16} />
         )}
         {scribe.label}
       </ButtonBase>
@@ -259,7 +259,7 @@ export function ClassicScribeIcon({
       {formats.isScribeBusy ? (
         <CircularProgress size={20} data-testid="scribe-busy" />
       ) : (
-        <Icon icon={Assistant} size={24} />
+        <AssistantIcon size={24} />
       )}
     </IconAction>
   )

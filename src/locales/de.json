@@ -1373,6 +1373,11 @@
     "optionsFailed": "Die Auswahl von Twake Tasks konnte nicht geladen werden.",
     "saveFailed": "Twake Tasks hat die Änderung nicht gespeichert."
   },
+  "driveCard": {
+    "folder": "Ordner",
+    "site": "Twake Drive",
+    "open": "Öffnen"
+  },
   "meeting": {
     "schedule": "Besprechung planen",
     "unavailable": "Twake Calendar konnte hier nicht geöffnet werden.",

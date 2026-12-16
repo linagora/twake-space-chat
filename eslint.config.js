@@ -115,6 +115,13 @@ const BASE_SYNTAX = [
     message: 'Named exports only (twake-javascript-conventions).'
   },
   {
+    // The assistant is drawn by its animation everywhere (Clément, 2026-12-15)
+    selector:
+      'ImportDeclaration[source.value="@linagora/twake-icons"] > ImportSpecifier[imported.name="Assistant"]',
+    message:
+      'Use <AssistantIcon size={…} /> of ds/AssistantIcon: the assistant shows its animation, never the still icon.'
+  },
+  {
     selector: 'TSEnumDeclaration',
     message: 'Use a string union instead of an enum.'
   },

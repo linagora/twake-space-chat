@@ -38,26 +38,30 @@ const text = (): HTMLElement => screen.getByText('hello flat')
 const follows = (a: HTMLElement, b: HTMLElement): boolean =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-/** Nearest ancestor of the tick that also holds `other`. */
-const sharedRow = (other: HTMLElement): HTMLElement => {
-  for (let n = tick().parentElement; n; n = n.parentElement) {
-    if (n.contains(other)) return n
-  }
-  throw new Error('the tick and the other element share no ancestor')
+/** The status element of the flat row (the tick stands in it). */
+const statusEl = (): HTMLElement => {
+  const el = tick().closest<HTMLElement>('[data-flat-status]')
+  if (!el) throw new Error('the tick is not in a [data-flat-status] element')
+  return el
 }
 
-/** The tick stands after the text, in one flex row that holds nothing else of the message. */
+/** The box of the text: the parent of the status, which holds the text too. */
+const textBox = (): HTMLElement => {
+  const box = statusEl().parentElement
+  if (!box) throw new Error('no text box')
+  return box
+}
+
+/** The status sits in the text box, after the body, outside the header and the avatars line. */
 const expectTickAfterText = (): void => {
-  const row = sharedRow(text())
+  const box = textBox()
+  expect(box.contains(text())).toBe(true)
   expect(follows(text(), tick())).toBe(true)
-  const style = getComputedStyle(row)
-  expect(style.display).toBe('flex')
-  expect(style.flexDirection).not.toBe('column')
   expect(screen.queryByTestId('message-header')?.contains(tick())).not.toBe(
     true
   )
-  expect(row.contains(screen.queryByTestId('message-header'))).toBe(false)
-  expect(row.contains(screen.queryByTestId('seen-by'))).toBe(false)
+  expect(box.contains(screen.queryByTestId('message-header'))).toBe(false)
+  expect(box.contains(screen.queryByTestId('seen-by'))).toBe(false)
 }
 
 /** The avatars stand on a line after the text, which does not hold the tick. */
@@ -107,7 +111,7 @@ describe('MessageBubble, all on the left: the tick ends the text line', () => {
     render({ isFirstOfGroup: false, editedLabel: 'edited' })
     expectTickAfterText()
     expect(follows(screen.getByText('edited'), tick())).toBe(true)
-    expect(sharedRow(screen.getByText('edited'))).toBe(sharedRow(text()))
+    expect(textBox().contains(screen.getByText('edited'))).toBe(true)
   })
 
   it('an attachment without text: the tick comes after the attachment, outside the header', () => {
@@ -123,5 +127,42 @@ describe('MessageBubble, all on the left: the tick ends the text line', () => {
     render({ isAllLeft: false, footer })
     const time = screen.getByText('10:31')
     expect(time.parentElement?.contains(tick())).toBe(true)
+  })
+})
+
+// Like Telegram (Clément, 2026-12-15): the status ends the LAST line of the
+// text when it has room, goes under it at the bottom right when that line is
+// full, and follows a short text closely. The room at the end of the text is a
+// CSS pseudo-element, not testable in jsdom.
+describe('MessageBubble, all on the left: the status is pinned at the bottom right of the text', () => {
+  it('the text box shrinks to its content, never wider than its column, and positions the status', () => {
+    render()
+    const style = getComputedStyle(textBox())
+    expect(style.position).toBe('relative')
+    expect(style.width).toBe('fit-content')
+    expect(style.maxWidth).toBe('100%')
+  })
+
+  it('the status is taken out of the flow, at the bottom right of the box', () => {
+    render()
+    const style = getComputedStyle(statusEl())
+    expect(style.position).toBe('absolute')
+    expect(style.right).toBe('0px')
+    expect(style.bottom).toBe('0px')
+  })
+
+  it('with a mark (edited): same box, the status stays at its bottom right after the mark', () => {
+    render({ isFirstOfGroup: false, editedLabel: 'edited' })
+    expect(getComputedStyle(textBox()).width).toBe('fit-content')
+    expect(getComputedStyle(statusEl()).position).toBe('absolute')
+    expect(follows(screen.getByText('edited'), tick())).toBe(true)
+  })
+
+  it('a text with no mark nor status has no pinned box', () => {
+    render({ status: undefined })
+    expect(document.querySelector('[data-flat-status]')).toBeNull()
+    const box = text().parentElement
+    if (!box) throw new Error('the text has no parent')
+    expect(getComputedStyle(box).position).not.toBe('relative')
   })
 })

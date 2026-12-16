@@ -1,4 +1,3 @@
-import { READY_TIMEOUT_MS } from '@/adapters/mail/TwakeMailComposer'
 import {
   DrivePickError,
   type DrivePickStage,
@@ -32,6 +31,12 @@ export function isShortcut(entry: FilePickerEntry): boolean {
 
 /** What `WorkplaceStack.sdk` says when it cannot even try the exchange. */
 const NO_CLIENT = new Set(['no_workplace', 'not_signed_in'])
+
+/**
+ * How long Drive may take to show, from the click: twice the 30 s of Mail and
+ * Calendar, as its picker loads slowly on a weak link (TWAKE-CHAT-2P).
+ */
+const PICK_READY_TIMEOUT_MS = 60_000
 
 /** The stage a failure belongs to; null once Drive shows (its own failure). */
 function stageOf(
@@ -94,7 +99,7 @@ export class TwakeDrivePicker implements DrivePicker {
     this.#intent = new ShownIntent(
       stack,
       'io.cozy.files',
-      READY_TIMEOUT_MS,
+      PICK_READY_TIMEOUT_MS,
       'PICK'
     )
   }

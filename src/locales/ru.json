@@ -1373,6 +1373,11 @@
     "optionsFailed": "Не удалось загрузить варианты из Twake Tasks.",
     "saveFailed": "Twake Tasks не сохранил изменение."
   },
+  "driveCard": {
+    "folder": "Папка",
+    "site": "Twake Drive",
+    "open": "Открыть"
+  },
   "meeting": {
     "schedule": "Запланировать встречу",
     "unavailable": "Не удалось открыть Twake Calendar здесь.",

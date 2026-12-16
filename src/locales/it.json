@@ -1373,6 +1373,11 @@
     "optionsFailed": "Impossibile caricare le scelte di Twake Tasks.",
     "saveFailed": "Twake Tasks non ha salvato la modifica."
   },
+  "driveCard": {
+    "folder": "Cartella",
+    "site": "Twake Drive",
+    "open": "Apri"
+  },
   "meeting": {
     "schedule": "Pianifica una riunione",
     "unavailable": "Impossibile aprire Twake Calendar qui.",

@@ -151,6 +151,8 @@ export const chatKeys = {
     ['link-preview', accountKey, roomId, href] as const,
   task: (accountKey: string, boardId: string, key: string) =>
     ['task', accountKey, boardId, key] as const,
+  driveShare: (accountKey: string, stackUrl: string, sharecode: string) =>
+    ['drive-share', accountKey, stackUrl, sharecode] as const,
   taskOptions: (accountKey: string, boardId: string) =>
     ['task-options', accountKey, boardId] as const,
   linkedMessage: (accountKey: string, roomId: string, eventId: string) =>
@@ -326,6 +328,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   'link-preview': false,
   // Another service's page, read when shown and after a minute (not per sync)
   task: false,
+  'drive-share': false,
   // The sections and members of a board, read when a menu of a card opens
   'task-options': false,
   // A message of another room, maybe asked to the server: once per page, as

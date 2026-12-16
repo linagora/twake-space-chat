@@ -1,5 +1,6 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
+  isValidElement,
   memo,
   useEffect,
   useRef,
@@ -11,7 +12,6 @@ import {
 import { useNavigate, useSearchParams } from 'react-router'
 
 import {
-  Assistant,
   CalendarToday,
   Check,
   Copy,
@@ -43,6 +43,7 @@ import {
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
+import { driveShareLinksOf } from '@/domain/driveShare'
 import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { isJumboEmoji } from '@/domain/jumboEmoji'
@@ -59,6 +60,7 @@ import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import { taskLinksOf } from '@/domain/task'
 import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { useShort } from '@/ds/Density/Density'
@@ -99,6 +101,7 @@ import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useLongPressAround } from '@/ds/watchLongPress'
 
 import { CallMessage } from './CallMessage'
+import { DriveFileCards } from './DriveFileCards'
 import { LinkPreview } from './LinkPreview'
 import { findMessageLink, LinkedMessage } from './LinkedMessage'
 import { findRoomLink, LinkedRoom } from './LinkedRoom'
@@ -244,7 +247,7 @@ function aiItem(
       label: t('chat.aiSection'),
       icon: (
         <PrimaryIcon>
-          <Icon icon={Assistant} size={16} />
+          <AssistantIcon size={16} />
         </PrimaryIcon>
       ),
       'data-testid': 'message-ai',
@@ -426,7 +429,7 @@ function MessageToolbarForBody({
       : []
   const item = (
     label: string,
-    icon: typeof Pen,
+    icon: typeof Pen | ReactElement,
     testId: string,
     onClick: MessageToolbarMenuItem['onClick'] | undefined,
     extra: { isDestructive?: boolean } = {}
@@ -435,7 +438,7 @@ function MessageToolbarForBody({
       ? [
           {
             label,
-            icon: <Icon icon={icon} size={16} />,
+            icon: isValidElement(icon) ? icon : <Icon icon={icon} size={16} />,
             'data-testid': testId,
             onClick,
             ...extra
@@ -456,7 +459,7 @@ function MessageToolbarForBody({
   const assistantItems: MessageToolbarMenuItem[] = [
     ...item(
       t('chat.askAssistant'),
-      Assistant,
+      <AssistantIcon size={16} />,
       'message-ask-assistant',
       asking()
     ),
@@ -926,7 +929,13 @@ function MessageItemView({
   const assistant = useIsMyAssistant()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { t, lang } = useI18n()
-  const { app, accountKey, userId: ownUserId, twakeTasksUrl } = useChatApp()
+  const {
+    app,
+    accountKey,
+    userId: ownUserId,
+    twakeTasksUrl,
+    twakeDriveUrl
+  } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
     useRoomFacts(roomId)
@@ -975,12 +984,14 @@ function MessageItemView({
   const linkedMessage = findMessageLink(links, parseLink)
   // The card of a message wins over the one of a room
   const linkedRoom = linkedMessage ? null : findRoomLink(links, parseLink)
-  // A link to a task has its card instead (D211: the homeserver never sees it)
+  // A link to a task or a Drive share has its card instead (D211: the
+  // homeserver never sees it)
   const previewHref = links.find(
     href =>
       !href.startsWith('https://matrix.to/') &&
       parseLink(href) === null &&
-      taskLinksOf(href, twakeTasksUrl ?? '').length === 0
+      taskLinksOf(href, twakeTasksUrl ?? '').length === 0 &&
+      driveShareLinksOf(href, twakeDriveUrl ?? '').length === 0
   )
   // The servers of the link join a room of another server
   const openRoomLink = (
@@ -1245,6 +1256,7 @@ function MessageItemView({
               <LinkPreview roomId={roomId} href={previewHref} />
             ) : null}
             <TaskCards text={shown.text} />
+            <DriveFileCards text={shown.text} />
           </>
         )
       }

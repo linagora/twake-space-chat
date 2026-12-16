@@ -5,7 +5,19 @@ import {
   type Diagnostics
 } from '@/application/ports/Diagnostics'
 
+import { ACCOUNT_NOT_RUNNING } from './rpc'
+
 const MAX_WAITING = 100
+
+/** What a served method met that is no bug, or null. */
+function expectedFailure(error: unknown): string | null {
+  if (!(error instanceof Error)) return null
+  // By name: the SDK writes it as a literal, which the build keeps
+  if (error.name === 'ConnectionError') return 'connection lost'
+  if (isKeysStoreTaken(error)) return 'keys store taken'
+  if (error.message === ACCOUNT_NOT_RUNNING) return 'account not running'
+  return null
+}
 
 /**
  * The diagnostics of the shared worker: it reports through a tab, which
@@ -19,7 +31,8 @@ export function createWorkerDiagnostics(): Diagnostics & {
    * A method the worker serves threw: the page reports it too, though its
    * caller may swallow the rejection. The method name alone, never the
    * account or the arguments (D40). A lost connection, or the keys store taken by
-   * another build (D124, the page reloads), is no bug: it leaves a breadcrumb
+   * another build (D124, the page reloads), or a call on an account the worker
+   * does not run (a worker WebKit relaunched, Sentry 432), is no bug: it leaves a breadcrumb
    * (operation `warn`), the trail of a later error.
    */
   reportServed(error: unknown, target: string, method: string): void
@@ -43,16 +56,12 @@ export function createWorkerDiagnostics(): Diagnostics & {
     report,
     reportServed: (error, target, method) => {
       const operation = `${target.replace(/ .*/, '')}.${method}`
-      // By name: the SDK writes it as a literal, which the build keeps
-      const isConnectionLost =
-        error instanceof Error && error.name === 'ConnectionError'
-      if (isConnectionLost || isKeysStoreTaken(error)) {
-        report(
-          new Error(
-            `${operation}: ${isConnectionLost ? 'connection lost' : 'keys store taken'}`
-          ),
-          { area: 'worker', operation: 'warn' }
-        )
+      const expected = expectedFailure(error)
+      if (expected) {
+        report(new Error(`${operation}: ${expected}`), {
+          area: 'worker',
+          operation: 'warn'
+        })
         return
       }
       report(error, { area: 'worker', operation })

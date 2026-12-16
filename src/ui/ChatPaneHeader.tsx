@@ -1,9 +1,10 @@
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
+import { Icon, Magnifier } from '@linagora/twake-icons'
 import { Skeleton, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ActionPill } from '@/ds/PaneHeader/ActionPill'
@@ -298,7 +299,7 @@ function AssistantHeaderAction({
       }
       onClick={action.onClick ?? undefined}
     >
-      <Icon icon={Assistant} />
+      <AssistantIcon />
     </IconAction>
   )
 }
