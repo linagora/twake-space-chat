@@ -33,6 +33,7 @@ PROFILE = "app.twake.bot.profile"
 NOT_SPAM = "NOT_SPAM"
 FORBIDDEN = "M_FORBIDDEN"
 MAX_NAME = 48
+MAX_DISPLAYNAME_LEN = 256  # Synapse's own limit (handlers/profile.py)
 TRIES = 3
 RETRY_WAIT = 1
 # The slug has no dot: the id reads from the right, the owner may hold dots
@@ -56,7 +57,9 @@ def bot_display_name(name: Any, owner_name: str) -> Optional[str]:
     name = name.translate(BIDI).strip()
     if not 1 <= len(name) <= MAX_NAME:
         return None
-    return f"{name} (bot de {owner_name})"
+    owner_name = owner_name.translate(BIDI).strip()
+    room = MAX_DISPLAYNAME_LEN - len(f"{name} (bot de )")
+    return f"{name} (bot de {owner_name[:room]})"
 
 
 def profile_update(
@@ -161,7 +164,9 @@ class TwakeBots:
     async def _name(self, bot_id: str, name: str) -> None:
         owner = parse_bot(bot_id, self._api.server_name)[0]
         profile = await self._api.get_profile_for_user(owner)
-        owner_name = profile.display_name or f"@{owner}:{self._api.server_name}"
+        owner_name = (profile.display_name or "").translate(BIDI).strip() or (
+            f"@{owner}:{self._api.server_name}"
+        )
         # The specs run without Synapse: its UserID is only needed by the real API
         try:
             from synapse.types import UserID

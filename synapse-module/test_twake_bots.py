@@ -27,6 +27,9 @@ JEAN_BOT = f"@bot.jean.dupont.helper:{HOME}"
 ROOM = "!room:example.com"
 NOT_SPAM = "NOT_SPAM"
 FORBIDDEN = "M_FORBIDDEN"
+# Synapse refuses a display name longer than this (MAX_DISPLAYNAME_LEN)
+MAX_DISPLAYNAME_LEN = 256
+BIDI_POINTS = set(range(0x202A, 0x202F)) | set(range(0x2066, 0x206A))
 
 
 def event(content, sender=ALICE, **more):
@@ -130,6 +133,27 @@ class BotDisplayName(unittest.TestCase):
         )
         self.assertIsNone(bot_display_name("‪‫‬‭‮⁦⁧⁨⁩", "Alice"))
 
+    def test_bidi_controls_of_the_owner_name_are_stripped_too(self):
+        result = bot_display_name("Helper", "Al\u202eice")
+        self.assertEqual(result, "Helper (bot de Alice)")
+        self.assertFalse(any(ord(c) in BIDI_POINTS for c in result))
+
+    def test_a_clean_short_owner_name_is_unchanged(self):
+        self.assertEqual(bot_display_name("Helper", "Alice A"), "Helper (bot de Alice A)")
+
+    def test_a_very_long_owner_name_is_cut_to_fit_a_display_name(self):
+        result = bot_display_name("Helper", "A" * 1000)
+        self.assertLessEqual(len(result), MAX_DISPLAYNAME_LEN)
+        self.assertTrue(result.startswith("Helper (bot de "))
+        self.assertTrue(result.endswith(")"))
+
+    def test_the_longest_bot_name_stays_whole_beside_a_very_long_owner_name(self):
+        name = "x" * 48
+        result = bot_display_name(name, "A" * 1000)
+        self.assertLessEqual(len(result), MAX_DISPLAYNAME_LEN)
+        self.assertTrue(result.startswith(name + " (bot de "))
+        self.assertTrue(result.endswith(")"))
+
     def test_a_name_that_is_no_text_is_refused(self):
         self.assertIsNone(bot_display_name(None, "Alice"))
         self.assertIsNone(bot_display_name(42, "Alice"))
@@ -142,6 +166,18 @@ class ProfileUpdate(unittest.TestCase):
 
     def test_the_appservice_names_a_bot(self):
         self.assertEqual(self.update(profile_event()), (HELPER, "Helper"))
+
+    def test_an_owner_name_made_of_bidi_controls_only_falls_back_to_their_id(self):
+        bots, api = build(names={"alice": "\u202e\u202c\u2066"})
+        run(api.rules["on_new_event"](profile_event(), {}))
+        self.assertEqual(api.displaynames, [(HELPER, f"Helper (bot de @alice:{HOME})")])
+
+    def test_a_very_long_owner_name_still_gives_a_name_synapse_accepts(self):
+        bots, api = build(names={"alice": "A" * 1000})
+        run(api.rules["on_new_event"](profile_event(), {}))
+        (_bot, shown), = api.displaynames
+        self.assertLessEqual(len(shown), MAX_DISPLAYNAME_LEN)
+        self.assertTrue(shown.startswith("Helper (bot de "))
 
     def test_the_owner_may_hold_dots(self):
         ev = profile_event(key="bot.jean.dupont.helper")
