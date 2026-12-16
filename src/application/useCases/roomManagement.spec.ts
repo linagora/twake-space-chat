@@ -20,6 +20,7 @@ import {
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeSetChannelGifs,
+  makeSetMembersAddChannels,
   makeSetChannelScribe,
   makeEncryptRoom,
   makeFetchMembers,
@@ -851,6 +852,52 @@ describe('setChannelGifs', () => {
     expect(deps.analytics.events.at(-1)).toEqual({
       name: 'channel_gifs_toggle_failed',
       roomId: '!r',
+      errorCode: 'forbidden'
+    })
+  })
+})
+
+describe('setMembersAddChannels (D952)', () => {
+  it('lets the members of a space add their channels, then stops it', async () => {
+    const deps = setup()
+    const set = makeSetMembersAddChannels(deps)
+
+    await set('!space', true, 'pointer')
+    await set('!space', false, 'keyboard')
+
+    expect(deps.roomManagement.membersAddChannels).toEqual([
+      { spaceId: '!space', enabled: true },
+      { spaceId: '!space', enabled: false }
+    ])
+    expect(deps.analytics.events).toEqual([
+      {
+        name: 'space_members_add_channels_enabled',
+        spaceId: '!space',
+        input: 'pointer'
+      },
+      {
+        name: 'space_members_add_channels_disabled',
+        spaceId: '!space',
+        input: 'keyboard'
+      }
+    ])
+  })
+
+  it('tracks a switch that fails', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeSetMembersAddChannels(deps)(
+      '!space',
+      true,
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.roomManagement.membersAddChannels).toEqual([])
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'space_members_add_channels_toggle_failed',
+      spaceId: '!space',
       errorCode: 'forbidden'
     })
   })

@@ -782,6 +782,21 @@ export type AnalyticsEvent =
   | { name: 'channel_gifs_enabled'; roomId: string; input: InputMethod }
   | { name: 'channel_gifs_disabled'; roomId: string; input: InputMethod }
   | { name: 'channel_gifs_toggle_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'space_members_add_channels_enabled'
+      spaceId: string
+      input: InputMethod
+    }
+  | {
+      name: 'space_members_add_channels_disabled'
+      spaceId: string
+      input: InputMethod
+    }
+  | {
+      name: 'space_members_add_channels_toggle_failed'
+      spaceId: string
+      errorCode: string
+    }
   | { name: 'channel_scribe_enabled'; roomId: string; input: InputMethod }
   | { name: 'channel_scribe_disabled'; roomId: string; input: InputMethod }
   | { name: 'channel_scribe_toggle_failed'; roomId: string; errorCode: string }

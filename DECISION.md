@@ -4321,3 +4321,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
+
+## D952. Members may add channels to a space (2026-12-16)
+
+Owner switch: on puts `m.space.child` at `users_default`; off (default) removes the key. Moves: channel admins. Risk: removal too.

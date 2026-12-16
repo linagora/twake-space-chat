@@ -527,6 +527,11 @@
       "on": "Les GIF s’affichent dans ce canal.",
       "off": "Les GIF sont désactivés dans ce canal : Twake Chat ne les envoie ni ne les affiche."
     },
+    "spaceAddChannels": {
+      "title": "Les membres peuvent ajouter des canaux",
+      "on": "Les membres peuvent ajouter à ce space les canaux qu’ils administrent.",
+      "off": "Seuls les admins peuvent ajouter des canaux."
+    },
     "scribe": {
       "title": "Aide à l’écriture (Scribe)",
       "on": "Un brouillon qu’un membre réécrit avec Scribe sort du chiffrement de bout en bout et part vers l’IA du workplace de l’organisation, un texte à la fois.",

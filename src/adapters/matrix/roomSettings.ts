@@ -8,6 +8,7 @@ import { type PageStyle } from '@/domain/roomManagement'
 
 import { liveState } from './liveState'
 import { attempt } from './roomManagementSupport'
+import { membersAddChannelsContent, powerLevelsOf } from './roomPermissions'
 
 function uploadOf(
   client: MatrixClient,
@@ -29,6 +30,22 @@ export function changeRoomState(
   return attempt(async () => {
     await client.sendStateEvent(roomId, type, content, '')
   })
+}
+
+/** The switch of D952: the power levels of the space, or `not_found`. */
+export function changeMembersAddChannels(
+  client: MatrixClient,
+  spaceId: string,
+  enabled: boolean
+): Promise<Result<RoomManagementError>> {
+  const room = client.getRoom(spaceId)
+  if (!room) return Promise.resolve({ ok: false, error: 'not_found' })
+  return changeRoomState(
+    client,
+    spaceId,
+    EventType.RoomPowerLevels,
+    membersAddChannelsContent(powerLevelsOf(room), enabled)
+  )
 }
 
 export function changeRoomSettings(
