@@ -335,6 +335,17 @@ describe('searching before posting', () => {
     )
   })
 
+  it('announces the notice politely to a screen reader', async () => {
+    await show(seed)
+    await screen.findByText('Dark mode flickers')
+
+    type(search(), 'flickering flickers')
+    expect(screen.getByRole('status').textContent).toMatch(/Already reported/)
+
+    type(search(), 'zebra giraffe elephant')
+    expect(screen.getByRole('status').textContent).toMatch(/Nothing close/)
+  })
+
   it('with no close post it says so, and the list is empty', async () => {
     await show(seed)
     await screen.findByText('Dark mode flickers')
@@ -412,6 +423,42 @@ describe('writing a post', () => {
     expect(
       within(form()).getByRole('textbox', { name: 'Description' })
     ).toBeTruthy()
+  })
+
+  it('puts the focus on the title when it opens', async () => {
+    await show()
+    await openForm()
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(titleField())
+    })
+  })
+
+  it('asks the kind in a radio group named « Kind », Idea checked at first', async () => {
+    await show()
+    await openForm()
+
+    const group = within(form()).getByRole('radiogroup', { name: 'Kind' })
+    expect(
+      within(group).getByRole<HTMLInputElement>('radio', { name: 'Idea' })
+        .checked
+    ).toBe(true)
+    expect(
+      within(group).getByRole<HTMLInputElement>('radio', { name: 'Bug' })
+        .checked
+    ).toBe(false)
+  })
+
+  it('sends an idea when the kind was left as it was', async () => {
+    const { forum } = await show()
+    await openForm()
+
+    type(titleField(), 'A plain idea')
+    fireEvent.click(send())
+
+    await waitFor(async () => {
+      expect((await forum.fetchPosts(FORUM_ROOM))[0]?.kind).toBe('idea')
+    })
   })
 
   it('an empty title cannot be sent, a typed one can', async () => {
