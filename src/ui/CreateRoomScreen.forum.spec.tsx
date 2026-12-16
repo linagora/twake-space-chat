@@ -8,7 +8,7 @@ import { ALPHA, renderCreateRoom } from '@/test/renderCreateRoom'
 import { CreateRoomView } from './CreateRoomScreen'
 
 /*
- * Need (D945, D187, D208, Clément 2026-12-16): the Create page offers a
+ * Need (D949, D187, D208, Clément 2026-12-16): the Create page offers a
  * « Forum » beside the group chat, the feed and the broadcast. Its form asks
  * for a name, a description and a space; the room is in the clear unless the
  * creator asks for encryption. Created, the forum opens, as any new room.

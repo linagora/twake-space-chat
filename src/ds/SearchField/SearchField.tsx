@@ -40,7 +40,7 @@ export function SearchField({
           minHeight: MIN_HEIGHT[size],
           paddingY: 0.5
         },
-        // A `type="search"` field (the forum's, D945) has the clear button of
+        // A `type="search"` field (the forum's, D949) has the clear button of
         // the SearchBar: not the one of the browser too
         '& input[type="search"]::-webkit-search-cancel-button': {
           display: 'none'

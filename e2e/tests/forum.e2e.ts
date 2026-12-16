@@ -1,4 +1,4 @@
-// A forum room (D945, Clément 2026-12-16): bugs and ideas as posts that
+// A forum room (D949, Clément 2026-12-16): bugs and ideas as posts that
 // people vote for and a moderator gives a status. The owner makes a forum
 // from the Create page and posts a bug; a member looking for a duplicate
 // finds it by searching and votes « Me too »; the owner gives it « Planned ».

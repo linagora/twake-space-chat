@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 /*
- * Need (D945, D3): in a forum room, `?thread=<post>` opens the post in the
+ * Need (D949, D3): in a forum room, `?thread=<post>` opens the post in the
  * side pane, never in a floating thread window; closing the pane removes
  * `?thread=`; another room still opens the thread window; a thread the
  * unread-replies logic would open takes no window slot in a forum room; and

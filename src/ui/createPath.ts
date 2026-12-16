@@ -2,7 +2,7 @@ import { isEmbedded } from '@/app/embedSignIn'
 
 /**
  * What the « New » menu of the room list creates (D75), a Broadcast (D90)
- * and a forum (D945) included.
+ * and a forum (D949) included.
  */
 export type CreateKind =
   'direct' | 'group' | 'feed' | 'space' | 'voice' | 'page' | 'forum'

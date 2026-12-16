@@ -715,10 +715,10 @@
   },
   "PostRow": {
     "status": "no-figma",
-    "note": "Chat only (forum, D945): the vote and the row of a post, drawn in its mockup"
+    "note": "Chat only (forum, D949): the vote and the row of a post, drawn in its mockup"
   },
   "VoteButton": {
     "status": "no-figma",
-    "note": "Chat only (forum, D945): the arrow over the count, drawn in its mockup"
+    "note": "Chat only (forum, D949): the arrow over the count, drawn in its mockup"
   }
 }

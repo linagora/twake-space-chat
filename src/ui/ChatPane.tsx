@@ -8,7 +8,7 @@ import { ForumView } from './lazyPanels'
 import { roomListQuery } from './queries'
 
 /**
- * The centre of a room: its conversation, or, for a forum room (D945), its
+ * The centre of a room: its conversation, or, for a forum room (D949), its
  * posts. The room list says which; until it is read, or for a room it does
  * not hold (a preview), the conversation shows.
  *

@@ -12,7 +12,7 @@ import { ForumView } from './ForumView'
 jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 
 /*
- * Need (D945, Clément 2026-12-16, mockup 7xc4J7hXXZPDVJsHraCszs): the centre
+ * Need (D949, Clément 2026-12-16, mockup 7xc4J7hXXZPDVJsHraCszs): the centre
  * of a forum room. Header (name and count of posts), a search « Describe the
  * bug or the idea… » that finds a duplicate before posting, « New post »,
  * filters All / Bug / Idea / Open, sorts Most voted / Most recent, and the
@@ -116,7 +116,7 @@ describe('the forum room: the list', () => {
         'bug',
         'The app closes right after the logo'
       )
-      // As the server does, the notice of the status is a reply (D945)
+      // As the server does, the notice of the status is a reply (D949)
       await forum.saveStatus(FORUM_ROOM, id, 'planned')
     })
     await screen.findByText('Crash on start')

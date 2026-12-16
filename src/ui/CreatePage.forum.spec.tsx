@@ -10,7 +10,7 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { CreatePage } from './CreatePage'
 
 /*
- * Need (D945, D187, Clément 2026-12-16): on the Create page (/new), a
+ * Need (D949, D187, Clément 2026-12-16): on the Create page (/new), a
  * « Forum » kind sits with the group chat, the feed, the Space and the
  * broadcast. It opens the form of a forum: /new/forum.
  */

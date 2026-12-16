@@ -1,7 +1,7 @@
 import { buildNewRoom, newRoomKind, type CreateValues } from './roomForm'
 
 /*
- * Need (D945): a forum is a room of kind `forum`, in the clear unless the
+ * Need (D949): a forum is a room of kind `forum`, in the clear unless the
  * creator asks, never public with encryption (a public room is in the clear).
  */
 

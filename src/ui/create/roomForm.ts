@@ -29,7 +29,7 @@ export function newRoomKind(kind: Exclude<CreateKind, 'direct'>): NewRoomKind {
 
 /**
  * The room to make from the form. Never public for a Broadcast (it has its
- * own access), encrypted only for a group or a forum (D945) left in the clear
+ * own access), encrypted only for a group or a forum (D949) left in the clear
  * by « public » (a public room is in the clear).
  */
 export function buildNewRoom(

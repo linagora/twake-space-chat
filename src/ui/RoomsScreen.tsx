@@ -574,7 +574,7 @@ function endCloser(
   return forum.postId ? forum.closePost : closeInfo
 }
 
-/** The post of a forum room, in the side pane in place of its info (D945). */
+/** The post of a forum room, in the side pane in place of its info (D949). */
 function forumPostPane(
   roomId: string,
   { postId, closePost }: { postId: string | null; closePost: () => void }
@@ -896,7 +896,7 @@ export function RoomsScreen(): ReactElement {
     }
   }, [isPathEmbedded, location.pathname, location.search])
   const { app, accountKey, releaseNotesRoom } = useChatApp()
-  // The post of a forum room opens in its side pane, never in a window (D945)
+  // The post of a forum room opens in its side pane, never in a window (D949)
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   // The panels a room opens later, and the emoji names of the language:
   // fetched while the browser is idle

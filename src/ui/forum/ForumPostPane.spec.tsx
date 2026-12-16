@@ -11,7 +11,7 @@ import { ForumPostPane } from './ForumPostPane'
 jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 
 /*
- * Need (D945, Clément 2026-12-16): a click on a post opens it in the side
+ * Need (D949, Clément 2026-12-16): a click on a post opens it in the side
  * pane: title, body, « Me too · N » vote, the status, the replies of its
  * thread (the post is a thread root, D3) and a composer that replies in that
  * thread. The status menu shows to whoever may give a status only.
