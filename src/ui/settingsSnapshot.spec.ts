@@ -122,6 +122,7 @@ const input = (
   themeMode: 'dark',
   isAutoplay: false,
   composerStyle: 'compact',
+  composerArm: 'new',
   autoTranslate: 'translate-french',
   userAgent: UA.edgeWindows,
   isInstalled: true,
@@ -151,6 +152,7 @@ describe('the settings snapshot', () => {
       popOutCalls: true,
       isAutoplay: false,
       composerStyle: 'compact',
+      composerArm: 'new',
       autoTranslate: 'translate-french',
       browser: 'edge',
       os: 'windows',
@@ -160,6 +162,15 @@ describe('the settings snapshot', () => {
       viewport: '769-1279',
       screen: '1280-1679'
     })
+  })
+
+  it('tells the composer arm of the account, apart from the style chosen', () => {
+    const snapshot = buildSettingsSnapshot(
+      input({ composerStyle: 'new', composerArm: 'compact' })
+    )
+
+    expect(snapshot.composerStyle).toBe('new')
+    expect(snapshot.composerArm).toBe('compact')
   })
 
   it.each([

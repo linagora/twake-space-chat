@@ -43,6 +43,11 @@ test('a user who did the first run before the update sees only the new steps, on
   await expect(screen.getByTestId('personalize-comfortable')).toHaveCount(0)
   await expect(screen.getByTestId('personalize-theme-system')).toHaveCount(0)
   await expect(screen.getByTestId('personalize-back')).toHaveCount(0)
+  // Mandatory: no cross, no « More options », Escape leaves it open
+  await expect(screen.getByTestId('dialog-close')).toHaveCount(0)
+  await expect(screen.getByTestId('personalize-more')).toHaveCount(0)
+  await browser.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
 
   // Read receipts: one card per choice, each with its live preview
   await expect(screen.getByTestId('seen-style-preview')).toHaveCount(3)
@@ -58,6 +63,8 @@ test('a user who did the first run before the update sees only the new steps, on
   await screen.getByTestId('personalize-next').click()
   await expect(screen.getByTestId('personalize-step')).toHaveText('Step 2 of 3')
   await expect(screen.getByTestId('composer-style-preview')).toHaveCount(2)
+  // One card is preselected, by the arm of the account
+  await expect(screen.getByRole('radio', { checked: true })).toHaveCount(1)
   await screen.getByTestId('personalize-composer-compact').click()
   await expect(screen.getByTestId('personalize-composer-compact')).toBeChecked()
   await expectNoAxeViolations(browser)
@@ -73,7 +80,7 @@ test('a user who did the first run before the update sees only the new steps, on
   await screen.getByTestId('personalize-done').click()
   await expect(dialog).toHaveCount(0)
 
-  // Each choice was saved at once: the settings hold them
+  // The message field is saved on leaving its step: the settings hold it
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await expect(screen.getByTestId('seen-style-names')).toBeChecked()
@@ -107,6 +114,50 @@ test('a user who has seen every step is not asked again', async ({
 
   await app.open('/')
 
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('personalize-dialog')).toHaveCount(0)
+})
+
+test('a user who saw the old message field step is asked the new one, alone', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await browser.evaluate(() => {
+    localStorage.setItem(
+      'twake-chat.personalized',
+      JSON.stringify([
+        'density',
+        'order',
+        'theme',
+        'seen-style',
+        'composer',
+        'align'
+      ])
+    )
+    return true
+  })
+  await app.open('/')
+
+  await expect(screen.getByTestId('personalize-dialog')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 1 of 1')
+  await expect(screen.getByTestId('dialog-close')).toHaveCount(0)
+  await expect(screen.getByTestId('personalize-more')).toHaveCount(0)
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('personalize-dialog')).toBeVisible()
+  await expect(screen.getByTestId('personalize-composer-new')).toBeVisible()
+  await expect(screen.getByTestId('personalize-composer-compact')).toBeVisible()
+  await expectNoAxeViolations(browser)
+
+  // Done confirms the preselected card, and the dialog does not come back
+  await screen.getByTestId('personalize-done').click()
+  await expect(screen.getByTestId('personalize-dialog')).toHaveCount(0)
+  await app.open('/')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('personalize-dialog')).toHaveCount(0)
 })

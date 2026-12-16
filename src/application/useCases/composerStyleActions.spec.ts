@@ -93,6 +93,61 @@ describe('the composer style of the account', () => {
     })
   })
 
+  it('tells what the dialog preselected and whether the user kept it', async () => {
+    const { ports, analytics } = setup()
+
+    await makeSaveComposerStyle(ports)('compact', 'pointer', {
+      ...PLACE,
+      preselected: 'new',
+      kept: false
+    })
+
+    expect(analytics.events).toContainEqual({
+      name: 'composer_style_changed',
+      style: 'compact',
+      input: 'pointer',
+      source: 'dialog',
+      viewport: '769-1279',
+      screen: '1680-up',
+      preselected: 'new',
+      kept: false
+    })
+  })
+
+  it('tells kept when the user confirmed the preselection', async () => {
+    const { ports, analytics } = setup()
+
+    await makeSaveComposerStyle(ports)('new', 'pointer', {
+      ...PLACE,
+      preselected: 'new',
+      kept: true
+    })
+
+    expect(analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'composer_style_changed',
+        preselected: 'new',
+        kept: true
+      })
+    )
+  })
+
+  it('carries neither preselected nor kept for a choice made in the settings', async () => {
+    const { ports, analytics } = setup()
+
+    await makeSaveComposerStyle(ports)('compact', 'pointer', {
+      source: 'settings',
+      viewportWidth: 1300,
+      screenWidth: 1920
+    })
+
+    const [event] = analytics.events.filter(
+      e => e.name === 'composer_style_changed'
+    )
+    expect(Object.keys(event ?? {})).not.toContain('preselected')
+    expect(Object.keys(event ?? {})).not.toContain('kept')
+  })
+
   it('counts a save the server refused, with its error', async () => {
     const { ports, analytics, repository } = setup()
     repository.saveComposerStyle = () =>

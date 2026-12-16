@@ -30,6 +30,7 @@ describe('the analytics catalogue, the snapshot of the settings', () => {
     'popOutCalls',
     'isAutoplay',
     'composerStyle',
+    'composerArm',
     'autoTranslate',
     'browser',
     'os',
