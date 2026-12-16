@@ -8,8 +8,8 @@ import {
 } from 'matrix-js-sdk'
 
 import { type Forum, type ForumError } from '@/application/ports/Forum'
-import { expected } from '@/domain/expected'
-import { FORUM_STATUS_TYPE } from '@/domain/extensions'
+import { expected, ignoreExpected } from '@/domain/expected'
+import { FORUM_POST_FIELD, FORUM_STATUS_TYPE } from '@/domain/extensions'
 import {
   buildForumPostContent,
   canSetForumStatus,
@@ -22,8 +22,8 @@ import {
 import { type Result } from '@/domain/result'
 
 import { liveState } from './liveState'
-import { displayNameOf } from './members'
 import { mainEventsOf } from './mainTimeline'
+import { displayNameOf } from './members'
 
 const VOTE_KEY = '👍'
 
@@ -122,12 +122,16 @@ export class MatrixForum implements Forum {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      const sent = await this.#client.sendMessage(
-        roomId,
-        buildForumPostContent(post) as never
-      )
+      const { body, [FORUM_POST_FIELD]: field } = buildForumPostContent(post)
+      const content = {
+        msgtype: MsgType.Text as const,
+        body,
+        [FORUM_POST_FIELD]: field
+      }
+      const sent = await this.#client.sendMessage(roomId, content)
       return { ok: true, postId: sent.event_id }
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user the post did not go')
       return { ok: false, error: 'request_failed' }
     }
   }
@@ -147,7 +151,8 @@ export class MatrixForum implements Forum {
       if (voted && mine.length === 0) await this.#vote(roomId, postId)
       if (!voted) await this.#takeBack(roomId, mine)
       return { ok: true }
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user the vote did not go')
       return { ok: false, error: 'request_failed' }
     }
   }
@@ -184,13 +189,15 @@ export class MatrixForum implements Forum {
         postId
       )
       // The followers of the thread are told; the notice is read back as no reply
-      await this.#client.sendMessage(roomId, postId, {
-        msgtype: MsgType.Notice,
+      const notice = {
+        msgtype: MsgType.Notice as const,
         body: `Status: ${status.replace('_', ' ')}`,
         [FORUM_STATUS_TYPE]: { status }
-      } as never)
+      }
+      await this.#client.sendMessage(roomId, postId, notice)
       return { ok: true }
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user the status did not go')
       return { ok: false, error: 'request_failed' }
     }
   }

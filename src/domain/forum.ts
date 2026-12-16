@@ -47,7 +47,7 @@ export type PowerLevels = Readonly<Record<string, unknown>>
 /** The level a Matrix room asks for a state event it gives no level to. */
 const DEFAULT_STATE_LEVEL = 50
 const SIMILARITY_STEM = 5
-const SMALL_WORD = 3
+const SMALL_WORD = 5
 
 export function parseForumStatus(value: unknown): ForumStatus | null {
   return FORUM_STATUSES.find(status => status === value) ?? null
@@ -58,16 +58,15 @@ function parseKind(value: unknown): ForumKind | null {
 }
 
 /** A root as a post: its field when it has one, else its first line. */
-export function parseForumRoot(content: Readonly<Record<string, unknown>>): {
+export function parseForumRoot(content: object): {
   title: string
   kind: ForumKind | null
   body: string
 } {
-  const text = typeof content.body === 'string' ? content.body : ''
+  const fields = isRecord(content) ? content : {}
+  const text = typeof fields.body === 'string' ? fields.body : ''
   const [firstLine = ''] = text.split('\n')
-  const own = isRecord(content[FORUM_POST_FIELD])
-    ? content[FORUM_POST_FIELD]
-    : {}
+  const own = isRecord(fields[FORUM_POST_FIELD]) ? fields[FORUM_POST_FIELD] : {}
   return {
     title: typeof own.title === 'string' ? own.title : firstLine,
     kind: parseKind(own.kind),
@@ -75,10 +74,15 @@ export function parseForumRoot(content: Readonly<Record<string, unknown>>): {
   }
 }
 
+/** The content of the root of a post, as any client reads it. */
+export interface ForumPostContent {
+  msgtype: string
+  body: string
+  [FORUM_POST_FIELD]: { title: string; kind: ForumKind }
+}
+
 /** The title on one line, the body « Title, blank line, text ». */
-export function buildForumPostContent(
-  post: NewForumPost
-): Record<string, unknown> {
+export function buildForumPostContent(post: NewForumPost): ForumPostContent {
   const title = post.title.replace(/\s+/g, ' ').trim()
   const text = post.text.trim()
   return {

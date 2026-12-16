@@ -332,6 +332,21 @@ describe('findSimilarPosts, the search for a duplicate', () => {
     expect(ids(findSimilarPosts(posts, 'motifs'))).toEqual([])
   })
 
+  it('counts only the words of five letters or more: a word of three does not make a second match (decision 5)', () => {
+    const found = findSimilarPosts(
+      [
+        aForumPost({
+          id: '$les',
+          title: 'Notifications muettes',
+          body: 'dans les salons'
+        })
+      ],
+      'les notifications'
+    )
+
+    expect(found).toEqual([])
+  })
+
   it('finds nothing when no post is close', () => {
     expect(findSimilarPosts(posts, 'calendrier')).toEqual([])
   })
