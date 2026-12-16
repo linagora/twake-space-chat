@@ -334,6 +334,9 @@ export function Composer({
   // The box of the field, which the suggestions stand over: state, not a
   // ref, as the list reads it while rendering
   const [fieldBox, setFieldBox] = useState<HTMLElement | null>(null)
+  // The row of Compact (« + », pill, send): the panel of « + » starts at the
+  // « + », not at the pill
+  const [rowBox, setRowBox] = useState<HTMLElement | null>(null)
   // The field of the text being written
   const input = {
     get current(): FieldHandle | null {
@@ -723,7 +726,11 @@ export function Composer({
   // The list of suggestions and the dialog of the link, over the field
   const popups = (
     <>
-      <PlusPanel menu={plus} labels={attachMenu} anchor={fieldBox} />
+      <PlusPanel
+        menu={plus}
+        labels={attachMenu}
+        anchor={isCompact ? rowBox : fieldBox}
+      />
       {suggestions.suggestions.length > 0 && suggestions.kind ? (
         <SuggestionList
           id={suggestions.listId}
@@ -932,7 +939,10 @@ export function Composer({
       data-testid="composer"
       {...collapse.handlers}
     >
-      <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
+      <Box
+        ref={setRowBox}
+        sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}
+      >
         {isCompact ? (
           <CompactLayout
             fieldRef={setFieldBox}
