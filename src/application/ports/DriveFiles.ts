@@ -37,11 +37,12 @@ export interface DriveFiles {
   /**
    * Lets the user move a file of the Drive to the folder they choose, through
    * the MOVE intent of Drive (twake-drive `docs/move-intent.md`): its picker
-   * shows over the page, with `confirmLabel` on its confirm button, and owns
+   * shows in `container`, with `confirmLabel` on its confirm button, and owns
    * the cancellation. Resolves the name and the path of the file once moved;
    * null when the user cancels; rejects when Drive cannot be reached or fails.
    */
   organizeFile: (
+    container: HTMLElement,
     fileId: string,
     confirmLabel: string
   ) => Promise<{ name: string; path: string } | null>

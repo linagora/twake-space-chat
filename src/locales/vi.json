@@ -1428,6 +1428,7 @@
     "saveTo": "Lưu vào",
     "movedTo": "Đã chuyển %{name} đến %{path}",
     "moveFailed": "Không thể chuyển tệp. Tệp vẫn ở nơi đã lưu.",
+    "moveTitle": "Chuyển tệp",
     "title": "Twake Drive",
     "open": "Thêm từ Twake Drive",
     "attach": "Đính kèm",

@@ -1428,6 +1428,7 @@
     "saveTo": "Salva in",
     "movedTo": "%{name} spostato in %{path}",
     "moveFailed": "Impossibile spostare il file. Resta dove è stato salvato.",
+    "moveTitle": "Sposta il file",
     "title": "Twake Drive",
     "open": "Aggiungi da Twake Drive",
     "attach": "Allega",

@@ -1428,6 +1428,7 @@
     "saveTo": "Enregistrer ici",
     "movedTo": "%{name} déplacé dans %{path}",
     "moveFailed": "Impossible de déplacer le fichier. Il reste là où il a été enregistré.",
+    "moveTitle": "Déplacer le fichier",
     "title": "Twake Drive",
     "open": "Ajouter depuis Twake Drive",
     "attach": "Joindre",

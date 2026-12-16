@@ -8,10 +8,14 @@
 //   intent, which owns the cancellation): confirming moves it, no copy, and a
 //   toast says the file name and where it went; cancelling says nothing;
 //   a move that fails says so, the file stays where it was saved;
+// - the picker shows in the dialog of the app (IntentDialog), centred and sized
+//   as the other intents, never in a bare layer of the page, where Drive's
+//   picker showed small in a corner (Bob, 2026-12-15): closing the dialog
+//   cancels, a move closes it;
 // - a save that fails says so and shows no popup; clicks while it saves
 //   save once.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { I18n } from 'twake-i18n'
@@ -43,6 +47,8 @@ const photo: Attachment = {
 
 const saveFile = jest.fn()
 const organizeFile = jest.fn()
+/** The box each picker of Drive was given to show in. */
+const boxes: HTMLElement[] = []
 const tracked: { name: string; roomId?: string; input?: string }[] = []
 // Plain functions: `resetMocks` of the Jest config empties every jest.fn
 const mockApp: Record<string, unknown> = {
@@ -92,6 +98,7 @@ jest.mock('./displayPreferences', () => ({
 }))
 
 const withPhoto = aMessage({ id: '$p', text: '', attachment: photo })
+const withSecondPhoto = aMessage({ id: '$q', text: '', attachment: photo })
 
 function Menu(): ReactElement {
   const { actionsFor, dialog } = useMessageActions(
@@ -102,11 +109,17 @@ function Menu(): ReactElement {
     ROOM
   )
   const actions = actionsFor(withPhoto)
+  const second = actionsFor(withSecondPhoto)
   return (
     <>
       {actions.onSaveToDrive && (
         <button type="button" onClick={actions.onSaveToDrive}>
           to drive
+        </button>
+      )}
+      {second.onSaveToDrive && (
+        <button type="button" onClick={second.onSaveToDrive}>
+          second to drive
         </button>
       )}
       {dialog}
@@ -153,6 +166,7 @@ async function saved(): Promise<void> {
 beforeEach(() => {
   jest.clearAllMocks()
   tracked.length = 0
+  boxes.length = 0
   saveFile.mockResolvedValue({ name: 'holiday.png', fileId: 'saved-1' })
   organizeFile.mockResolvedValue({
     name: 'holiday.png',
@@ -162,8 +176,10 @@ beforeEach(() => {
     isSignedIn: () => true,
     signIn: () => Promise.resolve(),
     saveFile: (file: unknown) => saveFile(file) as Promise<unknown>,
-    organizeFile: (id: string, label: string) =>
-      organizeFile(id, label) as Promise<unknown>
+    organizeFile: (box: HTMLElement, id: string, label: string) => {
+      boxes.push(box)
+      return organizeFile(id, label) as Promise<unknown>
+    }
   }
 })
 afterEach(() => {
@@ -290,6 +306,171 @@ describe('« Organize »', () => {
       'Could not move the file. It stays where it was saved.'
     )
     expect(screen.queryByText(/moved to/i)).toBeNull()
+  })
+})
+
+describe('the picker of « Organize » in the dialog of the app', () => {
+  /** A move that stays open until the test settles it. */
+  function pendingMove(): {
+    settle: (moved: { name: string; path: string } | null) => void
+    fail: () => void
+  } {
+    let settle: (moved: { name: string; path: string } | null) => void = () =>
+      undefined
+    let fail: () => void = () => undefined
+    organizeFile.mockReturnValue(
+      new Promise((resolve, reject) => {
+        settle = resolve
+        fail = () => {
+          reject(new Error('conflict'))
+        }
+      })
+    )
+    return { settle, fail }
+  }
+
+  it('shows the picker of Drive inside a dialog, the box Drive draws in', async () => {
+    pendingMove()
+    await saved()
+
+    await click('Organize')
+
+    const dialog = await screen.findByRole('dialog')
+    expect(boxes).toHaveLength(1)
+    expect(dialog.contains(boxes[0] ?? null)).toBe(true)
+  })
+
+  it('has no dialog before « Organize » is pressed', async () => {
+    pendingMove()
+    await saved()
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('leaves the dialog open while the user takes their time', async () => {
+    jest.useFakeTimers()
+    pendingMove()
+    await saved()
+    await click('Organize')
+    await screen.findByRole('dialog')
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(5 * 60_000)
+    })
+
+    expect(screen.queryByRole('dialog')).not.toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('closes the dialog and says where the file went once moved', async () => {
+    const move = pendingMove()
+    await saved()
+    await click('Organize')
+    await screen.findByRole('dialog')
+
+    await act(async () => {
+      move.settle({ name: 'holiday.png', path: '/Projects/holiday.png' })
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect((await screen.findByText(/moved/i)).textContent).toContain(
+      '/Projects'
+    )
+  })
+
+  it('closes the dialog, with no message, when the picker is cancelled inside Drive', async () => {
+    const move = pendingMove()
+    await saved()
+    await click('Organize')
+    await screen.findByRole('dialog')
+
+    await act(async () => {
+      move.settle(null)
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect(screen.queryByText(/moved/i)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('cancels when the user closes the dialog with its Close button: nothing moves, nothing is said', async () => {
+    pendingMove()
+    await saved()
+    await click('Organize')
+    const dialog = await screen.findByRole('dialog')
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect(screen.queryByText(/moved/i)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('cancels when the user presses Escape', async () => {
+    pendingMove()
+    await saved()
+    await click('Organize')
+    const dialog = await screen.findByRole('dialog')
+
+    await act(async () => {
+      fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape' })
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect(screen.queryByText(/moved/i)).toBeNull()
+  })
+
+  it('closes the dialog and says the file stays where it was saved when the move fails', async () => {
+    const move = pendingMove()
+    await saved()
+    await click('Organize')
+    await screen.findByRole('dialog')
+
+    await act(async () => {
+      move.fail()
+      await Promise.resolve()
+    })
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not move the file. It stays where it was saved.'
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens a new dialog at the next « Organize », after one was cancelled', async () => {
+    pendingMove()
+    await saved()
+    await click('Organize')
+    const first = await screen.findByRole('dialog')
+    await act(async () => {
+      fireEvent.click(within(first).getByRole('button', { name: 'Close' }))
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    await click('second to drive')
+    await screen.findByText('Saved to Drive')
+    await click('Organize')
+
+    const second = await screen.findByRole('dialog')
+    expect(second).not.toBe(first)
+    expect(organizeFile).toHaveBeenCalledTimes(2)
   })
 })
 

@@ -390,6 +390,7 @@ export function useMessageActions(
     fileIdOf: driveFileIdOf,
     recordSave: recordDriveSave,
     open: openInDrive,
+    organize: organizeInDrive,
     dialog: driveDialog
   } = useDriveSaves(roomId)
   // Within the click: the sign-in to the Twake SSO is silent, as the Scribe's
@@ -419,12 +420,13 @@ export function useMessageActions(
           roomId,
           input: 'pointer'
         })
-        showSavedToDrive(driveFiles, saved.fileId, t, () => {
+        showSavedToDrive(saved.fileId, t, fileId => {
           app.tracking.trackUiAction({
             name: 'attachment_organized_in_drive',
             roomId,
             input: 'pointer'
           })
+          organizeInDrive(fileId)
         })
       } catch {
         notifyMessageFailed(t('chat.saveToDriveFailed'))
@@ -432,7 +434,7 @@ export function useMessageActions(
         isSaving.current = false
       }
     },
-    [app, driveFiles, recordDriveSave, roomId, t]
+    [app, driveFiles, organizeInDrive, recordDriveSave, roomId, t]
   )
 
   const copyWebLink = useCallback(
