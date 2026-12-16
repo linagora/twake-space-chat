@@ -17,7 +17,11 @@ import { stripBidi } from '@/domain/text'
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { latestMainEvent } from './latestMainEvent'
-import { readEventPowerLevel, readPowerLevel } from './powerLevels'
+import {
+  membersMayAddChannels,
+  readEventPowerLevel,
+  readPowerLevel
+} from './powerLevels'
 import {
   isSwitchedByOwner,
   readOwners,
@@ -75,6 +79,7 @@ export function normalizeSlidingSyncRoom(
   let hasPublicPage = previous?.room.hasPublicPage === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
+  let membersAdd = previous?.room.membersAddChannels === true
   const childRoomIds = new Set(previous?.childRoomIds)
   const declaredParentIds = new Set(previous?.declaredParentIds)
   const botIds = new Set(previous?.botIds)
@@ -112,6 +117,7 @@ export function normalizeSlidingSyncRoom(
     } else if (event.type === 'm.room.power_levels') {
       postPowerLevel = readEventPowerLevel(content, 'm.room.message')
       defaultUserPowerLevel = readPowerLevel(content, 'users_default')
+      membersAdd = membersMayAddChannels(content)
     } else if (event.type === 'm.room.name') {
       stateName = typeof content.name === 'string' ? content.name : ''
     } else if (event.type === 'm.space.child') {
@@ -200,6 +206,7 @@ export function normalizeSlidingSyncRoom(
       ...(gifsOff ? { gifsOff } : {}),
       ...(scribeOn ? { scribeOn } : {}),
       ...(hasPublicPage ? { hasPublicPage } : {}),
+      ...(isSpace && membersAdd ? { membersAddChannels: true } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
         postPowerLevel,

@@ -523,6 +523,81 @@ describe('normalizeSlidingSyncRoom', () => {
     })
   })
 
+  describe('members add channels to a space (D950)', () => {
+    const spaceWith = (
+      levels: Record<string, unknown>
+    ): ReturnType<typeof normalizeSlidingSyncRoom> =>
+      normalizeSlidingSyncRoom(
+        SPACE_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.create', { type: 'm.space' }),
+            makeStateEvent('m.room.power_levels', levels)
+          ]
+        })
+      )
+
+    it('is on when m.space.child asks no more than users_default', () => {
+      expect(
+        spaceWith({ users_default: 0, events: { 'm.space.child': 0 } }).room
+          .membersAddChannels
+      ).toBe(true)
+      expect(
+        spaceWith({ users_default: 10, events: { 'm.space.child': 10 } }).room
+          .membersAddChannels
+      ).toBe(true)
+    })
+
+    it('is off when m.space.child asks more than users_default', () => {
+      expect(
+        spaceWith({ users_default: 0, events: { 'm.space.child': 50 } }).room
+          .membersAddChannels
+      ).toBeUndefined()
+    })
+
+    it('is off without the key: state_default applies, not events_default', () => {
+      expect(
+        spaceWith({ users_default: 0, events_default: 0, state_default: 50 })
+          .room.membersAddChannels
+      ).toBeUndefined()
+    })
+
+    it('turns off when the key is removed in a later power levels event', () => {
+      const on = spaceWith({ users_default: 0, events: { 'm.space.child': 0 } })
+      const off = normalizeSlidingSyncRoom(
+        SPACE_ID,
+        {
+          required_state: [
+            makeStateEvent('m.room.power_levels', {
+              users_default: 0,
+              state_default: 50
+            })
+          ]
+        },
+        on
+      )
+
+      expect(on.room.membersAddChannels).toBe(true)
+      expect(off.room.membersAddChannels).toBeUndefined()
+    })
+
+    it('is said of a space only', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.power_levels', {
+              users_default: 0,
+              events: { 'm.space.child': 0 }
+            })
+          ]
+        })
+      )
+
+      expect(room.membersAddChannels).toBeUndefined()
+    })
+  })
+
   it('maps a direct room and a space', () => {
     const direct = normalizeSlidingSyncRoom(
       ROOM_ID,

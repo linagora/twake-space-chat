@@ -68,6 +68,11 @@ export interface Room {
    */
   gifsOff?: boolean
   /**
+   * Its members may add channels (D950): `m.space.child` asks no more than
+   * `users_default`. Only said of a space; absent when off.
+   */
+  membersAddChannels?: boolean
+  /**
    * Its owner turned the Scribe on (D215): in an encrypted room a draft
    * rewritten by the AI leaves the encryption. Absent when off.
    */
