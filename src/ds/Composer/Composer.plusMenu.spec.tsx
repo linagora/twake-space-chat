@@ -29,7 +29,10 @@ const attachMenu = {
   noResultsLabel: (query: string) => `No actions found for "${query}"`
 }
 
-const spies = () => ({
+const spies = (): Record<
+  'onAttach' | 'drive' | 'poll' | 'meeting' | 'task',
+  jest.Mock
+> => ({
   onAttach: jest.fn(),
   drive: jest.fn(),
   poll: jest.fn(),
