@@ -10,6 +10,12 @@ import { makeFetchComposerStyle, makeSaveComposerStyle } from './roomActions'
  * each choice counted in the analytics.
  */
 
+const PLACE = {
+  source: 'dialog',
+  viewportWidth: 1024,
+  screenWidth: 1920
+} as const
+
 const setup = (): {
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
@@ -35,28 +41,42 @@ describe('the composer style of the account', () => {
   it('is the classic composer once saved, and counts the choice', async () => {
     const { ports, analytics } = setup()
 
-    const result = await makeSaveComposerStyle(ports)('classic', 'pointer')
+    const result = await makeSaveComposerStyle(ports)(
+      'classic',
+      'pointer',
+      PLACE
+    )
 
     expect(result).toEqual({ ok: true })
     expect(await makeFetchComposerStyle(ports)()).toBe('classic')
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'classic',
-      input: 'pointer'
+      input: 'pointer',
+      source: 'dialog',
+      viewport: '769-1279',
+      screen: '1680-up'
     })
   })
 
   it('is the new composer again once chosen back, and counts that too', async () => {
     const { ports, analytics } = setup()
-    await makeSaveComposerStyle(ports)('classic', 'pointer')
+    await makeSaveComposerStyle(ports)('classic', 'pointer', PLACE)
 
-    await makeSaveComposerStyle(ports)('new', 'keyboard')
+    await makeSaveComposerStyle(ports)('new', 'keyboard', {
+      source: 'settings',
+      viewportWidth: 1300,
+      screenWidth: 700
+    })
 
     expect(await makeFetchComposerStyle(ports)()).toBe('new')
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'new',
-      input: 'keyboard'
+      input: 'keyboard',
+      source: 'settings',
+      viewport: '1280-1679',
+      screen: 'under-769'
     })
   })
 
@@ -65,7 +85,11 @@ describe('the composer style of the account', () => {
     repository.saveComposerStyle = () =>
       Promise.resolve({ ok: false, error: 'request_failed' })
 
-    const result = await makeSaveComposerStyle(ports)('classic', 'pointer')
+    const result = await makeSaveComposerStyle(ports)(
+      'classic',
+      'pointer',
+      PLACE
+    )
 
     expect(result).toEqual({ ok: false, error: 'request_failed' })
     expect(analytics.events).toContainEqual({

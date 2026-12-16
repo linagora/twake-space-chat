@@ -113,9 +113,11 @@ export function BubbleAlignCards({
  * through `app.notifications.saveComposerStyle`; a refusal shows in a toast.
  */
 export function ComposerStyleCards({
-  testIdPrefix
+  testIdPrefix,
+  source
 }: {
   testIdPrefix: string
+  source: 'dialog' | 'settings'
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -123,7 +125,12 @@ export function ComposerStyleCards({
   const current = useComposerStyle()
   const save = useMutation({
     mutationFn: (style: ComposerStyle) =>
-      app.notifications.saveComposerStyle(style, 'pointer'),
+      // Widths are read at the click: the window may have been resized since
+      app.notifications.saveComposerStyle(style, 'pointer', {
+        source,
+        viewportWidth: window.innerWidth,
+        screenWidth: window.screen.width
+      }),
     onSuccess: result => {
       if (!result.ok)
         showToast({ message: t('composerStyle.failed'), isError: true })

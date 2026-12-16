@@ -500,6 +500,12 @@ test('after consent, one settings snapshot tells the options of Personalization,
   expect(['mac', 'windows', 'linux', 'ios', 'android', 'other']).toContain(
     snapshot.os
   )
+  // The window and the screen as coarse buckets, never pixels
+  const widths = ['under-769', '769-1279', '1280-1679', '1680-up']
+  expect(Object.keys(snapshot)).toContain('viewport')
+  expect(Object.keys(snapshot)).toContain('screen')
+  expect(widths).toContain(snapshot.viewport)
+  expect(widths).toContain(snapshot.screen)
   // The browser named coarsely, never its user agent
   expect(Object.keys(snapshot)).not.toContain('userAgent')
   const userAgent = await browser.evaluate(() => navigator.userAgent)
