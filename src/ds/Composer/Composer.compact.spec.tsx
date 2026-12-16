@@ -82,6 +82,14 @@ const formatsRow = (): HTMLElement =>
 const scribeRow = (): HTMLElement =>
   screen.getByRole('group', { name: 'Scribe options' })
 
+/** The input line of the field: the closest block around the text that also holds the smiley. */
+const inputLine = (): HTMLElement => {
+  let node: HTMLElement | null = field().parentElement
+  while (node && !node.contains(button('Emoji'))) node = node.parentElement
+  if (!node) throw new Error('no input line')
+  return node
+}
+
 const typeInto = (value: string): void => {
   field().focus()
   field().textContent = value
@@ -217,6 +225,45 @@ describe('Compact Composer, the one row', () => {
     expect(px(style.borderTopWidth)).toBe(1)
   })
 
+  it.each([
+    ['a row of formats is open', () => fireEvent.click(button('Formatting'))],
+    ['Scribe options are open', () => fireEvent.click(button('Scribe'))]
+  ])('rounds the field to 24 px, not 100, while %s', (_, open) => {
+    renderComposer(everything())
+    typeInto('helo')
+    open()
+
+    expect(px(getComputedStyle(pill()).borderRadius)).toBe(24)
+  })
+
+  it('rounds the field to 24 px, not 100, with a file attached', () => {
+    renderComposer({ ...everything(), attachments })
+
+    expect(px(getComputedStyle(pill()).borderRadius)).toBe(24)
+  })
+
+  it('rounds the field to 24 px, not 100, with a reply shown', () => {
+    renderComposer({
+      ...everything(),
+      context: {
+        title: 'Reply to Ada',
+        text: 'Hi',
+        cancelLabel: 'Cancel the reply',
+        onCancel: () => undefined
+      }
+    })
+
+    expect(px(getComputedStyle(pill()).borderRadius)).toBe(24)
+  })
+
+  it('goes back to 100 px when the row closes', () => {
+    renderComposer(everything())
+    fireEvent.click(button('Formatting'))
+    fireEvent.click(button('Formatting'))
+
+    expect(px(getComputedStyle(pill()).borderRadius)).toBe(100)
+  })
+
   it('picks a file at once from « + » alone', () => {
     const pick = jest.spyOn(HTMLInputElement.prototype, 'click')
     renderComposer(everything())
@@ -245,7 +292,7 @@ describe('Compact Composer, the one row', () => {
 })
 
 describe('Compact Composer, « Aa » and the formats row', () => {
-  it('opens the formats over the field, « Aa » shown as open', () => {
+  it('opens the formats in the field, over the input line, « Aa » shown as open', () => {
     renderComposer(everything())
     const toggle = button('Formatting')
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
@@ -253,8 +300,9 @@ describe('Compact Composer, « Aa » and the formats row', () => {
     fireEvent.click(toggle)
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(pill().contains(formatsRow())).toBe(true)
     expect(isBefore(formatsRow(), field())).toBe(true)
-    expect(pill().contains(formatsRow())).toBe(false)
+    expect(inputLine().contains(formatsRow())).toBe(false)
     expect(
       within(formatsRow()).getByRole('button', { name: 'bold' })
     ).toBeTruthy()
@@ -294,29 +342,30 @@ describe('Compact Composer, the Markdown preview eye', () => {
       : null
   const eye = (): HTMLElement => screen.getByTestId('composer-preview-toggle')
 
-  it('is not in the field: the pill holds Scribe, « Aa » and the smiley only', () => {
+  it('is not on the input line: it holds Scribe, « Aa » and the smiley only', () => {
     renderComposer({ ...everything(), toHtml })
     typeInto('Salut **ça va** ?')
 
     expect(screen.queryByTestId('composer-preview-toggle')).toBeNull()
     expect(
-      within(pill())
+      within(inputLine())
         .getAllByRole('button')
         .map(tool => tool.getAttribute('aria-label'))
     ).toEqual(['Scribe', 'Formatting', 'Emoji'])
   })
 
-  it('ends the formats row opened by « Aa », over the field', () => {
+  it('ends the formats row opened by « Aa », inside the field', () => {
     renderComposer({ ...everything(), toHtml })
     typeInto('Salut **ça va** ?')
     fireEvent.click(button('Formatting'))
 
     const last = within(formatsRow()).getAllByRole('button').at(-1)
     if (!last) throw new Error('no format in the row')
-    expect(pill().contains(eye())).toBe(false)
+    expect(pill().contains(eye())).toBe(true)
     expect(isBefore(last, eye())).toBe(true)
     expect(isBefore(eye(), field())).toBe(true)
-    // One row with the formats, never the one of the field
+    expect(inputLine().contains(eye())).toBe(false)
+    // One row with the formats, never the input line
     let shared: HTMLElement | null = last.parentElement
     while (shared && !shared.contains(eye())) shared = shared.parentElement
     expect(shared?.contains(field())).toBe(false)
@@ -339,7 +388,7 @@ describe('Compact Composer, the Markdown preview eye', () => {
 })
 
 describe('Compact Composer, the Scribe row', () => {
-  it('opens its options over the field: correct, improve, tone, translate, summarize', () => {
+  it('opens its options in the field, over the input line: correct, improve, tone, translate, summarize', () => {
     renderComposer(everything())
     typeInto('helo world')
     const toggle = button('Scribe')
@@ -348,8 +397,9 @@ describe('Compact Composer, the Scribe row', () => {
     fireEvent.click(toggle)
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(pill().contains(scribeRow())).toBe(true)
     expect(isBefore(scribeRow(), field())).toBe(true)
-    expect(pill().contains(scribeRow())).toBe(false)
+    expect(inputLine().contains(scribeRow())).toBe(false)
     const names = within(scribeRow())
       .getAllByRole('button')
       .map(option => option.textContent)
@@ -468,11 +518,11 @@ describe('Compact Composer, one second row at a time', () => {
     expect(button('Scribe').getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('keeps Scribe, « Aa » and the smiley, in this order, in the field whichever row is open', () => {
+  it('keeps Scribe, « Aa » and the smiley, in this order, on the input line whichever row is open', () => {
     renderComposer(everything())
     typeInto('helo')
     const inField = (): string[] =>
-      within(pill())
+      within(inputLine())
         .getAllByRole('button')
         .map(tool => tool.getAttribute('aria-label') ?? tool.textContent ?? '')
     const closed = inField()
