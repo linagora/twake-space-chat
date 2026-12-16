@@ -35,12 +35,15 @@ export function ViewerMedia({
   video,
   loadingLabel,
   failedLabel,
+  onImageError,
+  showUnavailable,
   player
 }: Pick<
   ImageViewerProps,
-  'src' | 'alt' | 'video' | 'loadingLabel' | 'failedLabel'
+  'src' | 'alt' | 'video' | 'loadingLabel' | 'failedLabel' | 'onImageError'
 > & {
   isDocument: boolean
+  showUnavailable: boolean
   player: RefObject<HTMLVideoElement | null>
 }): ReactElement | null {
   if (video?.unplayableLabel) {
@@ -51,7 +54,11 @@ export function ViewerMedia({
     )
   }
   // A failed file: no endless loader (a video says why above)
-  if (src === null) return null
+  if (src === null) {
+    return showUnavailable && failedLabel ? (
+      <ImageFailure label={failedLabel} />
+    ) : null
+  }
   if (video) {
     return (
       <ViewerVideo
@@ -77,33 +84,49 @@ export function ViewerMedia({
       />
     )
   }
-  return <ViewerImage key={src} src={src} alt={alt} failedLabel={failedLabel} />
+  return (
+    <ViewerImage
+      key={src}
+      src={src}
+      alt={alt}
+      failedLabel={failedLabel}
+      onImageError={onImageError}
+    />
+  )
 }
 
 /** A picture; its notice instead when the browser cannot draw it. */
 function ViewerImage({
   src,
   alt,
-  failedLabel
-}: {
+  failedLabel,
+  onImageError
+}: Pick<ImageViewerProps, 'alt' | 'failedLabel' | 'onImageError'> & {
   src: string
-  alt: string
-  failedLabel?: string
 }): ReactElement {
   const [isFailed, setIsFailed] = useState(false)
   if (isFailed && failedLabel) {
-    return <Typography sx={{ textAlign: 'center' }}>{failedLabel}</Typography>
+    return <ImageFailure label={failedLabel} />
   }
   return (
     <Box
       component="img"
       src={src}
       alt={alt}
-      onError={() => {
+      onError={event => {
+        onImageError?.(event.currentTarget.src)
         setIsFailed(true)
       }}
       sx={FIT}
     />
+  )
+}
+
+function ImageFailure({ label }: { label: string }): ReactElement {
+  return (
+    <Typography role="alert" sx={{ textAlign: 'center' }}>
+      {label}
+    </Typography>
   )
 }
 

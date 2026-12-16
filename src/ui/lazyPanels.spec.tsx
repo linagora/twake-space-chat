@@ -50,6 +50,7 @@ const CHUNKS = [
   './CreateRoomScreen',
   './RoomPdfViewer',
   './RoomImageViewer',
+  '@/ds/ImageViewer/ImageViewer',
   './EmojiPickerPanel'
 ]
 

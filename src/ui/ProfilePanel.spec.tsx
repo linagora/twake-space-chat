@@ -1076,20 +1076,21 @@ describe('Profile: the card and the picture', () => {
     expect(await within(panel).findByTestId('profile-verify')).toBeTruthy()
   })
 
-  it('the enlarged picture closes on a press, back to the avatar', async () => {
+  it('opens the avatar over the profile without replacing its details', async () => {
     renderPanel({
-      shown: member(BOB, 'Bob', { avatarUrl: 'mxc://server/bob' })
+      shown: member(BOB, 'Bob', { avatarUrl: 'mxc://server/bob' }),
+      status: 'Working'
     })
 
-    await shown()
+    const panel = await shown()
+    const status = await within(panel).findByText('Working')
     fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'info.photoSmall' })
-    )
-    expect(
-      await screen.findByRole('button', { name: 'info.photoLarge' })
-    ).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'info.photoSmall' })).toBeNull()
+    const dialog = await screen.findByRole('dialog', {
+      name: 'info.photoLarge'
+    })
+    expect(await within(dialog).findByRole('img', { name: 'Bob' })).toBeTruthy()
+    expect(within(panel).getByText('Working')).toBe(status)
+    expect(panel.contains(dialog)).toBe(false)
   })
 })
 
@@ -1108,7 +1109,7 @@ describe('Profile: the enlarged picture from the keyboard', () => {
     const avatar = screen.getByRole('button', { name: 'info.photoLarge' })
     avatar.focus()
     fireEvent.click(avatar)
-    const photo = await screen.findByRole('button', { name: 'info.photoSmall' })
+    const photo = await screen.findByRole('dialog', { name: 'info.photoLarge' })
     return { avatar, photo }
   }
 
@@ -1116,7 +1117,7 @@ describe('Profile: the enlarged picture from the keyboard', () => {
   async function avatarBack(): Promise<HTMLElement> {
     await waitFor(() => {
       expect(
-        screen.queryByRole('button', { name: 'info.photoSmall' })
+        screen.queryByRole('dialog', { name: 'info.photoLarge' })
       ).toBeNull()
     })
     return screen.getByRole('button', { name: 'info.photoLarge' })
@@ -1126,9 +1127,7 @@ describe('Profile: the enlarged picture from the keyboard', () => {
     const { photo } = await enlarge()
 
     await waitFor(() => {
-      const dialog = photo.closest('[role="dialog"]')
-      const focused = document.activeElement
-      expect(focused === photo || dialog?.contains(focused) === true).toBe(true)
+      expect(photo.contains(document.activeElement)).toBe(true)
     })
   })
 
@@ -1147,7 +1146,7 @@ describe('Profile: the enlarged picture from the keyboard', () => {
   it('a press closes it and gives the focus back to the avatar', async () => {
     const { photo } = await enlarge()
 
-    fireEvent.click(photo)
+    fireEvent.click(within(photo).getByRole('button', { name: 'common.close' }))
     const avatar = await avatarBack()
     await waitFor(() => {
       expect(document.activeElement).toBe(avatar)

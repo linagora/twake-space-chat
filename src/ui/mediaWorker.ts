@@ -31,22 +31,24 @@ export const subscribeStreamFailures = (listener: () => void): (() => void) => {
 }
 export const streamFailureVersion = (): number => failedVersion
 
+/** Sends a failed worker image to the existing blob fallback, including in portals. */
+export function reportStreamImageFailure(url: string): void {
+  if (!url.includes('/_matrix/client/v1/media/') || failedUrls.has(url)) return
+  failedUrls.add(url)
+  failedVersion++
+  failedListeners.forEach(listener => {
+    listener()
+  })
+}
+
 /** Notes an <img> of the homeserver media that failed (capture: errors do not bubble). */
 function watchImageErrors(): () => void {
   if (typeof document === 'undefined') return () => undefined
   const onError = (event: Event): void => {
     const target = event.target
-    if (
-      !(target instanceof HTMLImageElement) ||
-      !target.src.includes('/_matrix/client/v1/media/')
-    ) {
-      return
+    if (target instanceof HTMLImageElement) {
+      reportStreamImageFailure(target.src)
     }
-    failedUrls.add(target.src)
-    failedVersion++
-    failedListeners.forEach(listener => {
-      listener()
-    })
   }
   document.addEventListener('error', onError, true)
   return () => {

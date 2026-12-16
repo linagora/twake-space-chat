@@ -10,19 +10,19 @@ import {
   type RefObject
 } from 'react'
 
-import { Cross, Download, Icon, Next, Previous } from '@linagora/twake-icons'
-import { Box, Dialog, Typography } from '@linagora/twake-mui'
-
-import { IconAction } from '@/ds/IconAction/IconAction'
-import { PictureInPicture } from '@/ds/icons'
+import { Icon, Next, Previous } from '@linagora/twake-icons'
+import { Box, Dialog } from '@linagora/twake-mui'
 
 import { StepButton } from './StepButton'
+import { ViewerHeader } from './ViewerHeader'
 import { ViewerMedia } from './ViewerMedia'
 import { usePageZoomed, useSwipe } from './useSwipe'
 
 type Step = (input: 'pointer' | 'keyboard') => void
 
 export interface ImageViewerProps {
+  /** An avatar keeps the page visible through the dialog backdrop. */
+  variant?: 'attachment' | 'avatar'
   /** Undefined while it downloads; null when it cannot be shown. */
   src: string | null | undefined
   alt: string
@@ -42,14 +42,17 @@ export interface ImageViewerProps {
   }
   /** The name of the file. */
   title: string
-  downloadLabel: string
+  downloadLabel?: string
   closeLabel: string
   /** What a screen reader says of the loader (« Loading… »). */
   loadingLabel: string
   /** Said in place of an image the browser cannot draw (a TIFF). */
   failedLabel?: string
-  onDownload: () => void
+  onImageError?: (src: string) => void
+  onDownload?: () => void
   onClose: () => void
+  /** The trigger to restore if the library leaves focus on the page body. */
+  returnFocusTo?: RefObject<HTMLElement | null>
   /** The way through the images: absent when there is only one. */
   steps?: {
     previousLabel: string
@@ -64,7 +67,7 @@ export interface ImageViewerProps {
 }
 
 /**
- * The full-screen viewer of an attachment: an image, a PDF or a video.
+ * The full-screen viewer of an attachment or avatar.
  *
  * How it works: a full-screen MUI Dialog, dark in both schemes, with the
  * title, download and close above, the arrows on the sides. A video is a
@@ -73,9 +76,10 @@ export interface ImageViewerProps {
  * file downloads (`src` undefined) a loader shows, over the still of a video
  * when it has one, and over the video until its first frame (ViewerMedia).
  *
- * Used by: RoomImageViewer, RoomPdfViewer.
+ * Used by: AvatarPreview, RoomImageViewer, RoomPdfViewer.
  */
 export function ImageViewer({
+  variant = 'attachment',
   src,
   alt,
   isDocument = false,
@@ -85,10 +89,14 @@ export function ImageViewer({
   closeLabel,
   loadingLabel,
   failedLabel,
+  onImageError,
   onDownload,
   onClose,
+  returnFocusTo,
   steps
 }: ImageViewerProps): ReactElement {
+  const { isAvatar, testId, slotProps, mediaFit, disableEnforceFocus } =
+    VIEWER_LAYOUT[variant]
   const titleId = useId()
   const player = useRef<HTMLVideoElement>(null)
   // On the document of the dialog, not of the app: inside Twake Space it is
@@ -97,67 +105,52 @@ export function ImageViewer({
   useStepKeys(root, steps?.onPrevious, steps?.onNext)
   const zoomed = usePageZoomed()
   const swipe = useSwipe(steps, zoomed)
+  const close = (): void => {
+    const trigger = returnFocusTo?.current
+    onClose()
+    if (trigger) restoreLostFocus(trigger)
+  }
   return (
     <Dialog
       open
       ref={setRoot}
-      onClose={onClose}
+      onClose={close}
       size="full"
       fullScreen
+      disableEnforceFocus={disableEnforceFocus}
       aria-labelledby={titleId}
-      data-testid="image-viewer"
+      data-testid={testId}
+      slotProps={slotProps}
       // Dark in both schemes, as the video player: a light picture keeps
       // its edges, on the paper of the light scheme it had none
       data-theme="dark"
     >
-      {/* Clear of the notch and of the rounded corners (D634) */}
+      <ViewerHeader
+        isAvatar={isAvatar}
+        testId={testId}
+        titleId={titleId}
+        title={title}
+        positionLabel={steps?.positionLabel}
+        video={src ? video : undefined}
+        player={player}
+        downloadLabel={downloadLabel}
+        onDownload={onDownload}
+        closeLabel={closeLabel}
+        onClose={close}
+      />
       <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          pt: 'calc(8px + env(safe-area-inset-top, 0px))',
-          pr: 'calc(8px + env(safe-area-inset-right, 0px))',
-          pb: 1,
-          pl: 'calc(16px + env(safe-area-inset-left, 0px))'
-        }}
-      >
-        <Typography id={titleId} variant="subtitle1" noWrap sx={{ flex: 1 }}>
-          {title}
-        </Typography>
-        {steps ? (
-          <Typography variant="body2" color="text.secondary">
-            {steps.positionLabel}
-          </Typography>
-        ) : null}
-        {video && src ? <CompactButton video={video} player={player} /> : null}
-        <IconAction
-          label={downloadLabel}
-          data-testid="image-viewer-download"
-          onClick={onDownload}
-        >
-          <Icon icon={Download} />
-        </IconAction>
-        <IconAction
-          label={closeLabel}
-          data-testid="image-viewer-close"
-          onClick={onClose}
-        >
-          <Icon icon={Cross} />
-        </IconAction>
-      </Box>
-      <Box
-        data-testid="image-viewer-backdrop"
+        data-testid={`${testId}-backdrop`}
         // A click on the blank area closes; the media and the buttons keep theirs
         onClick={event => {
           if (!(event.target as Element).closest('img,video,iframe,button')) {
-            onClose()
+            close()
           }
         }}
         {...swipe}
         sx={{
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'center',
           minHeight: 0,
           flex: 1,
           // The arrows lie over the picture on a touch screen
@@ -184,12 +177,7 @@ export function ImageViewer({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            flex: 1,
-            minWidth: 0,
-            height: '100%',
-            p: 1,
-            pb: 'calc(8px + env(safe-area-inset-bottom, 0px))',
-            boxSizing: 'border-box'
+            ...mediaFit
           }}
         >
           <ViewerMedia
@@ -199,6 +187,8 @@ export function ImageViewer({
             video={video}
             loadingLabel={loadingLabel}
             failedLabel={failedLabel}
+            onImageError={onImageError}
+            showUnavailable={isAvatar}
             player={player}
           />
         </Box>
@@ -214,6 +204,55 @@ export function ImageViewer({
       </Box>
     </Dialog>
   )
+}
+
+const VIEWER_LAYOUT = {
+  attachment: {
+    isAvatar: false,
+    testId: 'image-viewer',
+    disableEnforceFocus: undefined,
+    slotProps: undefined,
+    mediaFit: {
+      flex: 1,
+      minWidth: 0,
+      height: '100%',
+      p: 1,
+      pb: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+      boxSizing: 'border-box'
+    }
+  },
+  avatar: {
+    isAvatar: true,
+    testId: 'avatar-preview',
+    // twake-mui disables focus containment by default.
+    disableEnforceFocus: false,
+    slotProps: {
+      paper: {
+        sx: {
+          background: 'transparent',
+          boxShadow: 'none',
+          overflow: 'hidden',
+          overscrollBehavior: 'contain'
+        }
+      }
+    },
+    mediaFit: {
+      width: '90vw',
+      // Equal space above and below keeps the image clear of Close.
+      height:
+        'min(85dvh, calc(100dvh - 96px - 2 * env(safe-area-inset-top, 0px)))'
+    }
+  }
+} as const
+
+/** Preserve the dialog library's focus return, including across frames (D111). */
+function restoreLostFocus(trigger: HTMLElement): void {
+  const doc = trigger.ownerDocument
+  doc.defaultView?.requestAnimationFrame(() => {
+    if (doc.hasFocus() && doc.activeElement === doc.body) {
+      trigger.focus({ preventScroll: true })
+    }
+  })
 }
 
 /** ← and → step through the attachments, on the document of the dialog. */
@@ -236,26 +275,4 @@ function useStepKeys(
       doc.removeEventListener('keydown', onKey)
     }
   }, [root, onPrevious, onNext])
-}
-
-/** Hands a video that plays to the corner player (D394). */
-function CompactButton({
-  video,
-  player
-}: {
-  video: NonNullable<ImageViewerProps['video']>
-  player: RefObject<HTMLVideoElement | null>
-}): ReactElement | null {
-  if (video.unplayableLabel !== null) return null
-  return (
-    <IconAction
-      label={video.compactLabel}
-      data-testid="video-viewer-compact"
-      onClick={() => {
-        if (player.current) video.onCompact(player.current)
-      }}
-    >
-      <Icon icon={PictureInPicture} />
-    </IconAction>
-  )
 }

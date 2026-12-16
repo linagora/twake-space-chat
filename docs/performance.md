@@ -55,10 +55,12 @@ images (not SVG) and avatars: the `<img src>` is the media URL, with
 `loading="lazy"` and `decoding="async"`. Encrypted media (decrypted in the
 page) keep the blob path. Without a controlling worker, or when the URL fails
 (a capture listener notes the failed `<img>`, `mediaWorker.ts`), the media is
-downloaded as before. Avatars ask two thumbnail sizes only (96 px up to 48,
+downloaded as before. Inline avatars use two thumbnail sizes (96 px up to 48,
 320 px above, `avatarThumbnailSize`), so a person is fetched once for the
-lists and the messages. The worker keeps thumbnails (not full downloads) in the
-Cache API (`twake-chat.thumbnails:<userId>`): cache first, keyed by URL without the
+lists and the messages. Opening an avatar preview requests a scaled image
+bounded to 1600 px through the same loader. The worker keeps thumbnails
+(not full downloads) in the Cache API (`twake-chat.thumbnails:<userId>`):
+cache first, keyed by URL without the
 token, 300 entries of at most 160 kB (48 MB), oldest out, cleared by
 `forgetAccount` for that account only. One store per account, never shared:
 the page hands the worker its user id with the token, the worker opens the
