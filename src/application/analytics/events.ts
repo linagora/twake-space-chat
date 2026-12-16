@@ -16,6 +16,7 @@ import {
   type NewRoomKind,
   type PageAccess
 } from '@/domain/roomManagement'
+import { type WidthBucket } from '@/domain/screenWidth'
 import { type ScribePrompt } from '@/domain/scribe'
 import { type ShortcutAction } from '@/domain/shortcuts'
 import { type StatusPreset } from '@/domain/text'
@@ -65,6 +66,10 @@ export interface SettingsSnapshotEvent {
   isEmbedded: boolean
   /** Accounts signed in on this browser, 1 to 5. */
   accountCount: number
+  /** Width of the window of this moment, in coarse buckets (D943). */
+  viewport: WidthBucket
+  /** Width of the screen, in coarse buckets (D943). */
+  screen: WidthBucket
 }
 
 /**
@@ -1067,7 +1072,16 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'auto_translate_failed'; errorCode: string }
-  | { name: 'composer_style_changed'; style: ComposerStyle; input: InputMethod }
+  | {
+      name: 'composer_style_changed'
+      style: ComposerStyle
+      input: InputMethod
+      /** The first-run dialog, or Settings › Appearance. */
+      source: 'dialog' | 'settings'
+      /** Width of the window and of the screen, in coarse buckets (D943). */
+      viewport: WidthBucket
+      screen: WidthBucket
+    }
   | { name: 'composer_style_failed'; errorCode: string }
   | {
       name: 'notification_schedule_changed'

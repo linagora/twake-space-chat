@@ -127,6 +127,8 @@ const input = (
   isInstalled: true,
   isEmbedded: false,
   accountCount: 2,
+  viewportWidth: 1024,
+  screenWidth: 1440,
   ...overrides
 })
 
@@ -154,8 +156,34 @@ describe('the settings snapshot', () => {
       os: 'windows',
       isInstalled: true,
       isEmbedded: false,
-      accountCount: 2
+      accountCount: 2,
+      viewport: '769-1279',
+      screen: '1280-1679'
     })
+  })
+
+  it.each([
+    [768, 'under-769'],
+    [1279, '769-1279'],
+    [1280, '1280-1679'],
+    [1680, '1680-up']
+  ])(
+    'tells a window of %i px as the coarse bucket %s, never the pixels',
+    (viewportWidth, bucket) => {
+      const snapshot = buildSettingsSnapshot(input({ viewportWidth }))
+
+      expect(snapshot.viewport).toBe(bucket)
+      expect(JSON.stringify(snapshot)).not.toContain(String(viewportWidth))
+    }
+  )
+
+  it('tells the screen apart from the window', () => {
+    const snapshot = buildSettingsSnapshot(
+      input({ viewportWidth: 700, screenWidth: 1920 })
+    )
+
+    expect(snapshot.viewport).toBe('under-769')
+    expect(snapshot.screen).toBe('1680-up')
   })
 
   it('says the high contrast follows the system when none was chosen', () => {
