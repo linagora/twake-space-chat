@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
@@ -282,5 +282,36 @@ describe('the Summarize submenu of the header menu', () => {
     fireEvent.click(screen.getByText('summary.custom'))
     fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
     expect(onPick).not.toHaveBeenCalled()
+  })
+})
+
+describe('the assistant entry of the header menu on a phone', () => {
+  it('shows the animated icon of the assistant', () => {
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        {withToasts(
+          <RoomHeaderMenu
+            roomId="!room:localhost"
+            isDirect={false}
+            peerId={null}
+            name="Team"
+            notificationLevel="all"
+            onOpenInfo={() => undefined}
+            onOpenProfile={() => undefined}
+            assistant={{
+              label: 'Invite my assistant',
+              onClick: () => undefined
+            }}
+          />
+        )}
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByTestId('header-more'))
+
+    expect(
+      within(screen.getByTestId('menu-invite-assistant')).getByTestId(
+        'assistant-icon'
+      )
+    ).toBeTruthy()
   })
 })

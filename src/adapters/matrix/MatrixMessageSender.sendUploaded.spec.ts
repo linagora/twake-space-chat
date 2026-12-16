@@ -1,5 +1,5 @@
 // Need of 2026-12-15 (Bob, designer): the files of a gallery go up first, the
-// messages are sent once every file is up, back to back (D940).
+// messages are sent once every file is up, back to back (D944).
 // `uploadAttachment` puts a file on the server and sends nothing;
 // `sendUploaded` sends what was uploaded, in order.
 import { createClient } from 'matrix-js-sdk'

@@ -21,6 +21,7 @@ import { type Directory } from '@/application/ports/Directory'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type DriveSaves } from '@/application/ports/DriveSaves'
+import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type IntentFetch } from '@/application/ports/IntentFetch'
@@ -420,6 +421,7 @@ export function createChatApp(deps: {
   taskCreator?: TaskCreator
   /** Absent without Twake Tasks and the Twake SSO: no card of a task. */
   taskReader?: TaskReader
+  driveShareReader?: DriveShareReader
   /** Absent without Twake Tasks and the Twake SSO: a card of a task is read only. */
   taskEditor?: TaskEditor
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
@@ -478,6 +480,7 @@ export function createChatApp(deps: {
     meetingScheduler,
     taskCreator,
     taskReader,
+    driveShareReader,
     taskEditor,
     callFrame,
     calendarAvailability,
@@ -610,6 +613,8 @@ export function createChatApp(deps: {
     taskReader: taskReader ?? null,
     /** Null without Twake Tasks and the Twake SSO: a card of a task is read only. */
     taskEditor: taskEditor ?? null,
+    /** Null without Twake Drive: no card of a share. */
+    driveShareReader: driveShareReader ?? null,
     /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */

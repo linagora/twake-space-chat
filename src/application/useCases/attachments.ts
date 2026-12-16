@@ -145,7 +145,7 @@ export type UploadAttachment = (
 ) => Promise<UploadAttachmentResult>
 
 /**
- * Puts a file of a gallery on the server and sends nothing (D89, D940):
+ * Puts a file of a gallery on the server and sends nothing (D89, D944):
  * `sendUploadedAttachments` sends the gallery once every file is up. Its
  * failure is tracked here, its sending there.
  */

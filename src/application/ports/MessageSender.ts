@@ -11,7 +11,7 @@ import {
 } from './ChatRepository'
 
 /**
- * A file on the server, not sent yet (D89, D940): plain data, it goes through the
+ * A file on the server, not sent yet (D89, D944): plain data, it goes through the
  * shared worker (D19). `content` is the message as the adapter will send it,
  * read by the adapter alone: in an encrypted room it holds the key of the
  * file, so it never leaves the device but in that message.

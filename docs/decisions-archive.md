@@ -3126,6 +3126,18 @@ with a confirmation).
   (`IconAction`, named « Forget » by its tooltip) beside it.
 - Each archived room is a row with a divider.
 
+## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
+
+- The name a user gives a person in « Edit » (address book of ToM) now shows
+  in the room list, the header and the senders of messages, not only in the
+  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
+  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
+  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
+  name a direct room takes.
+- « Edit » is offered for any direct conversation: a person not in the
+  address book is added to it under that name.
+- Not yet: names inside replies, mentions, reactions and thread summaries.
+
 ## D303. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
 
 Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.
@@ -3896,6 +3908,29 @@ without a button ».
   longer shown, as « Chats in common » shows none.
 - A space with no channel shows no card.
 - The Space landing card lists no channels: nothing changes there.
+## D360. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
+
+Bob, on the « Edit » of a channel: « This screen mixes two types of
+settings. Remove the section that describes the public link. »; Clément
+crossed out the title « Public page », its help and « Change the cover
+image ». Bob also asked that the colour tint the messages and be light;
+Clément settled it: the colour is the one of the public web page only, never
+a colour of the room in Chat, where every room looks the same.
+
+- **Edit**: under the switch « Public web page », one card « Colour of the
+  page », while the room has a public page, for whoever may change the
+  settings. No title, no help, no cover button: a cover set before stays on
+  the page (saving a colour keeps `cover_url`), it is no longer changed
+  from Chat.
+- **Palette**: ToM takes any `#rrggbb` in `accent_color` and has no palette
+  of its own (default `#2b6cb0`). It paints the accent behind the cover, the
+  avatar and the pressed reactions, with white text on them, and as the
+  border of the posts; the text of the posts never sits on it. So the light
+  pastels Bob asked for would be unreadable there: the dots are the colours
+  of the Drive palette on which white text keeps 4.5:1 (8 of 20), as the
+  page shows them. Lighter colours need ToM to draw dark text on them first.
+  The folders keep the whole palette (`ColorDots` takes a `palette`).
+- A colour picked before outside these dots is kept and shows no dot ticked.
 ## D361. The fields of a form in a centred column of 680 px (asked by Swann, decided by Clément, 2026-10-23; updates D340)
 
 - Feedback (Swann): on a large screen « New broadcast » ran its fields and
@@ -4150,6 +4185,19 @@ them from the state events of the main timeline already loaded, and
   on a phone too.
 - The capital of D209 is set on names only (class `capitalised-name`, from
   `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
+## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
+
+Clément: an `.svg` shown only as a download chip. It is now an `image`
+(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
+Media tab show it. A script can hide in an SVG, so the SVG is never what the
+page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
+in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
+revokes that URL at once and keeps a PNG blob (at least 512 px on its long
+side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
+origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
+SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
+PDF: already opened in the viewer by the browser (#655); see the CSP below.
+
 ## D393. Toasts are centred in the main pane, at the size of twake-mui (asked by Clément, 2026-10-26; Notion feedback 2026-10-23 #1; updates D273)
 
 - Tester: « Contact added. » showed centred on the whole window, over the

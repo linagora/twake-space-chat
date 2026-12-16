@@ -1,4 +1,4 @@
-// Need of 2026-12-15 (Bob, designer, D940): `uploadAttachment` puts the file
+// Need of 2026-12-15 (Bob, designer, D944): `uploadAttachment` puts the file
 // on the server and builds the message without sending it; it crosses the
 // shared worker (D19), so what it gives is plain data. In an encrypted room
 // the file, and its thumbnail, go up encrypted: the message carries `file`

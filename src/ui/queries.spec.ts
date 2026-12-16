@@ -143,7 +143,9 @@ describe('the registry of keys and the sync', () => {
     'intent-service',
     // The card of a task a message links to: read once when shown, Tasks is
     // not refetched at each sync
-    'task'
+    'task',
+    // The card of a Drive share: read from Drive, never by the Matrix sync
+    'drive-share'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

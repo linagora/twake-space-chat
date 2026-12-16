@@ -6,10 +6,10 @@ import {
   type ReactNode
 } from 'react'
 
-import { Assistant, Icon } from '@linagora/twake-icons'
 import { Typography } from '@linagora/twake-mui'
 
 import { type ScribePrompt } from '@/domain/scribe'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { TimeMark } from '@/ds/MessageBubble/TimeMark'
 import { RichText } from '@/ds/RichText/RichText'
 
@@ -265,7 +265,7 @@ export function TranslationMark({
       label={t(
         isShown ? 'scribe.originalTooltip' : 'scribe.translateAgainTooltip'
       )}
-      icon={<Icon icon={Assistant} size={14} />}
+      icon={<AssistantIcon size={14} />}
       data-testid={
         isShown ? 'message-show-original' : 'message-show-translation'
       }
