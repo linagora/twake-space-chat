@@ -21,9 +21,16 @@ twake-chat-side-service. This module keeps it to its owner:
 """
 
 import asyncio
+import hmac
+import json
 import logging
 import re
 from typing import Any, Mapping, Optional, Tuple
+
+try:
+    from synapse.http.server import DirectServeJsonResource
+except ImportError:  # the specs run without Synapse
+    DirectServeJsonResource = object
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +40,8 @@ PROFILE = "app.twake.bot.profile"
 NOT_SPAM = "NOT_SPAM"
 FORBIDDEN = "M_FORBIDDEN"
 MAX_NAME = 48
+MAX_OWNERS = 100
+OWNERS_PATH = "/_twake/bots/deactivated-owners"
 MAX_DISPLAYNAME_LEN = 256  # Synapse's own limit (handlers/profile.py)
 TRIES = 3
 RETRY_WAIT = 1
@@ -107,6 +116,45 @@ def bots_to_remove(event: Any, state: Mapping, server_name: str) -> list:
     ]
 
 
+class DeactivatedOwners(DirectServeJsonResource):
+    """Which of these owners are deactivated: the side service asks, with the hs_token."""
+
+    def __init__(self, api: Any, hs_token: str):
+        if DirectServeJsonResource is not object:
+            super().__init__()
+        self._api = api
+        self._hs_token = hs_token
+
+    def _allowed(self, request: Any) -> bool:
+        header = request.getHeader(b"Authorization") or b""
+        expected = f"Bearer {self._hs_token}".encode()
+        return hmac.compare_digest(header, expected)
+
+    def _owners(self, request: Any) -> Optional[list]:
+        try:
+            owners = json.loads(request.content.read())["owners"]
+        except (ValueError, KeyError, TypeError):
+            return None
+        if not isinstance(owners, list) or len(owners) > MAX_OWNERS:
+            return None
+        if not all(isinstance(o, str) and self._api.is_mine(o) for o in owners):
+            return None
+        return owners
+
+    async def _async_render_POST(self, request: Any) -> Tuple[int, dict]:
+        if not self._allowed(request):
+            return 401, {"errcode": "M_UNAUTHORIZED", "error": "bad token"}
+        owners = self._owners(request)
+        if owners is None:
+            return 400, {"errcode": "M_BAD_JSON", "error": "owners: up to 100 ids of this server"}
+        deactivated = []
+        for owner in owners:
+            info = await self._api.get_userinfo_by_id(owner)
+            if info is not None and info.is_deactivated:
+                deactivated.append(owner)
+        return 200, {"deactivated": deactivated}
+
+
 class TwakeBots:
     def __init__(self, config: dict, api: Any):
         self._api = api
@@ -118,6 +166,7 @@ class TwakeBots:
             user_may_join_room=self.user_may_join_room,
             user_may_invite=self.user_may_invite,
         )
+        api.register_web_resource(OWNERS_PATH, DeactivatedOwners(api, self._hs_token))
         api.register_third_party_rules_callbacks(
             on_new_event=self.on_new_event,
             on_user_deactivation_status_changed=self.on_user_deactivation_status_changed,

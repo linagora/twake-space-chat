@@ -1,6 +1,8 @@
 """python3 -m unittest discover synapse-module"""
 
 import asyncio
+import io
+import json
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -312,6 +314,9 @@ class FakeApi:
         self.memberships = []
         self.posts = []
         self.profile_lookups = []
+        self.resources = {}
+        self.userinfo = {}
+        self.userinfo_calls = []
         self.http_client = SimpleNamespace(post_json_get_json=self.post_json_get_json)
 
     def register_spam_checker_callbacks(self, **callbacks):
@@ -319,6 +324,13 @@ class FakeApi:
 
     def register_third_party_rules_callbacks(self, **callbacks):
         self.rules.update(callbacks)
+
+    def register_web_resource(self, path, resource):
+        self.resources[path] = resource
+
+    async def get_userinfo_by_id(self, user_id):
+        self.userinfo_calls.append(user_id)
+        return self.userinfo.get(user_id)
 
     def is_mine(self, user_id):
         return user_id.endswith(f":{HOME}")
@@ -550,6 +562,91 @@ class OwnerDeactivated(unittest.TestCase):
     def test_a_call_that_works_waits_for_nothing(self):
         calls, waits = self.deactivate_while_failing(0)
         self.assertEqual((len(calls), waits), (1, []))
+
+
+DEACTIVATED_OWNERS = "/_twake/bots/deactivated-owners"
+OTHER = f"@carol:{HOME}"
+
+
+def post_request(body, token="hs-secret"):
+    """A POST as Synapse hands it to a DirectServeJsonResource."""
+    raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+    headers = {} if token is None else {b"authorization": f"Bearer {token}".encode()}
+    return SimpleNamespace(
+        content=io.BytesIO(raw), getHeader=lambda name: headers.get(name.lower())
+    )
+
+
+class DeactivatedOwners(unittest.TestCase):
+    """The side service asks which owners are deactivated, with the hs_token."""
+
+    def ask(self, body, token="hs-secret", deactivated=(ALICE,), known=(ALICE, BOB)):
+        bots, api = build()
+        for user in known:
+            api.userinfo[user] = SimpleNamespace(is_deactivated=user in deactivated)
+        resource = api.resources[DEACTIVATED_OWNERS]
+        code, answer = run(resource._async_render_POST(post_request(body, token)))
+        return code, answer, api
+
+    def test_the_resource_is_registered(self):
+        bots, api = build()
+        self.assertIn(DEACTIVATED_OWNERS, api.resources)
+
+    def test_it_lists_the_owners_who_are_deactivated(self):
+        code, answer, _ = self.ask({"owners": [ALICE, BOB]})
+        self.assertEqual((code, answer), (200, {"deactivated": [ALICE]}))
+
+    def test_nobody_is_deactivated(self):
+        code, answer, _ = self.ask({"owners": [ALICE, BOB]}, deactivated=())
+        self.assertEqual((code, answer), (200, {"deactivated": []}))
+
+    def test_an_unknown_user_is_not_listed(self):
+        code, answer, _ = self.ask({"owners": [ALICE, OTHER]})
+        self.assertEqual((code, answer), (200, {"deactivated": [ALICE]}))
+
+    def test_an_empty_list_answers_an_empty_list(self):
+        code, answer, api = self.ask({"owners": []})
+        self.assertEqual((code, answer), (200, {"deactivated": []}))
+        self.assertEqual(api.userinfo_calls, [])
+
+    def test_a_wrong_token_is_refused_and_nobody_is_looked_up(self):
+        code, _answer, api = self.ask({"owners": [ALICE]}, token="nope")
+        self.assertEqual(code, 401)
+        self.assertEqual(api.userinfo_calls, [])
+
+    def test_a_missing_token_is_refused_and_nobody_is_looked_up(self):
+        code, _answer, api = self.ask({"owners": [ALICE]}, token=None)
+        self.assertEqual(code, 401)
+        self.assertEqual(api.userinfo_calls, [])
+
+    def test_the_token_is_checked_before_the_body(self):
+        code, _answer, _api = self.ask({"owners": "nonsense"}, token="nope")
+        self.assertEqual(code, 401)
+
+    def test_a_body_that_is_not_a_list_of_ids_of_this_server_is_refused(self):
+        for body in (
+            {"owners": ALICE},
+            {"owners": [1]},
+            {"owners": [None]},
+            {"owners": ["alice"]},
+            {"owners": [OUTSIDER]},
+            {"owners": [ALICE, OUTSIDER]},
+            {"other": []},
+            [ALICE],
+            b"not json",
+        ):
+            with self.subTest(body=body):
+                code, _answer, api = self.ask(body)
+                self.assertEqual(code, 400)
+                self.assertEqual(api.userinfo_calls, [])
+
+    def test_a_hundred_owners_pass_and_a_hundred_and_one_do_not(self):
+        many = [f"@u{n}:{HOME}" for n in range(101)]
+        code, _answer, _api = self.ask({"owners": many[:100]})
+        self.assertEqual(code, 200)
+        code, _answer, api = self.ask({"owners": many})
+        self.assertEqual(code, 400)
+        self.assertEqual(api.userinfo_calls, [])
 
 
 if __name__ == "__main__":

@@ -163,6 +163,18 @@ done
 expect 'the side service hears of it' "$(cat "$data/hook.txt" 2>/dev/null)" \
   '/_twake/bots/owner-deactivated Bearer bots-hs-token {"owner":"@carol:localtest"}'
 
+# The side service asks which owners are deactivated, with the hs_token
+asked() { # [authorization header] → body of POST /_twake/bots/deactivated-owners
+  curl -s -X POST "$url/_twake/bots/deactivated-owners" ${1:+-H "authorization: $1"} \
+    -d '{"owners":["@carol:localtest","@bob:localtest"]}'
+}
+expect 'it lists the deactivated owner and not the active one' \
+  "$(asked 'Bearer bots-hs-token' | jq -c .)" '{"deactivated":["@carol:localtest"]}'
+expect 'it refuses a call without the hs_token' \
+  "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/_twake/bots/deactivated-owners" -d '{"owners":[]}')" 401
+expect 'it refuses a wrong hs_token' \
+  "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/_twake/bots/deactivated-owners" -H 'authorization: Bearer nope' -d '{"owners":[]}')" 401
+
 echo '— the side service drops a device and a bot, with its as_token alone'
 devices_of() { api "$as" GET "/_matrix/client/v3/devices?user_id=@$1:localtest" | jq -r '[.devices[].device_id] | sort | join(",")'; }
 expect 'it lists the devices of a bot' "$(devices_of bot.alice.helper)" AGENT
