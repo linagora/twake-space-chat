@@ -22,6 +22,8 @@ export interface VideoPreviewProps {
   playLabel: string
   /** A press on the tile or on play: the caller opens the viewer. */
   onOpen: () => void
+  /** In a tile of an album: fills its tile, no margin, no duration under it. */
+  isTile?: boolean
 }
 
 /**
@@ -39,16 +41,17 @@ export function VideoPreview({
   height,
   durationLabel,
   playLabel,
-  onOpen
+  onOpen,
+  isTile = false
 }: VideoPreviewProps): ReactElement {
   return (
     <Box
       data-testid="video-preview"
       sx={{
         width,
-        minWidth: 160,
+        minWidth: isTile ? 0 : 160,
         maxWidth: '100%',
-        mt: 0.5,
+        mt: isTile ? 0 : 0.5,
         borderRadius: 2,
         overflow: 'hidden',
         bgcolor: 'action.hover'
@@ -60,7 +63,7 @@ export function VideoPreview({
         sx={{
           position: 'relative',
           aspectRatio: `${String(width)} / ${String(height)}`,
-          minHeight: 120,
+          minHeight: isTile ? 0 : 120,
           bgcolor: 'common.black',
           cursor: 'pointer'
         }}
@@ -75,7 +78,7 @@ export function VideoPreview({
               display: 'block',
               width: '100%',
               height: '100%',
-              objectFit: 'contain'
+              objectFit: isTile ? 'cover' : 'contain'
             }}
           />
         ) : null}
@@ -112,7 +115,7 @@ export function VideoPreview({
           </IconAction>
         </Box>
       </Box>
-      {durationLabel ? (
+      {durationLabel && !isTile ? (
         <Typography
           variant="caption"
           color="text.secondary"

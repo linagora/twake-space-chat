@@ -5,12 +5,15 @@ import { randomId } from '@/domain/randomId'
 import { type ComposerAttachments } from '@/ds/Composer/AttachmentStrip'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
+import { OutgoingAlbums } from './OutgoingAlbums'
 import { OutgoingList } from './OutgoingList'
 import { StagedViewer } from './StagedViewer'
+import { splitGallery } from './outgoingAlbum'
 import { type StagedFile } from './outgoingFiles'
 import { pickedMentions } from './pickedMentions'
 import { stagedTile } from './stagedTile'
 import { useI18n, type Translate } from './useI18n'
+import { useOutgoingAlbums } from './useOutgoingAlbums'
 import { useOutgoingQueue } from './useOutgoingQueue'
 import { useStagedFiles } from './useStagedFiles'
 
@@ -57,6 +60,32 @@ function queueBatch(
 }
 
 /**
+ * Sends the confirmed files: the pictures and videos as one album when there
+ * are two or more, the rest as messages of their own. The caption is the
+ * album's, or else the last file's (D89).
+ */
+function sendStaged(
+  staged: readonly StagedFile[],
+  caption: string,
+  mentions: Mention[],
+  replyToId: string | null,
+  addAlbum: ReturnType<typeof useOutgoingAlbums>['add'],
+  queue: ReturnType<typeof useOutgoingQueue>['queue']
+): void {
+  const { media, others } = splitGallery(staged)
+  const hasGallery = media.length > 0
+  if (hasGallery) addAlbum(media, caption, mentions, replyToId)
+  if (others.length > 0)
+    queueBatch(
+      others,
+      queue,
+      hasGallery ? '' : caption,
+      hasGallery ? [] : mentions,
+      hasGallery ? null : replyToId
+    )
+}
+
+/**
  * Sends files picked, dropped or pasted, in the room or in a thread. They
  * wait as tiles above the text field (`composerAttachments`, D136); nothing
  * leaves before the composer sends them with `confirm`, all at once, its text
@@ -91,6 +120,7 @@ export function useAttachmentSender(
   const { t } = useI18n()
   const { outgoing, progress, currentId, queue, stop, retry, discard } =
     useOutgoingQueue(roomId, threadId, report)
+  const galleries = useOutgoingAlbums(roomId, threadId, report)
   const waiting = useStagedFiles(roomId, threadId, report, composerFocus)
   const { staged, viewing, setViewingId } = waiting
 
@@ -104,12 +134,20 @@ export function useAttachmentSender(
     const replyToId = reply?.id ?? null
     if (replyToId) reply?.clear()
     waiting.empty()
-    queueBatch(staged, queue, caption, pickedMentions(picked), replyToId)
+    sendStaged(
+      staged,
+      caption,
+      pickedMentions(picked),
+      replyToId,
+      galleries.add,
+      queue
+    )
   }
 
   return {
     send: waiting.add,
-    isSending: outgoing.some(entry => !entry.isFailed),
+    isSending:
+      outgoing.some(entry => !entry.isFailed) || galleries.albums.length > 0,
     progress,
     confirm,
     composerAttachments:
@@ -125,15 +163,23 @@ export function useAttachmentSender(
       />
     ) : null,
     outgoing:
-      outgoing.length > 0 ? (
-        <OutgoingList
-          entries={outgoing}
-          currentId={currentId}
-          progress={progress}
-          onCancel={stop}
-          onRetry={retry}
-          onDiscard={discard}
-        />
+      outgoing.length > 0 || galleries.albums.length > 0 ? (
+        <>
+          <OutgoingAlbums
+            albums={galleries.albums}
+            onCancel={galleries.stop}
+            onRetry={galleries.retry}
+            onDiscard={galleries.discard}
+          />
+          <OutgoingList
+            entries={outgoing}
+            currentId={currentId}
+            progress={progress}
+            onCancel={stop}
+            onRetry={retry}
+            onDiscard={discard}
+          />
+        </>
       ) : null
   }
 }

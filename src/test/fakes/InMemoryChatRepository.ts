@@ -17,7 +17,12 @@ import {
   type TypingPerson,
   type Change
 } from '@/application/ports/ChatRepository'
-import { type MessageSender } from '@/application/ports/MessageSender'
+import {
+  type MessageSender,
+  type SendUploadedError,
+  type UploadAttachmentResult,
+  type UploadedAttachment
+} from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import {
   type RoomList,
@@ -30,7 +35,11 @@ import {
   type ActivityReaction,
   type ActivityThread
 } from '@/domain/activity'
-import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import {
+  computeAttachmentKind,
+  type AttachmentUpload,
+  type UploadProgress
+} from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type DeletedChats } from '@/domain/deletedChats'
 import {
@@ -635,6 +644,68 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The files `uploadAttachment` put up, by the id their content carries. */
+  readonly #uploaded = new Map<string, AttachmentUpload>()
+
+  uploadAttachment(
+    _roomId: string,
+    file: AttachmentUpload,
+    onProgress?: (progress: UploadProgress) => void
+  ): Promise<UploadAttachmentResult> {
+    const id = `upload${String(this.#uploaded.size + 1)}`
+    this.#uploaded.set(id, file)
+    onProgress?.({ loaded: file.data.length, total: file.data.length })
+    const { name, mimeType } = file
+    return Promise.resolve({
+      ok: true,
+      uploaded: {
+        name,
+        mimeType,
+        isEncrypted: false,
+        content: { id }
+      }
+    })
+  }
+
+  sendUploaded(
+    roomId: string,
+    uploaded: readonly UploadedAttachment[],
+    threadId: string | null,
+    replyToId: string | null
+  ): Promise<Result<SendUploadedError>> {
+    return this.#send(() => {
+      uploaded.forEach((sent, index) => {
+        const up = this.#uploaded.get(String(sent.content.id))
+        if (!up) return
+        const isLast = index === uploaded.length - 1
+        const file = {
+          ...up,
+          caption: isLast ? sent.caption : undefined,
+          captionMentions: isLast ? sent.captionMentions : undefined
+        }
+        const answers = index === 0 ? replyToId : null
+        this.sentAttachments.push({
+          roomId,
+          file,
+          threadId,
+          replyToId: answers
+        })
+        this.#showSent(roomId, file.caption ?? '', answers, {
+          attachment: {
+            kind: computeAttachmentKind(file.mimeType),
+            name: file.name,
+            mimeType: file.mimeType,
+            size: file.data.length,
+            isEncrypted: false,
+            dimensions: file.dimensions ?? null,
+            duration: file.duration ?? null,
+            ...(file.batch !== undefined && { batch: file.batch })
+          }
+        })
+      })
+    })
+  }
+
   cancelAttachment(): Promise<void> {
     return Promise.resolve()
   }
@@ -1128,7 +1199,7 @@ export class InMemoryChatRepository
     roomId: string,
     text: string,
     replyToId: string | null = null,
-    extra: Pick<Message, 'calendarEvent'> = {}
+    extra: Partial<Pick<Message, 'calendarEvent' | 'attachment'>> = {}
   ): string {
     const echo = this.#echo(roomId, text, replyToId, extra)
     const messages = this.#messages[roomId]
@@ -1141,7 +1212,7 @@ export class InMemoryChatRepository
     roomId: string,
     text: string,
     replyToId: string | null,
-    extra: Pick<Message, 'calendarEvent'> = {}
+    extra: Partial<Pick<Message, 'calendarEvent' | 'attachment'>> = {}
   ): Message {
     this.#echoCount += 1
     return {

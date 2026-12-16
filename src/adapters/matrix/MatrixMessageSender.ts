@@ -18,7 +18,12 @@ import {
   type SendMessageError,
   type SendMessageResult
 } from '@/application/ports/ChatRepository'
-import { type MessageSender } from '@/application/ports/MessageSender'
+import {
+  type MessageSender,
+  type SendUploadedError,
+  type UploadAttachmentResult,
+  type UploadedAttachment
+} from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
@@ -27,7 +32,8 @@ import { liveState } from './liveState'
 import {
   buildCaptionEdit,
   readAttachment,
-  sendAttachment
+  sendUploadedContent,
+  uploadAttachment
 } from './matrixAttachments'
 import { buildEditContent, newlyMentioned } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
@@ -40,6 +46,14 @@ import { threadRootFor } from './threadRoot'
 const ROOM_SYNC_WAIT_MS = 10_000
 
 /** What the user writes to a room: messages, replies, edits, reactions. */
+function withCaption(
+  content: Readonly<Record<string, unknown>>,
+  caption: string | undefined,
+  mentions: readonly Mention[] | undefined
+): Readonly<Record<string, unknown>> {
+  return caption ? buildCaptionEdit(content, caption, mentions) : content
+}
+
 export class MatrixMessageSender implements MessageSender {
   readonly #client: MatrixClient
   readonly #notify: () => void
@@ -86,6 +100,38 @@ export class MatrixMessageSender implements MessageSender {
     onProgress?: (progress: UploadProgress) => void,
     uploadId?: string
   ): Promise<Result<SendAttachmentError>> {
+    const result = await this.uploadAttachment(
+      roomId,
+      file,
+      onProgress,
+      uploadId
+    )
+    if (!result.ok) return result
+    try {
+      await sendUploadedContent(
+        this.#client,
+        roomId,
+        withCaption(
+          result.uploaded.content,
+          file.caption,
+          file.captionMentions
+        ),
+        threadId,
+        // A quoted message still on its way has a local id
+        replyToId ? await this.sentEventId(roomId, replyToId) : null
+      )
+    } catch (error) {
+      return { ok: false, error: sendFailureReason(error) }
+    }
+    return { ok: true }
+  }
+
+  async uploadAttachment(
+    roomId: string,
+    file: AttachmentUpload,
+    onProgress?: (progress: UploadProgress) => void,
+    uploadId?: string
+  ): Promise<UploadAttachmentResult> {
     const room = await this.#roomWhenSynced(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
     if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
@@ -94,17 +140,24 @@ export class MatrixMessageSender implements MessageSender {
     const abortController = new AbortController()
     if (uploadId) this.#uploads.set(uploadId, abortController)
     try {
-      await sendAttachment(
+      const isEncrypted = await isRoomEncrypted(this.#client, roomId)
+      const content = await uploadAttachment(
         this.#client,
-        roomId,
-        file,
-        await isRoomEncrypted(this.#client, roomId),
-        threadId,
-        // A quoted message still on its way has a local id
-        replyToId ? await this.sentEventId(roomId, replyToId) : null,
+        { ...file, caption: undefined, captionMentions: undefined },
+        isEncrypted,
         onProgress,
         abortController
       )
+      const { name, mimeType } = file
+      return {
+        ok: true,
+        uploaded: {
+          name,
+          mimeType,
+          isEncrypted,
+          content
+        }
+      }
     } catch (error) {
       return {
         ok: false,
@@ -115,7 +168,33 @@ export class MatrixMessageSender implements MessageSender {
     } finally {
       if (uploadId) this.#uploads.delete(uploadId)
     }
-    return { ok: true }
+  }
+
+  async sendUploaded(
+    roomId: string,
+    uploaded: readonly UploadedAttachment[],
+    threadId: string | null,
+    replyToId: string | null
+  ): Promise<Result<SendUploadedError>> {
+    // A file uploaded in the clear must never go out in a room now encrypted
+    const isEncrypted = await isRoomEncrypted(this.#client, roomId)
+    if (uploaded.some(file => file.isEncrypted !== isEncrypted)) {
+      return { ok: false, error: 'room_encryption_changed' }
+    }
+    const replyTo = replyToId ? await this.sentEventId(roomId, replyToId) : null
+    return this.#send(roomId, async () => {
+      for (const [index, file] of uploaded.entries()) {
+        await sendUploadedContent(
+          this.#client,
+          roomId,
+          index === uploaded.length - 1
+            ? withCaption(file.content, file.caption, file.captionMentions)
+            : file.content,
+          threadId,
+          index === 0 ? replyTo : null
+        )
+      }
+    })
   }
 
   cancelAttachment(uploadId: string): Promise<void> {

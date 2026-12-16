@@ -88,6 +88,15 @@ The key lives in `e2e/.env` (`OPENROUTER_API_KEY`), untracked and readable by
 its owner only, or in the environment (CI secret). Model:
 `anthropic/claude-sonnet-5.5`.
 
+## D15. No iframe: Twake Space links to Chat (decided, 2026-10-05)
+
+Replaces the iframe of D1 and the `/intents` and `postMessage` of D7. Twake
+Space sends the user to Twake Chat with a normal navigation to a URL that names
+the room (`/rooms/:roomId`); Chat is a full page that signs the user in with
+its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
+Twake Space needs from Chat (unread counts, threads of a channel) is to define
+with its team: without a frame it cannot come from `postMessage`.
+
 ## D16. The Matrix session lives as long as the tab (decided, 2026-10-05; replaced by D72)
 
 Deviates from `twake-react-app` section 8 (tokens in memory only) for the

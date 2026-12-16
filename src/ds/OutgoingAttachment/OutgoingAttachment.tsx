@@ -49,8 +49,18 @@ export interface OutgoingAttachmentProps {
 // Room for the ring and the button over the picture
 const MIN_SIDE = 112
 
+/** A round button over a picture: white on a dark disc, readable on any image. */
+export const ON_PICTURE = {
+  color: 'common.white',
+  bgcolor: 'rgba(0, 0, 0, 0.5)',
+  '&:hover': {
+    bgcolor: 'rgba(0, 0, 0, 0.7)',
+    [CANNOT_HOVER]: { bgcolor: 'rgba(0, 0, 0, 0.5)' }
+  }
+} as const
+
 /** The ring of the upload, its percentage inside. */
-function ProgressRing({
+export function ProgressRing({
   progress,
   label,
   size
@@ -108,18 +118,7 @@ export function OutgoingAttachment({
       size="small"
       data-testid="outgoing-cancel"
       onClick={onCancel}
-      sx={
-        kind === 'file'
-          ? undefined
-          : {
-              color: 'common.white',
-              bgcolor: 'rgba(0, 0, 0, 0.5)',
-              '&:hover': {
-                bgcolor: 'rgba(0, 0, 0, 0.7)',
-                [CANNOT_HOVER]: { bgcolor: 'rgba(0, 0, 0, 0.5)' }
-              }
-            }
-      }
+      sx={kind === 'file' ? undefined : ON_PICTURE}
     >
       <Icon icon={Cross} />
     </IconAction>
