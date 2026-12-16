@@ -427,6 +427,43 @@ describe('MatrixForum.fetchPosts', () => {
     })
   })
 
+  it('does not list a deleted message as a post', async () => {
+    const gone = post('$gone', BOB, 'Supprimé', 'bug', '', 1)
+    const kept = post('$kept', BOB, 'Gardé', 'bug', '', 2)
+    const { forum, room } = await world({ posts: [gone, kept] })
+    gone.makeRedacted(
+      new MatrixEvent({
+        type: EventType.RoomRedaction,
+        event_id: '$redaction',
+        room_id: ROOM_ID,
+        sender: BOB,
+        redacts: '$gone',
+        content: {}
+      }),
+      room
+    )
+
+    expect((await forum.fetchPosts(ROOM_ID)).map(p => p.id)).toEqual(['$kept'])
+  })
+
+  it('does not list the edit of a post as a post', async () => {
+    const edit = message(
+      '$edit',
+      BOB,
+      {
+        body: '* Titre corrigé',
+        'm.new_content': { msgtype: 'm.text', body: 'Titre corrigé' },
+        'm.relates_to': { rel_type: 'm.replace', event_id: '$root' }
+      },
+      5
+    )
+    const { forum } = await world({
+      posts: [post('$root', BOB, 'Titre', 'bug', '', 1), edit]
+    })
+
+    expect((await forum.fetchPosts(ROOM_ID)).map(p => p.id)).toEqual(['$root'])
+  })
+
   it('lists nothing for a room it does not hold', async () => {
     const { forum } = await world()
 
@@ -527,9 +564,9 @@ describe('MatrixForum.saveStatus', () => {
 
     const notices = sent.filter(s => s.path.includes('/send/m.room.message'))
     expect(notices).toHaveLength(1)
+    expect(String(notices[0]?.body.body)).toMatch(/\S/)
     expect(notices[0]?.body).toMatchObject({
       msgtype: 'm.notice',
-      body: expect.stringMatching(/\S/),
       [STATUS]: { status: 'done' },
       'm.relates_to': { rel_type: 'm.thread', event_id: '$root' }
     })
@@ -623,6 +660,12 @@ describe('MatrixForum.fetchCanSetStatus', () => {
     })
 
     expect(await forum.fetchCanSetStatus(ROOM_ID)).toBe(true)
+  })
+
+  it('says no for a room whose power levels it has not received', async () => {
+    const { forum } = await world()
+
+    expect(await forum.fetchCanSetStatus(ROOM_ID)).toBe(false)
   })
 
   it('says no for a room it does not hold', async () => {

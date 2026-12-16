@@ -328,6 +328,10 @@ describe('findSimilarPosts, the search for a duplicate', () => {
     expect(ids(findSimilarPosts(posts, 'le thème'))).toEqual([])
   })
 
+  it('compares the first letters of a word, from its first: « motifs » is not « notifications »', () => {
+    expect(ids(findSimilarPosts(posts, 'motifs'))).toEqual([])
+  })
+
   it('finds nothing when no post is close', () => {
     expect(findSimilarPosts(posts, 'calendrier')).toEqual([])
   })
@@ -388,6 +392,15 @@ describe('canSetForumStatus', () => {
         '@anyone:t'
       )
     ).toBe(true)
+  })
+
+  it('gives a member nobody listed the level 0 when the room has no users_default', () => {
+    expect(canSetForumStatus({ events: { [STATUS]: 1 } }, '@anyone:t')).toBe(
+      false
+    )
+    expect(canSetForumStatus({ events: { [STATUS]: 0 } }, '@anyone:t')).toBe(
+      true
+    )
   })
 
   it('reads a room without power levels as the Matrix defaults: a member cannot', () => {
