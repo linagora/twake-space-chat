@@ -4390,3 +4390,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Duplicates**: posts sharing min(2, words) words of 5+ letters by their first 5.
 - **Risk**: one request per post for the votes; other clients see threads and 👍.
 - **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
+
+## D950. Members may add channels to a space (2026-12-16)
+
+Owner switch: on puts `m.space.child` at `users_default`; off (default) removes the key. Moves: channel admins. Risk: removal too.
