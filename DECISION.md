@@ -4244,7 +4244,7 @@ Owner switch: on puts `m.space.child` at `users_default`; off (default) removes 
 - **Risk**: one request to their well-known and to their ToM per server; their ToM may ask for terms (`M_TERMS_NOT_SIGNED`), then the card stays bare.
 - `src/adapters/tom/RemoteTomPeople.ts`, `src/application/useCases/directory.ts`; specs `RemoteTomPeople.spec.ts`, `directory.spec.ts`.
 
-## Dxxx. The « + » menu with search, in both composers (asked by Clément, 2026-12-16; prototype of Bob and Swann)
+## D954. The « + » menu with search, in both composers (asked by Clément, 2026-12-16; prototype of Bob and Swann)
 
 The « + » of the Modern and of the Compact composer opens a panel of actions above the field, with a search.
 - **Open**: « + » shows a cross (named « Close ») while the panel is open; the search takes the place of the text in the same box, after a fixed « / » that is never part of the draft. The draft is hidden, not cleared, and comes back on Escape, Close or after an action.
