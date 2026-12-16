@@ -61,7 +61,7 @@ const BOT: MyBot = {
 const ROOM = '!room:twake.test'
 const TASKS = 'https://tasks.twake.test'
 const CALENDAR = 'https://twake.test/calendar'
-const CREATE = 'Create a task'
+const CREATE = 'Create task'
 const WITH_ASSISTANT = 'Create a task with the assistant'
 
 const info: RoomInfo = {
@@ -212,11 +212,11 @@ describe('« / » offers the app actions in a room', () => {
         'Quote',
         'Bulleted list',
         'Numbered list',
-        'Add from device'
+        'Upload from device'
       ])
     })
 
-    it('lists « Create a task » with TWAKE_TASKS_URL', async () => {
+    it('lists « Create task » with TWAKE_TASKS_URL', async () => {
       renderPane({ tasksUrl: TASKS })
       await typeInto('/')
 
@@ -224,13 +224,13 @@ describe('« / » offers the app actions in a room', () => {
       expect(offered()).not.toContain(WITH_ASSISTANT)
     })
 
-    it('lists « Schedule a meeting » and « Associate a meeting » where Calendar shows in Chat and the user may change the meetings', async () => {
+    it('lists « Create event » and « Associate a meeting » where Calendar shows in Chat and the user may change the meetings', async () => {
       renderPane({ calendar: true })
       await typeInto('/')
       await settle()
 
       expect(offered()).toEqual(
-        expect.arrayContaining(['Schedule a meeting', 'Associate a meeting'])
+        expect.arrayContaining(['Create event', 'Associate a meeting'])
       )
     })
 
@@ -239,7 +239,7 @@ describe('« / » offers the app actions in a room', () => {
       await typeInto('/')
       await settle()
 
-      expect(offered()).toContain('Schedule a meeting')
+      expect(offered()).toContain('Create event')
       expect(offered()).not.toContain('Associate a meeting')
     })
 
@@ -248,7 +248,7 @@ describe('« / » offers the app actions in a room', () => {
       await typeInto('/')
       await settle()
 
-      expect(offered()).not.toContain('Schedule a meeting')
+      expect(offered()).not.toContain('Create event')
       expect(offered()).not.toContain('Associate a meeting')
     })
 
@@ -318,7 +318,7 @@ describe('« / » offers the app actions in a room', () => {
     })
   })
 
-  describe('« Create a task »', () => {
+  describe('« Create task »', () => {
     it('opens the form of Tasks with an empty draft, « /query » taken out and the rest of the text kept', async () => {
       const { creator, repository, analytics } = renderPane({
         tasksUrl: TASKS
@@ -327,7 +327,7 @@ describe('« / » offers the app actions in a room', () => {
 
       fireEvent.click(option(CREATE))
 
-      await screen.findByRole('dialog', { name: CREATE })
+      await screen.findByRole('dialog', { name: 'Create a task' })
       await waitFor(() => {
         expect(creator.asked).toHaveLength(1)
       })
@@ -373,12 +373,12 @@ describe('« / » offers the app actions in a room', () => {
   })
 
   describe('the meeting actions', () => {
-    it('« Schedule a meeting » opens the form of Calendar in its dialog, as the « + » does', async () => {
+    it('« Create event » opens the form of Calendar in its dialog, as the « + » does', async () => {
       const { scheduler } = renderPane({ calendar: true })
-      const input = await typeInto('/sch')
+      const input = await typeInto('/cre')
       await settle()
 
-      fireEvent.click(option('Schedule a meeting'))
+      fireEvent.click(option('Create event'))
 
       await screen.findByRole('dialog', { name: 'Schedule a meeting' })
       await waitFor(() => {

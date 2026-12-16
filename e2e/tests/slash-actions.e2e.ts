@@ -64,16 +64,16 @@ test('« / » lists the actions of the app, and « Schedule a meeting » opens t
   const list = screen.getByRole('listbox')
   for (const name of [
     'Quote',
-    'Schedule a meeting',
-    'Create a task',
-    'Add from device'
+    'Create event',
+    'Create task',
+    'Upload from device'
   ]) {
     await expect(list.getByRole('option', { name })).toBeVisible()
   }
   await expect(
     list.getByRole('option', { name: 'Create a task with the assistant' })
   ).toHaveCount(0)
-  await browser.keyboard.type('sch')
+  await browser.keyboard.type('cre')
   await screen.getByTestId('slash-action-meeting').click()
 
   await expect(
