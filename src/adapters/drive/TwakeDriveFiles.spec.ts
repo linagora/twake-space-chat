@@ -5,6 +5,7 @@
 // files reach the service at the handshake (`sendData` of cozy-interapp,
 // which replaces the data of the intent before `ready`): a `File` cannot go
 // through the JSON of the stack.
+import { waitFor } from '@testing-library/react'
 import Intents from 'cozy-interapp'
 
 import { TwakeDriveFiles } from './TwakeDriveFiles'
@@ -45,6 +46,10 @@ class FakeDrive {
   requests: string[] = []
   /** What the frame left in the page once the intent settled. */
   elements: HTMLElement[] = []
+  /** The service never answers: the intent stays open until it is stopped. */
+  isOpenEnded = false
+  /** How many started intents were stopped. */
+  stops = 0
 
   install(): () => void {
     const realFetch = global.fetch
@@ -77,6 +82,7 @@ class FakeDrive {
             this.elements.push(element)
             this.hiddenAtStart = element.hidden === true
             const settled = new Promise((resolve, reject) => {
+              if (this.isOpenEnded) return
               // The service answers once the caller had its turn to hand the data
               setTimeout(() => {
                 // Like uploadFiles.js of Drive: `references`, when present, has one entry per file
@@ -97,6 +103,7 @@ class FakeDrive {
                 this.handshake = next
               },
               stop: () => {
+                this.stops += 1
                 frame.remove()
               }
             })
@@ -552,9 +559,23 @@ describe('TwakeDriveFiles.openFile', () => {
   })
 })
 
+/** What `pending` resolves to, or 'pending' when it has not settled after 200 ms. */
+async function settledWithin<T>(pending: Promise<T>): Promise<T | 'pending'> {
+  return Promise.race([
+    pending,
+    new Promise<'pending'>(resolve =>
+      setTimeout(() => {
+        resolve('pending')
+      }, 200)
+    )
+  ])
+}
+
 describe('TwakeDriveFiles.organizeFile', () => {
   let drive: FakeDrive
   let restore: () => void
+  // The box of the dialog of Chat: the picker of Drive shows in it, as the viewer
+  let container: HTMLElement
   const MOVED = {
     _id: 'file-1',
     name: 'report.pdf',
@@ -564,6 +585,7 @@ describe('TwakeDriveFiles.organizeFile', () => {
   beforeEach(() => {
     drive = new FakeDrive()
     restore = drive.install()
+    container = document.createElement('div')
   })
   afterEach(() => {
     restore()
@@ -572,29 +594,40 @@ describe('TwakeDriveFiles.organizeFile', () => {
 
   it('asks Drive for a MOVE intent on io.cozy.files', async () => {
     drive.outcome = { done: [MOVED] }
-    await filesOf().organizeFile('file-1', 'Save to')
+    await filesOf().organizeFile(container, 'file-1', 'Save to')
     expect(drive.action).toBe('MOVE')
     expect(drive.doctype).toBe('io.cozy.files')
   })
 
   it('hands Drive the id of the saved file and the label of the confirm button', async () => {
     drive.outcome = { done: [MOVED] }
-    await filesOf().organizeFile('file-1', 'Enregistrer dans')
+    await filesOf().organizeFile(container, 'file-1', 'Enregistrer dans')
     expect(drive.createData).toEqual({
       fileIds: ['file-1'],
       confirmLabel: 'Enregistrer dans'
     })
   })
 
-  it('shows the picker of Drive: its frame is not in a hidden element', async () => {
+  it('shows the picker of Drive in the box it is given, never in a hidden element', async () => {
     drive.outcome = { done: [MOVED] }
-    await filesOf().organizeFile('file-1', 'Save to')
+    await filesOf().organizeFile(container, 'file-1', 'Save to')
+    expect(drive.elements).toEqual([container])
     expect(drive.hiddenAtStart).toBe(false)
+  })
+
+  it('puts nothing of its own over the page: no layer in the body, the dialog sizes the picker', async () => {
+    drive.outcome = { cancelled: true }
+    const pending = filesOf().organizeFile(container, 'file-1', 'Save to')
+    await Promise.resolve()
+    expect(document.body.children).toHaveLength(0)
+    await pending
   })
 
   it('resolves the name and the path of the file once moved', async () => {
     drive.outcome = { done: [MOVED] }
-    expect(await filesOf().organizeFile('file-1', 'Save to')).toEqual({
+    expect(
+      await filesOf().organizeFile(container, 'file-1', 'Save to')
+    ).toEqual({
       name: 'report.pdf',
       path: '/Projects/report.pdf'
     })
@@ -602,27 +635,43 @@ describe('TwakeDriveFiles.organizeFile', () => {
 
   it('resolves null when the user cancels the picker, which owns the cancellation', async () => {
     drive.outcome = { cancelled: true }
-    expect(await filesOf().organizeFile('file-1', 'Save to')).toBeNull()
+    expect(
+      await filesOf().organizeFile(container, 'file-1', 'Save to')
+    ).toBeNull()
   })
 
   it('rejects when the intent ends in error', async () => {
     drive.outcome = { error: new Error('invalid_config') }
-    await expect(filesOf().organizeFile('file-1', 'Save to')).rejects.toThrow(
-      'invalid_config'
-    )
+    await expect(
+      filesOf().organizeFile(container, 'file-1', 'Save to')
+    ).rejects.toThrow('invalid_config')
   })
 
   it('rejects when the stack cannot be signed in, and asks Drive nothing', async () => {
     const signedOut = { ...sso, getIdToken: (): null => null }
     await expect(
-      filesOf(signedOut).organizeFile('file-1', 'Save to')
+      filesOf(signedOut).organizeFile(container, 'file-1', 'Save to')
     ).rejects.toThrow()
     expect(drive.action).toBeUndefined()
   })
 
+  it('stops the intent of Drive and resolves null when its dialog closes, so nothing stays pending', async () => {
+    drive.isOpenEnded = true
+    document.body.appendChild(container)
+    const pending = filesOf().organizeFile(container, 'file-1', 'Save to')
+    await waitFor(() => {
+      expect(drive.elements).toEqual([container])
+    })
+
+    container.remove()
+
+    expect(await settledWithin(pending)).toBeNull()
+    expect(drive.stops).toBe(1)
+  })
+
   it('never calls the files API of the stack', async () => {
     drive.outcome = { done: [MOVED] }
-    await filesOf().organizeFile('file-1', 'Save to')
+    await filesOf().organizeFile(container, 'file-1', 'Save to')
     expect(drive.requests.filter(url => url.includes('/files'))).toEqual([])
   })
 
@@ -634,9 +683,10 @@ describe('TwakeDriveFiles.organizeFile', () => {
     ]) {
       drive.outcome = outcome
       await filesOf()
-        .organizeFile('file-1', 'Save to')
+        .organizeFile(container, 'file-1', 'Save to')
         .catch(() => undefined)
       expect(document.body.children).toHaveLength(0)
+      expect(container.querySelector('iframe')).toBeNull()
     }
   })
 })
