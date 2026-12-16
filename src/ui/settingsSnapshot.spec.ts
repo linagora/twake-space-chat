@@ -168,14 +168,21 @@ describe('the settings snapshot', () => {
     [1280, '1280-1679'],
     [1680, '1680-up']
   ])(
-    'tells a window of %i px as the coarse bucket %s, never the pixels',
+    'tells a window of %i px as the coarse bucket %s',
     (viewportWidth, bucket) => {
-      const snapshot = buildSettingsSnapshot(input({ viewportWidth }))
-
-      expect(snapshot.viewport).toBe(bucket)
-      expect(JSON.stringify(snapshot)).not.toContain(String(viewportWidth))
+      expect(buildSettingsSnapshot(input({ viewportWidth })).viewport).toBe(
+        bucket
+      )
     }
   )
+
+  it('never tells the pixels of the window or of the screen', () => {
+    const snapshot = buildSettingsSnapshot(
+      input({ viewportWidth: 1003, screenWidth: 2011 })
+    )
+
+    expect(JSON.stringify(snapshot)).not.toMatch(/1003|2011/)
+  })
 
   it('tells the screen apart from the window', () => {
     const snapshot = buildSettingsSnapshot(

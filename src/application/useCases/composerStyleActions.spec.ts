@@ -2,7 +2,10 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-import { makeFetchComposerStyle, makeSaveComposerStyle } from './roomActions'
+import {
+  makeFetchComposerStyle,
+  makeSaveComposerStyle
+} from './composerStyleActions'
 
 /*
  * The composer of the account (need of Clément, 2026-11-13): the new one,
