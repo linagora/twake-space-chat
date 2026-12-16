@@ -169,10 +169,19 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # The build id a tab compares with /version.json (D594)
-          build-args: BUILD_ID=${{ github.sha }}
+          # The build id a tab compares with /version.json (D594), and where the
+          # source maps go (docs/release.md)
+          build-args: |
+            BUILD_ID=${{ github.sha }}
+            SENTRY_URL=${{ vars.SENTRY_URL }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          secrets: ${{ secrets.SENTRY_AUTH_TOKEN != '' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # The secret is not part of the cache key: a tag rebuilds the app, so
+          # that a cached build whose upload failed is not reused without maps
+          no-cache-filters: ${{ startsWith(github.ref, 'refs/tags/v') && 'build' || '' }}
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
