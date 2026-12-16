@@ -87,6 +87,7 @@ export function ForumView({
             role="alert"
             action={
               <Button
+                data-testid="forum-retry"
                 color="inherit"
                 size="small"
                 onClick={() => {

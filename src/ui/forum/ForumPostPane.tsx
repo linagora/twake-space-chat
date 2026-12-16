@@ -117,7 +117,12 @@ function Missing({
           severity="error"
           role="alert"
           action={
-            <Button color="inherit" size="small" onClick={onRetry}>
+            <Button
+              data-testid="forum-retry"
+              color="inherit"
+              size="small"
+              onClick={onRetry}
+            >
               {t('common.retry')}
             </Button>
           }
