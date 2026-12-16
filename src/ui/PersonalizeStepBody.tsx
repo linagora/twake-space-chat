@@ -158,7 +158,9 @@ const STEPS: Record<
   composer: {
     title: 'display.composerStyle',
     help: 'personalize.helpComposer',
-    body: () => <ComposerStyleCards testIdPrefix="personalize-composer" />
+    body: () => (
+      <ComposerStyleCards testIdPrefix="personalize-composer" source="dialog" />
+    )
   },
   align: {
     title: 'display.align',

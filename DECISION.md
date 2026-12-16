@@ -4306,19 +4306,6 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - **Cost**: the status and the presence of a person read at once share one `GET /presence` (`MatrixPresence`).
 - `splitStatusEmoji`, `src/ui/StatusEmoji.tsx`; `e2e/tests/status-emoji.e2e.ts`.
 
-## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
-
-- « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
-- A choice is a submenu, a form a dialog: never inside a menu.
-- Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
-
-## D940. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
-
-- **What**: the picker of Drive (`TwakeDrivePicker`) is given up as `intent-timeout` 60 s after the click, no longer 30 s. Mail, Calendar and Tasks keep 30 s.
-- **Why**: Sentry TWAKE-CHAT-2P (19 events, 5 users since 2026-11-26): the stack answers the intent (`POST /intents` 200), but Drive's frame sends no `readyToUse` within 30 s on slow links (users in Vietnam, an Android phone).
-- **Risk**: on a stack that really fails, the skeleton shows 30 s longer before the toast. The close button of the dialog stays shown meanwhile.
-- **Matrix spec** (D418): not concerned.
-
 ## D941. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
 
 - **Before**: a dark band at the top of the timeline, under the glass header (D914), which covered it.
@@ -4371,6 +4358,14 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Supervision**: the bot is one more account of Chat (D373), read only by default: no receipt, typing, presence, push or ring. « Take over » writes as the bot, each message marked `app.twake.bot.sent_by_owner: true`. The header of a room with a bot says its owner may read it.
 - **Deviation from the spec**: nothing in the spec says « this is a bot »; Chat reads `@bot.` as it reads `@bot_` (`BOT_ID_PATTERN`), on any server: restricting it to the own one is the change left open by D214. The name « (bot de …) » is what a person of another client sees.
 - **Risks**: the agent holds a full token (Matrix has no narrower one) and may withhold the keys of its encrypted messages from `SUPERVISION` or replace the backup: the side service records the backup version and master key before the agent token, checks every bot each minute and, on another device, backup or master key, deletes every device but `SUPERVISION` and suspends the bot until a new token. What an agent reads goes to its AI provider, outside our control. The registration `@.*` of the side service, wider than this one, is to be narrowed separately.
+
+## D947. Analytics tell the screen size, in coarse buckets (asked by Clément, 2026-12-16; updates D805)
+
+- **Why**: to test the Modern composer against the Compact one by screen size. Next steps: the Compact composer, then a mandatory choice with a random preselection.
+- **What**: `settings_snapshot` carries `viewport` (the window) and `screen`; `composer_style_changed` carries `source` (`dialog` or `settings`), `viewport` and `screen`. Four buckets only: `under-769` (the phone layout), `769-1279`, `1280-1679`, `1680-up` (`widthBucketOf`, `src/domain/screenWidth.ts`). Never exact pixels.
+- **Risk**: the screen width adds a little to fingerprinting: four buckets keep it coarse. The snapshot is weekly, so its window size is that of that moment.
+- **Matrix spec** (D418): not concerned, analytics only.
+- `src/ui/settingsSnapshot.ts`, `makeSaveComposerStyle`, `e2e/tests/analytics.e2e.ts`.
 
 ## Dxxx. The Compact composer replaces the Classic one (asked by Clément, 2026-12-16; updates D681, D675, D930; designers Bob and Swann)
 

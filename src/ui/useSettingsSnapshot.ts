@@ -74,7 +74,9 @@ export function useSettingsSnapshot(isGranted: boolean): void {
         userAgent: navigator.userAgent,
         isInstalled: isInstalled(),
         isEmbedded,
-        accountCount
+        accountCount,
+        viewportWidth: window.innerWidth,
+        screenWidth: window.screen.width
       })
     )
   }, [

@@ -93,6 +93,14 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 1024
+  })
+  Object.defineProperty(window.screen, 'width', {
+    configurable: true,
+    value: 1440
+  })
   mockPath = '/rooms/!a:hs'
   window.history.pushState({}, '', '/rooms/a')
   isStandalone = false
@@ -197,7 +205,10 @@ describe('the weekly settings snapshot', () => {
       isInstalled: false,
       isEmbedded: false,
       // Without the session of the accounts on screen, the one of the app
-      accountCount: 1
+      accountCount: 1,
+      // The window and the screen of the test, in coarse buckets
+      viewport: '769-1279',
+      screen: '1280-1679'
     })
   })
 

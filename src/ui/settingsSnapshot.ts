@@ -1,4 +1,5 @@
 import { type SettingsSnapshotEvent } from '@/application/analytics/events'
+import { widthBucketOf } from '@/domain/screenWidth'
 import { type ScribePrompt } from '@/domain/scribe'
 
 import { type DisplayPreferences } from './displayPreferences'
@@ -80,6 +81,8 @@ export interface SettingsSnapshotInput {
   isInstalled: boolean
   isEmbedded: boolean
   accountCount: number
+  viewportWidth: number
+  screenWidth: number
 }
 
 const CONTRAST = { true: 'on', false: 'off', null: 'system' } as const
@@ -124,6 +127,8 @@ export function buildSettingsSnapshot(
     os: osOf(input.userAgent),
     isInstalled: input.isInstalled,
     isEmbedded: input.isEmbedded,
-    accountCount: clampAccounts(input.accountCount)
+    accountCount: clampAccounts(input.accountCount),
+    viewport: widthBucketOf(input.viewportWidth),
+    screen: widthBucketOf(input.screenWidth)
   }
 }

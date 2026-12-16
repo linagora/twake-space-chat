@@ -35,6 +35,14 @@ const ACCOUNT = '@me:twake.app'
 const ROOM = '!room:localhost'
 
 beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 1300
+  })
+  Object.defineProperty(window.screen, 'width', {
+    configurable: true,
+    value: 1920
+  })
   localStorage.clear()
 })
 
@@ -188,7 +196,10 @@ describe('the composer in Settings › Appearance', () => {
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'compact',
-      input: 'pointer'
+      input: 'pointer',
+      source: 'settings',
+      viewport: '1280-1679',
+      screen: '1680-up'
     })
   })
 
@@ -207,7 +218,10 @@ describe('the composer in Settings › Appearance', () => {
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'new',
-      input: 'pointer'
+      input: 'pointer',
+      source: 'settings',
+      viewport: '1280-1679',
+      screen: '1680-up'
     })
   })
 })

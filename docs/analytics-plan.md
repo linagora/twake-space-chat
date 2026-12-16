@@ -23,6 +23,7 @@ The assistant and Twake Harness have their own plan:
 | Who goes to Settings, what do they change? | share of visits with `settings_opened`; change events | Chat — Usage, Chat — Personalization |
 | At time T, how many have option A or B? | `settings_snapshot`, one per browser per ISO week, with every option | Chat — Personalization |
 | From which browsers, OS, installed app, Twake Space? | `settings_snapshot` (`browser`, `os`, `isInstalled`, `isEmbedded`) | Chat — Personalization |
+| Which screen sizes, and which composer on each? | `settings_snapshot` (`viewport`, `screen`, `composerStyle`); `composer_style_changed` (`source`, `viewport`, `screen`) | Chat — Personalization |
 | What looks broken? | every `*_failed` with `errorCode`; failure rate of key actions | Chat — Frictions |
 | What confuses people? | rage clicks, dialogs left in under 2 s, searches with no result, the same failure 3 times in a visit | Chat — Frictions |
 | Is it fast? | p75 of LCP, INP, `room_list`, `room_open` | Chat — Frictions |

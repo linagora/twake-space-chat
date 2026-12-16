@@ -65,6 +65,14 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 1300
+  })
+  Object.defineProperty(window.screen, 'width', {
+    configurable: true,
+    value: 1920
+  })
   localStorage.clear()
   navigate.mockClear()
   saveDisplayPreferences({
@@ -418,7 +426,10 @@ describe('the choices of the new steps', () => {
     expect(account.analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'compact',
-      input: 'pointer'
+      input: 'pointer',
+      source: 'dialog',
+      viewport: '1280-1679',
+      screen: '1680-up'
     })
     expect(has('personalize-dialog')).toBe(true)
   })

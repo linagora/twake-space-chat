@@ -2,13 +2,22 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-import { makeFetchComposerStyle, makeSaveComposerStyle } from './roomActions'
+import {
+  makeFetchComposerStyle,
+  makeSaveComposerStyle
+} from './composerStyleActions'
 
 /*
  * The composer of the account (need of Clément, 2026-11-13): the new one,
  * one row of tools under the field, unless the user chose the compact one;
  * each choice counted in the analytics.
  */
+
+const PLACE = {
+  source: 'dialog',
+  viewportWidth: 1024,
+  screenWidth: 1920
+} as const
 
 const setup = (): {
   repository: InMemoryChatRepository
@@ -45,28 +54,42 @@ describe('the composer style of the account', () => {
   it('is the compact composer once saved, and counts the choice', async () => {
     const { ports, analytics } = setup()
 
-    const result = await makeSaveComposerStyle(ports)('compact', 'pointer')
+    const result = await makeSaveComposerStyle(ports)(
+      'compact',
+      'pointer',
+      PLACE
+    )
 
     expect(result).toEqual({ ok: true })
     expect(await makeFetchComposerStyle(ports)()).toBe('compact')
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'compact',
-      input: 'pointer'
+      input: 'pointer',
+      source: 'dialog',
+      viewport: '769-1279',
+      screen: '1680-up'
     })
   })
 
   it('is the new composer again once chosen back, and counts that too', async () => {
     const { ports, analytics } = setup()
-    await makeSaveComposerStyle(ports)('compact', 'pointer')
+    await makeSaveComposerStyle(ports)('compact', 'pointer', PLACE)
 
-    await makeSaveComposerStyle(ports)('new', 'keyboard')
+    await makeSaveComposerStyle(ports)('new', 'keyboard', {
+      source: 'settings',
+      viewportWidth: 1300,
+      screenWidth: 700
+    })
 
     expect(await makeFetchComposerStyle(ports)()).toBe('new')
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'new',
-      input: 'keyboard'
+      input: 'keyboard',
+      source: 'settings',
+      viewport: '1280-1679',
+      screen: 'under-769'
     })
   })
 
@@ -75,7 +98,11 @@ describe('the composer style of the account', () => {
     repository.saveComposerStyle = () =>
       Promise.resolve({ ok: false, error: 'request_failed' })
 
-    const result = await makeSaveComposerStyle(ports)('compact', 'pointer')
+    const result = await makeSaveComposerStyle(ports)(
+      'compact',
+      'pointer',
+      PLACE
+    )
 
     expect(result).toEqual({ ok: false, error: 'request_failed' })
     expect(analytics.events).toContainEqual({

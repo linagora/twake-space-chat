@@ -51,6 +51,14 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 1300
+  })
+  Object.defineProperty(window.screen, 'width', {
+    configurable: true,
+    value: 1920
+  })
   localStorage.clear()
   saveDisplayPreferences({ seenStyle: 'ticks', bubbleAlign: 'own-right' })
 })
@@ -284,7 +292,10 @@ describe('« Message field »', () => {
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
       style: 'compact',
-      input: 'pointer'
+      input: 'pointer',
+      source: 'settings',
+      viewport: '1280-1679',
+      screen: '1680-up'
     })
   })
 })
