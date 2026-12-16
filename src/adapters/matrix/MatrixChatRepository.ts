@@ -166,7 +166,7 @@ export class MatrixChatRepository implements ChatRepository {
       },
       options
     )
-    this.scheduledMessages = new MatrixScheduledMessages(client)
+    this.scheduledMessages = new MatrixScheduledMessages(client, options)
     this.driveSaves = new MatrixDriveSaves(client)
     this.accountPrefs = new MatrixAccountPrefs(
       client,

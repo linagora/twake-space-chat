@@ -120,7 +120,10 @@ const SESSION_ENDED_KEY = STORAGE_KEYS.sessionEnded
 const SIGN_IN_USER_KEY = STORAGE_KEYS.signInUser
 
 /** What names an account: its user id, on its homeserver. */
-type AccountOf = Pick<MatrixCredentials, 'homeserverUrl' | 'userId'>
+type AccountOf = Pick<
+  MatrixCredentials,
+  'homeserverUrl' | 'userId' | 'isSupervised'
+>
 
 /** Accounts at most in one browser (D373). */
 export { MAX_ACCOUNTS }
@@ -166,6 +169,12 @@ export interface SessionApi {
   addSupervisedAccount: (
     credentials: Omit<MatrixCredentials, 'isSupervised'>
   ) => Promise<ReadyAccount>
+  /**
+   * Takes a supervised bot account out of this browser (D945): its client
+   * stops, its session is forgotten and its slot is free again. A person's
+   * account is never removed this way.
+   */
+  removeSupervisedAccount: (userId: string) => Promise<void>
 }
 
 // What signs each account out, and its app, by user id
@@ -236,6 +245,8 @@ function ownsWorkplace(
   before: readonly AccountOf[],
   anywhere: readonly AccountOf[]
 ): boolean {
+  // A bot is not a person of the workplace (D945)
+  if (credentials.isSupervised) return false
   if (!sameHomeserver(credentials.homeserverUrl, config.homeserverUrl))
     return false
   const sso = twakeSsoOf(config)
@@ -248,6 +259,7 @@ function ownsWorkplace(
     list.filter(
       other =>
         other.userId !== credentials.userId &&
+        !other.isSupervised &&
         sameHomeserver(other.homeserverUrl, config.homeserverUrl)
     ).length
   return ownsWorkplaceBy(names, localpartOf(credentials.userId), {
@@ -272,6 +284,23 @@ async function forgetAccount(
   clearDrafts(sessionStorage, credentials.userId)
   // Its own store: the other accounts of this browser keep theirs
   await clearThumbnailCache(credentials.userId)
+}
+
+/**
+ * Ends an account the user leaves: its client stops, its session and what
+ * it kept are forgotten. Its end is the user's (`leaving`).
+ */
+async function endAccount(account: AccountOf): Promise<void> {
+  leaving.add(account.userId)
+  const stop = stops.get(account.userId)
+  stops.delete(account.userId)
+  apps.delete(account.userId)
+  try {
+    await stop?.()
+  } catch {
+    // The session ends here whatever the server says
+  }
+  await forgetAccount(account, false)
 }
 
 function readyState(
@@ -1108,6 +1137,17 @@ export function SessionProvider({
         : null,
       deviceName: deviceDisplayName(navigator.userAgent)
     })
+    // The last account left: the page goes back to the start
+    const signedOutLast = (who: AccountOf): Promise<void> =>
+      runEffects(
+        config,
+        who,
+        transition(state, {
+          type: 'user-signed-out',
+          isLast: true,
+          isEmbedded: isEmbedded()
+        }).effects
+      )
     return {
       state,
       signIn: () => {
@@ -1135,16 +1175,7 @@ export function SessionProvider({
           account => account.userId === ready?.activeUserId
         )
         if (!active) return
-        leaving.add(active.userId)
-        const stop = stops.get(active.userId)
-        stops.delete(active.userId)
-        apps.delete(active.userId)
-        try {
-          await stop?.()
-        } catch {
-          // The session ends here whatever the server says
-        }
-        await forgetAccount(active, false)
+        await endAccount(active)
         if (accounts.length > 1) {
           // The next account starts at the room list
           window.history.replaceState(null, '', '/')
@@ -1155,38 +1186,13 @@ export function SessionProvider({
           if (next) await saveActiveSession(sessionVault, next.userId)
           return
         }
-        await runEffects(
-          config,
-          active,
-          transition(state, {
-            type: 'user-signed-out',
-            isLast: true,
-            isEmbedded: isEmbedded()
-          }).effects
-        )
+        await signedOutLast(active)
       },
       signOutAll: async () => {
         for (const account of accounts) {
-          leaving.add(account.userId)
-          const stop = stops.get(account.userId)
-          stops.delete(account.userId)
-          apps.delete(account.userId)
-          try {
-            await stop?.()
-          } catch {
-            // The session ends here whatever the server says
-          }
-          await forgetAccount(account, false)
+          await endAccount(account)
         }
-        await runEffects(
-          config,
-          { homeserverUrl: '', userId: '' },
-          transition(state, {
-            type: 'user-signed-out',
-            isLast: true,
-            isEmbedded: isEmbedded()
-          }).effects
-        )
+        await signedOutLast({ homeserverUrl: '', userId: '' })
       },
       switchAccount: (userId, path = '/') => {
         if (!accounts.some(account => account.userId === userId)) return
@@ -1264,6 +1270,12 @@ export function SessionProvider({
         const added = await addSupervisedAccount(config, credentials, accounts)
         join(added, false)
         return added
+      },
+      removeSupervisedAccount: async userId => {
+        const bot = accounts.find(account => account.userId === userId)
+        if (!bot?.isSupervised) return
+        await endAccount(bot)
+        dropAccount(userId, 'signed-out')
       }
     }
   }, [state, config])

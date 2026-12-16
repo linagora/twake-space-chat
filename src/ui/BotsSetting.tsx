@@ -6,6 +6,7 @@ import { type ChatApp } from '@/app/createChatApp'
 import {
   BOT_QUOTA,
   type BotAccount,
+  type BotOutcome,
   type BotCredentials
 } from '@/domain/botAccount'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
@@ -57,11 +58,14 @@ type Dialog =
 export function BotsSetting({
   homeserverUrl,
   hasFreeAccountSlot = () => true,
+  onForget,
   onSupervise
 }: {
   homeserverUrl: string
   /** Chat holds 5 accounts at most (D373): a bot is one more (D945). */
   hasFreeAccountSlot?: () => boolean
+  /** A bot was deleted: its account leaves this browser too (D945). */
+  onForget?: (userId: string) => Promise<void>
   onSupervise: Supervise
 }): ReactElement | null {
   const { app } = useChatApp()
@@ -70,6 +74,7 @@ export function BotsSetting({
       bots={app.bots}
       homeserverUrl={homeserverUrl}
       hasFreeAccountSlot={hasFreeAccountSlot}
+      onForget={onForget}
       onSupervise={onSupervise}
     />
   ) : null
@@ -79,11 +84,13 @@ function BotsPanel({
   bots,
   homeserverUrl,
   hasFreeAccountSlot,
+  onForget,
   onSupervise
 }: {
   bots: NonNullable<ChatApp['bots']>
   homeserverUrl: string
   hasFreeAccountSlot: () => boolean
+  onForget: ((userId: string) => Promise<void>) | undefined
   onSupervise: Supervise
 }): ReactElement {
   const { t } = useI18n()
@@ -156,6 +163,7 @@ function BotsPanel({
       <BotDialogHost
         bots={bots}
         hasFreeAccountSlot={hasFreeAccountSlot}
+        onForget={onForget}
         dialog={dialog}
         actions={actions}
         onSupervise={supervise}
@@ -174,6 +182,7 @@ type Bots = NonNullable<ChatApp['bots']>
 function BotDialogHost({
   bots,
   hasFreeAccountSlot,
+  onForget,
   dialog,
   actions,
   onSupervise,
@@ -181,12 +190,13 @@ function BotDialogHost({
 }: {
   bots: Bots
   hasFreeAccountSlot: () => boolean
+  onForget: ((userId: string) => Promise<void>) | undefined
   dialog: Dialog | null
   actions: Actions
   onSupervise: (next: FailedIdentity) => Promise<void>
   onClose: () => void
 }): ReactElement | null {
-  const { settle, issued, forgetToken } = actions
+  const { settle } = actions
   if (!dialog) return null
   if (dialog.kind === 'create') {
     return (
@@ -221,12 +231,24 @@ function BotDialogHost({
     <DeleteBotDialog
       bot={bot}
       onClose={onClose}
-      onDelete={async () => {
-        const outcome = await settle(bots.remove(bot.userId, 'pointer'))
-        // Its token panel goes with it
-        if (outcome.ok && issued?.bot.userId === bot.userId) forgetToken()
-        return outcome
-      }}
+      onDelete={() => deleteBot(bots, actions, bot, onForget)}
     />
   )
+}
+
+/**
+ * Deletes a bot at the side service, then drops what it left here: its token
+ * panel, and its supervised account, only for a deletion that happened.
+ */
+async function deleteBot(
+  bots: Bots,
+  actions: Actions,
+  bot: BotAccount,
+  onForget: ((userId: string) => Promise<void>) | undefined
+): Promise<BotOutcome> {
+  const outcome = await actions.settle(bots.remove(bot.userId, 'pointer'))
+  if (!outcome.ok) return outcome
+  if (actions.issued?.bot.userId === bot.userId) actions.forgetToken()
+  await onForget?.(bot.userId)
+  return outcome
 }

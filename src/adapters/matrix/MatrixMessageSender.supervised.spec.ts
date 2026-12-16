@@ -146,6 +146,17 @@ describe('a message written by the owner of a supervised bot account', () => {
     expect(sent[0]?.[MARK]).toBe(true)
   })
 
+  it('carries it on a reaction', async () => {
+    const { sender, sent } = await senderOf(true)
+
+    const result = await sender.saveReaction(ROOM_ID, '$root', '👍')
+
+    expect(result.ok).toBe(true)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.['m.relates_to']).toMatchObject({ key: '👍' })
+    expect(sent[0]?.[MARK]).toBe(true)
+  })
+
   it('is not marked on the account of a person', async () => {
     const { sender, sent } = await senderOf(false)
 

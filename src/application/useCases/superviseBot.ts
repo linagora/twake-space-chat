@@ -40,7 +40,13 @@ export function makeSuperviseBot(deps: {
   return async credentials => {
     const added = await deps.addAccount(credentials)
     if (!added.ok && added.error !== 'account_already_added') {
-      return { ok: false, error: 'too_many_accounts' }
+      return {
+        ok: false,
+        error:
+          added.error === 'too_many_accounts'
+            ? 'too_many_accounts'
+            : 'identity_failed'
+      }
     }
     return identityOutcome(() => deps.unlockAccount(credentials.userId))
   }

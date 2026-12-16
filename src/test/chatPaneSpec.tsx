@@ -136,6 +136,8 @@ export interface Seed {
   isPublicOutside?: boolean
   /** The deployment has calls (LiveKit): the header offers one. */
   hasCalls?: boolean
+  /** A call is going on in the room, with these people in it (needs `hasCalls`). */
+  callMembers?: readonly { userId: string; deviceId: string }[]
   /** The room is the direct room of the user with their assistant. */
   isAssistantRoom?: boolean
   /** The deployment has the Scribe (the AI of the composer). */
@@ -203,6 +205,13 @@ export interface Pane {
    * has no reason to read it: what is not shown by then never is.
    */
   settled: (isBookExpected?: boolean) => Promise<void>
+}
+
+/** The calls of the seed; a call already going on when `callMembers` says who is in. */
+function callsOf(seed: Seed): InMemoryCalls {
+  const calls = new InMemoryCalls()
+  if (seed.callMembers) calls.members.set(ROOM, [...seed.callMembers])
+  return calls
 }
 
 export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
@@ -287,7 +296,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     analytics,
     ...(seed.bot && { botProvisioning: new InMemoryBotProvisioning(seed.bot) }),
     ...(seed.hasCalls && {
-      calls: new InMemoryCalls(),
+      calls: callsOf(seed),
       callMedia: new InMemoryCallMedia()
     }),
     ...(hasBook && { directory }),

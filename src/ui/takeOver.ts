@@ -37,9 +37,7 @@ function setTaken(app: object, roomId: string, isTaken: boolean): void {
   if (isTaken) rooms.add(roomId)
   else rooms.delete(roomId)
   taken.set(app, rooms)
-  listeners.forEach(listener => {
-    listener()
-  })
+  for (const listener of listeners) listener()
 }
 
 /** Takes the room over: every screen of it writes as the bot from now on. */

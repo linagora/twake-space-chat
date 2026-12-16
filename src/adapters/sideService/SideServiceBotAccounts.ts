@@ -58,7 +58,9 @@ function errorOf(status: number, body: unknown): BotError {
     const errcode = isRecord(body) ? body.errcode : undefined
     if (errcode === NOT_READY_ERRCODE) return 'identity_not_ready'
     if (errcode === SUSPENDED_ERRCODE) return 'suspended'
-    return errcode === QUOTA_ERRCODE ? 'quota_reached' : 'slug_taken'
+    if (errcode === QUOTA_ERRCODE) return 'quota_reached'
+    // Any other 409 is not a slug taken: only Synapse says so
+    if (errcode === 'M_USER_IN_USE') return 'slug_taken'
   }
   return 'request_failed'
 }

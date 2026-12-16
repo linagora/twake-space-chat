@@ -78,6 +78,20 @@ describe('supervising a new bot', () => {
     expect(steps).toHaveLength(1)
   })
 
+  it.each(['keys_store_unavailable', 'start_failed', 'timeout'])(
+    'says identity_failed, not too_many_accounts, when the account could not be added (%s)',
+    async error => {
+      const { supervise } = setup({
+        add: () => Promise.resolve({ ok: false, error })
+      })
+
+      expect(await supervise(CREDENTIALS)).toEqual({
+        ok: false,
+        error: 'identity_failed'
+      })
+    }
+  )
+
   it('is idempotent: a bot already added goes on to set its encryption up, then is ready', async () => {
     const { steps, supervise } = setup({
       add: () => Promise.resolve({ ok: false, error: 'account_already_added' })

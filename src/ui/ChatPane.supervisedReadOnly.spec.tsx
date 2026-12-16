@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Reaction } from '@/domain/message'
 import { aMessage } from '@/test/builders'
@@ -7,6 +7,8 @@ import { routerState } from '@/test/chatPaneMocks'
 import type * as Mocks from '@/test/chatPaneMocks'
 import {
   DESKTOP,
+  DIRECT,
+  OWNER,
   ME,
   PEER,
   ROOM,
@@ -18,6 +20,7 @@ import {
   setUpChatPaneSpec
 } from '@/test/chatPaneSpec'
 import { hoverOn } from '@/test/engageMessage'
+import { stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { ThreadConversation } from './ThreadConversation'
 
@@ -225,5 +228,161 @@ describe('the thread window of a supervised bot account', () => {
     await opened()
 
     expect((await screen.findAllByRole('textbox')).length).toBe(2)
+  })
+})
+
+// Everything else of the pane that writes as the bot: the call, the « … » of
+// the header, a file dropped on the conversation or on the thread.
+describe('the other write entry points of a supervised bot account before « Take over »', () => {
+  const WRITES = { permissions: OWNER, hasCalls: true, ownName: 'Hermes' }
+  const open = async (
+    seed: Parameters<typeof renderPane>[0]
+  ): Promise<void> => {
+    stubMediaBrowser()
+    atWidth(DESKTOP)
+    routerState.pathname = `/rooms/${ROOM}`
+    renderPane(seed)
+    await opened(seed.info?.name ?? 'General')
+  }
+  const takeOver = async (): Promise<void> => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Take over' }))
+    await screen.findAllByRole('textbox')
+  }
+  const isOffered = (name: string): boolean => {
+    const button = screen.queryByRole('button', { name })
+    return button !== null && !(button as HTMLButtonElement).disabled
+  }
+  const menuLabels = async (): Promise<string[]> => {
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }))
+    return within(await screen.findByRole('menu'))
+      .getAllByRole('menuitem')
+      .map(item => item.textContent)
+  }
+
+  it('does not let the owner start a call as the bot', async () => {
+    await open({ ...SUPERVISED, ...WRITES, messages: [] })
+
+    expect(isOffered('Start a call')).toBe(false)
+  })
+
+  describe('a call already going on in the room', () => {
+    const GOING = {
+      ...SUPERVISED,
+      ...WRITES,
+      messages: [],
+      callMembers: [{ userId: PEER, deviceId: 'D' }]
+    }
+    const joinControls = (): HTMLElement[] =>
+      screen
+        .queryAllByRole('button', { name: /^Join the call/ })
+        .filter(button => !(button as HTMLButtonElement).disabled)
+
+    it('cannot be joined as the bot, in the header or the call row', async () => {
+      await open(GOING)
+      await new Promise(resolve => setTimeout(resolve, 50))
+
+      expect(joinControls()).toEqual([])
+    })
+
+    it('can be joined once the room is taken over', async () => {
+      await open(GOING)
+      await takeOver()
+
+      await waitFor(() => {
+        expect(joinControls().length).toBeGreaterThan(0)
+      })
+    })
+  })
+
+  it('offers the call again once the room is taken over', async () => {
+    await open({ ...SUPERVISED, ...WRITES, messages: [] })
+
+    await takeOver()
+
+    expect(isOffered('Start a call')).toBe(true)
+  })
+
+  it('offers no Report, Delete chat or Leave in the « … » of a channel', async () => {
+    await open({ ...SUPERVISED, ...WRITES, messages: [] })
+
+    const labels = await menuLabels()
+
+    for (const writes of ['Report room', 'Delete chat', 'Leave']) {
+      expect(labels).not.toContain(writes)
+    }
+  })
+
+  it('offers no Report or Block user in the « … » of a direct message', async () => {
+    await open({ ...DIRECT, ...WRITES, isSupervised: true })
+
+    const labels = await menuLabels()
+
+    for (const writes of ['Report', 'Block user']) {
+      expect(labels).not.toContain(writes)
+    }
+  })
+
+  it('offers them again once the channel is taken over', async () => {
+    await open({ ...SUPERVISED, ...WRITES, messages: [] })
+    await takeOver()
+
+    expect(await menuLabels()).toEqual(
+      expect.arrayContaining(['Report room', 'Delete chat', 'Leave'])
+    )
+  })
+
+  describe('a file dropped', () => {
+    const file = new File(['x'], 'shot.png', { type: 'image/png' })
+    const dropped = { dataTransfer: { types: ['Files'], files: [file] } }
+    const drop = (index: number): void => {
+      const zone = screen.getAllByTestId('drop-zone').at(index)
+      if (!zone) throw new Error('no drop zone')
+      fireEvent.dragEnter(zone, dropped)
+      fireEvent.drop(zone, dropped)
+    }
+    const veil = (): boolean =>
+      screen
+        .queryAllByTestId('drop-overlay')
+        .some(node => getComputedStyle(node).visibility === 'visible')
+
+    it('on the conversation attaches nothing and shows no veil', async () => {
+      await open({ ...SUPERVISED, ...WRITES, messages: [] })
+
+      drop(0)
+
+      expect(veil()).toBe(false)
+      expect(screen.queryByText('shot.png')).toBeNull()
+    })
+
+    it('on the conversation attaches the file once the room is taken over', async () => {
+      await open({ ...SUPERVISED, ...WRITES, messages: [] })
+      await takeOver()
+
+      drop(0)
+
+      expect(await screen.findByText('shot.png')).toBeTruthy()
+    })
+
+    it('on the thread window attaches nothing before « Take over »', async () => {
+      await open({
+        ...SUPERVISED,
+        ...WRITES,
+        messages: [],
+        beside: (
+          <ThreadConversation
+            roomId={ROOM}
+            threadId="$root"
+            problem={null}
+            onProblem={() => undefined}
+            onOpenProfile={() => undefined}
+          />
+        )
+      })
+
+      drop(1)
+
+      expect(veil()).toBe(false)
+      expect(screen.queryByText('shot.png')).toBeNull()
+    })
   })
 })

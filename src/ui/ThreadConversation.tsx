@@ -154,7 +154,7 @@ export function ThreadConversation({
     <DropZone
       label={t('chat.dropToSend')}
       onDrop={uploads.attach}
-      disabled={messageActions.composer.isEditing}
+      disabled={messageActions.composer.isEditing || isReadOnly}
     >
       <Stack grow>
         <MessageSelectionBar

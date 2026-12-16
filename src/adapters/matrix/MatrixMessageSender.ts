@@ -407,13 +407,17 @@ export class MatrixMessageSender implements MessageSender {
     key: string
   ): Promise<Result<SendMessageError>> {
     return this.#send(roomId, async () =>
-      this.#client.sendEvent(roomId, EventType.Reaction, {
-        'm.relates_to': {
-          rel_type: RelationType.Annotation,
-          event_id: await this.sentEventId(roomId, messageId),
-          key
-        }
-      })
+      this.#client.sendEvent(
+        roomId,
+        EventType.Reaction,
+        this.#marked({
+          'm.relates_to': {
+            rel_type: RelationType.Annotation,
+            event_id: await this.sentEventId(roomId, messageId),
+            key
+          }
+        })
+      )
     )
   }
 

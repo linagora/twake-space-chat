@@ -148,7 +148,7 @@ describe('SideServiceBotAccounts', () => {
     })
   })
 
-  it('maps the quota (409 APP.TWAKE.BOT_QUOTA) and a slug taken (any other 409) apart', async () => {
+  it('maps the quota (409 APP.TWAKE.BOT_QUOTA) and a slug taken (409 M_USER_IN_USE) apart', async () => {
     fetchMock.mockResolvedValueOnce(
       answer(409, { errcode: 'APP.TWAKE.BOT_QUOTA', error: 'Quota' })
     )
@@ -203,6 +203,30 @@ describe('SideServiceBotAccounts', () => {
       authorization: 'Bearer sso-token',
       body: { identityReady: true }
     })
+  })
+
+  it.each([
+    ['a 409 of an unknown errcode', { errcode: 'M_UNKNOWN' }],
+    ['a 409 without errcode', { error: 'Conflict' }]
+  ])(
+    'says request_failed, not slug_taken, for %s on create',
+    async (_name, body) => {
+      fetchMock.mockResolvedValue(answer(409, body))
+
+      expect(await port.createBot({ slug: 'a1', name: 'A' })).toEqual({
+        ok: false,
+        error: 'request_failed'
+      })
+    }
+  )
+
+  it('says request_failed for an unknown 409 on the token, the rename and the removal', async () => {
+    fetchMock.mockResolvedValue(answer(409, { errcode: 'M_UNKNOWN' }))
+    const failed = { ok: false, error: 'request_failed' }
+
+    expect(await port.issueAgentToken(BOT)).toEqual(failed)
+    expect(await port.renameBot(BOT, 'X')).toEqual(failed)
+    expect(await port.removeBot(BOT)).toEqual(failed)
   })
 
   it('says the encryption of the bot is not ready (409 APP.TWAKE.BOT_IDENTITY_NOT_READY)', async () => {

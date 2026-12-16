@@ -19,6 +19,7 @@ import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
 import { MessageSelectionBar } from './lazyPanels'
 import { showDateJumpFailed } from './showDateJumpFailed'
+import { useIsReadOnly } from './takeOver'
 import { useAnnouncement } from './useAnnouncement'
 import {
   useAssistantPanelAction,
@@ -100,6 +101,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // column on its right (D8)
   // Detached, the call floats: the room is as without a call
   const isInCall = useIsCallInRoom(roomId)
+  // A supervised bot account sends nothing before « Take over » (D945)
+  const isReadOnly = useIsReadOnly(roomId)
   // The message far back the view is around, after a jump to it (a pin, a
   // link): kept here, not in the address, which the jump leaves (D560)
   const [anchor, setAnchor] = useState<string | null>(null)
@@ -239,7 +242,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     <DropZone
       label={t('chat.dropToSend')}
       onDrop={uploads.attach}
-      disabled={messageActions.composer.isEditing}
+      disabled={messageActions.composer.isEditing || isReadOnly}
     >
       <CallLayout
         isActive={isInCall}

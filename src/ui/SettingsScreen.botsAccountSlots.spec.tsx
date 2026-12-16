@@ -5,6 +5,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
+import { type BotAccount } from '@/domain/botAccount'
 import { InMemoryBotAccounts } from '@/test/fakes/InMemoryBotAccounts'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -27,10 +28,12 @@ jest.mock('react-router', () => ({
   Navigate: () => null
 }))
 let mockAccountCount = 5
+const mockRemove = jest.fn(() => Promise.resolve())
 jest.mock('@/app/session', () => ({
   useSession: () => ({
     signOut: () => Promise.resolve(),
     addSupervisedAccount: () => Promise.reject(new Error('unused')),
+    removeSupervisedAccount: mockRemove,
     state: {
       status: 'ready',
       activeUserId: '@alice:localhost',
@@ -51,9 +54,9 @@ jest.mock('./AppFrame', () => ({
   useOwnProfile: () => ({ name: 'Ada', mxcUrl: undefined })
 }))
 
-function setup(): InMemoryBotAccounts {
+function setup(bots: BotAccount[] = []): InMemoryBotAccounts {
   stubMediaBrowser()
-  const port = new InMemoryBotAccounts()
+  const port = new InMemoryBotAccounts({ bots })
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
     roomManagement: new InMemoryRoomManagement(),
@@ -119,5 +122,42 @@ describe('Settings › Bots, with every account slot taken', () => {
     await waitFor(() => {
       expect(create).toHaveBeenCalledTimes(1)
     })
+  })
+})
+
+describe('Settings › Bots, deleting a bot', () => {
+  const HERMES = { userId: '@bot.alice.hermes:localhost', name: 'Hermes' }
+  beforeEach(() => {
+    mockAccountCount = 2
+    mockRemove.mockClear()
+  })
+
+  async function openDelete(): Promise<HTMLElement> {
+    const row = (await screen.findByText('Hermes')).closest('li')
+    if (!row) throw new Error('no row')
+    fireEvent.click(within(row).getByRole('button', { name: 'Delete' }))
+    return screen.findByRole('dialog', { name: 'Delete this bot?' })
+  }
+
+  it('also removes its supervised account from this browser', async () => {
+    setup([HERMES])
+    const dialog = await openDelete()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => {
+      expect(mockRemove).toHaveBeenCalledWith(HERMES.userId)
+    })
+  })
+
+  it('keeps its account when the deletion fails', async () => {
+    const port = setup([HERMES])
+    const dialog = await openDelete()
+    port.failNext('request_failed')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await within(dialog).findByRole('alert')
+    expect(mockRemove).not.toHaveBeenCalled()
   })
 })

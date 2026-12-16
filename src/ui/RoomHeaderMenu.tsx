@@ -32,6 +32,7 @@ import {
 } from './RoomHeaderMenuItems'
 import { useChatApp } from './chatAppContext'
 import { refreshAccount, roomListQuery } from './queries'
+import { useIsReadOnly } from './takeOver'
 import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { useRoomNotificationLevel } from './useRoomNotificationLevel'
@@ -113,6 +114,10 @@ export function RoomHeaderMenu({
   }
 
   const item = makeItem(close)
+  // A supervised bot account reports, blocks, deletes and leaves nothing
+  // before « Take over » (D945)
+  const isReadOnly = useIsReadOnly(roomId)
+  const writes = <T,>(entries: T[]): T[] => (isReadOnly ? [] : entries)
   const summary = useSummarize(summarize, isOpen, close)
 
   const reportItem = item(
@@ -155,30 +160,34 @@ export function RoomHeaderMenu({
         ...contactItems(item, infoLabel, peerId, onOpenProfile, addContact),
         mute,
         ...jumpItems,
-        reportItem,
-        blockItem(item, t, peerId, ownUserId, () => {
-          setDialog('block')
-        })
+        ...writes([
+          reportItem,
+          blockItem(item, t, peerId, ownUserId, () => {
+            setDialog('block')
+          })
+        ])
       ]
     : [
         ...headerItems,
         summary.line,
         ...jumpItems,
-        reportItem,
+        ...writes([reportItem]),
         item('menu-room-info', Account, infoLabel, onOpenInfo),
         mute,
-        item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
-          setDialog('delete')
-        }),
-        item(
-          'menu-leave',
-          Logout,
-          t('header.leave'),
-          () => {
-            setDialog('leave')
-          },
-          true
-        )
+        ...writes([
+          item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
+            setDialog('delete')
+          }),
+          item(
+            'menu-leave',
+            Logout,
+            t('header.leave'),
+            () => {
+              setDialog('leave')
+            },
+            true
+          )
+        ])
       ]
 
   return (

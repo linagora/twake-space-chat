@@ -25,6 +25,9 @@ let stored: MatrixCredentials[] = []
 const startCalls = jest.fn()
 const storeCalls = jest.fn()
 const signOutCalls = jest.fn()
+const forgetCalls = jest.fn()
+// What the Twake SSO says of the user: none (signed out), or a name
+let mockSsoName: string | null = null
 
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
@@ -53,8 +56,15 @@ jest.mock('./wireChatApp', () => ({
 jest.mock('./twakeSso', () => ({
   completeTwakeSso: () => Promise.resolve(),
   signInTwakeSso: () => () => Promise.resolve(false),
-  twakeSsoOf: () => null,
-  platformOf: () => null,
+  twakeSsoOf: () =>
+    mockSsoName === null
+      ? null
+      : {
+          isAuthenticated: () => true,
+          getSubject: () => mockSsoName,
+          getEmail: () => null
+        },
+  platformOf: () => ({ name: 'platform' }),
   twakeSsoAsked: () => Promise.resolve()
 }))
 jest.mock('@/adapters/tom/discoverTwakeServices', () => ({
@@ -68,7 +78,10 @@ jest.mock('@/adapters/matrix/persistentSession', () => ({
   indexedDbSessionVault: () => ({}),
   readPersistentSessions: () =>
     Promise.resolve({ accounts: stored, active: stored[0]?.userId ?? null }),
-  forgetPersistentSession: () => Promise.resolve(),
+  forgetPersistentSession: (_vault: unknown, userId: string) => {
+    forgetCalls(userId)
+    return Promise.resolve()
+  },
   storePersistentSession: (...args: unknown[]) => {
     storeCalls(...args)
     return Promise.resolve()
@@ -91,7 +104,11 @@ const session = (): ReturnType<typeof useSession> => {
   if (!api) throw new Error('not rendered')
   return api
 }
-const accountsOnScreen = (): { userId: string; isSupervised?: boolean }[] => {
+const accountsOnScreen = (): {
+  userId: string
+  isSupervised?: boolean
+  platform: unknown
+}[] => {
   const { state } = session()
   return state.status === 'ready' ? state.accounts : []
 }
@@ -138,6 +155,7 @@ async function boot(
   startCalls.mockClear()
   storeCalls.mockClear()
   signOutCalls.mockClear()
+  forgetCalls.mockClear()
 }
 
 const inAct = async (work: () => Promise<unknown>): Promise<void> => {
@@ -149,6 +167,8 @@ const inAct = async (work: () => Promise<unknown>): Promise<void> => {
 }
 
 beforeEach(() => {
+  mockSsoName = null
+  forgetCalls.mockClear()
   startCalls.mockClear()
   storeCalls.mockClear()
   signOutCalls.mockClear()
@@ -224,5 +244,77 @@ describe('adding a supervised bot account', () => {
     expect(startCalls).toHaveBeenCalledWith(
       expect.objectContaining({ userId: BOT.userId, isSupervised: true })
     )
+  })
+})
+
+// D945: Settings › Bots, « Delete » a bot: its account leaves this browser
+// too, and its slot is free again. Assumed API: `removeSupervisedAccount`.
+describe('removing a supervised bot account', () => {
+  const remove = (userId: string): Promise<void> => {
+    const method: unknown = Reflect.get(session(), 'removeSupervisedAccount')
+    if (typeof method !== 'function') {
+      return Promise.reject(new Error('removeSupervisedAccount is missing'))
+    }
+    return (method as (id: string) => Promise<void>)(userId)
+  }
+
+  it('takes it out of the accounts, and forgets its stored session', async () => {
+    await boot([credentials('a'), { ...BOT, isSupervised: true }])
+
+    await inAct(() => remove(BOT.userId))
+
+    expect(accountsOnScreen().map(a => a.userId)).toEqual(['@a:hs.test'])
+    expect(forgetCalls).toHaveBeenCalledWith(BOT.userId)
+    expect(forgetCalls).not.toHaveBeenCalledWith('@a:hs.test')
+    expect(session().state).toMatchObject({ activeUserId: '@a:hs.test' })
+  })
+
+  it('frees its slot: a 5th person account can then be supervised again', async () => {
+    await boot([
+      ...['a', 'b', 'c', 'd'].map(credentials),
+      { ...BOT, isSupervised: true }
+    ])
+    await inAct(() => remove(BOT.userId))
+
+    await inAct(() => session().addSupervisedAccount(BOT))
+
+    expect(accountsOnScreen()).toHaveLength(5)
+  })
+
+  it('leaves a person account alone: it is not a bot to remove', async () => {
+    await boot([credentials('a'), credentials('b')])
+
+    await inAct(() => remove('@b:hs.test').catch(() => undefined))
+
+    expect(accountsOnScreen().map(a => a.userId)).toEqual([
+      '@a:hs.test',
+      '@b:hs.test'
+    ])
+  })
+})
+
+// A bot is not a person of the workplace (Drive, Mail, platform bar): it never
+// makes the owner lose it.
+describe('the workplace with a supervised bot account in the browser', () => {
+  const platformOf = (userId: string): unknown =>
+    accountsOnScreen().find(a => a.userId === userId)?.platform
+
+  it('stays with the first person account when a bot was started before it', async () => {
+    await boot([{ ...BOT, isSupervised: true }, credentials('a')])
+
+    expect(platformOf('@a:hs.test')).not.toBeNull()
+  })
+
+  it('stays with a single person account signed in at the SSO under another name, with a bot stored', async () => {
+    mockSsoName = 'someone-else'
+    await boot([credentials('a'), { ...BOT, isSupervised: true }])
+
+    expect(platformOf('@a:hs.test')).not.toBeNull()
+  })
+
+  it('is never the bot: its platform is none', async () => {
+    await boot([{ ...BOT, isSupervised: true }, credentials('a')])
+
+    expect(platformOf(BOT.userId)).toBeNull()
   })
 })

@@ -36,7 +36,8 @@ export function useAccountsUnread(): ReadonlyMap<string, AccountUnread> {
   })
   return new Map(
     accounts.map((account, index) => {
-      const entries = lists[index]?.data ?? []
+      // What waits in a supervised bot account is the bot's, not the owner's (D945)
+      const entries = account.isSupervised ? [] : (lists[index]?.data ?? [])
       const total = computeTotalUnread(entries.map(entry => entry.unread))
       return [
         account.userId,
