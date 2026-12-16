@@ -660,7 +660,8 @@
       "feed": "Bảng tin mới",
       "space": "Không gian mới",
       "voice": "Phòng thoại mới",
-      "page": "Kênh phát mới"
+      "page": "Kênh phát mới",
+      "forum": "Diễn đàn mới"
     },
     "page": {
       "access": "Ai có thể theo dõi",
@@ -697,7 +698,8 @@
       "group": "Mọi thành viên đều có thể viết.",
       "feed": "Chỉ bạn và người kiểm duyệt đăng bài.",
       "space": "Tập hợp mọi người và nhiều kênh.",
-      "page": "Bài đăng cho người theo dõi, kèm trang web công khai tùy chọn."
+      "page": "Bài đăng cho người theo dõi, kèm trang web công khai tùy chọn.",
+      "forum": "Lỗi và ý tưởng dưới dạng bài viết để mọi người bình chọn."
     }
   },
   "people": {
@@ -1892,5 +1894,54 @@
     "loadFailed": "Không thể tải các cuộc trò chuyện của bạn.",
     "retry": "Thử lại",
     "unavailable": "Không thể chia sẻ e-mail này."
+  },
+  "forum": {
+    "posts": "%{smart_count} bài viết",
+    "list": "Bài viết",
+    "search": "Mô tả lỗi hoặc ý tưởng: chúng tôi sẽ tìm trước…",
+    "newPost": "Bài viết mới",
+    "filters": "Lọc bài viết",
+    "sorts": "Sắp xếp bài viết",
+    "filter": {
+      "all": "Tất cả",
+      "bug": "Lỗi",
+      "idea": "Ý tưởng",
+      "open": "Đang mở"
+    },
+    "sort": {
+      "votes": "Nhiều phiếu nhất",
+      "recent": "Mới nhất"
+    },
+    "kind": {
+      "bug": "Lỗi",
+      "idea": "Ý tưởng"
+    },
+    "post": "Bài viết",
+    "status": {
+      "review": "Đang xem xét",
+      "confirmed": "Đã xác nhận",
+      "planned": "Đã lên kế hoạch",
+      "in_progress": "Đang thực hiện",
+      "done": "Hoàn thành"
+    },
+    "replies": "%{smart_count} phản hồi",
+    "vote": "Bình chọn cho %{title}",
+    "similar": "Đã được báo cáo? %{smart_count} bài viết gần giống: hãy bình chọn hoặc bổ sung thay vì tạo bài mới.",
+    "nothingClose": "Không có gì gần giống: bài của bạn sẽ là bài đầu tiên về chủ đề này.",
+    "empty": "Chưa có bài viết. Hãy là người đầu tiên báo lỗi hoặc chia sẻ ý tưởng.",
+    "noMatch": "Không có bài viết phù hợp.",
+    "loadFailed": "Không thể tải các bài viết.",
+    "voteFailed": "Không thể lưu phiếu bình chọn của bạn.",
+    "postFailed": "Không thể gửi bài viết. Nội dung của bạn vẫn được giữ.",
+    "statusFailed": "Không thể đổi trạng thái.",
+    "form": {
+      "title": "Tiêu đề",
+      "kind": "Loại",
+      "text": "Mô tả",
+      "submit": "Đăng"
+    },
+    "meToo": "Tôi cũng vậy · %{count}",
+    "setStatus": "Đặt trạng thái",
+    "missing": "Bài viết này không còn tồn tại."
   }
 }

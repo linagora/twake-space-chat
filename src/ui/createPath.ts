@@ -2,17 +2,18 @@ import { isEmbedded } from '@/app/embedSignIn'
 
 /**
  * What the « New » menu of the room list creates (D75), a Broadcast (D90)
- * included.
+ * and a forum (D945) included.
  */
 export type CreateKind =
-  'direct' | 'group' | 'feed' | 'space' | 'voice' | 'page'
+  'direct' | 'group' | 'feed' | 'space' | 'voice' | 'page' | 'forum'
 export const CREATE_KINDS: readonly CreateKind[] = [
   'direct',
   'group',
   'feed',
   'space',
   'voice',
-  'page'
+  'page',
+  'forum'
 ]
 
 /**

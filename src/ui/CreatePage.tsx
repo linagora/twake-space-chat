@@ -2,7 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import { Icon, Peoples, Previous, type IconProps } from '@linagora/twake-icons'
+import {
+  Icon,
+  Lightbulb,
+  Peoples,
+  Previous,
+  type IconProps
+} from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -45,7 +51,8 @@ const ENTRIES: readonly {
   { kind: 'group', icon: Peoples },
   { kind: 'feed', icon: Campaign },
   { kind: 'space', icon: Space },
-  { kind: 'page', icon: Campaign }
+  { kind: 'page', icon: Campaign },
+  { kind: 'forum', icon: Lightbulb }
 ]
 
 /**

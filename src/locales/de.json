@@ -660,7 +660,8 @@
       "feed": "Neuer Feed",
       "space": "Neuer Space",
       "voice": "Neuer Sprachraum",
-      "page": "Neuer Broadcast"
+      "page": "Neuer Broadcast",
+      "forum": "Neues Forum"
     },
     "page": {
       "access": "Wer folgen kann",
@@ -697,7 +698,8 @@
       "group": "Alle Mitglieder können schreiben.",
       "feed": "Nur Sie und die Moderatoren veröffentlichen.",
       "space": "Bringt Personen und mehrere Kanäle zusammen.",
-      "page": "Beiträge für Follower, mit optionaler öffentlicher Webseite."
+      "page": "Beiträge für Follower, mit optionaler öffentlicher Webseite.",
+      "forum": "Fehler und Ideen als Beiträge, für die alle abstimmen."
     }
   },
   "people": {
@@ -1892,5 +1894,54 @@
     "loadFailed": "Ihre Chats konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
     "unavailable": "Diese E-Mail kann nicht geteilt werden."
+  },
+  "forum": {
+    "posts": "%{smart_count} Beitrag |||| %{smart_count} Beiträge",
+    "list": "Beiträge",
+    "search": "Beschreibe den Fehler oder die Idee: wir suchen zuerst…",
+    "newPost": "Neuer Beitrag",
+    "filters": "Beiträge filtern",
+    "sorts": "Beiträge sortieren",
+    "filter": {
+      "all": "Alle",
+      "bug": "Fehler",
+      "idea": "Idee",
+      "open": "Offen"
+    },
+    "sort": {
+      "votes": "Meiste Stimmen",
+      "recent": "Neueste"
+    },
+    "kind": {
+      "bug": "Fehler",
+      "idea": "Idee"
+    },
+    "post": "Beitrag",
+    "status": {
+      "review": "In Prüfung",
+      "confirmed": "Bestätigt",
+      "planned": "Geplant",
+      "in_progress": "In Arbeit",
+      "done": "Erledigt"
+    },
+    "replies": "%{smart_count} Antwort |||| %{smart_count} Antworten",
+    "vote": "Für %{title} abstimmen",
+    "similar": "Schon gemeldet? %{smart_count} ähnlicher Beitrag: stimme ab oder ergänze ihn, statt einen neuen anzulegen. |||| Schon gemeldet? %{smart_count} ähnliche Beiträge: stimme ab oder ergänze einen, statt einen neuen anzulegen.",
+    "nothingClose": "Nichts Ähnliches: dein Beitrag ist der erste zu diesem Thema.",
+    "empty": "Noch kein Beitrag. Melde als Erste:r einen Fehler oder teile eine Idee.",
+    "noMatch": "Kein Beitrag passt.",
+    "loadFailed": "Die Beiträge konnten nicht geladen werden.",
+    "voteFailed": "Deine Stimme konnte nicht gespeichert werden.",
+    "postFailed": "Der Beitrag konnte nicht gesendet werden. Dein Text bleibt erhalten.",
+    "statusFailed": "Der Status konnte nicht geändert werden.",
+    "form": {
+      "title": "Titel",
+      "kind": "Art",
+      "text": "Beschreibung",
+      "submit": "Veröffentlichen"
+    },
+    "meToo": "Ich auch · %{count}",
+    "setStatus": "Status setzen",
+    "missing": "Dieser Beitrag existiert nicht mehr."
   }
 }
