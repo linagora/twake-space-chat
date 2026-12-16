@@ -153,9 +153,8 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
 
 // Clément, 2026-11-25 (reverses D807, back to D803): the eye sits in the row
 // of the tool buttons, right after « Aa », before the smiley, under the
-// text; nothing at the top right of the text any more. The classic layout
-// has no « Aa »: the eye ends its formats bar, over the text.
-test('the eye sits in the row of tools right after « Aa », and ends the formats bar of the classic composer', async ({
+// text; nothing at the top right of the text any more.
+test('the eye sits in the row of tools right after « Aa »', async ({
   app,
   browser,
   screen
@@ -196,38 +195,9 @@ test('the eye sits in the row of tools right after « Aa », and ends the format
   await eye.click()
   await expect(screen.getByTestId('composer-input')).toBeVisible()
 
-  // The classic composer: the eye at the end of the formats bar, over the text
-  await screen.getByTestId('open-settings').click()
-  await screen.getByTestId('open-appearance').click()
-  await screen.getByTestId('composer-style-classic').click()
-  await expect(screen.getByTestId('composer-style-classic')).toBeChecked()
-  await screen.getByTestId('nav-chat').click()
-  await openRoom({ screen }, name)
-  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
-  const classicEye = (await screen
-    .getByTestId('composer-preview-toggle')
-    .boundingBox())!
-  const lastFormat = (await screen
-    .getByTestId('format-code_block')
-    .boundingBox())!
-  const classicText = (await screen
-    .getByTestId('composer-input')
-    .boundingBox())!
-  expect(classicEye.x).toBeGreaterThanOrEqual(
-    lastFormat.x + lastFormat.width - 1
-  )
-  expect(Math.abs(middle(classicEye) - middle(lastFormat))).toBeLessThanOrEqual(
-    2
-  )
-  expect(classicEye.y + classicEye.height).toBeLessThanOrEqual(
-    classicText.y + 1
-  )
-
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  await screen.getByTestId('composer-style-new').click()
-  await expect(screen.getByTestId('composer-style-new')).toBeChecked()
   await screen.getByTestId('markdown-preview-off').click()
   await expect(screen.getByTestId('markdown-preview-off')).toBeChecked()
 })

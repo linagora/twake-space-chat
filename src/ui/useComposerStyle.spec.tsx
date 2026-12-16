@@ -111,7 +111,7 @@ interface Page {
 const loadPage = (
   options: {
     account?: string
-    saved?: 'new' | 'classic'
+    saved?: 'new' | 'compact'
     delayed?: boolean
   } = {}
 ): Page => {
@@ -171,54 +171,57 @@ const inRoom = (els: HTMLElement[]): HTMLElement[] =>
   els.filter(el => !el.closest('[inert]'))
 const inRoomId = (testId: string): HTMLElement[] =>
   inRoom(screen.queryAllByTestId(testId))
-const hasToolbar = (): boolean =>
-  inRoom(screen.queryAllByRole('toolbar')).length > 0
+/** « + » of the room stands in the field (Modern) or outside it (Compact). */
+const plusIsOutsideField = (): boolean => {
+  const plus = inRoomId('composer-attach')
+  return (
+    plus.length > 0 &&
+    plus.every(el => !el.closest('[data-testid="composer-field"]'))
+  )
+}
 
-const isClassic = (): boolean =>
-  hasToolbar() && inRoomId('composer-formatting-toggle').length === 0
+const isCompact = (): boolean => plusIsOutsideField()
 const isRow = (): boolean =>
-  !hasToolbar() && inRoomId('composer-formatting-toggle').length > 0
+  inRoomId('composer-attach').length > 0 && !plusIsOutsideField()
 
-/** Settings › Appearance: « Classic » chosen on `account`, the page then left. */
-const chooseClassicThenLeave = async (account = ME): Promise<void> => {
+/** Settings › Appearance: « Compact » chosen on `account`, the page then left. */
+const chooseCompactThenLeave = async (account = ME): Promise<void> => {
   const page = loadPage({ account })
   await waitFor(() => {
     expect(
       screen.getByTestId<HTMLInputElement>('composer-style-new').checked
     ).toBe(true)
   })
-  fireEvent.click(screen.getByTestId('composer-style-classic'))
+  fireEvent.click(screen.getByTestId('composer-style-compact'))
   await waitFor(() => {
-    expect(page.repository.composerStyle).toBe('classic')
+    expect(page.repository.composerStyle).toBe('compact')
   })
   await waitFor(() => {
-    expect(isClassic()).toBe(true)
+    expect(isCompact()).toBe(true)
   })
   page.unmount()
 }
 
 describe('the composer on a page load, before the account data answers', () => {
-  it('is the classic one at the first render when « Classic » was chosen on this browser, never the row first', async () => {
-    await chooseClassicThenLeave()
+  it('is the compact one at the first render when « Compact » was chosen on this browser, never the row first', async () => {
+    await chooseCompactThenLeave()
 
-    const page = loadPage({ saved: 'classic', delayed: true })
+    const page = loadPage({ saved: 'compact', delayed: true })
 
     // the very first render, the read still pending
-    expect(isClassic()).toBe(true)
-    expect(inRoomId('composer-formatting-toggle')).toHaveLength(0)
-    expect(inRoomId('format-bullet_list')).not.toHaveLength(0)
+    expect(isCompact()).toBe(true)
     await page.answer()
     await waitFor(() => {
-      expect(isClassic()).toBe(true)
+      expect(isCompact()).toBe(true)
     })
   })
 
   it('switches to the row when the account data says « new », and remembers it for the next load', async () => {
-    await chooseClassicThenLeave()
+    await chooseCompactThenLeave()
 
     // the account was set back to « new » from another device
     const page = loadPage({ saved: 'new', delayed: true })
-    expect(isClassic()).toBe(true)
+    expect(isCompact()).toBe(true)
     await page.answer()
     await waitFor(() => {
       expect(isRow()).toBe(true)
@@ -241,23 +244,23 @@ describe('the composer on a page load, before the account data answers', () => {
   })
 
   it('is the new composer, without a crash, when the storage cannot be read', async () => {
-    await chooseClassicThenLeave()
+    await chooseCompactThenLeave()
     jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('storage blocked')
     })
 
-    const page = loadPage({ saved: 'classic', delayed: true })
+    const page = loadPage({ saved: 'compact', delayed: true })
 
     expect(isRow()).toBe(true)
     await page.answer()
     // the account data still decides
     await waitFor(() => {
-      expect(isClassic()).toBe(true)
+      expect(isCompact()).toBe(true)
     })
   })
 
   it('does not use the choice remembered for another account', async () => {
-    await chooseClassicThenLeave(OTHER)
+    await chooseCompactThenLeave(OTHER)
 
     const page = loadPage({ account: ME, delayed: true })
 

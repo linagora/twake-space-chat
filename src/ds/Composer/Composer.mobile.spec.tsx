@@ -319,11 +319,19 @@ describe('Composer on a phone', () => {
     })
   })
 
-  describe('classic layout', () => {
-    it('is not collapsed: its Scribe icon shows without the focus', () => {
-      renderComposer({ layout: 'classic' })
+  describe('compact layout (D906: a phone always has the Modern composer)', () => {
+    it('is collapsed as the Modern one: « + », the field and the microphone, no other tool', () => {
+      renderComposer({ layout: 'compact' })
 
-      expect(hasButton('Scribe')).toBe(true)
+      expectCollapsed()
+    })
+
+    it('shows the whole row of tools as soon as the field is focused, as the Modern one', async () => {
+      renderComposer({ layout: 'compact' })
+
+      focusField()
+
+      await waitFor(expectExpanded)
     })
   })
 })

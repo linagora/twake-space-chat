@@ -247,10 +247,10 @@ describe('FloatingComposer as a card from 769 px up', () => {
 })
 
 describe('useIsFloating', () => {
-  function Probe({ layout }: { layout: 'new' | 'classic' }): ReactElement {
+  function Probe({ layout }: { layout: 'new' | 'compact' }): ReactElement {
     return <p>{useIsFloating(layout) ? 'floats' : 'stays'}</p>
   }
-  const shown = (layout: 'new' | 'classic', isPhone: boolean): string => {
+  const shown = (layout: 'new' | 'compact', isPhone: boolean): string => {
     window.matchMedia = jest.fn().mockReturnValue(media(isPhone))
     renderWithTheme(<Probe layout={layout} />)
     return screen.getByRole('paragraph').textContent
@@ -259,13 +259,13 @@ describe('useIsFloating', () => {
   it('floats on a phone with the new composer', () => {
     expect(shown('new', true)).toBe('floats')
   })
-  it('does not float on a phone with the classic composer', () => {
-    expect(shown('classic', true)).toBe('stays')
+  it('floats on a phone with the compact composer, which is the Modern one there (D906)', () => {
+    expect(shown('compact', true)).toBe('floats')
+  })
+  it('floats from 769 px up with the compact composer, as the Modern one (D930)', () => {
+    expect(shown('compact', false)).toBe('floats')
   })
   it('floats from 769 px up with the new composer (Swann, 2026-12-11)', () => {
     expect(shown('new', false)).toBe('floats')
-  })
-  it('does not float from 769 px up with the classic composer', () => {
-    expect(shown('classic', false)).toBe('stays')
   })
 })

@@ -18,9 +18,9 @@ import { ChatAppProvider } from './chatAppContext'
 
 /*
  * Settings › Appearance, the composer (need of Clément, 2026-11-13): two
- * choices, the new one (one row of small tools under the field, the
- * default) and the classic one (the bar of formats over the text, a round
- * Send beside the field). The choice is kept in the account, and the
+ * choices, Modern (one row of small tools under the field, the default) and
+ * Compact (one row: « + », the field with its tools, a round Send; replaces
+ * Classic, need of 2026-12-16). The choice is kept in the account, and the
  * composer of the room follows it without a reload.
  */
 
@@ -90,7 +90,7 @@ const roomComposer = (): React.ReactElement => (
 )
 
 const renderSettings = (
-  options: { saved?: 'new' | 'classic'; withComposer?: boolean } = {}
+  options: { saved?: 'new' | 'compact'; withComposer?: boolean } = {}
 ): { repository: InMemoryChatRepository; analytics: InMemoryAnalytics } => {
   const repository = new InMemoryChatRepository({})
   if (options.saved) repository.composerStyle = options.saved
@@ -130,66 +130,66 @@ const inRoom = (testId: string): HTMLElement[] =>
 /** The two choices are radios, found by their test id once the page is up. */
 const group = (): Promise<HTMLElement> =>
   screen.findByTestId('composer-style-new')
-const radio = (choice: 'new' | 'classic'): HTMLInputElement =>
+const radio = (choice: 'new' | 'compact'): HTMLInputElement =>
   screen.getByTestId<HTMLInputElement>(`composer-style-${choice}`)
 
 describe('the composer in Settings › Appearance', () => {
-  it('offers the new and the classic composer, the new one chosen on a fresh account', async () => {
+  it('offers the Modern and the Compact composer, the new one chosen on a fresh account', async () => {
     renderSettings()
     await group()
 
     await waitFor(() => {
       expect(radio('new').checked).toBe(true)
     })
-    expect(radio('classic').checked).toBe(false)
+    expect(radio('compact').checked).toBe(false)
   })
 
-  it('names the choices in one or two words, on one line, the classic one « Classic »', async () => {
+  it('names the choices in one or two words, on one line, the compact one « Compact »', async () => {
     renderSettings()
     await group()
 
     // The name of a card is its label; its preview is drawn, not read
     // (2026-11-14): one word each, so one line
-    expect(screen.getByRole('radio', { name: 'Classic' })).toBe(
-      radio('classic')
+    expect(screen.getByRole('radio', { name: 'Compact' })).toBe(
+      radio('compact')
     )
     expect(screen.getByRole('radio', { name: 'Modern' })).toBe(radio('new'))
   })
 
-  it('shows the classic composer chosen when the account holds it', async () => {
-    renderSettings({ saved: 'classic' })
+  it('shows the compact composer chosen when the account holds it', async () => {
+    renderSettings({ saved: 'compact' })
     await group()
 
     await waitFor(() => {
-      expect(radio('classic').checked).toBe(true)
+      expect(radio('compact').checked).toBe(true)
     })
     expect(radio('new').checked).toBe(false)
   })
 
-  it('keeps « Classic » in the account, and counts the choice', async () => {
+  it('keeps « Compact » in the account, and counts the choice', async () => {
     const { repository, analytics } = renderSettings()
     await group()
 
-    fireEvent.click(screen.getByTestId('composer-style-classic'))
+    fireEvent.click(screen.getByTestId('composer-style-compact'))
 
     await waitFor(() => {
-      expect(repository.composerStyle).toBe('classic')
+      expect(repository.composerStyle).toBe('compact')
     })
     await waitFor(() => {
-      expect(radio('classic').checked).toBe(true)
+      expect(radio('compact').checked).toBe(true)
     })
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
-      style: 'classic',
+      style: 'compact',
       input: 'pointer'
     })
   })
 
   it('goes back to the new composer, kept in the account too', async () => {
-    const { repository, analytics } = renderSettings({ saved: 'classic' })
+    const { repository, analytics } = renderSettings({ saved: 'compact' })
     await group()
     await waitFor(() => {
-      expect(radio('classic').checked).toBe(true)
+      expect(radio('compact').checked).toBe(true)
     })
 
     fireEvent.click(screen.getByTestId('composer-style-new'))
@@ -205,40 +205,45 @@ describe('the composer in Settings › Appearance', () => {
   })
 })
 
+/** « + » of the room stands outside the field in Compact, inside it in Modern. */
+const plusIsOutsideField = (): boolean => {
+  const plus = inRoom('composer-attach')
+  return (
+    plus.length > 0 &&
+    plus.every(el => !el.closest('[data-testid="composer-field"]'))
+  )
+}
+
 describe('the composer of the room follows the choice, without a reload', () => {
-  it('is the new composer on a fresh account: no bar of formats, « Aa » in the row', async () => {
+  it('is the Modern composer on a fresh account: « + » in the field', async () => {
     renderSettings({ withComposer: true })
     await group()
 
-    expect(screen.queryByRole('toolbar')).toBeNull()
-    expect(inRoom('composer-formatting-toggle')).not.toHaveLength(0)
+    expect(inRoom('composer-attach')).not.toHaveLength(0)
+    expect(plusIsOutsideField()).toBe(false)
   })
 
-  it('is the classic composer when the account holds it: the bar of formats over the text, no « Aa »', async () => {
-    renderSettings({ saved: 'classic', withComposer: true })
+  it('is the Compact composer when the account holds it: « + » outside the field', async () => {
+    renderSettings({ saved: 'compact', withComposer: true })
     await group()
 
     await waitFor(() => {
-      expect(screen.queryByRole('toolbar')).not.toBeNull()
+      expect(plusIsOutsideField()).toBe(true)
     })
-    expect(inRoom('composer-formatting-toggle')).toHaveLength(0)
   })
 
-  it('turns classic on choosing « Classic », and back to the row on choosing « New »', async () => {
+  it('turns Compact on choosing « Compact », and back to Modern on choosing « Modern »', async () => {
     renderSettings({ withComposer: true })
     await group()
 
-    fireEvent.click(screen.getByTestId('composer-style-classic'))
+    fireEvent.click(screen.getByTestId('composer-style-compact'))
     await waitFor(() => {
-      expect(screen.queryByRole('toolbar')).not.toBeNull()
+      expect(plusIsOutsideField()).toBe(true)
     })
-    expect(inRoom('composer-formatting-toggle')).toHaveLength(0)
-    expect(inRoom('format-bullet_list')).not.toHaveLength(0)
 
     fireEvent.click(screen.getByTestId('composer-style-new'))
     await waitFor(() => {
-      expect(screen.queryByRole('toolbar')).toBeNull()
+      expect(plusIsOutsideField()).toBe(false)
     })
-    expect(inRoom('composer-formatting-toggle')).not.toHaveLength(0)
   })
 })
