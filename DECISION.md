@@ -4367,7 +4367,7 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Matrix spec** (D418): not concerned, analytics only.
 - `src/ui/settingsSnapshot.ts`, `makeSaveComposerStyle`, `e2e/tests/analytics.e2e.ts`.
 
-## Dxxx. The Compact composer replaces the Classic one (asked by Clément, 2026-12-16; updates D681, D675, D930; designers Bob and Swann)
+## D948. The Compact composer replaces the Classic one (asked by Clément, 2026-12-16; updates D681, D675, D930; designers Bob and Swann)
 
 - **Why**: the composer A/B test (step 2 of 4) keeps two composers: Modern (`new`, unchanged, D675) and Compact. Classic is removed everywhere, code, locales and specs.
 - **Setting**: `ComposerStyle` and `ComposerLayout` are `new` | `compact`; labels « Modern » / « Compact » (Settings and the first-run dialog). A stored `classic`, or any unknown value, reads as `new`, in the adapter and in the fake (D446). Analytics: `composer_style_changed` and `settings_snapshot` value `new` | `compact`.

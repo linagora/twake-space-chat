@@ -334,7 +334,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `autoplay_failed` | | `errorCode` |
 | `auto_translate_changed` | The switch, or the language, of the automatic translation of received messages by the Scribe in the display settings (off by default) | `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, or null when turned off, `input` |
 | `auto_translate_failed` | | `errorCode` |
-| `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the Compact one, a pill field with « + » and Send outside it (D681, Dxxx) | `style`: `new`, `compact`, `input`, `source`: `dialog` (first-run Personalize) or `settings`, `viewport`, `screen`: the buckets of the window and of the screen, as in `settings_snapshot` (D947) |
+| `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the Compact one, a pill field with « + » and Send outside it (D681, D948) | `style`: `new`, `compact`, `input`, `source`: `dialog` (first-run Personalize) or `settings`, `viewport`, `screen`: the buckets of the window and of the screen, as in `settings_snapshot` (D947) |
 | `composer_style_failed` | | `errorCode` |
 | `notification_schedule_changed` | The user saves the notification schedule of Settings › Notifications (D764); never its time zone | `enabled`: boolean, `days`: the number of days listed, `start`, `end` (`HH:MM`), `input` |
 | `notification_schedule_failed` | | `errorCode` |
