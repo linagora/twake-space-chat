@@ -441,6 +441,21 @@
     "readingAs": "Чтение от имени %{name} (только чтение)",
     "takeOver": "Взять управление"
   },
+  "plusMenu": {
+    "close": "Закрыть",
+    "search": "Введите для поиска",
+    "noResults": "Действия по запросу «%{query}» не найдены",
+    "deviceTitle": "Загрузить с устройства",
+    "deviceDescription": "Это устройство • Прикрепить фото, видео или файлы",
+    "driveTitle": "Загрузить из Twake Drive",
+    "driveDescription": "Twake Drive • Прикрепить файл из вашего диска",
+    "pollTitle": "Создать опрос",
+    "pollDescription": "Опросы • Задать вопрос с вариантами ответа",
+    "eventTitle": "Создать событие",
+    "eventDescription": "Календарь • Создать приглашение на новое событие",
+    "taskTitle": "Создать задачу",
+    "taskDescription": "Задачи • Создать задачу в этом чате"
+  },
   "info": {
     "title": {
       "contact": "О контакте",

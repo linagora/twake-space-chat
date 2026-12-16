@@ -441,6 +441,21 @@
     "readingAs": "Lesen als %{name} (nur Lesen)",
     "takeOver": "Übernehmen"
   },
+  "plusMenu": {
+    "close": "Schließen",
+    "search": "Zum Suchen tippen",
+    "noResults": "Keine Aktionen für „%{query}“ gefunden",
+    "deviceTitle": "Vom Gerät hochladen",
+    "deviceDescription": "Dieses Gerät • Fotos, Videos oder Dateien anhängen",
+    "driveTitle": "Aus Twake Drive hochladen",
+    "driveDescription": "Twake Drive • Eine Datei aus Ihrem Drive anhängen",
+    "pollTitle": "Umfrage erstellen",
+    "pollDescription": "Umfragen • Eine Frage mit Optionen stellen",
+    "eventTitle": "Termin erstellen",
+    "eventDescription": "Kalender • Eine neue Termineinladung erstellen",
+    "taskTitle": "Aufgabe erstellen",
+    "taskDescription": "Aufgaben • Eine Aufgabe in diesem Chat erstellen"
+  },
   "info": {
     "title": {
       "contact": "Kontaktinfo",

@@ -441,6 +441,21 @@
     "readingAs": "Đang đọc với tư cách %{name} (chỉ đọc)",
     "takeOver": "Tiếp quản"
   },
+  "plusMenu": {
+    "close": "Đóng",
+    "search": "Nhập để tìm kiếm",
+    "noResults": "Không tìm thấy hành động nào cho \"%{query}\"",
+    "deviceTitle": "Tải lên từ thiết bị",
+    "deviceDescription": "Thiết bị này • Đính kèm ảnh, video hoặc tệp",
+    "driveTitle": "Tải lên từ Twake Drive",
+    "driveDescription": "Twake Drive • Đính kèm một tệp từ drive của bạn",
+    "pollTitle": "Tạo khảo sát",
+    "pollDescription": "Khảo sát • Đặt câu hỏi kèm các lựa chọn",
+    "eventTitle": "Tạo sự kiện",
+    "eventDescription": "Lịch • Tạo lời mời cho một sự kiện mới",
+    "taskTitle": "Tạo công việc",
+    "taskDescription": "Công việc • Tạo một công việc trong cuộc trò chuyện này"
+  },
   "info": {
     "title": {
       "contact": "Thông tin liên hệ",

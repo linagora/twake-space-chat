@@ -39,7 +39,9 @@ import { useScribe } from './useScribe'
 function fileProps(
   uploads: ReturnType<typeof useConversationUploads>,
   composer: ReturnType<typeof useMessageActions>['composer']
-): Pick<ComposerProps, 'attachments' | 'onSend' | 'onAttach' | 'drive'> {
+): Pick<ComposerProps, 'attachments' | 'onSend' | 'onAttach'> & {
+  drive?: Plain<ComposerProps['drive']>
+} {
   if (composer.isEditing) return { onSend: composer.onSend }
   const { composerAttachments, confirm } = uploads.attachments
   return {
@@ -50,6 +52,18 @@ function fileProps(
     },
     drive: uploads.drive.button
   }
+}
+
+/** A source as the screens make it: the words of its row are added here. */
+type Plain<T> = T extends object ? Omit<T, 'description'> : T
+
+/** A source with the title and the subtitle its row has in the « + » menu. */
+function listed<S extends { label: string }>(
+  source: S | undefined,
+  title: string,
+  description: string
+): (S & { description: string }) | undefined {
+  return source && { ...source, label: title, description }
 }
 
 /** A trigger that offers nothing inside a code block. */
@@ -144,6 +158,9 @@ export function ConversationComposer({
   isEncrypted,
   onOpenScheduled,
   onTextChange,
+  poll,
+  meeting,
+  task,
   ...own
 }: {
   roomId: string
@@ -178,13 +195,14 @@ export function ConversationComposer({
   | 'focusKey'
   | 'autoFocus'
   | 'voice'
-  | 'poll'
-  | 'meeting'
   | 'associateMeeting'
-  | 'task'
   | 'taskWithAssistant'
   | 'plain'
->): ReactElement {
+> & {
+    poll?: Plain<ComposerProps['poll']>
+    meeting?: Plain<ComposerProps['meeting']>
+    task?: Plain<ComposerProps['task']>
+  }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const composerStyle = useComposerStyle()
@@ -214,7 +232,13 @@ export function ConversationComposer({
         focusRef={uploads.composerFocus}
         placeholder={placeholder}
         attachLabel={t('chat.attach')}
-        computerLabel={t('chat.attachComputer')}
+        computerLabel={t('plusMenu.deviceTitle')}
+        computerDescription={t('plusMenu.deviceDescription')}
+        attachMenu={{
+          closeLabel: t('plusMenu.close'),
+          searchPlaceholder: t('plusMenu.search'),
+          noResultsLabel: query => t('plusMenu.noResults', { query })
+        }}
         actionsLabel={t('chat.slashActions')}
         sendLabel={t('common.send')}
         sendSilentLabel={
@@ -252,7 +276,26 @@ export function ConversationComposer({
         }}
         onEditLast={() => composer.editLatest(messages)}
         onAttach={files.onAttach}
-        drive={files.drive}
+        drive={listed(
+          files.drive,
+          t('plusMenu.driveTitle'),
+          t('plusMenu.driveDescription')
+        )}
+        poll={listed(
+          poll,
+          t('plusMenu.pollTitle'),
+          t('plusMenu.pollDescription')
+        )}
+        meeting={listed(
+          meeting,
+          t('plusMenu.eventTitle'),
+          t('plusMenu.eventDescription')
+        )}
+        task={listed(
+          task,
+          t('plusMenu.taskTitle'),
+          t('plusMenu.taskDescription')
+        )}
       />
       {scheduling.dialog}
     </>

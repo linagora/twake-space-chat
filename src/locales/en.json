@@ -441,6 +441,21 @@
     "readingAs": "Reading as %{name} (read only)",
     "takeOver": "Take over"
   },
+  "plusMenu": {
+    "close": "Close",
+    "search": "Type to search",
+    "noResults": "No actions found for \"%{query}\"",
+    "deviceTitle": "Upload from device",
+    "deviceDescription": "This device • Attach photos, videos or files",
+    "driveTitle": "Upload from Twake Drive",
+    "driveDescription": "Twake Drive • Attach a file from your drive",
+    "pollTitle": "Create poll",
+    "pollDescription": "Polls • Ask a question with options",
+    "eventTitle": "Create event",
+    "eventDescription": "Calendar • Create a new event invite",
+    "taskTitle": "Create task",
+    "taskDescription": "Tasks • Create a task in this chat"
+  },
   "info": {
     "title": {
       "contact": "Contact info",
