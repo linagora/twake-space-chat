@@ -162,3 +162,12 @@ for _ in $(seq 10); do
 done
 expect 'the side service hears of it' "$(cat "$data/hook.txt" 2>/dev/null)" \
   '/_twake/bots/owner-deactivated Bearer bots-hs-token {"owner":"@carol:localtest"}'
+
+echo '— the side service drops a device and a bot, with its as_token alone'
+devices_of() { api "$as" GET "/_matrix/client/v3/devices?user_id=@$1:localtest" | jq -r '[.devices[].device_id] | sort | join(",")'; }
+expect 'it lists the devices of a bot' "$(devices_of bot.alice.helper)" AGENT
+expect 'it deletes the AGENT device' \
+  "$(status "$as" DELETE '/_matrix/client/v3/devices/AGENT?user_id=@bot.alice.helper:localtest')" 200
+expect 'the AGENT token is dead' "$(status "$helper" GET /_matrix/client/v3/account/whoami)" 401
+expect 'it deactivates a bot' \
+  "$(status "$as" POST '/_matrix/client/v3/account/deactivate?user_id=@bot.bob.helper:localtest' '{"erase":true}')" 200
