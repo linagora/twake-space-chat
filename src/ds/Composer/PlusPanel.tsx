@@ -252,6 +252,7 @@ export function PlusSearch({
         type="text"
         role="combobox"
         aria-label={labels.searchPlaceholder}
+        data-testid="composer-plus-search"
         aria-expanded={hasRows}
         aria-autocomplete="list"
         aria-controls={hasRows ? menu.id : undefined}
