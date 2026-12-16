@@ -2,7 +2,7 @@ import { answer } from '@/test/http'
 
 import { SideServiceBotAccounts } from './SideServiceBotAccounts'
 
-// D944: the bot accounts of the user at the side service, always with the
+// D945: the bot accounts of the user at the side service, always with the
 // Authorization header of the Twake SSO (never the OpenID token of Matrix).
 const BOT = '@bot.alice.hermes:localhost'
 const ENCODED = encodeURIComponent(BOT)

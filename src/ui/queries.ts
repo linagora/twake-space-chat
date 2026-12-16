@@ -49,7 +49,7 @@ export const chatKeys = {
   // The Members tab: never the partial list another screen cached (#1361)
   membersStrict: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'strict'] as const,
-  // The members the client holds already, never a /members request (D944)
+  // The members the client holds already, never a /members request (D945)
   membersKnown: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'known'] as const,
   // Not under `members`: their invalidation would reload the form of Calendar

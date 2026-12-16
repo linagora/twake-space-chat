@@ -22,13 +22,13 @@ import { useI18n } from './useI18n'
 
 /**
  * The credentials of the device `SUPERVISION` of a bot just created, or the
- * id alone of a bot that exists (D944).
+ * id alone of a bot that exists (D945).
  */
 export interface BotSupervision extends Partial<BotCredentials> {
   userId: string
 }
 
-/** What Chat answers once the account of a new bot is set up (D944). */
+/** What Chat answers once the account of a new bot is set up (D945). */
 type Supervise = (
   supervision: BotSupervision
 ) => Promise<{ ok: true } | { ok: false; error: string }>
@@ -44,7 +44,7 @@ type Dialog =
   { kind: 'create' } | { kind: 'rename' | 'delete'; bot: BotAccount }
 
 /**
- * Settings › Bots (D944): the bot accounts of the user, one per AI agent.
+ * Settings › Bots (D945): the bot accounts of the user, one per AI agent.
  * Creating one hands its supervision credentials to `onSupervise` (Chat adds
  * the bot as an account of its own to read it); the agent gets its token
  * here, once, never stored. The list is the query `bots`, read again after
@@ -60,7 +60,7 @@ export function BotsSetting({
   onSupervise
 }: {
   homeserverUrl: string
-  /** Chat holds 5 accounts at most (D373): a bot is one more (D944). */
+  /** Chat holds 5 accounts at most (D373): a bot is one more (D945). */
   hasFreeAccountSlot?: () => boolean
   onSupervise: Supervise
 }): ReactElement | null {

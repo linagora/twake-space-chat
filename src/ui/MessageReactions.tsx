@@ -27,7 +27,7 @@ export function MessageReactions({
   onReact
 }: {
   reactions: Message['reactions']
-  /** Absent: the reactions show, nothing can be added or toggled (D944). */
+  /** Absent: the reactions show, nothing can be added or toggled (D945). */
   onReact?: (emoji: string) => void
 }): ReactElement {
   const { t } = useI18n()

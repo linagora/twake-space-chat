@@ -308,14 +308,6 @@ whoever controls ToM can read the encrypted history of the account.
 - The whole key backup is restored in the background; the keys of a message
   are fetched when it is shown.
 
-## D15. No iframe: Twake Space links to Chat (decided, 2026-10-05)
-
-Replaces the iframe of D1 and the `/intents` and `postMessage` of D7. Twake
-Space sends the user to Twake Chat with a normal navigation to a URL that names
-the room (`/rooms/:roomId`); Chat is a full page that signs the user in with
-its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
-Twake Space needs from Chat (unread counts, threads of a channel) is to define
-with its team: without a frame it cannot come from `postMessage`.
 
 ## D21. The search index lives on the device, sealed, in a worker (decided, 2026-10-05; sealed 2026-10-06)
 
@@ -4387,7 +4379,14 @@ Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGa
 - **Orange of the band**: `palette.warning.main` of the theme, the month in `palette.warning.contrastText` (D245: no raw hex); Figma's `#f67e35` is the nearest, not the same.
 - **Room panel**: each row keeps its date tile, now in the card's new look (orange band, month in white, day below; Clément, 2026-12-16); the date and hours text stays as it was, for a series too, with no recurrence label (a room may hold several series, daily or weekly).
 
-## D944. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
+## D944. A gallery goes out once all its files are up; videos join it (decided by Clément, 2026-12-15; completes D89)
+
+- Events go out once every file is up, back to back: the recipient gets one ready gallery.
+- A room turned encrypted after the upload refuses the send (`room_encryption_changed`); the files go up again.
+- Images and videos share an album; other files stay apart.
+- Caption and mentions are set at send time, on the last file sent.
+
+## D945. Bot accounts: created by their owner, read by their owner (asked by Clément, 2026-12-15; reviewed by Khaled; updates D27)
 
 People hand the token of their own account to an AI agent, which then reads the whole account while nobody sees what it sends. Each person now creates bot accounts for their agents from Chat and reads what each one sends and receives. Plan and review: https://claude.ai/artifact/XLWGp9HUYGTSEPtoGLoy95. D27's « one bot per user, nobody creates one » stays true of the assistants of twake-harness only.
 

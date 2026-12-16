@@ -20,7 +20,7 @@ function except<T extends object>(target: T, overrides: Partial<T>): T {
 const done = (): Promise<void> => Promise.resolve()
 
 /**
- * The services of a supervised bot account (D944), read only: whatever the
+ * The services of a supervised bot account (D945), read only: whatever the
  * screens or the use cases ask, the account sends no read receipt, no typing
  * notice, no presence, registers no web push and never rings. Reads pass.
  *

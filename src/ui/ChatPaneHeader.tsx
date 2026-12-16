@@ -97,7 +97,7 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
   const { roomId, info, isEmbedded, isFramed } = props
   // Once per opened room, so that existing rooms get the rule too
   useOpenMeetingsToAdmins(roomId)
-  // A bot account of an owner in the room: its owner can read it (D944)
+  // A bot account of an owner in the room: its owner can read it (D945)
   const isReadByBotOwner = useReadByBotOwner(roomId)
   return (
     <PaneHeader

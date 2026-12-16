@@ -4,7 +4,7 @@ import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type AppConfig } from './config'
 import type { useSession } from './session'
 
-// D944: Settings › Bots hands the SUPERVISION credentials of a new bot to the
+// D945: Settings › Bots hands the SUPERVISION credentials of a new bot to the
 // session, which adds it as one more account (D373): no login flow, kept
 // supervised with its session, counted in the 5 accounts.
 const HS = 'https://hs.test'

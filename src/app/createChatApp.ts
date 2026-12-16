@@ -89,7 +89,9 @@ import {
   makeFetchMediaAuth,
   makeFetchSharedContent,
   makeOpenAttachment,
-  makeSendAttachment
+  makeSendAttachment,
+  makeSendUploadedAttachments,
+  makeUploadAttachment
 } from '@/application/useCases/attachments'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeFetchBusyUntil } from '@/application/useCases/busy'
@@ -366,7 +368,7 @@ export function createChatApp(deps: {
   contactsVisibility?: ContactsVisibilityStore
   /** Absent without ToM: the switch of the suggestions is not offered (D139). */
   assistantSuggestions?: AssistantSuggestions
-  /** Absent without a side service or a Twake SSO session: no bot accounts (D944). */
+  /** Absent without a side service or a Twake SSO session: no bot accounts (D945). */
   botAccounts?: BotAccounts
   /** Absent in tests: no card for the question of the assistant (D193). */
   assistantQuestions?: AssistantQuestions
@@ -851,6 +853,15 @@ export function createChatApp(deps: {
       fetchMedia: makeFetchMedia({ chatRepository }),
       fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
       sendAttachment,
+      uploadAttachment: makeUploadAttachment({
+        chatRepository,
+        messageSender,
+        analytics
+      }),
+      sendUploadedAttachments: makeSendUploadedAttachments({
+        messageSender,
+        analytics
+      }),
       cancelAttachment: makeCancelAttachment({ messageSender }),
       openAttachment: makeOpenAttachment({ chatRepository, analytics }),
       fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
@@ -1189,7 +1200,7 @@ export function createChatApp(deps: {
         ? makeOpenSupport({ supportContact, roomManagement, analytics })
         : null
     },
-    /** The bot accounts of the user (D944); null without the side service. */
+    /** The bot accounts of the user (D945); null without the side service. */
     bots: botAccounts ? lazyBots({ botAccounts, analytics }) : null,
     tracking: {
       trackPage: makeTrackPage({ analytics }),

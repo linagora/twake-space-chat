@@ -46,7 +46,7 @@ export function makeListBots({
   return () => botAccounts.fetchBots()
 }
 
-/** Creates a bot, after the same checks the side service makes (D944). */
+/** Creates a bot, after the same checks the side service makes (D945). */
 export function makeCreateBot({ botAccounts, analytics }: Deps) {
   return (
     input: { slug: string; name: string },

@@ -265,9 +265,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `older_messages_requested` | Older messages are asked for | `roomId`, `input` |
 | `older_messages_loaded` | | `roomId` |
 | `older_messages_failed` | | `roomId`, `errorCode` |
-| `attachment_sent` | A file is sent, confirmed in the dialog shown before sending | `roomId`, `kind`: `image`, `video`, `audio`, `file`, `hasCaption`: boolean, `input` |
+| `attachment_sent` | A file is sent, confirmed in the dialog shown before sending; for a gallery, each file once every file is uploaded | `roomId`, `kind`: `image`, `video`, `audio`, `file`, `hasCaption`: boolean, `input` |
 | `attachment_send_succeeded` | | `roomId`, `kind` |
-| `attachment_send_failed` | | `roomId`, `errorCode` (`empty_file`, `too_large`...) |
+| `attachment_send_failed` | Also when a file of a gallery fails to upload, before any `attachment_sent` | `roomId`, `errorCode` (`empty_file`, `too_large`, `room_encryption_changed`...) |
 | `attachment_opened` | A file is opened or downloaded | `roomId`, `input` |
 | `attachment_open_failed` | | `roomId`, `errorCode` |
 | `voice_recording_started` | The microphone of the composer starts a voice message (D54) | `roomId`, `input` |

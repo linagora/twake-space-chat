@@ -201,7 +201,7 @@ export function ThreadConversation({
           {attachments.outgoing}
         </Timeline>
         {uploads.progress}
-        {/* A supervised bot account writes nothing before « Take over » (D944) */}
+        {/* A supervised bot account writes nothing before « Take over » (D945) */}
         {isReadOnly ? null : (
           <ConversationComposer
             roomId={roomId}

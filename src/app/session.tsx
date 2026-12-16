@@ -159,7 +159,7 @@ export interface SessionApi {
     password: string
   ) => Promise<void>
   /**
-   * Adds a bot account of the user from its SUPERVISION credentials (D944):
+   * Adds a bot account of the user from its SUPERVISION credentials (D945):
    * no sign-in, kept supervised (read only), the account on screen stays.
    * Rejects `too_many_accounts` or `account_already_added`.
    */
@@ -1004,7 +1004,7 @@ async function addAccount(
 
 /**
  * Starts a bot account of the user with the credentials of its SUPERVISION
- * device (D944), as `signInWith` starts a signed-in account: its session
+ * device (D945), as `signInWith` starts a signed-in account: its session
  * kept, then started (which keeps its device id), without a login. The
  * session is forgotten again when it cannot start.
  */

@@ -10,6 +10,30 @@ import {
   type SendMessageResult
 } from './ChatRepository'
 
+/**
+ * A file on the server, not sent yet (D89, D944): plain data, it goes through the
+ * shared worker (D19). `content` is the message as the adapter will send it,
+ * read by the adapter alone: in an encrypted room it holds the key of the
+ * file, so it never leaves the device but in that message.
+ */
+export interface UploadedAttachment {
+  name: string
+  mimeType: string
+  /** Given at send time (`sendUploaded`), on the last file sent only. */
+  caption?: string
+  captionMentions?: readonly Mention[]
+  /** Encrypted for an encrypted room: a room that turned encrypted since refuses it. */
+  isEncrypted: boolean
+  content: Readonly<Record<string, unknown>>
+}
+
+export type UploadAttachmentResult =
+  | { ok: true; uploaded: UploadedAttachment }
+  | { ok: false; error: SendAttachmentError }
+
+/** `room_encryption_changed`: the room turned encrypted after the upload. */
+export type SendUploadedError = SendMessageError | 'room_encryption_changed'
+
 /** Everything the user sends or does to a message: text, files, edits, reactions, forwards. */
 export interface MessageSender {
   /**
@@ -28,8 +52,29 @@ export interface MessageSender {
     uploadId?: string
   ): Promise<Result<SendAttachmentError>>
   /**
-   * Stops that upload: its `saveAttachment` answers `cancelled`. Once the
-   * bytes are up, the message goes out anyway.
+   * Uploads the file, encrypted in an encrypted room, and sends nothing:
+   * `sendUploaded` sends it. `onProgress` and `uploadId` as `saveAttachment`.
+   */
+  uploadAttachment(
+    roomId: string,
+    file: AttachmentUpload,
+    onProgress?: (progress: UploadProgress) => void,
+    uploadId?: string
+  ): Promise<UploadAttachmentResult>
+  /**
+   * Sends the uploaded files back to back, in order; only the first answers
+   * `replyToId`. Nothing is sent when the room is no longer encrypted as
+   * they were uploaded.
+   */
+  sendUploaded(
+    roomId: string,
+    uploaded: readonly UploadedAttachment[],
+    threadId: string | null,
+    replyToId: string | null
+  ): Promise<Result<SendUploadedError>>
+  /**
+   * Stops that upload: its `saveAttachment` or `uploadAttachment` answers
+   * `cancelled`. Once the bytes are up, `saveAttachment` sends anyway.
    */
   cancelAttachment(uploadId: string): Promise<void>
   saveMessage(

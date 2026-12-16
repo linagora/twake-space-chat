@@ -109,7 +109,7 @@ describe('MatrixPolls', () => {
   })
 })
 
-// D944: what the owner sends as a supervised bot account carries
+// D945: what the owner sends as a supervised bot account carries
 // `app.twake.bot.sent_by_owner: true`, a poll as a message.
 describe('MatrixPolls on a supervised bot account', () => {
   const MARK = 'app.twake.bot.sent_by_owner'

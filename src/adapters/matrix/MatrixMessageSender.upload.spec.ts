@@ -59,3 +59,93 @@ describe('saveAttachment, an upload the server refuses', () => {
     })
   })
 })
+
+/** A sender whose upload works; what the room receives is kept in `sent`. */
+function senderAccepting(): {
+  sender: MatrixMessageSender
+  sent: Record<string, unknown>[]
+} {
+  const client = createClient({ baseUrl: 'http://localhost', userId: '@me:a' })
+  const room = {
+    hasEncryptionStateEvent: () => false,
+    findEventById: () => undefined,
+    getLiveTimeline: () => ({
+      getState: () => ({ getStateEvents: () => ({}) })
+    })
+  }
+  jest.spyOn(client, 'getRoom').mockReturnValue(room as never)
+  jest
+    .spyOn(client, 'uploadContent')
+    .mockResolvedValue({ content_uri: 'mxc://a/b' })
+  const sent: Record<string, unknown>[] = []
+  jest.spyOn(client, 'sendMessage').mockImplementation((_room, _thread, c) => {
+    sent.push({ ...c })
+    return Promise.resolve({ event_id: '$1' })
+  })
+  return { sender: new MatrixMessageSender(client, () => undefined), sent }
+}
+
+const CAPTIONED = {
+  name: 'photo.png',
+  mimeType: 'image/png',
+  data: new Uint8Array([1, 2, 3]),
+  caption: 'Look Alice',
+  captionMentions: [{ userId: '@alice:localhost', name: 'Alice' }]
+}
+
+describe('uploadAttachment, a file that has a caption', () => {
+  it('sends nothing and keeps the caption out of the uploaded content', async () => {
+    const { sender, sent } = senderAccepting()
+
+    const result = await sender.uploadAttachment('!a', CAPTIONED)
+
+    expect(sent).toEqual([])
+    expect(result).toMatchObject({
+      ok: true,
+      uploaded: {
+        name: 'photo.png',
+        mimeType: 'image/png',
+        isEncrypted: false,
+        content: { msgtype: 'm.image', body: 'photo.png', url: 'mxc://a/b' }
+      }
+    })
+    if (!result.ok) throw new Error('upload failed')
+    expect(result.uploaded.content).not.toHaveProperty('m.mentions')
+    expect(result.uploaded.content).not.toHaveProperty('formatted_body')
+    expect(result.uploaded).not.toHaveProperty('caption')
+  })
+})
+
+describe('saveAttachment, a single file with a caption', () => {
+  it('sends the caption and its mentions in the one message', async () => {
+    const { sender, sent } = senderAccepting()
+
+    const result = await sender.saveAttachment('!a', CAPTIONED, null, null)
+
+    expect(result).toEqual({ ok: true })
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({
+      msgtype: 'm.image',
+      body: 'Look Alice',
+      filename: 'photo.png',
+      url: 'mxc://a/b',
+      'm.mentions': { user_ids: ['@alice:localhost'] },
+      format: 'org.matrix.custom.html',
+      formatted_body: expect.stringContaining('matrix.to') as string
+    })
+  })
+
+  it('sends the file name as body without a caption', async () => {
+    const { sender, sent } = senderAccepting()
+
+    await sender.saveAttachment(
+      '!a',
+      { ...CAPTIONED, caption: undefined, captionMentions: undefined },
+      null,
+      null
+    )
+
+    expect(sent[0]).toMatchObject({ body: 'photo.png' })
+    expect(sent[0]).not.toHaveProperty('m.mentions')
+  })
+})

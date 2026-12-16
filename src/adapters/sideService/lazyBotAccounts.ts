@@ -2,7 +2,7 @@ import { type BotAccounts } from '@/application/ports/BotAccounts'
 
 /**
  * The bot accounts of the side service, fetched as a chunk of their own at
- * the first call (D944): only Settings › Bots, opened by some, ever calls
+ * the first call (D945): only Settings › Bots, opened by some, ever calls
  * them, so the first page does not carry the adapter.
  *
  * How it works: each method waits for `import()` of the adapter, then passes

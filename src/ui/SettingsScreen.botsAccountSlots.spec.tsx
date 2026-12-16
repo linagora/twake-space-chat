@@ -16,7 +16,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SettingsScreen } from './SettingsScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-// D944: a bot is one more account of Chat (D373), and Chat holds 5 accounts
+// D945: a bot is one more account of Chat (D373), and Chat holds 5 accounts
 // at most, the own one included. With no free slot, creating a bot is refused
 // before the side service is asked: otherwise the bot would exist there
 // without any way to supervise it here.

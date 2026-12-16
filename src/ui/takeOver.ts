@@ -14,7 +14,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
- * Whether the room is read only for the user (D944): a supervised bot account
+ * Whether the room is read only for the user (D945): a supervised bot account
  * writes nothing there until its owner takes the room over. Always false for
  * a person.
  *

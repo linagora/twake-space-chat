@@ -82,7 +82,7 @@ import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
 /**
- * What a bot account may not do before its owner takes the room over (D944):
+ * What a bot account may not do before its owner takes the room over (D945):
  * react, correct, delete, pin and forward write (and the selection bar, which forwards, pins
  * and deletes) as the bot, so their handlers go.
  */
@@ -117,7 +117,7 @@ export interface MessageActions {
   onSeeInDrive?: () => void
   /** Only for a message with a file or media. */
   onDownload?: () => void
-  /** Absent while the room is read only (D944): no reaction can be sent. */
+  /** Absent while the room is read only (D945): no reaction can be sent. */
   onReact?: (key: string) => void
   /** A message of the user that failed to go out. */
   onRetry: () => void

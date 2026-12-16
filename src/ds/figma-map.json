@@ -129,7 +129,7 @@
   },
   "CodeBlock": {
     "status": "no-figma",
-    "note": "Chat only: the token and the environment block of an agent in Settings › Bots (D944)"
+    "note": "Chat only: the token and the environment block of an agent in Settings › Bots (D945)"
   },
   "CollapsingHeader": {
     "status": "no-figma",
@@ -465,6 +465,10 @@
   "Notice": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
+  "OutgoingAlbum": {
+    "status": "no-figma",
+    "note": "Chat only: the gallery while its files upload, drawn from local previews (Bob, 2026-12-15); absent from Library Twake"
   },
   "OutgoingAttachment": {
     "status": "no-figma",
