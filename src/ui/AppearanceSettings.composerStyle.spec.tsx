@@ -150,9 +150,11 @@ describe('the composer in Settings › Appearance', () => {
 
     // The name of a card is its label; its preview is drawn, not read
     // (2026-11-14): one word each, so one line
-    const composerChoices = within(
-      radio('new').closest<HTMLElement>('[role="radiogroup"]') as HTMLElement
+    const choicesGroup = radio('new').closest<HTMLElement>(
+      '[role="radiogroup"]'
     )
+    if (!choicesGroup) throw new Error('the composer choices have no group')
+    const composerChoices = within(choicesGroup)
     expect(composerChoices.getByRole('radio', { name: 'Compact' })).toBe(
       radio('compact')
     )

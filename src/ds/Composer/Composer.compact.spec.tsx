@@ -524,7 +524,7 @@ describe('Compact Composer, one second row at a time', () => {
     const inField = (): string[] =>
       within(inputLine())
         .getAllByRole('button')
-        .map(tool => tool.getAttribute('aria-label') ?? tool.textContent ?? '')
+        .map(tool => tool.getAttribute('aria-label') ?? tool.textContent)
     const closed = inField()
     expect(closed).toEqual(['Scribe', 'Formatting', 'Emoji'])
 

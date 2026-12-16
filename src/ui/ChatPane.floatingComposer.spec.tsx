@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
 import { aMessage } from '@/test/builders'
 import type * as Mocks from '@/test/chatPaneMocks'
