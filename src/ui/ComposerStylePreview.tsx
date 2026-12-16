@@ -14,7 +14,7 @@ import { useI18n } from './useI18n'
  * holding `initialText` with `above` drawn over it (« Markdown preview »: the
  * message formatted).
  *
- * Used by: ComposerStyleCards, MarkdownPreviewCards.
+ * Used by: ComposerStyleChoices, MarkdownPreviewCards.
  */
 export function ComposerStylePreview({
   composerStyle,

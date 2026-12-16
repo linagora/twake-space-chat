@@ -8512,3 +8512,8 @@ asked for the pin icon alone on a small screen, with no preview.
 - « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
 - A choice is a submenu, a form a dialog: never inside a menu.
 - Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
+
+## D5. Analytics (decided, 2026-10-05)
+
+PostHog on every Twake app, every user action tracked, self-hosted in the EU,
+consent first. See the `twake-react-app` skill, section 12.

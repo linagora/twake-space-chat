@@ -108,16 +108,46 @@ export function BubbleAlignCards({
 }
 
 /**
+ * The two cards of the message field, controlled: shown by the settings, which
+ * save at once, and by the first-run dialog, which saves on leaving the step.
+ */
+export function ComposerStyleChoices({
+  testIdPrefix,
+  value,
+  onChange
+}: {
+  testIdPrefix: string
+  value: ComposerStyle
+  onChange: (style: ComposerStyle) => void
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <OptionCards
+      label={t('display.composerStyle')}
+      value={value}
+      choices={COMPOSER_STYLES.map(choice => ({
+        value: choice,
+        label: t(`display.composerStyleChoice.${choice}`),
+        testId: `${testIdPrefix}-${choice}`,
+        preview: <ComposerStylePreview composerStyle={choice} />
+      }))}
+      onChange={picked => {
+        const style = COMPOSER_STYLES.find(choice => choice === picked)
+        if (style) onChange(style)
+      }}
+    />
+  )
+}
+
+/**
  * « Message field » (D681): the choice lives in the account data (so it
  * follows the user to every device), read by `useComposerStyle` and written
  * through `app.notifications.saveComposerStyle`; a refusal shows in a toast.
  */
 export function ComposerStyleCards({
-  testIdPrefix,
-  source
+  testIdPrefix
 }: {
   testIdPrefix: string
-  source: 'dialog' | 'settings'
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -127,7 +157,7 @@ export function ComposerStyleCards({
     mutationFn: (style: ComposerStyle) =>
       // Widths are read at the click: the window may have been resized since
       app.notifications.saveComposerStyle(style, 'pointer', {
-        source,
+        source: 'settings',
         viewportWidth: window.innerWidth,
         screenWidth: window.screen.width
       }),
@@ -143,18 +173,11 @@ export function ComposerStyleCards({
   // Shown at once, before the account data echoes it
   const style = save.isPending ? save.variables : current
   return (
-    <OptionCards
-      label={t('display.composerStyle')}
+    <ComposerStyleChoices
+      testIdPrefix={testIdPrefix}
       value={style}
-      choices={COMPOSER_STYLES.map(choice => ({
-        value: choice,
-        label: t(`display.composerStyleChoice.${choice}`),
-        testId: `${testIdPrefix}-${choice}`,
-        preview: <ComposerStylePreview composerStyle={choice} />
-      }))}
-      onChange={value => {
-        const picked = COMPOSER_STYLES.find(choice => choice === value)
-        if (picked) save.mutate(picked)
+      onChange={picked => {
+        save.mutate(picked)
       }}
     />
   )

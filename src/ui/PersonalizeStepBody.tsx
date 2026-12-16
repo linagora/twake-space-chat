@@ -8,6 +8,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { type ComposerStyle } from '@/domain/composerStyle'
 import { type PersonalizeStep } from '@/domain/personalizedSteps'
 import { OptionCards } from '@/ds/OptionCards/OptionCards'
 import { TwoColumns } from '@/ds/TwoColumns/TwoColumns'
@@ -15,7 +16,7 @@ import { TwoColumns } from '@/ds/TwoColumns/TwoColumns'
 import { PersonalizePreview } from './PersonalizePreview'
 import {
   BubbleAlignCards,
-  ComposerStyleCards,
+  ComposerStyleChoices,
   SeenStyleCards
 } from './PreferenceCards'
 import { useChatApp } from './chatAppContext'
@@ -130,10 +131,20 @@ function ThemeStep(): ReactElement {
   )
 }
 
+/** The style picked on the message field step, held by the dialog until the step is left (Dxxx). */
+export interface ComposerChoice {
+  value: ComposerStyle
+  onChange: (style: ComposerStyle) => void
+}
+
 /** What each step asks: its title, its help line and its choices. */
 const STEPS: Record<
   PersonalizeStep,
-  { title: string; help: string; body: () => ReactElement }
+  {
+    title: string
+    help: string
+    body: (composer: ComposerChoice) => ReactElement
+  }
 > = {
   density: {
     title: 'display.density',
@@ -155,11 +166,15 @@ const STEPS: Record<
     help: 'personalize.helpSeenStyle',
     body: () => <SeenStyleCards testIdPrefix="personalize-seen" />
   },
-  composer: {
+  'composer-choice': {
     title: 'display.composerStyle',
     help: 'personalize.helpComposer',
-    body: () => (
-      <ComposerStyleCards testIdPrefix="personalize-composer" source="dialog" />
+    body: composer => (
+      <ComposerStyleChoices
+        testIdPrefix="personalize-composer"
+        value={composer.value}
+        onChange={composer.onChange}
+      />
     )
   },
   align: {
@@ -177,9 +192,11 @@ const STEPS: Record<
  * Used by: PersonalizeDialog.
  */
 export function PersonalizeStepBody({
-  id
+  id,
+  composer
 }: {
   id: PersonalizeStep
+  composer: ComposerChoice
 }): ReactElement {
   const { t } = useI18n()
   const { title, help, body } = STEPS[id]
@@ -189,7 +206,7 @@ export function PersonalizeStepBody({
       <Typography variant="subtitle2" component="h3">
         {t(title)}
       </Typography>
-      {body()}
+      {body(composer)}
     </>
   )
 }

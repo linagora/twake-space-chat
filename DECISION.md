@@ -102,11 +102,6 @@ provider (option "SSO Synapse", over MAS and JWT login). Calls: MatrixRTC with
 LiveKit, own UI, no Element Call. React 19 and `@linagora/twake-mui`, once its
 React 19 release is out. See `AGENTS.md`.
 
-## D5. Analytics (decided, 2026-10-05)
-
-PostHog on every Twake app, every user action tracked, self-hosted in the EU,
-consent first. See the `twake-react-app` skill, section 12.
-
 ## D8. End-to-end encryption and calls (proposed, 2026-10-05)
 
 - **E2EE**: invisible by default. The device is verified at sign-in through
@@ -4379,3 +4374,11 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Left for later**: voice gestures (hold to record, slide to cancel or lock; PR 2b); the « + » menu with search and the new actions (note, video link, document, presentation, spreadsheet; PR 2c); the mandatory first-run dialog with random preselection (PR 3).
 - **Risk**: whoever chose Classic lands on Modern until they choose again. A soft-wrapped single line keeps the clamped 100 px radius (the 24 px comes with a line break, a card or another row). The sizes are pinned by the e2e (written, not run, D616), not by the specs: jsdom has no layout.
 - `src/ds/Composer/CompactBar.tsx`; specs `Composer.compact.spec.tsx`; e2e `composer-style.e2e.ts`.
+
+## Dxxx. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
+
+- **Why**: composer A/B, step 3 of 4 (Clément, 2026-12-16): every user must pick Modern or Compact, and the share that keeps what was preselected is measured.
+- **What**: the first-run dialog (`ui/PersonalizeDialog`) cannot be closed but by « Done »: no cross, Escape and the backdrop do nothing, « More options » is gone (button, `personalize.more`, the `more_options` action of `personalize_dialog_closed`). Its step `composer` is now `composer-choice`, so whoever saw the old one is asked again. The cards start on the arm of the account, `composerArm(userId)` (FNV-1a of the user id, 50/50, stable, nothing stored, the id never sent); a click selects only, leaving the step (Next or Done) saves once, `composer_style_changed` with `source: 'dialog'`, `preselected` (the arm) and `kept`. Settings keeps its immediate save without them. `settings_snapshot` gains `composerArm`. Below 769 px the step is not asked and stays unseen, so a desktop asks it later.
+- **Risk**: the dialog is not mounted inside Twake Space (`/embed/`) and blocked storage never shows it, so those users are not asked; whoever closes the tab without « Done » is asked again. A refused save shows the `composerStyle.failed` toast and the dialog goes on, the step counted as seen.
+- **Matrix spec** (D418): not concerned, the account data is unchanged.
+- `src/domain/composerArm.ts`, `src/ui/useComposerChoice.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PreferenceCards.tsx`; specs `composerArm.spec.ts`, `PersonalizeDialog.spec.tsx`; e2e `personalize-new-steps.e2e.ts`.

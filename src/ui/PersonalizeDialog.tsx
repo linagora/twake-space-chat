@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
 
 import {
   Button,
   Dialog,
   DialogActions,
   DialogContent,
+  DialogTitle,
   Typography
 } from '@linagora/twake-mui'
 
@@ -17,12 +17,13 @@ import {
   unionSteps,
   type PersonalizeStep
 } from '@/domain/personalizedSteps'
+import { useIsPhone } from '@/ds/Composer/rowButton'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { PersonalizeStepBody } from './PersonalizeStepBody'
 import { useChatApp } from './chatAppContext'
 import { personalizedStepsQuery } from './queries'
+import { useComposerChoice } from './useComposerChoice'
 import { useI18n } from './useI18n'
 
 /**
@@ -52,7 +53,7 @@ function PersonalizeSteps({
 }): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
-  const navigate = useNavigate()
+  const composer = useComposerChoice()
   const titleId = useId()
   // Fixed: the account data read again must not change the steps under the user
   const [steps] = useState(initialSteps)
@@ -61,7 +62,13 @@ function PersonalizeSteps({
   const id = steps[index]
   if (!isOpen || !id) return null
 
-  const close = (action: 'done' | 'more_options'): void => {
+  // The message field is saved once, when its step is left (Next or Done)
+  const leave = (): void => {
+    if (id === 'composer-choice') composer.save()
+  }
+
+  const close = (): void => {
+    leave()
     // Ids written by a newer version stay: only ever added to
     const all = unionSteps(seen, steps)
     try {
@@ -74,10 +81,9 @@ function PersonalizeSteps({
     setIsOpen(false)
     app.tracking.trackUiAction({
       name: 'personalize_dialog_closed',
-      action,
+      action: 'done',
       input: 'pointer'
     })
-    if (action === 'more_options') void navigate('/settings/appearance')
   }
 
   return (
@@ -86,18 +92,9 @@ function PersonalizeSteps({
       size="large"
       aria-labelledby={titleId}
       data-testid="personalize-dialog"
-      onClose={() => {
-        close('done')
-      }}
     >
-      <ClosableDialogTitle
-        id={titleId}
-        onClose={() => {
-          close('done')
-        }}
-      >
-        {t('personalize.title')}
-      </ClosableDialogTitle>
+      {/* Mandatory (Dxxx): no onClose, so Escape and the backdrop do nothing */}
+      <DialogTitle id={titleId}>{t('personalize.title')}</DialogTitle>
       <DialogContent>
         <Stack gap={1}>
           <Typography
@@ -110,18 +107,10 @@ function PersonalizeSteps({
               total: steps.length
             })}
           </Typography>
-          <PersonalizeStepBody id={id} />
+          <PersonalizeStepBody id={id} composer={composer} />
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button
-          data-testid="personalize-more"
-          onClick={() => {
-            close('more_options')
-          }}
-        >
-          {t('personalize.more')}
-        </Button>
         {index > 0 && (
           <Button
             data-testid="personalize-back"
@@ -137,6 +126,7 @@ function PersonalizeSteps({
             variant="contained"
             data-testid="personalize-next"
             onClick={() => {
+              leave()
               setIndex(index + 1)
             }}
           >
@@ -146,9 +136,7 @@ function PersonalizeSteps({
           <Button
             variant="contained"
             data-testid="personalize-done"
-            onClick={() => {
-              close('done')
-            }}
+            onClick={close}
           >
             {t('personalize.done')}
           </Button>
@@ -172,13 +160,17 @@ export function PersonalizeDialog(): ReactElement | null {
   const { app, accountKey } = useChatApp()
   // Read once: closing writes the storage, which must not close the dialog under the user
   const [local] = useState(readSeen)
+  // Below 769 px the composer is always Modern: the step waits for a desktop
+  const isPhone = useIsPhone()
   const account = useQuery({
     ...personalizedStepsQuery(app, accountKey),
     enabled: local !== null
   })
   if (local === null || account.data === undefined) return null
   const seen = unionSteps(local, account.data)
-  const steps = PERSONALIZE_STEPS.filter(id => !seen.includes(id))
+  const steps = PERSONALIZE_STEPS.filter(
+    id => !seen.includes(id) && !(isPhone && id === 'composer-choice')
+  )
   if (steps.length === 0) return null
   return <PersonalizeSteps initialSteps={steps} seen={seen} />
 }
