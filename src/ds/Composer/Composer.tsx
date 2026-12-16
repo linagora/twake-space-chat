@@ -928,9 +928,17 @@ export function Composer({
               />
             }
             trailing={trailing}
-            // A line break or a card: more than one row. A soft wrap keeps
-            // the radius the 100 px clamps to the height of the pill
-            isTall={segments.length > 1 || text.includes('\n')}
+            // More than one row: a line break or a card, a file, a reply, an
+            // open row of tools or the hint. A soft wrap keeps the radius the
+            // 100 px clamps to the height of the box
+            isTall={
+              segments.length > 1 ||
+              text.includes('\n') ||
+              Boolean(context) ||
+              (attachments?.items.length ?? 0) > 0 ||
+              formats.tool !== null ||
+              hint.isShown
+            }
           />
         ) : (
           <Box

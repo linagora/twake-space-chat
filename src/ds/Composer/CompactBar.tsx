@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
+import { EASE_OUT } from '../motion'
 import { FormatsToggle } from './ComposerBar'
 import { EmojiButton, ScheduledButton, type EmojiProps } from './ComposerTools'
 import {
@@ -154,6 +155,10 @@ export function CompactRow({
         alignItems: 'center',
         gap: 0.25,
         px: 1,
+        py: 0.5,
+        // The thin divider between the actions on top and the input row
+        borderBottom: 1,
+        borderColor: 'divider',
         // A narrow composer scrolls the row sideways, never taller
         overflowX: 'auto',
         scrollbarWidth: 'none'
@@ -201,13 +206,15 @@ function Hint({ text }: { text: string }): ReactElement {
 
 /**
  * The frame of the Compact composer, in the row of the composer: « + » on the
- * left, a column with what sits over the field (the reply, the files, the
- * second row) then the pill, and the microphone or Send on the right.
+ * left, the field box, and the microphone or Send on the right. The box holds
+ * the reply and the files, then the second row (formats or Scribe) over a
+ * thin divider, then the input line with its tools.
  *
- * The pill is 46 px high with a 100 px radius, 24 px once the text takes more
- * than one row; the text grows to about 180 px, then scrolls (MarkdownField).
- * Everything sits at the bottom of the row, so the buttons stay in place
- * while the field grows. Colours come from the theme (`divider`,
+ * The box is 46 px high with a 100 px radius; it is 24 px as soon as it has
+ * more than one row (a line break, a card, a file, a reply, a second row).
+ * The text grows to about 180 px, then scrolls (MarkdownField). Everything
+ * sits at the bottom of the row, so the buttons stay in place while the
+ * field grows. Colours come from the theme (`divider`,
  * `background.paper`).
  *
  * Used by: Composer.
@@ -234,7 +241,7 @@ export function CompactLayout({
   fields: ReactNode
   tools: ReactNode
   trailing: ReactNode
-  /** More than one row of text. */
+  /** More than one row in the box. */
   isTall: boolean
   fieldRef: (element: HTMLElement | null) => void
 }): ReactElement {
@@ -243,33 +250,30 @@ export function CompactLayout({
     <>
       {attach}
       <Box
+        ref={fieldRef}
+        data-testid="composer-field"
         sx={{
+          position: 'relative',
           flex: 1,
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
-          gap: 0.5
+          boxSizing: 'border-box',
+          minHeight: 46,
+          borderWidth: 1,
+          borderStyle: 'solid',
+          borderColor: theme.vars.palette.divider,
+          borderRadius: isTall ? '24px' : '100px',
+          // Eases between the pill and the card (the theme cuts it with
+          // « reduce motion »)
+          transition: `border-radius 150ms ${EASE_OUT}`,
+          backgroundColor: 'background.paper'
         }}
       >
         {above}
+        {popups}
         {row}
-        <Box
-          ref={fieldRef}
-          data-testid="composer-field"
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'flex-end',
-            minHeight: 46,
-            boxSizing: 'border-box',
-            borderWidth: 1,
-            borderStyle: 'solid',
-            borderColor: theme.vars.palette.divider,
-            borderRadius: isTall ? '24px' : '100px',
-            backgroundColor: 'background.paper'
-          }}
-        >
-          {popups}
+        <Box sx={{ display: 'flex', alignItems: 'flex-end' }}>
           <Box sx={{ flex: 1, minWidth: 0, pl: 2 }}>{fields}</Box>
           <Box
             sx={{

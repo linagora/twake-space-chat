@@ -19,7 +19,7 @@ import {
   type MessageToolbarMenuItem
 } from '@/ds/MessageToolbar/MessageToolbar'
 
-import { AddCircle, Poll, TasksApp } from '../icons'
+import { Poll, TasksApp } from '../icons'
 import { useAttachLook } from './rowButton'
 import { type ComposerLayout } from './types'
 
@@ -141,7 +141,7 @@ export function AttachMenu({
             else fileInput.current?.click()
           }}
         >
-          <Icon icon={AddCircle} size={look.iconSize} />
+          <Icon icon={look.icon} size={look.iconSize} />
         </IconAction>
       ) : isCompact ? null : (
         <Box sx={{ width: 8 }} />

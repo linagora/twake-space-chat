@@ -1,8 +1,10 @@
 // The small buttons of the row under the text of the composer: 32 px, every icon 20 px,
 // (Clément, 2026-11-14; 24 was too big, were 26 and 16 before).
+import { Plus } from '@linagora/twake-icons'
 import { useMediaQuery, useTheme, type Theme } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '../hover'
+import { AddCircle } from '../icons'
 import { pressable } from '../motion'
 import { type ComposerLayout } from './types'
 
@@ -43,22 +45,31 @@ export function openedLook(
  */
 export function useAttachLook(layout: ComposerLayout): {
   sx: Record<string, unknown>
+  icon: typeof AddCircle
   iconSize: number
 } {
   const theme = useTheme()
   const rowColor = useRowColor()
   if (layout === 'new')
-    return { sx: { ...rowButtonSx, color: rowColor }, iconSize: ROW_ICON }
+    return {
+      sx: { ...rowButtonSx, color: rowColor },
+      icon: AddCircle,
+      iconSize: ROW_ICON
+    }
   const { primary } = theme.vars.palette
   return {
-    iconSize: 24,
+    icon: Plus,
+    iconSize: 16,
     sx: {
       ...pressable,
       width: 48,
       height: 48,
       flex: 'none',
       '&&': { borderRadius: '50%' },
+      // `primary.main` and `primary.light` are both light blue in the dark
+      // scheme: the icon takes the dark contrast text there to stay readable
       color: primary.main,
+      ...theme.applyStyles('dark', { color: primary.contrastText }),
       backgroundColor: primary.light,
       [CAN_HOVER]: {
         '&:hover': {
