@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type ReactElement } from 'react'
+import { useEffect, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
@@ -15,6 +15,24 @@ import { ForumPostCard } from './ForumPostCard'
 import { ForumReplies } from './ForumReplies'
 import { forumPostsQuery } from './queries'
 import { useForumReply } from './useForumReply'
+
+/**
+ * Another post opens on its top: the box that scrolls the pane is the one of
+ * the shell, which outlives the pane, so it is brought back by hand. The title
+ * has just taken the focus (PaneHeader, a child, runs first): its ancestors
+ * are the boxes of the pane.
+ */
+function useScrolledToTop(postId: string): void {
+  useEffect(() => {
+    for (
+      let node: Element | null = document.activeElement;
+      node;
+      node = node.parentElement
+    ) {
+      node.scrollTop = 0
+    }
+  }, [postId])
+}
 
 /**
  * A post of the forum, opened in the side pane (D3: a post is the root of a
@@ -42,6 +60,7 @@ export function ForumPostPane({
   const posts = useQuery(forumPostsQuery(app, accountKey, roomId))
   const post = posts.data?.find(each => each.id === postId)
   const { reply, isFailed } = useForumReply(roomId, postId)
+  useScrolledToTop(postId)
   return (
     <Stack grow>
       <PaneHeader
