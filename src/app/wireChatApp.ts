@@ -21,8 +21,8 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type TwakeOidcSession } from '@/adapters/oidc/TwakeOidcSession'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
-import { SideServiceBotAccounts } from '@/adapters/sideService/SideServiceBotAccounts'
 import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
+import { lazyBotAccounts } from '@/adapters/sideService/lazyBotAccounts'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
 import { TwakeTasks } from '@/adapters/tasks/TwakeTasks'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
@@ -170,9 +170,7 @@ export function wireChatApp(
     // another homeserver's side service never gets it
     botAccounts:
       isDeployment && sideServiceUrl && sso
-        ? new SideServiceBotAccounts(sideServiceUrl, () =>
-            sso.getAuthorizationHeader()
-          )
+        ? lazyBotAccounts(sideServiceUrl, () => sso.getAuthorizationHeader())
         : undefined,
     // An OpenID token, never the access token: the proxy is another service
     gifs:

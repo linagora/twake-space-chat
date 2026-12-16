@@ -91,14 +91,6 @@ import {
   makeOpenAttachment,
   makeSendAttachment
 } from '@/application/useCases/attachments'
-import {
-  makeCreateBot,
-  makeIssueAgentToken,
-  makeListBots,
-  makeRemoveBot,
-  makeRenameBot,
-  makeSuspendBot
-} from '@/application/useCases/botAccounts'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeFetchBusyUntil } from '@/application/useCases/busy'
 import { makeCallControls } from '@/application/useCases/calls'
@@ -343,6 +335,7 @@ import { makeSyncWebPush } from '@/application/useCases/webPush'
 import { type MeetFeatures } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
 
+import { lazyBots } from './lazyBots'
 import { startIntentService } from './startIntentService'
 
 /** The only place where the use cases get their ports. */
@@ -1197,16 +1190,7 @@ export function createChatApp(deps: {
         : null
     },
     /** The bot accounts of the user (D943); null without the side service. */
-    bots: botAccounts
-      ? {
-          list: makeListBots({ botAccounts, analytics }),
-          create: makeCreateBot({ botAccounts, analytics }),
-          rename: makeRenameBot({ botAccounts, analytics }),
-          issueAgentToken: makeIssueAgentToken({ botAccounts, analytics }),
-          suspend: makeSuspendBot({ botAccounts, analytics }),
-          remove: makeRemoveBot({ botAccounts, analytics })
-        }
-      : null,
+    bots: botAccounts ? lazyBots({ botAccounts, analytics }) : null,
     tracking: {
       trackPage: makeTrackPage({ analytics }),
       trackUiAction: makeTrackUiAction({ analytics }),
