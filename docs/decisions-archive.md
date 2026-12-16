@@ -120,6 +120,32 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   integration spec that created rooms with the same names for `alice` made
   the e2e tests pick the wrong copy.
 
+## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
+
+- **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
+  at creation) and written to `m.direct`, as every client does. Since D203,
+  in the clear unless asked.
+- **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
+  does in a call, and a history readable by late joiners. A channel created
+  in a space has the join rule `restricted`
+  to the members of that space: they find it in the space and join it without
+  an invitation. A channel outside a space is private (invitation only).
+- **Spaces are not encrypted**, as in Element: a space holds channels, its own
+  timeline (D2a; no longer shown in Chat alone, D170) carries no private
+  conversation.
+- **Broadcast**: `events_default` is raised to moderator (50); only moderators
+  and admins post (D2a; the space room itself is no conversation in Chat
+  alone, D170).
+- Invitations are listed apart from the room list; left rooms disappear from it.
+- A room created by the app lets any member write the state of a call
+  membership and of its bot commands (MSC4332): a bot invited later needs
+  no moderator to announce what it does.
+
+First proposed with channels in clear text; Clément first chose the
+behaviour of Element (channels encrypted), then the clear again (2026-10-06):
+with every channel encrypted, Meet showed nowhere (D-c). A call is now
+encrypted or not by the choice of whoever starts it (D-c), whatever the room.
+
 ## D18. Client environment and profile (found, 2026-10-05)
 
 - ToM exposes no `twake_chat` environment: the Flutter client reads
@@ -131,6 +157,58 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   account menu) only shows a person: nothing edits the profile of the user
   yet, so `matrix_profile_updates_allowed` has nothing to hide; an edit of
   the profile must check it first.
+
+## D19. The tabs share one session; the room list is kept for reloads (decided, 2026-10-05; shared worker 2026-10-07)
+
+- Sliding sync keeps nothing on the device (matrix-js-sdk restores a saved
+  sync only for `/sync`), so a reload showed an empty list until the server
+  answered. The app keeps the last room list (names and counts, never
+  messages) in `localStorage`, per account, shows it until the first sync
+  answers, and forgets it at sign-out.
+- Two tabs of one browser share the device and its IndexedDB keys store; two
+  Rust crypto instances on one store corrupt it. A Web Lock per homeserver
+  (and per account, D373) gives the session to one tab. Another tab says so
+  and offers « Use it here », which steals the lock; the tab that lost it
+  reloads and says the same, as Element does with its « open in another window » screen.
+
+### Every tab shares one client (decided by Clément, 2026-10-07)
+
+One tab only was a reproach: a second tab asked to « Use it here ». The
+Matrix client, its keys store and its search index now run in a shared
+worker (`src/app/matrixWorker.ts`); every tab is a view on it, through
+`src/app/rpc.ts`. The first tab signs in and starts it; the next ones find it
+running and open signed in, without the SSO (`SharedSessionControl.current`).
+
+- The worker holds the Web Lock of the keys store, not the tab. A tab of
+  another build has another worker: it takes the store over by itself and
+  the old tabs reload (D124).
+- The ports cross as they are: every method answers a promise, the
+  `subscribe…` ones their unsubscribe at once. An error keeps its name,
+  message and cloneable fields, not its class: the `instanceof` stay in the
+  adapters, in the worker.
+- Each tab holds a Web Lock of its own as long as it lives: the worker learns
+  so that it closed, drops its subscriptions and leaves the calls it joined.
+  The media of a call stay in the tab (no WebRTC in a worker): one tab per
+  call, joining from a second one replaces the first on LiveKit.
+- The search index keeps a worker of its own, started by the shared worker:
+  on the thread of the sync and the keys, a search took ten times its
+  budget (`openDeviceSearchIndex`).
+- Only the reader's own scrolling (wheel, touch, keys, scroll bar) asks for
+  older messages: the reader put back after a page moved the timeline
+  again once the news of the page crossed the port, and chained pages.
+- The presence sync runs while one tab is visible (`pausedWhileHidden`).
+  Each open tab notifies; the tag of a notice makes the system show it once.
+- Where the browser has no shared worker (Chrome on Android), the page runs
+  its own client, one tab at a time as before.
+- The frame of Twake Space joins the shared worker too (2026-10-08, Clément,
+  found by Quentin's agent): when Space and Chat are same-site (both under
+  `lin-saas.com` on dev), the frame shares the storage and the locks of the
+  tabs, and a client of its own was locked out by any open tab of Chat
+  (« Open in another tab » after 5 s). Cross-site, the browser gives the
+  frame a worker of its own. The worker waits up to 5 s for the keys store
+  in the frame only (`waitMs`): Space replaces the frame when the user opens
+  another space.
+- A soft logout sends every tab back through the SSO at once.
 
 ## D20. Proving identity again goes through the SSO fallback page (decided, 2026-10-05)
 

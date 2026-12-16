@@ -193,6 +193,67 @@ describe('a meeting of Twake Calendar in the conversation', () => {
     expect(screen.queryByTestId('meeting-card')).toBeNull()
   })
 
+  /*
+   * Clément, 2026-12-15, with the Figma frame of the card: the card is not
+   * inside a bubble. It is drawn as a jumbo emoji is: the bubble transparent,
+   * no shadow, no tail; the card keeps its own surface, and the time (and
+   * the status) stay under it, on the right. Reverses « the bubble is its
+   * surface » of D769.
+   */
+  describe('flat, not in a bubble', () => {
+    const NO_FILL = ['', 'transparent', 'rgba(0, 0, 0, 0)']
+
+    it('has a transparent bubble with no shadow and no tail', async () => {
+      renderMeeting()
+      await card()
+
+      const bubble = screen.getByTestId('message-bubble')
+      const style = getComputedStyle(bubble)
+      expect(NO_FILL).toContain(style.backgroundColor)
+      expect(['', 'none']).toContain(style.boxShadow)
+      expect(screen.queryByTestId('bubble-tail')).toBeNull()
+    })
+
+    it('keeps the bubble of a message that carries no meeting', async () => {
+      renderMeeting({ meeting: null })
+      await screen.findByTestId('link-preview')
+
+      const style = getComputedStyle(screen.getByTestId('message-bubble'))
+      expect(NO_FILL).not.toContain(style.backgroundColor)
+      expect(screen.getByTestId('bubble-tail')).toBeTruthy()
+    })
+
+    it('keeps the surface of the card itself', async () => {
+      renderMeeting()
+
+      const style = getComputedStyle(await card())
+      expect(NO_FILL).not.toContain(style.backgroundColor)
+    })
+
+    it('shows the time under the card, on the right', async () => {
+      renderMeeting()
+      const shown = await card()
+
+      const article = screen.getByRole('article')
+      const time = (article.getAttribute('aria-label') ?? '').split(', ').at(-1)
+      const stamp = within(article)
+        .getAllByText(time ?? '')
+        .find(element => !shown.contains(element))
+      if (!stamp) throw new Error('the time is not shown under the card')
+      expect(
+        shown.compareDocumentPosition(stamp) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+      let pushedRight = false
+      for (
+        let node: HTMLElement | null = stamp;
+        node && node !== article;
+        node = node.parentElement
+      )
+        if (getComputedStyle(node).marginLeft === 'auto') pushedRight = true
+      expect(pushedRight).toBe(true)
+    })
+  })
+
   it('draws the card in place of the text, with no link preview', async () => {
     renderMeeting()
 

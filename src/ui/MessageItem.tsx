@@ -1360,6 +1360,7 @@ function MessageItemView({
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
       hasText={shown.text !== '' && !message.poll}
+      isBubbleless={!!message.calendarEvent}
       jumboEmoji={
         !message.attachment &&
         !message.location &&
