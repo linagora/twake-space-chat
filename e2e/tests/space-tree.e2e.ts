@@ -106,10 +106,10 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     )
   ).toBe('200ms')
 
-  // « Add a room » after its rooms opens Create for it (D822; the line
+  // « Create in space » after its rooms opens Create for it (D822; the line
   // replaces the « + » of the row, 2026-11-28; no card since 2026-11-29): a
   // new Space there is made under it
-  await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
+  await screen.getByRole('button', { name: `Create in space ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
@@ -146,12 +146,12 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   }
 })
 
-// Need of 2026-11-25 (Clément): « Add a room » of a space (the « + » of its
+// Need of 2026-11-25 (Clément): « Create in space » of a space (the « + » of its
 // row until 2026-11-28) opens the Create page for that space, not the form of a new subspace. Its four kinds open
 // their form with the space chosen, Back returns to the room the user was in.
 // Need of 2026-11-29 (Clément, reverses « no contacts » of D822): as /new,
 // it shows the search and the contacts, each opening its direct conversation.
-test('« Add a room » of a space opens Create for that space, each kind in it', async ({
+test('« Create in space » of a space opens Create for that space, each kind in it', async ({
   app,
   browser,
   screen
@@ -167,7 +167,7 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
   await openRoom({ screen }, channel)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 
-  await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
+  await screen.getByRole('button', { name: `Create in space ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
@@ -212,7 +212,7 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
 
 // Need of 2026-11-29 (Clément): the Create page of a space offers the
 // contacts as /new does; one opens its direct conversation, outside the space
-test('« Add a room » of a space offers the contacts, and one opens its direct conversation', async ({
+test('« Create in space » of a space offers the contacts, and one opens its direct conversation', async ({
   app,
   browser,
   screen
@@ -221,7 +221,9 @@ test('« Add a room » of a space offers the contacts, and one opens its direct 
   const space = `Hub people ${stamp}`
   await createSpaceWithChannel(space, `Hub people leaf ${stamp}`)
   await signIn({ app, browser, screen })
-  const addRoom = screen.getByRole('button', { name: `Add a room to ${space}` })
+  const addRoom = screen.getByRole('button', {
+    name: `Create in space ${space}`
+  })
   await expect(addRoom).toBeVisible({ timeout: 30_000 })
 
   await addRoom.click()
@@ -262,9 +264,9 @@ test('a new channel or subspace is offered only in the spaces the user may add a
   await expect(
     screen.getByRole('button', { name: `Hide the rooms of ${foreign}` })
   ).toHaveCount(0)
-  // « Add a room » only in the space she may add a room to (#574)
+  // « Create in space » only in the space she may add a room to (#574)
   const addRoom = (name: string) =>
-    screen.getByRole('button', { name: `Add a room to ${name}` })
+    screen.getByRole('button', { name: `Create in space ${name}` })
   await expect(addRoom(own)).toBeVisible()
   await expect(addRoom(foreign)).toHaveCount(0)
 

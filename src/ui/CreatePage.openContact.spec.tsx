@@ -101,7 +101,7 @@ describe('the Create page opened by the pen, a contact pressed', () => {
     fireEvent.click(await rowOf('Vexmira Quill'))
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      "This person's server does not answer: check the ID, or try again later."
+      'Couldn’t reach this person’s server. Check their Matrix ID or try again later.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })
@@ -114,7 +114,7 @@ describe('the Create page opened by the pen, a contact pressed', () => {
     fireEvent.click(await rowOf('Vexmira Quill'))
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'No account answers to @vexmira:localhost: check the ID.'
+      'No account found for @vexmira:localhost. Check the Matrix ID.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })

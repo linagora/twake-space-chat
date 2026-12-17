@@ -43,7 +43,11 @@ test('the public groups are browsed and one is joined', async ({
   await expectNoAxeViolations(browser)
 
   // The search keeps the groups of that name only
-  await screen.getByTestId('public-rooms-search').fill(`Agora ${stamp}`)
+  const search = dialog.getByTestId('public-rooms-search')
+  await expect(search).toHaveAttribute('placeholder', 'Search')
+  await search.fill(`No public group ${stamp}`)
+  await expect(dialog.getByText('Nothing here yet')).toBeVisible()
+  await search.fill(`Agora ${stamp}`)
   await expect(rows.filter({ hasText: space })).toHaveCount(0)
   await rows.filter({ hasText: channel }).click()
 

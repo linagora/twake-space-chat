@@ -19,7 +19,7 @@ import { CreatePage } from './CreatePage'
  * `/embed/`.
  *
  * Need of 2026-11-29 (Clément, reverses « no contacts » of D822/D852): the
- * Create page of a space (« Add a room », « New group » of its row) shows,
+ * Create page of a space (« Create in space », « New group » of its row) shows,
  * as /new does, the search field and the contacts with the recent people,
  * each opening its direct conversation, beside the four kinds.
  */
@@ -110,7 +110,7 @@ const startsWith = (name: string): RegExp => new RegExp(`^${name}`)
 const KINDS = [
   ['New group chat', 'group'],
   ['New feed', 'feed'],
-  ['New Space', 'space'],
+  ['New space', 'space'],
   ['New broadcast', 'page']
 ] as const
 

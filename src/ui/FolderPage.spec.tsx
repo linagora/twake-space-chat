@@ -16,7 +16,7 @@ import { ChatAppProvider } from './chatAppContext'
 
 /*
  * Emil audit, 2026-12-03 (layout-shift): the line under the name of a folder
- * is reserved, so that « A folder has this name already » never pushes the
+ * is reserved, so that « A folder with this name already exists. » never pushes the
  * emoji, the kinds and the chats down while the user types.
  */
 const app = createChatApp({
@@ -49,11 +49,13 @@ describe('FolderPage, the name of the folder', () => {
     expect(placeId).not.toBeNull()
     const place = document.getElementById(placeId ?? '')
     expect(place).not.toBeNull()
-    expect(screen.queryByText('A folder has this name already')).toBeNull()
+    expect(
+      screen.queryByText('A folder with this name already exists.')
+    ).toBeNull()
 
     fireEvent.change(field, { target: { value: 'Work' } })
 
     expect(field.getAttribute('aria-describedby')).toBe(placeId)
-    expect(place?.textContent).toBe('A folder has this name already')
+    expect(place?.textContent).toBe('A folder with this name already exists.')
   })
 })

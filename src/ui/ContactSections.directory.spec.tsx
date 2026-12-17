@@ -15,7 +15,7 @@ import { TYPING_SETTLE_MS } from './queries'
  * The directory lookup of ToM is rate limited (100 a minute). A picker that
  * lists only the people it is given (« Assign roles », the ownership dialog)
  * never searches the directory: typing in it sends no request. The Create
- * page does search, and says « No contact matches. » only once ToM answered.
+ * page does search, and says « No results found » only once ToM answered.
  */
 
 jest.mock('./AppFrame', () => ({
@@ -40,7 +40,7 @@ const ANN: Contact = {
   avatarUrl: null
 }
 
-const NO_MATCH = 'No contact matches.'
+const NO_MATCH = 'No results found'
 
 const settle = async (ms: number): Promise<void> => {
   await act(() => new Promise(resolve => setTimeout(resolve, ms)))
@@ -102,7 +102,7 @@ describe('the Create page, searching the directory', () => {
     })
   }
 
-  it('never says « No contact matches. » while the directory has not answered', async () => {
+  it('never says « No results found » while the directory has not answered', async () => {
     stubMediaBrowser()
     const directory = new InMemoryDirectory({})
     jest

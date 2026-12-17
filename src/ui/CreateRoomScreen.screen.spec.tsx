@@ -58,7 +58,7 @@ describe('the screen of a new conversation', () => {
   it.each([
     ['direct', 'New direct message'],
     ['feed', 'New feed'],
-    ['space', 'New Space'],
+    ['space', 'New space'],
     ['voice', 'New voice room'],
     ['page', 'New broadcast']
   ])('opens the form of « %s » the path asks for', (kind, title) => {

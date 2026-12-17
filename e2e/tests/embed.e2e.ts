@@ -830,7 +830,7 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
   const empty = chat.getByTestId('empty-conversation')
   // The illustration of Space, never the mascot of the app
   const illustration = chat.locator('[data-testid="empty-conversation"] img')
-  await expect(empty).toContainText('There are no messages in this chat yet', {
+  await expect(empty).toContainText('No messages yet', {
     timeout: 30_000
   })
   await expect(illustration).toHaveCount(1)
@@ -844,7 +844,7 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
   // nor the explainer (D100) of the app
   framed = broadcast
   await app.open(SPACE_PAGE)
-  await expect(empty).toContainText(`Channel "${broadcastName}" is created`, {
+  await expect(empty).toContainText(`Channel "${broadcastName}" created`, {
     timeout: 30_000
   })
   await expect(illustration).toHaveCount(1)

@@ -881,7 +881,7 @@ describe('calls', { serial: true }, () => {
         await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
         // A green banner under the header says a call goes on without her
         await expect(screen.getByTestId('ongoing-call')).toContainText(
-          'A call is going on, 1 person'
+          'Call in progress, 1 participant'
         )
         await start.click()
         await screen.getByTestId('join-call').click()
@@ -1392,7 +1392,7 @@ describe('calls', { serial: true }, () => {
       await expect(
         column
           .getByRole('log', {
-            name: 'Replies of the thread. Arrows move from message to message.'
+            name: 'Thread replies. Use the arrow keys to move between replies.'
           })
           .getByTestId('message')
           .filter({ hasText: said })
@@ -1455,7 +1455,7 @@ describe('calls', { serial: true }, () => {
       await expect(
         column
           .getByRole('log', {
-            name: 'Replies of the thread. Arrows move from message to message.'
+            name: 'Thread replies. Use the arrow keys to move between replies.'
           })
           .getByTestId('message')
           .filter({ hasText: 'Pizza at noon' })

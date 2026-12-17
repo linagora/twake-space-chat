@@ -17,7 +17,7 @@ const OTHERS = [fr, de, es, itLocale, ru, vi]
 
 describe('the sentence of a send that did not reach the server', () => {
   it('says the server cannot be reached', () => {
-    expect(errorsOf(en).connection_failed).toMatch(/cannot be reached/)
+    expect(errorsOf(en).connection_failed).toMatch(/Couldn’t reach the server/)
     expect(errorsOf(fr).connection_failed).toMatch(/injoignable/)
   })
 

@@ -225,10 +225,10 @@ test('a search finds an invited room, joined at once, and a search without a mat
   await search.fill(`nothing like ${stamp}`)
   await expect(invite).toHaveCount(0)
   await expect(screen.getByTestId('room-list')).toContainText(
-    'No conversation found.'
+    'No results found'
   )
   await expect(screen.getByTestId('room-list')).not.toContainText(
-    'No conversation yet.'
+    'No chats yet'
   )
   await search.fill(name)
   await expect(invite).toBeVisible()
@@ -238,7 +238,7 @@ test('a search finds an invited room, joined at once, and a search without a mat
   ).toHaveCount(1)
   // The joined room is what the search found
   await expect(screen.getByTestId('room-list')).not.toContainText(
-    'No conversation found.'
+    'No results found'
   )
 })
 
@@ -403,7 +403,7 @@ test('an unread room shows its count at the right end of its row, centred on it,
   // The menu of the row takes the place of the badge, which gives way
   await row.hover()
   await expect(
-    screen.getByRole('button', { name: `Options of ${name}` })
+    screen.getByRole('button', { name: `Options for ${name}` })
   ).toBeVisible()
   await expect(badge).not.toBeVisible()
 

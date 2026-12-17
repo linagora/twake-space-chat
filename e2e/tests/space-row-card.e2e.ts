@@ -2,7 +2,7 @@
 // line shows its name and
 // a summary, « N rooms » open, « N rooms · N unread » folded (unread in
 // primary, counting messages), no time, no badge, no « + »; a chevron folds
-// it. Its rooms keep their time. When open, « Add a room » follows its rooms
+// it. Its rooms keep their time. When open, « Create in space » follows its rooms
 // and opens Create in that space. Reverses D777 (the time on the space row).
 // Need of 2026-11-29 (Clément, reverses the card of D852): no card, no
 // background of its own: the row of a space looks like any other row, and
@@ -42,7 +42,7 @@ const weightOf = (browser: Browser, name: string): Promise<string | null> =>
     return found ? getComputedStyle(found).fontWeight : null
   }, name)
 
-test('a space is a row like the others, round avatar and no card, with its summary and « Add a room »', async ({
+test('a space is a row like the others, round avatar and no card, with its summary and « Create in space »', async ({
   app,
   browser,
   screen
@@ -123,10 +123,10 @@ test('a space is a row like the others, round avatar and no card, with its summa
   await expect.poll(() => weightOf(browser, first)).toBe('700')
   await expect.poll(() => weightOf(browser, second)).toBe('500')
 
-  // « Add a room » after its rooms, in primary
-  const addRoom = list.getByRole('button', { name: `Add a room to ${space}` })
+  // « Create in space » after its rooms, in primary
+  const addRoom = list.getByRole('button', { name: `Create in space ${space}` })
   await expect(addRoom).toBeVisible()
-  await expect(addRoom).toHaveText('Add a room')
+  await expect(addRoom).toHaveText('Create in space')
 
   // Folded: the rooms go, the summary counts the unread messages
   await screen
@@ -142,7 +142,7 @@ test('a space is a row like the others, round avatar and no card, with its summa
   // Folded with « · 3 unread »: the space name in bold
   await expect.poll(() => weightOf(browser, space)).toBe('700')
   await expect(
-    list.getByRole('button', { name: `Add a room to ${space}` })
+    list.getByRole('button', { name: `Create in space ${space}` })
   ).toHaveCount(0)
   // The unread part is drawn apart from the count of rooms, in primary
   const colours = await browser.evaluate((name: string) => {
@@ -162,13 +162,13 @@ test('a space is a row like the others, round avatar and no card, with its summa
   expect(colours.unread).not.toBeNull()
   expect(colours.unread).not.toBe(colours.summary)
 
-  // Open again: « Add a room » opens Create in that space
+  // Open again: « Create in space » opens Create in that space
   await screen
     .getByRole('button', { name: `Show the rooms of ${space}` })
     .click()
   await expect(row(first)).toBeVisible()
   await expect.poll(() => weightOf(browser, space)).toBe('500')
-  await list.getByRole('button', { name: `Add a room to ${space}` }).click()
+  await list.getByRole('button', { name: `Create in space ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()

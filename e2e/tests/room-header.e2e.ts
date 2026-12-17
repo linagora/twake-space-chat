@@ -226,7 +226,9 @@ test('the header menu holds Report, Group info, Delete chat and Leave room only;
   await openRoom({ screen }, name)
 
   await screen.getByTestId('header-more').click()
-  await expect(screen.getByTestId('menu-report')).toBeVisible()
+  const report = screen.getByTestId('menu-report')
+  await expect(report).toBeVisible()
+  await expect(report).toHaveText('Report')
   await expect(screen.getByTestId('menu-room-info')).toBeVisible()
   await expect(screen.getByTestId('menu-delete-chat')).toBeVisible()
   await expect(screen.getByTestId('menu-leave')).toBeVisible()

@@ -16,7 +16,7 @@ import { LiveUpdates } from './LiveUpdates'
 // 1. « Desktop notifications », « You'll see a banner when new messages come
 //    in. » Off: the web app shows no notification and plays no sound for
 //    this room.
-// 2. « Mobile notifications », « Your phone is told about new messages. »
+// 2. « Mobile notifications », « Your phone gets notifications about new messages. »
 //    Off: the server pushes nothing for this room. The switch reads the
 //    push rule of the server: another device's change shows live.
 // Order: Desktop, Mobile, Follow every thread, Badge every new message. Each
@@ -62,7 +62,7 @@ const FOLLOW = 'Follow every thread'
 const BADGE = 'Badge every new message'
 // The apostrophe may be typographic in the strings
 const DESKTOP_HELP = /^You.ll see a banner when new messages come in\.$/
-const MOBILE_HELP = /^Your phone is told about new messages\.$/
+const MOBILE_HELP = /^Your phone gets notifications about new messages\.$/
 
 const ALL_ON = {
   followAllThreads: false,

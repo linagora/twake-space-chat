@@ -91,7 +91,7 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   // is checked, not « Invited »: a test beside that runs bob in the app
   // joins every invitation at once
   await expect(screen.getByTestId('edit-room')).toContainText(
-    'The Twake assistant reads the messages',
+    'Twake Assistant analyzes messages to suggest actions, such as scheduling meetings. It does not post messages.',
     { timeout: 30_000 }
   )
   await screen.getByTestId('edit-room-back').click()

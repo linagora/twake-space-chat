@@ -156,7 +156,7 @@ describe('the screen of a shared e-mail', () => {
       target: { value: 'zzz' }
     })
 
-    expect(await screen.findByText('No chat matches.')).toBeTruthy()
+    expect(await screen.findByText('No results found')).toBeTruthy()
   })
 
   it('says it has no chat yet when the user has none and the sender is unknown', async () => {

@@ -1,5 +1,5 @@
 // An e-mail address of a received message is a link: a click writes to it in
-// the mail composer, a right click offers « Compose an e-mail » and « Open in
+// the mail composer, a right click offers « Compose an email » and « Open in
 // Mail » (Clément, 2026-11-25). A Matrix id stays a link to the person.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -42,7 +42,7 @@ test('an e-mail address in a message is a link with a compose and open in Mail m
       )
   })
   await expect(
-    screen.getByRole('menuitem', { name: 'Compose an e-mail' })
+    screen.getByRole('menuitem', { name: 'Compose an email' })
   ).toBeVisible()
   const openInMail = screen.getByRole('menuitem', { name: 'Open in Mail' })
   await expect(openInMail).toBeVisible()

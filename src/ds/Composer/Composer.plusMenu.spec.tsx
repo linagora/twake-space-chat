@@ -55,8 +55,8 @@ const sources = (s: ReturnType<typeof spies>): Partial<ComposerProps> => ({
     onClick: s.poll
   },
   meeting: {
-    label: 'Create event',
-    description: 'Calendar • Create a new event invite',
+    label: 'Schedule a meeting',
+    description: 'Calendar • Invite participants to an event',
     onClick: s.meeting
   },
   task: {
@@ -206,8 +206,8 @@ describe.each<ComposerLayout>(['new', 'compact'])(
           ],
           [
             'composer-meeting',
-            'Create event',
-            'Calendar • Create a new event invite'
+            'Schedule a meeting',
+            'Calendar • Invite participants to an event'
           ],
           ['composer-task', 'Create task', 'Tasks • Create a task in this chat']
         ]
@@ -438,9 +438,10 @@ describe.each<ComposerLayout>(['new', 'compact'])(
         open()
         typeSearch('create')
 
+        expect(rowIds()).toEqual(['composer-poll', 'composer-task'])
         expect(activeId()).toBe('composer-poll')
         pressOnSearch('ArrowDown')
-        expect(activeId()).toBe('composer-meeting')
+        expect(activeId()).toBe('composer-task')
       })
 
       it('Enter runs the active row and closes', () => {

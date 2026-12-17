@@ -118,22 +118,22 @@ async function expectSameWords(title: string): Promise<void> {
 }
 
 describe('the header menu item that opens the info says what the panel is titled', () => {
-  it('a group says « Group info », as its panel', async () => {
+  it('a group says « Information », as its panel', async () => {
     renderBoth(aRoom({ id: ROOM, name: 'Team' }))
     await expectSameWords('info.title.group')
   })
 
-  it('a channel of a space says « Channel info », as its panel', async () => {
+  it('a channel of a space says « Information », as its panel', async () => {
     renderBoth(aRoom({ id: ROOM, name: 'Team', parentSpaceIds: ['!s:test'] }))
     await expectSameWords('info.title.channel')
   })
 
-  it('a broadcast channel says « Channel info », as its panel', async () => {
+  it('a broadcast channel says « Information », as its panel', async () => {
     renderBoth(aRoom({ id: ROOM, name: 'Team', kind: 'broadcast' }))
     await expectSameWords('info.title.channel')
   })
 
-  it('a Broadcast page says « Channel info », as its panel', async () => {
+  it('a Broadcast page says « Information », as its panel', async () => {
     renderBoth(aRoom({ id: ROOM, name: 'Team', isPage: true }))
     await expectSameWords('info.title.channel')
   })
@@ -148,7 +148,7 @@ describe('the header menu item that opens the info says what the panel is titled
     await expectSameWords('info.title.contact')
   })
 
-  it('in English, no item of the menu still reads « Room info », a group reads « Group info »', async () => {
+  it('in English, no item of the menu still reads « Room info », a group reads « Information »', async () => {
     mockEnglish = true
     renderBoth(aRoom({ id: ROOM, name: 'Team' }))
     fireEvent.click(screen.getByTestId('header-more'))
@@ -157,7 +157,7 @@ describe('the header menu item that opens the info says what the panel is titled
       within(menu).queryByRole('menuitem', { name: 'Room info' })
     ).toBeNull()
     expect(
-      within(menu).getByRole('menuitem', { name: 'Group info' })
+      within(menu).getByRole('menuitem', { name: 'Information' })
     ).toBeTruthy()
   })
 })

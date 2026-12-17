@@ -112,7 +112,7 @@ describe('the form of a new forum', () => {
 
     fireEvent.click(screen.getByTestId('create-submit'))
 
-    expect(await screen.findByText('Give it a name.')).toBeTruthy()
+    expect(await screen.findByText('This field cannot be empty.')).toBeTruthy()
     expect(management.created).toHaveLength(0)
     expect(mockNavigate).not.toHaveBeenCalled()
   })

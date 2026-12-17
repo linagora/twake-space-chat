@@ -177,7 +177,7 @@ describe('a new direct message', () => {
     await pick('Bob')
     fireEvent.click(submit())
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Creation failed. No account answers to this Matrix ID.'
+      'Creation failed. No account found for this Matrix ID.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })
@@ -189,7 +189,7 @@ describe('a new direct message', () => {
     await pick('Bob')
     fireEvent.click(submit())
     expect((await screen.findByRole('alert')).textContent).toBe(
-      "Creation failed. This person's server does not answer: check the ID, or try again later."
+      'Creation failed. Couldn’t reach this person’s server. Check their Matrix ID or try again later.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })

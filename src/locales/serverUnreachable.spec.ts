@@ -20,9 +20,11 @@ const OTHERS = { de, es, fr, it: itLocale, ru, vi }
 describe('a person who cannot be reached', () => {
   it('reads in English as the need words it', () => {
     expect(unreachableIn(en)).toBe(
-      "This person's server does not answer: check the ID, or try again later."
+      'Couldn’t reach this person’s server. Check their Matrix ID or try again later.'
     )
-    expect(unknownIn(en)).toBe('No account answers to %{id}: check the ID.')
+    expect(unknownIn(en)).toBe(
+      'No account found for %{id}. Check the Matrix ID.'
+    )
   })
 
   it.each(Object.entries(OTHERS))(

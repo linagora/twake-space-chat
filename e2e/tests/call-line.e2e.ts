@@ -1,7 +1,7 @@
 // A call is one bubble of the conversation, with a status under its title
 // (Clément, 2026-11-13; DECISION.md D577 for the inferred missed call): the
-// rung one « Incoming Call · Missed » on the left, the one the user rang
-// and cancelled « Outgoing Call · Canceled » on the right (the caller's
+// rung one « Incoming call · Missed » on the left, the one the user rang
+// and cancelled « Outgoing call · Canceled » on the right (the caller's
 // client writes `app.twake.chat.call`). Design of D682: the icon alone, no
 // disc; the arrow says « missed », « in » (incoming, answered) or « out »,
 // and a received bubble stands in the column of the received bubbles.
@@ -17,7 +17,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a call nobody answered is a bubble « Incoming Call · Missed », on the left, with no actions', async ({
+test('a call nobody answered is a bubble « Incoming call · Missed », on the left, with no actions', async ({
   app,
   browser,
   screen
@@ -30,7 +30,7 @@ test('a call nobody answered is a bubble « Incoming Call · Missed », on the l
 
   const line = screen.getByTestId('call-line')
   await expect(line).toBeVisible({ timeout: 30_000 })
-  await expect(line).toContainText('Incoming Call')
+  await expect(line).toContainText('Incoming call')
   await expect(screen.getByTestId('call-line-status')).toHaveText('Missed')
   await expect(screen.getByTestId('call-line-arrow')).toHaveAttribute(
     'data-direction',
@@ -43,7 +43,7 @@ test('a call nobody answered is a bubble « Incoming Call · Missed », on the l
   await expect(screen.getByTestId('notice-missedCall')).toHaveCount(0)
 })
 
-test('a call the user starts and leaves unanswered is « Outgoing Call · Canceled », on the right', async ({
+test('a call the user starts and leaves unanswered is « Outgoing call · Canceled », on the right', async ({
   app,
   browser,
   screen

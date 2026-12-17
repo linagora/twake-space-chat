@@ -113,7 +113,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
 
   // Library Twake button: a real button with its icon and label
   await expect(
-    screen.getByRole('button', { name: 'Add Admins/moderators' })
+    screen.getByRole('button', { name: 'Add admins or moderators' })
   ).toBeVisible()
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
@@ -168,7 +168,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()
   await dialog
-    .getByRole('button', { name: 'What the role Moderator can do' })
+    .getByRole('button', { name: 'Permissions for Moderator' })
     .click()
   await expect(
     dialog.getByRole('switch', { name: 'Remove a member' })
@@ -308,7 +308,7 @@ test('an empty room does not invite a read-only member to write', async ({
     'You can read this conversation but not post in it.'
   )
   const empty = screen.getByTestId('empty-conversation')
-  await expect(empty).toContainText('No message yet')
+  await expect(empty).toContainText('No messages yet')
   await expect(empty).not.toContainText('Send a message')
   await expect(screen.getByTestId('composer-input')).toBeDisabled()
 })

@@ -22,7 +22,7 @@ test('an empty broadcast channel says when it was made, what it is for and invit
   await openRoom({ screen }, name)
 
   const card = screen.getByTestId('empty-conversation')
-  await expect(card).toContainText(`Channel "${name}" is created`)
+  await expect(card).toContainText(`Channel "${name}" created`)
   await expect(card).toContainText(/\d{2}\/\d{2}\/\d{2}/)
   await expect(card).toContainText('Only the owner and moderators post in it')
 

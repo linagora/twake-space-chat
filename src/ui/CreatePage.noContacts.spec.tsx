@@ -25,7 +25,7 @@ import { CreatePage } from './CreatePage'
  * their full Matrix ID (@name:server), which already works (a full id typed
  * in the search gives a row). Never while the address book has not answered
  * (no flash), never with a contact or a recent person, never during a
- * search. A search without match says « No contact matches. » and the same
+ * search. A search without match says « No results found » and the same
  * hint under it.
  */
 
@@ -209,7 +209,7 @@ describe('the Create page of a user with nobody to talk to', () => {
     search('zz')
 
     expect(
-      await screen.findByText('No contact matches.', {}, { timeout: 3000 })
+      await screen.findByText('No results found', {}, { timeout: 3000 })
     ).toBeTruthy()
     expect(screen.getByText(/@name:server/)).toBeTruthy()
     expect(card()).toBeNull()

@@ -77,7 +77,7 @@ test('a read room marked unread shows a dot, no number, until it is opened', asy
   await expect(row.getByTestId('unread-dot')).toHaveCount(0)
 
   await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByRole('button', { name: `Options for ${name}` }).click()
   await screen.getByTestId('mark-unread').click()
 
   const dot = row.getByTestId('unread-dot')

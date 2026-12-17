@@ -48,9 +48,9 @@ describe('ContactsList', () => {
       target: { value: 'zz' }
     })
     // Shown, and said in the live region (A10Y-6)
-    expect(await screen.findAllByText('No contact matches.')).toHaveLength(2)
+    expect(await screen.findAllByText('No results found')).toHaveLength(2)
     expect(screen.queryByText('No contacts yet.')).toBeNull()
-    expect(screen.getByRole('status').textContent).toBe('No contact matches.')
+    expect(screen.getByRole('status').textContent).toBe('No results found')
   })
 
   // ToM down: the page keeps what it showed when an outage read as an empty
@@ -109,7 +109,7 @@ describe('ContactsList', () => {
       target: { value: 'zz' }
     })
     await new Promise(resolve => setTimeout(resolve, 50))
-    expect(screen.queryByText('No contact matches.')).toBeNull()
+    expect(screen.queryByText('No results found')).toBeNull()
   })
 })
 

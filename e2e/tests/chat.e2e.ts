@@ -509,7 +509,7 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   expect(stayed).toBeGreaterThan(60)
   await expect(jump).toBeVisible()
   await expect(jump).toHaveAccessibleName(
-    'Jump to latest, 1 new message, go down to it'
+    'Jump to latest, Jump to 1 new message'
   )
 
   // Further up: the count grows, the reader stays
@@ -518,7 +518,7 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   await expect(timeline).toContainText('while away')
   expect(await fromBottom()).toBeGreaterThan(1500)
   await expect(jump).toHaveAccessibleName(
-    'Jump to latest, 2 new messages, go down to them'
+    'Jump to latest, Jump to 2 new messages'
   )
 
   // The button goes down to them, and goes away
@@ -1169,7 +1169,7 @@ test('a user marks a room unread from the list, and opening it reads it', async 
 
   await row.hover()
   await screen
-    .getByRole('button', { name: `Options of Unread ${stamp}` })
+    .getByRole('button', { name: `Options for Unread ${stamp}` })
     .click()
   // The page was reloaded (openChildProject): the row may come from the
   // cached list, before the sync brought its room
@@ -1956,7 +1956,9 @@ test('a user searches a conversation with filters', async ({
   // No match: the empty state, and the message found before is not highlighted
   await panel.getByTestId('room-search').fill('zzzzqq')
   await panel.getByTestId('room-search').press('Enter')
-  await expect(panel.getByTestId('search-empty')).toBeVisible()
+  const empty = panel.getByTestId('search-empty')
+  await expect(empty).toBeVisible()
+  await expect(empty).toHaveText('No results found')
   await expect
     .poll(async () => (await browser.url()).includes('event='))
     .toBe(false)

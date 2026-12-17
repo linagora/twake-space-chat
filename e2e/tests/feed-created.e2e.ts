@@ -100,7 +100,7 @@ test('a feed made from the Create page lets its owner post, its followers read o
     screen.getByTestId('message').filter({ hasText: post })
   ).toBeVisible({ timeout: 30_000 })
   const field = screen.getByRole('textbox', {
-    name: 'Only moderators can post in this room.'
+    name: 'Only moderators can post here.'
   })
   await expect(field).toBeDisabled()
 

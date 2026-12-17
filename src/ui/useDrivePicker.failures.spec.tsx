@@ -48,7 +48,7 @@ jest.mock('@/ds/IntentDialog/IntentDialog', () => {
   }
 })
 
-const FAILED = 'Twake Drive could not be opened, or gave no file. Try again.'
+const FAILED = 'Couldn’t open Twake Drive or retrieve the file. Try again.'
 const DRAFT = 'See the report I am attaching'
 const SECRET = 'eyJhbGciOiJSUzI1NiJ9.c2VjcmV0.c2ln'
 

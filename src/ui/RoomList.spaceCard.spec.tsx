@@ -18,7 +18,7 @@ import { chatKeys } from './queries'
  * a pin when pinned, and a summary under the name: « 4 rooms » when open,
  * « 4 rooms · 2 unread » when folded (the unread part in primary, counting
  * messages); no date, no unread badge, no « + »; a chevron folds it. Its
- * rooms show their date. When open, an « Add a room » line closes the card,
+ * rooms show their date. When open, an « Create in space » line closes the card,
  * only for whoever may add a room to the space, and opens Create in that
  * space (`?parent=`, D822). Reverses D777: the space row shows no time.
  * The card itself is reversed on 2026-11-29 (see below).
@@ -194,16 +194,16 @@ const rowOf = (name: string): HTMLElement => {
 const summaryOf = (name: string): HTMLElement =>
   within(rowOf(name)).getByTestId('space-summary')
 
-/** The « Add a room » line of a space, whatever it is drawn as. */
+/** The « Create in space » line of a space, whatever it is drawn as. */
 const addRoomIn = (where: HTMLElement, label: RegExp): HTMLElement | null =>
   within(where).queryByRole('button', { name: label }) ??
   within(where).queryByRole('link', { name: label })
 
-/** The « Add a room » line of a space, once the permissions are read. */
+/** The « Create in space » line of a space, once the permissions are read. */
 const findAddRoom = (where: HTMLElement): Promise<HTMLElement> =>
   waitFor(() => {
-    const found = addRoomIn(where, /Add a room/)
-    if (!found) throw new Error('no « Add a room »')
+    const found = addRoomIn(where, /Create in space/)
+    if (!found) throw new Error('no « Create in space »')
     return found
   })
 
@@ -232,7 +232,7 @@ afterEach(() => {
 /*
  * Need of 2026-11-29 (Clément, reverses the card of D852): a space and its
  * rooms no longer sit in a card with its own background; the row of a space
- * looks like any other row. The summary and « Add a room » stay.
+ * looks like any other row. The summary and « Create in space » stay.
  */
 describe('the row of a space, a row like the others (no card)', () => {
   /** The list item of the row of that name. */
@@ -576,7 +576,7 @@ describe('the rooms of a space', () => {
   })
 })
 
-describe('« Add a room » after the rooms of a space', () => {
+describe('« Create in space » after the rooms of a space', () => {
   /** Where the last navigation went: its path and the parent it names. */
   const lastNavigation = (): { path: string; parent: string | null } => {
     const target = (mockNavigate.mock.calls as unknown[][]).at(-1)?.[0]
@@ -607,16 +607,16 @@ describe('« Add a room » after the rooms of a space', () => {
   })
 
   // ui-auditor, 2026-11-28: every line had the same accessible name. Its
-  // name names the space, its visible text stays « Add a room ».
-  it('is named « Add a room to <space> », and still reads « Add a room »', async () => {
+  // name names the space, its visible text stays « Create in space ».
+  it('is named « Create in space <space> », and still reads « Create in space »', async () => {
     await renderRooms(projet())
 
     const line = await waitFor(() =>
       within(document.body).getByRole('button', {
-        name: 'Add a room to Projet'
+        name: 'Create in space Projet'
       })
     )
-    expect(line.textContent).toBe('Add a room')
+    expect(line.textContent).toBe('Create in space')
   })
 
   it('is named « Ajouter un salon dans <space> » in French', async () => {
@@ -643,14 +643,14 @@ describe('« Add a room » after the rooms of a space', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a room to Projet' })
+        screen.getByRole('button', { name: 'Create in space Projet' })
       ).toBeTruthy()
       expect(
-        screen.getByRole('button', { name: 'Add a room to Equipe' })
+        screen.getByRole('button', { name: 'Create in space Equipe' })
       ).toBeTruthy()
     })
     expect(
-      screen.queryAllByRole('button', { name: /^Add a room$/ })
+      screen.queryAllByRole('button', { name: /^Create in space$/ })
     ).toHaveLength(0)
   })
 
@@ -660,20 +660,20 @@ describe('« Add a room » after the rooms of a space', () => {
     // The permissions are read: give them the time to come
     await new Promise(resolve => setTimeout(resolve, 50))
 
-    expect(addRoomIn(document.body, /Add a room/)).toBeNull()
-    expect(screen.queryByText('Add a room')).toBeNull()
+    expect(addRoomIn(document.body, /Create in space/)).toBeNull()
+    expect(screen.queryByText('Create in space')).toBeNull()
   })
 
   it('is not there once the space is folded', async () => {
     await renderRooms(projet())
     await waitFor(() => {
-      expect(addRoomIn(document.body, /Add a room/)).not.toBeNull()
+      expect(addRoomIn(document.body, /Create in space/)).not.toBeNull()
     })
 
     await fold('Projet', 'Dev')
 
     await waitFor(() => {
-      expect(screen.queryByText('Add a room')).toBeNull()
+      expect(screen.queryByText('Create in space')).toBeNull()
     })
   })
 

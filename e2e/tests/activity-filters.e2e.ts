@@ -55,7 +55,7 @@ test('the chips filter the activity, and Mark all read empties Unread', async ({
   await search.fill(`nothing like ${stamp}`)
   await expect(mention).toHaveCount(0)
   await expect(screen.getByTestId('activity-empty')).toContainText(
-    'Nothing matches.'
+    'No results found'
   )
   await search.fill(`look ${stamp}`)
   await expect(mention).toBeVisible()

@@ -144,7 +144,12 @@ async function scheduleMeeting({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('composer-attach').click()
-  await screen.getByTestId('composer-meeting').click()
+  const meeting = screen.getByTestId('composer-meeting')
+  await expect(meeting).toContainText('Schedule a meeting')
+  await expect(meeting).toContainText(
+    'Calendar • Invite participants to an event'
+  )
+  await meeting.click()
 }
 
 /** The form of Calendar, in the dialog of Chat. */
