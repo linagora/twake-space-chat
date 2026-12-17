@@ -8,6 +8,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type BotAccount } from '@/domain/botAccount'
+import { expected } from '@/domain/expected'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { SuspendedNote } from './BotAlerts'
@@ -59,10 +60,9 @@ export function BotList({
             data-testid="bots-signin-button"
             onClick={() => {
               // A closed popup leaves the message and its button as they are
-              onSignIn().then(
-                () => state.refetch(),
-                () => undefined
-              )
+              void onSignIn()
+                .then(() => state.refetch())
+                .catch(expected('the popup was closed: nothing to read again'))
             }}
           >
             {t('bots.signIn')}
