@@ -4232,6 +4232,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **What**: `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. In Compact, the row of « + », field and microphone / Send is centred while the field has one row and stays at the bottom once it has more (`isTall`); Modern unchanged.
 - **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
 - **Matrix spec** (D418): not concerned.
+- The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
 - `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
 
 ## D952. Members may add channels to a space (2026-12-16)
