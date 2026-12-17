@@ -78,7 +78,8 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   const field = (await screen.getByTestId('composer-field').boundingBox())!
   const plus = (await screen.getByTestId('composer-attach').boundingBox())!
   expect(plus.x + plus.width).toBeLessThanOrEqual(field.x + 1)
-  expect(plus.width).toBe(48)
+  expect(plus.width).toBe(46)
+  expect(plus.height).toBe(field.height)
   for (const tool of [
     'scribe-toggle',
     'composer-formatting-toggle',
@@ -90,7 +91,8 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   }
   const voice = (await screen.getByTestId('composer-voice').boundingBox())!
   expect(voice.x).toBeGreaterThanOrEqual(field.x + field.width - 1)
-  expect(voice.width).toBe(48)
+  expect(voice.width).toBe(46)
+  expect(voice.height).toBe(field.height)
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
 
   // One row: the round button is centred on the pill, not sunk below it
@@ -136,6 +138,9 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   await input.fill('hello compact')
   await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
   await expect(screen.getByTestId('composer-send')).toBeVisible()
+  const send = (await screen.getByTestId('composer-send').boundingBox())!
+  expect(send.width).toBe(46)
+  expect(send.height).toBe(46)
   await expectNoAxeViolations(browser)
   await screen.getByTestId('composer-send').click()
   await expect

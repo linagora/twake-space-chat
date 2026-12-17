@@ -8,6 +8,7 @@
 // The Modern composer is pinned by Composer.layout.spec.tsx.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
+import { DensityProvider } from '@/ds/Density/Density'
 import { px } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -172,7 +173,7 @@ describe('Compact Composer, the one row', () => {
     expect(send.hasAttribute('disabled')).toBe(true)
     expect(pill().contains(send)).toBe(false)
     expect(isBefore(field(), send)).toBe(true)
-    expect(widthOf(send)).toBe(48)
+    expect(widthOf(send)).toBe(46)
 
     typeInto('hi')
 
@@ -201,20 +202,20 @@ describe('Compact Composer, the one row', () => {
     expect(onSend).toHaveBeenLastCalledWith('again', [])
   })
 
-  it('draws « + » and the microphone as 48 px round buttons, the tools of the field as 32 px ones', () => {
+  it('draws « + » and the microphone as 46 px round buttons, the tools of the field as 32 px ones', () => {
     renderComposer(everything())
 
     for (const name of ['Attach', 'Record']) {
-      expect(widthOf(button(name))).toBe(48)
-      expect(heightOf(button(name))).toBe(48)
+      expect(widthOf(button(name))).toBe(46)
+      expect(heightOf(button(name))).toBe(46)
     }
     for (const name of ['Scribe', 'Formatting', 'Emoji']) {
       expect(widthOf(button(name))).toBe(32)
       expect(heightOf(button(name))).toBe(32)
     }
     typeInto('hi')
-    expect(widthOf(button('Send'))).toBe(48)
-    expect(heightOf(button('Send'))).toBe(48)
+    expect(widthOf(button('Send'))).toBe(46)
+    expect(heightOf(button('Send'))).toBe(46)
   })
 
   it('draws the field as a pill, with a border', () => {
@@ -616,4 +617,47 @@ describe('Compact Composer, below 769 px', () => {
 
     expect(controls()).toEqual(modern)
   })
+})
+
+describe('Compact composer: round buttons as tall as the field (Clément, 2026-12-17)', () => {
+  const size = (el: HTMLElement): [number, number] => {
+    const style = getComputedStyle(el)
+    return [px(style.width), px(style.height)]
+  }
+  const renderDense = (dense: boolean, props: Partial<ComposerProps>): void => {
+    renderWithTheme(
+      <DensityProvider compact={dense}>
+        <Composer
+          layout="compact"
+          placeholder="Message"
+          attachLabel="Attach"
+          sendLabel="Send"
+          onSend={() => undefined}
+          {...everything()}
+          {...props}
+        />
+      </DensityProvider>
+    )
+  }
+
+  it.each([false, true])(
+    'the field, « + » and the microphone are 46 px (dense: %s)',
+    dense => {
+      renderDense(dense, {})
+      expect(px(getComputedStyle(pill()).minHeight)).toBe(46)
+      expect(size(screen.getByTestId('composer-attach'))).toEqual([46, 46])
+      expect(size(screen.getByTestId('composer-voice'))).toEqual([46, 46])
+    }
+  )
+
+  it.each([false, true])(
+    'Send, once there is text, is 46 px (dense: %s)',
+    dense => {
+      renderDense(dense, {})
+      act(() => {
+        typeInto('Hello')
+      })
+      expect(size(screen.getByTestId('composer-send'))).toEqual([46, 46])
+    }
+  )
 })

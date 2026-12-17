@@ -9,6 +9,8 @@ import { pressable } from '../motion'
 import { type ComposerLayout } from './types'
 
 export const ROW_BUTTON = 32
+// Compact: the pill field and the round buttons beside it share one height
+export const COMPACT_FIELD = 46
 export const ROW_ICON = 20
 // Optical size: the Scribe sparkle looks bigger than the other glyphs at 20 (Clément, 2026-11-14).
 export const SCRIBE_ICON = 19
@@ -37,7 +39,7 @@ export function openedLook(
 
 /**
  * What the « + » looks like: a small tool of the row in Modern; in Compact a
- * 48 px round button, the light primary of the theme (the designers'
+ * round button as tall as the field, the light primary of the theme (the designers'
  * #D2E9FF) under a primary icon, as tall as the round Send. The hover tint
  * applies to a mouse only (a tap leaves none, D634).
  *
@@ -62,8 +64,8 @@ export function useAttachLook(layout: ComposerLayout): {
     iconSize: 16,
     sx: {
       ...pressable,
-      width: 48,
-      height: 48,
+      width: COMPACT_FIELD,
+      height: COMPACT_FIELD,
       flex: 'none',
       '&&': { borderRadius: '50%' },
       // `primary.main` and `primary.light` are both light blue in the dark
