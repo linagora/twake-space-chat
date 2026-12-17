@@ -313,6 +313,41 @@ describe('Settings › Bots, the channels dialog', () => {
     }
   })
 
+  describe('when the limits cannot be read', () => {
+    const open = async (): Promise<HTMLElement> => {
+      const { repository } = setup()
+      jest
+        .spyOn(repository, 'fetchBotScopes')
+        .mockRejectedValue(new Error('boom'))
+      const dialog = await openChannels()
+      await within(dialog).findByRole('alert')
+      return dialog
+    }
+
+    it('disables « Save »', async () => {
+      const dialog = await open()
+
+      const saveButton = within(dialog).getByRole('button', { name: 'Save' })
+      expect((saveButton as HTMLButtonElement).disabled).toBe(true)
+    })
+
+    it('still closes on « Cancel »', async () => {
+      const dialog = await open()
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+      await closed()
+    })
+
+    it('still closes on the close button', async () => {
+      const dialog = await open()
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+      await closed()
+    })
+  })
+
   it('says the save failed, stays open, and saves on a second try', async () => {
     const { repository, analytics } = setup()
     jest
@@ -543,6 +578,39 @@ describe('Settings › Bots, saving the channels invites the bot', () => {
     expect(spy.mock.calls.map(([roomId]) => roomId)).toEqual([SALES.id])
     await closed()
   })
+
+  it.each([
+    ['inviting', 'saveMemberInvite'],
+    ['reading the members', 'fetchMembers']
+  ] as const)(
+    'names the room in the alert, keeps the scope and stays open when %s throws for it',
+    async (_what, method) => {
+      const { repository, roomManagement } = setup()
+      const original = roomManagement[method].bind(roomManagement) as (
+        roomId: string,
+        ...rest: string[]
+      ) => Promise<unknown>
+      jest
+        .spyOn(roomManagement, method)
+        .mockImplementation(((roomId: string, ...rest: string[]) =>
+          roomId === SALES.id
+            ? Promise.reject(new Error('boom'))
+            : original(roomId, ...rest)) as never)
+      const dialog = await openChannels()
+      fireEvent.click(checkbox(dialog, 'Design'))
+      fireEvent.click(checkbox(dialog, 'Sales'))
+
+      save(dialog)
+
+      const alert = await within(dialog).findByRole('alert')
+      expect(alert.textContent).toContain('Sales')
+      expect(alert.textContent).not.toContain('Design')
+      expect(repository.botScopes).toEqual({
+        [HERMES.userId]: { rooms: [DESIGN.id, SALES.id] }
+      })
+      expect(screen.getByRole('dialog', { name: /Where may/ })).toBeTruthy()
+    }
+  )
 
   it('still sends bot_scope_saved with the number of channels when an invite fails', async () => {
     const { analytics, roomManagement } = setup()
