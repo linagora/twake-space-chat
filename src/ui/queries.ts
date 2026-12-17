@@ -68,6 +68,7 @@ export const chatKeys = {
   assistantSuggestions: (accountKey: string) =>
     ['assistantSuggestions', accountKey] as const,
   bots: (accountKey: string) => ['bots', accountKey] as const,
+  botScopes: (accountKey: string) => ['botScopes', accountKey] as const,
   archive: (accountKey: string) => ['archive', accountKey] as const,
   folders: (accountKey: string) => ['folders', accountKey] as const,
   saved: (accountKey: string) => ['saved', accountKey] as const,
@@ -249,6 +250,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   questionPopups: true,
   assistantSuggestions: true,
   bots: false,
+  botScopes: false,
   archive: true,
   folders: true,
   saved: true,

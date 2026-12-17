@@ -27,7 +27,7 @@ import { botErrorKey } from './botErrorKey'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-function BotDialog({
+export function BotDialog({
   'data-testid': testId,
   title,
   actionLabel,
@@ -93,7 +93,7 @@ function BotDialog({
   )
 }
 
-function useAction(): {
+export function useAction(): {
   error: BotError | null
   isBusy: boolean
   clearError: () => void
@@ -139,7 +139,7 @@ export function CreateBotDialog({
   return (
     <BotDialog
       data-testid="bot-create-dialog"
-      title={t('bots.create')}
+      title={t('bots.createTitle')}
       actionLabel={t('bots.createAction')}
       isActionDisabled={!isValidBotName(name)}
       isBusy={action.isBusy}
