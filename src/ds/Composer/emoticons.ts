@@ -32,7 +32,10 @@ const TABLE: [string, string][] = [
   ['<3', '❤️'],
   ['</3', '💔'],
   [':3', '😺'],
-  ['^^', '😊']
+  ['^^', '😊'],
+  // The Pac-Man of « :v » has no emoji: the widest open mouth stands in
+  [':v', '😃'],
+  [':V', '😃']
 ]
 const EMOTICONS = TABLE.sort((a, b) => b[0].length - a[0].length)
 

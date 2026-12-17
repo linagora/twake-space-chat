@@ -34,7 +34,9 @@ describe('emoticonBefore', () => {
     ['<3', '❤️'],
     ['</3', '💔'],
     [':3', '😺'],
-    ['^^', '😊']
+    ['^^', '😊'],
+    [':v', '😃'],
+    [':V', '😃']
   ])('turns « %s » into %s', (token, emoji) => {
     expect(emoticonBefore(token, token.length)).toEqual({ start: 0, emoji })
   })
@@ -55,7 +57,7 @@ describe('emoticonBefore', () => {
     expect(emoticonBefore('a </3', 5)).toEqual({ start: 2, emoji: '💔' })
   })
 
-  it.each(['abc:D', 'http://x:D', '12:30', 'abc:)', '12:3', 'a^^'])(
+  it.each(['abc:D', 'http://x:D', '12:30', 'abc:)', '12:3', 'a^^', 'abc:v'])(
     'leaves « %s » alone: the emoticon is glued to a word',
     text => {
       expect(emoticonBefore(text, text.length)).toBeNull()
