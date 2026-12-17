@@ -9,11 +9,13 @@ import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 import { useCodeExpandPre } from './CodeExpand'
 import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
 import { Expansions } from './Expansions'
+import { PacmanText } from './PacmanText'
 import { type TableExpandLabels } from './TableExpand'
 import { formattedStyles } from './formattedStyles'
 import { bareLink, linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
+import { pacmanHtml } from './pacmanHtml'
 import {
   EVERYONE,
   RoomPill,
@@ -361,7 +363,7 @@ export function RichText({
               ) : highlight ? (
                 <Highlight key={index} text={part} query={highlight} />
               ) : (
-                part
+                <PacmanText key={index} text={part} />
               )
             ) : 'email' in part ? (
               <EmailAddress key={index} address={part.email} email={email} />
@@ -391,7 +393,7 @@ export function RichText({
       </>
     )
   }
-  const marked = markPills(sanitizeMessageHtml(html), parseLink, {
+  const marked = markPills(pacmanHtml(sanitizeMessageHtml(html)), parseLink, {
     personName,
     ownUserId
   })

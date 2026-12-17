@@ -52,6 +52,7 @@ import {
 } from './segments'
 import { slashActionsOf } from './slashActions'
 import { withSlashFormats } from './slashFormats'
+import { typedEmoticon, withTrailingEmoticon } from './typedEmoticon'
 import { closedFence, fenceClosing } from './typedFence'
 import {
   effectiveLayout,
@@ -390,6 +391,7 @@ export function Composer({
     [mentionPattern, picked]
   )
 
+  const isPasting = useRef(false)
   const changeSegments = (next: Segment[]): void => {
     setSegments(next)
     onTextChange?.(serializeSegments(next))
@@ -612,8 +614,9 @@ export function Composer({
   }
   const submit = (options?: { isSilent: true }): void => {
     if (!canSend) return
-    if (options) onSend(message, picked, options)
-    else onSend(message, picked)
+    const sent = withTrailingEmoticon(message)
+    if (options) onSend(sent, picked, options)
+    else onSend(sent, picked)
     clear()
   }
   const send = (): void => {
@@ -857,6 +860,11 @@ export function Composer({
             }}
             onSelect={setCaret}
             onPaste={event => {
+              // The change a paste makes is no typing: no emoticon in it
+              isPasting.current = true
+              setTimeout(() => {
+                isPasting.current = false
+              }, 0)
               const field = fieldRefs.current[index]
               const link =
                 index === editing && field
@@ -887,7 +895,12 @@ export function Composer({
               // « ```code``` » becomes a card once its closing
               // « ``` » is typed, the caret in the text after it
               const fence = formatting ? closedFence(text, value, at) : null
-              if (fence) {
+              // « :D » followed by a space or a new line becomes its emoji
+              const emoticon = typedEmoticon(text, value, at, isPasting.current)
+              if (emoticon) {
+                changeText(emoticon.text, emoticon.caret)
+                focusField(index, emoticon.caret)
+              } else if (fence) {
                 const { from, to, code, tail } = fence
                 changeSegments(
                   openCodeBlock(segments, index, from, to, code, tail)

@@ -83,7 +83,7 @@ const NO_TEST_HELPERS = {
 }
 
 const DS_LAYERS = {
-  regex: '^@/(domain|application|adapters|ui|app)/',
+  regex: '^(@/|(\\.\\./)+)(domain|application|adapters|ui|app)/',
   message:
     'ds/ imports no other layer: pass labels, values and functions as props.'
 }
