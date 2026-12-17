@@ -1631,7 +1631,9 @@
     "searchChannels": "Поиск по вашим каналам",
     "summaryAll": "Каждая комната, где вы состоите",
     "summaryNone": "Бот никуда не попадёт",
-    "summaryCount": "%{smart_count} канал |||| %{smart_count} канала |||| %{smart_count} каналов"
+    "summaryCount": "%{smart_count} канал |||| %{smart_count} канала |||| %{smart_count} каналов",
+    "cannotInvite": "У вас нет права приглашать бота в эту комнату.",
+    "notInvited": "Ограничение сохранено, но бота не удалось пригласить в: %{rooms}."
   },
   "assistantQuestionPopups": {
     "label": "Вопросы во всплывающем окне",

@@ -1,11 +1,15 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import {
+  useQueries,
+  useQuery,
+  type UseQueryResult
+} from '@tanstack/react-query'
 
 import { type BotAccount } from '@/domain/botAccount'
 import { type BotScopes } from '@/domain/botScopes'
 import { type Room } from '@/domain/room'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys, roomListQuery } from './queries'
+import { chatKeys, permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -28,6 +32,27 @@ export function useOwnChannels(): Room[] {
   const { app, accountKey } = useChatApp()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   return entries.map(entry => entry.room).filter(room => room.kind !== 'direct')
+}
+
+/**
+ * Tells in which of the channels the owner may invite people, which is what
+ * it takes to bring a bot in. `null` while the rights are being read; a room
+ * whose rights could not be read counts as « may not ».
+ */
+export function useInviteRights(
+  channels: readonly Room[]
+): ReadonlyMap<string, boolean> | null {
+  const { app, accountKey } = useChatApp()
+  const results = useQueries({
+    queries: channels.map(room => permissionsQuery(app, accountKey, room.id))
+  })
+  if (results.some(result => result.isPending)) return null
+  return new Map(
+    channels.map((room, index) => [
+      room.id,
+      results[index]?.data?.canInvite === true
+    ])
+  )
 }
 
 /**

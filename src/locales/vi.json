@@ -1631,7 +1631,9 @@
     "searchChannels": "Tìm trong các kênh của bạn",
     "summaryAll": "Mọi phòng bạn đang tham gia",
     "summaryNone": "Bot sẽ không đến đâu cả",
-    "summaryCount": "%{smart_count} kênh |||| %{smart_count} kênh"
+    "summaryCount": "%{smart_count} kênh |||| %{smart_count} kênh",
+    "cannotInvite": "Bạn không có quyền mời bot vào phòng này.",
+    "notInvited": "Giới hạn đã được lưu, nhưng không thể mời bot vào: %{rooms}."
   },
   "assistantQuestionPopups": {
     "label": "Câu hỏi trong cửa sổ bật lên",

@@ -2,23 +2,26 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import {
+  Alert,
   Checkbox,
   FormControlLabel,
   Radio,
   RadioGroup,
   TextField,
+  Tooltip,
   Typography
 } from '@linagora/twake-mui'
 
 import { type ChatApp } from '@/app/createChatApp'
-import { type BotAccount } from '@/domain/botAccount'
+import { type BotAccount, type BotOutcome } from '@/domain/botAccount'
 import { type Room } from '@/domain/room'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { BotDialog, useAction } from './BotDialogs'
 import { useChatApp } from './chatAppContext'
+import { inviteBotInto } from './inviteBot'
 import { chatKeys } from './queries'
-import { useBotScopes, useOwnChannels } from './useBotScopes'
+import { useBotScopes, useInviteRights, useOwnChannels } from './useBotScopes'
 import { useI18n } from './useI18n'
 
 /**
@@ -41,15 +44,17 @@ export function BotScopeDialog({
 }): ReactElement | null {
   const scopes = useBotScopes()
   const channels = useOwnChannels()
+  const rights = useInviteRights(channels)
   if (scopes.isError) {
     return <ScopeShell bot={bot} onClose={onClose} />
   }
-  if (!scopes.data) return null
+  if (!scopes.data || !rights) return null
   return (
     <ScopeForm
       bot={bot}
       bots={bots}
       channels={channels}
+      rights={rights}
       initial={scopes.data[bot.userId]?.rooms}
       onClose={onClose}
     />
@@ -85,12 +90,14 @@ function ScopeForm({
   bot,
   bots,
   channels,
+  rights,
   initial,
   onClose
 }: {
   bot: BotAccount
   bots: NonNullable<ChatApp['bots']>
   channels: Room[]
+  rights: ReadonlyMap<string, boolean>
   initial: readonly string[] | undefined
   onClose: () => void
 }): ReactElement {
@@ -102,6 +109,7 @@ function ScopeForm({
   const [isOnly, setOnly] = useState(initial !== undefined)
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(initial))
   const [search, setSearch] = useState('')
+  const [notInvited, setNotInvited] = useState<string[]>([])
   const shown = channels.filter(room =>
     room.name.toLowerCase().includes(search.trim().toLowerCase())
   )
@@ -112,9 +120,8 @@ function ScopeForm({
     setChosen(next)
     setOnly(true)
   }
-  const save = async (): Promise<
-    { ok: true } | { ok: false; error: 'request_failed' }
-  > => {
+  // The scope is saved first: an invitation that fails leaves it in place.
+  const save = async (): Promise<BotOutcome<{ notInvited: string[] }>> => {
     const saved = await bots.saveScope(bot.userId, rooms)
     if (!saved.ok) return { ok: false, error: 'request_failed' }
     await queryClient.invalidateQueries({
@@ -125,7 +132,12 @@ function ScopeForm({
       rooms: rooms?.length ?? null,
       input: 'pointer'
     })
-    return { ok: true }
+    // a room kept in the scope that the owner cannot invite to is not retried
+    const toInvite = channels.filter(
+      room => chosen.has(room.id) && rights.get(room.id) === true
+    )
+    const failed = isOnly ? await inviteBotInto(app, bot.userId, toInvite) : []
+    return { ok: true, notInvited: failed.map(room => room.name) }
   }
 
   return (
@@ -137,7 +149,10 @@ function ScopeForm({
       isBusy={action.isBusy}
       error={action.error}
       onSubmit={() => {
-        action.run(save, onClose)
+        action.run(save, ({ notInvited: names }) => {
+          if (names.length === 0) onClose()
+          else setNotInvited(names)
+        })
       }}
       onClose={onClose}
     >
@@ -168,21 +183,31 @@ function ScopeForm({
         }}
       />
       <Stack component="ul" data-testid="bot-scope-channels">
-        {shown.map(room => (
-          <li key={room.id}>
-            <FormControlLabel
-              label={room.name}
-              control={
-                <Checkbox
-                  checked={chosen.has(room.id)}
-                  onChange={() => {
-                    toggle(room.id)
-                  }}
-                />
-              }
-            />
-          </li>
-        ))}
+        {shown.map(room => {
+          const isLocked =
+            rights.get(room.id) !== true && !initial?.includes(room.id)
+          return (
+            <li key={room.id}>
+              <Tooltip title={isLocked ? t('bots.cannotInvite') : ''}>
+                {/* a disabled control fires no event: the span carries the tooltip */}
+                <span>
+                  <FormControlLabel
+                    label={room.name}
+                    disabled={isLocked}
+                    control={
+                      <Checkbox
+                        checked={chosen.has(room.id)}
+                        onChange={() => {
+                          toggle(room.id)
+                        }}
+                      />
+                    }
+                  />
+                </span>
+              </Tooltip>
+            </li>
+          )
+        })}
       </Stack>
       <Typography variant="body2" color="text.secondary" role="status">
         {!isOnly
@@ -191,6 +216,11 @@ function ScopeForm({
             ? t('bots.summaryNone')
             : t('bots.summaryCount', { smart_count: chosen.size })}
       </Typography>
+      {notInvited.length > 0 ? (
+        <Alert severity="warning" role="alert">
+          {t('bots.notInvited', { rooms: notInvited.join(', ') })}
+        </Alert>
+      ) : null}
     </BotDialog>
   )
 }

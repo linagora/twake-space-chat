@@ -1631,7 +1631,9 @@
     "searchChannels": "Rechercher dans vos canaux",
     "summaryAll": "Tous les salons où vous êtes",
     "summaryNone": "Le bot n’ira nulle part",
-    "summaryCount": "%{smart_count} canal |||| %{smart_count} canaux"
+    "summaryCount": "%{smart_count} canal |||| %{smart_count} canaux",
+    "cannotInvite": "Vous n’avez pas le droit d’inviter un bot dans ce salon.",
+    "notInvited": "La limite est enregistrée, mais le bot n’a pas pu être invité dans : %{rooms}."
   },
   "assistantQuestionPopups": {
     "label": "Questions en fenêtre",

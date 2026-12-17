@@ -1621,17 +1621,19 @@
     "deleteBot": "Delete bot",
     "scopeAll": "All my rooms",
     "scopeOnly": "Only in %{rooms}",
-    "connectTitle": "Connect « %{name} » to your agent",
+    "connectTitle": "Connect “%{name}” to your agent",
     "tabEnvironment": ".env file",
     "tabToken": "Token only",
     "copy": "Copy",
     "copiedIt": "I've copied it",
-    "channelsTitle": "Where may « %{name} » go?",
+    "channelsTitle": "Where may “%{name}” go?",
     "scopeOnlyThese": "Only these channels",
     "searchChannels": "Search your channels",
     "summaryAll": "Every room you are in",
     "summaryNone": "The bot will go nowhere",
-    "summaryCount": "%{smart_count} channel |||| %{smart_count} channels"
+    "summaryCount": "%{smart_count} channel |||| %{smart_count} channels",
+    "cannotInvite": "You don't have the right to invite a bot to this room.",
+    "notInvited": "The limit is saved, but the bot could not be invited to: %{rooms}."
   },
   "assistantQuestionPopups": {
     "label": "Questions in a pop-up",

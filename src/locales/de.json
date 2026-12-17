@@ -1631,7 +1631,9 @@
     "searchChannels": "Ihre Kanäle durchsuchen",
     "summaryAll": "Jeder Raum, in dem Sie sind",
     "summaryNone": "Der Bot geht nirgendwohin",
-    "summaryCount": "%{smart_count} Kanal |||| %{smart_count} Kanäle"
+    "summaryCount": "%{smart_count} Kanal |||| %{smart_count} Kanäle",
+    "cannotInvite": "Sie dürfen keinen Bot in diesen Raum einladen.",
+    "notInvited": "Die Beschränkung ist gespeichert, aber der Bot konnte nicht eingeladen werden in: %{rooms}."
   },
   "assistantQuestionPopups": {
     "label": "Fragen als Popup",
