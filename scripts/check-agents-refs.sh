@@ -10,7 +10,7 @@ while IFS= read -r ref; do
   esac
   name="${ref%/}"
   name="${name#src/}"
-  if git ls-files --cached --others --exclude-standard | grep -qF -- "$name"; then continue; fi
+  if git ls-files --cached --others --exclude-standard | grep -F -- "$name" >/dev/null; then continue; fi
   if git grep -qF -- "${name##*/}" -- . ':!AGENTS.md'; then continue; fi
   echo "AGENTS.md: \`$ref\` is nowhere in the repository" >&2
   missing=1
