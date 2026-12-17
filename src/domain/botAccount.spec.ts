@@ -1,7 +1,9 @@
 import {
   BOT_NAME_MAX,
   BOT_QUOTA,
+  botSlugAttempt,
   botSlugFromName,
+  botSlugOf,
   isBotSuspended,
   isValidBotName,
   isValidBotSlug
@@ -96,4 +98,53 @@ describe('a bot suspended by the side service (D946)', () => {
   it('is active when it carries nothing but its id and its name', () => {
     expect(isBotSuspended(ACTIVE)).toBe(false)
   })
+})
+
+// 2026-12-17: the owner never types the identifier. It comes from the name; a
+// name that leaves fewer than 2 characters gets « bot »; a slug taken takes
+// -2, -3, … without ever passing 32 characters.
+describe('the identifier given to a bot whatever its name', () => {
+  it.each([
+    ['Hermes Agent', 'hermes-agent'],
+    ['Éloïse du Sud', 'eloise-du-sud'],
+    ['agent_v2.1 (test)', 'agent-v2-1-test'],
+    ['日本語 !!!', 'bot'],
+    ['', 'bot'],
+    ['a', 'bot'],
+    ['!a!', 'bot'],
+    ['a1', 'a1']
+  ])('turns « %s » into %s', (name, slug) => {
+    expect(botSlugOf(name)).toBe(slug)
+  })
+
+  it('is always a valid slug', () => {
+    for (const name of [
+      '',
+      'x',
+      'a'.repeat(80),
+      'a'.repeat(31) + ' bcdef',
+      '--'
+    ]) {
+      expect(isValidBotSlug(botSlugOf(name))).toBe(true)
+    }
+  })
+})
+
+describe('the identifier of the next try when one is taken', () => {
+  it('is the slug itself on the first try, then -2, -3', () => {
+    expect(botSlugAttempt('hermes', 1)).toBe('hermes')
+    expect(botSlugAttempt('hermes', 2)).toBe('hermes-2')
+    expect(botSlugAttempt('hermes', 3)).toBe('hermes-3')
+  })
+
+  it.each([2, 3, 10])(
+    'stays a valid slug of 32 characters at most on try %i',
+    attempt => {
+      const slug = botSlugAttempt('a'.repeat(32), attempt)
+
+      expect(slug.length).toBeLessThanOrEqual(32)
+      expect(slug.endsWith(`-${String(attempt)}`)).toBe(true)
+      expect(isValidBotSlug(slug)).toBe(true)
+    }
+  )
 })

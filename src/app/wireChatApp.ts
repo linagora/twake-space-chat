@@ -38,6 +38,7 @@ import {
 } from '@/domain/twakeServices'
 
 import { SpaceNotifier } from './SpaceNotifier'
+import { botAuthorization } from './botAuthorization'
 import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
 import { type MatrixServices } from './matrixSession'
@@ -60,7 +61,10 @@ export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
   workplace: WorkplaceStack | null
   /** The Twake SSO of this account, whose token Tasks takes; null without it. */
-  sso?: Pick<TwakeOidcSession, 'getAuthorizationHeader'> | null
+  sso?: Pick<
+    TwakeOidcSession,
+    'getAuthorizationHeader' | 'startLoginSilently'
+  > | null
   /** For the side service alone: a token of the side service goes nowhere else. */
   sideServiceOpenId: OpenIdFetch
   /** From `/features` of the side service. */
@@ -173,7 +177,7 @@ export function wireChatApp(
     // another homeserver's side service never gets it
     botAccounts:
       isDeployment && sideServiceUrl && sso
-        ? lazyBotAccounts(sideServiceUrl, () => sso.getAuthorizationHeader())
+        ? lazyBotAccounts(sideServiceUrl, botAuthorization(sso))
         : undefined,
     // An OpenID token, never the access token: the proxy is another service
     gifs:

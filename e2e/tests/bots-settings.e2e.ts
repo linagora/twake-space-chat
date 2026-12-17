@@ -123,9 +123,13 @@ test('a user creates a bot, gives its agent the token once, then deletes the bot
   await screen.getByRole('button', { name: 'Create a bot' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes Agent')
-  await expect(dialog.getByRole('textbox', { name: 'Identifier' })).toHaveValue(
-    'hermes-agent'
+  // The identifier is never typed: only the name is asked, and the id shows
+  await expect(dialog.getByRole('textbox', { name: 'Identifier' })).toHaveCount(
+    0
   )
+  await expect(
+    dialog.getByText('@bot.alice.hermes-agent:localhost')
+  ).toBeVisible()
   await dialog.getByRole('button', { name: 'Create' }).click()
   const row = screen.getByRole('listitem').filter({ hasText: 'Hermes Agent' })
   await expect(row).toBeVisible()
@@ -226,4 +230,26 @@ test('the settings offer no Bots where the deployment has none', async ({
     timeout: 30_000
   })
   await expect(screen.getByTestId('open-bots')).toHaveCount(0)
+})
+
+test('a bot whose identifier is taken gets the next one, with no field to fill', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await serveBots(browser, [
+    { userId: '@bot.alice.hermes:localhost', name: 'Hermes' }
+  ])
+  await openBots({ app, browser, screen })
+
+  await screen.getByRole('button', { name: 'Create a bot' }).click()
+  const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+
+  await expect(
+    screen
+      .getByRole('listitem')
+      .filter({ hasText: '@bot.alice.hermes-2:localhost' })
+  ).toBeVisible()
 })

@@ -8,8 +8,10 @@ import {
   type BotAccount,
   type BotCredentials,
   type BotOutcome,
-  isValidBotName,
-  isValidBotSlug
+  BOT_SLUG_ATTEMPTS,
+  botSlugAttempt,
+  botSlugOf,
+  isValidBotName
 } from '@/domain/botAccount'
 
 interface Deps {
@@ -46,21 +48,41 @@ export function makeListBots({
   return () => botAccounts.fetchBots()
 }
 
-/** Creates a bot, after the same checks the side service makes (D946). */
+/**
+ * Creates a bot, after the same checks the side service makes (D946). The
+ * owner gives a name only: the identifier comes from it, and takes -2, -3…
+ * while the side service says it is taken (BOT_SLUG_ATTEMPTS calls at most).
+ */
 export function makeCreateBot({ botAccounts, analytics }: Deps) {
   return (
-    input: { slug: string; name: string },
+    input: { name: string },
     inputMethod: InputMethod
   ): Promise<BotOutcome<{ userId: string; supervision: BotCredentials }>> => {
     const name = input.name.trim()
-    if (!isValidBotSlug(input.slug) || !isValidBotName(name)) {
+    if (!isValidBotName(name)) {
       return Promise.resolve(refused(analytics, 'create'))
     }
+    const slug = botSlugOf(name)
     return tracking(
       analytics,
       'create',
       { name: 'bot_created', input: inputMethod },
-      () => botAccounts.createBot({ slug: input.slug, name })
+      async () => {
+        let outcome = await botAccounts.createBot({ slug, name })
+        for (
+          let attempt = 2;
+          attempt <= BOT_SLUG_ATTEMPTS &&
+          !outcome.ok &&
+          outcome.error === 'slug_taken';
+          attempt++
+        ) {
+          outcome = await botAccounts.createBot({
+            slug: botSlugAttempt(slug, attempt),
+            name
+          })
+        }
+        return outcome
+      }
     )
   }
 }

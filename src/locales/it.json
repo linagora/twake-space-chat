@@ -1586,8 +1586,6 @@
     "create": "Crea un bot",
     "quota": "Puoi avere al massimo %{max} bot. Eliminane uno per crearne un altro.",
     "name": "Nome",
-    "identifier": "Identificatore",
-    "identifierHelp": "L'id del bot termina con esso. Da 2 a 32 lettere (da a a z), cifre o trattini.",
     "createAction": "Crea",
     "slugTaken": "Questo identificatore è già in uso. Scegline un altro.",
     "failed": "Non riuscito. Riprova.",
@@ -1616,7 +1614,11 @@
       "identity_changed": "La sua identità è cambiata senza di te: il suo agente è stato disconnesso.",
       "backup_changed": "Il backup delle sue chiavi è cambiato senza di te: il suo agente è stato disconnesso."
     },
-    "identityNotReady": "La cifratura di questo bot non è ancora pronta. Riprova tra un attimo."
+    "identityNotReady": "La cifratura di questo bot non è ancora pronta. Riprova tra un attimo.",
+    "createHelp": "Un bot è un account per uno dei tuoi agenti IA.",
+    "idLabel": "Il suo identificativo",
+    "signInRequired": "Accedi per gestire i tuoi bot.",
+    "signIn": "Accedi"
   },
   "assistantQuestionPopups": {
     "label": "Domande in un popup",
