@@ -21,8 +21,9 @@ import { gzipSync } from 'node:zlib'
 // bot accounts on top, read only on every write of a supervised account
 // before its first paint: 669 (Clément, D946). 670 kB on 2026-12-16 with the
 // forum room, its use cases and strings, its screens loaded on demand: 670
-// (Clément, D949)
-const INITIAL_JS_GZIP_KB = 670
+// (Clément, D949). 670.x kB on 2026-12-17 with the emoticons of the composer
+// and the Pac-Man of the bubbles, both drawn by the first page: 671 (D955)
+const INITIAL_JS_GZIP_KB = 671
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(
