@@ -58,7 +58,7 @@ async function serveBots(
     const path = new URL(url).pathname
     if (method === 'OPTIONS')
       return route.fulfill({ status: 204, headers: CORS })
-    state.calls.push(`${method} ${path}`)
+    state.calls.push(`${method} ${decodeURIComponent(path)}`)
     const id = decodeURIComponent(path.split('/')[2] ?? '')
     if (method === 'GET' && path === '/bots') {
       return route.fulfill({ status: 200, headers: CORS, json: state.bots })

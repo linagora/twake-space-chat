@@ -140,7 +140,8 @@ test('an owner limits a bot to one channel, sees its token without a second butt
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => aliceScopes()).toEqual({ [BOT]: { rooms: [keptId] } })
   // Saving « Only these channels » invites the bot there, and nowhere else
-  await expect.poll(() => membership(keptId, BOT)).toBe('invite')
+  // The supervised account of this browser may accept the invitation at once
+  await expect.poll(() => membership(keptId, BOT)).toMatch(/^(invite|join)$/)
   expect(await membership(otherId, BOT)).toBeNull()
   await expect(row).toContainText(`Only in #${kept}`)
 
