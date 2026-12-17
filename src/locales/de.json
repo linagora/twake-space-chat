@@ -1579,7 +1579,7 @@
   },
   "bots": {
     "title": "Bots",
-    "help": "Ein Bot ist ein Konto für einen deiner KI-Agenten. Du legst ihn hier an, gibst dem Agenten sein Token und liest, was er sendet und empfängt.",
+    "help": "Ein Bot ist ein Matrix-Konto für einen Ihrer KI-Agenten. Er geht nur dorthin, wo Sie es erlauben.",
     "loading": "Deine Bots werden geladen…",
     "loadFailed": "Deine Bots konnten nicht geladen werden.",
     "empty": "Du hast noch keine Bots.",

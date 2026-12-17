@@ -169,7 +169,8 @@ function ScopeForm({
       <TextField
         fullWidth
         size="small"
-        label={t('bots.searchChannels')}
+        placeholder={t('bots.searchChannels')}
+        slotProps={{ htmlInput: { 'aria-label': t('bots.searchChannels') } }}
         value={search}
         onChange={event => {
           setSearch(event.target.value)
@@ -231,7 +232,7 @@ function ChannelRow({
   const { t } = useI18n()
   return (
     <li>
-      <Tooltip title={isLocked ? t('bots.cannotInvite') : ''}>
+      <Tooltip title={isLocked ? t('bots.cannotInvite') : ''} placement="right">
         {/* a disabled control fires no event: the span carries the tooltip */}
         <span>
           <FormControlLabel

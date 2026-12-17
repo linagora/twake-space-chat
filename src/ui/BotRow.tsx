@@ -5,6 +5,7 @@ import { Button, Typography } from '@linagora/twake-mui'
 
 import { type BotAccount } from '@/domain/botAccount'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { OutlinedCard } from '@/ds/OutlinedCard/OutlinedCard'
 import { Stack } from '@/ds/Stack/Stack'
 import { MoreVert } from '@/ds/icons'
 
@@ -36,7 +37,7 @@ export function BotRow({
 }): ReactElement {
   const { t } = useI18n()
   return (
-    <Stack component="li" gap={1} data-testid="bot-row">
+    <OutlinedCard component="li" data-testid="bot-row">
       <Stack>
         <Typography variant="body2">{bot.name}</Typography>
         <Typography variant="caption" color="text.secondary">
@@ -72,6 +73,6 @@ export function BotRow({
           <Icon icon={MoreVert} />
         </IconAction>
       </Stack>
-    </Stack>
+    </OutlinedCard>
   )
 }

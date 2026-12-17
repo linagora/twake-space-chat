@@ -97,8 +97,20 @@ function BotsPanel({
   const isFull = count >= BOT_QUOTA
 
   return (
-    <Stack gap={2} align="start" data-testid="bots-settings">
-      <SettingHelper>{t('bots.help')}</SettingHelper>
+    <Stack gap={2} data-testid="bots-settings">
+      <Stack direction="row" gap={2} wrap justify="space-between" align="start">
+        <SettingHelper>{t('bots.help')}</SettingHelper>
+        <Button
+          variant="contained"
+          data-testid="bot-create"
+          disabled={isFull}
+          onClick={() => {
+            setDialog({ kind: 'create' })
+          }}
+        >
+          {t('bots.create')}
+        </Button>
+      </Stack>
       {issued ? (
         <BotTokenDialog
           bot={issued.bot}
@@ -135,16 +147,6 @@ function BotsPanel({
           setDialog({ kind: 'delete', bot })
         }}
       />
-      <Button
-        variant="contained"
-        data-testid="bot-create"
-        disabled={isFull}
-        onClick={() => {
-          setDialog({ kind: 'create' })
-        }}
-      >
-        {t('bots.create')}
-      </Button>
       {isFull ? (
         <SettingHelper>{t('bots.quota', { max: BOT_QUOTA })}</SettingHelper>
       ) : null}

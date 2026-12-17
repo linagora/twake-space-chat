@@ -1579,7 +1579,7 @@
   },
   "bots": {
     "title": "Bots",
-    "help": "Un bot es una cuenta para uno de tus agentes de IA. Lo creas aquí, das su token al agente y lees lo que envía y recibe.",
+    "help": "Un bot es una cuenta Matrix para uno de tus agentes de IA. Solo va donde tú lo permites.",
     "loading": "Cargando tus bots…",
     "loadFailed": "No se pudieron cargar tus bots.",
     "empty": "Aún no tienes ningún bot.",

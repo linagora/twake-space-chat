@@ -1579,7 +1579,7 @@
   },
   "bots": {
     "title": "Bot",
-    "help": "Bot là một tài khoản cho một tác tử AI của bạn. Bạn tạo nó ở đây, đưa token cho tác tử và xem những gì nó gửi và nhận.",
+    "help": "Bot là một tài khoản Matrix dành cho một trong các agent AI của bạn. Bot chỉ đến nơi bạn cho phép.",
     "loading": "Đang tải các bot của bạn…",
     "loadFailed": "Không tải được các bot của bạn.",
     "empty": "Bạn chưa có bot nào.",

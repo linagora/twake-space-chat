@@ -1579,7 +1579,7 @@
   },
   "bots": {
     "title": "Bots",
-    "help": "A bot is an account for an AI agent of yours. You create it here, give the agent its token, and read what it sends and receives.",
+    "help": "A bot is a Matrix account for one of your AI agents. It only goes where you allow it.",
     "loading": "Loading your bots…",
     "loadFailed": "Your bots could not be loaded.",
     "empty": "You have no bots yet.",
