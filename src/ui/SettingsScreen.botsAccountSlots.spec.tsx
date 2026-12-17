@@ -28,7 +28,14 @@ const mockRemove = jest.fn(() => Promise.resolve())
 jest.mock('@/app/session', () => ({
   useSession: () => ({
     signOut: () => Promise.resolve(),
-    addSupervisedAccount: () => Promise.reject(new Error('unused')),
+    addSupervisedAccount: () =>
+      Promise.resolve({
+        app: {
+          encryption: {
+            unlockDevice: () => Promise.resolve({ status: 'set_up' })
+          }
+        }
+      }),
     removeSupervisedAccount: mockRemove,
     state: {
       status: 'ready',

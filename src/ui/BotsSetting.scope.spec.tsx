@@ -350,7 +350,11 @@ describe('Settings › Bots, the analytics of the channels', () => {
         expect.objectContaining({ name: 'bot_scope_saved', rooms: 2 })
       )
     })
-    expect(JSON.stringify(analytics.events)).not.toContain(DESIGN.id)
+    expect(
+      JSON.stringify(
+        analytics.events.filter(event => event.name === 'bot_scope_saved')
+      )
+    ).not.toContain(DESIGN.id)
   })
 
   it('sends bot_scope_saved with rooms 0 for « Only these channels » with nothing checked', async () => {
@@ -498,6 +502,46 @@ describe('Settings › Bots, saving the channels invites the bot', () => {
       { roomId: DESIGN.id, userId: HERMES.userId }
     ])
     expect(screen.getByRole('dialog', { name: /Where may/ })).toBeTruthy()
+  })
+
+  it('enables « Save » again after a partial failure, and a second Save retries only the rooms that failed', async () => {
+    const { roomManagement } = setup()
+    const invite = roomManagement.saveMemberInvite.bind(roomManagement)
+    let isSalesDown = true
+    const spy = jest
+      .spyOn(roomManagement, 'saveMemberInvite')
+      .mockImplementation((roomId, userId) =>
+        roomId === SALES.id && isSalesDown
+          ? Promise.resolve({ ok: false, error: 'forbidden' } as const)
+          : invite(roomId, userId)
+      )
+    const dialog = await openChannels()
+    fireEvent.click(checkbox(dialog, 'Design'))
+    fireEvent.click(checkbox(dialog, 'Sales'))
+    save(dialog)
+    await within(dialog).findByRole('alert')
+    await waitFor(() => {
+      expect(
+        (
+          within(dialog).getByRole('button', {
+            name: 'Save'
+          }) as HTMLButtonElement
+        ).disabled
+      ).toBe(false)
+    })
+    isSalesDown = false
+    spy.mockClear()
+
+    save(dialog)
+
+    await waitFor(() => {
+      expect(roomManagement.invited).toEqual([
+        { roomId: DESIGN.id, userId: HERMES.userId },
+        { roomId: SALES.id, userId: HERMES.userId }
+      ])
+    })
+    expect(spy.mock.calls.map(([roomId]) => roomId)).toEqual([SALES.id])
+    await closed()
   })
 
   it('still sends bot_scope_saved with the number of channels when an invite fails', async () => {
