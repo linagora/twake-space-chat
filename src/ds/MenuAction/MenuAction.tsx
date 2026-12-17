@@ -7,6 +7,7 @@ import { useDense } from '@/ds/Density/Density'
 export function MenuAction({
   icon,
   label,
+  hint,
   isDestructive = false,
   hasSubmenu = false,
   trailing,
@@ -14,6 +15,7 @@ export function MenuAction({
 }: {
   icon: ReactNode
   label: string
+  hint?: string
   isDestructive?: boolean
   hasSubmenu?: boolean
   trailing?: ReactNode
@@ -37,7 +39,7 @@ export function MenuAction({
       {...props}
     >
       <ListItemIcon>{icon}</ListItemIcon>
-      <ListItemText primary={label} />
+      <ListItemText primary={label} secondary={hint} />
       {trailing}
     </MenuItem>
   )

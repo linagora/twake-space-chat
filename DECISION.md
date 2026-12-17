@@ -4061,18 +4061,6 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.
 
-## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927; updated 2026-12-14)
-
-Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
-
-- **Top**: no blur layer in `FloatingTop`. The timeline is masked, and its messages fade progressively behind the header: from the foot of the header, transparent 40 px above, 5 % at 24 px above, 15 % at 8 px above, opaque 8 px below (16, 32, 48 and 64 px under the 56 px header; Swann, 2026-12-13, tuned in the browser; was transparent down to the foot and opaque 48 px below). The stops follow the header height, so Compact fades the same. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
-- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 16 px from the sides and the bottom, 8 px in Compact (Clément, 2026-12-14; was 32 px and 24 px at every density), rounded 24 px, set apart by its border alone, without a shadow (Swann, 2026-12-13); its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades. The room under the thread windows (D785) already counts the composer, so the larger of the two applies to the last message and the round buttons, never the sum.
-- **Phone**: the field is rounded 28 px when collapsed and 22 px when open (was 28 px in both, D927), with the same easing.
-- The classic layout keeps D564.
-- **Matrix spec** (D418): not concerned, display only.
-- **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
-- `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
-
 ## D931. A task created from the composer is sent to the room as its link (asked by Clément, 2026-12-11; updates D837, D903)
 
 Clément: a task created from Chat should show in the conversation, with its card, as a meeting does.
@@ -4269,3 +4257,13 @@ Back to Chat after a while (chat-ng, Arc), the avatars showed initials and a roo
 - **Rule**: `probeWorkerOnShow` (`src/app/deadWorker.ts`) runs the same probe on `visibilitychange`, on `focus`, `online` and `pageshow` of the window, and every `PROBE_EVERY_MS` (60 s), always only while the page is visible, one probe at a time. The recovery is that of D796 (page reaches the server, once per tab session, new worker generation, one reload).
 - **Risk**: a worker busy for more than 5 s while the page reaches the server is taken as dead and the tab reloads; the mark of one recovery per tab session bounds it.
 - **Matrix spec**: not concerned. What kills the worker on a user's machine is not proven. No e2e: the runner (`@e2e-dev/web`) gives a test no CDP session to close the worker; the proof is a Playwright bench that closes it (`Target.closeTarget`), run by hand. Files: `src/app/deadWorker.ts`; specs `deadWorker.spec.ts`, `session.spec.tsx`.
+
+## D957. A bot goes only to the rooms its owner chose (asked by Clément, 2026-12-17; follows D946)
+
+An owner may limit a bot to chosen rooms; with no choice it keeps all the rooms of its owner, as D946 says.
+- **Where**: the global account data of the owner, `app.twake.bot.scopes`: `{ "<bot user id>": { "rooms": [room ids] } }`. No entry = all the rooms of the owner; `rooms: []` = nowhere. It lives there because the bot, whose token the agent holds, cannot write the account data of its owner, and so cannot widen its own reach; the side service is not changed.
+- **Module** (`synapse-module/twake_bots.py`): a bot joins or is invited only into a room of its scope (`in_scope`, read through `account_data_manager.get_global` of the owner), on top of the rules of D946. When the owner changes it (`on_account_data_updated`), the module posts `{ owner, scopes }` to `<side_service_url>/_twake/bots/scope-changed` with the `hs_token` as Bearer (three tries, as for a deactivated owner, never raising); the eviction is done by twake-chat-side-service through its application service, which makes each bot leave the rooms outside its scope. The module leaves no room itself and calls no private Synapse API. Until the bot has left, `check_event_for_spam` refuses every event a scoped bot sends in a room outside its scope (its own leave passes). Chat reads and writes it through `app.bots.fetchScopes` / `app.bots.saveScope` (`AccountPrefs`).
+- **Invite on save** (Clément, 2026-12-17): saving « Only these channels » first writes the scope, then invites the bot (`app.members.inviteMember`) into each checked room it is not yet a member of; « All my rooms » or nothing checked invites no one. A failed invitation leaves the scope saved and names the rooms in an alert of the dialog, which stays open. A room where the owner cannot invite (`canInvite: false`) has its checkbox disabled with a tooltip, unless the bot is already limited to it (it stays checked, can be unchecked, and is never invited).
+- **Matrix spec** (D418): account data under `app.twake.*`, nothing outside the spec.
+- **Risk**: a stolen `hs_token` can only make bots leave rooms. A call lost after its three tries is caught by the periodic sweep of the side service. A bot only leaves on a change of the map: one already in a room when the limit is first set leaves at that write.
+- Files: `src/domain/botScopes.ts`, `src/application/useCases/botScopes.ts`; specs `botScopes.spec.ts`, `MatrixAccountPrefs.botScopes.spec.ts`, `test_twake_bots.py`.

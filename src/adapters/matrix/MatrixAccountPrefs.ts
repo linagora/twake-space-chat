@@ -8,6 +8,7 @@ import {
 
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
+import { readBotScopes, type BotScopes } from '@/domain/botScopes'
 import { readComposerStyle, type ComposerStyle } from '@/domain/composerStyle'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
 import {
@@ -21,6 +22,7 @@ import {
   COMPOSER_STYLE_TYPE,
   NOTIFICATION_SCHEDULE_TYPE,
   AUTOPLAY_TYPE,
+  BOT_SCOPES_TYPE,
   DELETED_CHATS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
   PERSONALIZED_TYPE,
@@ -542,6 +544,23 @@ export class MatrixAccountPrefs implements AccountPrefs {
       return { ok: false, error: 'request_failed' }
     }
     this.#foldersHere = readFolders(content)
+    this.#notify()
+    return { ok: true }
+  }
+
+  fetchBotScopes(): Promise<BotScopes> {
+    return Promise.resolve(
+      readBotScopes(this.#client.getAccountData(BOT_SCOPES_TYPE)?.getContent())
+    )
+  }
+
+  async saveBotScopes(scopes: BotScopes): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(BOT_SCOPES_TYPE, scopes)
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user it was not saved')
+      return { ok: false, error: 'request_failed' }
+    }
     this.#notify()
     return { ok: true }
   }

@@ -15,7 +15,8 @@ import { Stack } from '@/ds/Stack/Stack'
 import { IdentityAlert, NoticeAlert } from './BotAlerts'
 import { CreateBotDialog, DeleteBotDialog, RenameBotDialog } from './BotDialogs'
 import { BotList } from './BotList'
-import { BotTokenPanel } from './BotTokenPanel'
+import { BotScopeDialog } from './BotScopeDialog'
+import { BotTokenDialog } from './BotTokenDialog'
 import { useChatApp } from './chatAppContext'
 import { useBotActions } from './useBotActions'
 import { useBotList } from './useBots'
@@ -36,7 +37,8 @@ interface FailedIdentity {
 }
 
 type Dialog =
-  { kind: 'create' } | { kind: 'rename' | 'delete'; bot: BotAccount }
+  | { kind: 'create' }
+  | { kind: 'rename' | 'delete' | 'channels'; bot: BotAccount }
 
 export function BotsSetting({
   homeserverUrl,
@@ -95,18 +97,26 @@ function BotsPanel({
   const isFull = count >= BOT_QUOTA
 
   return (
-    <Stack gap={2} align="start" data-testid="bots-settings">
-      <SettingHelper>{t('bots.help')}</SettingHelper>
+    <Stack gap={2} data-testid="bots-settings">
+      <Stack direction="row" gap={2} wrap justify="space-between" align="start">
+        <SettingHelper>{t('bots.help')}</SettingHelper>
+        <Button
+          variant="contained"
+          data-testid="bot-create"
+          disabled={isFull}
+          onClick={() => {
+            setDialog({ kind: 'create' })
+          }}
+        >
+          {t('bots.create')}
+        </Button>
+      </Stack>
       {issued ? (
-        <BotTokenPanel
+        <BotTokenDialog
           bot={issued.bot}
           credentials={issued.credentials}
           homeserverUrl={homeserverUrl}
-          isBusy={actions.isIssuing}
-          onRegenerate={() => {
-            actions.issue(issued.bot)
-          }}
-          onDone={actions.forgetToken}
+          onClose={actions.forgetToken}
         />
       ) : null}
       {notice ? <NoticeAlert notice={notice} /> : null}
@@ -122,6 +132,10 @@ function BotsPanel({
         state={list}
         onSignIn={onSignIn}
         isIssuing={actions.isIssuing}
+        issuedUserId={issued?.bot.userId}
+        onChannels={bot => {
+          setDialog({ kind: 'channels', bot })
+        }}
         onIssue={bot => {
           void supervise({ bot, supervision: { userId: bot.userId } })
         }}
@@ -133,16 +147,6 @@ function BotsPanel({
           setDialog({ kind: 'delete', bot })
         }}
       />
-      <Button
-        variant="contained"
-        data-testid="bot-create"
-        disabled={isFull}
-        onClick={() => {
-          setDialog({ kind: 'create' })
-        }}
-      >
-        {t('bots.create')}
-      </Button>
       {isFull ? (
         <SettingHelper>{t('bots.quota', { max: BOT_QUOTA })}</SettingHelper>
       ) : null}
@@ -204,6 +208,9 @@ function BotDialogHost({
     )
   }
   const { bot } = dialog
+  if (dialog.kind === 'channels') {
+    return <BotScopeDialog bot={bot} bots={bots} onClose={onClose} />
+  }
   return dialog.kind === 'rename' ? (
     <RenameBotDialog
       bot={bot}

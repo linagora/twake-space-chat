@@ -27,7 +27,7 @@ import { botErrorKey } from './botErrorKey'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-function BotDialog({
+export function BotDialog({
   'data-testid': testId,
   title,
   actionLabel,
@@ -93,21 +93,29 @@ function BotDialog({
   )
 }
 
-function useAction(): {
+export function useAction(): {
   error: BotError | null
   isBusy: boolean
   clearError: () => void
-  run: (call: () => Promise<BotOutcome>, onOk: () => void) => void
+  run: <T extends object>(
+    call: () => Promise<BotOutcome<T>>,
+    onOk: (outcome: T) => void
+  ) => void
 } {
   const [error, setError] = useState<BotError | null>(null)
   const [isBusy, setBusy] = useState(false)
-  const run = (call: () => Promise<BotOutcome>, onOk: () => void): void => {
+  const run = <T extends object>(
+    call: () => Promise<BotOutcome<T>>,
+    onOk: (outcome: T) => void
+  ): void => {
     setBusy(true)
     setError(null)
     void (async () => {
       const outcome = await call()
       if (outcome.ok) {
-        onOk()
+        // a dialog that stays open after a partial success can be submitted again
+        setBusy(false)
+        onOk(outcome)
       } else {
         setBusy(false)
         setError(outcome.error)
@@ -139,7 +147,7 @@ export function CreateBotDialog({
   return (
     <BotDialog
       data-testid="bot-create-dialog"
-      title={t('bots.create')}
+      title={t('bots.createTitle')}
       actionLabel={t('bots.createAction')}
       isActionDisabled={!isValidBotName(name)}
       isBusy={action.isBusy}

@@ -1093,7 +1093,9 @@ export function createChatApp(deps: {
         ? makeOpenSupport({ supportContact, roomManagement, analytics })
         : null
     },
-    bots: botAccounts ? lazyBots({ botAccounts, analytics }) : null,
+    bots: botAccounts
+      ? lazyBots({ botAccounts, accountPrefs, analytics })
+      : null,
     tracking: {
       trackPage: makeTrackPage({ analytics }),
       trackUiAction: makeTrackUiAction({ analytics }),

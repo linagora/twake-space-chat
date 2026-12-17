@@ -28,7 +28,14 @@ const mockRemove = jest.fn(() => Promise.resolve())
 jest.mock('@/app/session', () => ({
   useSession: () => ({
     signOut: () => Promise.resolve(),
-    addSupervisedAccount: () => Promise.reject(new Error('unused')),
+    addSupervisedAccount: () =>
+      Promise.resolve({
+        app: {
+          encryption: {
+            unlockDevice: () => Promise.resolve({ status: 'set_up' })
+          }
+        }
+      }),
     removeSupervisedAccount: mockRemove,
     state: {
       status: 'ready',
@@ -85,7 +92,7 @@ function setup(bots: BotAccount[] = []): InMemoryBotAccounts {
 }
 
 async function createHermes(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole('button', { name: 'Create a bot' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'New bot' }))
   const dialog = await screen.findByRole('dialog', { name: 'Create a bot' })
   fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
     target: { value: 'Hermes' }
@@ -118,6 +125,11 @@ describe('Settings › Bots, with every account slot taken', () => {
     await waitFor(() => {
       expect(create).toHaveBeenCalledTimes(1)
     })
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Connect “Hermes” to your agent'
+      })
+    ).toBeTruthy()
   })
 })
 
@@ -131,7 +143,12 @@ describe('Settings › Bots, deleting a bot', () => {
   async function openDelete(): Promise<HTMLElement> {
     const row = (await screen.findByText('Hermes')).closest('li')
     if (!row) throw new Error('no row')
-    fireEvent.click(within(row).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(
+      within(row).getByRole('button', { name: 'More actions for Hermes' })
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /^Delete bot/ })
+    )
     return screen.findByRole('dialog', { name: 'Delete this bot?' })
   }
 

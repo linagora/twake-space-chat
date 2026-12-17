@@ -114,9 +114,54 @@ const type = (
 }
 
 async function openCreate(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole('button', { name: 'Create a bot' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'New bot' }))
   return screen.findByRole('dialog', { name: 'Create a bot' })
 }
+
+// The actions other than « Connect an agent » and « Channels » sit in the
+// « … » menu of the row.
+async function pickFromMenu(botName: string, item: string): Promise<void> {
+  fireEvent.click(
+    within(await rowOf(botName)).getByRole('button', {
+      name: `More actions for ${botName}`
+    })
+  )
+  fireEvent.click(
+    await screen.findByRole('menuitem', { name: new RegExp(`^${item}`) })
+  )
+}
+
+const tokenDialogName = (botName: string): string =>
+  `Connect “${botName}” to your agent`
+
+async function connect(botName = 'Hermes'): Promise<HTMLElement> {
+  fireEvent.click(
+    within(await rowOf(botName)).getByRole('button', {
+      name: 'Connect an agent'
+    })
+  )
+  return screen.findByRole('dialog', { name: tokenDialogName(botName) })
+}
+
+async function newTokenFromMenu(botName = 'Hermes'): Promise<HTMLElement> {
+  await pickFromMenu(botName, 'New token')
+  return screen.findByRole('dialog', { name: tokenDialogName(botName) })
+}
+
+async function closeTokenDialog(botName: string): Promise<void> {
+  const dialog = await screen.findByRole('dialog', {
+    name: tokenDialogName(botName)
+  })
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: "I've copied it" })
+  )
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+}
+
+const anyTokenDialog = (): HTMLElement | null =>
+  screen.queryByRole('dialog', { name: /to your agent/ })
 
 describe('Settings › Bots, the list', () => {
   it('says the bots are loading', () => {
@@ -139,7 +184,7 @@ describe('Settings › Bots, the list', () => {
     setup()
 
     expect(await screen.findByText('You have no bots yet.')).toBeTruthy()
-    const create = screen.getByRole('button', { name: 'Create a bot' })
+    const create = screen.getByRole('button', { name: 'New bot' })
     expect(isDisabled(create)).toBe(false)
   })
 
@@ -157,8 +202,53 @@ describe('Settings › Bots, the list', () => {
     setup({ lang: 'fr' })
 
     expect(
-      await screen.findByRole('button', { name: 'Créer un bot' })
+      await screen.findByRole('button', { name: 'Nouveau bot' })
     ).toBeTruthy()
+  })
+
+  it('offers « Connect an agent » and « Channels » on a row, and the other actions in its « … » menu', async () => {
+    setup({ bots: [HERMES] })
+
+    const row = await rowOf('Hermes')
+    expect(
+      within(row).getByRole('button', { name: 'Connect an agent' })
+    ).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Channels' })).toBeTruthy()
+    for (const direct of [
+      'Rename',
+      'Suspend',
+      'Delete',
+      'Delete bot',
+      'New token'
+    ]) {
+      expect(within(row).queryByRole('button', { name: direct })).toBeNull()
+    }
+    fireEvent.click(
+      within(row).getByRole('button', { name: 'More actions for Hermes' })
+    )
+    for (const item of ['Rename', 'New token', 'Suspend', 'Delete bot']) {
+      expect(
+        await screen.findByRole('menuitem', { name: new RegExp(`^${item}`) })
+      ).toBeTruthy()
+    }
+  })
+
+  it('says in the menu that « New token » stops the old one', async () => {
+    setup({ bots: [HERMES] })
+    fireEvent.click(
+      within(await rowOf('Hermes')).getByRole('button', {
+        name: 'More actions for Hermes'
+      })
+    )
+
+    const item = await screen.findByRole('menuitem', { name: /^New token/ })
+    expect(item.textContent).toMatch(/old one/i)
+  })
+
+  it('says on each row where the bot may go: all the rooms of its owner by default', async () => {
+    setup({ bots: [HERMES] })
+
+    expect(within(await rowOf('Hermes')).getByText('All my rooms')).toBeTruthy()
   })
 })
 
@@ -215,6 +305,7 @@ describe('Settings › Bots, creating a bot', () => {
         deviceId: 'SUPERVISION'
       })
     })
+    await closeTokenDialog('Hermes Agent')
     expect(await rowOf('Hermes Agent')).toBeTruthy()
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -280,6 +371,7 @@ describe('Settings › Bots, creating a bot', () => {
         expect.objectContaining({ userId: '@bot.alice.hermes-2:localhost' })
       )
     })
+    await closeTokenDialog('Hermes')
     expect(await rowOf('Hermes')).toBeTruthy()
   })
 
@@ -296,7 +388,7 @@ describe('Settings › Bots, creating a bot', () => {
     )
   })
 
-  it('disables « Create a bot » at 5 bots, and says why', async () => {
+  it('disables « New bot » at 5 bots, and says why', async () => {
     setup({
       bots: ['a1', 'b2', 'c3', 'd4', 'e5'].map(slug => ({
         userId: `@bot.alice.${slug}:localhost`,
@@ -305,7 +397,7 @@ describe('Settings › Bots, creating a bot', () => {
     })
 
     await rowOf('Bot a1')
-    const create = screen.getByRole('button', { name: 'Create a bot' })
+    const create = screen.getByRole('button', { name: 'New bot' })
     expect(isDisabled(create)).toBe(true)
     expect(
       screen.getByText(
@@ -314,24 +406,23 @@ describe('Settings › Bots, creating a bot', () => {
     ).toBeTruthy()
   })
 
-  it('offers « Create a bot » again once a bot of the 5 is deleted', async () => {
+  it('offers « New bot » again once a bot of the 5 is deleted', async () => {
     setup({
       bots: ['a1', 'b2', 'c3', 'd4', 'e5'].map(slug => ({
         userId: `@bot.alice.${slug}:localhost`,
         name: `Bot ${slug}`
       }))
     })
-    const row = await rowOf('Bot a1')
-    fireEvent.click(within(row).getByRole('button', { name: 'Delete' }))
+    await pickFromMenu('Bot a1', 'Delete bot')
     const confirm = await screen.findByRole('dialog', {
       name: 'Delete this bot?'
     })
     fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => {
-      expect(
-        isDisabled(screen.getByRole('button', { name: 'Create a bot' }))
-      ).toBe(false)
+      expect(isDisabled(screen.getByRole('button', { name: 'New bot' }))).toBe(
+        false
+      )
     })
   })
 })
@@ -381,32 +472,57 @@ describe('Settings › Bots, without a sign-in at the Twake SSO', () => {
 })
 
 describe('Settings › Bots, the token of the agent', () => {
-  async function issue(name = 'Hermes'): Promise<HTMLElement> {
-    const row = await rowOf(name)
-    fireEvent.click(
-      within(row).getByRole('button', { name: 'Give the agent its token' })
-    )
-    return screen.findByRole('region', { name: 'Agent token' })
-  }
+  const issue = connect
 
-  it('shows the token and a ready-to-copy environment block, with a warning that it is shown once', async () => {
+  it('opens a dialog titled with the bot, on the « .env file » tab, with the three lines and a warning that it is shown once', async () => {
     setup({ bots: [HERMES] })
 
     const panel = await issue()
 
-    expect(within(panel).getByText('agent-token-1')).toBeTruthy()
-    expect(within(panel).getByText(/only once/i)).toBeTruthy()
+    expect(
+      within(panel)
+        .getByRole('tab', { name: '.env file' })
+        .getAttribute('aria-selected')
+    ).toBe('true')
     const text = panel.textContent
     expect(text).toContain(`MATRIX_HOMESERVER=${HOMESERVER}`)
     expect(text).toContain(`MATRIX_USER_ID=${HERMES.userId}`)
     expect(text).toContain('MATRIX_ACCESS_TOKEN=agent-token-1')
+    expect(within(panel).getByText(/only time/i)).toBeTruthy()
+    expect(within(panel).getByText(/New token/)).toBeTruthy()
   })
 
-  it('copies the token with its button, and tracks it without the token', async () => {
-    const { analytics } = setup({ bots: [HERMES] })
+  it('shows the token alone on the « Token only » tab', async () => {
+    setup({ bots: [HERMES] })
     const panel = await issue()
 
-    fireEvent.click(within(panel).getByRole('button', { name: 'Copy token' }))
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Token only' }))
+
+    expect(within(panel).getByText('agent-token-1')).toBeTruthy()
+    expect(panel.textContent).not.toContain('MATRIX_USER_ID=')
+  })
+
+  it('has no inline panel, no « Regenerate » and no « Done »', async () => {
+    setup({ bots: [HERMES] })
+    const panel = await issue()
+
+    expect(screen.queryByRole('region', { name: /token/i })).toBeNull()
+    for (const gone of [
+      'Regenerate',
+      'Done',
+      'Copy token',
+      'Copy environment'
+    ]) {
+      expect(within(panel).queryByRole('button', { name: gone })).toBeNull()
+    }
+  })
+
+  it('copies the token with the one « Copy » button of the « Token only » tab, and tracks it without the token', async () => {
+    const { analytics } = setup({ bots: [HERMES] })
+    const panel = await issue()
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Token only' }))
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Copy' }))
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith('agent-token-1')
@@ -419,13 +535,14 @@ describe('Settings › Bots, the token of the agent', () => {
     expect(JSON.stringify(analytics.events)).not.toContain('agent-token-1')
   })
 
-  it('copies the three environment lines as one block', async () => {
+  it('copies the three environment lines as one block with « Copy » on the « .env file » tab', async () => {
     const { analytics } = setup({ bots: [HERMES] })
     const panel = await issue()
 
-    fireEvent.click(
-      within(panel).getByRole('button', { name: 'Copy environment' })
+    expect(within(panel).getAllByRole('button', { name: 'Copy' })).toHaveLength(
+      1
     )
+    fireEvent.click(within(panel).getByRole('button', { name: 'Copy' }))
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(
@@ -443,19 +560,20 @@ describe('Settings › Bots, the token of the agent', () => {
     })
   })
 
-  it('shows the token once: « Done » hides it, and nothing brings it back', async () => {
+  it("shows the token once: « I've copied it » closes the dialog, and nothing brings the token back", async () => {
     const { port } = setup({ bots: [HERMES, ATLAS] })
     const issued = jest.spyOn(port, 'issueAgentToken')
     const panel = await issue()
 
-    fireEvent.click(within(panel).getByRole('button', { name: 'Done' }))
+    fireEvent.click(
+      within(panel).getByRole('button', { name: "I've copied it" })
+    )
 
     await waitFor(() => {
-      expect(screen.queryByText(/agent-token-1/)).toBeNull()
+      expect(anyTokenDialog()).toBeNull()
     })
-    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
-    const row = await rowOf('Atlas')
-    fireEvent.click(within(row).getByRole('button', { name: 'Rename' }))
+    expect(screen.queryByText(/agent-token-1/)).toBeNull()
+    await pickFromMenu('Atlas', 'Rename')
     fireEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: 'Cancel'
@@ -465,15 +583,19 @@ describe('Settings › Bots, the token of the agent', () => {
     expect(issued).toHaveBeenCalledTimes(1)
   })
 
-  it('regenerates: the new token replaces the old one', async () => {
+  it('replaces the token with « New token » of the menu: the new one shows, the old one is gone', async () => {
     setup({ bots: [HERMES] })
-    const panel = await issue()
-
-    fireEvent.click(within(panel).getByRole('button', { name: 'Regenerate' }))
-
+    const first = await issue()
+    fireEvent.click(
+      within(first).getByRole('button', { name: "I've copied it" })
+    )
     await waitFor(() => {
-      expect(screen.getByText('agent-token-2')).toBeTruthy()
+      expect(anyTokenDialog()).toBeNull()
     })
+
+    const second = await newTokenFromMenu()
+
+    expect(second.textContent).toContain('MATRIX_ACCESS_TOKEN=agent-token-2')
     expect(screen.queryByText(/agent-token-1/)).toBeNull()
   })
 
@@ -484,14 +606,50 @@ describe('Settings › Bots, the token of the agent', () => {
 
     fireEvent.click(
       within(await rowOf('Hermes')).getByRole('button', {
-        name: 'Give the agent its token'
+        name: 'Connect an agent'
       })
     )
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Too many requests. Try again in a moment.'
     )
-    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
+    expect(anyTokenDialog()).toBeNull()
+  })
+
+  it('offers no token for a bot while its dialog is open: neither « Connect an agent » nor « New token »', async () => {
+    setup({ bots: [HERMES, ATLAS] })
+    await issue()
+
+    // the dialog is modal: read the rows behind it too
+    const offers = screen.queryAllByRole('button', {
+      name: 'Connect an agent',
+      hidden: true
+    })
+    expect(offers).toHaveLength(1)
+    expect(
+      within(offers[0]?.closest('li') as HTMLElement).getByText('Atlas')
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('region', { name: 'Agent token', hidden: true })
+    ).toBeNull()
+  })
+
+  it('offers them again once the dialog is closed', async () => {
+    setup({ bots: [HERMES] })
+    const panel = await issue()
+
+    fireEvent.click(
+      within(panel).getByRole('button', { name: "I've copied it" })
+    )
+
+    await waitFor(() => {
+      expect(anyTokenDialog()).toBeNull()
+    })
+    expect(
+      within(await rowOf('Hermes')).getByRole('button', {
+        name: 'Connect an agent'
+      })
+    ).toBeTruthy()
   })
 })
 
@@ -529,29 +687,24 @@ describe('Settings › Bots, a bot the side service suspended', () => {
     expect(within(await rowOf('Hermes')).getByText(sentence)).toBeTruthy()
   })
 
-  it('still offers « Give the agent its token »', async () => {
+  it('still offers « Connect an agent »', async () => {
     setup({ bots: [SUSPENDED] })
 
     const give = within(await rowOf('Hermes')).getByRole('button', {
-      name: 'Give the agent its token'
+      name: 'Connect an agent'
     })
     expect(isDisabled(give)).toBe(false)
   })
 
   it('gives a new token, and the bot is no longer suspended once it is', async () => {
     setup({ bots: [SUSPENDED] })
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', {
-        name: 'Give the agent its token'
-      })
-    )
+    await newTokenFromMenu()
 
-    expect(
-      await screen.findByRole('region', { name: 'Agent token' })
-    ).toBeTruthy()
     await waitFor(() => {
       expect(
-        within(screen.getByRole('listitem')).queryByText('Suspended')
+        within(screen.getByRole('listitem', { hidden: true })).queryByText(
+          'Suspended'
+        )
       ).toBeNull()
     })
   })
@@ -563,14 +716,14 @@ describe('Settings › Bots, a bot the side service suspended', () => {
 
     fireEvent.click(
       within(await rowOf('Hermes')).getByRole('button', {
-        name: 'Give the agent its token'
+        name: 'Connect an agent'
       })
     )
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'The encryption of this bot is not ready yet. Try again in a moment.'
     )
-    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
+    expect(anyTokenDialog()).toBeNull()
   })
 
   it('says it in French: « Suspendu », and the encryption not ready', async () => {
@@ -585,7 +738,7 @@ describe('Settings › Bots, a bot the side service suspended', () => {
 
     fireEvent.click(
       within(await rowOf('Hermes')).getByRole('button', {
-        name: /Donner son jeton/
+        name: /Connecter un agent/
       })
     )
 
@@ -599,9 +752,8 @@ describe('Settings › Bots, suspend, rename, delete', () => {
   it('suspends the agent of a bot, and says so', async () => {
     const { port, analytics } = setup({ bots: [HERMES] })
     const suspend = jest.spyOn(port, 'suspendBot')
-    const row = await rowOf('Hermes')
 
-    fireEvent.click(within(row).getByRole('button', { name: 'Suspend' }))
+    await pickFromMenu('Hermes', 'Suspend')
 
     await waitFor(() => {
       expect(suspend).toHaveBeenCalledWith(HERMES.userId)
@@ -617,10 +769,10 @@ describe('Settings › Bots, suspend, rename, delete', () => {
 
   it('says a failed action can be tried again', async () => {
     const { port } = setup({ bots: [HERMES] })
-    const row = await rowOf('Hermes')
+    await rowOf('Hermes')
     port.failNext('request_failed')
 
-    fireEvent.click(within(row).getByRole('button', { name: 'Suspend' }))
+    await pickFromMenu('Hermes', 'Suspend')
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Not done. Try again.'
@@ -629,9 +781,7 @@ describe('Settings › Bots, suspend, rename, delete', () => {
 
   it('renames a bot from a dialog that starts on its name', async () => {
     setup({ bots: [HERMES] })
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Rename' })
-    )
+    await pickFromMenu('Hermes', 'Rename')
     const dialog = await screen.findByRole('dialog', { name: 'Rename the bot' })
     const field = within(dialog).getByRole('textbox', { name: 'Name' })
     expect((field as HTMLInputElement).value).toBe('Hermes')
@@ -646,9 +796,7 @@ describe('Settings › Bots, suspend, rename, delete', () => {
   it('does not save an empty name, or one of 49 characters', async () => {
     const { port } = setup({ bots: [HERMES] })
     const rename = jest.spyOn(port, 'renameBot')
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Rename' })
-    )
+    await pickFromMenu('Hermes', 'Rename')
     const dialog = await screen.findByRole('dialog', { name: 'Rename the bot' })
 
     for (const value of ['', 'x'.repeat(49)]) {
@@ -662,9 +810,7 @@ describe('Settings › Bots, suspend, rename, delete', () => {
   it('sends one request when « Save » is pressed twice', async () => {
     const { port } = setup({ bots: [HERMES] })
     const rename = jest.spyOn(port, 'renameBot')
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Rename' })
-    )
+    await pickFromMenu('Hermes', 'Rename')
     const dialog = await screen.findByRole('dialog', { name: 'Rename the bot' })
     type('Name', 'Hermes 2', within(dialog))
     const save = within(dialog).getByRole('button', { name: 'Save' })
@@ -676,60 +822,10 @@ describe('Settings › Bots, suspend, rename, delete', () => {
     expect(rename).toHaveBeenCalledTimes(1)
   })
 
-  it('hides the token panel of a bot once that bot is deleted', async () => {
-    setup({ bots: [HERMES, ATLAS] })
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', {
-        name: 'Give the agent its token'
-      })
-    )
-    await screen.findByRole('region', { name: 'Agent token' })
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Delete' })
-    )
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Delete this bot?'
-    })
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-
-    await waitFor(() => {
-      expect(screen.queryAllByText(/agent-token-1/)).toEqual([])
-    })
-    expect(
-      screen.queryByRole('region', { name: 'Agent token', hidden: true })
-    ).toBeNull()
-  })
-
-  it('keeps the token panel of a bot when another one is deleted', async () => {
-    setup({ bots: [HERMES, ATLAS] })
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', {
-        name: 'Give the agent its token'
-      })
-    )
-    await screen.findByRole('region', { name: 'Agent token' })
-    fireEvent.click(
-      within(await rowOf('Atlas')).getByRole('button', { name: 'Delete' })
-    )
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Delete this bot?'
-    })
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-
-    await waitFor(() => {
-      expect(screen.queryByText(ATLAS.userId)).toBeNull()
-    })
-    expect(screen.getByRole('region', { name: 'Agent token' })).toBeTruthy()
-  })
-
   it('asks before deleting, and « Cancel » keeps the bot', async () => {
     const { port } = setup({ bots: [HERMES] })
     const remove = jest.spyOn(port, 'removeBot')
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Delete' })
-    )
+    await pickFromMenu('Hermes', 'Delete bot')
 
     const dialog = await screen.findByRole('dialog', {
       name: 'Delete this bot?'
@@ -747,9 +843,7 @@ describe('Settings › Bots, suspend, rename, delete', () => {
 
   it('deletes the bot once confirmed', async () => {
     const { port, analytics } = setup({ bots: [HERMES, ATLAS] })
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Delete' })
-    )
+    await pickFromMenu('Hermes', 'Delete bot')
     const dialog = await screen.findByRole('dialog', {
       name: 'Delete this bot?'
     })
@@ -782,7 +876,9 @@ describe('Settings › Bots, the identity of a new bot', () => {
     await create()
 
     expect(
-      await screen.findByRole('region', { name: 'Agent token' })
+      await screen.findByRole('dialog', {
+        name: tokenDialogName('Hermes Agent')
+      })
     ).toBeTruthy()
     expect(issue).toHaveBeenCalledTimes(1)
     expect(issue).toHaveBeenCalledWith('@bot.alice.hermes-agent:localhost', {
@@ -807,10 +903,12 @@ describe('Settings › Bots, the identity of a new bot', () => {
     await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(issue).not.toHaveBeenCalled()
-    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
+    expect(anyTokenDialog()).toBeNull()
     answer({ ok: true })
     expect(
-      await screen.findByRole('region', { name: 'Agent token' })
+      await screen.findByRole('dialog', {
+        name: tokenDialogName('Hermes Agent')
+      })
     ).toBeTruthy()
   })
 
@@ -825,7 +923,7 @@ describe('Settings › Bots, the identity of a new bot', () => {
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByRole('button', { name: 'Retry' })).toBeTruthy()
     expect(issue).not.toHaveBeenCalled()
-    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
+    expect(anyTokenDialog()).toBeNull()
   })
 
   it('supervises again on « Retry », then asks for the token', async () => {
@@ -843,7 +941,9 @@ describe('Settings › Bots, the identity of a new bot', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
 
     expect(
-      await screen.findByRole('region', { name: 'Agent token' })
+      await screen.findByRole('dialog', {
+        name: tokenDialogName('Hermes Agent')
+      })
     ).toBeTruthy()
     expect(onSupervise).toHaveBeenCalledTimes(2)
     expect(onSupervise.mock.calls[1]).toEqual(onSupervise.mock.calls[0])
@@ -855,9 +955,16 @@ describe('Settings › Bots, the token of a bot that already exists', () => {
   const give = async (): Promise<void> => {
     const row = await rowOf('Hermes')
     fireEvent.click(
-      within(row).getByRole('button', { name: 'Give the agent its token' })
+      within(row).getByRole('button', { name: 'Connect an agent' })
     )
   }
+
+  it('does the same from « New token » of the menu', async () => {
+    const { onSupervise } = setup({ bots: [HERMES] })
+
+    expect(await newTokenFromMenu()).toBeTruthy()
+    expect(onSupervise).toHaveBeenCalledTimes(1)
+  })
 
   it('supervises the bot first, then asks for the token and shows it', async () => {
     const { port, onSupervise } = setup({ bots: [HERMES] })
@@ -866,7 +973,7 @@ describe('Settings › Bots, the token of a bot that already exists', () => {
     await give()
 
     expect(
-      await screen.findByRole('region', { name: 'Agent token' })
+      await screen.findByRole('dialog', { name: tokenDialogName('Hermes') })
     ).toBeTruthy()
     expect(onSupervise).toHaveBeenCalledTimes(1)
     expect(onSupervise).toHaveBeenCalledWith(
@@ -898,7 +1005,7 @@ describe('Settings › Bots, the token of a bot that already exists', () => {
     expect(issue).not.toHaveBeenCalled()
     answer({ ok: true })
     expect(
-      await screen.findByRole('region', { name: 'Agent token' })
+      await screen.findByRole('dialog', { name: tokenDialogName('Hermes') })
     ).toBeTruthy()
   })
 
@@ -928,7 +1035,7 @@ describe('Settings › Bots, a bot not supervised in this browser', () => {
 
     const row = await rowOf('Hermes')
     fireEvent.click(
-      within(row).getByRole('button', { name: 'Give the agent its token' })
+      within(row).getByRole('button', { name: 'Connect an agent' })
     )
 
     const alert = await screen.findByRole('alert')
@@ -948,7 +1055,7 @@ describe('Settings › Bots, the spacing of a row', () => {
     setup({ bots: [HERMES] })
     const row = await rowOf('Hermes')
     const buttons = within(row).getByRole('button', {
-      name: 'Rename'
+      name: 'Connect an agent'
     }).parentElement
 
     expect(gapOf(row)).toBeGreaterThan(0)
@@ -960,7 +1067,7 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
   const giveToken = async (): Promise<void> => {
     fireEvent.click(
       within(await rowOf('Hermes')).getByRole('button', {
-        name: 'Give the agent its token'
+        name: 'Connect an agent'
       })
     )
   }
@@ -990,7 +1097,7 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
     expect(
       isDisabled(
         within(await rowOf('Hermes')).getByRole('button', {
-          name: 'Give the agent its token'
+          name: 'Connect an agent'
         })
       )
     ).toBe(false)
@@ -998,7 +1105,7 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
     expect(unhandled).toEqual([])
   })
 
-  it('disables « Give the agent its token » while the token is being issued', async () => {
+  it('disables « Connect an agent » while the token is being issued', async () => {
     const { port } = setup({ bots: [HERMES] })
     jest
       .spyOn(port, 'issueAgentToken')
@@ -1010,7 +1117,7 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
       expect(
         isDisabled(
           within(screen.getByRole('listitem')).getByRole('button', {
-            name: 'Give the agent its token'
+            name: 'Connect an agent'
           })
         )
       ).toBe(true)
@@ -1021,9 +1128,7 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
     const { port } = setup({ bots: [HERMES] })
     jest.spyOn(port, 'suspendBot').mockRejectedValue(new Error('boom'))
 
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Suspend' })
-    )
+    await pickFromMenu('Hermes', 'Suspend')
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Not done. Try again.'
@@ -1038,9 +1143,7 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
     await rowOf('Hermes')
     const before = list.mock.calls.length
 
-    fireEvent.click(
-      within(await rowOf('Hermes')).getByRole('button', { name: 'Suspend' })
-    )
+    await pickFromMenu('Hermes', 'Suspend')
 
     await waitFor(() => {
       expect(list.mock.calls.length).toBeGreaterThan(before)
@@ -1066,20 +1169,25 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
         'Its key backup changed without you: its agent was disconnected.'
       )
     ).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
+    expect(anyTokenDialog()).toBeNull()
     expect(screen.queryByText('Not done. Try again.')).toBeNull()
   })
 
-  describe('« Copy token » with a clipboard that does not work', () => {
+  describe('« Copy » with a clipboard that does not work', () => {
     const copyToken = async (breakClipboard: () => void): Promise<void> => {
       setup({ bots: [HERMES] })
       await giveToken()
-      const panel = await screen.findByRole('region', { name: 'Agent token' })
+      const panel = await screen.findByRole('dialog', {
+        name: tokenDialogName('Hermes')
+      })
       breakClipboard()
-      fireEvent.click(within(panel).getByRole('button', { name: 'Copy token' }))
+      fireEvent.click(within(panel).getByRole('button', { name: 'Copy' }))
     }
     const noticeText = (): string =>
-      [...screen.queryAllByRole('alert'), ...screen.queryAllByRole('status')]
+      [
+        ...screen.queryAllByRole('alert', { hidden: true }),
+        ...screen.queryAllByRole('status', { hidden: true })
+      ]
         .map(node => node.textContent)
         .join(' ')
 

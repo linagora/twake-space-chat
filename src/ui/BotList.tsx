@@ -1,38 +1,52 @@
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
+import { Icon, Key, Lock, Rename, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   CircularProgress,
+  Menu,
   Typography
 } from '@linagora/twake-mui'
 
 import { type BotAccount } from '@/domain/botAccount'
 import { expected } from '@/domain/expected'
+import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { SuspendedNote } from './BotAlerts'
+import { BotRow } from './BotRow'
+import { useScopeLine } from './useBotScopes'
 import type { useBotList } from './useBots'
 import { useI18n } from './useI18n'
 
+interface BotActions {
+  onIssue: (bot: BotAccount) => void
+  onChannels: (bot: BotAccount) => void
+  onSuspend: (bot: BotAccount) => void
+  onRename: (bot: BotAccount) => void
+  onDelete: (bot: BotAccount) => void
+}
+
+/**
+ * The bots of the owner, one row each, with the « … » menu of the row.
+ *
+ * Used by: BotsSetting (Settings › Bots).
+ */
 export function BotList({
   state,
   onSignIn,
   isIssuing,
-  onIssue,
-  onSuspend,
-  onRename,
-  onDelete
-}: {
+  issuedUserId,
+  ...actions
+}: BotActions & {
   state: ReturnType<typeof useBotList>
   onSignIn: () => Promise<void>
   isIssuing: boolean
-  onIssue: (bot: BotAccount) => void
-  onSuspend: (bot: BotAccount) => void
-  onRename: (bot: BotAccount) => void
-  onDelete: (bot: BotAccount) => void
+  issuedUserId: string | undefined
 }): ReactElement {
   const { t } = useI18n()
+  const scopeLine = useScopeLine()
+  const [menu, setMenu] = useState<{ bot: BotAccount; anchor: HTMLElement }>()
   if (!state.data?.ok) {
     return state.isPending ? (
       <Alert
@@ -90,59 +104,88 @@ export function BotList({
     return <Typography>{t('bots.empty')}</Typography>
   }
   return (
-    <Stack component="ul" gap={1.5} data-testid="bots-list">
-      {state.data.bots.map(bot => (
-        <Stack component="li" key={bot.userId} gap={1} data-testid="bot-row">
-          <Stack>
-            <Typography variant="body2">{bot.name}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              {bot.userId}
-            </Typography>
-            <SuspendedNote bot={bot} />
-          </Stack>
-          <Stack direction="row" gap={1} wrap>
-            <Button
-              size="small"
-              variant="outlined"
-              data-testid="bot-issue"
-              disabled={isIssuing}
-              onClick={() => {
-                onIssue(bot)
-              }}
-            >
-              {t('bots.giveToken')}
-            </Button>
-            <Button
-              size="small"
-              data-testid="bot-suspend"
-              onClick={() => {
-                onSuspend(bot)
-              }}
-            >
-              {t('bots.suspend')}
-            </Button>
-            <Button
-              size="small"
-              data-testid="bot-rename"
-              onClick={() => {
-                onRename(bot)
-              }}
-            >
-              {t('bots.rename')}
-            </Button>
-            <Button
-              size="small"
-              color="error"
-              data-testid="bot-delete"
-              onClick={() => {
-                onDelete(bot)
-              }}
-            >
-              {t('bots.delete')}
-            </Button>
-          </Stack>
-        </Stack>
-      ))}
-    </Stack>
+    <>
+      <Stack component="ul" gap={1.5} data-testid="bots-list">
+        {state.data.bots.map(bot => (
+          <BotRow
+            key={bot.userId}
+            bot={bot}
+            scopeLine={scopeLine(bot)}
+            isIssuing={isIssuing}
+            isShowingToken={bot.userId === issuedUserId}
+            onConnect={() => {
+              actions.onIssue(bot)
+            }}
+            onChannels={() => {
+              actions.onChannels(bot)
+            }}
+            onMore={anchor => {
+              setMenu({ bot, anchor })
+            }}
+          />
+        ))}
+      </Stack>
+      {menu ? (
+        <BotMenu
+          {...menu}
+          {...actions}
+          canIssue={menu.bot.userId !== issuedUserId}
+          onClose={() => {
+            setMenu(undefined)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function BotMenu({
+  bot,
+  anchor,
+  canIssue,
+  onClose,
+  ...actions
+}: BotActions & {
+  bot: BotAccount
+  anchor: HTMLElement
+  canIssue: boolean
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const then = (act: (bot: BotAccount) => void) => (): void => {
+    onClose()
+    act(bot)
+  }
+  return (
+    <Menu open anchorEl={anchor} onClose={onClose}>
+      <MenuAction
+        icon={<Icon icon={Rename} size={16} />}
+        label={t('bots.rename')}
+        data-testid="bot-rename"
+        onClick={then(actions.onRename)}
+      />
+      {canIssue ? (
+        <MenuAction
+          icon={<Icon icon={Key} size={16} />}
+          label={t('bots.newToken')}
+          hint={t('bots.newTokenHint')}
+          data-testid="bot-new-token"
+          onClick={then(actions.onIssue)}
+        />
+      ) : null}
+      <MenuAction
+        icon={<Icon icon={Lock} size={16} />}
+        label={t('bots.suspend')}
+        data-testid="bot-suspend"
+        onClick={then(actions.onSuspend)}
+      />
+      <MenuAction
+        icon={<Icon icon={Trash} size={16} />}
+        label={t('bots.deleteBot')}
+        isDestructive
+        data-testid="bot-delete"
+        onClick={then(actions.onDelete)}
+      />
+    </Menu>
   )
 }

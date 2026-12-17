@@ -119,7 +119,7 @@ test('the owner reads as the bot, then takes over, and what they write is marked
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-bots').click()
-  await screen.getByRole('button', { name: 'Create a bot' }).click()
+  await screen.getByRole('button', { name: 'New bot' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes')
   await dialog.getByRole('button', { name: 'Create' }).click()
@@ -139,7 +139,7 @@ test('the owner reads as the bot, then takes over, and what they write is marked
   await expect(screen.getByText(/^Reading as .* \(read only\)$/)).toBeVisible({
     timeout: 30_000
   })
-  await expect(screen.getByRole('textbox')).toHaveCount(0)
+  await expect(screen.getByRole('textbox', { name: 'Message' })).toHaveCount(0)
 
   await screen.getByRole('button', { name: 'Take over' }).click()
   const field = screen.getByRole('textbox', { name: 'Message' })

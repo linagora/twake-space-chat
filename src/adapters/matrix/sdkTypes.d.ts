@@ -1,3 +1,4 @@
+import { type BotScopes } from '@/domain/botScopes'
 import { type DeletedChats } from '@/domain/deletedChats'
 import { type DismissedQuestions } from '@/domain/dismissedQuestions'
 import {
@@ -35,6 +36,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.personalized': PersonalizedContent
     'app.twake.chat.saved_messages': SavedMessagesContent
     'app.twake.chat.deleted_chats': DeletedChats
+    'app.twake.bot.scopes': BotScopes
     'app.twake.chat.dismissed_questions': DismissedQuestions
     'app.twake.chat.question_popups': EnabledContent
     'app.twake.chat.folders': FoldersContent

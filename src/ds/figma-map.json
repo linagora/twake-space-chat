@@ -466,6 +466,10 @@
       "name": "👤 avatar"
     }
   },
+  "OutlinedCard": {
+    "status": "no-figma",
+    "note": "Outlined row of Settings › Bots; a plain Paper variant=outlined"
+  },
   "RoomLine": {
     "status": "no-figma",
     "note": "Chat only: the grey line of who created, added or left (UX-1)"

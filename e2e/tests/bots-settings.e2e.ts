@@ -3,6 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
+import { registerStranger } from './rooms'
 import { SIDE_SERVICE } from './sideService'
 import { routeTwakeServices } from './twakeServices'
 
@@ -23,9 +24,33 @@ interface Bot {
   name: string
 }
 
+interface Account {
+  userId: string
+  accessToken: string
+  deviceId: string
+}
+
+// A real account of the stack: the supervision of a bot signs in with its
+// token, and the server refuses a made-up one (« signed out by its server »),
+// so the dialog of the token would never open.
+async function realBotAccount(): Promise<Account> {
+  const { strangerId, stranger } = await registerStranger('bot.alice.real')
+  const whoami = (await (
+    await fetch('http://127.0.0.1:8008/_matrix/client/v3/account/whoami', {
+      headers: { authorization: `Bearer ${stranger}` }
+    })
+  ).json()) as { device_id: string }
+  return {
+    userId: strangerId,
+    accessToken: stranger,
+    deviceId: whoami.device_id
+  }
+}
+
 async function serveBots(
   browser: Parameters<typeof signIn>[0]['browser'],
-  bots: Bot[] = []
+  bots: Bot[] = [],
+  account?: Account
 ): Promise<{ bots: Bot[]; calls: string[] }> {
   const state = { bots, calls: [] as string[] }
   await browser.route(`${SIDE_SERVICE}/bots**`, route => {
@@ -33,7 +58,7 @@ async function serveBots(
     const path = new URL(url).pathname
     if (method === 'OPTIONS')
       return route.fulfill({ status: 204, headers: CORS })
-    state.calls.push(`${method} ${path}`)
+    state.calls.push(`${method} ${decodeURIComponent(path)}`)
     const id = decodeURIComponent(path.split('/')[2] ?? '')
     if (method === 'GET' && path === '/bots') {
       return route.fulfill({ status: 200, headers: CORS, json: state.bots })
@@ -43,7 +68,7 @@ async function serveBots(
         slug: string
         name: string
       }
-      const userId = `@bot.alice.${slug}:localhost`
+      const userId = account?.userId ?? `@bot.alice.${slug}:localhost`
       if (state.bots.some(bot => bot.userId === userId)) {
         return route.fulfill({
           status: 409,
@@ -57,10 +82,9 @@ async function serveBots(
         headers: CORS,
         json: {
           userId,
-          supervision: {
-            accessToken: 'supervision-token',
-            deviceId: 'SUPERVISION'
-          }
+          supervision: account
+            ? { accessToken: account.accessToken, deviceId: account.deviceId }
+            : { accessToken: 'supervision-token', deviceId: 'SUPERVISION' }
         }
       })
     }
@@ -108,11 +132,12 @@ test('a user creates a bot, gives its agent the token once, then deletes the bot
   browser,
   screen
 }) => {
-  const server = await serveBots(browser)
+  const account = await realBotAccount()
+  const server = await serveBots(browser, [], account)
   await openBots({ app, browser, screen })
   await expect(screen.getByText('You have no bots yet.')).toBeVisible()
 
-  await screen.getByRole('button', { name: 'Create a bot' }).click()
+  await screen.getByRole('button', { name: 'New bot' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes Agent')
   await expect(dialog.getByRole('textbox', { name: 'Identifier' })).toHaveCount(
@@ -122,22 +147,30 @@ test('a user creates a bot, gives its agent the token once, then deletes the bot
     dialog.getByText('@bot.alice.hermes-agent:localhost')
   ).toBeVisible()
   await dialog.getByRole('button', { name: 'Create' }).click()
-  const row = screen.getByRole('listitem').filter({ hasText: 'Hermes Agent' })
-  await expect(row).toBeVisible()
-  await expect(row).toContainText('@bot.alice.hermes-agent:localhost')
 
-  await row.getByRole('button', { name: 'Give the agent its token' }).click()
-  const panel = screen.getByRole('region', { name: 'Agent token' })
-  await expect(panel).toContainText(
-    'MATRIX_USER_ID=@bot.alice.hermes-agent:localhost'
-  )
+  // The new bot gets its token at once, in a dialog, shown this once
+  const panel = screen.getByRole('dialog', {
+    name: 'Connect “Hermes Agent” to your agent'
+  })
+  await expect(panel.getByRole('tab', { name: '.env file' })).toBeVisible()
+  await expect(panel).toContainText(`MATRIX_USER_ID=${account.userId}`)
   await expect(panel).toContainText('MATRIX_ACCESS_TOKEN=agent-token-')
   await expect(panel).toContainText('MATRIX_HOMESERVER=')
-  await panel.getByRole('button', { name: 'Done' }).click()
+  await panel.getByRole('tab', { name: 'Token only' }).click()
+  await expect(panel.getByRole('button', { name: 'Copy' })).toHaveCount(1)
+  await panel.getByRole('button', { name: "I've copied it" }).click()
   await expect(panel).toHaveCount(0)
   await expect(screen.getByText(/agent-token-/)).toHaveCount(0)
 
-  await row.getByRole('button', { name: 'Delete' }).click()
+  const row = screen.getByRole('listitem').filter({ hasText: 'Hermes Agent' })
+  await expect(row).toBeVisible()
+  await expect(row).toContainText(account.userId)
+  await expect(row).toContainText('All my rooms')
+
+  await row
+    .getByRole('button', { name: 'More actions for Hermes Agent' })
+    .click()
+  await screen.getByRole('menuitem', { name: /^Delete bot/ }).click()
   await screen
     .getByRole('dialog', { name: 'Delete this bot?' })
     .getByRole('button', { name: 'Delete' })
@@ -145,7 +178,7 @@ test('a user creates a bot, gives its agent the token once, then deletes the bot
   await expect(row).toHaveCount(0)
   await expect
     .poll(() => server.calls)
-    .toContain('DELETE /bots/@bot.alice.hermes-agent:localhost')
+    .toContain(`DELETE /bots/${account.userId}`)
 })
 
 test('a user renames a bot and suspends its agent', async ({
@@ -159,7 +192,8 @@ test('a user renames a bot and suspends its agent', async ({
   await openBots({ app, browser, screen })
   const row = screen.getByRole('listitem').filter({ hasText: 'Atlas' })
 
-  await row.getByRole('button', { name: 'Rename' }).click()
+  await row.getByRole('button', { name: 'More actions for Atlas' }).click()
+  await screen.getByRole('menuitem', { name: /^Rename/ }).click()
   const dialog = screen.getByRole('dialog', { name: 'Rename the bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Atlas 2')
   await dialog.getByRole('button', { name: 'Save' }).click()
@@ -168,9 +202,10 @@ test('a user renames a bot and suspends its agent', async ({
   await screen
     .getByRole('listitem')
     .filter({ hasText: 'Atlas 2' })
-    .getByRole('button', { name: 'Suspend' })
+    .getByRole('button', { name: 'More actions for Atlas 2' })
     .click()
-  await expect(screen.getByRole('status')).toContainText(/suspended/i)
+  await screen.getByRole('menuitem', { name: /^Suspend/ }).click()
+  await expect(screen.getByTestId('bots-notice')).toContainText(/suspended/i)
   await expect
     .poll(() => server.calls)
     .toContain('DELETE /bots/@bot.alice.atlas:localhost/agent')
@@ -190,9 +225,7 @@ test('the Create button is disabled at 5 bots, with its reason', async ({
   )
   await openBots({ app, browser, screen })
 
-  await expect(
-    screen.getByRole('button', { name: 'Create a bot' })
-  ).toBeDisabled()
+  await expect(screen.getByRole('button', { name: 'New bot' })).toBeDisabled()
   await expect(
     screen.getByText(
       'You can have 5 bots at most. Delete one to create another.'
@@ -233,7 +266,7 @@ test('a bot whose identifier is taken gets the next one, with no field to fill',
   ])
   await openBots({ app, browser, screen })
 
-  await screen.getByRole('button', { name: 'Create a bot' }).click()
+  await screen.getByRole('button', { name: 'New bot' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes')
   await dialog.getByRole('button', { name: 'Create' }).click()
