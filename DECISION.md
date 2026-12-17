@@ -4251,3 +4251,10 @@ The « + » of the Modern and of the Compact composer opens a panel of actions a
 - **Rows**: only what the app does today, in order: Upload from device, Upload from Twake Drive, Create poll, Create event (Calendar), Create task. Note, video link, document, presentation and spreadsheet do not exist yet: not listed, never a dead row. A single source (attach alone) still picks a file at once.
 - **Search**: title and subtitle (« Source • description »), case and accents apart; the first match of each line in bold primary; « No actions found for "…" ». Arrows move, Enter runs, Escape closes.
 - **Matrix spec**: not concerned. Files: `src/ds/Composer/AttachMenu.tsx`, `PlusPanel.tsx`, `usePlusMenu.ts`, `plusRows.tsx`; specs `Composer.plusMenu.spec.tsx`; e2e `plus-menu-search.e2e.ts`.
+
+## D955. Classic emoticons become their emoji as they are typed (suggestion of a user, asked by Clément, 2026-12-17)
+
+« :D », « :) », « :P », « ;) », « <3 », « :3 », « ^^ »… become 😄, 🙂, 😛, 😉, ❤️, 😺, 😊 in the composer (table in `src/ds/Composer/emoticons.ts`).
+- **When**: on the space or the new line typed right after the emoticon, and on send for the one that ends the message. The emoticon starts the text or follows a space: « http://x:D », « 12:30 » and « abc:P » stay. Never in code (a fence or an open « ` » on the line), never on a paste.
+- **Shortcodes**: « :clown » still opens the list of names; untouched.
+- **Matrix spec**: not concerned (the emoji is plain text of the body). Files: `src/ds/Composer/emoticons.ts`, `typedEmoticon.ts`, `Composer.tsx`; e2e `emoticons.e2e.ts`.
