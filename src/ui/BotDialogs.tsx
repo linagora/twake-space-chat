@@ -113,6 +113,8 @@ export function useAction(): {
     void (async () => {
       const outcome = await call()
       if (outcome.ok) {
+        // a dialog that stays open after a partial success can be submitted again
+        setBusy(false)
         onOk(outcome)
       } else {
         setBusy(false)

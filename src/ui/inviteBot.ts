@@ -27,7 +27,8 @@ async function isInvited(
 ): Promise<boolean> {
   try {
     const members = await app.members.fetchMembers(room.id)
-    if (members.some(member => member.userId === botId && !member.isInvited)) {
+    // a bot already invited is not invited twice: a second Save retries only the rest
+    if (members.some(member => member.userId === botId)) {
       return true
     }
     const invited = await app.members.inviteMember(room.id, botId, 'pointer')
