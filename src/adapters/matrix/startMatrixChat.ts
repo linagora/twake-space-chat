@@ -14,6 +14,7 @@ import {
   ASSISTANT_REQUEST_TYPE,
   BOT_COMMANDS_TYPE,
   CALL_MEMBER_TYPE,
+  FORUM_STATUS_TYPE,
   GIFS_STATE_TYPE,
   MEETING_KEY,
   PAGE_STYLE_TYPE,
@@ -89,7 +90,9 @@ const REQUIRED_STATE = [
   [ASSISTANT_REQUEST_TYPE, '*'],
   [ASSISTANT_CONSENT_TYPE, '*'],
   // The meetings of the room (lot 3 of Meetings in Chat), one per state key
-  [MEETING_KEY, '*']
+  [MEETING_KEY, '*'],
+  // The status of each post of a forum, keyed by the post (D949)
+  [FORUM_STATUS_TYPE, '*']
 ]
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000
