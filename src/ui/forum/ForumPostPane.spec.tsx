@@ -431,7 +431,7 @@ describe('mentions in the thread of a post', () => {
     fireEvent.click(
       within(
         await screen.findByRole('listbox', { name: 'People to mention' })
-      ).getByText('Alice')
+      ).getByRole('option', { name: /Alice/ })
     )
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await settle()
