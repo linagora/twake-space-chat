@@ -7,10 +7,10 @@ import { Button, ListItemIcon, MenuItem, Typography } from '@linagora/twake-mui'
 import { type ReadyAccount, useSession } from '@/app/session'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { AddAccountDialog } from './AddAccountDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { useAccounts, useAccountsUnread } from './accounts'
 import { ChatAppProvider, useChatApp } from './chatAppContext'
+import { AddAccountDialog } from './lazyPanels'
 import { ownProfileQuery } from './queries'
 import { useI18n } from './useI18n'
 

@@ -15,6 +15,7 @@ import { type DriveShareLink } from '@/domain/driveShare'
 import { type TaskLink } from '@/domain/task'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
+import { type AddAccountDialog as AddAccountDialogType } from './AddAccountDialog'
 import { type MessageSelectionBar as MessageSelectionBarType } from './MessageSelectionBar'
 import { PanelLoadFailed } from './PanelLoadFailed'
 import { loadEmojiCatalog } from './emojis'
@@ -206,6 +207,13 @@ export const IntentsPage = panel<object>(() =>
   import('./IntentsPage').then(module => ({ default: module.IntentsPage }))
 )
 
+export const AddAccountDialog = panel<
+  ComponentProps<typeof AddAccountDialogType>
+>(() =>
+  import('./AddAccountDialog').then(module => ({
+    default: module.AddAccountDialog
+  }))
+)
 const savesData = (): boolean =>
   (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     ?.saveData === true

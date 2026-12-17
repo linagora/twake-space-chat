@@ -762,27 +762,25 @@ function RoomNotices({
   isInEmbed: boolean
   intentRoomId: string | undefined
 }): ReactElement {
-  if (intentRoomId) {
+  if (isInEmbed) {
     return (
       <>
-        <IncomingCallBanner onlyRoomId={intentRoomId} />
-        <CallDeclinedNotice />
-        <CallFailedNotice />
+        <EmbedCall />
+        <EmbedNotifications />
+        <AssistantQuestionHost isEmbedded />
       </>
     )
   }
-  return isInEmbed ? (
+  return (
     <>
-      <EmbedCall />
-      <EmbedNotifications />
-      <AssistantQuestionHost isEmbedded />
-    </>
-  ) : (
-    <>
-      <NotificationsWatcher />
-      <NotificationPrompt />
-      <AssistantQuestionHost />
-      <IncomingCallBanner />
+      {!intentRoomId && (
+        <>
+          <NotificationsWatcher />
+          <NotificationPrompt />
+          <AssistantQuestionHost />
+        </>
+      )}
+      <IncomingCallBanner onlyRoomId={intentRoomId} />
       <CallDeclinedNotice />
       <CallFailedNotice />
     </>

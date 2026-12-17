@@ -18,6 +18,7 @@ const fireEvent = {
 jest.mock('@linagora/twake-css/dist/utils.css', () => ({}))
 jest.mock('./embedSignIn', () => ({
   isEmbedded: () => false,
+  isSpaceEmbed: () => false,
   relayEmbedCallback: () => false
 }))
 jest.mock('./twakeSpace', () => ({
