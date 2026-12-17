@@ -43,9 +43,11 @@ function control(
 }
 
 let visibility: DocumentVisibilityState
-let added: Array<[EventTarget, string, EventListener]>
+let added: [EventTarget, string, EventListener][]
 
-function watch(running: () => Promise<MatrixCredentials[]>) {
+function watch(
+  running: () => Promise<MatrixCredentials[]>
+): ReturnType<typeof control> {
   const fake = control(running)
   probeWorkerOnShow(fake.control, () => [account], jest.fn())
   return fake
