@@ -1,4 +1,4 @@
-import { emoticonBefore } from './emoticons'
+import { emoticonBefore, isEmoticon } from './emoticons'
 
 describe('emoticonBefore', () => {
   it.each([
@@ -77,5 +77,18 @@ describe('emoticonBefore', () => {
   it('finds nothing in plain text or an empty one', () => {
     expect(emoticonBefore('', 0)).toBeNull()
     expect(emoticonBefore('hello', 5)).toBeNull()
+  })
+})
+
+describe('isEmoticon', () => {
+  it.each([':P', ':D', ':p', ':o', ':O', ':v', ':V', ':-)', '<3'])(
+    '« %s » is an emoticon',
+    token => {
+      expect(isEmoticon(token)).toBe(true)
+    }
+  )
+
+  it.each([':Pa', ':d', ':smile', '', 'ok'])('« %s » is not', token => {
+    expect(isEmoticon(token)).toBe(false)
   })
 })

@@ -10,6 +10,7 @@ import {
   type ComposerProps,
   type ComposerTrigger
 } from '@/ds/Composer/Composer'
+import { isEmoticon } from '@/ds/Composer/emoticons'
 import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { findRoomQuery } from '@/ds/Composer/findRoomQuery'
 import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
@@ -72,6 +73,12 @@ const outsideCode =
   (text, caret) =>
     isInCodeBlock(text, caret) ? null : find(text, caret)
 
+// « :P » is an emoticon, not the start of a shortcode: no list for it
+const findEmojiOutsideEmoticons: ComposerTrigger['find'] = (text, caret) => {
+  const found = findEmojiQuery(text, caret)
+  return found && isEmoticon(`:${found.query}`) ? null : found
+}
+
 /**
  * The words that offer suggestions in the composer of a conversation:
  * commands of the bots after « / », emojis after « : », people after « @ »,
@@ -101,7 +108,7 @@ function useComposerTriggers(
       : []),
     {
       kind: 'emoji',
-      find: outsideCode(findEmojiQuery),
+      find: outsideCode(findEmojiOutsideEmoticons),
       suggest: emojiSuggestions,
       label: t('chat.emojiSuggestions'),
       onPicked: suggestion => {

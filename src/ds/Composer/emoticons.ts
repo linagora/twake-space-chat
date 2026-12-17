@@ -59,3 +59,13 @@ export function emoticonBefore(
   }
   return null
 }
+
+/**
+ * `token` is an emoticon of the table, or « :v » (the Pac-Man the bubbles
+ * draw, never replaced): « :P » is no start of a shortcode.
+ *
+ * Used by: ConversationComposer, to keep the shortcode list closed.
+ */
+export function isEmoticon(token: string): boolean {
+  return token === ':v' || token === ':V' || TABLE.some(([t]) => t === token)
+}
