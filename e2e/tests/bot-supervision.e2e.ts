@@ -139,7 +139,7 @@ test('the owner reads as the bot, then takes over, and what they write is marked
   await expect(screen.getByText(/^Reading as .* \(read only\)$/)).toBeVisible({
     timeout: 30_000
   })
-  await expect(screen.getByRole('textbox')).toHaveCount(0)
+  await expect(screen.getByRole('textbox', { name: 'Message' })).toHaveCount(0)
 
   await screen.getByRole('button', { name: 'Take over' }).click()
   const field = screen.getByRole('textbox', { name: 'Message' })

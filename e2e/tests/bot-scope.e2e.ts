@@ -59,17 +59,33 @@ test('an owner limits a bot to one channel, sees its token without a second butt
 }) => {
   await routeTwakeServices(browser)
   // A real account on the server, so that the invitation of the owner lands
-  const { strangerId: BOT } = await registerStranger('bot.alice.scoped')
+  // and its real token: the supervision signs in with it, the server refuses
+  // a made-up one, and no token dialog would open
+  const { strangerId: BOT, stranger } =
+    await registerStranger('bot.alice.scoped')
+  const { device_id: deviceId } = (await (
+    await fetch(`${HOMESERVER}/_matrix/client/v3/account/whoami`, {
+      headers: { authorization: `Bearer ${stranger}` }
+    })
+  ).json()) as { device_id: string }
+  const bots: { userId: string; name: string }[] = []
   await browser.route(`${SIDE_SERVICE}/bots**`, route => {
     const { method, url } = route.request
     const path = new URL(url).pathname
     if (method === 'OPTIONS')
       return route.fulfill({ status: 204, headers: CORS })
     if (method === 'GET' && path === '/bots') {
+      return route.fulfill({ status: 200, headers: CORS, json: bots })
+    }
+    if (method === 'POST' && path === '/bots') {
+      bots.push({ userId: BOT, name: 'Scoped' })
       return route.fulfill({
-        status: 200,
+        status: 201,
         headers: CORS,
-        json: [{ userId: BOT, name: 'Scoped' }]
+        json: {
+          userId: BOT,
+          supervision: { accessToken: stranger, deviceId }
+        }
       })
     }
     if (method === 'POST' && path.endsWith('/agent')) {
@@ -91,17 +107,21 @@ test('an owner limits a bot to one channel, sees its token without a second butt
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-bots')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-bots').click()
-  const row = screen.getByRole('listitem').filter({ hasText: 'Scoped' })
 
-  await expect(row).toContainText('All my rooms')
+  await screen.getByRole('button', { name: 'New bot' }).click()
+  const create = screen.getByRole('dialog', { name: 'Create a bot' })
+  await create.getByRole('textbox', { name: 'Name' }).fill('Scoped')
+  await create.getByRole('button', { name: 'Create' }).click()
 
-  await row.getByRole('button', { name: 'Connect an agent' }).click()
   const panel = screen.getByRole('dialog', {
     name: 'Connect “Scoped” to your agent'
   })
   await expect(panel.getByRole('tab', { name: '.env file' })).toBeVisible()
   await panel.getByRole('button', { name: "I've copied it" }).click()
   await expect(panel).toHaveCount(0)
+
+  const row = screen.getByRole('listitem').filter({ hasText: 'Scoped' })
+  await expect(row).toContainText('All my rooms')
 
   await row.getByRole('button', { name: 'Channels' }).click()
   const dialog = screen.getByRole('dialog', {
