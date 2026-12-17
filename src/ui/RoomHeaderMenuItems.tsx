@@ -2,7 +2,6 @@ import { isValidElement, type ReactElement } from 'react'
 
 import {
   Account,
-  Ai,
   Forbidden,
   Icon,
   Magnifier,
@@ -68,7 +67,7 @@ export function phoneItems(
         })
       : null,
     handed(item, 'menu-invite-assistant', <AssistantIcon />, assistant),
-    handed(item, 'menu-assistant-panel', Ai, assistantPanel)
+    handed(item, 'menu-assistant-panel', <AssistantIcon />, assistantPanel)
   ]
 }
 

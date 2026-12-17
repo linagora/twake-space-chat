@@ -1,8 +1,9 @@
 import { useRef, useState, type ReactElement } from 'react'
 
-import { Ai, Icon } from '@linagora/twake-icons'
+import { Icon } from '@linagora/twake-icons'
 
 import { type SummaryPeriod } from '@/domain/summaryPeriod'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import {
   Submenu,
@@ -65,7 +66,7 @@ export function useSummarize(
       <MenuAction
         key="menu-summarize"
         data-testid="menu-summarize"
-        icon={<Icon icon={Ai} />}
+        icon={<AssistantIcon />}
         label={t('summary.menu')}
         hasSubmenu
         trailing={<Icon icon={ChevronRight} size={16} />}

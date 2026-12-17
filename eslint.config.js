@@ -114,7 +114,7 @@ const BASE_SYNTAX = [
   },
   {
     selector:
-      'ImportDeclaration[source.value="@linagora/twake-icons"] > ImportSpecifier[imported.name="Assistant"]',
+      'ImportDeclaration[source.value="@linagora/twake-icons"] > ImportSpecifier[imported.name=/^(Assistant|Ai)$/]',
     message:
       'Use <AssistantIcon size={…} /> of ds/AssistantIcon: the assistant shows its animation, never the still icon.'
   },
