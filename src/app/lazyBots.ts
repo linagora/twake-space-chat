@@ -1,9 +1,12 @@
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type BotAccounts } from '@/application/ports/BotAccounts'
 import type * as BotUseCases from '@/application/useCases/botAccounts'
+import type * as BotScopeUseCases from '@/application/useCases/botScopes'
 
 interface Deps {
   botAccounts: BotAccounts
+  accountPrefs: AccountPrefs
   analytics: Analytics
 }
 
@@ -14,6 +17,8 @@ export interface LazyBots {
   issueAgentToken: ReturnType<typeof BotUseCases.makeIssueAgentToken>
   suspend: ReturnType<typeof BotUseCases.makeSuspendBot>
   remove: ReturnType<typeof BotUseCases.makeRemoveBot>
+  fetchScopes: ReturnType<typeof BotScopeUseCases.makeFetchBotScopes>
+  saveScope: ReturnType<typeof BotScopeUseCases.makeSaveBotScope>
 }
 
 export function lazyBots(deps: Deps): LazyBots {
@@ -26,6 +31,14 @@ export function lazyBots(deps: Deps): LazyBots {
     issueAgentToken: async (...args) =>
       (await load()).makeIssueAgentToken(deps)(...args),
     suspend: async (...args) => (await load()).makeSuspendBot(deps)(...args),
-    remove: async (...args) => (await load()).makeRemoveBot(deps)(...args)
+    remove: async (...args) => (await load()).makeRemoveBot(deps)(...args),
+    fetchScopes: async () =>
+      (await import('@/application/useCases/botScopes')).makeFetchBotScopes(
+        deps
+      )(),
+    saveScope: async (...args) =>
+      (await import('@/application/useCases/botScopes')).makeSaveBotScope(deps)(
+        ...args
+      )
   }
 }

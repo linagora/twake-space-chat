@@ -1,3 +1,4 @@
+import { type BotScopes } from '@/domain/botScopes'
 import { type ComposerStyle } from '@/domain/composerStyle'
 import { type DeletedChats } from '@/domain/deletedChats'
 import { type DismissedQuestions } from '@/domain/dismissedQuestions'
@@ -54,4 +55,6 @@ export interface AccountPrefs {
   removeDeletedChat(roomId: string): Promise<Result<RoomRequestError>>
   fetchFolders(): Promise<readonly Folder[]>
   saveFolders(folders: readonly Folder[]): Promise<Result<RoomRequestError>>
+  fetchBotScopes(): Promise<BotScopes>
+  saveBotScopes(scopes: BotScopes): Promise<Result<RoomRequestError>>
 }

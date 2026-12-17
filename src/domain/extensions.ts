@@ -46,6 +46,7 @@ export interface DriveSavesContent {
 }
 
 export const FOLDERS_TYPE = 'app.twake.chat.folders'
+export const BOT_SCOPES_TYPE = 'app.twake.bot.scopes'
 export interface FoldersContent {
   folders: object[]
 }
