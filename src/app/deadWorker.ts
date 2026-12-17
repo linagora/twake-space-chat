@@ -8,6 +8,7 @@ import { bumpWorkerGeneration } from './workerGeneration'
 export const START_TIMEOUT_MS = 60_000
 const PROBE_TIMEOUT_MS = 10_000
 const SHOWN_PROBE_MS = 5000
+export const PROBE_EVERY_MS = 60_000
 
 export async function withTimeout<T>(
   work: Promise<T>,
@@ -148,7 +149,7 @@ export function probeWorkerOnShow(
   onStoreClosed: () => void
 ): void {
   let isProbing = false
-  document.addEventListener('visibilitychange', () => {
+  const probe = (): void => {
     const [first] = accounts()
     if (document.visibilityState !== 'visible' || isProbing || !first) return
     isProbing = true
@@ -160,10 +161,16 @@ export function probeWorkerOnShow(
           each => !running.some(other => other.userId === each.userId)
         )
         if (lacks) onStoreClosed()
-        return false
+        return undefined
       })
       .finally(() => {
         isProbing = false
       })
-  })
+  }
+  document.addEventListener('visibilitychange', probe)
+  // A tab that stays visible gets no visibilitychange after the worker dies,
+  // and a frozen or cached page wakes with focus, online or pageshow instead.
+  for (const type of ['focus', 'online', 'pageshow'])
+    window.addEventListener(type, probe)
+  setInterval(probe, PROBE_EVERY_MS)
 }

@@ -4263,7 +4263,14 @@ The « + » of the Modern and of the Compact composer opens a panel of actions a
 - **Shortcodes**: « :clown » still opens the list of names, but an emoticon (« :P », « :D », « :o », « :v »…) opens none: Enter sent its first name in place of the message (`isEmoticon`, `ConversationComposer`). « :pa » and « :d » still open it.
 - **Matrix spec**: not concerned (the emoji is plain text of the body). Files: `src/ds/Composer/emoticons.ts`, `typedEmoticon.ts`, `Composer.tsx`; e2e `emoticons.e2e.ts`.
 
-## D956. A bot goes only to the rooms its owner chose (asked by Clément, 2026-12-17; follows D946)
+## D956. The page probes its shared worker without waiting for the tab to show again (Clément, 2026-12-17; completes D796)
+
+Back to Chat after a while (chat-ng, Arc), the avatars showed initials and a room loaded forever until a reload. Reproduced on the e2e stack: the shared worker gone (Chromium tells the page nothing: no `close` on its port), the tab visible all along, every call to the worker waits forever (the media token the service worker asks for too: 401), and the probe of D796 never runs, as no `visibilitychange` comes.
+- **Rule**: `probeWorkerOnShow` (`src/app/deadWorker.ts`) runs the same probe on `visibilitychange`, on `focus`, `online` and `pageshow` of the window, and every `PROBE_EVERY_MS` (60 s), always only while the page is visible, one probe at a time. The recovery is that of D796 (page reaches the server, once per tab session, new worker generation, one reload).
+- **Risk**: a worker busy for more than 5 s while the page reaches the server is taken as dead and the tab reloads; the mark of one recovery per tab session bounds it.
+- **Matrix spec**: not concerned. What kills the worker on a user's machine is not proven. No e2e: the runner (`@e2e-dev/web`) gives a test no CDP session to close the worker; the proof is a Playwright bench that closes it (`Target.closeTarget`), run by hand. Files: `src/app/deadWorker.ts`; specs `deadWorker.spec.ts`, `session.spec.tsx`.
+
+## D957. A bot goes only to the rooms its owner chose (asked by Clément, 2026-12-17; follows D946)
 
 An owner may limit a bot to chosen rooms; with no choice it keeps all the rooms of its owner, as D946 says.
 - **Where**: the global account data of the owner, `app.twake.bot.scopes`: `{ "<bot user id>": { "rooms": [room ids] } }`. No entry = all the rooms of the owner; `rooms: []` = nowhere. It lives there because the bot, whose token the agent holds, cannot write the account data of its owner, and so cannot widen its own reach; the side service is not changed.

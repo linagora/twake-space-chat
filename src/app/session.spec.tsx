@@ -22,6 +22,15 @@ type Listener = (userId: string, event: SharedSessionEvent) => void
 let listener: Listener | null = null
 let stored: MatrixCredentials[] = []
 let runningNow: MatrixCredentials[] = []
+let startedHere: MatrixCredentials[] = []
+
+// The real worker lists every account it runs, those the page started too.
+const runningInWorker = (): MatrixCredentials[] => [
+  ...runningNow,
+  ...startedHere.filter(
+    each => !runningNow.some(other => other.userId === each.userId)
+  )
+]
 let failing = new Set<string>()
 let failureMessage = 'down'
 let hangStart = false
@@ -54,15 +63,18 @@ jest.mock('./sharedSession', () => ({
           : runningDelayMs > 0
             ? new Promise<MatrixCredentials[]>(resolve =>
                 setTimeout(() => {
-                  resolve(runningNow)
+                  resolve(runningInWorker())
                 }, runningDelayMs)
               )
-            : Promise.resolve(runningNow),
+            : Promise.resolve(runningInWorker()),
       probe: () =>
         probeAnswer === 'never'
           ? new Promise<boolean>(() => undefined)
           : Promise.resolve(probeAnswer),
-      stopAll: () => stopAll(),
+      stopAll: () => {
+        startedHere = []
+        return stopAll()
+      },
       start: (each: MatrixCredentials) => {
         startCalls(each)
         if (hangStart) return new Promise<MatrixCredentials>(() => undefined)
@@ -71,10 +83,12 @@ jest.mock('./sharedSession', () => ({
         if (startDelayMs > 0) {
           return new Promise<MatrixCredentials>(resolve =>
             setTimeout(() => {
+              startedHere.push(each)
               resolve(each)
             }, startDelayMs)
           )
         }
+        startedHere.push(each)
         return Promise.resolve(each)
       },
       subscribeEvents: (each: Listener) => {
@@ -247,6 +261,7 @@ describe('a shared worker that lost its network', () => {
     sessionStorage.clear()
     stored = [A]
     runningNow = [A]
+    startedHere = []
     failing = new Set()
     failureMessage = 'down'
     forgetCalls.mockClear()
