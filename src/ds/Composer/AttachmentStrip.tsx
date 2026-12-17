@@ -1,5 +1,3 @@
-// Local design system: the files waiting to be sent, as fixed-size tiles
-// above the text field of the composer. Candidate for twake-ui.
 import { useState, type ReactElement } from 'react'
 
 import { Cross, File, Icon } from '@linagora/twake-icons'
@@ -8,7 +6,6 @@ import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { FileNameCut } from '@/ds/MiddleCut/MiddleCut'
 
-/** A file picked and not sent yet. */
 export type ComposerAttachment = {
   id: string
   name: string
@@ -20,11 +17,8 @@ export type ComposerAttachment = {
 
 export interface ComposerAttachments {
   items: readonly ComposerAttachment[]
-  /** « Open photo.png ». */
   openLabel: (name: string) => string
-  /** « Remove photo.png ». */
   removeLabel: (name: string) => string
-  /** The tile of an image or a video was pressed. */
   onOpen: (id: string) => void
   onRemove: (id: string) => void
 }
@@ -38,15 +32,6 @@ const FILL = {
   display: 'block'
 } as const
 
-/**
- * The row of tiles of the files waiting in the composer. Each tile is a
- * square of the same size: the picture, the first frame of a video, or an
- * icon and the name of any other file. A picture or video opens in the
- * viewer when pressed; the cross takes the file out. Nothing is sent from
- * here: the composer sends the files with its text.
- *
- * Used by: Composer.
- */
 export function AttachmentStrip({
   items,
   openLabel,
@@ -111,8 +96,6 @@ function Content({
   openLabel: (name: string) => string
   onOpen: (id: string) => void
 }): ReactElement {
-  // A picture the browser cannot decode (a HEIC outside Safari) falls back
-  // to the tile of any other file, with no viewer to open
   const [isBroken, setIsBroken] = useState(false)
   const name = (
     <Typography
@@ -120,8 +103,6 @@ function Content({
       noWrap
       sx={{ display: 'block', maxWidth: '100%', px: 0.5 }}
     >
-      {/* Keeps 5, not 8: in this 72 px tile 8 leave 5 px to the start, no
-          ellipsis fits and `IMG_0042.HEIC` reads « I042.HEIC », another name. */}
       <FileNameCut name={item.name} keep={5} />
     </Typography>
   )
@@ -171,7 +152,6 @@ function Content({
           sx={FILL}
         />
       )}
-      {/* The name over the foot of the picture, on a dark band */}
       <Box
         sx={{
           position: 'absolute',

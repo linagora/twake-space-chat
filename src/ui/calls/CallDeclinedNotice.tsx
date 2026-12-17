@@ -5,12 +5,6 @@ import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { useCallUpdates } from './useCall'
 
-/**
- * Says « Call declined » when the direct call just ended because the other
- * declined it (MSC4075): a toast of information. The call controls count the
- * declined calls; each new one is handed to the toast queue once (a ref, so
- * that the double run of StrictMode does not say it twice). Draws nothing.
- */
 export function CallDeclinedNotice(): null {
   const { t } = useI18n()
   const { app } = useChatApp()

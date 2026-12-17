@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// « Summarise the thread » in the « … » menu of a thread window: Twake
-// Assistant beside the room, on the messages of that thread alone. The window
-// asks the screen for the pane through the address of the room.
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { Article, Icon } from '@linagora/twake-icons'
@@ -77,8 +74,6 @@ async function openMenu(
   return callbacks
 }
 
-// The subtitle comes from the room list, which the offer reads too: once it
-// shows, the offer has had its answer
 async function roomListHasArrived(): Promise<void> {
   expect((await screen.findByTestId('pane-subtitle')).textContent).toContain(
     'chat.threadInRoom {"room":"Design"}'
@@ -88,8 +83,6 @@ async function roomListHasArrived(): Promise<void> {
 const ASSISTANT_ADDRESS = `/rooms/${encodeURIComponent(ROOM)}?assistant=${encodeURIComponent('$t')}`
 
 beforeEach(() => {
-  // jsdom lays nothing out and has no matchMedia: a desktop, unless a test
-  // asks for a phone
   globalThis.ResizeObserver = class {
     observe = (): void => undefined
     unobserve = (): void => undefined
@@ -114,7 +107,6 @@ it('offers « Summarise the thread » in a clear room, and opens the assistant o
   expect(item.textContent).toBeTruthy()
   fireEvent.click(item)
 
-  // The pane of the assistant of that thread, in the room of the thread
   expect(routerState.navigations).toHaveLength(1)
   expect(routerState.navigations[0]).toContain(encodeURIComponent(ROOM))
   expect(routerState.navigations[0]).toContain('assistant=')
@@ -153,7 +145,6 @@ it('offers nothing inside Twake Space, which has its own assistant', async () =>
   expect(screen.queryByTestId('thread-summarise')).toBeNull()
 })
 
-// After the press the assistant is never covered by the thread window
 describe('after « Summarise the thread », the window leaves the pane free', () => {
   async function press(callbacks: Promise<Callbacks>): Promise<Callbacks> {
     const done = await callbacks

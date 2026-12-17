@@ -40,7 +40,6 @@ jest.mock('./useMemberSuggestions', () => ({
 const NOTE = new File(['x'], 'note.txt', { type: 'text/plain' })
 const PHOTO = new File(['x'], 'photo.png', { type: 'image/png' })
 
-/** What a pane does with the hook, for the room it is given. */
 function Pane({ roomId }: { roomId: string }): ReactElement {
   const composerFocus = useRef<(() => void) | null>(null)
   const hook = useAttachmentSender(
@@ -71,7 +70,6 @@ function Pane({ roomId }: { roomId: string }): ReactElement {
   )
 }
 
-/** Switching room as RoomsScreen does: one pane per room, `key={id}`. */
 function Screen({ roomId }: { roomId: string }): ReactElement {
   return (
     <QueryClientProvider client={queryClient}>

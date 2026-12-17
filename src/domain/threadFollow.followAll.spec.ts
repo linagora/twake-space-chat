@@ -1,10 +1,5 @@
 import { resolveThreadFollow } from './threadFollow'
 
-// « Follow every thread » of a room (Clément, 2026-11-20): every thread of the
-// room counts as followed, even one the user never wrote in. A choice made on
-// the thread itself still wins (D60: the explicit choice beats the implicit
-// follow). Off: taking part decides, as today.
-
 describe('following a thread in a room that follows every thread', () => {
   it('follows a thread the user never wrote in', () => {
     expect(resolveThreadFollow(false, undefined, true)).toEqual({

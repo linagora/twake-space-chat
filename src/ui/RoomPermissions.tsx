@@ -63,7 +63,6 @@ import {
 import { roleKey } from './roleKey'
 import { useI18n } from './useI18n'
 
-/** Applies a role: « Read only » is a level below the one that posts. */
 export function useApplyRole(roomId: string) {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -101,7 +100,6 @@ export function RoleMenu({
   const { t } = useI18n()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const role = permissionRoleOf(member, permissions)
-  // The creator, the user, a higher level or an invited one: fixed
   if (!canChangeRole(member, permissions, false)) {
     return (
       <Typography variant="caption" color="text.secondary">
@@ -146,11 +144,6 @@ export function RoleMenu({
   )
 }
 
-/**
- * « Permissions » in the right panel (D236): every member with their role,
- * changed from a menu by who may. A role also changes from a member's
- * profile (MemberRole, D727).
- */
 export function RoomPermissions({
   roomId,
   onBack
@@ -161,7 +154,6 @@ export function RoomPermissions({
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const apply = useApplyRole(roomId)
-  // The avatars of the room list, Comfortable or Compact (D328)
   const isDense = useDense()
   const [query, setQuery] = useState('')
   const [isAdding, setIsAdding] = useState(false)
@@ -174,7 +166,6 @@ export function RoomPermissions({
   if (!permissions) return <Stack />
   const needle = query.trim().toLowerCase()
   const joined = members.filter(member => !member.isInvited)
-  // Members and read only are given a role from « Add », never listed (D421)
   const staff = joined.filter(hasStaffRole)
   const shown = staff.filter(
     member =>
@@ -258,7 +249,6 @@ export function RoomPermissions({
                 member={member}
                 permissions={permissions}
                 onPick={role => {
-                  // Only a creator can take the highest role back
                   if (role === 'admin') setPromoting(member)
                   else change(member, role)
                 }}
@@ -269,9 +259,6 @@ export function RoomPermissions({
       </List>
       {permissions.canSetLevels ? (
         <FabDock>
-          {/* Library Twake button (filled, medium): it floats over the list,
-              which a translucent ghost let show through (the shadow is the
-              dock's) */}
           <Button
             variant="contained"
             startIcon={<Icon icon={PersonAdd} size={18} />}
@@ -316,7 +303,6 @@ export function RoomPermissions({
   )
 }
 
-/** The two steps of « Assign roles »: who, then which role. */
 function AssignRolesDialog({
   roomId,
   members,
@@ -359,7 +345,6 @@ function AssignRolesDialog({
       phones: [],
       avatarUrl: member.avatarUrl
     }))
-  // Everyone is listed; those whose role cannot change show it, greyed
   const locked = new Map(
     members
       .filter(member => !canChangeRole(member, permissions, false))
@@ -417,8 +402,6 @@ function AssignRolesDialog({
         </IconAction>
       </Stack>
       <PickerBody>
-        {/* twake-mui gives this body 32 px at the sides and 24 px above, none
-            below: this wrapper brings the top and the bottom to 32 px */}
         <Stack data-testid="assign-roles-body" paddingY={1} paddingBottom={4}>
           {step === 'pick' ? (
             <>
@@ -507,7 +490,6 @@ function AssignRolesDialog({
                     </IconAction>
                   </Stack>
                   <Collapse in={isOpen === each} {...UNFOLD} unmountOnExit>
-                    {/* What the role can do in this room: its thresholds, read only */}
                     {ROLE_ACTIONS[each].map(action => (
                       <Stack
                         key={action}

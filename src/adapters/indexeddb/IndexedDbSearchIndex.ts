@@ -9,7 +9,6 @@ const STORE = 'messages'
 const BY_ROOM = 'roomId'
 const IV_BYTES = 12
 
-/** What rests in IndexedDB: the ids in clear, to find and delete; the rest sealed. */
 interface SealedEntry {
   messageId: string
   roomId: string
@@ -39,16 +38,6 @@ function done(transaction: IDBTransaction): Promise<void> {
   })
 }
 
-/**
- * The search index in the IndexedDB of the browser, one database per account
- * and device; it goes with the other stores at sign-out (D21).
- *
- * Encrypted at rest: each entry is sealed with AES-GCM under a key given at
- * the start (derived from the key of the crypto store, never kept here), so
- * that a copy of the database files holds the text of no message. The
- * room and message ids stay in clear: they are what the index looks up and
- * deletes by, and they name nothing.
- */
 export class IndexedDbSearchIndex implements SearchIndex {
   readonly #database: Promise<IDBDatabase>
   readonly #key: Promise<CryptoKey>
@@ -63,9 +52,6 @@ export class IndexedDbSearchIndex implements SearchIndex {
     this.#crypto = subtle
     const open = factory.open(name, 3)
     open.onupgradeneeded = () => {
-      // Version 1 kept the messages in clear, version 2 sealed them under a
-      // key of its own kept beside them: they are dropped, the index fills
-      // again as messages are read
       if (open.result.objectStoreNames.contains('keys')) {
         open.result.deleteObjectStore('keys')
       }
@@ -78,7 +64,6 @@ export class IndexedDbSearchIndex implements SearchIndex {
       store.createIndex(BY_ROOM, 'roomId')
     }
     this.#database = request(open).then(database => {
-      // Another tab (or the sign-out) wants the database gone: let it go
       database.onversionchange = () => {
         database.close()
       }
@@ -132,14 +117,10 @@ export class IndexedDbSearchIndex implements SearchIndex {
     filter: SearchFilter
   ): Promise<readonly IndexedMessage[]> {
     const transaction = (await this.#database).transaction(STORE, 'readonly')
-    // ponytail: reads the whole room (the whole index for Spotchat) then
-    // filters; a word index if hundreds of thousands of messages make it slow (it would have to be
-    // sealed too: the words of a message tell as much as the message)
     const store = transaction.objectStore(STORE)
     const sealed = (await request(
       roomId === null ? store.getAll() : store.index(BY_ROOM).getAll(roomId)
     )) as SealedEntry[]
-    // An entry sealed under another key (the device kept no key) is skipped
     const entries = await Promise.all(
       sealed.map(entry => this.#open(entry).catch(() => null))
     )
@@ -149,7 +130,6 @@ export class IndexedDbSearchIndex implements SearchIndex {
       .sort((a, b) => b.sentAt - a.sentAt)
   }
 
-  /** Lets go of the database, so that it can be deleted. */
   async close(): Promise<void> {
     ;(await this.#database).close()
   }

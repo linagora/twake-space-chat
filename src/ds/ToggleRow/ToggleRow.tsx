@@ -1,7 +1,3 @@
-// Local design system: a switch with its label and a line under it saying
-// what it does, the switch at the end, an icon before the label if given.
-// Disabled = locked: the switch is faded with a lock, the text is not.
-// Candidate for twake-ui.
 import { useId, type ReactElement, type ReactNode } from 'react'
 
 import { Lock } from '@linagora/twake-icons'
@@ -20,18 +16,12 @@ export function ToggleRow({
 }: {
   label: string
   help?: string
-  /** Before the label, as the toggles of « Create a group » (Figma). */
   icon?: ReactNode
   checked: boolean
   disabled?: boolean
   'data-testid'?: string
   onChange: (checked: boolean) => void
 }): ReactElement {
-  // A plain label, not a FormControlLabel: that one fades its texts with a
-  // disabled switch. Locked: only the switch fades, with a lock in its thumb
-  // (Swann, 2026-10-22)
-  // The switch is named by its label alone and described by its help: the
-  // <label> around both would put the help in its name
   const labelId = useId()
   const helpId = useId()
   return (

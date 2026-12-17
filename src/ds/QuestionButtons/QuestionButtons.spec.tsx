@@ -6,7 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { QuestionButtons } from './QuestionButtons'
 
-/** The buttons as a caller holds them: they wait once pressed. */
 function Answering({
   failure = null,
   onAnswer
@@ -52,7 +51,6 @@ describe('QuestionButtons', () => {
     fireEvent.click(yes)
     fireEvent.click(screen.getByRole('button', { name: 'No' }))
 
-    // `disabled` would take the focus of the keyboard away from it
     expect(yes.getAttribute('aria-disabled')).toBe('true')
     expect(yes.hasAttribute('disabled')).toBe(false)
     expect(onAnswer.mock.calls).toEqual([['yes']])

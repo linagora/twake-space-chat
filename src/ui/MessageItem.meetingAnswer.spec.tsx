@@ -1,18 +1,4 @@
 /** @jest-environment jsdom */
-// Meeting card v2 (Clément, 2026-11-20, after the preview of Calendar): the
-// people a meeting invites answer it from the card. A reader whose own
-// Matrix id is among its attendees, and who did not send it, gets « Yes » /
-// « No » (orchestrator, 2026-11-20: the key names people by their Matrix id,
-// never their address; no lookup of the reader in ToM). A click opens the
-// event in Twake Calendar, a cozy-stack intent (`OPEN
-// io.cozy.calendar.events`, data `{ uid, partstat }`) shown in the intent
-// dialog of Chat as « Schedule a meeting » shows its form, which sends that
-// answer and shows every reply. When Calendar cannot show it (no OPEN
-// intent, a failure, a refused sign-in), the event page of Calendar opens
-// in a tab, where the reader answers, as « Schedule a meeting » falls back
-// to `/newEvent`. The answer is not marked on the card: it would live in
-// this page only, gone at the next load. Without the stack of the
-// workplace, no answer: the link to Calendar stays, as today.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -36,7 +22,6 @@ jest.mock('react-router', () => ({
 }))
 
 const ROOM = '!r'
-/** The reader: the user of `renderInChatApp`. */
 const READER = '@a:localhost'
 const BOB = '@bob:twake.test'
 const CALENDAR = 'https://twake.test/calendar'
@@ -46,15 +31,12 @@ const YES = 'Yes'
 const NO = 'No'
 const SEE = 'See in your Calendar'
 const UNAVAILABLE = 'Twake Calendar could not open here.'
-/** The link of the notice when a tab is refused; the card has its own. */
 const OPEN_CALENDAR = 'Open Twake Calendar'
 const noticeLink = (): HTMLElement | null =>
   screen.queryByRole('link', { name: OPEN_CALENDAR })
 
-/** The meeting a message carries: its attendees by their Matrix id. */
 type AnnouncedMeeting = NonNullable<Message['calendarEvent']>
 
-/** Bob's meeting: Bob, the organizer, and the reader. */
 const MEETING: AnnouncedMeeting = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -72,10 +54,8 @@ const MEETING: AnnouncedMeeting = {
 
 interface Seed {
   meeting?: Partial<AnnouncedMeeting>
-  /** The reader sent it: the organizer. */
   isOwn?: boolean
   lang?: SupportedLanguage
-  /** The stack of the workplace; null: none (no Calendar intent). */
   scheduler?: InMemoryMeetingScheduler | null
 }
 
@@ -84,10 +64,6 @@ interface Answer {
   analytics: InMemoryAnalytics
 }
 
-/**
- * Bob's meeting in the conversation of the reader. No ToM: who is invited
- * is read from the message alone.
- */
 function renderAnswer({
   meeting = {},
   isOwn = false,
@@ -123,33 +99,28 @@ function renderAnswer({
     { twakeCalendarUrl: CALENDAR },
     { analytics, ...(scheduler ? { meetingScheduler: scheduler } : {}) }
   )
-  // The tests that give none never read it
   return {
     scheduler: scheduler ?? new InMemoryMeetingScheduler(),
     analytics
   }
 }
 
-/** The message, once its card shows. */
 async function shownMessage(): Promise<HTMLElement> {
   await screen.findByTestId('meeting-card')
   return screen.getByTestId('message')
 }
 
-/** Lets a late answer, tab or button, if any, come. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
   })
 
-/** The reader answers from the card; the dialog of Calendar opens. */
 async function answer(label: string): Promise<HTMLElement> {
   const message = await shownMessage()
   fireEvent.click(await within(message).findByRole('button', { name: label }))
   return screen.findByRole('dialog')
 }
 
-/** The reader answers, and Calendar is asked for the event. */
 async function answered(
   scheduler: InMemoryMeetingScheduler,
   label = YES
@@ -160,7 +131,6 @@ async function answered(
   })
 }
 
-/** What Calendar does, and what Chat does of it. */
 const fromCalendar = (step: () => void): Promise<void> =>
   act(async () => {
     step()
@@ -173,7 +143,6 @@ const isClosed = async (): Promise<void> => {
   })
 }
 
-/** A click beside the dialog, on its backdrop. */
 function clickBeside(dialog: HTMLElement): void {
   const beside = dialog.closest('.MuiDialog-container')
   if (!beside) throw new Error('No backdrop')
@@ -181,7 +150,6 @@ function clickBeside(dialog: HTMLElement): void {
   fireEvent.click(beside)
 }
 
-/** The answers of the reader tracked, in order. */
 const answersTracked = (analytics: InMemoryAnalytics): unknown[] =>
   analytics.events.filter(event => event.name === 'meeting_answer_opened')
 
@@ -191,7 +159,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
   })
 
   describe('who is offered Yes and No', () => {
-    // No ToM in these tests: the Matrix id in the message is enough
     it('offers Yes and No to a reader the meeting invites by their Matrix id', async () => {
       renderAnswer()
 
@@ -200,12 +167,9 @@ describe('answering a meeting of Twake Calendar from its card', () => {
         await within(message).findByRole('button', { name: YES })
       ).toBeTruthy()
       expect(within(message).getByRole('button', { name: NO })).toBeTruthy()
-      // The event in Calendar stays
       expect(within(message).getByRole('link', { name: SEE })).toBeTruthy()
     })
 
-    // Design « B modified »: « Yes | No », one group of two halves, named
-    // for screen readers (its words are not pinned: open question)
     it.each([
       ['en', [YES, NO]],
       ['fr', ['Oui', 'Non']]
@@ -261,7 +225,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       expect(within(message).queryByRole('button', { name: NO })).toBeNull()
     })
 
-    // Any member writes the key: a name proves nobody
     it('offers no answer to a reader named among the attendees without their Matrix id', async () => {
       renderAnswer({
         meeting: {
@@ -285,7 +248,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       expect(within(message).queryByRole('button', { name: YES })).toBeNull()
     })
 
-    // Calendar opens an event by its uid: a key without one reads as ''
     it('offers no answer for a meeting without its uid', async () => {
       renderAnswer({ meeting: { uid: '' } })
 
@@ -318,16 +280,11 @@ describe('answering a meeting of Twake Calendar from its card', () => {
         uid: 'uid-1',
         partstat: 'ACCEPTED'
       })
-      // The frame of Calendar goes inside the dialog
       expect(dialog.contains(scheduler.opened[0]?.container ?? null)).toBe(true)
-      // The skeleton is the form of a new event only (CREATE)
       expect(screen.getByTestId('meeting-dialog')).toBeTruthy()
       expect(screen.queryByTestId('meeting-skeleton')).toBeNull()
     })
 
-    // « Vérifier puis envoyer » (Clément, 2026-11-21): the uid comes from a
-    // message any member writes, so Calendar checks the event it finds against
-    // what the card shows before one click answers.
     it.each([YES, NO])(
       'passes the title and the start of the card, answer %s',
       async label => {
@@ -375,7 +332,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       ])
     })
 
-    // Nothing kept on the card: the reply lives in Calendar
     it.each([
       ['with the answer', 'ACCEPTED'],
       ['with another answer', 'DECLINED'],
@@ -427,9 +383,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       expect(scheduler.stopCount).toBeGreaterThan(0)
     })
 
-    // As « Schedule a meeting » once Calendar shows its form
-    // (ScheduleMeeting.spec.tsx): once Calendar shows the event and draws
-    // its own close, only Calendar closes the dialog
     it('keeps it once Calendar shows the event with its own close: Escape and a click beside do nothing', async () => {
       const { scheduler } = renderAnswer()
       await answered(scheduler)
@@ -445,7 +398,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
 
       expect(screen.getByRole('dialog')).toBe(dialog)
       expect(scheduler.stopCount).toBe(0)
-      // Calendar's own close still ends it
       await fromCalendar(() => {
         scheduler.answer('ACCEPTED')
       })
@@ -482,8 +434,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
     })
   })
 
-  // As « Schedule a meeting » (Clément, 2026-11-11, « Se connecter comme
-  // Drive »): the click signs in to the Twake SSO, then opens
   describe('not signed in to the Twake SSO', () => {
     it('signs in first, then opens the event in the dialog', async () => {
       const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
@@ -514,12 +464,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
     })
   })
 
-  /*
-   * Calendar without the OPEN intent (an old stack or Calendar), a failure,
-   * or a sign-in refused (orchestrator, 2026-11-20): the event page of
-   * Calendar, in a tab, where the reader answers; refused, a link to it in
-   * a notice, as « Schedule a meeting » does with `/newEvent`.
-   */
   describe('when Calendar cannot show the event in Chat', () => {
     it('closes the dialog and opens the event of Calendar in a tab', async () => {
       const tabs = stubTabs()
@@ -546,7 +490,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       })
 
       await isClosed()
-      // A tab opened without a click of the user is blocked: one click away
       await waitFor(() => {
         expect(noticeLink()).toHaveProperty('href', EVENT)
       })
@@ -599,7 +542,6 @@ describe('answering a meeting of Twake Calendar from its card', () => {
 
     it.each([
       ['has no page of the event', null],
-      // Any member writes the key: a tab is opened only to Calendar
       ['names a page of another site', 'https://evil.test/events/uid-1']
     ])('says so, and opens no tab, when the meeting %s', async (_case, url) => {
       const tabs = stubTabs()

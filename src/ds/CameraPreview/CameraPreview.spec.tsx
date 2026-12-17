@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-03 (Emil audit, touch, D634): a tap on a touch screen
-// leaves `:hover` on a control until the next tap elsewhere. A round button
-// over the camera keeps the look it has at rest after a tap (its pressed
-// look, under the finger, stays); with a mouse it still lights under the
-// pointer (white at 20 %, red darker when it is the danger one).
 import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -44,13 +39,6 @@ describe.each([[false], [true]])(
   }
 )
 
-// Need of 2026-12-08 (bug report): on a small screen the round buttons over
-// the camera tile of the pre-call screen overlap. They keep the positions of a
-// wide screen (microphone and camera at the bottom centre, the effects button
-// at the bottom right) and shrink with the tile, never beyond today's sizes.
-// jsdom lays nothing out: the spec reads the rules that encode that contract
-// (the tile is a size container; sizes and edges are relative to its width,
-// capped at 56 / 24 / 16 px).
 describe('CameraPreview on a small screen', () => {
   const css = (element: Element, property: string): string | null =>
     valueOf(element, property, { screen: PHONE })?.replace(/\s+/g, '') ?? null
@@ -80,7 +68,6 @@ describe('CameraPreview on a small screen', () => {
   const button = (name: string): HTMLElement =>
     screen.getByRole('button', { name })
 
-  // The box that places the button over the tile (a direct child of it)
   const placing = (name: string): HTMLElement => {
     const tile = screen.getByTestId('tile')
     for (let at: HTMLElement | null = button(name); at; at = at.parentElement) {

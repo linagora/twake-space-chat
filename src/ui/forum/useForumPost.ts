@@ -5,11 +5,6 @@ import { useChatApp } from '../chatAppContext'
 import { roomListQuery } from '../queries'
 import { isForumRoom } from './forumRooms'
 
-/**
- * The post open in a forum room: `?thread=` of the address, which in a forum
- * room opens the post in the side pane, not a thread window (D3, D949).
- * `postId` is null in any other room. Used by: RoomScreen.
- */
 export function useForumPost(
   roomId: string,
   searchParams: URLSearchParams,

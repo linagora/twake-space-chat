@@ -11,12 +11,6 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { subscribeToIncoming } from './subscribeToIncoming'
 
-// « Follow every thread » of a room (Clément, 2026-11-20): a reply in any
-// thread of the room rings as one of a followed thread (D752: a reply notifies
-// as its unread counts), even when the user never wrote in it. A choice in
-// `app.twake.chat.thread_prefs` still wins (D60). The last argument of
-// `subscribeToIncoming` says, by room, whether it follows every thread.
-
 const ME = '@me:twake.app'
 const ALICE = '@alice:twake.app'
 const BOB = '@bob:twake.app'
@@ -45,7 +39,6 @@ const message = (
     }
   })
 
-/** Two rooms; only ROOM_ID follows every thread. */
 const setup = (
   prefs: ReadonlyMap<string, ThreadPref> = new Map()
 ): {

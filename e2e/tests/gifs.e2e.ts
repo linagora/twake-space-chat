@@ -1,6 +1,3 @@
-// GIFs through twake-common-proxy (DECISION.md D63): the picker of the
-// composer, trending first, then the search; the GIF picked is sent as an
-// image. The proxy is not in the stack: answered here, with a real GIF.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -20,7 +17,6 @@ const cors = {
   'access-control-allow-methods': 'GET'
 }
 
-// As twake-common-proxy answers: media URLs absolute or relative to it
 const gif = (id: string, title: string) => ({
   id,
   title,
@@ -51,10 +47,6 @@ const gif = (id: string, title: string) => ({
   ]
 })
 
-/**
- * The proxy, answered here: two pages of trending, one result for « cat ».
- * Every call but the media carries the OpenID token of the real homeserver.
- */
 async function answerAsProxy(
   { browser }: Pick<Fixtures, 'browser'>,
   seen: { queries: string[]; tokens: Set<string>; servers: Set<string> }
@@ -73,7 +65,6 @@ async function answerAsProxy(
     if (route.request.method === 'OPTIONS')
       return route.fulfill({ status: 204, headers: cors })
     const url = new URL(route.request.url)
-    // The GIF picked arrives slowly: the composer shows it going out
     if (url.pathname.endsWith('-full'))
       await new Promise(resolve => setTimeout(resolve, 1_500))
     if (url.pathname.startsWith('/v1/media/'))
@@ -137,11 +128,9 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
 
   await screen.getByTestId('composer-emoji').click()
   await screen.getByTestId('picker-tab-gif').click()
-  // Trending first, the field named as the proxy says Klipy asks
   const search = screen.getByTestId('gif-search').getByRole('textbox')
   await expect(search).toHaveAttribute('placeholder', 'Search KLIPY')
   await expect(screen.getByTestId('gif-item')).toHaveCount(2)
-  // The previews load straight from the proxy, not through script
   await expect(screen.getByRole('img', { name: 'First' })).toHaveAttribute(
     'src',
     `${PROXY}/v1/media/9999999999/sig/one-preview`
@@ -156,16 +145,13 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
     screen.getByRole('button', { name: 'Dancing cat' })
   ).toBeVisible()
   expect(seen.queries).toEqual(['cat'])
-  // The open picker is checked too, not only the room behind it
   await expectNoAxeViolations(browser)
 
   await screen.getByRole('button', { name: 'Dancing cat' }).click()
-  // Closed at once, before the upload ends
   await expect(screen.getByTestId('gif-dialog')).toHaveCount(0, {
     timeout: 1_000
   })
   await expect(screen.getByTestId('upload-progress')).toBeVisible()
-  // Uploaded to the room as an image: bob reads it, no one calls the proxy again
   const image = screen.getByTestId('image-preview').getByRole('img')
   await expect(image).toBeVisible({ timeout: 30_000 })
   await expect(image).toHaveAttribute('alt', 'Dancing cat.gif')
@@ -173,12 +159,10 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   const content = await bobReadsLastContent(roomId)
   expect(content).toMatchObject({ msgtype: 'm.image', body: 'Dancing cat.gif' })
   expect(String((content as { url?: unknown }).url)).toMatch(/^mxc:\/\//)
-  // An OpenID token of the homeserver, never the access token of alice
   expect([...seen.servers]).toEqual(['localhost'])
   expect(seen.tokens.size).toBe(1)
   const [openId = ''] = [...seen.tokens]
   expect(openId).toMatch(/^Bearer .+/)
-  // Synapse prefixes its access tokens, not its OpenID tokens
   expect(openId).not.toMatch(/^Bearer syt_/)
 })
 
@@ -212,7 +196,6 @@ test('a GIF sent during a reply answers the quoted message', async ({
   await screen.getByTestId('picker-tab-gif').click()
   await screen.getByRole('button', { name: 'First' }).click()
 
-  // The reply ends at once; the GIF shows the quote
   await expect(screen.getByTestId('composer-context')).toBeHidden()
   const sent = screen
     .getByTestId('message')

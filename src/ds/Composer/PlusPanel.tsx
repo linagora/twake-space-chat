@@ -1,5 +1,3 @@
-// The panel and the search of the « + » menu (designers' prototype, 2026-12-16):
-// the rows float over the composer; the search takes the place of the text.
 import { useEffect, useRef, type KeyboardEvent, type ReactElement } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
@@ -11,20 +9,17 @@ import { CAN_HOVER } from '@/ds/hover'
 import { type PlusRow } from './plusRows'
 import { type PlusMenu } from './usePlusMenu'
 
-/** The words of the menu, from the app's translations. */
 export interface PlusMenuLabels {
   closeLabel: string
   searchPlaceholder: string
   noResultsLabel: (query: string) => string
 }
 
-// 8 px between the composer and the panel, and from the edges of the window
 const modifiers = [
   { name: 'offset', options: { offset: [0, 8] } },
   { name: 'preventOverflow', options: { padding: 8 } }
 ]
 
-/** 30 px: the icon of an app as it is, the others on a tint of the theme. */
 function RowIcon({ row }: { row: PlusRow }): ReactElement {
   if (row.isApp) return <Icon icon={row.icon} size={30} />
   return (
@@ -44,7 +39,6 @@ function RowIcon({ row }: { row: PlusRow }): ReactElement {
   )
 }
 
-/** One line of a row: the match in bold, in the accent colour. */
 function Line({ text, query }: { text: string; query: string }): ReactElement {
   return <Highlight text={text} query={query} isAccent isFirstOnly />
 }
@@ -68,7 +62,6 @@ function Row({
       role="option"
       aria-selected={isActive}
       data-testid={row.id}
-      // Keeps the focus in the search while clicking
       onMouseDown={event => {
         event.preventDefault()
       }}
@@ -113,16 +106,6 @@ function Row({
   )
 }
 
-/**
- * The actions over the composer, filtered by the search.
- *
- * How it works: a Popper (a layer of its own, portalled, as the list of
- * suggestions) left-aligned with `anchor`, about 500 px wide and never wider
- * than it, scrolling after about six rows. Without a match it says so in a
- * status instead of an empty list.
- *
- * Used by: Composer.
- */
 export function PlusPanel({
   menu,
   labels,
@@ -190,7 +173,6 @@ export function PlusPanel({
   )
 }
 
-/** Escape closes, the arrows move, Enter runs: the keys never reach the draft. */
 function onSearchKey(
   event: KeyboardEvent<HTMLInputElement>,
   menu: PlusMenu
@@ -209,17 +191,6 @@ function onSearchKey(
   event.preventDefault()
 }
 
-/**
- * The search in the field, in place of the text: a fixed « / », then the
- * input. It is a combobox that controls the listbox of the panel; the arrows
- * move the active row, Enter runs it, Escape closes and gives the focus back
- * to the draft. Never part of the draft.
- *
- * How it works: an Effect focuses the input when it appears (the focus is
- * outside React; `autoFocus` is banned by lint).
- *
- * Used by: Composer.
- */
 export function PlusSearch({
   menu,
   labels

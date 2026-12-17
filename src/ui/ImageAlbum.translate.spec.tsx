@@ -21,15 +21,6 @@ import {
 } from '@/test/autoTranslatePane'
 import { aMessage, aRoom } from '@/test/builders'
 
-/*
- * The caption of photos is translated as any text (reported by the product
- * owner, 2026-12-02; D588, D617, D826, D832): the text alone goes to the
- * Scribe. Photos sent together show as one album whose caption goes with the
- * last one (D89): whichever photo is clicked, that caption is translated.
- * Every flow runs on a photo alone too.
- */
-
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -70,7 +61,6 @@ const photo = (name: string): Attachment => ({
   duration: null
 })
 
-/** `count` photos of Peer sent together, the caption on the last one. */
 const photos = (
   count: number,
   caption = CAPTION,
@@ -92,7 +82,6 @@ const photoButtons = (): HTMLElement[] =>
   screen.getAllByRole('button', { name: /photo-\d\.png/ })
 
 interface OpenedPane extends AutoTranslatePane {
-  /** The reads of the files of the messages, whole or by address. */
   mediaReads: () => number
 }
 
@@ -114,7 +103,6 @@ const open = async (
   await waitFor(() => {
     expect(photoButtons()).toHaveLength(messages.length)
   })
-  // Several photos show as one album, one photo as a bubble of its own
   expect(screen.queryAllByTestId('image-album')).toHaveLength(
     messages.length > 1 ? 1 : 0
   )
@@ -160,7 +148,6 @@ const pickEnglish = async (): Promise<void> => {
 }
 
 const expectNoTranslateInMenu = async (): Promise<void> => {
-  // The menu is open: its other items are there
   expect(
     await screen.findByRole('menu', { name: 'Message actions' })
   ).toBeTruthy()
@@ -222,7 +209,6 @@ describe.each([
   it('goes alone to the Scribe, once: no file name, no photo read or sent', async () => {
     const pane = await open(photos(count))
     const before = pane.mediaReads()
-    // The photos were read to be drawn: the count sees the reads
     expect(before).toBeGreaterThan(0)
 
     rightClickPhoto(0)()
@@ -233,7 +219,6 @@ describe.each([
     expect(pane.scribe?.asked).toEqual(ONLY_THE_CAPTION)
     expect(pane.mediaReads()).toBe(before)
     expect(pane.repository.sentAttachments).toEqual([])
-    // For the reader alone: nothing goes to the room
     expect(pane.repository.sentMessages).toEqual([])
   })
 
@@ -260,7 +245,6 @@ describe.each([
     await pickEnglish()
     const translation = await screen.findByText(englishOf(CAPTION))
 
-    // One mark for the bubble: after the text, just before the time
     const mark = screen.getByRole('button', { name: MARK })
     expect(mark.textContent).toBe('Original')
     const time = at(screen.getAllByText(/^\d{1,2}:\d{2}/), -1)
@@ -362,7 +346,6 @@ describe.each([
   it('is translated once on screen, asked once, the caption alone', async () => {
     const messages = photos(count)
     const pane = await open(messages, { autoTranslate: true })
-    // Off screen: nothing is asked
     expect(pane.scribe?.asked).toEqual([])
 
     showAll(messages)

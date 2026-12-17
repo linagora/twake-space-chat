@@ -2,11 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 const COPIED_MS = 2000
 
-/**
- * Copies a text to the clipboard. `isCopied` answers the click for a moment,
- * then the button offers to copy again; `isRefused` stays when the browser
- * refuses (no https, no permission).
- */
 export function useCopy(): {
   isCopied: boolean
   isRefused: boolean

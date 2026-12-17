@@ -1,6 +1,3 @@
-// Local design system: the header of a dialog of the Figma mockups (« New
-// poll »): a round avatar holding its icon, a title with a line under it,
-// the close button at the end. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -18,7 +15,6 @@ export function DialogHeader({
 }: {
   icon: ReactNode
   title: string
-  /** The id the dialog names itself by (`aria-labelledby`). */
   titleId: string
   subtitle: string
   closeLabel: string
@@ -44,7 +40,6 @@ export function DialogHeader({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          // The avatar of the mockup, white on its teal, as `AssistantAvatar`
           color: '#fff',
           background: 'linear-gradient(135deg, #81ead4 15%, #62c6b7 96%)'
         }}

@@ -1,10 +1,3 @@
-// Need of 2026-12-15 (Bob, designer): the files of one gallery go up first;
-// the messages are sent once every file is up, back to back, so that the
-// recipient gets one ready gallery. `uploadAttachment` puts a file on the
-// server and sends nothing; `sendUploadedAttachments` sends what was
-// uploaded, in order. The caption and its mentions are given at send time,
-// not at upload: they go with the last file actually sent, so that dropping
-// the last file of a gallery keeps the caption (feedback of 2026-12-15).
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'

@@ -7,12 +7,6 @@ import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
-/**
- * The vote of the user on a post, a toggle: the posts are read again once the
- * server has answered, so the count and the pressed state are its own. A
- * refusal leaves the post as it was and is told in an error toast.
- * Used by: ForumView (the vote of a row), ForumPostPane (« Me too »).
- */
 export function useForumVote(roomId: string): {
   vote: (post: ForumPost) => void
 } {

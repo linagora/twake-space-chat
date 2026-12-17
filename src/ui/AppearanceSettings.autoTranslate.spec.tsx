@@ -18,12 +18,6 @@ import { withToasts } from '@/test/withToasts'
 import { AppearanceSettings } from './AppearanceSettings'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Settings › Appearance, under Language (2026-11-09): the automatic
- * translation of received messages by the Scribe, off by default, one
- * language when on. Only where the workplace has a Scribe.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -33,12 +27,10 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
 const ACCOUNT = '@me:twake.app'
 
-/** The help under the language: where the text of the messages goes. */
 const HELP =
   'The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate with Scribe” on a message signs you in to the Scribe.'
 
 beforeAll(() => {
-  // jsdom has no media queries: none matches
   Object.assign(window, {
     matchMedia: (query: string) => ({
       matches: false,
@@ -93,7 +85,6 @@ const renderSettings = (
   return { repository, analytics }
 }
 
-/** The input a test id names, or the one inside what it names. */
 const inputOf = (testId: string): HTMLInputElement | HTMLSelectElement => {
   const element = screen.getByTestId(testId)
   const input = element.matches('input, select')
@@ -116,7 +107,6 @@ const theSwitch = async (): Promise<HTMLInputElement> => {
 const theLanguage = (): HTMLInputElement | HTMLSelectElement =>
   inputOf('auto-translate-language')
 
-/** Picks a language in the select, as a pointer does. */
 const pickLanguage = async (
   prompt: ScribePrompt,
   label: string
@@ -129,7 +119,6 @@ const pickLanguage = async (
   const combobox = input.parentElement?.querySelector('[role="combobox"]')
   if (!combobox) throw new Error('no combobox for the language')
   fireEvent.mouseDown(combobox)
-  // The eight languages of the Scribe, in the order of its menu
   expect(
     (await screen.findAllByRole('option')).map(option => option.textContent)
   ).toEqual([
@@ -146,7 +135,6 @@ const pickLanguage = async (
 }
 
 describe('the automatic translation in Settings › Appearance', () => {
-  // Hidden while off, not greyed out (D646)
   it('is off by default, with neither its language nor its help shown', async () => {
     renderSettings()
     expect((await theSwitch()).checked).toBe(false)
@@ -167,7 +155,6 @@ describe('the automatic translation in Settings › Appearance', () => {
     })
     expect(theLanguage().disabled).toBe(false)
     expect(theLanguage().value).toBe('translate-english')
-    // Read in the select alone: « English » also names the language of the app
     expect(
       theLanguage().parentElement?.querySelector('[role="combobox"]')
         ?.textContent
@@ -214,7 +201,6 @@ describe('the automatic translation in Settings › Appearance', () => {
       expect((await theSwitch()).checked).toBe(true)
     })
 
-    // Mongolian has no screen of its own: picked here only
     await pickLanguage('translate-mongolian', 'Mongolian')
 
     await waitFor(async () => {
@@ -270,7 +256,6 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
   })
 
-  // The Scribe is named in the title of the setting (Clément, 2026-11-26)
   it.each<[SupportedLanguage, string]>([
     ['en', 'Automatic translation by Scribe'],
     ['fr', 'Traduction automatique par Scribe']
@@ -282,7 +267,6 @@ describe('the automatic translation in Settings › Appearance', () => {
 
   it('is not offered where the workplace has no Scribe', async () => {
     renderSettings({ scribe: null })
-    // The page is drawn: its other settings are there
     expect(await screen.findByTestId('toggle-autoplay')).toBeTruthy()
     expect(screen.queryByTestId('toggle-auto-translate')).toBeNull()
     expect(screen.queryByRole('heading', { name: /scribe/i })).toBeNull()
@@ -290,7 +274,6 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(screen.queryByText(HELP)).toBeNull()
   })
 
-  // An error stays until closed, with a way to close it (D374, D636)
   describe('when the save fails', () => {
     const FAILED = 'The automatic translation could not be saved. Try again.'
 
@@ -335,18 +318,15 @@ describe('the automatic translation in Settings › Appearance', () => {
   })
 })
 
-/** Whether `first` comes before `second` in the page, as read from the top. */
 const isBefore = (first: HTMLElement, second: HTMLElement): boolean =>
   (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !==
   0
 
-// The order of Settings › Appearance (Clément, 2026-11-09, D646)
 describe('the order of Settings › Appearance', () => {
   it('starts with the Language, before the Theme', async () => {
     renderSettings()
     const language = await screen.findByTestId('language')
     expect(isBefore(language, screen.getByTestId('theme-system'))).toBe(true)
-    // The first title of the page is that of the language
     const [first] = screen.getAllByRole('heading')
     expect(first?.textContent).toBe('Language')
   })

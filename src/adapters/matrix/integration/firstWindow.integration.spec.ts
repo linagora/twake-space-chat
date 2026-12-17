@@ -1,5 +1,3 @@
-// The first response of the sync: a small window, and the room on screen
-// whatever its place in the list. It decides when the first message shows.
 import { startUser, waitFor } from './chatUsers'
 
 const ROOMS = 36
@@ -21,7 +19,6 @@ describe('the first response of the sync', () => {
     creator.chat.stop()
     const [oldest = ''] = rooms
 
-    // What goes on the wire, as the SDK keeps no trace of the first response
     const realFetch = globalThis.fetch
     const firstResponse = new Promise<{
       asked: { room_subscriptions?: Record<string, unknown> }
@@ -56,7 +53,6 @@ describe('the first response of the sync', () => {
       expect(Object.keys(asked.room_subscriptions ?? {})).toEqual([oldest])
       expect(Object.keys(brought)).toContain(oldest)
       expect(Object.keys(brought).length).toBeLessThan(ROOMS)
-      // The list widens by itself afterwards
       await waitFor(() =>
         Promise.resolve(user.chat.client.getRooms().length === ROOMS)
       )

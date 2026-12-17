@@ -1,7 +1,3 @@
-// #1360: a /config.json that never answers ends, within its time limit, on a
-// screen that says so and offers « Retry », never a blank page; once the
-// server answers again, « Retry » starts the app. Written for the nightly
-// run (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -19,9 +15,7 @@ test('a /config.json that never answers shows Retry, and Retry reaches sign-in o
   browser,
   screen
 }) => {
-  // The welcome page with its button, not a straight redirect to the SSO
   await seeNoAutoSignIn({ browser })
-  // The server holds /config.json, the early request of the head too
   let release = () => {}
   const held = new Promise<void>(resolve => {
     release = resolve
@@ -40,7 +34,6 @@ test('a /config.json that never answers shows Retry, and Retry reaches sign-in o
   ).toBeVisible()
   await expectNoAxeViolations(browser)
 
-  // The server answers again
   await browser.unroute(CONFIG)
   release()
   await retry.click()

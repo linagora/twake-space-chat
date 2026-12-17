@@ -10,19 +10,6 @@ import {
 
 import { isMention } from './isShownMessage'
 
-/*
- * « Mobile notifications » off (Clément, 2026-11-20) is the user override
- * rule `app.twake.chat.push_off.<roomId>`, without actions, so that the
- * server pushes nothing for the room. matrix-js-sdk evaluates the user
- * override rules right after `.m.rule.master`, before `.m.rule.is_user_mention`:
- * read as is, that rule would make every mention of the room no mention.
- * The need: Mobile concerns the phone alone. In the app a mention stays a
- * mention (badge, Activity, mention count), and at « Mentions only » the tab
- * still tells it while Desktop is on. The highlight is read as if the rules
- * of Mobile off were not there, master rule on or off (as D652 does for the
- * master rule), the SDK's kept actions included.
- */
-
 const ME = '@me:twake.app'
 const BOB = '@bob:twake.app'
 const ROOM_ID = '!room:twake.app'
@@ -36,7 +23,6 @@ const master = (enabled: boolean): IPushRule => ({
   actions: []
 })
 
-/** Mobile off, as the app writes it. */
 const pushOff = (roomId: string): IPushRule => ({
   rule_id: `app.twake.chat.push_off.${roomId}`,
   default: false,
@@ -66,7 +52,6 @@ const isUserMention: IPushRule = {
   ]
 }
 
-/** The level « Nothing »: an override rule without actions on the room id. */
 const nothing: IPushRule = {
   rule_id: ROOM_ID,
   default: false,
@@ -77,7 +62,6 @@ const nothing: IPushRule = {
   actions: []
 }
 
-/** The level « Mentions only »: a room rule without actions. */
 const mentionsOnly: IPushRule = {
   rule_id: ROOM_ID,
   default: false,
@@ -95,7 +79,6 @@ const roomWith = (override: IPushRule[], room: IPushRule[] = []): Room => {
 }
 
 let counter = 0
-/** A new event each time: the SDK keeps the push actions on the event. */
 const mentionOfMe = (): MatrixEvent => {
   counter += 1
   return new MatrixEvent({
@@ -125,7 +108,6 @@ describe('a mention in a room with Mobile off', () => {
     expect(isMention(room, mentionOfMe(), ME)).toBe(true)
   })
 
-  // What the tab tells at « Mentions only » while Desktop is on
   it('is still a mention at « Mentions only »', () => {
     const room = roomWith(
       [master(false), pushOff(ROOM_ID), isUserMention],
@@ -146,7 +128,6 @@ describe('a mention in a room with Mobile off', () => {
     expect(isMention(room, mentionOfMe(), ME)).toBe(false)
   })
 
-  // The SDK keeps on the event the actions it evaluated with every rule
   it('is still a mention once the client has read the event with the rule', () => {
     const room = roomWith([master(false), pushOff(ROOM_ID), isUserMention])
     const event = mentionOfMe()
@@ -187,10 +168,6 @@ describe('a mention in a room with Mobile off', () => {
   })
 })
 
-/*
- * Performance: Mobile off in another room changes nothing here, the actions
- * the client keeps for the event are taken as before (D652, master off).
- */
 describe('the push actions of a message, with Mobile off in another room', () => {
   it('takes the highlight the client keeps for the event', () => {
     const room = roomWith([master(false), pushOff(OTHER_ID), isUserMention])

@@ -1,15 +1,6 @@
-/**
- * The colour stops of a `linear-gradient(...)` mask, read as a user sees
- * them: how opaque the list is at which offset. Tolerant of spacing and of
- * equivalent colour notations (`transparent`, `rgba(0, 0, 0, 0)`, `#000`,
- * `black`, `rgb(0 0 0 / 5%)`, `#0000000d`), and of lengths in px or rem.
- */
 export interface MaskStop {
-  /** 0 transparent, 1 opaque */
   alpha: number
-  /** Offset from the top edge of the list, when measured from it */
   fromTop?: number
-  /** Offset above the bottom edge of the list, when measured from it */
   fromBottom?: number
 }
 
@@ -47,7 +38,6 @@ function alphaOf(colour: string): number {
   return 1
 }
 
-/** The stops of the gradient, in order; the bare last stop sits at the end. */
 export function maskStops(mask: string): MaskStop[] {
   const inner = /^linear-gradient\((.*)\)$/s.exec(mask.trim())?.[1]
   if (inner === undefined) return []
@@ -65,19 +55,16 @@ export function maskStops(mask: string): MaskStop[] {
   })
 }
 
-/** The stops measured from the top edge, rounded to 0.01 for comparison. */
 export const topStops = (mask: string): [number, number][] =>
   maskStops(mask)
     .filter(stop => stop.fromTop !== undefined)
     .map(stop => [stop.fromTop ?? 0, Math.round(stop.alpha * 100) / 100])
 
-/** The stops measured from the bottom edge, rounded likewise. */
 export const bottomStops = (mask: string): [number, number][] =>
   maskStops(mask)
     .filter(stop => stop.fromBottom !== undefined)
     .map(stop => [stop.fromBottom ?? 0, Math.round(stop.alpha * 100) / 100])
 
-/** The fade Swann asked for under a floating header of this height. */
 export const headerFade = (header: number): [number, number][] => [
   [0, 0],
   [header - 40, 0],

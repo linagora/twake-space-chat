@@ -12,21 +12,6 @@ import {
 import { useChatApp } from './chatAppContext'
 import { watchDialogs } from './watchDialogs'
 
-/**
- * Reports every click on a control (`ui_clicked`), the bursts of clicks on
- * one control (`ui_rage_clicked`) and every dialog closed (`dialog_left`, its
- * visible time), on the page of Chat and on the overlay of Twake Space, where
- * its dialogs render (D111).
- *
- * How it works: listeners and a watch of the body, set up in an Effect for
- * each document. `useOverlayWindow` turns non-null once Twake Space answers,
- * after the start: the Effect then runs again and covers the overlay too.
- * The view under the click is read from `view` at the time of the event. A
- * burst is told by the click that ends it or, after 1 s without a click on
- * its control, by a timer.
- *
- * Used by: PageViews.
- */
 export function usePageCapture(view: RefObject<string>): void {
   const { app } = useChatApp()
   const overlayWindow = useOverlayWindow()
@@ -73,7 +58,6 @@ export function usePageCapture(view: RefObject<string>): void {
         }
       })
     })
-    // Capture phase: before the flush of HttpAnalytics on the same event
     const onVisibility = (): void => {
       watches.forEach(watch => {
         watch.setVisible(isVisible())

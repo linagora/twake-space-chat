@@ -1,5 +1,3 @@
-// Local design system: the cards of the profile page (Figma Profile): a thin
-// grey outline, soft corners, no shadow, rows with a line between them.
 import { type ReactElement } from 'react'
 
 import { Check, Icon, Right } from '@linagora/twake-icons'
@@ -33,7 +31,6 @@ export function ProfileCard(props: BoxProps): ReactElement {
   )
 }
 
-/** A row that opens something: label, optional value, chevron. */
 export function ProfileRow({
   label,
   value,
@@ -63,11 +60,6 @@ export function ProfileRow({
   )
 }
 
-/** A choice of a radio group; the chosen one ends with a blue check. */
-/**
- * The colour of a dot before the label: a presence, as in a status picker;
- * or an emoji in its place (« On holiday »: 🏖️).
- */
 export type ChoiceDot =
   'success' | 'warning' | 'dnd' | 'disabled' | { emoji: string }
 
@@ -99,7 +91,6 @@ export function ProfileChoice({
                 component="span"
                 aria-hidden
                 data-testid="choice-dot-emoji"
-                // As wide as the dots, so that the labels line up
                 sx={{
                   width: 10,
                   display: 'inline-flex',
@@ -174,7 +165,6 @@ export function ProfileChoice({
   )
 }
 
-/** A radio group drawn as a card of ProfileChoice rows. */
 export function ProfileChoices({
   choices,
   value,
@@ -191,7 +181,6 @@ export function ProfileChoices({
   }[]
   value: string
   onChange: (value: string) => void
-  /** The accessible name, or `labelledBy` the id of a heading. */
   label?: string
   labelledBy?: string
   disabled?: boolean

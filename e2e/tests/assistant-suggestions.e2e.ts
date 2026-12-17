@@ -1,6 +1,3 @@
-// The user turns the suggestions of the assistant off in the Settings
-// (DECISION.md D139): the harness, answered here as the side service relays
-// it, holds the switch.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -34,7 +31,6 @@ test('a user turns the suggestions of the assistant off, then on', async ({
   })
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
-  // The section shows once the harness has answered
   await expect(screen.getByTestId('open-assistant')).toBeVisible({
     timeout: 30_000
   })
@@ -65,7 +61,6 @@ test('the settings offer no switch where the harness cannot answer', async ({
   )
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
-  // The list is up: the block of the user, Profile no longer a row of it
   await expect(screen.getByTestId('open-notifications')).toBeVisible({
     timeout: 30_000
   })

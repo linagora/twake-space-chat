@@ -1,8 +1,6 @@
 import { type test } from '@e2e-dev/web'
 import { type Fixtures } from './flows'
 
-// The base URL of the side service in the well-known of the stack
-// (side_service, D405; docker/synapse/homeserver.yaml)
 export const SIDE_SERVICE = 'http://127.0.0.1:3003'
 
 export const SIDE_SERVICE_CORS = {
@@ -13,12 +11,10 @@ export const SIDE_SERVICE_CORS = {
   'access-control-expose-headers': 'retry-after'
 }
 
-/** A route of the assistant of the user who signed in, at the side service. */
 export function myAssistant(suffix = ''): string {
   return `${SIDE_SERVICE}/assistants/me${suffix}`
 }
 
-/** The harness records the home room of the assistant. */
 export async function acceptHomeRoom({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -27,7 +23,6 @@ export async function acceptHomeRoom({
   )
 }
 
-/** The harness gives this bot as the assistant, whatever is asked. */
 export async function answerAsAssistant(
   { browser }: Pick<Fixtures, 'browser'>,
   bot: { userId: string; deviceId: string; masterKey: string }
@@ -44,12 +39,6 @@ export interface MyBot {
   masterKey: string
 }
 
-/**
- * Asks the side service for the assistant of a user, as the app does: an
- * OpenID token of the homeserver, then `PUT /assistants/me` (creates it if
- * needed). The status says why there is no bot: 404 `no assistant`, 503 while
- * the harness is not ready, 409 `recovery_needed`.
- */
 export async function askMyAssistant(
   homeserver: string,
   userId: string,

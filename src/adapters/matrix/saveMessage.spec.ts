@@ -26,10 +26,6 @@ interface FakeHomeserver {
   close: () => Promise<void>
 }
 
-/**
- * A homeserver that accepts `PUT /rooms/:id/send/...` or refuses (the SDK retries a 500 with a delay).
- * `held`: it answers nothing before this settles, as a saturated server.
- */
 const startFakeHomeserver = async (
   status: number,
   held: Promise<void> = Promise.resolve()
@@ -79,7 +75,6 @@ const startFakeHomeserver = async (
 const makeRepository = (
   homeserver: FakeHomeserver,
   room: 'absent' | 'without-state' | 'ready' = 'ready',
-  // The content of a message `$m` of the user, already in the room
   original?: Record<string, unknown>
 ): MatrixChatRepository => {
   const client = createClient({
@@ -119,7 +114,6 @@ const makeRepository = (
       )
     }
     client.store.storeRoom(clientRoom)
-    // As for a room the sync made: the client tells what its rooms tell
     clientRoom.on(RoomEvent.Timeline, (...args) => {
       client.emit(RoomEvent.Timeline, ...args)
     })
@@ -143,7 +137,6 @@ const makeRepository = (
   return new MatrixChatRepository(client, slidingSync)
 }
 
-/** A meeting of Twake Calendar, as « Schedule a meeting » sends it. */
 const MEETING = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -153,7 +146,6 @@ const MEETING = {
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
-  // By their Matrix id, never their address (meeting card v2)
   attendees: [
     { userId: '@alice:twake.test', name: 'Alice Martin' },
     { userId: null, name: 'Carol' },
@@ -190,7 +182,6 @@ describe('MatrixChatRepository.saveMessage', () => {
 
   it('fails without calling the server for a room the client does not know', async () => {
     homeserver = await startFakeHomeserver(200)
-    // It waits a few seconds for the room to sync, then gives up
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
 
     const sending = makeRepository(
@@ -275,7 +266,6 @@ describe('MatrixChatRepository.saveMessage', () => {
     expect(homeserver.sent[0]?.body).not.toHaveProperty('app.twake.chat.silent')
   })
 
-  // D769 (updates D672): the text every client reads, the card for Twake Chat
   it('sends a meeting of Calendar as its text, and the meeting beside it', async () => {
     homeserver = await startFakeHomeserver(200)
 
@@ -304,9 +294,7 @@ describe('MatrixChatRepository.saveMessage', () => {
         ]
       }
     })
-    // The text of the other clients names nobody
     expect(homeserver.sent[0]?.body).toHaveProperty('body', MEETING_TEXT)
-    // Every member reads the key: no address in it
     expect(JSON.stringify(homeserver.sent[0]?.body)).not.toMatch(
       /[^"@\s]+@[^"@\s]+/
     )
@@ -324,7 +312,6 @@ describe('MatrixChatRepository.saveMessage', () => {
 
   it('stops an upload the user cancels, and sends no message', async () => {
     homeserver = await startFakeHomeserver(200)
-    // An upload that lasts until it is aborted
     jest.spyOn(MatrixClient.prototype, 'uploadContent').mockImplementation(
       (_file, options) =>
         new Promise((_resolve, reject) => {
@@ -372,7 +359,6 @@ describe('MatrixChatRepository message actions', () => {
     expect(homeserver.sent[0]?.body).toEqual({
       msgtype: 'm.text',
       body: '* fixed',
-      // Nobody newly named: no server guesses mentions from the body
       'm.mentions': {},
       'm.new_content': { msgtype: 'm.text', body: 'fixed', 'm.mentions': {} },
       'm.relates_to': { rel_type: 'm.replace', event_id: '$m' }
@@ -431,8 +417,6 @@ describe('MatrixChatRepository local echo', () => {
     expect(after).toEqual([])
   })
 
-  // The message of the sender shows as a card from the start, never as text
-  // that turns into a card once the server has it
   it('shows a meeting not on the server yet as the meeting', async () => {
     homeserver = await startFakeHomeserver(403)
     const repository = makeRepository(homeserver)
@@ -450,12 +434,6 @@ describe('MatrixChatRepository local echo', () => {
   })
 })
 
-/*
- * A message deleted shows as deleted at once, before the server answers
- * (measured 2026-11-21: 2.8 s on a saturated Synapse, against 0.23 s); a
- * deletion the server refuses puts the message back, and the screen is told
- * both times. Seen through `fetchRoomMessages`, as the screen reads it.
- */
 describe('MatrixChatRepository, a message deleted before the server answers', () => {
   let homeserver: FakeHomeserver
   let answer: () => void = () => undefined
@@ -467,7 +445,6 @@ describe('MatrixChatRepository, a message deleted before the server answers', ()
 
   const TEXT = { msgtype: 'm.text', body: 'delete me' }
 
-  /** A server that answers `status` to the deletion only once `answer()` is called. */
   const heldServer = async (status: number): Promise<MatrixChatRepository> => {
     const held = new Promise<void>(resolve => {
       answer = resolve
@@ -483,7 +460,6 @@ describe('MatrixChatRepository, a message deleted before the server answers', ()
       .filter(message => message.id === '$m')
       .map(({ text, notice }) => ({ text, notice }))
 
-  /** The room changes the subscribers are told from now on. */
   const changesOf = (repository: MatrixChatRepository): string[] => {
     const told: string[] = []
     repository.subscribe(changes => {
@@ -492,7 +468,6 @@ describe('MatrixChatRepository, a message deleted before the server answers', ()
     return told
   }
 
-  /** Lets the microtasks and the timers of the notification go by. */
   const tick = (): Promise<void> =>
     new Promise(resolve => setTimeout(resolve, 20))
 
@@ -528,7 +503,6 @@ describe('MatrixChatRepository, a message deleted before the server answers', ()
 
     const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
     await tick()
-    // Gone meanwhile: what comes back was taken away first
     expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
     answer()
 
@@ -552,7 +526,6 @@ describe('MatrixChatRepository, a message deleted before the server answers', ()
   })
 })
 
-/** A photo sent with a caption that names Khaled, picked in the composer. */
 const CAPTIONED_PHOTO = {
   msgtype: 'm.image',
   body: 'Look Khaled',
@@ -564,7 +537,6 @@ const CAPTIONED_PHOTO = {
   'm.mentions': { user_ids: ['@khaled:x'] }
 }
 
-/** The body of the edit the homeserver received, and its new content. */
 const editOfCaption = async (
   homeserver: FakeHomeserver,
   caption: string,
@@ -586,13 +558,11 @@ const editOfCaption = async (
   }
 }
 
-/** The formatted caption with its links decoded, whatever their encoding. */
 const linksOf = (content: Record<string, unknown>): string =>
   decodeURIComponent(
     typeof content.formatted_body === 'string' ? content.formatted_body : ''
   )
 
-// The same at once, where the message is not a plain one of the room
 describe('MatrixChatRepository, a reply of a thread or a corrected message deleted before the server answers', () => {
   let homeserver: FakeHomeserver
   let answer: () => void = () => undefined
@@ -602,7 +572,6 @@ describe('MatrixChatRepository, a reply of a thread or a corrected message delet
     await homeserver.close()
   })
 
-  /** A server that accepts, but only once `answer()` is called. */
   const heldServer = async (): Promise<FakeHomeserver> => {
     homeserver = await startFakeHomeserver(
       200,
@@ -668,11 +637,6 @@ describe('MatrixChatRepository, a reply of a thread or a corrected message delet
   })
 })
 
-/*
- * A refused deletion puts back only what it took away itself: a message
- * that someone really deleted stays deleted, whatever the server answers to
- * a second deletion.
- */
 describe('MatrixChatRepository, a deletion refused for a message really deleted', () => {
   let homeserver: FakeHomeserver
   let answer: () => void = () => undefined
@@ -682,7 +646,6 @@ describe('MatrixChatRepository, a deletion refused for a message really deleted'
     await homeserver.close()
   })
 
-  /** A server that refuses, but only once `answer()` is called. */
   const refusingServer = async (): Promise<FakeHomeserver> => {
     homeserver = await startFakeHomeserver(
       403,
@@ -693,7 +656,6 @@ describe('MatrixChatRepository, a deletion refused for a message really deleted'
     return homeserver
   }
 
-  /** The deletion of `$m`, as the sync brings it. */
   const itsDeletion = (): MatrixEvent =>
     new MatrixEvent({
       event_id: '$deletion',
@@ -772,7 +734,6 @@ describe('MatrixChatRepository caption edit', () => {
     expect(linksOf(newContent)).toContain(
       'https://matrix.to/#/@khaled:x">Khaled</a>'
     )
-    // Khaled was told by the first caption: nobody is told again
     expect(edit['m.mentions']).toEqual({})
   })
 
@@ -816,11 +777,6 @@ describe('MatrixChatRepository caption edit', () => {
   })
 })
 
-// Clément, 2026-11-20: « Move to thread ». An edit may not change the
-// relation of a sent event: the reply is copied, as it reads now, into the
-// thread of the message it quotes, as a reply of that thread. Its quote, its
-// reply fallback and its mentions stay behind (nobody is told twice), and it
-// is no forward: the user wrote it.
 const BOB = '@bob:twake.app'
 const ME = '@me:twake.app'
 
@@ -839,11 +795,9 @@ const anEvent = (
     content
   })
 
-// Made anew for each case: the SDK hangs its threads on the event itself
 const aQuestion = (): MatrixEvent =>
   anEvent('$q', BOB, { msgtype: 'm.text', body: 'where do we eat?' }, 1)
 
-/** A reply of the user to `quotedId`, as older clients write it: with its fallback. */
 const aReply = (
   quotedId: string,
   extra: Record<string, unknown> = {}
@@ -863,7 +817,6 @@ const aReply = (
     5
   )
 
-/** Its correction: the text the copy carries. */
 const itsEdit = (): MatrixEvent =>
   anEvent(
     '$m-edit',
@@ -883,7 +836,6 @@ const itsEdit = (): MatrixEvent =>
     6
   )
 
-/** A room of the user, its state there, threads on, holding these events. */
 const roomHolding = async (
   homeserver: FakeHomeserver,
   events: MatrixEvent[],
@@ -894,7 +846,6 @@ const roomHolding = async (
     userId: ME,
     accessToken: 'syt_token'
   })
-  // What startClient({ threadSupport: true }) sets, without a sync
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const room = new Room(ROOM_ID, client, ME)
   if (withState)
@@ -926,20 +877,17 @@ const repositoryHolding = async (
   ...args: Parameters<typeof roomHolding>
 ): Promise<MatrixChatRepository> => (await roomHolding(...args)).repository
 
-/** The content of the one event the homeserver received. */
 const copySent = (homeserver: FakeHomeserver): Record<string, unknown> => {
   expect(homeserver.sent).toHaveLength(1)
   return homeserver.sent[0]?.body ?? {}
 }
 
-/** The copy answers in the thread `rootId`: a reply of the thread, no quote. */
 const expectThreadReplyOf = (
   content: Record<string, unknown>,
   rootId: string
 ): void => {
   const relation = (content['m.relates_to'] ?? {}) as Record<string, unknown>
   expect(relation).toMatchObject({ rel_type: 'm.thread', event_id: rootId })
-  // A thread may carry a fallback for clients without threads, never a quote
   const quotes =
     relation['m.in_reply_to'] !== undefined && relation.is_falling_back !== true
   expect(quotes).toBe(false)
@@ -971,7 +919,6 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
       formatted_body: 'at <b>noon</b>, downstairs'
     })
     expectThreadReplyOf(content, '$q')
-    // A copy, not a correction
     expect(content).not.toHaveProperty('m.new_content')
   })
 
@@ -1086,14 +1033,9 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
       ...((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
     ]
     expect(shown.filter(message => message.sendStatus !== 'sent')).toEqual([])
-    // The original is untouched: nothing is deleted when the copy failed
     expect(shown.find(message => message.id === '$m')?.notice).toBeNull()
   })
 
-  // An encrypted room: `m.relates_to` stays in the clear wrapper (spec,
-  // « Mixing relations and encryption »), the decrypted content of a sender
-  // that follows it carries none. The screen offers the move from the
-  // wrapper (`replyEventId`).
   it('moves an encrypted reply, whose quote is only in the clear wrapper, into the thread of the message it quotes', async () => {
     homeserver = await startFakeHomeserver(200)
     const reply = anEvent(
@@ -1112,9 +1054,6 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
       'sender-curve25519-key',
       'sender-ed25519-key'
     )
-    // The room is left without its m.room.encryption state: this faux client
-    // has no crypto to encrypt the copy, and only the reading of the reply is
-    // at stake here
     const { messageSender } = await repositoryHolding(homeserver, [
       aQuestion(),
       reply
@@ -1152,7 +1091,6 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
         (await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? []
       ).map(message => message.id)
     const before = await threadIds()
-    // The thread is there: the echo of the copy goes into it
     expect(before).toContain('$t1')
 
     const result = await repository.messageSender.saveCopyToThread(
@@ -1169,9 +1107,6 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
     expect(shown.filter(message => message.sendStatus !== 'sent')).toEqual([])
   })
 
-  // An open thread window reads the thread again when the repository tells
-  // it something changed: told nothing once the refused copy is taken away,
-  // it keeps showing that copy.
   it('tells the subscribers when a refused copy is taken out of a thread that already exists', async () => {
     homeserver = await startFakeHomeserver(403)
     const repository = await repositoryHolding(homeserver, [
@@ -1193,7 +1128,6 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
         (await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? []
       ).map(message => message.id)
     const before = await threadIds()
-    // What the open thread window shows: read again at each notification
     let shown: Promise<string[]> = Promise.resolve(before)
     let told = 0
     const stop = repository.subscribe(() => {
@@ -1207,7 +1141,6 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
         '$m'
       )
       expect(result).toEqual({ ok: false, error: 'request_failed' })
-      // Let a notification queued by the removal reach the window
       await new Promise(resolve => setImmediate(resolve))
     } finally {
       stop()
@@ -1295,15 +1228,12 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
 
       expect(result).toEqual({ ok: true, threadId: '$q' })
       const content = copySent(homeserver)
-      // Type, file, its info, its name and the caption as they were
       expect(content).toMatchObject({ ...photo, 'm.mentions': {} })
       expect(content.body).toBe('Look Khaled')
       expectThreadReplyOf(content, '$q')
     }
   )
 
-  // Clément, 2026-11-25: any message of the user moves, into the thread the
-  // user chose among those of the room
   describe('into the thread named', () => {
     const aRoot = (): MatrixEvent =>
       anEvent('$root', BOB, { msgtype: 'm.text', body: 'trip plan' }, 2)

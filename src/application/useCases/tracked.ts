@@ -1,10 +1,6 @@
 import { type AnalyticsEvent } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 
-/**
- * Tracks the action, runs it, tracks its failure (and its success when
- * `success` is given): the outcome is returned.
- */
 export async function tracked<R extends { ok: boolean }>(
   analytics: Analytics,
   action: AnalyticsEvent,

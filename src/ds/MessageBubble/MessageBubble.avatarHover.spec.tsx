@@ -1,19 +1,10 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25: on hover, the initials of the avatar of an author got
-// underlined. The round avatar is the target as a whole: nothing of it is
-// ever underlined. The name keeps its own hover for now (a new design of it
-// is coming), so this spec says nothing of the name.
-//
-// jsdom applies no `:hover` and no media query, so the spec reads the rules
-// of the page: no rule under `:hover` that reaches the avatar button, or the
-// initials inside it, may draw a line under the text.
 import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MessageBubble } from './MessageBubble'
 
-/** Every style rule of the page, inside media rules too. */
 function styleRules(): CSSStyleRule[] {
   const rules: CSSStyleRule[] = []
   const walk = (list: CSSRuleList): void => {
@@ -26,7 +17,6 @@ function styleRules(): CSSStyleRule[] {
   return rules
 }
 
-/** The selectors of a hover rule that reach the element, `:hover` dropped. */
 const reaches = (rule: CSSStyleRule, elements: Element[]): boolean =>
   rule.selectorText.split(',').some(selector => {
     if (!selector.includes(':hover')) return false
@@ -40,7 +30,6 @@ const reaches = (rule: CSSStyleRule, elements: Element[]): boolean =>
     })
   })
 
-/** The hover rules that would underline the element or what it holds. */
 function underlinesOnHover(element: Element): string[] {
   const reached = [element, ...element.querySelectorAll('*')]
   return (
@@ -53,8 +42,6 @@ function underlinesOnHover(element: Element): string[] {
   )
 }
 
-/** The round avatar: the button the pointer alone uses (the name is the
- * one of the keyboard and of screen readers). */
 const avatarButton = (): HTMLElement => {
   const avatar = screen
     .getAllByTestId('message-author')

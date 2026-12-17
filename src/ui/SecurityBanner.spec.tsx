@@ -33,7 +33,6 @@ function setup(): { finish: (outcome: UnlockDeviceOutcome) => void } {
   let finish: (outcome: UnlockDeviceOutcome) => void = () => undefined
   const unlock = new Promise<UnlockDeviceOutcome>(resolve => {
     finish = outcome => {
-      // As on a reload: the device turns out verified once the crypto is up
       void encryption.saveDeviceVerification('k')
       resolve(outcome)
     }
@@ -42,7 +41,6 @@ function setup(): { finish: (outcome: UnlockDeviceOutcome) => void } {
     ...base,
     encryption: { ...base.encryption, unlockDevice: () => unlock }
   }
-  // One unlock per account and page: a new account per test
   const accountKey = `@a${String(++account)}:localhost`
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>

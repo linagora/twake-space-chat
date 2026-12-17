@@ -23,23 +23,11 @@ import { type StatusPreset } from '@/domain/text'
 import { type TextFormat } from '@/domain/textFormat'
 import { type ThreadPref } from '@/domain/threadFollow'
 
-/** How the user triggered the action; auto: the app, as the other left a direct call. */
 export type InputMethod = 'pointer' | 'keyboard' | 'touch' | 'auto'
 
-/**
- * Catalogue of the product analytics events (twake-react-app §12). Names are
- * `<object>_<action>` in the past tense. Properties are ids, counts, enums
- * and booleans: never content, never personal data.
- */
-/**
- * The options of Settings › Personalization chosen on this browser, told once
- * per ISO week (D805: anonymous, the browser and the system coarse, never the
- * user agent nor the status).
- */
 export interface SettingsSnapshotEvent {
   name: 'settings_snapshot'
   themeMode: 'light' | 'dark' | 'system'
-  /** A language code, or `auto`: the one of the browser. */
   language: string
   density: 'comfortable' | 'compact'
   roomOrder: 'recent' | 'sections'
@@ -47,77 +35,51 @@ export interface SettingsSnapshotEvent {
   seenStyle: 'ticks' | 'avatars' | 'names'
   markdownPreview: boolean
   textSize: 'small' | 'normal' | 'large'
-  /** `system`: none chosen, as the system asks. */
   highContrast: 'on' | 'off' | 'system'
   grayscale: boolean
   bubbleAlign: 'own-right' | 'left'
   clock: 'auto' | '12h' | '24h'
-  /** Calls open in their own window (D821). */
   popOutCalls: boolean
   isAutoplay: boolean
   composerStyle: 'new' | 'compact'
-  /** The arm of the composer A/B test the account falls in (D950), never the id. */
   composerArm: 'new' | 'compact'
-  /** The prompt of the automatic translation, or `off`. */
   autoTranslate: string
   browser: 'chrome' | 'edge' | 'firefox' | 'safari' | 'other'
   os: 'mac' | 'windows' | 'linux' | 'ios' | 'android' | 'other'
-  /** Runs in its own window (`display-mode: standalone`). */
   isInstalled: boolean
-  /** Runs in the frame of Twake Space (`/embed/`). */
   isEmbedded: boolean
-  /** Accounts signed in on this browser, 1 to 5. */
   accountCount: number
-  /** Width of the window of this moment, in coarse buckets (D947). */
   viewport: WidthBucket
-  /** Width of the screen, in coarse buckets (D947). */
   screen: WidthBucket
 }
 
-/**
- * Actions of the screens themselves (no use case behind them): they change
- * what is shown, not the data.
- */
 export type UiActionEvent =
   | {
       name: 'ui_clicked'
-      /** The static `data-testid` of the control, or `unknown`. */
       target: string
       role: string
-      /** A route pattern, never a URL with ids. */
       view: string
       input: InputMethod
-      /** The state a switch, checkbox or radio is set to; absent otherwise. */
       checked?: boolean
     }
   | { name: 'page_left'; view: string; durationMs: number }
   | {
       name: 'dialog_left'
-      /** The static `data-testid` of the dialog, or `unknown`. */
       dialog: string
-      /** The route pattern under the dialog. */
       view: string
-      /** Visible time; a hidden page reports it so far, then counts again. */
       durationMs: number
     }
   | { name: 'session_started' }
   | { name: 'mail_share_cancelled'; input: InputMethod }
   | {
       name: 'ui_rage_clicked'
-      /** The static `data-testid` of the control clicked again and again. */
       target: string
-      /** The route pattern of the first click of the burst. */
       view: string
-      /** Clicks of the burst, within 1 s of its first one: 3 or more. */
       count: number
     }
   | SettingsSnapshotEvent
   | {
       name: 'performance_measured'
-      /**
-       * The Web Vitals of the page, then the measures of the app:
-       * `accounts_start`, `sso_wait` and `first_rooms` add up to `room_list`.
-       */
       metric:
         | 'INP'
         | 'LCP'
@@ -129,14 +91,8 @@ export type UiActionEvent =
         | 'sso_wait'
         | 'first_rooms'
         | 'room_open'
-      /** Milliseconds, rounded; CLS is its score times 1000. */
       value: number
-      /** One report in `sampleRate` sends it; 1: every one. */
       sampleRate: number
-      /**
-       * In the frame of Twake Space, as in `settings_snapshot`. Such a page may
-       * load while hidden, so its paint times are not comparable.
-       */
       isEmbedded: boolean
     }
   | { name: 'session_ended'; activeMs: number }
@@ -167,10 +123,6 @@ export type UiActionEvent =
   | {
       name: 'call_window_changed'
       roomId: string
-      /**
-       * Sent to its window, back to the room, moved or resized there; out of
-       * the tab in a window of the browser, or back in.
-       */
       change:
         | 'detached'
         | 'expanded'
@@ -183,7 +135,6 @@ export type UiActionEvent =
   | {
       name: 'call_channel_shown'
       roomId: string
-      /** The channel in place of the thread of the call; false: back to it. */
       isShown: boolean
       input: InputMethod
     }
@@ -196,15 +147,12 @@ export type UiActionEvent =
   | {
       name: 'thread_window_expanded'
       roomId: string
-      /** The thread in place of the conversation; false: back to its window. */
       isExpanded: boolean
       input: InputMethod
     }
   | {
       name: 'thread_room_opened'
-      /** The room of the thread, opened from its window. */
       roomId: string
-      /** The subtitle « Thread in <room> » or the « … » menu. */
       source: 'subtitle' | 'menu'
       input: InputMethod
     }
@@ -240,9 +188,7 @@ export type UiActionEvent =
   | {
       name: 'mention_jumped'
       roomId: string
-      /** The mention is a reply: the window of its thread opens. */
       isThread: boolean
-      /** Unread mentions of the room at the click. */
       count: number
       input: InputMethod
     }
@@ -266,7 +212,6 @@ export type UiActionEvent =
       name: 'drive_files_picked'
       roomId: string
       count: number
-      /** Sent as attachments, or as public links of Drive (D200). */
       as: 'attachment' | 'link'
       input: InputMethod
     }
@@ -280,7 +225,6 @@ export type UiActionEvent =
   | {
       name: 'assistant_summary_period_picked'
       roomId: string
-      /** The kind of period, never a date. */
       period: 'unread' | 'today' | 'days7' | 'days30' | 'range'
       input: InputMethod
     }
@@ -323,7 +267,6 @@ export type UiActionEvent =
   | {
       name: 'room_list_bulk_action'
       action: 'mark_read' | 'mute' | 'favourite' | 'leave'
-      /** How many rooms the action was for. */
       count: number
       input: InputMethod
     }
@@ -331,7 +274,6 @@ export type UiActionEvent =
       name: 'message_bulk_action'
       roomId: string
       action: 'copy' | 'forward' | 'delete' | 'download'
-      /** How many messages the action was for. */
       count: number
       input: InputMethod
     }
@@ -458,71 +400,43 @@ export type UiActionEvent =
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'room_start_jumped'; roomId: string; input: InputMethod }
   | {
-      /** « Schedule a meeting » of a room: the form of Twake Calendar (D672). */
       name: 'meeting_form_opened'
       input: InputMethod
     }
   | {
-      // Closed by Calendar or by Chat, not always by an input
       name: 'meeting_form_closed'
-      /**
-       * Created, or left; `unavailable`: Calendar could not show its form
-       * in Chat (failed, or not shown in 30 s), which opens in a tab.
-       */
       outcome: 'created' | 'cancelled' | 'unavailable'
-      /**
-       * The members prefilled, and those without an address to prefill; both
-       * 0 when it closed before the members were read.
-       */
       attendeeCount: number
       missingCount: number
     }
   | {
-      /** « Create a task » on a message: the form of Twake Tasks. */
       name: 'task_form_opened'
       input: InputMethod
     }
   | {
-      // Closed by Tasks or by Chat, not always by an input
       name: 'task_form_closed'
-      /**
-       * Saved, or left; `unavailable`: Tasks could not show its form in Chat
-       * (failed, or not shown in 30 s), which opens in a tab.
-       */
       outcome: 'created' | 'cancelled' | 'unavailable'
     }
   | {
-      /** The section of a task changed on its card, once Tasks saved it (D932). */
       name: 'task_card_section_changed'
     }
   | {
-      /** The assignees of a task changed on its card, once Tasks saved them (D932). */
       name: 'task_card_assignees_changed'
-      /** How many people the task has now. */
       count: number
     }
   | {
-      /**
-       * « Yes » or « No » on the card of a meeting, by a reader it invites
-       * (D775): the event in Twake Calendar, in a dialog of Chat or, when
-       * it cannot show there, in a tab; tracked at the click.
-       */
       name: 'meeting_answer_opened'
       roomId: string
       answer: 'accepted' | 'declined'
     }
   | {
       name: 'profile_email_opened'
-      /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean
-      /** In the composer of Twake Mail in a dialog of Chat (D65), not a tab. */
       isInWindow: boolean
       input: InputMethod
     }
   | {
-      // Closed in Twake Mail: no input of Chat
       name: 'profile_email_closed'
-      /** Sent, kept in the drafts of Twake Mail, or left without a draft. */
       outcome: 'sent' | 'draft' | 'cancelled'
     }
   | { name: 'quick_switcher_opened'; input: InputMethod }
@@ -531,9 +445,7 @@ export type UiActionEvent =
   | {
       name: 'quick_switcher_room_opened'
       input: InputMethod
-      /** A channel of the public directory, joined on the way. */
       isFromDirectory: boolean
-      /** A message found in the local index, opened at its place. */
       isMessage: boolean
     }
   | { name: 'room_list_message_opened'; input: InputMethod }
@@ -543,7 +455,6 @@ export type UiActionEvent =
       name: 'room_link_card_opened'
       roomId: string
       input: InputMethod
-      /** The button of the card (Open, View), else a click on the card. */
       isButton: boolean
     }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
@@ -562,7 +473,6 @@ export type UiActionEvent =
       name: 'voice_message_sent'
       roomId: string
       durationMs: number
-      /** Sent by itself at the 30-minute limit. */
       isAtLimit: boolean
       input: InputMethod
     }
@@ -581,7 +491,6 @@ export type AnalyticsEvent =
       name: 'call_started'
       roomId: string
       isVideo: boolean
-      /** Started without ringing; absent otherwise. */
       isQuiet?: true
       input: InputMethod
     }
@@ -674,11 +583,8 @@ export type AnalyticsEvent =
       name: 'room_created'
       kind: NewRoomKind
       isInSpace: boolean
-      /** Listed in the public directory (D42). */
       isPublic: boolean
-      /** End-to-end encrypted from its creation (D187). */
       isEncrypted: boolean
-      /** Who may follow a Broadcast (D90). */
       access?: PageAccess
       input: InputMethod
     }
@@ -840,9 +746,7 @@ export type AnalyticsEvent =
       roomId: string
       field: 'name' | 'topic' | 'avatar' | 'access'
       input: InputMethod
-      /** With `access`, when changed: who may now join. */
       joinRule?: JoinRuleChoice
-      /** With `access`, when changed: whether the directory lists it. */
       isListed?: boolean
     }
   | { name: 'room_settings_save_failed'; roomId: string; errorCode: string }
@@ -866,9 +770,7 @@ export type AnalyticsEvent =
       input: InputMethod
       isReply: boolean
       mentionCount: number
-      /** The text is a command of a bot of the room (MSC4332). */
       isBotCommand: boolean
-      /** Sent without sound; absent otherwise. */
       isSilent?: boolean
     }
   | { name: 'message_retried'; roomId: string; input: InputMethod }
@@ -919,7 +821,6 @@ export type AnalyticsEvent =
       name: 'message_asked_assistant'
       roomId: string
       input: InputMethod
-      /** Absent for a plain « Ask my assistant ». */
       task?: AssistantTask
     }
   | { name: 'message_ask_assistant_failed'; roomId: string; errorCode: string }
@@ -927,16 +828,11 @@ export type AnalyticsEvent =
       name: 'message_pinned'
       roomId: string
       isPinned: boolean
-      /** How many messages were pinned or unpinned in the update. */
       count: number
       input: InputMethod
     }
   | { name: 'message_pin_failed'; roomId: string; errorCode: string }
   | {
-      /**
-       * A meeting associated with a room (lot 3 of Meetings in Chat): a new
-       * one from the form of Twake Calendar, one picked in its list, or a card already in the room.
-       */
       name: 'meeting_associated'
       roomId: string
       source: 'new' | 'picked' | 'card'
@@ -1093,13 +989,9 @@ export type AnalyticsEvent =
       name: 'composer_style_changed'
       style: ComposerStyle
       input: InputMethod
-      /** The first-run dialog, or Settings › Appearance. */
       source: 'dialog' | 'settings'
-      /** The dialog only: the style it started on (the arm of the account, D950). */
       preselected?: ComposerStyle
-      /** The dialog only: the user left it on the preselected style. */
       kept?: boolean
-      /** Width of the window and of the screen, in coarse buckets (D947). */
       viewport: WidthBucket
       screen: WidthBucket
     }
@@ -1107,7 +999,6 @@ export type AnalyticsEvent =
   | {
       name: 'notification_schedule_changed'
       enabled: boolean
-      /** How many days are listed; never the time zone. */
       days: number
       start: string
       end: string
@@ -1170,13 +1061,11 @@ export type AnalyticsEvent =
       roomId: string
       field: 'cover' | 'accent_color'
       input: InputMethod
-      /** With `accent_color`: the colour chosen, a hex of the palette. */
       color?: string
     }
   | { name: 'page_style_save_failed'; roomId: string; errorCode: string }
   | {
       name: 'invitation_sent'
-      /** `unknown`: what was typed is neither an address nor a number */
       medium: InvitationMedium | 'unknown'
       input: InputMethod
     }
@@ -1192,7 +1081,6 @@ export type AnalyticsEvent =
       name: 'room_opened'
       roomId: string
       input: InputMethod
-      /** `unknown`: not in the room list yet, or the list could not be read. */
       kind: 'direct' | 'discussion' | 'broadcast' | 'space' | 'unknown'
     }
   | { name: 'more_rooms_requested' }

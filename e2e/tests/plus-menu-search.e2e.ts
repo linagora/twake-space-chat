@@ -1,6 +1,3 @@
-// The « + » menu with search (need of Clément, 2026-12-16): « + » opens the
-// actions above the composer and becomes « Close »; the field becomes the
-// search, the draft waits and comes back, nothing of the search is sent.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -50,7 +47,6 @@ test('the « + » searches its actions, keeps the draft and sends nothing', asyn
   await expect(screen.getByTestId('composer-input')).toBeFocused()
   await expect(screen.getByTestId('composer-input')).toHaveText(draft)
 
-  // Keyboard only: open, filter, Enter runs the poll row, the draft stays
   await screen.getByTestId('composer-attach').click()
   await screen.getByRole('combobox', { name: 'Type to search' }).fill('poll')
   await browser.keyboard.press('Enter')

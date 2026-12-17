@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-03: a link to a room shows a card of the room: avatar,
-// name, « kind · N members », its topic cut at two lines, and one button.
-// The card is not a button that holds a button.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'

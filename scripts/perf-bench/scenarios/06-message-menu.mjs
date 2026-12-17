@@ -1,6 +1,3 @@
-// The menu of a message (« … » and right click) and what each item opens.
-// Everything written goes to « Perf write B » only; the second person of
-// that room is load000, who reads, reacts and writes through the API.
 import { call, login, room } from '../matrix.mjs'
 import {
   WRITE,
@@ -16,7 +13,6 @@ import {
 } from './05-composer.mjs'
 
 const GROUP = 'Message menu'
-// Where « Forward » sends: the room of the message is not offered, so we own another
 const FORWARD = 'Perf forward B'
 const MENU = '[data-testid="message-menu-items"]'
 
@@ -26,12 +22,10 @@ const roomIdOf = page =>
   decodeURIComponent(
     new URL(page.url()).pathname.split('/rooms/')[1].split('/')[0]
   )
-/** The id of the event of a bubble (`message-<id>`). */
 const eventIdOf = async bubble =>
   (await bubble.getAttribute('id')).replace(/^message-/, '')
 let txn = 0
 
-/** `user` (a load account) writes in the room; the bubble once it is on screen. */
 async function otherWrites(page, text) {
   const roomId = roomIdOf(page)
   await call(
@@ -45,7 +39,6 @@ async function otherWrites(page, text) {
   return bubble
 }
 
-/** load000 reads up to the event of `bubble`. */
 async function otherReads(page, bubble) {
   await call(
     'POST',
@@ -64,7 +57,6 @@ const closeMenu = async page => {
     .catch(() => {})
 }
 
-/** A scenario of the menu: the room is open, `target(ctx)` makes the bubble to act on. */
 const menu = (name, { warm, reset, ...rest }) => ({
   group: GROUP,
   name,
@@ -82,7 +74,6 @@ const menu = (name, { warm, reset, ...rest }) => ({
 
 const own = ctx => send(ctx.page, stamp('Perf menu'))
 
-/** Opens the menu of a fresh own message, then measures the click on `itemId`. */
 const item = (name, itemId, done, extra = {}) =>
   menu(name, {
     async run(ctx) {
@@ -175,7 +166,6 @@ export const scenarios = [
           }
         }
       )
-      // Back to no pin: the next run starts without
       ctx.pinned = bubble
       return result
     },
@@ -196,7 +186,6 @@ export const scenarios = [
     appear: '[data-testid="forward-dialog"]'
   }),
   menu('Menu: Forward to a room (dialog closed, message sent)', {
-    // The room itself is not offered: a room of ours holds the copies
     async warm(ctx) {
       const { page } = ctx
       const bubble = await own(ctx)
@@ -280,7 +269,6 @@ export const scenarios = [
     async run(ctx) {
       const { page } = ctx
       const bubble = await own(ctx)
-      // Edited from the API as the same person: the bubble says « (edited) »
       const text = stamp('Perf edited')
       await call(
         'PUT',
@@ -320,7 +308,6 @@ export const scenarios = [
     async run(ctx) {
       const { page } = ctx
       const bubble = await otherWrites(page, stamp('Perf question'))
-      // A reply that quotes it, then « Move to thread » on that reply
       await hover(page, bubble)
       await bubble.getByTestId('message-reply-quick').click()
       await page.getByTestId('composer-context').waitFor()

@@ -18,15 +18,6 @@ import { type useTimelineHistory } from './useTimelineHistory'
 
 type History = ReturnType<typeof useTimelineHistory>
 
-/**
- * The top of the timeline, above the messages: older messages to load, the
- * date of a Delete chat, the link to the room this one replaced, the earlier
- * conversations with the person of a direct message, a room that is not
- * there, the wait, and the landing of a space. Each part decides
- * nothing: `timelineHeadOf` (domain) says which show.
- *
- * Used by: ChatPane (first children of its Timeline).
- */
 export function TimelineHead({
   roomId,
   room,
@@ -39,7 +30,6 @@ export function TimelineHead({
     'head' | 'via' | 'archivedRoom' | 'isLanding' | 'view' | 'listedRoom'
   >
   loadOlder: History['loadOlder']
-  /** The landing of a space opens its info. */
   onOpenInfo: () => void
 }): ReactElement {
   const { head, view, listedRoom } = room
@@ -81,8 +71,6 @@ function OlderMessages({
     <Stack align="center" paddingY={1}>
       <Button
         size="small"
-        // Not `disabled`: the button pressed keeps the focus of the
-        // keyboard while the page loads (WCAG 2.4.3)
         aria-disabled={loadOlder.isPending}
         data-testid="chat-older"
         onClick={() => {
@@ -95,7 +83,6 @@ function OlderMessages({
   )
 }
 
-/** A chat that came back after Delete chat (D186). */
 function DeletedBefore({ date }: { date: number | null }): ReactElement | null {
   const { t, lang } = useI18n()
   if (date === null) return null
@@ -116,10 +103,6 @@ function DeletedBefore({ date }: { date: number | null }): ReactElement | null {
   )
 }
 
-/**
- * An upgraded room: its history goes on in the old one, which opens at its
- * end, the tombstone; one the user is not in offers to join (#462).
- */
 function Predecessor({
   roomId
 }: {
@@ -190,13 +173,6 @@ function Loading({ state }: { state: Head['loading'] }): ReactElement | null {
   return null
 }
 
-/**
- * The button « Jump to latest » of the Timeline, with the count of the
- * messages below, while the reader is away from the bottom; undefined at the
- * bottom.
- *
- * Used by: ChatPane (`newBelow` of its Timeline).
- */
 export function useJumpToLatest(
   roomId: string,
   history: History,
@@ -217,7 +193,6 @@ export function useJumpToLatest(
         input: 'pointer'
       })
       history.stickToBottom()
-      // The button goes away: the focus stays in the conversation
       scroller.current?.focus()
     }
   }

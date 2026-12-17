@@ -1,11 +1,3 @@
-// One suite of behaviours for `DriveShareReader`, run against the in-memory
-// fake (`npm test`) and against the adapter of Twake Drive with its stack
-// played (`TwakeDriveShareReader.spec.ts`), so that the two keep saying the
-// same (D446).
-//
-// A card under a message shows the file of a public share, read with its
-// sharecode alone: the port answers what the share holds, or null for any
-// failure (an unknown or expired sharecode included), never throwing.
 import {
   type DriveShareReader,
   type DriveShareSummary
@@ -18,11 +10,8 @@ interface ShareRef {
 
 export interface DriveShareReaderSubject {
   port: DriveShareReader
-  /** A share of one file, and what the port must say of it. */
   file: { link: ShareRef; summary: DriveShareSummary }
-  /** A share of a folder. */
   folder: { link: ShareRef; summary: DriveShareSummary }
-  /** A sharecode that no share has, on a stack that answers. */
   unknown: ShareRef
 }
 

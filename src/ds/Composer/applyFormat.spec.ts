@@ -8,7 +8,6 @@ import {
   type TextFormat
 } from './applyFormat'
 
-/** The text after the change, with « [ » and « ] » around the selection. */
 const run = (marked: string, format: Exclude<TextFormat, 'link'>): string => {
   const start = marked.indexOf('[')
   const end = marked.indexOf(']') - 1
@@ -86,8 +85,6 @@ describe('formatOfKey', () => {
     ).toBe('code_block')
   })
 
-  // On a Mac, Ctrl works for the formats as ⌘ does, like the keys of
-  // Settings › Shortcuts (Clément, 2026-11-20)
   it.each<[string, Partial<Press>]>([
     ['⌘B', { metaKey: true }],
     ['Ctrl+B', { ctrlKey: true }],

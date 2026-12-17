@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { describeEncryptionContract } from '@/application/ports/contracts/Encryption.contract'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
@@ -12,7 +11,6 @@ describe('MatrixEncryption', () => {
   })
 
   describeEncryptionContract(async () => {
-    // A new user on every case: the account starts without any encryption
     const id = `${RUN}${String(users.length)}`
     const me = await startUser(`encryptioncontract${id}`)
     const other = await startUser(`encryptioncontractother${id}`)
@@ -26,7 +24,6 @@ describe('MatrixEncryption', () => {
       otherMember: {
         userId: other.chat.client.getUserId() ?? '',
         deviceId: other.chat.client.getDeviceId() ?? '',
-        // Cross-signing set up signs the device with the new identity
         publishIdentity: async () => {
           const encryption = other.chat.encryption
           const set = await encryption.saveRecoverySetup(

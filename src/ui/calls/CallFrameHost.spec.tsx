@@ -19,18 +19,11 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { CallFrameHost } from './CallFrameHost'
 import { CallFrameSlot } from './CallFrameSlot'
 
-// The host of the call in a frame of Meet (D657): one element, mounted once
-// above the routes, in which the adapter draws the iframe. The iframe never
-// changes parent (moving it reloads it, which leaves the call): the host is
-// `position: fixed`, laid over the slot (`CallFrameSlot`) that the room, the
-// window of the call or the page of Twake Space draws where the call shows.
-
 jest.mock('@/app/twakeSpace', () => ({ claimPage: () => undefined }))
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
 }))
 
-// The controls of the call, as far as the frame goes: state, room, listeners
 const control: {
   state: FrameState
   roomId: string | null
@@ -69,7 +62,6 @@ function setFrame(state: FrameState, roomId: string | null = 'r'): void {
   })
 }
 
-// jsdom lays nothing out: the rectangle of a slot is what the test says
 const rects = new Map<string, DOMRect>()
 const rectOf = (
   left: number,
@@ -88,7 +80,6 @@ const rectOf = (
   toJSON: () => ({})
 })
 
-/** One frame of animation: what the host does at each tick of the screen. */
 const tick = (): void => {
   act(() => {
     jest.advanceTimersByTime(34)
@@ -101,7 +92,6 @@ const host = (): HTMLElement => screen.getByTestId('call-frame-host')
 
 type Where = 'room' | 'window' | 'nowhere' | 'both'
 
-/** Where the call shows: the slot of the room, or the one of the window. */
 function Sites({
   where
 }: {
@@ -382,8 +372,6 @@ describe('where the frame shows', () => {
     expect(host().style.visibility).not.toBe('hidden')
   })
 
-  // A slot with no room (below 769 px the column of the call is 0 wide): the
-  // host would stay visible as a 0 by 0 box, in the way of what is under it.
   it.each([
     ['no width', rectOf(10, 20, 0, 200)],
     ['no height', rectOf(10, 20, 300, 0)],
@@ -495,12 +483,6 @@ describe('the frame for people who cannot see it', () => {
   })
 })
 
-// Two places, one layer each (D657). The room: the call is part of the page,
-// so under the windows of the threads (FloatingWindow, theme drawer), under
-// the floating pane of the info (raised by the shell to appBar + 2, see the
-// notes), over the cover of the page of Twake Space (CallCover, appBar). The
-// window of the call: over the windows of the threads, UNDER the CallWindow
-// (drawer + 2), whose body then lets it show and take the clicks.
 describe('the layer of the frame follows its place', () => {
   const { zIndex } = createTheme(ACCESSIBLE_THEME)
   const layerOf = (): number => Number(host().style.zIndex)
@@ -567,10 +549,6 @@ describe('the layer of the frame follows its place', () => {
   })
 })
 
-// The code of today mounts one slot at a time (useIsCallInRoom is false once
-// detached, and FloatingCall shows only a call that left its room), but a
-// slot that stays mounted a frame too long, or a future site, must not send
-// the frame to the wrong place: the window of the call wins, else the room.
 describe('two slots at once', () => {
   it('follows the slot of the window, wherever it is in the document', () => {
     renderSites('both')
@@ -620,9 +598,6 @@ describe('two slots at once', () => {
   })
 })
 
-// The loop runs at each frame of the screen for the whole call. A write to a
-// style asks the browser to recompute styles even with the same value, so it
-// writes only what changed (the host is not React-drawn per frame, D657).
 describe('the loop writes only what moved', () => {
   const WRITTEN = [
     'left',
@@ -633,7 +608,6 @@ describe('the loop writes only what moved', () => {
     'zIndex'
   ] as const
   let writes: Record<string, number>
-  // The setters of jsdom, taken before any spy: one spy per test, then restored
   const originals = Object.fromEntries(
     WRITTEN.map(name => [
       name,

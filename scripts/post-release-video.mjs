@@ -1,6 +1,3 @@
-// Posts a feature video (m.video with its thumbnail) to the release-notes rooms.
-// node scripts/post-release-video.mjs <file.mp4> <caption> <width> <height> <durationMs> [--send]   (ONLY=dev|ng for one room)
-// The thumbnail (info.thumbnail_url) is the first frame, taken by ffmpeg: without it clients show a black box.
 /* eslint-disable no-console -- a script run by hand reports on the console */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'

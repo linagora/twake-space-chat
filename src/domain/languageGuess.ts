@@ -3,7 +3,6 @@ import { type ScribePrompt } from './scribe'
 
 type Language = 'fr' | 'en' | 'de' | 'es' | 'it' | 'ru' | 'mn' | 'vi'
 
-/** The languages told apart by their common words. */
 type LatinLanguage = 'fr' | 'en' | 'de' | 'es' | 'it'
 
 const LANGUAGE_OF: Partial<Record<ScribePrompt, Language>> = {
@@ -17,9 +16,6 @@ const LANGUAGE_OF: Partial<Record<ScribePrompt, Language>> = {
   'translate-mongolian': 'mn'
 }
 
-// ponytail: a few stopwords and scripts, not a language detector. It tells
-// apart the languages of the Scribe on a sentence; anything it is not sure
-// of is left alone (null), so the brake errs on « no request »
 const STOPWORDS: Record<LatinLanguage, ReadonlySet<string>> = {
   fr: new Set(
     "le la les de des du un une et est pas que qui pour dans sur avec ce je tu nous vous il elle on mais ou ça c'est".split(
@@ -48,16 +44,13 @@ const STOPWORDS: Record<LatinLanguage, ReadonlySet<string>> = {
   )
 }
 
-/** Letters only Vietnamese writes, tone marks included. */
 const VIETNAMESE = /[ơưăđạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/u
 
-/** The two Cyrillic letters of Mongolian that Russian does not write. */
 const MONGOLIAN = /[өү]/u
 
 const MIN_WORDS = 4
 const MIN_HITS = 2
 
-/** A language by its stopwords: a clear winner, else null. */
 function guessByStopwords(text: string): LatinLanguage | null {
   const words =
     text
@@ -81,19 +74,12 @@ function guessLanguage(text: string): Language | null {
   const cyrillic = letters.filter(letter =>
     /\p{Script=Cyrillic}/u.test(letter)
   ).length
-  // Mongolian without ө nor ү reads as Russian: nothing else tells them apart
   if (letters.length > 0 && cyrillic * 2 > letters.length)
     return MONGOLIAN.test(lower) ? 'mn' : 'ru'
   if (VIETNAMESE.test(lower)) return 'vi'
   return guessByStopwords(lower)
 }
 
-/**
- * Whether a text is already in the language of a translate prompt: true, it
- * is (no translation), false, it is clearly another one (translate), null,
- * cannot tell: too short, emoji or links only, a tie (no translation either).
- * Conservative on purpose: every false costs a request to the Scribe (D617).
- */
 export function isLikelyIn(text: string, prompt: ScribePrompt): boolean | null {
   const target = LANGUAGE_OF[prompt]
   const guess = guessLanguage(text)
@@ -101,11 +87,6 @@ export function isLikelyIn(text: string, prompt: ScribePrompt): boolean | null {
   return guess === target
 }
 
-/**
- * The language the Scribe translates a message into by itself, the setting
- * on (`prompt`): a text of someone else, clearly in another language;
- * undefined otherwise. Whether the room allows it is the caller's.
- */
 export function autoTranslationOf(
   message: Message,
   prompt: ScribePrompt | null

@@ -1,7 +1,3 @@
-// « Discuss in Chat » from Twake Mail (contract C4): Mail starts the cozy
-// intent SHARE on `io.cozy.mails` with `{ subject, from: { name?, email },
-// date, excerpt, mailUrl }`; Chat posts one message in a room: the comment
-// when there is one, a blank line, then the mail as a quote block.
 import { mailShareText, parseMailShare } from './mailShare'
 import { markdownToHtml } from './markdown'
 

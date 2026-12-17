@@ -1,12 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// PR #1379, e2e former-conversations.e2e.ts:58 (2026-11-20): « Message »
-// clicked as the page loads, before the sync brought the rooms, chose among
-// the rooms the client held (none) and opened the empty DM of m.direct, or
-// an older group, written to m.direct for good. The conversation with a
-// person is chosen on every candidate, whatever the list loaded: the room
-// index and the server copy of m.direct find them, and the rule runs once
-// the sync brought them (no timer decides; see the cold run of
-// directRoomScenarios).
 import { EventType } from 'matrix-js-sdk'
 
 import { startUser, waitFor, type ChatUser } from './chatUsers'
@@ -62,7 +53,6 @@ async function signUp(name: string): Promise<Account> {
 
 let seq = 0
 
-/** A room of two made by `a` as an older client did, joined by `b`. */
 async function roomOfTwo(
   a: Account,
   b: Account,
@@ -102,12 +92,6 @@ const readAccountData = (account: Account, type: string): Promise<Json> =>
     account.token
   ).catch((): Json => ({}))
 
-/**
- * Holds the response of the first request of the room list (sliding sync,
- * not the room index) until `release`, so that « Message » is clicked
- * before the client holds any room, as in the e2e. Released after 20 s
- * anyway: the client must not hang if it awaits that response to start.
- */
 function holdFirstSync(): { release: () => void; restore: () => void } {
   const realFetch = globalThis.fetch
   let release = (): void => undefined
@@ -149,7 +133,6 @@ interface Seeded {
   emptyDm: string
 }
 
-/** Empty DM in m.direct of a, older group, newer group, both with messages. */
 async function seed(tag: string): Promise<Seeded> {
   const a = await signUp(`early${RUN}${tag}a`)
   const b = await signUp(`early${RUN}${tag}b`)
@@ -167,7 +150,6 @@ async function seed(tag: string): Promise<Seeded> {
   return { a, b, olderGroup, newerGroup, emptyDm }
 }
 
-/** « Message » on the profile of b: what opened, and what m.direct got. */
 async function writeToB(
   user: ChatUser,
   seeded: Seeded,
@@ -204,7 +186,6 @@ describe('« Message » before the sync brought the rooms (PR #1379)', () => {
     let releasing: ReturnType<typeof setTimeout> | undefined
     try {
       user = await startUser(seeded.a.name, { isNewDevice: true })
-      // Clicked 0.5 s after the page loaded: the rooms come 2 s later
       const outcome = await writeToB(user, seeded, () => {
         releasing = setTimeout(held.release, 2_000)
       })
@@ -222,9 +203,6 @@ describe('« Message » before the sync brought the rooms (PR #1379)', () => {
     }
   }, 120_000)
 
-  // Control, same seed: once the client holds every room, the rule of the
-  // choice opens the newer group (the expectation above is the need, not a
-  // guess)
   it('opens the newer group when clicked once the client holds every room', async () => {
     const seeded = await seed('s')
     const { olderGroup, newerGroup, emptyDm } = seeded

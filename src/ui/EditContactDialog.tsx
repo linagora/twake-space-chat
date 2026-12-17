@@ -19,10 +19,6 @@ import { lengthHint } from './lengthHint'
 import { addressBookQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * Renames a person of the address book of the user (ToM keeps no more than
- * that name: the e-mail and phone are the person's own).
- */
 export function EditContactDialog({
   userId,
   contactId,

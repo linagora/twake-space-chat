@@ -1,4 +1,3 @@
-// Reporting a room to the administrators of the homeserver, from its info.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

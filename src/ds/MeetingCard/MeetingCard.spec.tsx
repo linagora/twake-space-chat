@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// The card of a meeting of Twake Calendar in a message (D769, Figma
-// « Calendar / Event Invitation Card », Created): a date tile, the title,
-// when it is, and its links. What it says comes in its props; which label a
-// link gets is decided by the screen (MessageItem.meeting.spec.tsx).
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { type ComponentProps, type ReactNode } from 'react'
 
@@ -47,11 +43,9 @@ describe('MeetingCard', () => {
   it('shows the day of the meeting, its title and when it is', () => {
     renderCard()
 
-    // The tile: its month and its day, each its own words
     expect(screen.getByText('Nov')).toBeTruthy()
     expect(screen.getByText('12')).toBeTruthy()
     expect(screen.getByText('Sprint review')).toBeTruthy()
-    // Design « B modified »: the short line « day · hours », no visible « When »
     expect(screen.getByText('Thursday, Nov 12 · 9:00 – 10:00 AM')).toBeTruthy()
   })
 
@@ -64,9 +58,6 @@ describe('MeetingCard', () => {
     expect(join.getAttribute('rel')).toContain('noopener')
   })
 
-  // Decision 2026-11-20: the orange join only for a link the screen vouches
-  // for (the origin of Meet); any other is a plain link with its host, as
-  // the Calendar link is, never a button that wraps a long host
   it('draws a link the screen does not vouch for as a plain link, never as the join', () => {
     const href = 'https://meet.twake.test.evil.test/abc'
     const { onCopy } = renderCard({
@@ -87,7 +78,6 @@ describe('MeetingCard', () => {
     expect(link.getAttribute('rel')).toContain('noopener')
     expect(screen.queryByTestId('meeting-join')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Join' })).toBeNull()
-    // Its copy stays
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy()
     expect(onCopy).not.toHaveBeenCalled()
   })
@@ -96,7 +86,6 @@ describe('MeetingCard', () => {
     const { onCopy } = renderCard()
 
     const copy = screen.getByRole('button', { name: 'Copy link' })
-    // ds/IconAction: the name in a tooltip, never in a native title
     expect(copy.getAttribute('title')).toBeNull()
     fireEvent.click(copy)
 
@@ -164,14 +153,6 @@ describe('MeetingCard', () => {
     )
   })
 
-  /*
-   * Meeting card v2 (Clément, 2026-11-20, after the preview of Calendar):
-   * the card shows who is invited, as avatars and « N participants ». Never
-   * their replies: the card is the meeting as created, a reply given later
-   * would not reach it. Each avatar is drawn by the screen, as the app draws
-   * that person (MessageItem.meeting.spec.tsx); the card lays them out.
-   */
-  /** The avatar the screen draws for a person: here their initials. */
   const avatar = (initials: string): ReactNode => (
     <span key={initials}>{initials}</span>
   )
@@ -213,10 +194,6 @@ describe('MeetingCard', () => {
     expect(avatars.length).toBeLessThan(letters.length)
   })
 
-  /*
-   * « Yes | No » of design « B modified »: one group of two halves, named
-   * for screen readers, each half a real button. Colours are not pinned.
-   */
   const answers = (onAnswer: jest.Mock): Partial<Props> => ({
     answers: {
       label: 'Will you attend?',
@@ -257,21 +234,11 @@ describe('MeetingCard', () => {
   })
 })
 
-/*
- * Redesign of the header after the Figma frame « Event card » (Bob, 2026-12-15,
- * node 44390:12286): the date icon is a white square whose top band is the
- * orange of the theme (its warning scale, #ff8f00 at 16 % in the Figma; D245:
- * a colour of the theme, never a raw hex) holding the month in its contrast text;
- * the day sits under it. The link to Calendar is in the primary (blue) colour
- * of the theme, never the orange of the old card. jsdom draws no layout: only
- * the colours of the elements are read.
- */
 describe('MeetingCard, header after the Figma frame', () => {
   const isWarningScale = (value: string): boolean =>
     /^var\(--twake-palette-warning-[\w-]+\)$/.test(value)
   const NO_FILL = ['', 'transparent', 'rgba(0, 0, 0, 0)']
 
-  /** The first ancestor of the month (itself included) with a background. */
   function bandOfMonth(): HTMLElement {
     let node: HTMLElement | null = screen.getByText('Nov')
     while (node && node.dataset.testid !== 'meeting-card') {
@@ -325,7 +292,6 @@ describe('MeetingCard, header after the Figma frame', () => {
   })
 })
 
-// D632: the title is what a user wrote in Calendar: its own direction.
 describe('MeetingCard, worst-case data', () => {
   it('reads a title in Arabic from right to left', () => {
     const title = 'اجتماع مراجعة الربع السنوي'
@@ -334,7 +300,6 @@ describe('MeetingCard, worst-case data', () => {
     expect(isolatesText(title)).toBe(true)
   })
 
-  // The paragraph aligns its lines on the side of its own direction
   it('gives the paragraph of the title the direction of the text, not only a span inside it', () => {
     const title = 'اجتماع مراجعة الربع السنوي'
     renderCard({ title })
@@ -344,7 +309,6 @@ describe('MeetingCard, worst-case data', () => {
     )
   })
 
-  // The tile grows with the text size of the settings (D261): rem, no px
   it('sizes the month and the day of the tile in rem, as the text size of the settings', () => {
     renderCard()
 
@@ -361,7 +325,6 @@ describe('MeetingCard, worst-case data', () => {
   })
 })
 
-// Cases the mutants of the card asked for: what the reader sees or can do
 describe('MeetingCard, details of its parts', () => {
   const avatar = (initials: string): ReactNode => (
     <span key={initials}>{initials}</span>

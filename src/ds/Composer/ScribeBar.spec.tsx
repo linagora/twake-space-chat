@@ -30,8 +30,6 @@ function scribeBar(isOpen: boolean): ReactElement {
   )
 }
 
-// The chip of Library Twake, as in the filters of the room list: 12 px
-// medium, 0.5 px of letter spacing
 const isChipText = (element: HTMLElement): void => {
   const style = getComputedStyle(element)
   expect(['0.75rem', '12px']).toContain(style.fontSize)

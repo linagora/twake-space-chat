@@ -17,11 +17,6 @@ import {
   useIsInCall
 } from './useCall'
 
-// While the frame of Meet opens, the user is not yet in the call for the
-// controls (`currentRoomId` is null), but the screens already show the call:
-// the room of the call shows its slot, the page does not say "no call" for a
-// moment and then show the call (D657, D660: `frameState`, `frameRoomId`).
-
 const mockApp: { current: { calls: { callControls: unknown } } } = {
   current: { calls: { callControls: null } }
 }

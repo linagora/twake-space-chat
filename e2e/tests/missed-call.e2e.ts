@@ -1,5 +1,3 @@
-// A call nobody answered shows in the activity, on its count and in the
-// conversation (DECISION.md D577). Opening the room reads it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -35,6 +33,5 @@ test('a missed call shows in the activity and in its room, then counts no more',
   await expect(screen.getByTestId('activity-count')).toHaveCount(0, {
     timeout: 30_000
   })
-  // Read, it stays listed, as a mention read does
   await expect(row).toBeVisible()
 })

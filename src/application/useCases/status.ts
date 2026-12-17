@@ -12,14 +12,12 @@ import { tracked } from './tracked'
 
 export type FetchStatus = (userId: string) => Promise<string | null>
 
-/** The status of a person, fetched where they are shown (D54). */
 export function makeFetchStatus(deps: { presence: Presence }): FetchStatus {
   return userId => deps.presence.fetchStatus(userId)
 }
 
 export type FetchPresence = (userId: string) => Promise<PresenceState | null>
 
-/** Online or last seen, where a profile is shown; null when hidden. */
 export function makeFetchPresence(deps: { presence: Presence }): FetchPresence {
   return userId => deps.presence.fetchPresence(userId)
 }
@@ -30,7 +28,6 @@ export type SetStatus = (
   preset?: StatusPreset
 ) => Promise<Result<SaveStatusError>>
 
-/** The user sets their status; blank or null clears it. Never tracks the text. */
 export function makeSetStatus(deps: {
   presence: Presence
   analytics: Analytics
@@ -53,7 +50,6 @@ export type SetPreset = (
   input: InputMethod
 ) => Promise<Result<SaveStatusError>>
 
-/** The user picks a preset alone (the « Do not disturb » switch, D439). */
 export function makeSetPreset(deps: {
   presence: Presence
   analytics: Analytics

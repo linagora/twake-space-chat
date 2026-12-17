@@ -7,7 +7,6 @@ interface Deps {
   analytics: Analytics
 }
 
-/** The use cases of Settings › Bots, as `ChatApp.bots` offers them. */
 export interface LazyBots {
   list: ReturnType<typeof BotUseCases.makeListBots>
   create: ReturnType<typeof BotUseCases.makeCreateBot>
@@ -17,17 +16,6 @@ export interface LazyBots {
   remove: ReturnType<typeof BotUseCases.makeRemoveBot>
 }
 
-/**
- * The use cases of the bot accounts (D946), fetched as a chunk of their own
- * at the first call: only Settings › Bots calls them, so the first page does
- * not carry them (budget of the initial JavaScript).
- *
- * How it works: each function waits for `import()` of the use cases, builds
- * the real one with the same dependencies and runs it; the module is loaded
- * once.
- *
- * Used by: createChatApp (`ChatApp.bots`).
- */
 export function lazyBots(deps: Deps): LazyBots {
   const load = (): Promise<typeof BotUseCases> =>
     import('@/application/useCases/botAccounts')

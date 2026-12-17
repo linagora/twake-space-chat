@@ -14,7 +14,6 @@ const DEVICE_KINDS: readonly CallDeviceKind[] = [
 ]
 const NONE: CallDevices = { devices: [], activeId: null }
 
-/** The devices of every kind; one that cannot be listed is an empty list. */
 const devicesQuery = (
   app: ChatApp
 ): UseQueryOptions<Record<CallDeviceKind, CallDevices>> => ({
@@ -37,20 +36,11 @@ const devicesQuery = (
   }
 })
 
-/**
- * The microphones, cameras and speakers of the screen before a call, and the
- * pick of the user for each. Listed once when the screen opens (a list that
- * cannot be read is an empty one: the call can still be joined). `chosen`
- * holds only what the user changed from the device in use.
- * Used by: PreCallDialog.
- */
 export function usePreCallDevices(): {
   lists: Partial<Record<CallDeviceKind, CallDevices>>
-  /** The lists were read (or could not be): `selected` will not move by itself. */
   isListed: boolean
   selected: (kind: CallDeviceKind) => string | undefined
   choose: (kind: CallDeviceKind, id: string) => void
-  /** The picks that differ from the device in use. */
   changes: () => [CallDeviceKind, string][]
 } {
   const { app } = useChatApp()

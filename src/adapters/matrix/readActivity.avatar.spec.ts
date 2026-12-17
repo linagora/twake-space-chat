@@ -9,8 +9,6 @@ import {
 import { readActivity } from './readActivity'
 import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
-// A reaction on a message of the user shows the picture of the person who reacted.
-
 const ALICE = '@alice:twake.app'
 
 async function reactionFrom(avatar?: string): Promise<unknown> {

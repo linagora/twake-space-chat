@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-15 (Bob, designer): « when you send a bunch of photos with a
-// caption they show up in the chat one by one as separate messages and only at
-// the end they get grouped into a gallery. [...] As soon as the user hits Send,
-// one message with the caption and the full gallery appears right away, built
-// from small local previews, with a loader on each file while it uploads. When
-// all files are uploaded the message is actually sent and the recipient just
-// gets one ready gallery. » And: images and videos picked together make one
-// gallery.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useRef, type ReactElement } from 'react'
@@ -133,7 +125,6 @@ function typeInto(value: string): void {
   fireEvent.input(field)
 }
 
-/** Picks the files together and sends them with `caption`. */
 async function sendTogether(files: File[], caption = ''): Promise<void> {
   renderHost()
   if (caption) typeInto(caption)
@@ -148,7 +139,6 @@ async function sendTogether(files: File[], caption = ''): Promise<void> {
   })
 }
 
-/** The upload of that file, once it has started. */
 async function uploadOf(name: string): Promise<UploadCall> {
   return waitFor(() => {
     const call = uploads.find(each => each.name === name)
@@ -157,7 +147,6 @@ async function uploadOf(name: string): Promise<UploadCall> {
   })
 }
 
-/** Ends the upload of that file, ok unless told otherwise. */
 async function finish(name: string, result?: UploadResult): Promise<void> {
   const call = await uploadOf(name)
   await act(async () => {
@@ -166,7 +155,6 @@ async function finish(name: string, result?: UploadResult): Promise<void> {
   })
 }
 
-/** Ends the nth upload of that file (1 = the first), ok unless told otherwise. */
 async function finishAttempt(
   name: string,
   attempt: number,
@@ -200,7 +188,6 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
     mockSendAttachment.mockReset().mockResolvedValue({ ok: true })
     mockCancel.mockReset()
     mockReport.mockClear()
-    // Each upload waits for the test to end it
     mockUpload.mockImplementation(
       (
         _room: string,
@@ -346,7 +333,6 @@ describe('useAttachmentSender, a gallery goes up as one message', () => {
           caption: 'Our trip'
         })
       )
-      // The caption goes with the send, never baked into an upload
       expect(uploads.map(call => call.file.caption ?? '')).toEqual(['', '', ''])
       expect(new Set(uploads.map(call => call.file.batch)).size).toBe(1)
     })

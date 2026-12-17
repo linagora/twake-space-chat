@@ -8,13 +8,6 @@ function open(iframe: HTMLIFrameElement): void {
   iframe.style.border = '0'
 }
 
-/**
- * cozy-interapp hard-codes allow="clipboard-write" on the frame it adds (no
- * option), and the permission policy is read when the frame navigates, which
- * the browser starts as the frame is inserted, before any mutation observer
- * runs: so the frame is set up inside the `appendChild` that inserts it.
- * Returns the function that puts the container back as it was.
- */
 export function watchServiceFrames(container: HTMLElement): () => void {
   container.querySelectorAll('iframe').forEach(open)
   const insert = container.appendChild.bind(container)

@@ -34,7 +34,6 @@ interface Setup {
   slidingSync: SlidingSync
 }
 
-/** The real client and the real sliding sync object: only the network is absent. */
 const setup = (): Setup => {
   const client = createClient({
     baseUrl: 'https://matrix.twake.app',
@@ -47,7 +46,6 @@ const setup = (): Setup => {
     client,
     30_000
   )
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const makeEvent = (eventId: string, sender: string): MatrixEvent =>
     new MatrixEvent({
@@ -121,7 +119,6 @@ const stateEvent = (
   origin_server_ts: 0
 })
 
-/** The push rules of the account, as the sync sends them. */
 const pushRules = (global: Record<string, unknown>): MatrixEvent =>
   new MatrixEvent({ type: EventType.PushRules, content: { global } })
 
@@ -224,7 +221,6 @@ describe('MatrixChatRepository', () => {
     const told = jest.fn()
     repository.subscribe(told)
 
-    // The SDK says Complete before it reads the receipts: not ready yet
     slidingSync.emit(
       SlidingSyncEvent.Lifecycle,
       SlidingSyncState.RequestFinished,
@@ -239,7 +235,6 @@ describe('MatrixChatRepository', () => {
     expect(await repository.fetchSyncState()).toBe('initial')
     expect(told).not.toHaveBeenCalled()
 
-    // The last extension of the response has run
     await extension?.onResponseComplete?.()
     await Promise.resolve()
     expect(await repository.fetchSyncState()).toBe('ready')
@@ -277,7 +272,6 @@ describe('MatrixChatRepository', () => {
       RESPONSE
     )
     await new Promise(resolve => setTimeout(resolve, 0))
-    // The receipts of the response are not read yet
     expect(threadList).not.toHaveBeenCalled()
 
     await extension?.onResponseComplete?.()
@@ -343,7 +337,6 @@ describe('MatrixChatRepository', () => {
           origin_server_ts: 10,
           content: { msgtype: 'm.text', body: 'hello' }
         }),
-        // What a bridge rewrites in bursts
         new MatrixEvent({
           event_id: '$levels',
           room_id: ROOM_ID,
@@ -362,7 +355,6 @@ describe('MatrixChatRepository', () => {
       required_state: [stateEvent('m.room.create', {})],
       timeline: []
     })
-    // A room without a message: the day it was created
     receive(SPACE_ID, {
       name: 'Twake',
       required_state: [
@@ -422,7 +414,6 @@ describe('MatrixChatRepository', () => {
       required_state: [stateEvent('m.room.create', {})],
       timeline: []
     })
-    // The notice of the sync goes first
     await Promise.resolve()
     const refreshed = new Promise<void>(resolve => {
       repository.subscribe(() => {
@@ -487,8 +478,6 @@ describe('MatrixChatRepository', () => {
     ])
   })
 
-  // A level changed on another device: the open room reads it from its view,
-  // which an `account` change of no room does not refresh
   it('tells new push rules as a change that refreshes every view', async () => {
     const { client, repository } = setup()
     const told = jest.fn()
@@ -505,8 +494,6 @@ describe('MatrixChatRepository', () => {
     expect(told).toHaveBeenCalledWith([{ kind: 'all' }])
   })
 
-  // Every page load: the first sync sends the rules, with none held before.
-  // Nothing changed for the user, so no view is read again
   it('tells the push rules of the first sync as account data, without refreshing every view', async () => {
     const { client, repository } = setup()
     const told = jest.fn()
@@ -684,16 +671,12 @@ describe('MatrixChatRepository', () => {
   })
 })
 
-// Changing the subscriptions makes the SDK send its request again, and abort
-// the one in flight (`SlidingSync.resend`): the first sync of a room link
 describe('MatrixChatRepository, opening the room already open', () => {
   it('sends no new sync request when told to open the room it already has open', async () => {
     const { repository, slidingSync } = setup()
-    // What the start does with the room of the URL (D559)
     await repository.saveOpenRoom(ROOM_ID)
     const resend = jest.spyOn(slidingSync, 'resend')
 
-    // What the screen of that room does once mounted
     await repository.saveOpenRoom(ROOM_ID)
 
     expect(resend).not.toHaveBeenCalled()

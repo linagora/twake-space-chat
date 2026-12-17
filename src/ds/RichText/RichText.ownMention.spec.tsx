@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25: a mention of the reader themself stands out, as in
-// Discord: drawn in orange / yellow (the `warning` palette of the theme),
-// where a mention of anyone else keeps the blue pill. The bubble learns who
-// the reader is from its caller.
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -12,7 +8,6 @@ import { RichText, type RichTextProps } from './RichText'
 const ME = '@me:twake.app'
 const BOB = '@bob:twake.app'
 
-// Stands for the parser of the app: matrix.to, ids decoded
 const parseLink: NonNullable<RichTextProps['parseLink']> = href => {
   const match = /^https:\/\/matrix\.to\/#\/([^/?]+)/.exec(href)
   const id = decodeURIComponent(match?.[1] ?? '')
@@ -38,7 +33,6 @@ const renderMentions = (props: Partial<RichTextProps> = {}): void => {
 const colourOf = (name: string): string =>
   getComputedStyle(screen.getByRole('link', { name })).color
 
-/** The hue of a CSS colour (#rgb, #rrggbb or rgb()), in degrees. */
 function hueOf(colour: string): number {
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(colour)?.[1]
   const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(colour)
@@ -83,18 +77,12 @@ describe('RichText, a mention of the reader', () => {
     renderMentions({ ownUserId: ME })
 
     const own = hueOf(colourOf('me'))
-    // Orange to yellow: from about 20° to 60° of the colour wheel
     expect(own).toBeGreaterThanOrEqual(15)
     expect(own).toBeLessThanOrEqual(60)
-    // The blue of the others: 180° to 260°
     const other = hueOf(colourOf('bob'))
     expect(other).toBeGreaterThanOrEqual(180)
     expect(other).toBeLessThanOrEqual(260)
   })
-
-  // The dark theme is not read here: MUI writes its rules under
-  // `*:where([data-theme="dark"]) &`, which jsdom does not cascade. The e2e
-  // (own-mention.e2e.ts) reads both themes in the browser.
 
   it('keeps the other person as they were drawn before', () => {
     renderMentions({ ownUserId: ME })

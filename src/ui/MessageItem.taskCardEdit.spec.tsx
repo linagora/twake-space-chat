@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// The card of a task of Twake Tasks under a message, where the reader may
-// edit (the task says `canEdit`): the section and the assignees of the task
-// change in place, with two buttons that open a menu, no Save button, the
-// choice shown at once and put back, with an error toast, when Tasks refuses.
-// Estimate and due date are read only. Opening a menu reads the task again,
-// so that a colleague's change is not overwritten; after the last change the
-// card shows what Tasks answers, whole. The menus are modal: the rest of the
-// page is hidden from the accessibility tree while one is open, so the card
-// is read by test id then. Reading the card: MessageItem.taskCard.spec.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { aMessage } from '@/test/builders'
@@ -160,7 +151,6 @@ describe('the card of a task the reader may edit', () => {
     expect(editor.moves).toEqual([
       { boardId: 'b1', taskId: 't-12', sectionId: 's-review' }
     ])
-    // No Save button
     expect(screen.queryByRole('button', { name: /^save/i })).toBeNull()
   })
 
@@ -280,10 +270,8 @@ describe('the card of a task the reader may edit', () => {
     for (const button of [sectionButton(shown), assigneesButton(shown)]) {
       expect(button.closest('a')).toBeNull()
     }
-    // No button lives inside a link
     for (const link of within(shown).getAllByRole('link'))
       expect(within(link).queryAllByRole('button')).toEqual([])
-    // A press on a field is not a click on the link
     const clicks = jest.fn()
     shown.addEventListener('click', event => {
       if ((event.target as HTMLElement).closest('a')) clicks()
@@ -445,7 +433,6 @@ describe('two changes in a row', () => {
 
     await openSections(shown)
     choose('menuitemradio', 'Review')
-    // The second change, with the first still under way
     fireEvent.click(sectionButton(shown))
     await screen.findByRole('menuitemradio', { name: 'To do' })
     choose('menuitemradio', 'To do')
@@ -464,7 +451,6 @@ describe('two changes in a row', () => {
 
     await openSections(shown)
     choose('menuitemradio', 'Review')
-    // The second change is not held: Tasks saves it, once the first is over
     editor.moveTask = saves
     fireEvent.click(sectionButton(shown))
     await screen.findByRole('menuitemradio', { name: 'To do' })
@@ -473,7 +459,6 @@ describe('two changes in a row', () => {
     first.fail()
     await settle()
 
-    // The newer choice, not « In progress » (before both) nor « Review »
     expect(sectionButton(shown).textContent).toMatch(/To do/)
   })
 
@@ -561,7 +546,6 @@ describe('opening a menu', () => {
   it("offers the assignees of Tasks now: a colleague's change is not overwritten", async () => {
     const { reader, editor } = renderEditable()
     const shown = await card()
-    // Tasks has Alice and Bob; a colleague adds Carol after the card was shown
     reader.edit('b1', 't-12', task => ({
       ...task,
       assignees: [
@@ -578,7 +562,6 @@ describe('opening a menu', () => {
     ).toBe('true')
     choose('menuitemcheckbox', 'Bob Durand')
 
-    // PUT replaces the whole list: Carol must be in it
     await waitFor(() => {
       expect(editor.assigned).toEqual([
         { boardId: 'b1', taskId: 't-12', userIds: ['u-alice', 'u-carol'] }
@@ -622,7 +605,6 @@ describe('opening a menu', () => {
       fireEvent.click(within(shown).getByTestId(testId))
 
       const menu = await screen.findByRole('menu')
-      // The options are there, the task is not: nothing to choose yet
       await waitFor(() => {
         expect(editor.optionsAsked).toEqual(['b1'])
       })

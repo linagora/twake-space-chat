@@ -6,14 +6,10 @@ import { openRoom, signIn } from './flows'
 import { aliceMarksDirectWithBob, createRoom } from './rooms'
 import { ASSISTANT, routeTwakeServices } from './twakeServices'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// A header button opens Twake Assistant beside the room, as a Cozy intent
-// (OPEN io.cozy.ai.chat.conversations), given the messages of the room as
-// text. « Insert » under an answer adds it to the draft of the composer.
 test('a user summarises a room with Twake Assistant beside it and puts the answer in the draft', async ({
   app,
   browser,
@@ -48,12 +44,9 @@ test('a user summarises a room with Twake Assistant beside it and puts the answe
     assistant.getByRole('heading', { name: 'Twake Assistant' })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('assistant-panel-loading')).toHaveCount(0)
-  // The assistant is given the messages of the room as text
   await expect(assistant.getByTestId('assistant-content')).toContainText(
     `Lunch at noon ${stamp}`
   )
-  // Bob's message is new to alice: new messages, the conversation, the
-  // decisions and tasks, each chip in words, never its bare name
   const chips = assistant.getByTestId('assistant-chip')
   await expect(chips).toHaveCount(3)
   for (const chip of await chips.all()) {
@@ -65,13 +58,10 @@ test('a user summarises a room with Twake Assistant beside it and puts the answe
   await chips.nth(1).click()
   await assistant.getByTestId('assistant-insert').click()
 
-  // Under what was typed, which stays
   await expect(input).toContainText('Thanks for waiting')
   await expect(input).toContainText('Answer:')
-  // The pane stays open for the next request
   await expect(screen.getByTestId('assistant-panel')).toBeVisible()
 
-  // The button closes it
   await button.click()
   await expect(screen.getByTestId('assistant-panel')).toHaveCount(0)
   await expect(button).toHaveAttribute('aria-pressed', 'false')
@@ -136,7 +126,6 @@ test('when the assistant does not show, the pane says so and offers to try again
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
 
-  // The stack refuses the intent
   services.intentStatus = 500
   await screen.getByTestId('header-assistant-panel').click()
 
@@ -144,7 +133,6 @@ test('when the assistant does not show, the pane says so and offers to try again
     timeout: 30_000
   })
   await expect(screen.getByTestId('assistant-panel-loading')).toHaveCount(0)
-  // No address of the workplace in what the user reads
   await expect(screen.getByTestId('assistant-panel-failed')).not.toContainText(
     'twake.test'
   )
@@ -167,7 +155,6 @@ test('closing the pane while it loads shows no error', async ({
   screen
 }) => {
   const services = await routeTwakeServices(browser, ASSISTANT)
-  // The stack is slow to answer
   services.ssoDelayMs = 2_000
   const name = `Assistant closing ${String(Date.now())}`
   await createRoom(name, 'Anyone there?')
@@ -194,7 +181,6 @@ test('from the menu of a thread, the assistant is given that thread alone', asyn
   const name = `Assistant thread ${stamp}`
   await createRoom(name, `Plan the trip ${stamp}`, [`By train ${stamp}?`])
   await signIn({ app, browser, screen })
-  // The size where the thread window lay over the pane (1440 px)
   await browser.setViewport({ width: 1440, height: 900 })
   await openRoom({ screen }, name)
 
@@ -210,7 +196,6 @@ test('from the menu of a thread, the assistant is given that thread alone', asyn
   await threadWindow.getByTestId('thread-menu').click()
   await screen.getByTestId('thread-summarise').click()
 
-  // The window is folded, and the pane above it, never covered
   await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
   await expect(threadWindow.getByTestId('composer-input')).toBeHidden()
   await expect(screen.getByTestId('assistant-panel')).toBeVisible()
@@ -223,9 +208,6 @@ test('from the menu of a thread, the assistant is given that thread alone', asyn
   await expect(content).toContainText(`Plan the trip ${stamp}`)
 })
 
-// The menu of the root of a thread (« … ») holds « Summarise the thread » in
-// its AI item: the same pane as the menu of the thread window, on that thread
-// alone, with no thread window opened.
 test('a user summarises a thread from the menu of its root message', async ({
   app,
   browser,
@@ -257,9 +239,6 @@ test('a user summarises a thread from the menu of its root message', async ({
   await expect(content).toContainText(`Plan the trip ${stamp}`)
 })
 
-// « Summarize » of the « … » of the header (extends D933): a period opens the
-// same pane on the messages of that period, its first chip « Summarise the
-// last 7 days », nothing sent to the assistant until a chip is clicked.
 test('a user picks Summarize › Last 7 days in the header menu and gets the period chip first', async ({
   app,
   browser,
@@ -291,7 +270,6 @@ test('a user picks Summarize › Last 7 days in the header menu and gets the per
     `Planning ${stamp}`,
     { timeout: 30_000 }
   )
-  // The period chip first, then the decisions chip
   const chips = assistant.getByTestId('assistant-chip')
   await expect(chips).toHaveCount(2)
   await expect(chips.first()).toContainText('7 days')

@@ -1,7 +1,3 @@
-// A homeserver for the specs of the scheduled messages (#1185): it answers
-// `/versions`, takes the delayed `PUT …/send/…` (MSC4140, unstable prefix),
-// lists the delayed events and takes their cancel and send. Every request is
-// recorded with its query: the delay travels there.
 import { createServer } from 'node:http'
 import { type AddressInfo } from 'node:net'
 
@@ -29,7 +25,6 @@ interface Answer {
 
 export interface Recorded {
   method: string
-  /** Without the query. */
   path: string
   query: Record<string, string>
   body: Record<string, unknown>
@@ -39,21 +34,15 @@ export interface Recorded {
 export interface DelayedHomeserver {
   url: string
   requests: Recorded[]
-  /** The `PUT …/send/…` received, delayed or not. */
   sends: () => Recorded[]
-  /** The `POST …/delayed_events/:id/:action` received, as `id/action`. */
   updates: () => string[]
   close: () => Promise<void>
 }
 
 export interface DelayedHomeserverOptions {
-  /** The MSC4140 flag in `/versions`; true by default. */
   isSupported?: boolean
-  /** The answer to a delayed send; `{ delay_id: 'delay-1' }` by default. */
   send?: Answer
-  /** The body of `GET …/delayed_events`. */
   list?: Record<string, unknown>
-  /** The answer to a cancel or a send now; 200 `{}` by default. */
   update?: Answer
 }
 
@@ -152,7 +141,6 @@ const stateEvent = (
     content
   })
 
-/** The adapter on that homeserver, in a room in the clear and an encrypted one. */
 export function makeDelayedRepository(
   homeserver: DelayedHomeserver,
   options: { isSupervised?: boolean } = {}

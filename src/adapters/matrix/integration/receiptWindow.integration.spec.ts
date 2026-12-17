@@ -1,5 +1,3 @@
-// A room with more history than the sync window, the receipt of the reader
-// older than the window: opening the room must mark it read.
 import { EventType, MsgType, RelationType } from 'matrix-js-sdk'
 import { type RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events'
 
@@ -27,7 +25,6 @@ describe('a room with more history than the sync window', () => {
         ).event_id
       )
     }
-    // The reader read the fifth message, long ago
     const fifth = await waitFor(() =>
       Promise.resolve(
         reader.chat.client.getRoom(roomId)?.findEventById(ids[4] ?? '')
@@ -36,7 +33,6 @@ describe('a room with more history than the sync window', () => {
     await reader.chat.client.sendReadReceipt(fifth)
     reader.chat.stop()
 
-    // A new device of the reader: the sync brings the last 20 messages only
     const again = await startUser(readerName, { isNewDevice: true })
     const before = await waitFor(async () => {
       const state =
@@ -48,8 +44,6 @@ describe('a room with more history than the sync window', () => {
       analytics: new InMemoryAnalytics()
     })
     const result = await markRoomAsRead(roomId, 'pointer')
-    // At once: the SDK drops the local echo of a receipt it cannot order
-    // against one outside the window, and the sync may be slow to echo it
     const after =
       await again.chat.repository.roomList.fetchRoomReadState(roomId)
     owner.chat.stop()
@@ -68,7 +62,6 @@ describe('a room with more history than the sync window', () => {
 
     const rootId = (await owner.chat.client.sendTextMessage(roomId, 'root'))
       .event_id
-    // The reader took part, then the owner replied 30 times
     await waitFor(() =>
       Promise.resolve(reader.chat.client.getRoom(roomId)?.findEventById(rootId))
     )
@@ -99,7 +92,6 @@ describe('a room with more history than the sync window', () => {
         ).event_id
       )
     }
-    // The reader read the fifth reply, long ago
     const fifth = await waitFor(() =>
       Promise.resolve(
         reader.chat.client.getRoom(roomId)?.findEventById(ids[4] ?? '')

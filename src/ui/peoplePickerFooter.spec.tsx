@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// The people picked show in the footer of the picker, over its action button,
-// and the count is in that button (asked by Clément, 2026-12-02): picking the
-// first person used to push the rows down under the pointer. Same for every
-// screen that picks several people; the pick of one person does not change.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
@@ -23,7 +19,6 @@ import { RoomPermissions } from './RoomPermissions'
 import { DirectPerson, type PickedPerson } from './create/DirectPerson'
 
 const ROOM = '!room:localhost'
-// The user of `renderInChatApp`
 const ME = '@a:localhost'
 const ANN = '@ann:localhost'
 const BOB = '@bob:localhost'
@@ -85,8 +80,6 @@ function show(
   stubMediaBrowser()
   const analytics = new InMemoryAnalytics()
   const management = new InMemoryRoomManagement(ME)
-  // Only Assign roles and the ownership pick among the members: the people
-  // offered to add are not in the room yet.
   if (roomHasThem)
     management.members.set(
       ROOM,
@@ -173,7 +166,6 @@ const pick = (prefix: string, ...names: string[]): void => {
   for (const name of names) fireEvent.click(rowOf(prefix, name))
 }
 
-/** The box of the list that scrolls: the rows are in it. */
 function scrollerOf(row: HTMLElement): HTMLElement {
   for (let at = row.parentElement; at; at = at.parentElement) {
     const { overflow, overflowY } = getComputedStyle(at)
@@ -182,7 +174,6 @@ function scrollerOf(row: HTMLElement): HTMLElement {
   throw new Error('the rows are in no scrolling box')
 }
 
-/** What is drawn over the first row in the list, as it would push it down. */
 function drawnOverRows(prefix: string): string[] {
   const [first] = screen.getAllByTestId(`${prefix}-option`)
   if (!first) throw new Error('no row')

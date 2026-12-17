@@ -8,11 +8,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/**
- * A call drawn by the page of Meet in a frame (D657, D658): the same join and
- * leave, the media is the frame's, the membership is announced once the frame
- * says the user is in. Asked with the sixth argument of `join`, `true`.
- */
 const CHOICE = { ...DEFAULT_CALL_CHOICE, withCamera: true }
 const IN_FRAME = true
 
@@ -20,7 +15,6 @@ const setup = (
   options: {
     withFrame?: boolean
     frameJoinTimeoutMs?: number
-    /** The Meet of the well-known; `null` or absent: none configured. */
     meetUrl?: string | null
   } = {}
 ): {
@@ -53,7 +47,6 @@ const setup = (
     callMedia,
     ...chatPorts(repository),
     analytics,
-    // The well-known of the deployment says where Meet is (D30)
     meetUrl:
       options.meetUrl === undefined ? 'https://meet.test' : options.meetUrl,
     ...(options.withFrame === false ? {} : { callFrame: frame }),
@@ -68,13 +61,11 @@ const setup = (
   return { calls, callMedia, frame, analytics, controls, notified }
 }
 
-/** Lets the pending promises of the use case run. */
 const flush = (): Promise<void> =>
   new Promise(resolve => {
     setTimeout(resolve, 0)
   })
 
-/** Starts a call in the frame and answers `joined` from the frame. */
 const joinInFrame = async (
   s: ReturnType<typeof setup>,
   roomId = '!team',
@@ -406,7 +397,6 @@ describe('callControls.join keeps the native path when the frame does not apply'
   )
 
   it('when the well-known gives no Meet: the native call, no frame, no error', async () => {
-    // A short delay: were the frame asked, it would fail here, not hang
     const s = setup({ frameJoinTimeoutMs: 50, meetUrl: null })
 
     const result = await s.controls.join(
@@ -448,16 +438,9 @@ describe('callControls.join keeps the native path when the frame does not apply'
   })
 })
 
-/**
- * Between the opening of the frame and the user being in it (D657): the host
- * draws the frame at once, so the use case says "opening", with the room, and
- * tells the screens at every change. Leaving or joining another room then
- * cancels the opening: that is not a failure.
- */
 const analyticsNames = (s: ReturnType<typeof setup>): string[] =>
   s.analytics.events.map(event => event.name)
 
-/** Starts a call in the frame; the caller settles the clock to let it open. */
 const startOpening = (
   s: ReturnType<typeof setup>,
   roomId = '!team'

@@ -74,7 +74,6 @@ describe('ContactCard', () => {
     if (!line) throw new Error('no line')
     expect(getComputedStyle(line).justifyContent).toBe('flex-end')
     expect(line.textContent).not.toContain('bob@example.org')
-    // The address and its copy stay together, above it
     const address = screen.getByText('bob@example.org')
     expect(address.parentElement?.querySelector('button')).not.toBeNull()
     expect(address.parentElement?.contains(send)).toBe(false)

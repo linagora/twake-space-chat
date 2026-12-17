@@ -22,7 +22,6 @@ describe('TwakeScribe', () => {
   it('sends the prompt and the text to the AI of the stack of the workplace, and gives its answer', async () => {
     const calls: { url: string; body: unknown }[] = []
     const realFetch = global.fetch
-    // Only what the SDK reads of a response
     global.fetch = jest.fn((input: string | URL, init?: RequestInit) => {
       const url = input.toString()
       calls.push({

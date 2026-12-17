@@ -1,7 +1,3 @@
-// Two details of the room (design feedback room, Bob, 2026-12-15): the pinned
-// pill of the header is as tall as the group of actions beside it, and a PDF
-// sent in a message shows the PDF icon of Twake UI. Written for the nightly
-// run (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -41,8 +37,6 @@ test('the pinned pill is as tall as the group of actions, and a PDF sent shows t
   await expect(chip).toBeVisible({ timeout: 30_000 })
   await expect(chip).toContainText('report.pdf')
 
-  // The icon of the type, not a generic arrow: it has its own drawing, other
-  // than the one of a file of no known type
   const drawing = await chip.locator('svg').first().innerHTML()
   await screen.getByTestId('composer-file').setInputFiles({
     name: 'thing.xyz',

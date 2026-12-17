@@ -11,11 +11,8 @@ import { makeTranscript, offersAssistantPanel } from '@/domain/roomTranscript'
 
 import { type FetchChatView } from './fetchChatView'
 
-/** Enough to summarise a room; older pages are read back up to it. */
 const ENOUGH_MESSAGES = 100
-/** Pages read back at most: a room of state events alone ends there. */
 const MAX_PAGES = 4
-/** Pages read back at most to reach the start of a period. */
 const MAX_PERIOD_PAGES = 20
 
 const RULES =
@@ -32,34 +29,23 @@ const INSTRUCTIONS = {
   actions: `${RULES} List the decisions taken, then the tasks to do, with who does each and by when if it is said. Say so when there is none.`
 }
 
-/** The words of the assistant panel, in the language of the user. */
 export interface AssistantPanelLabels {
   summariseNew: string
   summarise: string
   actions: string
-  /** « Summarise the last 7 days »: the chip of a period, already worded. */
   summarisePeriod?: string
-  /** Null where the user may not write. */
   insert: string | null
 }
 
 export interface AssistantPanelRequest {
   roomId: string
-  /** A thread alone, by its root; null for the room. */
   threadId: string | null
-  /** The first message the user had not read, if any. */
   newSinceId: string | null
-  /** Only the messages of this period; the room's last ones without it. */
   period?: { fromTs: number; toTs: number }
   labels: AssistantPanelLabels
   theme: 'light' | 'dark'
 }
 
-/**
- * Opens Twake Assistant in `container` on the messages of a room or of a
- * thread. Resolves once closed; rejects (`assistant_not_offered`) for a room
- * that does not offer it, and when it cannot show.
- */
 export type OpenAssistantPanel = (
   container: HTMLElement,
   request: AssistantPanelRequest,
@@ -67,7 +53,6 @@ export type OpenAssistantPanel = (
   signal: AbortSignal
 ) => Promise<void>
 
-/** Our own codes only: another message may hold the address of a workplace. */
 function errorCodeOf(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
   return /^[a-z_]+$/.test(message) ? message : 'unknown'
@@ -113,14 +98,12 @@ async function fetchRoomMessages(
     const needsMore =
       view?.hasOlderMessages && view.messages.length < ENOUGH_MESSAGES
     if (!needsMore) break
-    // A page that fails leaves what is already read
     if (!(await timelines.saveOlderMessages(roomId)).ok) break
     view = await fetchChatView(roomId)
   }
   return view?.messages ?? []
 }
 
-/** Whether a loaded message is older than the period, which then starts in view. */
 function reachesBefore(
   view: { messages: readonly Message[] },
   fromTs: number
@@ -128,7 +111,6 @@ function reachesBefore(
   return view.messages.some(message => message.sentAt < fromTs)
 }
 
-/** Pages back until a message older than the period is loaded. */
 async function fetchPeriodMessages(
   { timelines, fetchChatView }: PagingDeps,
   roomId: string,
@@ -152,7 +134,6 @@ type MessagesDeps = PagingDeps & {
   ) => Promise<readonly Message[] | null>
 }
 
-/** A thread wins over a period, a period over the room's last messages. */
 async function fetchMessages(
   deps: MessagesDeps,
   { roomId, threadId, period }: AssistantPanelRequest
@@ -208,7 +189,6 @@ export function makeOpenAssistantPanel(
         signal
       )
     } catch (error: unknown) {
-      // Closed meanwhile: nothing failed for the user
       if (signal.aborted) return
       analytics.track({
         name: 'assistant_panel_failed',

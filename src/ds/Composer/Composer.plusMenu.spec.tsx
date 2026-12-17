@@ -1,20 +1,4 @@
 /** @jest-environment jsdom */
-// The « + » menu with search (need of Clément, 2026-12-16, prototype of Bob):
-// « + » opens a panel of actions above the composer and turns into a close
-// button; the field becomes the search, the draft waits and comes back. Only
-// the actions the app has are listed. Same in Modern (`new`) and Compact.
-//
-// Assumed contract (the specs pin it, the code follows):
-//  - each source (`drive`, `poll`, `meeting`, `task`) is `{ label, description,
-//    onClick }`; `label` is the title, `description` the whole subtitle
-//    (« Twake Drive • Attach a file from your drive »); the computer is
-//    `computerLabel` + `computerDescription`;
-//  - `attachMenu: { closeLabel, searchPlaceholder, noResultsLabel(query) }`;
-//  - while open: a `listbox` of `option` rows (test ids `composer-computer`,
-//    `composer-drive`, `composer-poll`, `composer-meeting`, `composer-task`),
-//    a `combobox` named by `searchPlaceholder` that controls it
-//    (`aria-activedescendant` is the active row, also `aria-selected`);
-//    `composer-attach` is named `closeLabel`; matches are `<mark>`.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'

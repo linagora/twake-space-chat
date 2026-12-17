@@ -12,10 +12,6 @@ import { describeError } from './describeError'
 import { membersQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The poll of a message (D54): vote, results, end. The results show as
- * votes come, or once ended for a poll that hides them.
- */
 export function PollMessage({
   roomId,
   messageId,
@@ -25,7 +21,6 @@ export function PollMessage({
   roomId: string
   messageId: string
   poll: Poll
-  /** A poll still on its way takes no vote yet. */
   isSent: boolean
 }): ReactElement {
   const { t } = useI18n()
@@ -34,7 +29,6 @@ export function PollMessage({
   const [problem, setProblem] = useState<string | null>(null)
   const isEnded = poll.endedAt !== null
   const showsResults = poll.isDisclosed || isEnded
-  // Who voted, with the results, unless the author asked for anonymous votes
   const showsVoters = showsResults && !poll.isAnonymous
   const { data: members = [] } = useQuery({
     ...membersQuery(app, accountKey, roomId),

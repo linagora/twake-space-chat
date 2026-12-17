@@ -9,10 +9,6 @@ import { downloadAttachment } from './downloadAttachment'
 import { chatKeys, MEDIA_GC_MS } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * A PDF of a message in the viewer, shown by the browser from the file,
- * decrypted in an encrypted room.
- */
 export function RoomPdfViewer({
   roomId,
   messageId,
@@ -35,9 +31,6 @@ export function RoomPdfViewer({
         roomId,
         messageId
       )
-      // Typed PDF whatever the sender said: the browser's viewer shows it,
-      // whose scripts never reach the page
-      // #toolbar=0: the viewer has its own header and download
       return result.ok
         ? `${URL.createObjectURL(
             new Blob([new Uint8Array(result.data)], {
@@ -50,7 +43,6 @@ export function RoomPdfViewer({
   const { name } = attachment
   return (
     <ImageViewer
-      // Undefined while it downloads, null when it failed
       src={data}
       alt={name}
       isDocument

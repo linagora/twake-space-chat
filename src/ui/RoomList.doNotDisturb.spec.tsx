@@ -14,25 +14,12 @@ import { saveDisplayPreferences, saveStatusPreset } from './displayPreferences'
 import { chatKeys } from './queries'
 import { ToastHost } from './toasts'
 
-/*
- * « Do not disturb » is a bell of the room list header, left of the create
- * pen (Clément, 2026-11-09, D650, updates D439; a moon until D792; the
- * Activity bell it sat next to is a tab of the bottom bar since D654).
- * Since 2026-11-10 (Clément) it is the master push rule of the account,
- * `.m.rule.master` (Matrix spec): the bell shows the rule and writes it,
- * nothing on the device keeps a copy, so it is the same after a reload, in
- * every tab and on every device, and follows a change made by another
- * client. A press also moves the status preset
- * (on: « Do not disturb »; off: back to « Available »).
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms', search: '', state: null }),
   useMatch: () => null,
   useNavigate: () => () => undefined
 }))
 
-/** The English of the app, by its key: the names a user reads. */
 function mockTranslate(key: string): string {
   let value: unknown = en
   for (const part of key.split('.')) {
@@ -58,7 +45,6 @@ const mockApp: {
 } = {
   tracking: { trackUiAction: jest.fn() },
   profile: { setPreset: jest.fn(() => Promise.resolve({ ok: true })) },
-  // Set before each case, on the push rules of a fresh account
   notifications: {
     fetchDoNotDisturb: () => Promise.resolve(false),
     saveDoNotDisturb: jest.fn(),
@@ -105,8 +91,6 @@ jest.mock('./VoiceRooms', () => ({
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
-// Its search field needs the i18n of twake-mui: the header draws the
-// buttons it is given, those under test
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
   SidebarHeader: ({ actions }: { actions?: ReactNode }) => actions
 }))
@@ -126,7 +110,6 @@ const ROOM: RoomListEntry = {
   notificationLevel: 'all'
 }
 
-/** The room list, and its bell once drawn. */
 async function renderList(): Promise<HTMLElement> {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
@@ -146,19 +129,16 @@ async function renderList(): Promise<HTMLElement> {
 const isPressed = (button: HTMLElement): string | null =>
   button.getAttribute('aria-pressed')
 
-/** What this device keeps in its storage, by key. */
 const storedDisplay = (): Record<string, unknown> =>
   JSON.parse(localStorage.getItem('twake-chat.display') ?? '{}') as Record<
     string,
     unknown
   >
 
-// The push rules of the account, as the server holds them
 let rules: InMemoryChatRepository
 
 beforeEach(() => {
   jest.clearAllMocks()
-  // jsdom has no performance timeline: the mark of the first rooms drawn
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark
   mockApp.profile.setPreset = jest.fn(() => Promise.resolve({ ok: true }))
@@ -169,8 +149,6 @@ beforeEach(() => {
     subscribeDoNotDisturb: listener => rules.subscribeDoNotDisturb(listener)
   }
   localStorage.clear()
-  // The choices of this device are kept by the module: back to the defaults
-  // (and to « off » for the version that kept Do not disturb there)
   saveDisplayPreferences({
     statusPreset: 'available',
     ...({ doNotDisturb: false } as object)
@@ -183,7 +161,6 @@ describe('the bell of the room list (Do not disturb)', () => {
 
     expect(bell.getAttribute('data-testid')).toBe('nav-dnd')
     const pen = screen.getByTestId('create-room')
-    // Before the pen in the reading order: at its left
     expect(
       bell.compareDocumentPosition(pen) & Node.DOCUMENT_POSITION_FOLLOWING
     ).not.toBe(0)
@@ -289,7 +266,6 @@ describe('the bell of the room list (Do not disturb)', () => {
   })
 
   it('ignores a choice an earlier version kept on the device, the master rule off', async () => {
-    // Stored by the version of D650: on, with the status of the same name
     localStorage.setItem(
       'twake-chat.display',
       JSON.stringify({ doNotDisturb: true, statusPreset: 'dnd' })
@@ -297,7 +273,6 @@ describe('the bell of the room list (Do not disturb)', () => {
     saveStatusPreset('dnd')
 
     const bell = await renderList()
-    // Whatever it reads first, it settles on the rule
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0))
     })

@@ -111,11 +111,6 @@ describe('newEventUrl', () => {
   })
 })
 
-/*
- * The meeting a message carries (D769, updates D672): the sender writes it
- * under `app.twake.chat.meeting` beside the text, every reader reads it back
- * as untrusted, since any member, with any client, can send that key.
- */
 const CREATED: CreatedMeeting = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -125,18 +120,12 @@ const CREATED: CreatedMeeting = {
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
-  // Every attendee, the organizer too, as Calendar counts them (v2)
   attendees: [
     { email: 'alice@twake.test', name: 'Alice Martin' },
     { email: 'carol@twake.test', name: null }
   ]
 }
 
-/**
- * The meeting as a message carries it (meeting card v2, orchestrator,
- * 2026-11-20): its attendees by their Matrix id and their name, never their
- * address, which every member of the room would read.
- */
 type AnnouncedMeeting = NonNullable<Message['calendarEvent']>
 
 const ANNOUNCED: AnnouncedMeeting = {
@@ -148,7 +137,6 @@ const ANNOUNCED: AnnouncedMeeting = {
   ]
 }
 
-/** The key as a message carries it, for a meeting of Calendar. */
 const CONTENT: MeetingContent = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -165,7 +153,6 @@ const CONTENT: MeetingContent = {
   ]
 }
 
-/** The key with these attendees, read back. */
 const attendeesRead = (
   attendees: unknown
 ): AnnouncedMeeting['attendees'] | undefined =>
@@ -246,7 +233,6 @@ describe('the meeting a message carries', () => {
     expect(read?.videoConferenceUrl).toMatch(/^https:\/\/meet\.twake\.test\//)
   })
 
-  // Any client can send the key: a title is no wall of text in the room
   it('cuts a title too long to read in a card', () => {
     const title = 'Sprint review '.repeat(100)
 
@@ -281,7 +267,6 @@ describe('the meeting a message carries', () => {
     })
   })
 
-  // A message sent before the attendees were carried (D769, v1)
   it('reads a key without attendees as a meeting nobody is listed in', () => {
     const { attendees: _attendees, ...v1 } = CONTENT
 
@@ -296,7 +281,6 @@ describe('the meeting a message carries', () => {
     expect(attendeesRead(attendees)).toEqual([])
   })
 
-  // Any member can send the key: a list is no wall of avatars in the room
   it('keeps at most 100 attendees of the key, the first ones', () => {
     const many = Array.from({ length: 150 }, (_, i) => ({
       user_id: `@u${String(i)}:twake.test`,
@@ -333,7 +317,6 @@ describe('the meeting a message carries', () => {
     ).toEqual([{ userId: '@bob:twake.test:8448', name: null }])
   })
 
-  // Counted, drawn as a generic avatar: the count stays Calendar's
   it('keeps an attendee with neither id nor name, and reads a name that is no text as none', () => {
     expect(attendeesRead([{}, { user_id: null, name: 7 }])).toEqual([
       { userId: null, name: null },
@@ -352,7 +335,6 @@ describe('the meeting a message carries', () => {
     ).toEqual([{ userId: null, name: 'Carol' }])
   })
 
-  // A key written by another client, or by a draft of v2, with addresses
   it('reads no address from the key, whatever it holds', () => {
     const attendees = attendeesRead([
       { email: 'alice@twake.test', name: 'Alice Martin' },
@@ -375,13 +357,7 @@ describe('the meeting a message carries', () => {
   })
 })
 
-/*
- * The attendees Calendar gives back with the event it created (CREATE
- * intent, contract of 2026-11-20: `attendees: { email, name | null }[]`,
- * every attendee, the organizer too). Read as untrusted, as the rest.
- */
 describe('the attendees of the meeting Calendar created', () => {
-  /** What the intent gives back, with these attendees. */
   const created = (attendees: unknown): Record<string, unknown> => ({
     uid: 'uid-1',
     title: 'Sprint review',
@@ -443,7 +419,6 @@ describe('the attendees of the meeting Calendar created', () => {
     ).toEqual([{ email: 'carol@twake.test', name: null }])
   })
 
-  // Any client can send the key: a list is no wall of avatars in the room
   it('keeps at most 100 attendees, the first ones', () => {
     const many = Array.from({ length: 150 }, (_, i) => ({
       email: `u${String(i)}@twake.test`,
@@ -457,14 +432,8 @@ describe('the attendees of the meeting Calendar created', () => {
   })
 })
 
-/*
- * The date and hours of a meeting, one line, in the text of the message (in
- * the zone of the meeting). The card says it in its own short words, in the
- * zone of the reader (design « B modified », meetingCardWhen.spec.ts).
- */
 describe('when a meeting is', () => {
   it('gives the date and the hours in the zone it is asked for, named', () => {
-    // 09:00Z is 4:00 AM in New York in November, 10:00 in Paris
     const when = meetingWhen(CREATED, 'en', 'America/New_York')
 
     expect(when).toContain('November')
@@ -495,7 +464,6 @@ describe('when a meeting is', () => {
     }
   })
 
-  // The text of the other clients stays the v1 text: no list of addresses
   it('leaves the attendees out of the text of the message', () => {
     const text = meetingMessageText(CREATED, 'en', 'UTC')
 
@@ -533,13 +501,7 @@ describe('when a meeting is', () => {
   })
 })
 
-/*
- * The date tile of a meeting in the « Meetings » of a room (lot 3): the
- * short month and the day it starts, for the reader; an all-day meeting is
- * the same day everywhere.
- */
 describe('the date tile of a meeting', () => {
-  // 23:30 UTC on 31 January: already 1 February in Tokyo
   const lateEvening = {
     start: '2099-01-31T23:30:00.000Z',
     allDay: false
@@ -575,13 +537,6 @@ describe('the date tile of a meeting', () => {
   })
 })
 
-/*
- * A series picked in Twake Calendar (Clément, 2026-12-03) goes to the room as
- * a card whose key carries its recurrence: the rule, the dates excluded and
- * the occurrences changed (`recurrence_id`, as the key is written in snake
- * case). Read as untrusted, since any member can send the key; a key without
- * it (the cards of before) is a meeting that happens once.
- */
 describe('the recurrence a message carries', () => {
   const SERIES: NonNullable<AnnouncedMeeting['recurrence']> = {
     rrule: 'FREQ=WEEKLY;BYDAY=MO,WE',
@@ -764,7 +719,6 @@ describe('the recurrence a message carries', () => {
       const changed = (recurrence?.overrides ?? []).map(o => o.recurrenceId)
       expect(kept.length).toBeLessThan(5000)
       expect(changed.length).toBeLessThan(5000)
-      // A coming cancellation is never lost to an old one
       expect(kept).toContain(dayOf(4999))
       expect(kept).not.toContain(dayOf(0))
       expect(changed).toContain(dayOf(4999))
@@ -773,7 +727,6 @@ describe('the recurrence a message carries', () => {
   )
 
   it('drops a rule that is too long whole, and keeps the meeting as a one-off', () => {
-    // Cut short, it would still be a rule, but not this one: it would never end
     const rrule = `FREQ=DAILY;X-FILL=${'a'.repeat(10_000)};COUNT=2`
 
     const meeting = readMeetingContent(

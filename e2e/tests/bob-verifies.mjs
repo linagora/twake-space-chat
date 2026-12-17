@@ -1,10 +1,3 @@
-// Bob, in a process of his own: a bare Matrix client with the Rust crypto (the
-// SDK of the app, from the root node_modules) that accepts the request of
-// alice to verify each other by emojis. Prints READY once it listens, SAS
-// <symbol and name of each emoji, joined> when the emojis show, waits for a
-// line `CONFIRM` on stdin to say they match, prints DONE once verified, then
-// stays up until killed.
-// Usage: node tests/bob-verifies.mjs
 import { createInterface } from 'node:readline'
 
 import {

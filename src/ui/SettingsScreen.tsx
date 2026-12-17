@@ -89,15 +89,9 @@ type SectionId =
   | 'about'
   | 'development'
 
-/**
- * The settings of the account, a screen of their own (DECISION.md D32): the
- * sections on the left, the one chosen in the main area. On a phone, the
- * list first, then the section with a way back.
- */
 export function SettingsScreen(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
-  // The same space above the line of a section as under it
   const gap = useSettingsGap()
   const { app, userId, supportUrl, homeserverUrl } = useChatApp()
   const session = useSession()
@@ -111,9 +105,7 @@ export function SettingsScreen(): ReactElement {
   const hasBots = useHasBots()
   const superviseBot = useSuperviseBot()
   const profile = useOwnProfile()
-  // 10 clicks on « About » reveal the Development section (per device)
   const dev = useDevReveal()
-  // The direct room with the support contact of the well-known (D12)
   const contactSupport = useMutation({
     mutationFn: async () => {
       const result = await app.settings.openSupport?.('pointer')
@@ -137,7 +129,6 @@ export function SettingsScreen(): ReactElement {
       icon: <Icon icon={Account} />,
       content: <ProfileSettings />
     },
-    // Every Matrix account of the browser (D373)
     {
       id: 'accounts',
       label: t('accounts.title'),
@@ -174,7 +165,6 @@ export function SettingsScreen(): ReactElement {
       icon: <Icon icon={Archive} />,
       content: <ArchiveSettings />
     },
-    // Only where ToM answers for the harness (D139)
     ...(suggestions === null && !hasAssistantAction
       ? []
       : [
@@ -191,7 +181,6 @@ export function SettingsScreen(): ReactElement {
             )
           }
         ]),
-    // Only where the side service answers for the bot accounts (D946)
     ...(hasBots
       ? [
           {
@@ -218,7 +207,6 @@ export function SettingsScreen(): ReactElement {
           }
         ]
       : []),
-    // Without an analytics endpoint, nothing to consent to
     ...(analyticsConsent
       ? [
           {
@@ -242,7 +230,6 @@ export function SettingsScreen(): ReactElement {
                   }
                   label={t('analytics.setting')}
                 />
-                {/* What is sent, the words of the consent bar */}
                 <SettingHelper data-testid="analytics-help">
                   {t('analytics.text')}
                 </SettingHelper>
@@ -261,7 +248,6 @@ export function SettingsScreen(): ReactElement {
       id: 'about',
       label: t('settings.about'),
       icon: <Icon icon={InfoOutlined} />,
-      // For support: which release is running, and where to ask
       content: (
         <>
           <Typography data-testid="app-version" onClick={dev.onVersionClick}>
@@ -319,7 +305,6 @@ export function SettingsScreen(): ReactElement {
         ]
       : [])
   ]
-  // A wide screen shows the first section until one is chosen
   const shown =
     param === undefined
       ? isNarrow
@@ -362,7 +347,6 @@ export function SettingsScreen(): ReactElement {
             name: profile.name,
             id: userId
           }}
-          // Profile has no row: the block of the user at the top opens it
           sections={sections
             .filter(({ id }) => id !== 'account')
             .map(({ id, label, icon }) => ({
@@ -396,7 +380,6 @@ export function SettingsScreen(): ReactElement {
               title={shown.label}
             />
             <Stack grow scroll padding={2}>
-              {/* Blocks as wide as the design (610 px), not the whole pane */}
               <Stack gap={gap} maxWidth={610}>
                 {shown.content}
               </Stack>

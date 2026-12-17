@@ -18,16 +18,6 @@ import { ShortcutsSettings } from './ShortcutsSettings'
 import { ChatAppProvider } from './chatAppContext'
 import { resetShortcut } from './shortcutPreferences'
 
-/*
- * Settings › Shortcuts (Clément, 2026-11-20): one row per action, its key,
- * « Change » and, once the key is not the default one, « Reset ». « Change »
- * records the next key combination: a key the app accepts is saved, a key
- * it refuses says why and waits for another one; Escape gives up.
- *
- * jsdom reports no Mac (its user agent says « darwin »): Ctrl is the
- * modifier here, the ⌘ of a Mac is the domain spec's.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useLocation: () => ({ pathname: '/settings/shortcuts', search: '', key: 'k' })
@@ -54,7 +44,6 @@ function renderSettings(): { analytics: InMemoryAnalytics } {
       <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
         <I18nProvider lang="en">
           <ShortcutsSettings />
-          {/* Spotchat listens to the whole page, as in the app */}
           <QuickSwitcher />
         </I18nProvider>
       </ChatAppProvider>
@@ -64,7 +53,6 @@ function renderSettings(): { analytics: InMemoryAnalytics } {
 }
 
 afterEach(() => {
-  // The store lives as long as the page: every test starts on the defaults
   act(() => {
     SHORTCUT_ACTIONS.forEach(action => {
       resetShortcut(action)
@@ -75,13 +63,11 @@ afterEach(() => {
 
 const row = (action: ShortcutAction): HTMLElement =>
   screen.getByTestId(`shortcut-${action}`)
-/** The key the row shows, in its `<kbd>`. */
 const keyOf = (action: ShortcutAction): string => {
   const kbd = row(action).querySelector('kbd')
   if (!kbd) throw new Error(`the row of ${action} shows no <kbd>`)
   return kbd.textContent
 }
-/** What the row calls the action: its text without the key and the buttons. */
 const labelOf = (action: ShortcutAction): string => {
   const copy = row(action).cloneNode(true) as HTMLElement
   copy.querySelectorAll('kbd, button').forEach(element => {
@@ -95,7 +81,6 @@ const change = (action: ShortcutAction): HTMLElement => {
   fireEvent.click(screen.getByTestId(`shortcut-change-${action}`))
   return recorder(action)
 }
-/** A key pressed where the keyboard is. */
 const pressKey = (init: KeyboardEventInit): boolean =>
   fireEvent.keyDown(document.activeElement ?? document.body, init)
 const spotchat = (): HTMLElement | null => screen.queryByRole('combobox')
@@ -108,14 +93,12 @@ describe('Settings › Shortcuts', () => {
 
     SHORTCUT_ACTIONS.forEach(action => {
       expect(labelOf(action)).not.toBe('')
-      // « Change » says which action it changes (visual audit, 2026-11-20)
       expect(
         within(row(action)).getByRole('button', {
           name: `Change: ${labelOf(action)}`
         })
       ).toBeTruthy()
     })
-    // Five different names, five different « Change »
     expect(new Set(SHORTCUT_ACTIONS.map(labelOf)).size).toBe(5)
     expect(screen.getAllByRole('button', { name: /^Change: / })).toHaveLength(5)
     expect(
@@ -126,7 +109,6 @@ describe('Settings › Shortcuts', () => {
     expect(keyOf('nextRoom')).toBe('Alt + ↓')
     expect(keyOf('openThread')).toBe('Alt + T')
     expect(keyOf('closeThread')).toBe('Alt + Shift + T')
-    // Every key the default one: nothing to reset
     SHORTCUT_ACTIONS.forEach(action => {
       expect(screen.queryByTestId(`shortcut-reset-${action}`)).toBeNull()
     })
@@ -227,9 +209,7 @@ describe('Settings › Shortcuts', () => {
     expect(screen.getByRole('alert')).toBeTruthy()
 
     await act(() => {
-      // jsdom does not move focus as the default action of a mouse press.
       if (fireEvent.mouseDown(button)) button.focus()
-      // The button's ripple updates after the event.
       return Promise.resolve()
     })
     fireEvent.mouseUp(button)
@@ -251,7 +231,6 @@ describe('Settings › Shortcuts', () => {
 
     await act(() => {
       pressKey(ALT_N)
-      // Restoring focus starts the button's asynchronous focus ripple.
       return Promise.resolve()
     })
 
@@ -284,7 +263,6 @@ describe('Settings › Shortcuts', () => {
     expect(analytics.events).not.toContainEqual(
       expect.objectContaining({ name: 'shortcut_changed' })
     )
-    // Another key then goes through
     pressKey(ALT_N)
     expect(keyOf('nextRoom')).toBe('Alt + N')
     expect(keyOf('previousRoom')).toBe('Alt + ↑')
@@ -299,7 +277,6 @@ describe('Settings › Shortcuts', () => {
     expect(screen.getByRole('alert')).toBeTruthy()
     expect(recorder('nextRoom')).toBeTruthy()
 
-    // Bold in the composer
     pressKey({ key: 'b', code: 'KeyB', ctrlKey: true })
     const reserved = screen.getByTestId('shortcut-error').textContent
     expect(recorder('nextRoom')).toBeTruthy()
@@ -339,7 +316,6 @@ describe('Settings › Shortcuts', () => {
 
   it('Ctrl+K pressed in the recorder goes to the recorder, it does not open Spotchat', () => {
     renderSettings()
-    // Elsewhere on the page, Ctrl+K opens Spotchat, and again closes it
     act(() => {
       fireEvent.keyDown(document.body, {
         key: 'k',
@@ -363,7 +339,6 @@ describe('Settings › Shortcuts', () => {
     })
 
     expect(spotchat()).toBeNull()
-    // Spotchat's own key: refused, and said so
     expect(screen.getByTestId('shortcut-error').textContent).toContain(
       labelOf('openSpotchat')
     )
@@ -397,13 +372,6 @@ describe('Settings › Shortcuts', () => {
   })
 })
 
-/*
- * Keys as printed on the user's keyboard (Clément, 2026-11-20). Without
- * `navigator.keyboard` (Firefox, Safari, and jsdom), the row shows the
- * character the key wrote when it was recorded: `event.key`, when it is one
- * printable character and Alt was not held (Option on a Mac changes it),
- * else the US print.
- */
 describe('Settings › Shortcuts without the layout of the keyboard', () => {
   it('runs where the browser gives no layout', () => {
     expect('keyboard' in navigator).toBe(false)
@@ -413,7 +381,6 @@ describe('Settings › Shortcuts without the layout of the keyboard', () => {
     renderSettings()
     change('openSpotchat')
 
-    // The key under the US Q writes A on an AZERTY
     pressKey({ key: 'A', code: 'KeyQ', ctrlKey: true, shiftKey: true })
 
     expect(screen.queryByTestId('shortcut-error')).toBeNull()
@@ -453,7 +420,6 @@ describe('Settings › Shortcuts without the layout of the keyboard', () => {
     renderSettings()
     change('nextRoom')
 
-    // The circumflex of an AZERTY, a dead key
     pressKey({ key: 'Dead', code: 'BracketLeft', ctrlKey: true })
 
     expect(keyOf('nextRoom')).toBe('Ctrl + [')

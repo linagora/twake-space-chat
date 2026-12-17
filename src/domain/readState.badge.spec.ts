@@ -7,12 +7,6 @@ import {
   type RoomReadState
 } from './readState'
 
-// « Badge every new message » of a room (Clément, 2026-11-20): a room at
-// « Mentions only » or « Nothing » counts its unread messages in its row and
-// in the totals like a room at « Every message ». At « Every message » the
-// switch changes nothing. (Its notifications do not change: see
-// notifications.badge.spec.ts.)
-
 const state: RoomReadState = {
   roomId: '!room:twake.app',
   main: { unreadCount: 4, mentionCount: 0, latestEventId: '$e' },

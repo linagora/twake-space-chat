@@ -6,13 +6,6 @@ import { hostLetter, hostOf } from '../LinkPreviewCard/LinkPreviewCard'
 
 const PICTURE = 24
 
-/**
- * A web page as one compact line inside a `LinkPreviewFrame`: a small
- * picture (or the first letter of the site), the title on one line, the host
- * at the right. The whole row opens the page.
- *
- * Used by: LinkPreviews.
- */
 export function LinkPreviewRow({
   href,
   title,
@@ -56,7 +49,6 @@ export function LinkPreviewRow({
           <Box
             component="img"
             src={imageSrc}
-            // Decorative: the title says what the page is
             alt=""
             data-testid="link-preview-image"
             sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

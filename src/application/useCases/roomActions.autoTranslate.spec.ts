@@ -4,11 +4,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeFetchAutoTranslate, makeSaveAutoTranslate } from './roomActions'
 
-/*
- * The automatic translation by the Scribe (2026-11-09): off by default, one
- * language when on, each change counted in the analytics.
- */
-
 const setup = (): {
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics

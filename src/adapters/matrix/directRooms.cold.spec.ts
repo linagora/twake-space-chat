@@ -1,27 +1,3 @@
-// PR #1379, measured on 2026-11-21: « Message » clicked as the page loads
-// waited for the whole room list, 10 s at most; on an account of 486 rooms the
-// timer decided (10.9 s), and a first run saw no room and no m.direct at the
-// click. The window of the sliding sync is filled by the last event of any
-// type: a room the list has not loaded is not an older one.
-//
-// The need: the conversation with a person is chosen on complete candidates.
-// The room index (every joined room with its counts, its people and whether
-// it is named, asked for every account once the room list stopped widening,
-// at once by a click on « Message » made before that) and the server copy
-// of m.direct find them, whatever the list loaded; a room a space lists by
-// `m.space.child` is never one, even when the client does not hold the space.
-// The candidates the client does not hold are subscribed beside the other
-// subscriptions, and the rule of D772/D773 runs once a sync response that
-// brings them has completed (D518). No timer decides: a failure is an error,
-// nothing made nor written.
-//
-// The seam assumed: MatrixRoomManagement is given the repository of the same
-// client (`{ repository }`). Here it is the real MatrixChatRepository on a
-// real SlidingSync; only the network is faked: the room index
-// (`client.slidingSync`) answers as Synapse does (MSC4186: lists with their
-// ranges, filters and required_state, room subscriptions), each new set of
-// room subscriptions gets a sync response that brings its rooms, and each
-// widening of the list gets a response that counts the rooms of the account.
 import {
   ClientEvent,
   createClient,
@@ -59,29 +35,21 @@ const RECORD = 'app.twake.chat.direct_migrated'
 
 type Membership = 'join' | 'invite' | 'leave'
 
-/** A room as the server holds it. */
 interface Shape {
   id: string
-  /** Besides the user. Default: Bob joined. */
   members?: Record<string, Membership>
   name?: string
-  /** The `type` of `m.room.create`: `m.space` for a space. */
   type?: string
-  /** A space: the rooms its `m.space.child` links list. */
   children?: string[]
-  /** A space: the rooms whose link it removed (an empty content). */
   removedChildren?: string[]
-  /** The membership of the user. Default: joined. */
   me?: Membership
   createdAt?: number
-  /** Times of its messages, sent by Bob. */
   messages?: number[]
 }
 
 const membersOf = (shape: Shape): Record<string, Membership> =>
   shape.members ?? { [BOB]: 'join' }
 
-/** The state the server keeps for the room, as `required_state` gives it. */
 function stateOf(shape: Shape): MSC3575RoomData['required_state'] {
   const at = shape.createdAt ?? NOW - 100 * DAY
   let n = 0
@@ -121,7 +89,6 @@ function stateOf(shape: Shape): MSC3575RoomData['required_state'] {
   ]
 }
 
-/** The room as the SDK builds it from a sync that brought it whole. */
 async function makeRoom(client: MatrixClient, shape: Shape): Promise<Room> {
   const room = new Room(shape.id, client, ME)
   await room.addLiveEvents(
@@ -149,7 +116,6 @@ async function makeRoom(client: MatrixClient, shape: Shape): Promise<Room> {
   return room
 }
 
-/** `required_state` of MSC4186: `*` for any type or key, `$ME` the user. */
 function requiredState(
   shape: Shape,
   wanted: string[][] = []
@@ -168,7 +134,6 @@ function requiredState(
 const lastActivity = (shape: Shape): number =>
   Math.max(shape.createdAt ?? NOW - 100 * DAY, ...(shape.messages ?? []))
 
-/** A list filter of MSC4186: `null` among `room_types` is a room with no type. */
 function passes(
   shape: Shape,
   filters: MSC3575List['filters'],
@@ -185,7 +150,6 @@ function passes(
   )
 }
 
-/** What Synapse answers for a room: counts, heroes for an unnamed room, is_dm. */
 function roomData(
   shape: Shape,
   isDm: boolean,
@@ -209,7 +173,6 @@ function roomData(
     ...(isDm && { is_dm: true }),
     bump_stamp: lastActivity(shape),
     initial: true,
-    // An invitation comes with its stripped state alone
     required_state: isInvite ? [] : requiredState(shape, wanted.required_state),
     ...(isInvite && { invite_state: requiredState(shape, [['*', '*']]) }),
     timeline: []
@@ -217,13 +180,10 @@ function roomData(
 }
 
 interface Server {
-  /** Every room of the user on the server, loaded by the sync or not. */
   rooms: Shape[]
-  /** m.direct as the server holds it now. */
   direct: () => Record<string, string[]>
 }
 
-/** The room index: one sliding sync request, answered as Synapse does. */
 function answerIndex(
   server: Server,
   request: MSC3575SlidingSyncRequest
@@ -238,7 +198,6 @@ function answerIndex(
   const give = (shape: Shape, wanted: MSC3575RoomSubscription): void => {
     const data = roomData(shape, dms.has(shape.id), wanted)
     const before = response.rooms[shape.id]
-    // A room of two lists comes once, with the state both asked for
     const seen = new Set(before?.required_state.map(event => event.event_id))
     response.rooms[shape.id] = before
       ? {
@@ -274,7 +233,6 @@ const flush = async (times = 20): Promise<void> => {
   }
 }
 
-/** The adapter as the session wires it: the repository of the same client. */
 const RoomManagement = MatrixRoomManagement as new (
   client: MatrixClient,
   options: {
@@ -286,62 +244,27 @@ const RoomManagement = MatrixRoomManagement as new (
 interface Account {
   rooms: MatrixRoomManagement
   repository: MatrixChatRepository
-  /** Every set of room subscriptions given to the sliding sync, in order. */
   subscriptions: Set<string>[]
-  /** Every room id ever subscribed to. */
   subscribed: () => Set<string>
-  /** Brings these rooms in a response: in the client, its RoomData told. */
   deliver: (roomIds: readonly string[]) => Promise<void>
-  /** Ends the response being read: its last extension is done (D518). */
   complete: () => Promise<void>
-  /** The sync fails before its response is read. */
   fail: () => void
-  /**
-   * The room index request fails while `isDown`; else it answers after
-   * `delayMs` (Infinity: never, the request hangs). `when`: for each request,
-   * whether a widening of the list was in flight and the last room of its
-   * window then.
-   */
   index: {
     isDown: boolean
     asked: number
     delayMs: number
     when: { isStepInFlight: boolean; windowEnd: number }[]
   }
-  /** A widening of the list was sent and no response has come since. */
   isStepInFlight: () => boolean
-  /** The user leaves the room on the server: no response brings it again. */
   leave: (roomId: string) => void
-  /**
-   * The user joins the room on the server (another device, an invitation
-   * answered elsewhere): the next responses count it; none brings it until
-   * the spec delivers it or it is subscribed to.
-   */
   join: (shape: Shape) => void
-  /**
-   * The user leaves the room and a response tells it, as the sliding sync of
-   * the SDK does: the room held, its state saying the user left.
-   */
   seeLeave: (roomId: string) => Promise<void>
-  /** The user forgets a room: the client no longer holds it (SDK forget). */
   forget: (roomId: string) => void
   create: jest.SpyInstance
   save: jest.SpyInstance
   stored: (type: string) => unknown
 }
 
-/**
- * The account of Alice: `loaded` the rooms the list brought, `unloaded`
- * those it has not; `direct` her m.direct as the sync gave it (undefined:
- * not arrived yet), `serverDirect` the copy of the server. With `auto`, every
- * new subscription gets a response that brings its rooms at once. With
- * `isIndexDown`, the room index fails whenever it is asked; with
- * `indexDelayMs`, it answers that late (Infinity: never). With `isStalled`,
- * the server sends no first response. `windowEnd`: the last room of the
- * window of the list. Each widening of the list is answered `stepDelayMs`
- * later (Infinity: only by the next response the spec sends); its response
- * counts the rooms and brings none, the spec says which rooms are held.
- */
 async function account({
   loaded,
   unloaded = [],
@@ -368,7 +291,6 @@ async function account({
   const client = createClient({
     baseUrl: HOMESERVER,
     userId: ME,
-    // Any request the spec does not fake fails at once
     fetchFn: () => Promise.reject(new Error('not faked'))
   })
   const held = await Promise.all(loaded.map(shape => makeRoom(client, shape)))
@@ -425,7 +347,6 @@ async function account({
     }
     const answer = answerIndex(server, request)
     if (index.delayMs === 0) return Promise.resolve(answer)
-    // Offline, or a server that never answers: the request hangs
     if (index.delayMs === Infinity) return new Promise(() => undefined)
     return new Promise(resolve =>
       setTimeout(() => {
@@ -433,7 +354,6 @@ async function account({
       }, index.delayMs)
     )
   })
-  // The original invitation is not readable: rule 1 finds nothing there
   jest
     .spyOn(client, 'createMessagesRequest')
     .mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
@@ -450,7 +370,6 @@ async function account({
     client,
     30_000
   )
-  // The SDK counts the rooms of the list from its responses
   let isSynced = false
   jest
     .spyOn(slidingSync, 'getListData')
@@ -497,7 +416,6 @@ async function account({
   const complete = async (): Promise<void> => {
     const read = open()
     response = null
-    // Any response answers the widening: the request held the new range
     isSynced = true
     isStepInFlight = false
     slidingSync.emit(
@@ -531,7 +449,6 @@ async function account({
   })
   const repository = new MatrixChatRepository(client, slidingSync)
   repository.watchResponses()
-  // The first response of the sync: the rooms the list loaded
   if (!isStalled) {
     await deliver(loaded.map(shape => shape.id))
     await complete()
@@ -567,8 +484,6 @@ async function account({
       server.rooms = server.rooms.filter(entry => entry !== shape)
       const left: Shape = { ...shape, me: 'leave' }
       open()
-      // sliding-sync-sdk keeps the membership `join` of any room it is sent:
-      // the state of the room says the user left
       const room = await makeRoom(client, left)
       byId.set(roomId, room)
       const data = roomData(left, false, {
@@ -596,7 +511,6 @@ async function account({
   }
 }
 
-/** Whether the promise has settled yet, without waiting for it. */
 function watch<T>(promise: Promise<T>): { isDone: () => boolean } {
   let isDone = false
   const settled = (): void => {
@@ -609,21 +523,17 @@ function watch<T>(promise: Promise<T>): { isDone: () => boolean } {
 const directWrites = (save: jest.SpyInstance): unknown[] =>
   save.mock.calls.filter(([type]) => type === EventType.Direct)
 
-/** The empty direct room m.direct lists for Bob (case 5). */
 const EMPTY_DM: Shape = { id: '!emptydm:t', createdAt: NOW - 30 * DAY }
-/** An old unnamed group of two with Bob, with messages. */
 const GROUP: Shape = {
   id: '!group:t',
   createdAt: NOW - 200 * DAY,
   messages: [NOW - 40 * DAY, NOW - 2 * DAY]
 }
-/** The direct room with Bob that holds messages, older. */
 const OLD_DM: Shape = {
   id: '!olddm:t',
   createdAt: NOW - 300 * DAY,
   messages: [NOW - 60 * DAY, NOW - 50 * DAY]
 }
-/** An unnamed group of two with Bob, with a later message. */
 const NEWER_GROUP: Shape = {
   id: '!newergroup:t',
   createdAt: NOW - 20 * DAY,
@@ -644,7 +554,6 @@ const WITH_CAROL: Shape = {
   members: { [CAROL]: 'join' },
   messages: [NOW - 180_000]
 }
-/** An unnamed room of two with Bob that a space lists as its child. */
 const CHANNEL: Shape = { id: '!channel:t', messages: [NOW - 3_600_000] }
 const SPACE: Shape = {
   id: '!space:t',
@@ -654,19 +563,16 @@ const SPACE: Shape = {
   children: [CHANNEL.id]
 }
 
-/** Bob invited Alice to an unnamed room of two; she has not joined it. */
 const INVITATION: Shape = {
   id: '!invitation:t',
   me: 'invite',
   messages: [NOW - 60_000]
 }
-/** An unnamed room of two Alice made; Bob is invited, not joined yet. */
 const PENDING: Shape = {
   id: '!pending:t',
   members: { [BOB]: 'invite' },
   messages: [NOW - 60_000]
 }
-/** An unnamed group with Bob where Carol is invited: three people. */
 const INVITED_THIRD: Shape = {
   id: '!invitedthird:t',
   members: { [BOB]: 'join', [CAROL]: 'invite' },
@@ -685,7 +591,6 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
       ok: true,
       roomId: GROUP.id
     })
-    // One request, whether the click or the start of a small account asked it
     expect(index.asked).toBe(1)
     expect(create).not.toHaveBeenCalled()
     expect(stored(EventType.Direct)).toEqual({
@@ -701,7 +606,6 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
       serverDirect: { [BOB]: [OLD_DM.id] }
     })
 
-    // The room of m.direct with a message comes first, though the group is newer
     expect(await rooms.saveDirectRoom(BOB)).toEqual({
       ok: true,
       roomId: OLD_DM.id
@@ -714,7 +618,6 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
       loaded: [EMPTY_DM, NAMED],
       unloaded: [GROUP, THREE, WITH_CAROL, INVITED_THIRD],
       direct: { [BOB]: [EMPTY_DM.id] },
-      // An old room of m.direct the user left: not in the index
       serverDirect: { [BOB]: [EMPTY_DM.id, '!gone:t'] }
     })
     await account_.repository.saveOpenRoom(NAMED.id)
@@ -723,7 +626,6 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
 
     const sets = account_.subscriptions
     expect(sets.some(set => set.has(GROUP.id))).toBe(true)
-    // The open room is never dropped by the candidates
     expect(sets.every(set => set.has(NAMED.id))).toBe(true)
     for (const roomId of [
       THREE.id,
@@ -801,8 +703,6 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
     expect(state.isDone()).toBe(false)
     expect(subscribed()).toContain(GROUP.id)
 
-    // The SDK fills a response room by room: the group is held, the
-    // response is not read whole yet
     await deliver([GROUP.id])
     await flush()
     expect(state.isDone()).toBe(false)
@@ -876,24 +776,11 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
   })
 })
 
-// The wait ends (lead, 2026-11-21, point 1): « a candidate the index lists
-// that never arrives (left meanwhile, or the server never sends it) must not
-// hang the click: after a bounded time (say 20 s) saveDirectRoom /
-// fetchConversationOf answer an ERROR (request_failed), never a room chosen
-// without it, nothing created, nothing written to m.direct or
-// app.twake.chat.direct_migrated; adoption does nothing ». It reverses the
-// former « nothing for a minute, then opens ». Range pinned here: still
-// waiting at 10 s, the error given by 30 s. For the links and the adoption,
-// the index answered here at once: the bound is the one of the wait for the
-// candidates; the wait for the background index itself has none (below,
-// « the background reads follow the background index »).
 const STILL_WAITING_MS = 10_000
 const ENDED_BY_MS = 30_000
 
-/** Lets the index be read with no click, as on a page left open. */
 const letIndexBeRead = (): Promise<void> => jest.advanceTimersByTimeAsync(5_000)
 
-/** The account, built under fake timers. */
 async function coldAccount(
   options: Parameters<typeof account>[0]
 ): Promise<Account> {
@@ -913,7 +800,6 @@ describe('the wait for a candidate ends in an error, never in a choice (PR #1379
     jest.useRealTimers()
   })
 
-  /** Alice clicks « Message » on Bob; the group of two is not brought. */
   async function clickOnBob(options: { auto?: boolean } = {}): Promise<{
     account_: Account
     started: Promise<unknown>
@@ -964,13 +850,11 @@ describe('the wait for a candidate ends in an error, never in a choice (PR #1379
       unloaded: [GROUP],
       direct: { [BOB]: [EMPTY_DM.id] }
     })
-    // Left meanwhile: the index read before still lists it
     await letIndexBeRead()
     account_.leave(GROUP.id)
 
     const started = account_.rooms.saveDirectRoom(BOB)
     const state = watch(started)
-    // The sync lives on: a response every 5 s, read whole, without the room
     for (let at = 0; at < ENDED_BY_MS; at += 5_000) {
       await account_.deliver([])
       await account_.complete()
@@ -1071,8 +955,6 @@ describe('a room of two opened from the list, the list not loaded (saveConversat
     expect(stored(RECORD)).toEqual({ added: { [GROUP.id]: BOB } })
   })
 
-  // Read in the background, the adoption waits for the index the list asks:
-  // it ends when that index fails
   describe('the index down', () => {
     beforeEach(() => {
       jest.useFakeTimers({
@@ -1138,8 +1020,6 @@ describe('the links of a room of two, the list not loaded (fetchConversationOf, 
     expect(await rooms.fetchConversationOf('!elsewhere:t')).toBeNull()
   })
 
-  // Read in the background, the links wait for the index the list asks:
-  // they fail when that index fails
   describe('the index down', () => {
     beforeEach(() => {
       jest.useFakeTimers({
@@ -1168,8 +1048,6 @@ describe('the links of a room of two, the list not loaded (fetchConversationOf, 
   })
 })
 
-// Lead, 2026-11-21, follow-ups of PR #1379. A click must answer far under the
-// bound of the wait once nothing is left to wait for.
 const AT_ONCE_MS = 1_000
 
 const useFakeTimers = (): void => {
@@ -1183,7 +1061,6 @@ const useFakeTimers = (): void => {
   })
 }
 
-/** Starts the click and lets the fake time run. */
 async function clickAfter(
   account_: Account,
   userId: string,
@@ -1195,9 +1072,6 @@ async function clickAfter(
   return { result, isDone: state.isDone }
 }
 
-// Need 1: the index is read once; a room of two the user left after it,
-// here or on another device, is never sent again. The click that waited for
-// it fails, the index is read again, and the next click does not wait for it.
 describe('a stale room index never blocks the next click (PR #1379)', () => {
   useFakeTimers()
 
@@ -1242,7 +1116,6 @@ describe('a stale room index never blocks the next click (PR #1379)', () => {
     expect(account_.create).toHaveBeenCalledTimes(1)
   })
 
-  // Guard: a room still on the server that was only slow stays a candidate
   it('still waits for a room the fresh index lists, never answering the empty DM nor making a room instead', async () => {
     const account_ = await coldAccount({
       loaded: [EMPTY_DM],
@@ -1354,8 +1227,6 @@ describe('a stale room index never blocks the next click (PR #1379)', () => {
   })
 })
 
-// Need 2: the choice waits for the first response of the sync, then for the
-// index request; neither wait may last past the bound of the click.
 describe('every wait of the choice is bounded (PR #1379)', () => {
   useFakeTimers()
 
@@ -1375,7 +1246,6 @@ describe('every wait of the choice is bounded (PR #1379)', () => {
     expect(account_.create).not.toHaveBeenCalled()
     expect(account_.save).not.toHaveBeenCalled()
 
-    // The server answers again: its first response brings the list
     await account_.deliver([EMPTY_DM.id])
     await account_.complete()
     const again = await clickAfter(account_, BOB, 100)
@@ -1406,7 +1276,6 @@ describe('every wait of the choice is bounded (PR #1379)', () => {
     expect(await again.result).toEqual({ ok: true, roomId: GROUP.id })
   })
 
-  // Guard: the bound ends a wait that never ends, not a slow index
   it('opens the conversation when the index answers late, 5 s after it is asked', async () => {
     const account_ = await coldAccount({
       loaded: [EMPTY_DM],
@@ -1421,7 +1290,6 @@ describe('every wait of the choice is bounded (PR #1379)', () => {
   })
 })
 
-/** A person with an empty direct room and an old group of two with messages. */
 function rooms2(userId: string, name: string): { group: Shape; empty: Shape } {
   return {
     group: {
@@ -1438,8 +1306,6 @@ function rooms2(userId: string, name: string): { group: Shape; empty: Shape } {
   }
 }
 
-// Need 3: the rooms subscribed for a choice are let go once it is done; the
-// open room, the rooms of the search and those caught up stay.
 describe('the rooms subscribed for a choice are let go once it is done (PR #1379)', () => {
   const PEOPLE = [
     { userId: BOB, ...rooms2(BOB, 'bob') },
@@ -1463,7 +1329,6 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
         ok: true,
         roomId: person.group.id
       })
-      // Both were candidates: the empty direct room was not chosen
       expect(account_.subscribed()).toContain(person.empty.id)
       opened = person.group.id
       await account_.repository.saveOpenRoom(opened)
@@ -1504,13 +1369,10 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
     expect(account_.subscriptions.at(-1)).toEqual(new Set([carol.group.id]))
   })
 
-  // The catch-up waits for the index, and the list widens: the time is faked
   describe('past the window', () => {
     useFakeTimers()
 
     it('keeps the rooms of the search and those caught up past the window', async () => {
-      // 100 recent rooms are caught up past a window of 100; the search finds
-      // an old one. The list never holds the whole account: rooms stay past it
       const recent: Shape[] = Array.from({ length: 100 }, (_, i) => ({
         id: `!recent${String(i)}:t`,
         name: `Recent ${String(i)}`,
@@ -1527,7 +1389,6 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
         direct: { [BOB]: [EMPTY_DM.id] },
         windowEnd: 99
       })
-      // The recent rooms are caught up by themselves
       await letIndexBeRead()
       const search = account_.repository.saveRoomSearch('far')
       await jest.advanceTimersByTimeAsync(100)
@@ -1552,31 +1413,10 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
   })
 })
 
-// Performance, lead, 2026-11-21 (perf e2e, 3 alternated pairs vs main): the
-// room index asked 2 s after the first response landed while the list of a
-// 300-room account was still widening step by step; the list showed 186 ms
-// later (median 940 vs 754 ms) and held every room 1.1 s later. The need: the
-// background index never competes with the widening of the list. It is asked
-// once the list stopped widening (it holds min(total, ROOM_LIST_AUTO_MAX)
-// rooms and no step is in flight), or with the first response when every room
-// fits in the first window; never while a step is in flight. A click on
-// « Message » and a search of the list ask it at once.
-//
-// Lead, 2026-11-21 (follow-up): only the click forces it. The links of a room
-// and its adoption, read in the background when a room opens (ChatPane),
-// wait for the index the list asks: a page loaded on /rooms/:id or in
-// /embed/ sends no index during its first sync. A room that is not a room of
-// two (a named group, a room of three, a channel whose space the client
-// holds) waits for nothing: no link, no adoption, at once.
-
-/** How soon after the response that ended the widening the index is asked. */
 const INDEX_AFTER_STOP_MS = 100
-/** Past the short pause the list takes before each of its steps. */
 const PAST_THE_PAUSE_MS = 1_000
-/** A server slow to answer a step, well past any delay after the start. */
 const SLOW_STEP_MS = 10_000
 
-/** Rooms of a large account, named: none is a conversation with Bob. */
 const crowd = (count: number): Shape[] =>
   Array.from({ length: count }, (_, i) => ({
     id: `!crowd${String(i)}:t`,
@@ -1585,10 +1425,6 @@ const crowd = (count: number): Shape[] =>
     createdAt: NOW - 400 * DAY
   }))
 
-/**
- * Answers each step of the list as the server does, until the list stopped
- * widening; returns with the response that stopped it.
- */
 async function answerSteps(account_: Account): Promise<void> {
   for (let i = 0; i < 20; i += 1) {
     const progress = await account_.repository.roomList.fetchRoomListProgress()
@@ -1603,10 +1439,6 @@ async function answerSteps(account_: Account): Promise<void> {
 describe('the room index waits for the list to stop widening, and comes at once on demand', () => {
   useFakeTimers()
 
-  /**
-   * Bob: the empty direct room loaded, the group of two not, among `total`
-   * rooms; each step of the list waits for a response the spec sends.
-   */
   const large = (
     total: number,
     options: Partial<Parameters<typeof account>[0]> = {}
@@ -1644,12 +1476,10 @@ describe('the room index waits for the list to stop widening, and comes at once 
     await answerSteps(account_)
     await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
 
-    // One request, no step of the list in flight then
     expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
     expect((account_.index.when[0]?.windowEnd ?? 0) + 1).toBeGreaterThanOrEqual(
       300
     )
-    // Then never again by itself
     await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
     expect(account_.index.asked).toBe(1)
   })
@@ -1659,7 +1489,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     await answerSteps(account_)
     await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
 
-    // One request, no step of the list in flight then
     expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
     expect((account_.index.when[0]?.windowEnd ?? 0) + 1).toBeGreaterThanOrEqual(
       ROOM_LIST_AUTO_MAX
@@ -1681,7 +1510,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
     expect(account_.create).not.toHaveBeenCalled()
 
-    // The end of the widening asks nothing more once the click asked
     await answerSteps(account_)
     await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
     expect(account_.index.asked).toBe(1)
@@ -1696,7 +1524,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     const click = await clickAfter(account_, BOB, 100)
     expect(click.isDone()).toBe(true)
     expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
-    // Not at the click: 2.3 s for 115 rooms on linagora.com
     expect(account_.index.asked).toBe(1)
   })
 
@@ -1712,7 +1539,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
     const state = watch(links)
     await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
-    // Not asked by the read: it would compete with the widening
     expect(account_.index.asked).toBe(0)
     expect(state.isDone()).toBe(false)
 
@@ -1720,7 +1546,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
     expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
     expect(state.isDone()).toBe(true)
-    // The banner shows then
     expect(await links).toEqual({
       peerId: BOB,
       conversationRoomId: OLD_DM.id,
@@ -1758,8 +1583,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     expect(account_.index.asked).toBe(1)
   })
 
-  // A page loaded on /rooms/:id or in /embed/: ChatPane reads the links and
-  // the adoption of its room before the first response of the sync
   it('sends no index during the first sync for the links and the adoption of a room opened as the page loads, and answers both once the list stopped widening', async () => {
     const account_ = await coldAccount({
       loaded: [GROUP],
@@ -1775,7 +1598,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     const adoptionState = watch(adoption)
     await jest.advanceTimersByTimeAsync(2_000)
 
-    // The first response: the first window of the list, the open room in it
     await account_.deliver([GROUP.id])
     await account_.complete()
     await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
@@ -1799,8 +1621,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     })
   })
 
-  // Assumed: one index for everyone; the links waiting take the one the
-  // click asked rather than a second request
   it('answers the links waiting for the index with the one a click on « Message » asks', async () => {
     const account_ = await coldAccount({
       loaded: [NEWER_GROUP],
@@ -1862,7 +1682,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     }
   )
 
-  // Guard: a click that waited for the first response is not held a delay more
   it('is asked as soon as the first response comes for a click made before it', async () => {
     const account_ = await coldAccount({
       loaded: [],
@@ -1875,7 +1694,6 @@ describe('the room index waits for the list to stop widening, and comes at once 
     const click = await clickAfter(account_, BOB, 2_000)
     expect(account_.index.asked).toBe(0)
 
-    // The first response brings the list
     await account_.deliver([EMPTY_DM.id])
     await account_.complete()
     await jest.advanceTimersByTimeAsync(100)
@@ -1889,31 +1707,16 @@ describe('the room index waits for the list to stop widening, and comes at once 
   })
 })
 
-// Lead, 2026-11-21 (follow-up): the index is read once, but rooms keep being
-// joined: from another device, an invitation answered elsewhere, a room
-// another client of the user made. A room of two with a person joined after
-// the index was read is a candidate at the next click and at the next read of
-// the links (the index read again when needed): « Message » never makes a
-// second room beside it.
-//
-// The ordinary join is the first case below, green before the change: the
-// join is an event, the window brings the room, the client holds it. The
-// other two pin a narrower state: on an account over the automatic maximum,
-// the room joined is counted by a response (`lists.all.count`) but not
-// brought by it (pushed back out of the window by newer events before this
-// client's next response). Assumed: the count is what tells the index stale.
 describe('the room index sees the rooms joined after it was read', () => {
   useFakeTimers()
 
   const ERIN = '@erin:t'
-  /** A room of two with Erin, its last message a year ago. */
   const OLD_PAIR: Shape = {
     id: '!oldpair:t',
     members: { [ERIN]: 'join' },
     createdAt: NOW - 500 * DAY,
     messages: [NOW - 450 * DAY]
   }
-  /** A room of two with Erin another client of the user just made. */
   const NEW_PAIR: Shape = {
     id: '!newpair:t',
     members: { [ERIN]: 'join' },
@@ -1921,7 +1724,6 @@ describe('the room index sees the rooms joined after it was read', () => {
     messages: [NOW - 30_000]
   }
 
-  // Faithful case: the sync brings the new room, the client holds it
   it('opens the room of two another client made after the index was read, brought by the sync', async () => {
     const account_ = await coldAccount({
       loaded: [EMPTY_DM],
@@ -1940,7 +1742,6 @@ describe('the room index sees the rooms joined after it was read', () => {
     expect(account_.create).not.toHaveBeenCalled()
   })
 
-  /** An account over the automatic maximum, its list stopped widening. */
   const settled = async (): Promise<Account> => {
     const account_ = await coldAccount({
       loaded: [EMPTY_DM],
@@ -1957,7 +1758,6 @@ describe('the room index sees the rooms joined after it was read', () => {
   it('opens the old room of two joined after the index was read, the sync counting it without bringing it, and makes no room', async () => {
     const account_ = await settled()
     account_.join(OLD_PAIR)
-    // A response of the sync: the list counts one room more
     await account_.deliver([])
     await account_.complete()
 
@@ -1976,7 +1776,6 @@ describe('the room index sees the rooms joined after it was read', () => {
     const links = account_.rooms.fetchConversationOf(OLD_PAIR.id)
     const state = watch(links)
     await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
-    // The next response of the sync, as a long poll brings within 30 s
     await account_.deliver([])
     await account_.complete()
     await jest.advanceTimersByTimeAsync(STILL_WAITING_MS - PAST_THE_PAUSE_MS)
@@ -1990,18 +1789,9 @@ describe('the room index sees the rooms joined after it was read', () => {
   })
 })
 
-// Lead, 2026-11-21 (follow-up of D774): the links of a room and its adoption,
-// read in the background when a room opens, wait for the background index,
-// asked only once the room list stopped widening: on a big or slow account
-// later than 20 s after the open (local e2e: banner at 7.2 s on 486 rooms;
-// linagora.com: the index alone 2.3 s). They carry no deadline of their own:
-// they settle when that index answers (the link, the adoption, as usual) or
-// fails (the links reject, the adoption does nothing). The click on
-// « Message » keeps its bound (pinned above).
 describe('the background reads follow the background index, with no deadline of their own', () => {
   useFakeTimers()
 
-  /** Past the bound of a click (20 s), counted from the open. */
   const LATE = [25_000, 40_000]
 
   it.each(LATE)(
@@ -2055,7 +1845,6 @@ describe('the background reads follow the background index, with no deadline of 
     }
   )
 
-  // A server silent for 40 s asks no index: they wait, then follow it
   it('lets the links and the adoption wait while the server sends no first response, and answers both once it does, 40 s later', async () => {
     const account_ = await coldAccount({
       loaded: [],
@@ -2075,7 +1864,6 @@ describe('the background reads follow the background index, with no deadline of 
     expect(adoptionState.isDone()).toBe(false)
     expect(account_.save).not.toHaveBeenCalled()
 
-    // The first response brings the open room; the index is asked with it
     await account_.deliver([GROUP.id])
     await account_.complete()
     await jest.advanceTimersByTimeAsync(100)
@@ -2095,7 +1883,6 @@ describe('the background reads follow the background index, with no deadline of 
     })
   })
 
-  /** 300 rooms; the group of two open, the empty DM of Bob not loaded. */
   const slowList = (): Promise<Account> =>
     coldAccount({
       loaded: [GROUP],

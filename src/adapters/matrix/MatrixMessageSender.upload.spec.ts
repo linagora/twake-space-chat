@@ -8,7 +8,6 @@ const FILE = {
   data: new Uint8Array(4_500_000)
 }
 
-/** A sender whose upload is refused by the server with `failure`. */
 function senderRefusedWith(failure: Error): MatrixMessageSender {
   const client = createClient({ baseUrl: 'http://localhost' })
   const room = {
@@ -60,7 +59,6 @@ describe('saveAttachment, an upload the server refuses', () => {
   })
 })
 
-/** A sender whose upload works; what the room receives is kept in `sent`. */
 function senderAccepting(): {
   sender: MatrixMessageSender
   sent: Record<string, unknown>[]

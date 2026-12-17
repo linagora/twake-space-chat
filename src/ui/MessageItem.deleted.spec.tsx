@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-26 (mockup, option A): the bubble of a deleted message
-// holds one line, a « ban » icon (decorative), « Message deleted » upright in
-// the secondary text colour, and the time beside it. No send or read tick,
-// and the accessible name of the message says neither « Sent » nor « Read ».
-// The other notices and the quote of a deleted message keep their look.
-// A deleted message can stay pinned (the room keeps its id among the pins) and
-// can be the root of a thread. It keeps no reaction (`readReactions`, covered
-// in readMessages.spec.ts), so no case here shows one.
 import { screen, within } from '@testing-library/react'
 import { type ComponentProps } from 'react'
 
@@ -80,8 +72,6 @@ const icon = (): Element => {
 const nameOfMessage = (): string =>
   screen.getByRole('article').getAttribute('aria-label') ?? ''
 
-/** Whether the layout puts the two on one line: their closest common box is a
- * flex row, or both flow inline in it. */
 function isOnOneLine(a: Element, b: Element): boolean {
   let box = a.parentElement
   while (box && !box.contains(b)) box = box.parentElement

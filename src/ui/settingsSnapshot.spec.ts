@@ -6,14 +6,6 @@ import {
   osOf
 } from './settingsSnapshot'
 
-/*
- * Need of 2026-11-25 (Clément): the options chosen in Settings ›
- * Personalization before the analytics existed are unknown; product wants
- * « at time T, X browsers have option A ». Once a week each browser tells
- * what it has chosen, anonymously (D805): coarse browser and OS, never the
- * user agent, nothing that names the person.
- */
-
 describe('the week of a snapshot', () => {
   it('names the ISO week of the year, in UTC', () => {
     expect(isoWeekOf(new Date('2026-11-25T12:00:00Z'))).toBe('2026-W48')
@@ -260,15 +252,6 @@ describe('the settings snapshot', () => {
   })
 })
 
-/*
- * Check of 2026-11-26 (Clément): « Pop calls out into a window » (D821) was
- * added to Personalization while the snapshot (D824) was written, and the
- * snapshot never told it. Every option of DisplayPreferences is told by the
- * snapshot, under the property named here, or left out for the reason
- * written beside it. `Record<keyof DisplayPreferences, …>`: a new option
- * fails the typecheck until it is named here; DISPLAY, typed the same way,
- * gives it a value.
- */
 const TOLD_AS: Record<keyof DisplayPreferences, string | null> = {
   clock: 'clock',
   density: 'density',
@@ -279,11 +262,9 @@ const TOLD_AS: Record<keyof DisplayPreferences, string | null> = {
   wallpaper: 'wallpaper',
   seenStyle: 'seenStyle',
   grayscale: 'grayscale',
-  // Told under the same name, as `on` / `off` / `system`
   highContrast: 'highContrast',
   markdownPreview: 'markdownPreview',
   popOutCalls: 'popOutCalls',
-  // Never told: the status is a choice of the person, not of the screen (D805)
   statusPreset: null
 }
 

@@ -1,7 +1,3 @@
-// Who can join an existing room and whether the room directory lists it, from
-// « Edit » (DECISION.md D516): invitation only, on request or public, and
-// « In directory », which can be turned off again. An encrypted room is never
-// offered « Public » nor the directory.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -15,7 +11,6 @@ afterEach(async ({ browser }) => {
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 
-/** Whether the room is in the room directory of the homeserver. */
 async function listedIn(roomId: string): Promise<unknown> {
   const response = await fetch(
     `${HOMESERVER}/_matrix/client/v3/directory/list/room/${encodeURIComponent(roomId)}`
@@ -36,7 +31,6 @@ test('the owner makes a room public and listed, then takes it out of the directo
   await showRoomInfo({ screen })
   await openRoomEdit({ screen })
 
-  // Public means listed too
   await expect(screen.getByTestId('edit-room-access-invite')).toBeChecked({
     timeout: 30_000
   })
@@ -49,7 +43,6 @@ test('the owner makes a room public and listed, then takes it out of the directo
     .toEqual({ join_rule: 'public' })
   await expect.poll(() => listedIn(roomId)).toBe('public')
 
-  // Taken out of the directory, still public
   await openRoomEdit({ screen })
   await expect(screen.getByTestId('edit-room-listed')).toBeChecked({
     timeout: 30_000
@@ -61,7 +54,6 @@ test('the owner makes a room public and listed, then takes it out of the directo
     join_rule: 'public'
   })
 
-  // On request
   await openRoomEdit({ screen })
   await screen.getByTestId('edit-room-access-knock').click()
   await screen.getByTestId('edit-room-save').click()

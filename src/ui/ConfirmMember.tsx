@@ -20,10 +20,6 @@ const CONFIRM_KEYS = {
   }
 } as const
 
-/**
- * Asks before banning or removing `member`; closed without one.
- * Used by: RoomMembers.
- */
 export function ConfirmMember({
   action,
   member,

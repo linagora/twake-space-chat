@@ -1,12 +1,3 @@
-// Feedback of 2026-11-25 (Clément).
-// - The Settings menu has no « Profile » row any more: the block of the user
-//   at its top (avatar, name, id, chevron) opens Profile, and shows it as the
-//   page on screen.
-// - On a touch screen the tiles of an album no longer show their menu all at
-//   once: as for a message (D634), a long press on the image of a tile opens
-//   the menu of its « … ». The runner has no touch: `touch.ts` makes its
-//   Chromium answer every media query as a phone does, and sends the events
-//   of a long press.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -33,7 +24,6 @@ test('the Settings list has no Profile row: the block of the user opens Profile'
 
   const block = screen.getByTestId('settings-profile')
   await expect(block).toBeVisible({ timeout: 30_000 })
-  // The other sections are listed, Profile is not among them
   await expect(screen.getByTestId('open-notifications')).toBeVisible()
   await expect(screen.getByTestId('open-account')).toHaveCount(0)
 
@@ -47,8 +37,6 @@ test('the Settings list has no Profile row: the block of the user opens Profile'
   await expect(block).toHaveAttribute('aria-current', 'page')
 })
 
-/** How opaque the « … » of each tile is drawn, its boxes up to the tile
- * included: 0 when hidden. */
 function moreOpacities({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<number[]> {
@@ -85,8 +73,6 @@ test('on a touch phone an album shows no tile menu until a long press on a tile'
   await expect(tiles).toHaveCount(2, { timeout: 30_000 })
   await expect(tiles.nth(1)).toBeVisible()
 
-  // At rest, and with the finger just lifted from the first tile (the hover
-  // a tap leaves on a phone), no tile shows its menu
   expect(await moreOpacities({ browser })).toEqual([0, 0])
   await restOn(
     { app, browser, screen },
@@ -94,7 +80,6 @@ test('on a touch phone an album shows no tile menu until a long press on a tile'
   )
   expect(await moreOpacities({ browser })).toEqual([0, 0])
 
-  // A finger held on the image of the first tile: one menu, where it is
   const image = await tiles.nth(0).getByTestId('image-preview').boundingBox()
   if (!image) throw new Error('the first image is not on screen')
   const finger = {
@@ -128,9 +113,7 @@ test('on a touch phone an album shows no tile menu until a long press on a tile'
   const dx = Math.max(paper.left - finger.x, 0, finger.x - paper.right)
   const dy = Math.max(paper.top - finger.y, 0, finger.y - paper.bottom)
   expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(16)
-  // The click that ended the press opened no viewer over the menu
   await expect(screen.getByTestId('image-viewer')).toHaveCount(0)
-  // The album the menu is about shows it while the menu is open (D927)
   const album = screen.getByTestId('image-album')
   await expect(album).toHaveAttribute('data-menu-open', 'true')
 

@@ -1,6 +1,3 @@
-// The other device chose the SAS it shows: the emojis, or three numbers when
-// it only does the decimal one (the Flutter client). This device must show
-// what the other shows, never wait for it.
 import { type MatrixClient } from 'matrix-js-sdk'
 import {
   CryptoEvent,
@@ -15,7 +12,6 @@ interface Sas {
   decimal?: [number, number, number]
 }
 
-/** A verification of the user's own devices, the SAS started by the other. */
 function showSas(sas: Sas | null): Promise<MatrixVerification> {
   const callbacks = new Map<string, (arg: unknown) => void>()
   const verifier = {

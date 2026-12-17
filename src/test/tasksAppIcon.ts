@@ -1,4 +1,3 @@
-/** What a reader of the screen sees of the Twake Tasks app icon in an element. */
 export const TASKS_GREEN = ['#00D17A', '#00B0F5']
 
 const stopColors = (gradient: Element): string[] =>
@@ -8,7 +7,6 @@ const stopColors = (gradient: Element): string[] =>
     ).toUpperCase()
   )
 
-/** The gradients of the first svg of `element`: id and stop colours. */
 export const gradientsOf = (
   element: Element
 ): { id: string; stops: string[] }[] =>
@@ -16,7 +14,6 @@ export const gradientsOf = (
     ...(element.querySelector('svg')?.querySelectorAll('linearGradient') ?? [])
   ].map(gradient => ({ id: gradient.id, stops: stopColors(gradient) }))
 
-/** True when the svg paints with a gradient (`url(#id)`) defined in itself. */
 export const paintsWithOwnGradient = (
   element: Element,
   stops: string[]
@@ -36,7 +33,6 @@ export const paintsWithOwnGradient = (
 export const hasNoGradient = (element: Element): boolean =>
   gradientsOf(element).length === 0
 
-/** True when no gradient of the first svg of `element` is the green of Tasks. */
 export const hasNoGreenGradient = (element: Element): boolean =>
   !gradientsOf(element).some(({ stops }) =>
     stops.some(stop => TASKS_GREEN.includes(stop))

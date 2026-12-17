@@ -81,7 +81,6 @@ describe('folders', () => {
     folders.map(f => f.builtin ?? f.name)
 
   it('shows the built-ins first, in the order of the chips, while the account data does not know them (D354)', () => {
-    // No account data, and the content of D348, which had none
     expect(keys(listFolders([], []))).toEqual([...BUILTIN_FOLDERS])
     expect(
       keys(listFolders(readFolders({ folders: [{ name: 'Work' }] }), []))
@@ -123,7 +122,6 @@ describe('folders', () => {
         { builtin: 'favourites', hidden: true }
       ]
     })
-    // Added back from « Recommended »: shown again, at its place
     expect(
       keys(
         withHiddenBuiltins([

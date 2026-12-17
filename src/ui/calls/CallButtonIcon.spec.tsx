@@ -6,7 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallButton } from './CallEntry'
 
-// The real icons here: the size the user sees is the point of this spec
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined]
 }))
@@ -24,8 +23,6 @@ jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
 }))
 
-// The search and « … » of the room header draw their icon at the default
-// size of twake-icons, 16 px: the camera stands beside them
 const HEADER_ICON_SIZE = '16'
 
 test('the call button of the header draws its camera at the size of its neighbours', () => {

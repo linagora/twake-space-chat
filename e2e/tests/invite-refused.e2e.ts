@@ -1,7 +1,3 @@
-// An invitation the server refuses (federation denied with the invitee's
-// server): an error toast says why, and « Add members » stays open so the
-// choice can be changed. The stack has no denied server, so the invite request
-// is answered here as Synapse answers it (403 M_FORBIDDEN, FederationDeniedError).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -20,8 +16,6 @@ test('an invitation refused by federation shows an error toast and keeps the dia
 }) => {
   const name = `Invite refused ${String(Date.now())}`
   await createRoomAlone(name, 'Who joins us?')
-  // The page runs the client, as without a shared worker: the routes of the
-  // page do not see the requests of a shared worker
   await browser.addInitScript(() => {
     Reflect.deleteProperty(window, 'SharedWorker')
   })
@@ -66,7 +60,6 @@ test('an invitation refused by federation shows an error toast and keeps the dia
       'Unable to invite this user. Communication between your servers is restricted.'
     )
   ).toBeVisible({ timeout: 30_000 })
-  // The dialog stays, bob still checked: the user can uncheck him or close
   await expect(submit).toBeVisible()
   await expect(bob).toBeChecked()
   await expectNoAxeViolations(browser)

@@ -1,15 +1,11 @@
-// Create, Contacts and Activity pages (inventory section K). The helpers at the
-// top are shared with the other scenario files of this agent (12 to 14).
 import { APP } from '../lib.mjs'
 import { call, login, room, roomsByName } from '../matrix.mjs'
 
 export const WRITE_ROOM = 'Perf write D'
 
 let tokens = {}
-/** A Matrix token of a bench account, kept for the whole run. */
 export const tokenOf = async user => (tokens[user] ??= await login(user))
 
-/** The id of « Perf write D », read with load000 (a few rooms, not 300). */
 let writeRoom
 export async function writeRoomId() {
   writeRoom ??= (await roomsByName(await tokenOf('load000'))).get(WRITE_ROOM)
@@ -17,7 +13,6 @@ export async function writeRoomId() {
   return writeRoom
 }
 
-/** `perf` leaves and forgets a room made by a scenario. */
 export async function leaveAndForget(roomId) {
   const perf = await tokenOf('perf')
   await call('POST', `/_matrix/client/v3/rooms/${room(roomId)}/leave`, perf, {})
@@ -29,11 +24,9 @@ export async function leaveAndForget(roomId) {
   )
 }
 
-/** The room id in the address of the page (/rooms/<id>). */
 export const roomIdOf = page =>
   decodeURIComponent(new URL(page.url()).pathname.split('/')[2] ?? '')
 
-/** perf gets people in its address book at ToM (the stack has none): additive, once. */
 let hasContacts = false
 export async function ensureContacts() {
   if (hasContacts) return
@@ -63,22 +56,18 @@ const hub = async page => {
   await page.getByTestId('create-hub').waitFor({ timeout: 15_000 })
 }
 
-/** Back to the screen before: the browser history is the app's own. */
 const back = async page => {
   await page.goBack()
   await page.waitForTimeout(300)
 }
 
-// « direct » and « voice » have no tile in the hub: a contact of the list makes the direct room
 const KINDS = [
-  // kind, what shows when its form is there
   ['group', '[data-testid="create-group-people"]'],
   ['feed', '[data-testid="create-room-view"]'],
   ['space', '[data-testid="create-room-view"]'],
   ['page', '[data-testid="create-room-view"]']
 ]
 
-/** To the second step of a new group: the name field. */
 async function toNameStep(page) {
   await page.goto(`${APP}/new/group`)
   await page.getByTestId('create-group-people').waitFor({ timeout: 30_000 })
@@ -177,7 +166,6 @@ export const scenarios = [
       )
     },
     async reset({ page }) {
-      // The room made leaves the account, so that nothing stays in the list
       const id = roomIdOf(page)
       if (id.startsWith('!')) await leaveAndForget(id)
       await toNameStep(page)
@@ -200,7 +188,6 @@ export const scenarios = [
     reset: ({ page }) => back(page)
   },
 
-  // Contacts
   {
     group: 'Contacts',
     name: 'Open the Contacts page (bottom bar): page shown',
@@ -292,12 +279,10 @@ export const scenarios = [
     }
   },
 
-  // Activity
   {
     group: 'Activity',
     name: 'Open the Activity page (bottom bar): page shown',
     async prepare(ctx) {
-      // A mention of perf by load000, so that the page holds an item
       const roomId = await writeRoomId()
       await call(
         'PUT',
@@ -327,7 +312,6 @@ export const scenarios = [
       await page.goto(`${APP}/activity`)
       await page.getByTestId('activity-filter-all').waitFor({ timeout: 30_000 })
       await page.waitForTimeout(500)
-      // « all » is the chip pressed on arrival: measure it from another one
       if (filter === 'all') {
         await page.getByTestId('activity-filter-unread').click()
         await page.waitForSelector(
@@ -341,7 +325,6 @@ export const scenarios = [
         appear: `[data-testid="activity-filter-${filter}"][aria-pressed="true"]`
       }),
     async reset({ page }) {
-      // Back on « All » (the chip pressed when « all » is measured is the other one)
       await page
         .getByTestId(
           filter === 'all' ? 'activity-filter-unread' : 'activity-filter-all'

@@ -12,7 +12,6 @@ import { describeError } from './describeError'
 import { permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/** The room lists the Scribe among its tools (D215); false while unknown. */
 export function useOffersScribe(roomId: string): boolean {
   const { app, accountKey } = useChatApp()
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
@@ -20,12 +19,6 @@ export function useOffersScribe(roomId: string): boolean {
   return room !== undefined && offersScribe(room)
 }
 
-/**
- * The section of the info of an encrypted channel that says whether its
- * Scribe works, which sends a draft outside the encryption, and lets its
- * owner turn it on or off (D215). Null elsewhere. The switch shows the wanted
- * state until the room list brings it back.
- */
 export function useScribeSection(roomId: string): PanelSection | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()

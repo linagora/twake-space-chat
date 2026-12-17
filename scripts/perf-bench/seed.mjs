@@ -1,16 +1,4 @@
 /* eslint-disable no-console -- a script run by hand reports on the console */
-// What the perf bench adds to the e2e stack (after SEED_LARGE=1 start.sh and
-// seed-empty-window.mjs), for the account `perf`:
-//  - LOAD_USERS accounts `load000`… (password « password »), all members of
-//    LOAD_ROOMS public rooms « Load room N » that `perf` joins too: the rooms
-//    load.mjs writes in, so that the page under measure receives the traffic;
-//  - a direct room with « Load User 1 » and « Perf write A…D », where the
-//    scenarios write;
-//  - « Perf media »: 40 photos, 6 videos, 6 files, a thread of 30 replies, a
-//    poll and a pin, in the clear (the media served by the service worker).
-// Does nothing for what is already there.
-//   node scripts/perf-bench/seed.mjs            # seed
-//   node scripts/perf-bench/seed.mjs --clean    # `perf` leaves what it added
 import { readFileSync } from 'node:fs'
 
 import {
@@ -60,7 +48,6 @@ if (process.argv.includes('--clean')) {
   process.exit(0)
 }
 
-// The consent bar of the analytics would cover the screens: answered no
 await call(
   'PUT',
   `/_matrix/client/v3/user/${encodeURIComponent('@perf:localhost')}/account_data/app.twake.chat.analytics_consent`,
@@ -111,7 +98,6 @@ for (let i = 0; i < LOAD_ROOMS; i += 1) {
   })
   if (!joined['@perf:localhost'])
     await call('POST', `/_matrix/client/v3/join/${room(roomId)}`, perf, {})
-  // A picture each, for the first avatar image of the room list
   const avatar = await fetch(
     `${HOMESERVER}/_matrix/client/v3/rooms/${room(roomId)}/state/m.room.avatar`,
     { headers: { authorization: `Bearer ${owner}` } }
@@ -134,8 +120,6 @@ for (let i = 0; i < LOAD_ROOMS; i += 1) {
   console.log(`${name}: ${LOAD_USERS} members and perf`)
 }
 
-// Where the scenarios write (send, edit, react, upload): `perf` owns it, in
-// the clear, load000 in it so that a message can be read by someone
 for (const name of WRITE_ROOMS) {
   if (perfRooms.has(name)) continue
   const { room_id: roomId } = await call(
@@ -162,7 +146,6 @@ for (const name of WRITE_ROOMS) {
   console.log(name)
 }
 
-// A direct room: load001 writes to `perf`, who has it in m.direct
 const directs = await fetch(
   `${HOMESERVER}/_matrix/client/v3/user/${encodeURIComponent('@perf:localhost')}/account_data/m.direct`,
   { headers: { authorization: `Bearer ${perf}` } }
@@ -229,7 +212,6 @@ if (!perfRooms.has(MEDIA_ROOM)) {
         mimetype
       )
     ).content_uri
-  // One upload per message: a file shared by every message would be fetched once
   const media = async (count, file, mimetype, msgtype, info = {}) => {
     const bytes = fixture(file)
     for (let i = 0; i < count; i += 1) {
@@ -287,7 +269,6 @@ if (!perfRooms.has(MEDIA_ROOM)) {
       msgtype: 'm.text',
       body: `Link ${i} https://example.org/page-${i}`
     })
-  // The photos last: the room opens on them
   await media(28, 'large-photo.png', 'image/png', 'm.image')
   await media(12, 'photo.png', 'image/png', 'm.image')
   console.log(

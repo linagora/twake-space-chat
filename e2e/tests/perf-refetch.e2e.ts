@@ -1,8 +1,3 @@
-// Issue 739, slice C1: what one change of the account costs the page. Each
-// query a screen reads again is one RPC call to the shared worker, so the
-// calls the page posts after a change are the refetches it caused. Written
-// for the nightly run (tag `perf`); nothing here caps the counts yet: they
-// are recorded (`refetch_calls_*`, perf-report.mjs) as the budget to beat.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -35,7 +30,6 @@ test(
       .filter({ hasText: `Reply ${stamp}` })
       .waitFor({ timeout: 30_000 })
 
-    // Counts the calls the page posts to the worker, by `target.method`
     await browser.evaluate(() => {
       const counts: Record<string, number> = {}
       const post = MessagePort.prototype.postMessage
@@ -63,7 +57,6 @@ test(
         counts
     })
 
-    /** The calls posted while `change` settles, in total and by method. */
     const measure = async (
       name: string,
       change: () => Promise<unknown>

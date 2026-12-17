@@ -1,8 +1,3 @@
-// The info pane of a room, its tabs, its edit view, the members, the invite
-// dialog and the « … » menu of the header. Reads « Load room N » (100 members,
-// owned by someone else) and « Perf media »; every setting is written in
-// « Perf write C », where `perf` is the owner. A dialog is opened then
-// cancelled, never confirmed.
 const GROUP = 'Room info'
 const WRITE = 'Perf write C'
 const MEDIA = 'Perf media'
@@ -14,7 +9,6 @@ const isPanelOpen = page =>
     .count()
     .then(count => count > 0)
 
-/** The room open, its info pane open and quiet (unmeasured). */
 async function inInfo(ctx, room) {
   await ctx.openRoom(room)
   if (!(await isPanelOpen(ctx.page)))
@@ -29,7 +23,6 @@ async function inInfo(ctx, room) {
   await ctx.settle()
 }
 
-/** A scenario that starts with the info of `room` open. */
 const onInfo = (room, scenario) => ({
   group: GROUP,
   async prepare(ctx) {
@@ -39,13 +32,11 @@ const onInfo = (room, scenario) => ({
   ...scenario
 })
 
-/** A click of the pane, measured until `appear` is drawn. */
 const clickThen =
   (testId, appear, from = ctx => ctx.page) =>
   ctx =>
     ctx.measure(() => from(ctx).getByTestId(testId).click(), { appear })
 
-/** Pages the history back to its start: the files and links of the room are what the device has read. */
 async function readHistory(ctx) {
   const older = ctx.page.getByRole('button', { name: 'Load earlier messages' })
   for (let i = 0; i < 8 && (await older.count()); i += 1) {
@@ -57,7 +48,6 @@ async function readHistory(ctx) {
 const tab = (name, appear, extra = {}) =>
   onInfo(extra.room ?? MEDIA, {
     name: `Info tab ${name}${extra.suffix ?? ''}`,
-    // The tab shown first is left, so that the click is a change
     warm: async ctx => {
       if (extra.readFirst) await readHistory(ctx)
       await ctx.page.getByTestId(`info-tab-${name.toLowerCase()}`).click()
@@ -96,13 +86,11 @@ const menuItem = (testId, dialog, label) => ({
 })
 
 export const scenarios = [
-  // Open the pane
   {
     group: GROUP,
     name: 'Open the room info (a room whose info was never opened)',
     runs: 5,
     async prepare(ctx) {
-      // The pane of the first room pays for its code: not what a second room pays
       await inInfo(ctx, 'Load room 10')
       await ctx.page.getByTestId('pane-title-button').click()
     },
@@ -148,7 +136,6 @@ export const scenarios = [
     }
   },
 
-  // Tabs
   tab('Members', '[data-testid="room-members"]', {
     room: MEMBERS_ROOM,
     suffix: ' (100 members)',
@@ -161,7 +148,6 @@ export const scenarios = [
   tab('Links', '[data-testid="shared-links"]', { other: 'info-tab-media' }),
   tab('Files', '[data-testid="shared-files"]', { readFirst: true }),
 
-  // Tiles and notification levels
   onInfo(WRITE, {
     name: 'Info tile « More » (notification levels shown)',
     run: clickThen('info-more', '[role="menu"]'),
@@ -180,8 +166,6 @@ export const scenarios = [
       })
     },
     async reset(ctx) {
-      // Back to « all » whatever was saved (on this stack the choice shows in
-      // no menu and in no push rule 12 s later: see the report)
       const { page } = ctx
       await ctx.settle(500)
       await page.getByTestId('info-more').click()
@@ -195,7 +179,6 @@ export const scenarios = [
     skip: 'rings the room and joins a call: measured in the calls group, not a pane'
   },
 
-  // Edit view, roles and permissions, share link (the owner of « Perf write C »)
   onInfo(WRITE, {
     name: 'Edit view of the room (Edit)',
     run: clickThen('info-edit', '[data-testid="edit-room"]'),
@@ -243,7 +226,6 @@ export const scenarios = [
     skip: 'only for the creator of a room v12 whose ownership can move; the seed rooms are older'
   },
 
-  // Members and profile
   onInfo(MEMBERS_ROOM, {
     name: 'Open the profile of a member (from the members list)',
     async warm(ctx) {
@@ -284,7 +266,6 @@ export const scenarios = [
     }
   },
 
-  // Invite a member
   onInfo(WRITE, {
     name: 'Invite a member: the dialog opens',
     async warm(ctx) {
@@ -317,7 +298,6 @@ export const scenarios = [
     reset: ctx => ctx.page.getByPlaceholder('Search contacts').fill('')
   }),
 
-  // Header « … » menu
   {
     group: GROUP,
     name: 'Header « … » menu opens',

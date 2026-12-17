@@ -1,8 +1,3 @@
-// Need of 2026-12-15 (Bob, designer, D944): `uploadAttachment` puts the file
-// on the server and builds the message without sending it; it crosses the
-// shared worker (D19), so what it gives is plain data. In an encrypted room
-// the file, and its thumbnail, go up encrypted: the message carries `file`
-// (key, iv, hashes, url) and never a plain `url`.
 import { createClient } from 'matrix-js-sdk'
 
 import { sendUploadedContent, uploadAttachment } from './matrixAttachments'
@@ -14,7 +9,6 @@ const FILE = {
   thumbnail: { data: new Uint8Array([4, 5]), width: 80, height: 60 }
 }
 
-/** Matchers typed for what they stand for, `expect.*` gives `any`. */
 const aString = (): string => expect.any(String) as string
 const anMxcUrl = (): string => expect.stringMatching(/^mxc:\/\//) as string
 const anEncryptedFile = (): object =>

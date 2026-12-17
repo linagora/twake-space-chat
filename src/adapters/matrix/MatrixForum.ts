@@ -33,13 +33,11 @@ const isVoteOf =
   (event: MatrixEvent): boolean =>
     event.getSender() === userId
 
-/** A message of the main timeline: a post, whoever wrote it. */
 const isPostRoot = (event: MatrixEvent): boolean =>
   event.getType() === (EventType.RoomMessage as string) &&
   !event.isRedacted() &&
   !event.getRelation()
 
-/** The server summary of the thread: its replies are not loaded until it is opened. */
 function threadSummary(
   thread: Thread | null,
   root: MatrixEvent
@@ -50,7 +48,6 @@ function threadSummary(
   }
 }
 
-/** The posts of forum rooms, the 👍 on them and the status moderators give. */
 export class MatrixForum implements Forum {
   readonly #client: MatrixClient
 
@@ -58,7 +55,6 @@ export class MatrixForum implements Forum {
     this.#client = client
   }
 
-  /** The 👍 on a root, one event each. The server holds those the client has not loaded. */
   async #votesOn(roomId: string, postId: string): Promise<MatrixEvent[]> {
     const { events } = await this.#client
       .relations(roomId, postId, RelationType.Annotation, EventType.Reaction)
@@ -190,7 +186,6 @@ export class MatrixForum implements Forum {
         { status },
         postId
       )
-      // The followers of the thread are told; the notice is read back as no reply
       const notice = {
         msgtype: MsgType.Notice as const,
         body: `Status: ${status.replace('_', ' ')}`,

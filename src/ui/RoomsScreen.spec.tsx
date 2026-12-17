@@ -15,21 +15,13 @@ import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { RoomsScreen } from './RoomsScreen'
 
-// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
-// run as CommonJS. This stands in for it: a path is matched against the
-// patterns of the <Route> elements, the paths of RoomsScreen being the ones
-// under test.
 let mockPath = '/'
-// The query of the address; `setSearchParams` writes it back, as the router
 let mockSearch = new URLSearchParams()
-// The entries of the browser history, the last one on screen: Back goes to
-// the one before it
 let mockHistory: string[] = []
 function mockAddress(): string {
   const query = mockSearch.toString()
   return query ? `${mockPath}?${query}` : mockPath
 }
-// A new address is a new entry, unless it is the one on screen, as the router
 function mockVisit(replace = false): void {
   const address = mockAddress()
   if (replace) mockHistory[mockHistory.length - 1] = address
@@ -56,7 +48,6 @@ function mockMatch(pattern: string): Record<string, string> | null {
       names.push(name)
       return '([^/]+)'
     })
-  // The rest of the path, as the router names it
   if (pattern.endsWith('/*')) names.push('*')
   const found = new RegExp(`^${source}$`).exec(mockPath)
   if (!found) return null
@@ -94,7 +85,6 @@ jest.mock('react-router', () => {
   }
 })
 
-// The feedback is enabled: whatever shell the route picks, the service exists
 jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
@@ -119,7 +109,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 const mockSaveCallRingRule = jest.fn(() => Promise.resolve())
-// What the screen tells the analytics (every user action is an event)
 const mockTrackUiAction = jest.fn()
 const mockTrackProfileOpened = jest.fn()
 const mockTrackThreadOpened = jest.fn()
@@ -144,7 +133,6 @@ jest.mock('./chatAppContext', () => ({
 jest.mock('@/app/session', () => ({
   useSession: () => ({ signOut: jest.fn(), state: { status: 'loading' } })
 }))
-// The shells are what the test is about; the panes they frame are not
 jest.mock('@/ds/AppBar/AppBar', () => ({
   AppBar: ({ feedback }: { feedback?: unknown }) => (
     <header role="banner">{feedback as never}</header>
@@ -155,7 +143,6 @@ jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
   useQuery: () => ({ data: undefined }),
-  // The key of « Open thread » reads the cache at the press (useOpenThreadKey)
   useQueryClient: () => ({
     getQueryData: () => undefined,
     invalidateQueries: () => Promise.resolve()
@@ -164,7 +151,6 @@ jest.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ reset: () => undefined, mutate: () => undefined })
 }))
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
-// A first-run dialog, modal: it would hide the screen under test
 jest.mock('./PersonalizeDialog', () => ({ PersonalizeDialog: () => null }))
 jest.mock('./StatusDialog', () => ({ StatusDialog: () => null }))
 jest.mock('./ActivityScreen', () => ({
@@ -175,7 +161,6 @@ jest.mock('./AnalyticsConsentBar', () => ({
   PageViews: () => null
 }))
 jest.mock('./calls/EmbedCall', () => ({ EmbedCall: () => null }))
-// The window of a call away from its room (D571)
 jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
 jest.mock('./calls/IncomingCallBanner', () => ({
   IncomingCallBanner: () => null
@@ -184,8 +169,6 @@ jest.mock('./calls/CallDeclinedNotice', () => ({
   CallDeclinedNotice: () => null
 }))
 jest.mock('./calls/CallFailedNotice', () => ({ CallFailedNotice: () => null }))
-// The room of the call the user is in, null outside one: being in the call of
-// a room follows from it, as in the app
 let mockCallRoomId: string | null = null
 jest.mock('./calls/useCall', () => ({
   useIsInCall: (roomId: string) => mockCallRoomId === roomId,
@@ -195,8 +178,6 @@ jest.mock('./calls/useCall', () => ({
 jest.mock('./AssistantQuestionHost', () => ({
   AssistantQuestionHost: () => null
 }))
-// The conversation: its header buttons, its authors and threads, the toggle
-// of the list and the composer, as the props it gets let it draw them
 jest.mock('./ChatPane', () => ({
   ChatPane: ({
     roomId,
@@ -262,8 +243,6 @@ jest.mock('./ContactsScreen', () => ({
   ContactsScreen: () => null,
   ContactsList: () => <div data-testid="contacts" />
 }))
-// Create and its flows, each a chunk of its own
-// The languages the idle prefetch was asked for
 const mockPrefetched: unknown[] = []
 jest.mock('./lazyPanels', () => ({
   ...jest.requireActual<object>('./lazyPanels'),
@@ -283,8 +262,6 @@ jest.mock('./EmbedBadges', () => ({ EmbedBadges: () => null }))
 jest.mock('./EmbedNotifications', () => ({
   EmbedNotifications: () => null
 }))
-// The info of a room asks for its members, media, links… once shown: each
-// room it was shown for is kept here
 const mockInfoAskedFor: string[] = []
 jest.mock('./InfoPanel', () => ({
   InfoPanel: ({
@@ -315,7 +292,6 @@ jest.mock('./InfoPanel', () => ({
 jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null
 }))
-// The composer of Twake Mail (D65), there to open over every screen
 jest.mock('./MailCompose', () => ({
   ...jest.requireActual<object>('./MailCompose'),
   MailComposeHost: () => <div data-testid="mail-compose-host" />
@@ -364,7 +340,6 @@ jest.mock('./ThreadPanel', () => ({
   )
 }))
 
-// jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -384,21 +359,17 @@ function renderAt(path: string): (next: string) => void {
   mockHistory = []
   go(path)
   const { rerender } = renderWithTheme(<RoomsScreen />)
-  // The user goes to another address: a row of the list, a link
   return next => {
     go(next)
     rerender(themed(<RoomsScreen />))
   }
 }
 
-// jsdom has no User Timing: the mark of the time to open a room
 beforeEach(() => {
   performance.mark = () => ({}) as PerformanceMark
   performance.clearMarks = () => undefined
 })
 
-// Need of 2026-11-22: the idle prefetch (D534) also fetches the emoji names,
-// those of the language shown: the screen tells it which
 it('asks the idle prefetch for the language of the app', () => {
   mockPrefetched.length = 0
 
@@ -446,8 +417,6 @@ describe('RoomsScreen and the composer of Twake Mail', () => {
     expect(screen.queryByTestId('mail-compose-host')).not.toBe(null)
   })
 
-  // « Send an e-mail » opens it in the dialog inside Twake Space too, on its
-  // overlay (D111), no longer a tab (reverses that part of D65)
   it('holds it inside Twake Space too', () => {
     renderAt('/embed/rooms/!room:localhost')
 
@@ -465,8 +434,6 @@ describe('RoomsScreen and the ring of calls', () => {
   })
 })
 
-// Issue #1446: an address with a broken escape, from a link of a message,
-// names no room the app knows; it never takes the app to its crash screen
 describe('RoomsScreen at an address with a broken escape (#1446)', () => {
   it('keeps the frame of Chat at /rooms/%E0', () => {
     expect(() => renderAt('/rooms/%E0')).not.toThrow()
@@ -559,17 +526,14 @@ describe('RoomsScreen when the user moves to another room', () => {
 
     goTo('/rooms/!b:localhost?search=1&user=@bob:localhost')
 
-    // Back goes to the room before, not to the address that asked
     expect(mockHistory).toEqual(['/rooms/!a:localhost', '/rooms/!b:localhost'])
   })
 })
 
-// The address after what the screen wrote in it: the router renders again
 function stay(goTo: (next: string) => void): void {
   goTo(`${mockPath}?${mockSearch.toString()}`)
 }
 
-// The toggle of the list says whether the list is folded
 function isListFolded(): boolean {
   return (
     screen
@@ -578,8 +542,6 @@ function isListFolded(): boolean {
   )
 }
 
-// A phone, where one pane shows; on a large screen too narrow for the list,
-// the conversation and the side pane, the pane floats (every query matches)
 function matchEveryMedia(): void {
   window.matchMedia = jest.fn().mockReturnValue({
     matches: true,
@@ -989,8 +951,6 @@ describe('RoomsScreen in a room', () => {
     mockCallRoomId = null
     stay(goTo)
 
-    // Each cleanup took the place of the address it cleaned: Back never
-    // brings back a profile or a message of the room left
     expect(mockHistory).toEqual([
       '/embed/rooms/!room:localhost',
       '/embed/rooms/!room:localhost',

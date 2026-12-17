@@ -1,8 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// figma-map.json ties each component of src/ds/ to its component in the
-// Figma libraries (docs/twake-mui-gaps.md): a new folder needs its entry
 interface Entry {
   status: 'todo' | 'mapped' | 'no-figma'
   figma?: { library: string; key: string; name: string }

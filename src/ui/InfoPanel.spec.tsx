@@ -21,7 +21,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { InfoPanel } from './InfoPanel'
 import { ChatAppProvider } from './chatAppContext'
 
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -48,7 +47,6 @@ const info: RoomInfo = {
   notificationLevel: 'all'
 }
 
-/** A channel only moderators (level 50) post in; the user has level 0 or 50. */
 function setup({
   mayPost,
   isCallOngoing = false,
@@ -56,7 +54,6 @@ function setup({
 }: {
   mayPost: boolean
   isCallOngoing?: boolean
-  /** Off: a deployment without CALLS_ENABLED (D855). */
   hasCalls?: boolean
 }): void {
   stubMediaBrowser()
@@ -102,7 +99,6 @@ function setup({
   )
 }
 
-/** The tiles are drawn once the room and its rights are read. */
 const tilesShown = (): Promise<HTMLElement> =>
   screen.findByTestId('info-search')
 
@@ -120,7 +116,6 @@ describe('InfoPanel Video tile', () => {
     setup({ mayPost: false })
 
     await tilesShown()
-    // Rights are read after the room: give them the time to settle
     await waitFor(() => {
       expect(screen.queryByTestId('info-video')).toBeNull()
     })
@@ -145,8 +140,6 @@ describe('InfoPanel Video tile', () => {
 })
 
 describe('InfoPanel hero avatar', () => {
-  // Feedback 2026-11-19: Group info and Contact info show their avatar at
-  // the same size, one setting shared by both.
   it('is drawn at the size shared with the contact info', async () => {
     setup({ mayPost: true })
 

@@ -28,12 +28,10 @@ const makeStateEvent = (
 
 const MODERATOR = '@mod:twake.app'
 
-/** Alice owns the room (100, `isRoomOwner`), the moderator is at 50. */
 const OWNER_POWER_LEVELS = makeStateEvent('m.room.power_levels', {
   users: { '@alice:twake.app': 100, [MODERATOR]: 50 }
 })
 
-/** A state event of the room, as this member sent it. */
 const sentBy = (sender: string, event: IStateEvent): IStateEvent => ({
   ...event,
   sender,
@@ -320,8 +318,6 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(off.room.scribeOn).toBeUndefined()
   })
 
-  // Issue #1375: the rule « only the owner » held in the screen alone; a
-  // moderator, or another client, wrote the state and the Scribe was on
   describe('a switch of the owner set by someone else (D215, D146)', () => {
     const scribeOn = makeStateEvent('app.twake.chat.scribe', { enabled: true })
     const gifsOff = makeStateEvent('app.twake.chat.gifs', { enabled: false })
@@ -376,7 +372,6 @@ describe('normalizeSlidingSyncRoom', () => {
       expect(byOwner.room.scribeOn).toBe(true)
     })
 
-    // The switch is judged against the owners of now, on every response
     const ALICE_DEMOTED = makeStateEvent('m.room.power_levels', {
       users: { '@alice:twake.app': 50, [MODERATOR]: 100 }
     })
@@ -674,13 +669,11 @@ describe('normalizeSlidingSyncRoom', () => {
 
   it('keeps the name of a room when a member joins it', () => {
     const initial = normalizeSlidingSyncRoom(ROOM_ID, makeRoomData())
-    // Synapse: `heroes` without `name`, the name did not change
     const heroes = [{ user_id: '@bob:twake.app', displayname: 'bob' }]
 
     const joined = normalizeSlidingSyncRoom(ROOM_ID, { heroes }, initial)
     expect(joined.room.name).toBe('General')
 
-    // The name removed: the members name the room again
     const unnamed = normalizeSlidingSyncRoom(
       ROOM_ID,
       { heroes, required_state: [makeStateEvent('m.room.name', {})] },
@@ -699,7 +692,6 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(snapshot.room.name).toBe('Michel')
     expect(snapshot.room.hasAssistant).toBe(true)
 
-    // Gone: the mark goes with it
     const left = normalizeSlidingSyncRoom(
       ROOM_ID,
       { heroes: [{ user_id: '@michel:twake.app', displayname: 'Michel' }] },
@@ -725,7 +717,6 @@ describe('normalizeSlidingSyncRoom', () => {
     )
     expect(joined.room.hasAssistant).toBe(true)
 
-    // Everyone else left: Synapse names the room after those gone
     const gone = normalizeSlidingSyncRoom(
       ROOM_ID,
       { heroes: [michel, bot], joined_count: 1, invited_count: 0 },
@@ -733,14 +724,12 @@ describe('normalizeSlidingSyncRoom', () => {
     )
     expect(gone.room.hasAssistant).toBeUndefined()
 
-    // Named as the assistant left: counts, no heroes
     const named = normalizeSlidingSyncRoom(
       ROOM_ID,
       { name: 'Projet', joined_count: 2, invited_count: 0 },
       joined
     )
     expect(named.room.hasAssistant).toBeUndefined()
-    // A room with a name has none: its heroes come only with a change
     expect(
       normalizeSlidingSyncRoom(ROOM_ID, {
         name: 'Projet',
@@ -748,7 +737,6 @@ describe('normalizeSlidingSyncRoom', () => {
         joined_count: 3
       }).room.hasAssistant
     ).toBeUndefined()
-    // A message keeps what the room had
     expect(
       normalizeSlidingSyncRoom(ROOM_ID, { timeline: [] }, joined).room
         .hasAssistant
@@ -779,7 +767,6 @@ describe('normalizeSlidingSyncRoom', () => {
     })
     expect(snapshot.room.name).toBe('Michel')
 
-    // The commands came with an earlier response
     const joined = normalizeSlidingSyncRoom(
       ROOM_ID,
       {

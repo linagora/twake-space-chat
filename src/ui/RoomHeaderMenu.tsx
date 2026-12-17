@@ -39,16 +39,6 @@ import { useRoomNotificationLevel } from './useRoomNotificationLevel'
 import { useSummarize, type SummarizeAction } from './useSummarize'
 import { BEGINNING_DATE } from './useTimelineJumps'
 
-/**
- * The « … » of the header of a conversation (D186, trimmed by D231): Report,
- * the info of the room, titled as its panel (#1479), Mute / Unmute (issue
- * #1546: the row menu leaves the list under the « Unread » filter) and Leave
- * room; for a direct message the person's info, Mute / Unmute, Report,
- * Block user (a direct message is deleted from the row menu of the chat
- * list only, workshop 2.4). The rest is in the info panel (D188). On a
- * phone, Search and the assistant come first (D473), and « Add to contacts »
- * follows the person's info in place of its banner (D586).
- */
 export function RoomHeaderMenu({
   roomId,
   isDirect,
@@ -66,30 +56,19 @@ export function RoomHeaderMenu({
   roomId: string
   isDirect: boolean
   peerId: string | null
-  /** The room, or the other person of a direct message. */
   name: string
-  /** The level the room view read: `none` is muted. */
   notificationLevel: NotificationLevel
-  /** Opens the info of the room (closed or not). */
   onOpenInfo: () => void
   onOpenProfile: (userId: string) => void
-  /** On a phone, the buttons of the header that make room for the name (D473). */
   onSearch?: () => void
-  /** Without `onClick`: the request waits for the others. */
   assistant?: { label: string; onClick: (() => void) | null } | null
-  /** On a phone, Twake Assistant in the side pane. */
   assistantPanel?: { label: string; onClick: () => void } | null
-  /** « Summarize › » periods: where the assistant panel is offered. */
   summarize?: SummarizeAction | null
-  /** On a phone, the banner of a person not in the contacts (D586). */
   addContact?: { label: string; onClick: () => void } | null
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
-  // The room list InfoPanel reads, so that both name the info alike. `select`
-  // keeps only the kind, a string: the menu re-renders when that changes, not
-  // on every change of the list
   const { data: infoKind = infoKindOf(undefined, isDirect) } = useQuery({
     ...roomListQuery(app, accountKey),
     select: rooms =>
@@ -100,8 +79,6 @@ export function RoomHeaderMenu({
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [isOpen, setIsOpen] = useState(false)
-  // Read when the menu opens: the level is optimistic, so reading it live
-  // flips « Mute » to « Unmute » while the menu fades out
   const [isMuted, setIsMuted] = useState(false)
   const [dialog, setDialog] = useState<
     'report' | 'block' | 'delete' | 'leave' | null
@@ -114,8 +91,6 @@ export function RoomHeaderMenu({
   }
 
   const item = makeItem(close)
-  // A supervised bot account reports, blocks, deletes and leaves nothing
-  // before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
   const writes = <T,>(entries: T[]): T[] => (isReadOnly ? [] : entries)
   const summary = useSummarize(summarize, isOpen, close)
@@ -128,7 +103,6 @@ export function RoomHeaderMenu({
       setDialog('report')
     }
   )
-  // The conversation reads back to a day, or to its first message
   const jumpItems = [
     item('menu-jump-to-date', CalendarToday, t('info.jumpToDate'), () => {
       setDateAnchor(anchor)
@@ -151,7 +125,6 @@ export function RoomHeaderMenu({
     assistant,
     assistantPanel ?? undefined
   )
-  // The words of the title of the panel it opens (issue #1479)
   const infoLabel = t(`info.title.${infoKind}`)
   const items = isDirect
     ? [

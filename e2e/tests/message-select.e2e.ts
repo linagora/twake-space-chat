@@ -1,5 +1,3 @@
-// Selection mode on messages: tick several (press, Space, Shift for a range),
-// copy them, delete them in one go. Escape leaves the mode.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -36,7 +34,6 @@ test('a user pins and unpins several selected messages at once', async ({
   await expect(message('One').getByTestId('message-pin-mark')).toBeVisible()
   await expect(message('Two').getByTestId('message-pin-mark')).toBeVisible()
 
-  // Both pinned: the same action unpins them
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
@@ -64,7 +61,6 @@ test('a user selects messages, copies two, then deletes them', async ({
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Three')).toBeVisible({ timeout: 30_000 })
 
-  // The menu of a message starts the mode with that message ticked
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
@@ -72,18 +68,14 @@ test('a user selects messages, copies two, then deletes them', async ({
     '1 message selected'
   )
   await expect(message('One')).toHaveAttribute('aria-checked', 'true')
-  // The selection is shown in the header of the room, in place of the room
-  // (option A, 2026-12-15): no band above the messages, no title meanwhile
   const header = screen.getByTestId('pane-header')
   await expect(header.getByTestId('message-selection-bar')).toBeVisible()
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(1)
   await expect(header.getByTestId('pane-title-button')).toHaveCount(0)
   await expect(header.getByTestId('header-more')).toHaveCount(0)
   await expect(header.getByTestId('bulk-cancel')).toBeVisible()
-  // No file ticked: no Download
   await expect(screen.getByTestId('bulk-download')).toHaveCount(0)
 
-  // A press ticks another, Space on the focused one ticks it
   await message('Two').click()
   await expect(screen.getByTestId('message-selection-count')).toHaveText(
     '2 messages selected'
@@ -95,25 +87,21 @@ test('a user selects messages, copies two, then deletes them', async ({
   await expect(message('Three')).toHaveAttribute('aria-checked', 'false')
   await expectNoAxeViolations(browser)
 
-  // Copy, then the mode ends
   await screen.getByTestId('bulk-copy').click()
   await expect(screen.getByTestId('message-notice')).toContainText(
     /Messages copied|refused to copy/
   )
 
-  // Escape leaves the mode, nothing is done
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
-  // The room is back in the header
   await expect(
     screen.getByTestId('pane-header').getByTestId('pane-title-button')
   ).toBeVisible()
   await expect(message('One')).toBeVisible()
 
-  // Shift ticks the range from the first to the last; delete the three
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
@@ -161,11 +149,9 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
   ).toBeEnabled()
   await expectNoAxeViolations(browser)
 
-  // Download saves the file: a link with its name is clicked
   await browser.evaluate(() => {
     const seen: string[] = []
     Object.assign(window, { seenDownloads: seen })
-    // The link is never in the page: its click is the only trace
     const click = HTMLAnchorElement.prototype.click
     HTMLAnchorElement.prototype.click = function () {
       if (this.download) seen.push(this.download)
@@ -180,7 +166,6 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
       )
     )
     .toEqual(['photo.png'])
-  // The mode ends
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
 })
 

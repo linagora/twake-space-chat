@@ -1,5 +1,3 @@
-// « All on the left »: a picture going up stands where its message will land
-// (Clément, 2026-12-04), so it does not jump sideways once sent.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -21,7 +19,6 @@ test('with all bubbles on the left, a picture going up stands at the left edge o
 }) => {
   const name = `All left upload ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  // The client in the page, as where there is no shared worker (D19)
   await browser.addInitScript('delete window.SharedWorker')
   await signIn({ app, browser, screen })
   await browser.evaluate(() => {
@@ -34,7 +31,6 @@ test('with all bubbles on the left, a picture going up stands at the left edge o
   await app.open('/')
   await openRoom({ screen }, name)
 
-  // The server holds the upload until released
   let release = () => {}
   const held = new Promise<void>(resolve => {
     release = resolve

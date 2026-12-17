@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient } from 'matrix-js-sdk'
 
 import { TomDirectory } from './TomDirectory'
@@ -13,7 +12,6 @@ async function makeDirectory(baseUrl = TOM): Promise<TomDirectory> {
     identifier: { type: 'm.id.user', user: 'alice' },
     password: 'password'
   })
-  // ToM takes the Matrix access token as a bearer token
   return new TomDirectory(baseUrl, () => `Bearer ${login.access_token}`)
 }
 
@@ -24,7 +22,6 @@ describe('TomDirectory on a real ToM server', () => {
     expect(
       contacts.find(contact => contact.userId === '@bob:localhost')
     ).toMatchObject({ firstName: 'Bob', lastName: 'Durand' })
-    // ToM matches @bot_bob, the assistant of bob, too: left out (DECISION.md D79)
     expect(contacts.some(contact => contact.userId.startsWith('@bot_'))).toBe(
       false
     )

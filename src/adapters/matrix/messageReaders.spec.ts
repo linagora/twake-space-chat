@@ -116,7 +116,6 @@ describe('lastReadersOf', () => {
 describe('makeIsReadByOthers', () => {
   const BOB = '@bob:twake.app'
   const MEMBERS = [ME, PIERRE, ALICE, BOB]
-  // A small deterministic generator: the same timelines at every run
   const generator = (start: number) => {
     let seed = start
     return (): number => {
@@ -125,7 +124,6 @@ describe('makeIsReadByOthers', () => {
     }
   }
 
-  // The one pass and the SDK, event by event
   const answers = (
     room: Room,
     userId: string | null
@@ -160,7 +158,6 @@ describe('makeIsReadByOthers', () => {
       .spyOn(room, 'getJoinedMembers')
       .mockReturnValue(MEMBERS.map(userId => ({ userId }) as RoomMember))
     for (const userId of [PIERRE, ALICE, BOB]) {
-      // Some receipts on a held event, some on an event the room never held
       if (random() < 0.6)
         receipt(room, '$' + String(Math.floor(random() * count)), userId)
       if (random() < 0.15) receipt(room, '$unknown', userId)

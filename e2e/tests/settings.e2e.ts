@@ -9,7 +9,6 @@ import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import { aliceIgnores, newAliceDevice, newNamelessAliceDevice } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -25,7 +24,6 @@ test('a user copies the recovery key ToM keeps, after a warning', async ({
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
 
-  // Masked, as in the Flutter client: the key never shows on the screen
   const row = screen.getByTestId('recovery-key')
   await expect(row).toContainText('•'.repeat(32), { timeout: 30_000 })
 
@@ -34,14 +32,11 @@ test('a user copies the recovery key ToM keeps, after a warning', async ({
   await expect(warning).toContainText('do not share it')
   await warning.getByRole('button', { name: 'Copy' }).click()
 
-  // Copied, or told so where the browser refuses the clipboard
   await expect(screen.getByTestId('settings-security')).toContainText(
     /Recovery key copied|could not be copied/
   )
 })
 
-// Issue #1571: another client reset the identity, ToM keeps a key that opens
-// nothing. Not run here (nightly): ToM is given a key of another account
 test('the recovery key ToM keeps is not offered when it no longer opens the encryption', async ({
   app,
   browser,
@@ -80,8 +75,6 @@ test('the recovery key row fits a 360 px window, Copy included', async ({
   await expect(row).toContainText('•'.repeat(4), { timeout: 30_000 })
   await expect(row.getByTestId('recovery-key-copy')).toBeVisible()
 
-  // The button and the masked key themselves, not their scrolling ancestors:
-  // the bullets once ran past the window behind an overflow-hidden parent
   const rights = await browser.evaluate(() => {
     const row = document.querySelector('[data-testid="recovery-key"]')
     const copy = document.querySelector('[data-testid="recovery-key-copy"]')
@@ -117,7 +110,6 @@ test('the device of this browser is listed by name, not by its id', async ({
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
-  // Named at sign-in from the browser and the system
   await expect(screen.getByTestId('device-list')).toContainText(
     /Twake Chat \(\w+ on \w+\)/,
     { timeout: 30_000 }
@@ -138,7 +130,6 @@ test('the security settings, taller than the window, scroll in their pane, never
   await expect(screen.getByTestId('device-list')).toBeVisible({
     timeout: 30_000
   })
-  // A hidden status at the foot of the pane once stretched the page below it
   const overflow = await browser.evaluate(
     () => document.documentElement.scrollHeight - window.innerHeight
   )
@@ -153,7 +144,6 @@ test('a user sees their profile first in the settings, and copies their id', asy
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // As the Flutter client: the profile heads the settings
   await screen.getByTestId('open-settings').click()
   const profile = screen.getByTestId('profile-settings')
   await expect(profile.getByTestId('profile-name')).toBeVisible()
@@ -161,11 +151,8 @@ test('a user sees their profile first in the settings, and copies their id', asy
   await expect(profile.getByTestId('profile-id-copy')).toBeVisible()
 
   await profile.getByTestId('profile-id-copy').click()
-  // Copied, or told so where the browser refuses the clipboard
   await expect(profile).toContainText(/Copied|The browser refused the copy/)
 
-  // The server lets alice change her name and picture (D239): « Edit » is
-  // the dialog of Chat, not the link to the common settings
   await expect(profile.getByTestId('profile-edit-own')).toBeVisible()
 })
 
@@ -179,8 +166,6 @@ test('a user changes her display name from the profile Edit and sees it (D239)',
   await screen.getByTestId('open-settings').click()
   const title = screen.getByTestId('profile-name')
   await expect(title).toBeVisible()
-  // Her name from the SSO, even after an earlier run of this test was cut
-  // short between the two renames
   const shown = (await title.textContent()) ?? ''
   const before = /^Alice \d+$/.test(shown) ? 'alice' : shown
 
@@ -189,8 +174,6 @@ test('a user changes her display name from the profile Edit and sees it (D239)',
       .getByTestId('profile-settings')
       .getByTestId('profile-edit-own')
       .click()
-    // The field holds her name before it is typed over: loaded late, the
-    // profile would put it back and leave nothing to save
     const field = screen.getByTestId('edit-own-profile-name')
     await expect(field).toHaveValue((await title.textContent()) ?? '')
     await field.fill(name)
@@ -202,7 +185,6 @@ test('a user changes her display name from the profile Edit and sees it (D239)',
   try {
     await rename(renamed)
   } finally {
-    // The demo data of the stack keeps her name
     await rename(before)
   }
 })
@@ -228,8 +210,6 @@ test('a user renames a device, and is offered to sign all the others out', async
     screen.getByTestId('device').filter({ hasText: name })
   ).toBeVisible()
 
-  // All at once, after a confirmation. Cancelled: alice is signed in
-  // elsewhere by the other tests of the suite
   await screen.getByTestId('devices-sign-out-others').click()
   const confirm = screen.getByRole('dialog')
   await expect(confirm).toContainText(/Sign the \d+ other devices out\?/)
@@ -251,7 +231,6 @@ test('on a phone, the buttons of a device never cover its name or chips', async 
     screen.getByTestId('device').filter({ hasText: deviceId })
   ).toBeVisible({ timeout: 30_000 })
 
-  // Each button of a row is clear of the name, the pen and the chips
   const overlaps = await browser.evaluate(() =>
     [...document.querySelectorAll('[data-testid="device"]')].flatMap(row => {
       const boxes = (selector: string): DOMRect[] =>
@@ -294,7 +273,6 @@ test('a user blocks another device of theirs, then unblocks it', async ({
   browser,
   screen
 }) => {
-  // A device with keys, as another client: the block is for those only
   const name = `Laptop ${String(Date.now())}`
   const other = spawn(
     process.execPath,
@@ -324,7 +302,6 @@ test('a user blocks another device of theirs, then unblocks it', async ({
     const device = screen.getByTestId('device').filter({ hasText: name })
     await expect(device).toBeVisible({ timeout: 30_000 })
     await expect(device).not.toContainText('Blocked')
-    // The current device cannot be blocked: only the others have the button
     await expect(screen.getByTestId('device-block').first()).toBeVisible()
     await device.getByTestId('device-block').click()
     const confirm = screen.getByRole('dialog')
@@ -367,7 +344,6 @@ test('a blocked person shows as a contact row: avatar, name, Matrix id and Unblo
   browser,
   screen
 }) => {
-  // Not in the directory: the Matrix id stands for the name
   const userId = `@blockedrow${String(Date.now())}:localhost`
   await aliceIgnores(userId)
   await signIn({ app, browser, screen })
@@ -380,7 +356,6 @@ test('a blocked person shows as a contact row: avatar, name, Matrix id and Unblo
     .filter({ hasText: userId })
   await expect(person).toBeVisible({ timeout: 30_000 })
   await expect(person.getByText(userId).first()).toBeVisible()
-  // The avatar of the row, 40 px, before the text
   const avatarWidth = await browser.evaluate((id: string) => {
     const row = [
       ...document.querySelectorAll('[data-testid="ignored-person"]')
@@ -420,7 +395,6 @@ test('a user reads the public key of this device, in groups of four', async ({
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
 
-  // An ed25519 key: 43 characters of unpadded base64
   await expect(screen.getByTestId('own-device-key')).toHaveText(
     /^([A-Za-z0-9+/]{4} ){10}[A-Za-z0-9+/]{3}$/
   )
@@ -441,7 +415,6 @@ test('a user picks the language of the interface, kept on reload', async ({
   await expect(
     screen.getByRole('heading', { name: 'Personnalisation', level: 1 })
   ).toBeVisible()
-  // The field shows the name alone, its icon at the right, out of it
   await expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveText(
     'Français'
   )
@@ -451,7 +424,6 @@ test('a user picks the language of the interface, kept on reload', async ({
     screen.getByRole('heading', { name: 'Personnalisation', level: 1 })
   ).toBeVisible({ timeout: 30_000 })
 
-  // Back to the language of the browser for the tests that follow
   await screen.getByRole('combobox', { name: 'Langue' }).click()
   await screen.getByRole('option', { name: 'Comme le navigateur' }).click()
   await expect(
@@ -469,7 +441,6 @@ test('a user finds the help of the deployment in About', async ({
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-about').click()
 
-  // `support_url` of the config.json served with the app
   await expect(screen.getByTestId('help-link')).toHaveAttribute(
     'href',
     /^https:\/\//
@@ -488,7 +459,6 @@ test('the tab is titled by the settings section and the Create page (D377, A10Y-
   await expect
     .poll(() => browser.evaluate(() => document.title))
     .toMatch(/^(\(\d+\) )?Personalization · /)
-  // The theme choices are named « Theme », not by the page
   await expect(
     screen.getByTestId('settings-appearance').getByRole('radiogroup', {
       name: 'Theme'
@@ -496,7 +466,6 @@ test('the tab is titled by the settings section and the Create page (D377, A10Y-
   ).toBeVisible()
 
   await screen.getByTestId('open-security').click()
-  // What to do with a device, and its id small under its name
   await expect(
     screen.getByText(/Sign out the devices you do not recognise/)
   ).toBeVisible()
@@ -517,7 +486,6 @@ test('every settings page has its title and bold section headings', async ({
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
 
-  // The page title is the level 1 heading, the sections level 2
   for (const [open, title, section] of [
     ['notifications', 'Notifications', 'Direct messages'],
     ['appearance', 'Personalization', 'Text size'],
@@ -535,7 +503,6 @@ test('every settings page has its title and bold section headings', async ({
   await screen.getByTestId('open-archive').click()
   await expect(screen.getByTestId('settings-archive')).toBeVisible()
 
-  // The chosen page: primary blue on the select state
   await expect(screen.getByTestId('open-archive')).toHaveAttribute(
     'aria-current',
     'page'
@@ -557,11 +524,6 @@ test('a thin line parts the groups of a settings page, the same space on each si
       .getByRole('heading', { level: 2, name: 'Text size' })
   ).toBeVisible({ timeout: 30_000 })
 
-  // Measured on the elements of the page: a line is one horizontal edge of
-  // 1 px (a border on one side only, or a box 1 px high), never the frame of
-  // a card or of a field. Counted among what the groups share as a parent.
-  // A line drawn by a pseudo-element or a shadow has no box to measure the
-  // space from: it is not seen here.
   const lines = () =>
     browser.evaluate((pageId: string) => {
       const page = document.querySelector(`[data-testid="${pageId}"]`)
@@ -605,7 +567,6 @@ test('a thin line parts the groups of a settings page, the same space on each si
         line => line.top >= from - 0.5 && line.bottom <= to + 0.5
       )
       const [line] = between
-      // What ends the first group: the lowest thing drawn above the line
       const lowest = line
         ? Math.max(
             ...[...groups.querySelectorAll('*')]
@@ -631,8 +592,6 @@ test('a thin line parts the groups of a settings page, the same space on each si
       }
     }, 'settings-appearance')
 
-  // One line between the first two groups, 16 px from each; none above the
-  // first group, none between the controls of a group
   await expect.poll(lines, { timeout: 30_000 }).toEqual({
     aboveTheFirstGroup: 0,
     betweenTheTwoGroups: 1,
@@ -640,7 +599,6 @@ test('a thin line parts the groups of a settings page, the same space on each si
     spaceBelow: 16
   })
 
-  // Compact: the line stays, 8 px from each group
   await screen.getByTestId('density-compact').click()
   await expect.poll(lines, { timeout: 30_000 }).toEqual({
     aboveTheFirstGroup: 0,
@@ -663,7 +621,6 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
   const page = screen.getByTestId('settings-notifications')
   const section = page.getByRole('heading', { level: 2 }).first()
   await expect(section).toBeVisible({ timeout: 30_000 })
-  // A wide window: the block keeps the width of the design
   const box = await page.getByTestId('directMessages-all').boundingBox()
   expect(box).not.toBeNull()
   const card = browser
@@ -671,11 +628,9 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
     .first()
   expect((await card.boundingBox())?.width).toBeLessThanOrEqual(610)
 
-  // A choice is a row of a card with a check, not a radio button
   await page.getByTestId('directMessages-mentions').click()
   await expect(page.getByTestId('directMessages-mentions')).toBeChecked()
 
-  // The list of the settings: a hover state on its rows
   const row = screen.getByTestId('open-appearance')
   const background = () =>
     browser.evaluate(() => {

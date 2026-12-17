@@ -2,7 +2,6 @@ import { type Attachment } from './attachment'
 import { type Message } from './message'
 import { findWebLinks, toHref } from './webLinks'
 
-/** The web links of a text, as the timeline draws them. */
 export function extractLinks(text: string): string[] {
   return findWebLinks(text).map(({ url }) => toHref(url))
 }
@@ -21,18 +20,12 @@ export interface SharedLink {
   sentAt: number
 }
 
-/** The three tabs of the info panel. Newest first. */
 export interface SharedContent {
   media: SharedItem[]
   links: SharedLink[]
   files: SharedItem[]
 }
 
-/**
- * Media (images, videos), links and files among the messages. In an encrypted
- * room only the client can tell, so this reads the messages it holds: the
- * tabs grow as the history is loaded.
- */
 export function computeSharedContent(
   messages: readonly Message[]
 ): SharedContent {

@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-09 (second design): the menu of a message has ONE item
-// « AI » (fr « IA ») in place of the AI section. It opens a submenu with the AI
-// actions the room offers (Translate with Scribe, Ask my assistant, e-mail,
-// task, meeting), each with its icon in the primary blue; Translate opens the
-// eight languages in a second submenu. No AI action offered, no « AI » item.
-// `t` answers its key.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { PrimaryIcon } from '@/ds/PrimaryIcon/PrimaryIcon'
@@ -61,7 +55,6 @@ async function openMenu(given: MessageActions): Promise<void> {
   await screen.findByRole('menu')
 }
 
-/** The primary colour of the theme, as the browser computes it. */
 function themePrimary(): string {
   renderWithTheme(
     <PrimaryIcon>
@@ -325,9 +318,7 @@ describe('Translate inside the AI item', () => {
   })
 })
 
-// The icons are drawn in the primary blue of the theme: the item, and each row
 describe('the icons of the AI item', () => {
-  /** The first element from the icon up, inside `row`, drawn in `colour`. */
   const isDrawnIn = (row: HTMLElement, colour: string): boolean => {
     let node: Element | null = row.querySelector('svg')
     while (node && row.contains(node)) {
@@ -344,7 +335,6 @@ describe('the icons of the AI item', () => {
     const ai = screen.getByTestId('message-ai')
     expect(ai.querySelector('svg')).not.toBeNull()
     expect(isDrawnIn(ai, primary)).toBe(true)
-    // Not the text colour of the other items
     const copy = screen.getByTestId('message-copy')
     expect(isDrawnIn(copy, primary)).toBe(false)
   })

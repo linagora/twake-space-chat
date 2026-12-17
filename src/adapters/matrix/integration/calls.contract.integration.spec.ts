@@ -1,5 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// The signalling is real (Synapse, MatrixRTC, the token service of ToM, D30).
 import { describeCallsContract } from '@/application/ports/contracts/Calls.contract'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'

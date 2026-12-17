@@ -26,25 +26,17 @@ import {
 
 import { tracked } from './tracked'
 
-/** `too_large`: over the limit of the homeserver, refused before the upload. */
 export type SendAttachmentUseCaseError = 'empty_file' | SendAttachmentError
 
-/**
- * `too_large` carries `maxSize`, the limit of the media config (null when
- * the server does not tell it), also when the server itself refused.
- */
 export type SendAttachmentResult =
   | Result<Exclude<SendAttachmentUseCaseError, 'too_large'>>
   | { ok: false; error: 'too_large'; maxSize: number | null }
 
 export interface SendAttachmentOptions {
   input: InputMethod
-  /** Sent in that thread; null in the main timeline. */
   threadId?: string | null
-  /** Answers that message (quoted); null for none. */
   replyToId?: string | null
   onProgress?: (progress: UploadProgress) => void
-  /** Names the upload, for `cancelAttachment`. */
   uploadId?: string
 }
 
@@ -66,7 +58,6 @@ export function makeSendAttachment(deps: {
     file,
     { input, threadId = null, replyToId = null, onProgress, uploadId }
   ) => {
-    // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
     return tracked(
       analytics,
@@ -97,7 +88,6 @@ export function makeSendAttachment(deps: {
   }
 }
 
-/** Refused before the upload: empty, or over the limit of the homeserver. */
 function refuseSize(
   file: AttachmentUpload,
   maxSize: number | null
@@ -108,7 +98,6 @@ function refuseSize(
   return null
 }
 
-/** The caption keeps only the people it still names. */
 function withPresentMentions(file: AttachmentUpload): AttachmentUpload {
   return file.captionMentions
     ? {
@@ -130,7 +119,6 @@ function withMaxSize(
     : { ok: false, error }
 }
 
-/** A file of a gallery on the server, with how the user sent it. */
 export type UploadedFile = UploadedAttachment & { input: InputMethod }
 
 type SendAttachmentFailure = Exclude<SendAttachmentResult, { ok: true }>
@@ -144,11 +132,6 @@ export type UploadAttachment = (
   options: Pick<SendAttachmentOptions, 'input' | 'onProgress' | 'uploadId'>
 ) => Promise<UploadAttachmentResult>
 
-/**
- * Puts a file of a gallery on the server and sends nothing (D89, D944):
- * `sendUploadedAttachments` sends the gallery once every file is up. Its
- * failure is tracked here, its sending there.
- */
 export function makeUploadAttachment(deps: {
   chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize'>
   messageSender: Pick<MessageSender, 'uploadAttachment'>
@@ -193,17 +176,11 @@ export type SendUploadedAttachments = (
   roomId: string,
   files: readonly UploadedFile[],
   options: Pick<SendAttachmentOptions, 'threadId' | 'replyToId'> & {
-    /** Goes with the last file of the list, with the mentions it still names. */
     caption?: string
     mentions?: readonly Mention[]
   }
 ) => Promise<Result<SendUploadedError>>
 
-/**
- * Sends the files of a gallery once all are up, back to back, in order; only
- * the first answers `replyToId`. `room_encryption_changed`: the screen
- * uploads them again.
- */
 export function makeSendUploadedAttachments(deps: {
   messageSender: Pick<MessageSender, 'sendUploaded'>
   analytics: Analytics
@@ -224,7 +201,6 @@ export function makeSendUploadedAttachments(deps: {
           }
         : file
     )
-    // Kind only: a file name is personal data
     const kinds = files.map(({ mimeType, caption, input }) => {
       const kind = computeAttachmentKind(mimeType)
       analytics.track({
@@ -255,10 +231,6 @@ export function makeSendUploadedAttachments(deps: {
 
 export type CancelAttachment = (uploadId: string) => Promise<void>
 
-/**
- * Stops a file going up. Tracked by the screen with the rest of what the
- * user gives up (`attachment_discarded`).
- */
 export function makeCancelAttachment(deps: {
   messageSender: Pick<MessageSender, 'cancelAttachment'>
 }): CancelAttachment {
@@ -271,7 +243,6 @@ export type OpenAttachment = (
   input: InputMethod
 ) => Promise<AttachmentContentResult>
 
-/** The user opens or downloads the file of a message. */
 export function makeOpenAttachment(deps: {
   chatRepository: Pick<ChatRepository, 'fetchAttachmentContent'>
   analytics: Analytics
@@ -293,10 +264,6 @@ export type FetchAttachmentPreview = (
   thumbnail?: boolean
 ) => Promise<AttachmentContentResult>
 
-/**
- * The bytes of an image shown in the timeline. Not tracked: the screen loads
- * it by itself, the user did nothing (opening it is `openAttachment`).
- */
 export function makeFetchAttachmentPreview(deps: {
   chatRepository: Pick<ChatRepository, 'fetchAttachmentContent'>
 }): FetchAttachmentPreview {
@@ -310,7 +277,6 @@ export type FetchAttachmentStreamUrl = (
   thumbnail?: boolean
 ) => Promise<string | null>
 
-/** Where a video of an unencrypted room can be streamed from, or null. */
 export function makeFetchAttachmentStreamUrl(deps: {
   chatRepository: Pick<ChatRepository, 'fetchAttachmentStreamUrl'>
 }): FetchAttachmentStreamUrl {
@@ -320,7 +286,6 @@ export function makeFetchAttachmentStreamUrl(deps: {
 
 export type FetchMediaAuth = () => Promise<MediaAuth | null>
 
-/** What the media worker needs to stream: the homeserver and the token. */
 export function makeFetchMediaAuth(deps: {
   chatRepository: Pick<ChatRepository, 'fetchMediaAuth'>
 }): FetchMediaAuth {
@@ -329,7 +294,6 @@ export function makeFetchMediaAuth(deps: {
 
 export type FetchSharedContent = (roomId: string) => Promise<SharedContent>
 
-/** The Media, Links and Files tabs of the info panel. */
 export function makeFetchSharedContent(deps: {
   timelines: Pick<Timelines, 'fetchRoomMessages'>
 }): FetchSharedContent {

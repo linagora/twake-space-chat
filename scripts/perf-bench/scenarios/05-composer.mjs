@@ -1,6 +1,3 @@
-// The composer: typing, sending, replying, editing, deleting, reacting, the
-// lists after @ # : /, the pickers, the attachments, the formatting, the
-// scheduled messages. Everything written goes to « Perf write B » only.
 import { fileURLToPath } from 'node:url'
 
 export const WRITE = 'Perf write B'
@@ -8,7 +5,6 @@ const fixture = name =>
   fileURLToPath(new URL(`../../../e2e/fixtures/${name}`, import.meta.url))
 const GROUP = 'Composer'
 
-/** In the page: the clock starts at `start` (a trusted click or key by default), `done` is a function. */
 function armWhen(opts, before, done, also) {
   const snapshot = before ? before() : undefined
   let longTasksMs = 0
@@ -66,12 +62,6 @@ function armWhen(opts, before, done, also) {
   })
 }
 
-/**
- * Like ctx.measure, for a "done" the lib cannot say: `done(snapshot)` and the
- * functions of `also` are written as source strings, run in the page every
- * frame; `before()` takes the snapshot when armed. `also` names more things
- * to time from the same start. Returns { ms, longTasksMs, timedOut, also }.
- */
 export async function measureWhen(
   page,
   act,
@@ -95,7 +85,6 @@ export async function measureWhen(
 }
 
 let counter = 0
-/** A text no other message of the room holds. */
 export const stamp = word =>
   `${word} ${Date.now().toString(36)}${(counter += 1)}`
 
@@ -104,7 +93,6 @@ export const bubbleOf = (page, text) =>
 export const field = page => page.getByTestId('composer-input').first()
 export const sendButton = page => page.getByTestId('composer-send').first()
 
-/** Types `text` and sends it, unmeasured: the bubble, confirmed by the server. */
 export async function send(page, text) {
   await field(page).fill(text)
   await sendButton(page).click()
@@ -116,20 +104,17 @@ export async function send(page, text) {
   return bubble
 }
 
-/** Hovers a bubble (unmeasured) so that its buttons show. */
 export async function hover(page, bubble) {
   await bubble.scrollIntoViewIfNeeded()
   await bubble.getByTestId('message-hover').hover()
 }
 
-/** The menu of a bubble, opened unmeasured. */
 export async function openMenu(page, bubble) {
   await hover(page, bubble)
   await bubble.getByTestId('message-more').click()
   await page.getByTestId('message-menu-items').waitFor()
 }
 
-/** A moment as a `datetime-local` field takes it, two hours from now. */
 export const inTwoHours = () => {
   const date = new Date(Date.now() + 120 * 60_000)
   const two = value => String(value).padStart(2, '0')
@@ -140,7 +125,6 @@ export const clearField = async page => {
   await field(page).fill('')
 }
 
-/** Back to a quiet composer: no menu, no reply banner, no attachment, no text. */
 export async function resetComposer(page) {
   await page.keyboard.press('Escape')
   for (const id of [
@@ -154,7 +138,6 @@ export async function resetComposer(page) {
   await clearField(page)
 }
 
-/** Waits in the page for the next measure `name` that started after `since`; its duration. */
 export const waitMeasure = (page, name, since) =>
   page.evaluate(
     ([name, since]) =>
@@ -175,7 +158,6 @@ export const waitMeasure = (page, name, since) =>
   )
 export const now = page => page.evaluate(() => performance.now())
 
-/** Keystroke to painted frame of each key of `text`: mean, worst, and the long tasks. */
 async function typingLatency(page, text) {
   await page.evaluate(() => {
     window.__keys = []
@@ -193,7 +175,6 @@ async function typingLatency(page, text) {
     }
     addEventListener('keydown', window.__onKey, true)
   })
-  // A key every 25 ms: a frame passes between two, each key is its own
   await page.keyboard.type(text, { delay: 25 })
   await page.waitForTimeout(400)
   return page.evaluate(() => {
@@ -218,7 +199,6 @@ const text200 =
 const textOf = `(el => el.value ?? el.textContent)`
 const lengthNow = `() => ${textOf}(document.querySelector('[data-testid="composer-input"]')).length`
 
-/** A scenario of the room « Perf write B »; `warm` runs once, `reset` before the composer is cleared. */
 const inRoom = (name, { warm, reset, prepare, calm, ...rest }) => ({
   group: GROUP,
   name,
@@ -230,23 +210,19 @@ const inRoom = (name, { warm, reset, prepare, calm, ...rest }) => ({
     }),
   async reset(ctx, i) {
     await reset?.(ctx, i)
-    // `calm`: no Escape (the lists of the composer are never offered again after one: app bug, tracked apart)
     if (calm) await clearField(ctx.page)
     else await resetComposer(ctx.page)
   },
   ...rest
 })
 
-/** A bubble of the room to act on: the last one. */
 const lastBubble = page => page.getByTestId('message').last()
 
-/** Menu of the bubble, then an item: the clicks before are unmeasured. */
 async function menuItemClick(ctx, bubble, itemId, done, options) {
   await openMenu(ctx.page, bubble)
   return ctx.measure(() => ctx.page.getByTestId(itemId).click(), done, options)
 }
 
-// No Escape in warm, reset or prepare: after one the app never offers the list again
 const listScenario = (
   name,
   key,
@@ -267,7 +243,6 @@ const listScenario = (
     async run(ctx) {
       await field(ctx.page).fill(fillText)
       await field(ctx.page).focus()
-      // `changes`: the list may already show for the text before the key; wait for its content to change
       return measureWhen(ctx.page, () => ctx.page.keyboard.press(key), {
         before: changes
           ? `() => ${visible}.map(e => e.innerHTML).join('|')`
@@ -298,7 +273,6 @@ const attach = (name, files, done, also = {}) =>
     }
   })
 
-/** Chips in the strip, then send: the clock from the click on Send. */
 const sendFiles = (name, files, { done, also = {}, runs = 6, before }) =>
   inRoom(name, {
     runs,
@@ -309,7 +283,6 @@ const sendFiles = (name, files, { done, also = {}, runs = 6, before }) =>
         .getByTestId('composer-attachment')
         .nth(files.length - 1)
         .waitFor()
-      // The strip is drawn (a thumbnail) before the click
       await ctx.settle(300)
       const result = await measureWhen(page, () => sendButton(page).click(), {
         before: before ?? `() => ${messages}.length`,
@@ -327,12 +300,10 @@ const sendFiles = (name, files, { done, also = {}, runs = 6, before }) =>
 
 const inTimeline = css => `[data-testid="timeline"] ${css}`
 const messages = `[...document.querySelectorAll('[data-testid="timeline"] [data-testid="message"]')]`
-/** A new bubble whose last message holds `css`; the snapshot is the count of bubbles. */
 const newBubbleWith = css =>
   `n => ${messages}.length > n && !!${messages}.at(-1)?.querySelector('${css}')`
 
 export const scenarios = [
-  // Typing ---------------------------------------------------------------
   inRoom('Type one character (key pressed to character drawn)', {
     async warm(ctx) {
       await field(ctx.page).click()
@@ -374,7 +345,6 @@ export const scenarios = [
       }
     }
   }),
-  // Sending, replying, editing, deleting --------------------------------------
   inRoom('Send a message (own bubble shown)', {
     async warm(ctx) {
       await send(ctx.page, stamp('warm'))
@@ -422,7 +392,6 @@ export const scenarios = [
         more: inTimeline('[data-testid="message-quote"]')
       })
     },
-    // The next run quotes the last bubble: it must be the confirmed one
     async reset(ctx) {
       await ctx.page
         .getByTestId('message-sending')
@@ -477,7 +446,6 @@ export const scenarios = [
       })
     }
   }),
-  // Reactions ------------------------------------------------------------
   inRoom('React: quick reaction of the hover row', {
     async run(ctx) {
       const { page } = ctx
@@ -518,7 +486,6 @@ export const scenarios = [
       })
     }
   }),
-  // The lists of the composer -----------------------------------------------
   listScenario(
     'Mentions: list after « @ » (room of 2 people)',
     '@',
@@ -543,7 +510,6 @@ export const scenarios = [
       await clearField(ctx.page)
     }
   },
-  // On purpose: the app bug after Escape (fixed in PR #1407); expected to fail until then
   inRoom('Mention list again after Escape', {
     calm: true,
     runs: 3,
@@ -553,7 +519,6 @@ export const scenarios = [
       await field(page).fill('')
       await field(page).focus()
       await page.keyboard.press('@')
-      // No list shown then closed by Escape, no proof: the run fails
       await list.waitFor({ timeout: 10_000 })
       await page.keyboard.press('Escape')
       await list.waitFor({ state: 'hidden', timeout: 3_000 })
@@ -578,7 +543,6 @@ export const scenarios = [
     ':sm',
     { changes: true }
   ),
-  // The picker -----------------------------------------------------------
   {
     group: GROUP,
     name: 'Emoji picker: first opening in the page (emoji data loads)',
@@ -638,7 +602,6 @@ export const scenarios = [
       const search = page.getByTestId('emoji-search').locator('input')
       await search.fill('par')
       await search.focus()
-      // « par » then « t »: the grid narrows to the party emojis
       return measureWhen(page, () => search.press('t'), {
         before: `() => document.querySelectorAll('[data-testid="emoji-picker"] button').length`,
         done: `n => document.querySelectorAll('[data-testid="emoji-picker"] button').length !== n`
@@ -650,7 +613,6 @@ export const scenarios = [
     name: 'GIF tab of the picker',
     skip: 'no GIF proxy (TWAKE_PROXY_URL) on the e2e stack: the tab is not offered'
   },
-  // Attachments ---------------------------------------------------------
   attach('Attach an image (chip shown)', [fixture('photo.png')], {
     'Attach an image: thumbnail decoded': `() => [...document.querySelectorAll('[data-testid="composer-attachment"] img')].some(i => i.complete && i.naturalWidth > 0)`
   }),
@@ -688,7 +650,6 @@ export const scenarios = [
   sendFiles('Send a PDF file (file chip shown)', [fixture('report.pdf')], {
     done: newBubbleWith('[data-testid="file-chip"]')
   }),
-  // Voice, poll ------------------------------------------------------------
   inRoom('Voice message: recorder shown', {
     async run(ctx) {
       return ctx.measure(() => ctx.page.getByTestId('composer-voice').click(), {
@@ -793,7 +754,6 @@ export const scenarios = [
     name: 'Schedule a meeting',
     skip: 'no Twake workplace nor Calendar intent on the e2e stack: the entry is not offered'
   },
-  // Formatting ---------------------------------------------------------------
   inRoom('Formatting: toolbar shown (toggle)', {
     async warm(ctx) {
       await ctx.page.getByTestId('composer-formatting-toggle').click()
@@ -878,7 +838,6 @@ export const scenarios = [
       await resetComposer(ctx.page)
     }
   }),
-  // Schedule, send without sound -----------------------------------------------
   inRoom('Send menu: right click on Send (menu shown)', {
     async run(ctx) {
       const { page } = ctx
@@ -936,7 +895,6 @@ export const scenarios = [
   inRoom('Scheduled messages: view opened', {
     async prepare(ctx) {
       await ctx.openRoom(WRITE)
-      // One scheduled message to list, so that the button is there
       const { page } = ctx
       if ((await page.getByTestId('composer-scheduled').count()) === 0) {
         await field(page).fill(stamp('Perf scheduled'))

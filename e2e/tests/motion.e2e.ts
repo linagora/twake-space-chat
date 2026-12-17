@@ -1,11 +1,3 @@
-// The motion of what is used all day (Emil skills audit, D633): Spotchat and
-// a right click show at once; the menu of a message and the emoji picker of
-// the composer open in 150 ms on the curve of the app (EASE_OUT), close at
-// once, and the search has the keyboard as it opens; the format toolbar and
-// the page of the info pane play no entrance of their own.
-//
-// The checks read the motion in the browser, in the frame that opens a
-// surface: the retries of Playwright could not tell 0 ms from 300 ms.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -24,16 +16,11 @@ interface Motion {
   easing: string
 }
 
-/** What the page does to open a surface, in the page itself. */
 type Act =
   | { kind: 'click'; selector: string }
   | { kind: 'contextmenu'; selector: string }
   | { kind: 'ctrl+k' }
 
-/**
- * The fades and moves (`opacity`, `transform`) written on `selector` and on
- * what holds it, one frame after `act` ran in the page.
- */
 function fadesAfter(
   { browser }: Pick<Fixtures, 'browser'>,
   act: Act,
@@ -87,7 +74,6 @@ function fadesAfter(
   )
 }
 
-/** The entrance (CSS animation) of `selector` or of what holds it, if any. */
 function entrancesOf(
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string
@@ -149,7 +135,6 @@ test('the menu of a message: at once at a right click, 150 ms from « … », go
   const message = screen.getByTestId('message').filter({ hasText: text })
   await message.getByTestId('message-hover').hover()
 
-  // A right click (the runner has none: the event it would send)
   const atPointer = await fadesAfter(
     { browser },
     { kind: 'contextmenu', selector: '[data-testid="message-hover"]' },
@@ -158,7 +143,6 @@ test('the menu of a message: at once at a right click, 150 ms from « … », go
   await expect(screen.getByTestId('message-menu-items')).toBeVisible()
   expect(longest(atPointer)).toBe(0)
 
-  // Escape: gone two frames later, its backdrop with it
   const leftAfterEscape = await browser.evaluate(async () => {
     ;(document.activeElement ?? document.body).dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
@@ -193,7 +177,6 @@ test('the emoji picker of the composer has the keyboard as it opens, in 150 ms',
     { kind: 'click', selector: '[data-testid="composer-emoji"]' },
     '.MuiPopover-paper'
   )
-  // One frame after the click, the search already has the keyboard
   const isSearchFocused = await browser.evaluate(
     () => document.activeElement?.tagName === 'INPUT'
   )
@@ -201,7 +184,6 @@ test('the emoji picker of the composer has the keyboard as it opens, in 150 ms',
   expect(opening.map(({ easing }) => easing)).toContain(EASE_OUT)
   expect(isSearchFocused).toBe(true)
 
-  // « smi » typed at once lands in the search
   await browser.keyboard.type('smi')
   expect(
     await browser.evaluate(
@@ -222,13 +204,11 @@ test('the « Aa » button and the info pane play no entrance of their own', asyn
   await openRoom({ screen }, `First motion ${stamp}`)
   await openRoom({ screen }, `Second motion ${stamp}`)
 
-  // Drawn again with the new room, the row of tools does not arrive again
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
   expect(
     await entrancesOf({ browser }, '[data-testid="composer-formatting-toggle"]')
   ).toEqual([])
 
-  // The pane slides in with its page: the page adds no entrance
   await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   expect(
@@ -241,8 +221,6 @@ test('the « Aa » button and the info pane play no entrance of their own', asyn
   ).toBe('none')
 })
 
-// Emil pass 2 (2026-12-03), D633: the menu of Send at a right click is just
-// there; the same menu is not a click away from motion for the others.
 test('the menu of Send opens at once at a right click', async ({
   app,
   browser,
@@ -261,8 +239,6 @@ test('the menu of Send opens at once at a right click', async ({
   expect(longest(opening)).toBe(0)
 })
 
-// D34: the icon of a copy button arrives when it turns to « copied », never
-// when the panel opens.
 test('the copy icon of the share link animates on « copied » only', async ({
   app,
   browser,

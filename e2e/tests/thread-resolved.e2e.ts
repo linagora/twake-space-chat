@@ -1,5 +1,3 @@
-// A resolved thread (DECISION.md D56): a check in its title, in the list of
-// threads under its room and in the activity view; resolved and reopened.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -36,15 +34,10 @@ test('a user marks a thread resolved, sees the check, then reopens it', async ({
   await expect(panel).toContainText(`Done ${stamp}`)
   await expect(panel.getByTestId('thread-resolved')).toHaveCount(0)
 
-  // Resolving lives in the « … » menu of the thread window
   await panel.getByTestId('thread-menu').click()
   await screen.getByRole('menuitem', { name: 'Mark as resolved' }).click()
   await expect(panel.getByTestId('thread-resolved')).toBeVisible()
-  // The window of the thread sits over the right of the cards: closed, as a
-  // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
-  // Activity shows a followed thread with news only, never the user's own
-  // last reply (#709): bob thanks
   await bobSays(roomId, `Thanks ${stamp}`, rootId)
 
   await screen.getByTestId('nav-activity').click()

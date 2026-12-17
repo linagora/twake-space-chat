@@ -1,6 +1,3 @@
-// Small message fixes (#691, #692, #693, #699): the « @ » list takes a whole
-// Matrix id, a deleted message keeps no reaction and is quoted as deleted,
-// a thread with a formatted root is titled in plain text.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -112,7 +109,6 @@ test('a thread whose root is formatted is titled in plain text', async ({
     .getByTestId('thread-card')
     .click({ timeout: 30_000 })
   const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
-  // Titled by its root message (markdown stripped), « Thread » small under it
   await expect(threadWindow.getByRole('heading', { name: 'bold' })).toBeVisible(
     { timeout: 30_000 }
   )

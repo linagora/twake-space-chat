@@ -2,10 +2,6 @@ import { type MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixDriveSaves } from './MatrixDriveSaves'
 
-// See in Drive (Clément, 2026-12-10): which messages Chat saved to Twake
-// Drive is kept in the room account data `app.twake.chat.drive_saves`
-// (`{ event_ids }`, newest last, 500 at most), so that the lookup in Drive
-// runs only for a room that has some.
 const TYPE = 'app.twake.chat.drive_saves'
 const ROOM = '!room:twake.app'
 

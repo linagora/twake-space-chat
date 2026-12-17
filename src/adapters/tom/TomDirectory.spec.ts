@@ -2,12 +2,6 @@ import { answer } from '@/test/http'
 
 import { TomDirectory } from './TomDirectory'
 
-/*
- * The address book read from ToM. An outage must not read as an empty book:
- * « Schedule a meeting » says it could not add the attendees, and reads the
- * book again at its next opening instead of keeping an empty one for the
- * session (#1050, Clément, 2026-11-08).
- */
 describe('TomDirectory, the address book', () => {
   const realFetch = global.fetch
   let fetchMock: jest.Mock
@@ -53,16 +47,10 @@ describe('TomDirectory, the address book', () => {
   })
 })
 
-/*
- * #1363: each lookup is taken from the rate limit of the user at ToM; a
- * search the user typed past is cancelled, not left to run.
- */
 describe('TomDirectory, the people search', () => {
   const realFetch = global.fetch
-  /** The signal of the last request sent to ToM. */
   let sentSignal: AbortSignal | null | undefined
   const directory = new TomDirectory('https://tom', () => 'Bearer t')
-  // The port takes the signal of the search
   const fetchContacts = directory.fetchContacts.bind(directory) as (
     query: string,
     signal: AbortSignal
@@ -92,16 +80,10 @@ describe('TomDirectory, the people search', () => {
     await Promise.resolve()
     outdated.abort()
 
-    // At once, not when the time limit of the request runs out
     expect(sentSignal?.aborted).toBe(true)
   })
 })
 
-/*
- * The people search answers as the user types: what ToM finds, and nobody
- * when ToM fails or cannot be reached, so the search shows no one rather
- * than an error (the port answers a list, never a failure).
- */
 describe('TomDirectory, what the people search finds', () => {
   const realFetch = global.fetch
   let fetchMock: jest.Mock

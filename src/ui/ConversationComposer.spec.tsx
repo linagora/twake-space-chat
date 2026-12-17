@@ -14,8 +14,6 @@ jest.mock('./useI18n', () => ({
 
 const ROOM = '!room:localhost'
 
-// Pierre is « Pierre (team lead) » for the user alone: the text and the
-// link once sent carry his Matrix name (D302)
 const renderComposer = (
   own: {
     canSendSilently?: boolean
@@ -90,7 +88,6 @@ const renderComposer = (
 
 const field = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Message' })
-// The browser writes the page, then says so with an input event
 const typeInto = (value: string): void => {
   const input = field()
   input.focus()
@@ -103,7 +100,6 @@ const typeInto = (value: string): void => {
 }
 const pickPierre = async (typed: string): Promise<void> => {
   typeInto(typed)
-  // The members come in once read; Enter takes the first offered
   const [first] = await screen.findAllByRole('option')
   expect(first?.textContent).toContain('Pierre (team lead)')
   fireEvent.keyDown(field(), { key: 'Enter' })
@@ -112,8 +108,6 @@ const marks = (): string[] =>
   [...field().querySelectorAll('[data-mention]')].map(mark => mark.textContent)
 
 describe('ConversationComposer', () => {
-  // Report of 2026-11-09: the name picked looked like plain text in the
-  // field, while once sent it is a link
   it('marks the member picked after « @ » in the field, by the name the message will link', async () => {
     renderComposer()
     await pickPierre('Hi @pie')
@@ -130,7 +124,6 @@ describe('ConversationComposer', () => {
     expect(marks()).toEqual(['Pierre Martin'])
   })
 
-  // #1185, D714: « Send without sound » is the room's text composer alone
   describe('the menu of Send (#1185)', () => {
     const ENTRY = 'chat.sendSilently'
     const openMenu = (): void => {

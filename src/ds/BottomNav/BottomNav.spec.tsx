@@ -47,8 +47,6 @@ describe('BottomNav', () => {
   })
 })
 
-// Clément, 2026-11-09: the current item shows its filled icon, in the same
-// grey as the others; the filled icon, the grey pill and aria-current tell it
 describe('BottomNav, the current item', () => {
   const item = (
     key: string,
@@ -94,7 +92,6 @@ describe('BottomNav, the current item', () => {
 
     const chat = screen.getByRole('button', { name: 'chat' })
     const settings = screen.getByRole('button', { name: 'settings' })
-    // The icon and the label take the colour of the button (inherit)
     expect(getComputedStyle(chat).color).toBe(getComputedStyle(settings).color)
     expect(chat.getAttribute('aria-current')).toBe('page')
   })
@@ -117,7 +114,6 @@ describe('BottomNav, the current item', () => {
     ).toBe('var(--twake-palette-primary-main)')
   })
 
-  // The bell of Activity: the mentions target the user, their count is red
   it('an alert count is red, it targets the user', () => {
     renderWithTheme(
       <BottomNav
@@ -135,8 +131,6 @@ describe('BottomNav, the current item', () => {
     ).toBe(RED)
   })
 
-  // Clément, 2026-11-09: a badge that sits on an icon has a 2 px ring of the
-  // page around it
   it('a count waiting on an item has a 2 px ring of the page around it', () => {
     renderWithTheme(
       <BottomNav

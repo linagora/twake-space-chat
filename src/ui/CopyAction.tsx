@@ -10,7 +10,6 @@ import { useI18n } from './useI18n'
 
 const LABEL = { username: 'Username', phone: 'Phone', email: 'Email' } as const
 
-/** A copy button beside a field of the card of a person (D188). */
 export function CopyAction({
   text,
   field

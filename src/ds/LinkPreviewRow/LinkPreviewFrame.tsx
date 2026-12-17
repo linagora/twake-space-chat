@@ -2,13 +2,6 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
-/**
- * The one frame under a message that links several pages: a card and rows
- * stacked inside it, a divider between each. The frame owns the border so
- * that the card and the rows draw none of their own.
- *
- * Used by: LinkPreviews.
- */
 export function LinkPreviewFrame({
   children
 }: {

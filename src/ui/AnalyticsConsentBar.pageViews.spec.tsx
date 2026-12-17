@@ -41,14 +41,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { PageViews } from './AnalyticsConsentBar'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-09 (Clément): « every feature, button, choice of
- * personalisation, action and page viewed is tracked ». What `PageViews`
- * reports of the choices made (`checked`), of the dialogs seen (`dialog_left`)
- * and of what happens on the overlay of Twake Space (D111).
- */
-
-// react-router ships as ES modules only
 let mockPath = '/rooms/!a:hs'
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: mockPath, search: '', key: 'k' })
@@ -56,7 +48,6 @@ jest.mock('react-router', () => ({
 
 type Sent = Record<string, unknown> & { name: string }
 
-/** The overlay of Twake Space, connected, on the body of another document. */
 interface Overlay {
   getStatus: () => 'connecting' | 'connected'
   getBody: () => HTMLElement | null
@@ -97,7 +88,6 @@ function renderTracked(
   return { sent, named: name => sent().filter(event => event.name === name) }
 }
 
-/** The clock of `PageViews`: `performance.now`, set by each test. */
 function clockAt(): (ms: number) => void {
   let now = 0
   jest.spyOn(performance, 'now').mockImplementation(() => now)
@@ -116,11 +106,9 @@ function setHidden(isHidden: boolean): void {
   })
 }
 
-/** Lets the observers of the page see what was added or removed. */
 const settle = (): Promise<void> => act(() => Promise.resolve())
 
 afterEach(() => {
-  // The clock of a test never runs into the next
   jest.restoreAllMocks()
 })
 
@@ -252,8 +240,6 @@ describe('the choice a click makes', () => {
     ])
   })
 
-  // An element with `aria-checked` still holds the old state when the click
-  // is captured: the state reported is the one the click chooses
   it('a switch drawn without an input reports the new state, not the old one', () => {
     const { named } = renderTracked(<Choices />)
     const toggle = screen.getByRole('switch', { name: 'Compact' })
@@ -414,8 +400,6 @@ describe('a dialog, as a page viewed', () => {
     ])
   })
 
-  // As `page_left`: the time seen leaves when the page is hidden, and the
-  // time hidden is never counted
   it('still open when the page is hidden, reports the time it was seen', async () => {
     const at = clockAt()
     const { named } = renderTracked(<WithDialog testId="forward-dialog" />)
@@ -438,7 +422,6 @@ describe('a dialog, as a page viewed', () => {
     ])
   })
 
-  // Its time left at the hide: closing it unseen adds no second, empty one
   it('hidden, then closed while still hidden, is reported once', async () => {
     const at = clockAt()
     const { named } = renderTracked(<WithDialog testId="forward-dialog" />)
@@ -461,13 +444,6 @@ describe('a dialog, as a page viewed', () => {
   })
 })
 
-/*
- * Only a dialog of MUI is a page viewed. A floating window (a thread, a
- * call) has `role=dialog` but stays beside the page: it sends no
- * `dialog_left`.
- * Each case moves the clock and hides the page, when a dialog open would
- * report, with a real dialog beside it that does.
- */
 describe('what is not a dialog', () => {
   function Shown({
     isOnBody,
@@ -585,8 +561,6 @@ describe('what is not a dialog', () => {
   })
 })
 
-// Inside Twake Space the dialogs render on its overlay, another document
-// (D111): what happens there is captured as on the page of Chat
 describe('on the overlay of Twake Space', () => {
   let frame: HTMLIFrameElement
   let overlay: Overlay
@@ -606,7 +580,6 @@ describe('on the overlay of Twake Space', () => {
   })
 
   afterEach(() => {
-    // Unmounted while the frame is there: its portal is in that document
     cleanup()
     frame.remove()
   })
@@ -696,8 +669,6 @@ describe('on the overlay of Twake Space', () => {
     ])
   })
 
-  // As in the app: Twake Space answers after Chat has started, the overlay
-  // connects then
   it('captures a click on the overlay once it connects after the start', async () => {
     let status: 'connecting' | 'connected' = 'connecting'
     const listeners = new Set<() => void>()

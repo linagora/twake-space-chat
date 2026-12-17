@@ -58,30 +58,16 @@ import { makeAssistantQuestions } from '@/application/useCases/assistantQuestion
 
 import { quietServices } from './supervisedServices'
 
-/**
- * Why the Matrix session ended: the user signed out (here or in another
- * tab), or the server ended it, softly (the device and its keys stay) or not.
- */
 export type SessionEnd = 'signed-out' | 'soft' | 'hard'
 
-/** The Matrix session itself, beside the ports it serves. */
 interface MatrixSessionControl {
-  /** For the services that take an OpenID token, never the access token. */
   getOpenIdToken(): Promise<OpenIdToken>
-  /** Signs out on the server, then forgets the keys and the search index. */
   signOut(): Promise<void>
-  /** Stops the client and its keys store: another owner took them (D19). */
   stop(): void
-  /** Called once when the session ends. */
   subscribeEnd(listener: (end: SessionEnd) => void): () => void
-  /**
-   * Called once when the sync of the client stops for good by itself while
-   * the session goes on (`watchSync`): the screens no longer update.
-   */
   subscribeSyncStopped(listener: (cause: SyncStop) => void): () => void
 }
 
-/** What the Matrix client serves to the app, wherever it runs. */
 export interface MatrixServices {
   chatRepository: ChatRepository
   timelines: Timelines
@@ -107,7 +93,6 @@ export interface MatrixServices {
   session: MatrixSessionControl
 }
 
-/** The search index of a device, and how to delete it with its key. */
 interface DeviceSearchIndex {
   index: SearchIndex
   delete(): Promise<void>
@@ -116,17 +101,11 @@ interface DeviceSearchIndex {
 const searchIndexName = (credentials: MatrixCredentials): string =>
   `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
 
-/**
- * The search index of a device (D21), in a worker of its own: indexing and
- * search stay off the thread of the client, page or shared worker alike.
- */
 export function openDeviceSearchIndex(
   credentials: MatrixCredentials,
   key: Uint8Array
 ): DeviceSearchIndex {
   const name = searchIndexName(credentials)
-  // ponytail: a shared worker that may not start a worker (Safari before
-  // 15.5) keeps the index on its own thread
   if (typeof Worker === 'undefined') {
     const index = new IndexedDbSearchIndex(name, key)
     return {
@@ -144,7 +123,6 @@ export function openDeviceSearchIndex(
   const index = new WorkerSearchIndex(worker, name, key)
   return {
     index,
-    // The worker lets go of the database, then it can be deleted with its key
     delete: async () => {
       await index.close().catch(() => undefined)
       worker.terminate()
@@ -153,35 +131,19 @@ export function openDeviceSearchIndex(
   }
 }
 
-/**
- * Starts the Matrix client of a session and the ports it serves. Runs in the
- * shared worker of the tabs, or in the page where there is none (D19).
- */
 export async function startMatrixServices(
   credentials: MatrixCredentials,
   options: {
     openSearchIndex: (key: Uint8Array) => DeviceSearchIndex
-    /** Shows the SSO fallback page of Synapse to the user (D20). */
     openSsoFallback: OpenSsoFallback
-    /** The LiveKit server of the calls, from the well-known. */
     liveKitUrl: string | null
-    /** The listener of the suggestions, from the well-known (D74). */
     suggestionsUserId?: string | null
-    /** The side service account, from the well-known. */
     sideServiceUserId?: string | null
-    /** The room on screen when the page starts. */
     openRoomId?: string | null
-    /** Where an unexpected failure of the calls is reported (the worker). */
     diagnostics?: Diagnostics
-    /**
-     * Where the key of the keys store is read and made: the tab that starts
-     * the client, for the shared worker (D899). A page that runs the client
-     * itself omits it and uses its own vault.
-     */
     storeKey?: StoreKeySource
   }
 ): Promise<MatrixServices> {
-  // Deleting a record is no CryptoKey: the worker may do it (D899)
   const vault = indexedDbSessionVault()
   const choice = await chooseStoreKey(
     options.storeKey ?? {
@@ -196,13 +158,10 @@ export async function startMatrixServices(
     options.diagnostics
   )
   if (choice.kind === 'rekeyed') {
-    // The old device is gone from the server: its stores go, then the page
-    // signs in again on a new one
     await deleteDatabase(searchIndexName(credentials))
     throw new Error(REKEY_MESSAGE)
   }
   const storeKey = choice.kind === 'key' ? choice.key : null
-  // Before the store takes the key and zeroes it
   const searchIndex = options.openSearchIndex(await deriveSearchKey(storeKey))
   const chat = await startMatrixChat(credentials, {
     ...(storeKey && { storageKey: storeKey }),
@@ -216,7 +175,6 @@ export async function startMatrixServices(
       options.openSsoFallback
     )
   }).catch(async (error: unknown) => {
-    // A device abandoned (D282): its index let go of, for the page to delete
     try {
       await searchIndex.delete()
     } catch {
@@ -232,24 +190,20 @@ export async function startMatrixServices(
     for (const listener of endListeners) listener(reason)
   }
   const forgetDevice = async (): Promise<void> => {
-    // The key first: without it what stays on disk opens no more
     await forgetStoreKey(vault, credentials)
     await chat.client.clearStores({
       cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
     })
     await searchIndex.delete()
   }
-  // The keys of a device the server removed are useless anyway
   const endHard = async (): Promise<void> => {
     await forgetDevice().catch(() => undefined)
     end('hard')
   }
   let isSigningOut = false
   chat.onceLoggedOut(isSoft => {
-    // The sync still running when the user signs out meets the dead token
     if (isSigningOut) return
     chat.stop()
-    // Soft logout: the device and its keys stay; signing in again resumes
     if (isSoft) {
       end('soft')
       return
@@ -292,10 +246,8 @@ export async function startMatrixServices(
       signOut: async () => {
         isSigningOut = true
         try {
-          // Server side too: the token and the device go, as in any sign-out
           await chat.client.logout(true)
           chat.stop()
-          // Then the keys and the cache of this device, which no longer exists
           await forgetDevice()
         } finally {
           end('signed-out')

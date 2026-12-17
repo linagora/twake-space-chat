@@ -1,8 +1,3 @@
-// The hover of a tile of an album (Bob, 2026-11-09): its quick reactions ran
-// out of the bubble and off the timeline from the left tile, and its Reply /
-// « … » pill was drawn as an ellipse. The row stays within the album: from a
-// tile of the left column it lines up with the left edge of the tile, from
-// one of the right column with its right edge. The pill has round ends.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -11,7 +6,6 @@ import { openRoom, signIn, type Fixtures } from './flows'
 import { bobSendsTwoPictures } from './pictures'
 import { createRoom } from './rooms'
 
-/** Two boxes that share some area. */
 function overlap(
   a: { x: number; y: number; width: number; height: number },
   b: { x: number; y: number; width: number; height: number }
@@ -45,13 +39,10 @@ test('the quick reactions of an album tile stay within the album, its pill has r
   const tiles = album.getByTestId('album-tile')
   await expect(tiles).toHaveCount(2, { timeout: 30_000 })
 
-  // The album: from the left edge of its left tile to the right edge of its
-  // right one
   const left = (await tiles.nth(0).boundingBox())!
   const right = (await tiles.nth(1).boundingBox())!
   const albumStart = left.x
   const albumEnd = right.x + right.width
-  // The row stands a few pixels in from the edge it lines up with
   const inset = 12
 
   for (const [index, tile, side] of [
@@ -73,8 +64,6 @@ test('the quick reactions of an album tile stay within the album, its pill has r
     }
   }
 
-  // The pill of Reply and « … »: the box drawn behind the two buttons, its
-  // corners round to half its height (a percentage would draw an ellipse)
   await tiles.nth(0).hover()
   const pill = await browser.evaluate(() => {
     const tile = document.querySelector('[data-testid="album-tile"]')
@@ -100,9 +89,6 @@ test('the quick reactions of an album tile stay within the album, its pill has r
   expect(parseFloat(pill!.radius)).toBeGreaterThanOrEqual(pill!.height / 2 - 1)
 })
 
-// Found in a real browser after D622 (2026-11-09): the row of the right tile,
-// invisible but spread over the left one, caught the click meant for the row
-// of the left tile, and sent another reaction to the other image.
 test('a reaction of the hover row of a tile goes to the image of that tile', async ({
   app,
   browser,
@@ -120,8 +106,6 @@ test('a reaction of the hover row of a tile goes to the image of that tile', asy
   await tiles.nth(0).hover()
   const row = tiles.nth(0).getByTestId('message-hover-reactions')
   await expect(row).toBeVisible()
-  // The fifth of the row, past the middle of the left tile: over the right
-  // one, where the hidden row of the right tile lies
   await row.getByRole('button', { name: 'React with 😮' }).click()
 
   await expect(tiles.nth(0).getByTestId('reaction')).toHaveCount(1, {
@@ -131,8 +115,6 @@ test('a reaction of the hover row of a tile goes to the image of that tile', asy
   await expect(tiles.nth(1).getByTestId('reaction')).toHaveCount(0)
 })
 
-// The name of the image (« Open a1.png ») opened over the row and hid three
-// of its reactions.
 test('the name of an image of an album never covers the hover row of its tile', async ({
   app,
   browser,
@@ -157,14 +139,11 @@ test('the name of an image of an album never covers the hover row of its tile', 
     const tip = (await tooltip.boundingBox())!
     const box = (await row.boundingBox())!
     expect(overlap(tip, box)).toBe(false)
-    // Away, so that the next tooltip is the one of the next image
     await screen.getByTestId('composer-input').hover()
     await expect(tooltip).toHaveCount(0)
   }
 })
 
-// At 390 px, the album of someone else kept its two columns of 158 px and ran
-// 14 px out of its bubble.
 test('on a phone, an album of someone else stays inside its bubble, two square images', async ({
   app,
   browser,
@@ -188,13 +167,11 @@ test('on a phone, an album of someone else stays inside its bubble, two square i
 
   expect(left.x).toBeGreaterThanOrEqual(bubble.x - 1)
   expect(right.x + right.width).toBeLessThanOrEqual(bubble.x + bubble.width + 1)
-  // Two equal columns, square images, 158 px at most
   expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1)
   for (const image of [left, right]) {
     expect(Math.abs(image.width - image.height)).toBeLessThanOrEqual(1)
     expect(image.width).toBeLessThanOrEqual(158 + 1)
   }
-  // Nothing scrolls sideways
   const scrolls = await browser.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth
   )
@@ -203,8 +180,6 @@ test('on a phone, an album of someone else stays inside its bubble, two square i
   await browser.setViewport({ width: 1280, height: 720 })
 })
 
-/** How opaque the hover row of each tile is drawn, its boxes up to the
- * tile included: 0 when hidden. */
 function rowOpacities(browser: Fixtures['browser']): Promise<number[]> {
   return browser.evaluate(() =>
     Array.from(document.querySelectorAll('[data-testid="album-tile"]')).map(
@@ -221,9 +196,6 @@ function rowOpacities(browser: Fixtures['browser']): Promise<number[]> {
   )
 }
 
-// After a reaction clicked on one tile, the clicked button kept the focus and
-// the row of that tile stayed shown, over the next tile: the next click there
-// would go to the first image again.
 test('after a reaction on one tile, the next tile hovered reacts to its own image', async ({
   app,
   browser,
@@ -249,7 +221,6 @@ test('after a reaction on one tile, the next tile hovered reacts to its own imag
   })
 
   await tiles.nth(1).hover()
-  // The pointer left the first tile: its row is no longer drawn
   await expect
     .poll(async () => (await rowOpacities(browser))[0], { timeout: 5_000 })
     .toBe(0)
@@ -261,7 +232,6 @@ test('after a reaction on one tile, the next tile hovered reacts to its own imag
     timeout: 15_000
   })
   await expect(tiles.nth(1).getByTestId('reaction')).toContainText('👍')
-  // The first image keeps its one reaction, never the 👍
   await expect(tiles.nth(0).getByTestId('reaction')).toHaveCount(1)
   await expect(tiles.nth(0).getByTestId('reaction')).toContainText('😮')
 })

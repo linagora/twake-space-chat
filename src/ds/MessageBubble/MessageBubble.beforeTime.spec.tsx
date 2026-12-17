@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-26: what marks a message (« Original » of a translated
-// one) sits in the row of the time, just before the time, never in a row of
-// its own under the text; in a bubble with an attachment too.
 import { screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -25,7 +22,6 @@ const renderBubble = (props: Partial<MessageBubbleProps> = {}): void => {
   )
 }
 
-/** The time as written: its text, not the box that holds its row. */
 const timeText = (): Text => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode())
@@ -38,7 +34,6 @@ const comesBefore = (first: Node, second: Node): boolean =>
     first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
   )
 
-/** The closest box that holds both. */
 const commonBox = (a: Element, b: Node): HTMLElement => {
   let box: HTMLElement | null = a.parentElement
   while (box && !box.contains(b)) box = box.parentElement
@@ -46,7 +41,6 @@ const commonBox = (a: Element, b: Node): HTMLElement => {
   return box
 }
 
-/** Laid out side by side: the closest box of both is a row. */
 const sharesALine = (a: Element, b: Node): boolean => {
   const style = getComputedStyle(commonBox(a, b))
   return (
@@ -65,7 +59,6 @@ describe('MessageBubble, a mark before the time', () => {
     expect(comesBefore(text, theMark())).toBe(true)
     expect(comesBefore(theMark(), timeText())).toBe(true)
     expect(sharesALine(theMark(), timeText())).toBe(true)
-    // Not beside the text: on the line under it
     expect(sharesALine(theMark(), text)).toBe(false)
   })
 

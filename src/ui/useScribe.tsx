@@ -20,7 +20,6 @@ import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-// The options of the menus; any other shows the AI text icon
 const OPTION_ICONS: Partial<Record<string, typeof AiText>> = {
   'make-shorter': Narrow,
   'expand-context': Expand,
@@ -39,13 +38,6 @@ const OPTION_ICONS: Partial<Record<string, typeof AiText>> = {
   'translate-mongolian': Globe
 }
 
-/**
- * The Scribe of the composer (D53): an option rewrites the text being
- * written at once, through the AI of Twake Assistant; a failure goes to
- * `report` in words. The first use of the page signs in to the Twake SSO,
- * silently in a hidden frame, never a popup: the page and the text stay, the
- * option runs once signed in.
- */
 export function useScribe(
   roomId: string,
   report: (problem: string | null) => void
@@ -62,7 +54,6 @@ export function useScribe(
     label: t('scribe.label'),
     optionsLabel: t('scribe.options'),
     emptyHint: t('scribe.emptyHint'),
-    // Only an encrypted room the owner allowed gets here: say where it goes
     ...(isEncrypted
       ? {
           notice: scribe.host()
@@ -74,7 +65,6 @@ export function useScribe(
     labelFor: name => t(`scribe.option.${name}`),
     iconFor: name => <Icon icon={OPTION_ICONS[name] ?? AiText} />,
     onPick: async (name, text) => {
-      // One of the options above
       const prompt = name as ScribePrompt
       app.tracking.trackUiAction({
         name: 'scribe_used',
@@ -84,7 +74,6 @@ export function useScribe(
       })
       report(null)
       try {
-        // Silent sign-in in a hidden frame, no popup: the page is still here
         if (!scribe.isSignedIn()) await scribe.signIn()
         if (!scribe.isSignedIn()) return null
         return await scribe.rewrite(roomId, prompt, text)

@@ -3,11 +3,6 @@ import { encodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
 
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 
-// Need of 2026-11-19 (a user of chat-ng): the recovery key, the same on the
-// mobile app and the old chat, was refused with « invalid_key ». The account
-// has several keys of secret storage; the master key of cross-signing is
-// encrypted by one that is not the default one. A recovery key is right when
-// it opens a key that encrypts the master key.
 const keyBytes = (seed: number): Uint8Array => new Uint8Array(32).fill(seed)
 const recoveryKeyOf = (seed: number): string =>
   encodeRecoveryKey(keyBytes(seed)) ?? ''
@@ -74,7 +69,6 @@ describe('MatrixEncryption, the recovery key of an account with several secret s
     })
   })
 
-  // A setup cut short: a default key, no secret stored yet
   it('refuses a key that is not the default one when no key encrypts the master key', async () => {
     const encryption = setup({}, DEFAULT)
 
@@ -93,8 +87,6 @@ describe('MatrixEncryption, the recovery key of an account with several secret s
   })
 })
 
-// A backup made with a key that opens another storage key would be written on
-// the server, then stored under the default key with the wrong key.
 describe('MatrixEncryption, a missing key backup and the secret storage key the recovery key opens', () => {
   const DEFAULT: [string, StorageKeyInfo] = ['default', { opensWith: 1 }]
   const OTHER: StorageKeyInfo = { opensWith: 2 }
@@ -114,7 +106,6 @@ describe('MatrixEncryption, a missing key backup and the secret storage key the 
     const crypto = {
       checkKeyBackupAndEnable: () => Promise.resolve(null),
       userHasCrossSigningKeys: () => Promise.resolve(true),
-      // Fails until a backup is made, with a generic error
       loadSessionBackupPrivateKeyFromSecretStorage: () =>
         ++loads === 1
           ? Promise.reject(new Error('no backup key'))
@@ -200,8 +191,6 @@ describe('MatrixEncryption, a missing key backup and the secret storage key the 
     expect(resetKeyBackup).not.toHaveBeenCalled()
   })
 
-  // The default key is named but its description is missing: nothing says the
-  // key opens another one, so the backup is made as for an account with none
   it('makes a backup when the default key is named but no key can be read', async () => {
     const { encryption, resetKeyBackup } = setupMissingBackup(
       {},

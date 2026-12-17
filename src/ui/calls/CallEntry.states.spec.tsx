@@ -7,12 +7,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallButton, OngoingCallBanner } from './CallEntry'
 
-/*
- * What the user sees of the call entry in each state of the room: nobody in
- * the call (« Start a call »), people in it (« Join the call »), already in
- * it (nothing), no right to post, and the banner of a call going on without
- * the user. The screen before the call exists only after a press.
- */
 let mockSearch = new URLSearchParams()
 jest.mock('react-router', () => ({
   useSearchParams: () => [
@@ -32,8 +26,6 @@ jest.mock('./useCall', () => ({
   describeCallError: () => ''
 }))
 jest.mock('../chatAppContext', () => {
-  // One app for the whole file, as the real one is stable: a new object at
-  // each render would look like another app to the screen
   const make = (): unknown => ({
     accountKey: 'a',
     app: {
@@ -84,7 +76,6 @@ function button(
 }
 
 beforeEach(() => {
-  // The camera choice a test keeps at Join (2026-11-22) stays in that test
   localStorage.clear()
   mockSearch = new URLSearchParams()
   mockCall = { peopleCount: 0, isJoined: false }

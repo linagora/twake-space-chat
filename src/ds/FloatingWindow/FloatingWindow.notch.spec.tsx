@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-03 (Emil audit, notch): the page is drawn under the notch
-// and the home bar (`viewport-fit=cover`, D634). On a phone an open thread
-// window is the whole screen (D173): its header, its edges and its composer
-// keep clear of the notch, the rounded corners and the home bar, as the side
-// pane of ChatShell does (ChatShell.mobilePanel.spec.tsx).
 import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -35,8 +30,6 @@ describe('FloatingWindow on a phone, the notch', () => {
     }
   )
 
-  // The only window is the thread of ThreadPanel, whose composer already
-  // adds the bottom inset below its field: twice would double the gap
   it('leaves the bottom inset to the composer: it adds none of its own', () => {
     expect(keepsClearOf(renderWindow(), 'bottom')).toBe(false)
   })

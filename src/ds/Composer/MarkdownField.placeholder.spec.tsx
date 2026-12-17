@@ -8,7 +8,6 @@ import { MarkdownField } from './MarkdownField'
 
 const theme = createTheme({ cssVariables: true })
 
-// The field as a screen holds it: its text kept by the parent
 function Field(): ReactElement {
   const [value, setValue] = useState('')
   return (
@@ -34,14 +33,12 @@ const renderField = (): HTMLElement => {
   return screen.getByRole('textbox', { name: 'Message' })
 }
 
-// The placeholder is drawn while the field carries data-empty
 describe('the placeholder of the message field', () => {
   it('shows while the field is empty', () => {
     expect(renderField().hasAttribute('data-empty')).toBe(true)
   })
 
   it('hides as soon as a dead key shows its provisional character', () => {
-    // US International: « ' » opens a composition and shows in the field
     const field = renderField()
     fireEvent.compositionStart(field)
     field.textContent = "'"
@@ -74,8 +71,6 @@ describe('the placeholder of the message field', () => {
   })
 
   it('comes back when the field loses the focus mid-composition, its text gone', () => {
-    // Some browsers drop the provisional character on blur, without a
-    // compositionend nor an input
     const field = renderField()
     field.focus()
     fireEvent.compositionStart(field)
@@ -90,8 +85,6 @@ describe('the placeholder of the message field', () => {
   })
 })
 
-// The placeholder is drawn by the `::before` of the empty field: it must take
-// the padding of the field, so it starts where the caret does.
 describe('the placeholder of the message field, its place', () => {
   it('takes the padding of the field', () => {
     renderField()

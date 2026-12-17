@@ -29,23 +29,16 @@ import {
   type RoomOwners
 } from './roomOwners'
 
-/** What the adapter remembers of a room between two sliding sync responses. */
 export interface SlidingSyncRoomSnapshot extends Partial<RoomOwners> {
-  /** The latest Scribe and GIFs switches, judged on every response (D215, D146). */
   scribe?: OwnerSwitch
   gifs?: OwnerSwitch
   room: Room
   readState: RoomReadState
-  /** For a space: the rooms its `m.space.child` events list. */
   childRoomIds: readonly string[]
-  /** The spaces the room names as its parents (`m.space.parent`). */
   declaredParentIds?: readonly string[]
-  /** The members that announce commands (MSC4332): bots, whatever their id. */
   botIds?: readonly string[]
   defaultUserPowerLevel: number
-  /** The name is the `m.room.name` of the room, not one made of its members. */
   hasName?: boolean
-  /** No one else is in or invited: in a direct room, the other left. */
   isEmpty?: boolean
 }
 
@@ -53,11 +46,6 @@ function nonEmpty(value: string | undefined): string | null {
   return value !== undefined && value !== '' ? stripBidi(value) : null
 }
 
-/**
- * Maps the room of a Simplified Sliding Sync response (MSC4186) to the
- * domain. A response only carries what changed, so the result is the previous
- * snapshot updated with this response.
- */
 export function normalizeSlidingSyncRoom(
   roomId: string,
   data: Partial<MSC3575RoomData>,
@@ -69,7 +57,6 @@ export function normalizeSlidingSyncRoom(
   let isPage = previous?.room.isPage === true
   let isForum = previous?.room.isForum === true
   let createdAt = previous?.room.createdAt
-  // Encryption cannot be turned off once on
   let isEncrypted = previous?.room.isEncrypted === true
   let alias = previous?.room.alias
   let isWorldReadable = previous?.room.isWorldReadable === true
@@ -83,9 +70,7 @@ export function normalizeSlidingSyncRoom(
   const childRoomIds = new Set(previous?.childRoomIds)
   const declaredParentIds = new Set(previous?.declaredParentIds)
   const botIds = new Set(previous?.botIds)
-  // The switches of the owner count from the owner alone (D215, D146)
   const owners = readOwners(data.required_state ?? [], previous)
-  // The `m.room.name` of this response, empty when the name was removed
   let stateName: string | undefined
 
   for (const event of data.required_state ?? []) {
@@ -121,7 +106,6 @@ export function normalizeSlidingSyncRoom(
     } else if (event.type === 'm.room.name') {
       stateName = typeof content.name === 'string' ? content.name : ''
     } else if (event.type === 'm.space.child') {
-      // A child is removed by emptying the content of its event
       if (Array.isArray(content.via) && content.via.length > 0) {
         childRoomIds.add(event.state_key)
       } else {
@@ -134,7 +118,6 @@ export function normalizeSlidingSyncRoom(
         declaredParentIds.delete(event.state_key)
       }
     } else if (BOT_COMMANDS_TYPES.includes(event.type)) {
-      // A bot as isBotMember says: one that announces commands
       botIds.add(event.state_key)
     }
   }
@@ -144,20 +127,13 @@ export function normalizeSlidingSyncRoom(
   const latestEvent = latestMainEvent(data.timeline)
   const previousMain = previous?.readState.main
   const givenName = readGivenName(data.name, stateName, previous)
-  // An assistant brought in is no one to name the room after (D132)
   const people = data.heroes?.filter(
     hero => !BOT_ID_PATTERN.test(hero.user_id) && !botIds.has(hero.user_id)
   )
-  // Its mark: an assistant that joined, among people. Synapse lists the
-  // joined members first, the user one of `joined_count`, then the invited
-  // ones (those gone when no one else is in)
   const joinedHeroes =
     data.joined_count === undefined
       ? data.heroes
       : data.heroes?.slice(0, Math.max(0, data.joined_count - 1))
-  // Only in a room without a name: Synapse sends the heroes of a named one
-  // on a change of members, never when it first sends it. Members counted
-  // without heroes: no one else is in, a mark kept would outlive its assistant
   const hasAssistant =
     givenName === null &&
     (data.heroes
@@ -181,7 +157,6 @@ export function normalizeSlidingSyncRoom(
     ...(isEmpty ? { isEmpty } : {}),
     room: {
       id: roomId,
-      // A room without a name: Synapse gives the members in `heroes`
       name:
         givenName ??
         nonEmpty(
@@ -213,7 +188,6 @@ export function normalizeSlidingSyncRoom(
         defaultUserPowerLevel
       }),
       postPowerLevel,
-      // Filled by getSpaceRooms, which knows every space
       parentSpaceIds: []
     },
     readState: {
@@ -224,8 +198,6 @@ export function normalizeSlidingSyncRoom(
         latestEventId:
           latestEvent?.event_id ?? previousMain?.latestEventId ?? null
       },
-      // Sliding sync carries no per-thread count: the repository fills
-      // the threads from the client's own state (readThreadStates)
       threads: previous?.readState.threads ?? []
     },
     childRoomIds: [...childRoomIds],
@@ -239,11 +211,6 @@ export function normalizeSlidingSyncRoom(
   }
 }
 
-/**
- * The name the room is given, null when it has none. Synapse sends `heroes`
- * without `name` when a member joins a named room (the name did not change):
- * the name the room has wins over its members.
- */
 function readGivenName(
   name: string | undefined,
   stateName: string | undefined,
@@ -259,15 +226,6 @@ function readGivenName(
   )
 }
 
-/**
- * Every space that lists the room as a child, and every space of the user
- * the room names as its parent: a room just made in a space names it before
- * the `m.space.child` of the space comes back, so it shows under the space
- * at once instead of at the top of the list first.
- *
- * ponytail: a named parent is trusted for the layout of the list; checking
- * that its author may add children to the space (spec) if rooms lie about it
- */
 export function getParentSpaceIds(
   snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>,
   roomId: string
@@ -284,10 +242,6 @@ export function getParentSpaceIds(
   return [...listing, ...named]
 }
 
-/**
- * The rooms listed by the `m.space.child` events of the space, each with
- * every space that lists it as a parent.
- */
 export function getSpaceRooms(
   snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>,
   spaceId: string

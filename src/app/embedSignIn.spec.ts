@@ -20,7 +20,6 @@ describe('the sign-in of Chat inside Twake Space', () => {
 
   it('takes the callback of its own sign-in, not of another frame', async () => {
     const answer = signInWithPopup(redirect => `https://sso/?to=${redirect}`)
-    // The popup opens at once (the click allows it), then goes to the SSO
     expect(open).toHaveBeenCalledTimes(1)
     await Promise.resolve()
     const redirect = new URL(

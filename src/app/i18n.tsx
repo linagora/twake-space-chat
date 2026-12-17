@@ -8,8 +8,6 @@ import { type SupportedLanguage } from './languages'
 
 type Dictionary = typeof en
 
-// English is the fallback and comes with the page; the other languages each
-// come in their own chunk, out of the first page (budget of check-budgets)
 const LOADERS: Record<
   Exclude<SupportedLanguage, 'en'>,
   () => Promise<{ default: Dictionary }>
@@ -31,7 +29,6 @@ export function I18nProvider({
   lang: SupportedLanguage
   children: ReactNode
 }): ReactElement | null {
-  // The language shown: the one asked for once its dictionary is there
   const [shown, setShown] = useState<SupportedLanguage | null>(
     loaded[lang] ? lang : null
   )
@@ -46,7 +43,6 @@ export function I18nProvider({
         loaded[lang] = (await LOADERS[lang]()).default
         if (isCurrent) setShown(lang)
       } catch {
-        // A chunk that fails to load leaves the app in English
         if (isCurrent) setShown(current => current ?? 'en')
       }
     }
@@ -55,8 +51,6 @@ export function I18nProvider({
       isCurrent = false
     }
   }, [lang])
-  // ponytail: nothing drawn at boot until a non-English dictionary arrives
-  // (one small chunk); a change of language keeps the former one meanwhile
   if (shown === null) return null
   return (
     <I18n

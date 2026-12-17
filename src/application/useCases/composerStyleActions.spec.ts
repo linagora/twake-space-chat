@@ -7,12 +7,6 @@ import {
   makeSaveComposerStyle
 } from './composerStyleActions'
 
-/*
- * The composer of the account (need of Clément, 2026-11-13): the new one,
- * one row of tools under the field, unless the user chose the compact one;
- * each choice counted in the analytics.
- */
-
 const PLACE = {
   source: 'dialog',
   viewportWidth: 1024,
@@ -41,9 +35,6 @@ describe('the composer style of the account', () => {
     expect(await makeFetchComposerStyle(ports)()).toBe('new')
   })
 
-  // The fake follows the adapter (D446): MatrixAccountPrefs reads a style it
-  // no longer knows as the new composer. No contract suite covers the account
-  // preferences, so the case lives here, against the fake
   it('reads a classic left in the account by an older version as the new composer', async () => {
     const { ports, repository } = setup()
     repository.composerStyle = 'classic' as never

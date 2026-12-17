@@ -7,9 +7,6 @@ import { Composer } from './Composer'
 
 const theme = createTheme({ cssVariables: true })
 
-// Need (Clément, 2026-11-16, D694 reversed): no expand button. The field
-// grows with the message up to 60% of the window height, always, in both
-// styles; past it, the user scrolls inside the field.
 const renderComposer = (props: Record<string, unknown> = {}): void => {
   render(
     <ThemeProvider theme={theme}>

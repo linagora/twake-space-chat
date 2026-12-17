@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// Figma « left alignment » (Clément, 2026-12-09), flat rows (« All on the
-// left ») only. The bubbles keep the rule of 2026-11-23 (the number only from
-// two people).
-// Surface this spec asks of `ReactionChips`: `isFlat` (the flat row), and
-// `onAdd(anchor)` with `addLabel` (the « add reaction » button, shown after
-// the pills in a flat row when the message has reactions).
-// 2. a flat pill always shows its number, even for one person (« 😊 1 »);
-// 3. an « add reaction » button stands right after the pills.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -66,7 +58,6 @@ describe('ReactionChips in a flat row', () => {
         last.compareDocumentPosition(add()) & Node.DOCUMENT_POSITION_FOLLOWING
       )
     ).toBe(true)
-    // Beside the pills, in their row
     expect(add().closest('[data-testid="reactions"]')).toBe(
       last.closest('[data-testid="reactions"]')
     )

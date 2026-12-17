@@ -1,6 +1,3 @@
-// What a build serves at `/version.json`: its id and, when the repo has some,
-// the release notes of `release-notes.json`, which the « new version » dialog
-// shows in place of its generic sentence
 import { versionFileContent } from './versionFile'
 
 describe('the content of version.json', () => {

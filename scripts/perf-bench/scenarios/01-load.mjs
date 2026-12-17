@@ -1,7 +1,5 @@
-// Sign-in and the load of the app, from the navigation of the browser.
 import { APP, signIn } from '../lib.mjs'
 
-/** What a load paid, read in the page once the room list is there. */
 const loadTimes = page =>
   page.evaluate(async () => {
     const until = async (read, timeout = 15_000) => {
@@ -60,7 +58,6 @@ export const scenarios = [
     async run(ctx) {
       const fresh = await ctx.fresh()
       try {
-        // The clock starts in the SSO page, at the click that sends the form
         let sentAt = 0
         await fresh.page.exposeFunction('benchSent', at => {
           sentAt ||= at

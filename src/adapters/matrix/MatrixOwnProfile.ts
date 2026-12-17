@@ -8,7 +8,6 @@ import {
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 
-/** `PUT /profile/{userId}/displayname` and `avatar_url`, when the server allows. */
 export class MatrixOwnProfile implements OwnProfile {
   readonly #client: MatrixClient
 
@@ -19,7 +18,6 @@ export class MatrixOwnProfile implements OwnProfile {
   async fetchEditable(): Promise<{ name: boolean; avatar: boolean }> {
     try {
       const capabilities = await this.#client.getCapabilities()
-      // Allowed unless the server says no (the spec's default)
       return {
         name: capabilities['m.set_displayname']?.enabled !== false,
         avatar: capabilities['m.set_avatar_url']?.enabled !== false

@@ -1,5 +1,3 @@
-// Local design system: the emojis two devices show to be compared during a
-// verification, large, each with its name. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'

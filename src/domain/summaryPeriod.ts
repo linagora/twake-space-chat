@@ -1,11 +1,9 @@
-/** A period the user asks Twake Assistant to summarise (extends D933). */
 export type SummaryPeriod =
   | { kind: 'today' }
   | { kind: 'days'; days: 7 | 30 }
   /** `from` and `to`: 'YYYY-MM-DD' in the time zone of the user, both included. */
   | { kind: 'range'; from: string; to: string }
 
-/** A period as two instants, in ms since the epoch. */
 export interface SummaryBounds {
   fromTs: number
   toTs: number
@@ -13,15 +11,10 @@ export interface SummaryBounds {
 
 const DAY = 24 * 60 * 60 * 1000
 
-/**
- * A 'YYYY-MM-DD' day at `time`, in the time zone of the user: a date-time
- * without offset is local time (ECMA-262, Date Time String Format).
- */
 export function localTime(date: string, time = '00:00'): Date {
   return new Date(`${date}T${time}`)
 }
 
-/** The instants a period covers, as seen from `now` (local time zone). */
 export function summaryBounds(
   period: SummaryPeriod,
   now: number
@@ -42,7 +35,6 @@ export function summaryBounds(
   }
 }
 
-/** What analytics counts of a pick: the kind, never a date. */
 export type SummaryPick = 'unread' | 'today' | 'days7' | 'days30' | 'range'
 
 export function summaryPickOf(period: SummaryPeriod | 'unread'): SummaryPick {

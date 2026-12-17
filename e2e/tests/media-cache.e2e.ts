@@ -1,5 +1,3 @@
-// Avatars and images of an unencrypted room come from the media URL of the
-// homeserver through the service worker, and a thumbnail is fetched once.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -38,7 +36,6 @@ test('an avatar shown in two sizes is fetched once', async ({
     )
     .toBe(true)
   const urls = await mediaEntries({ browser })
-  // One thumbnail per person and bucket, never one per drawn size
   expect(new Set(urls).size).toBe(urls.length)
   for (const url of urls) expect(url).toMatch(/width=(96|320)&/)
 })
@@ -59,7 +56,6 @@ test('an image of an unencrypted room is still shown after a reload (D536)', asy
     .toBe(true)
   await screen.getByTestId('composer-file').setInputFiles(PICTURE)
   await screen.getByTestId('composer-send').click()
-  // Sent before the page goes: a reload would cut the upload short
   await expect(screen.getByTestId('image-preview')).toBeVisible({
     timeout: 30_000
   })
@@ -71,7 +67,6 @@ test('an image of an unencrypted room is still shown after a reload (D536)', asy
   ).toHaveAttribute('aria-label', 'Sent', { timeout: 30_000 })
   await browser.reload()
   await openRoom({ screen }, name)
-  // Shown, not a broken picture: drawn by the browser with a size
   await expect
     .poll(
       () =>

@@ -1,6 +1,3 @@
-// The tools of the scenarios (scenarios/*.mjs): a signed-in page of the
-// production image, and `measure`, which times one user action inside the
-// page, never through the round trips of the driver (docs/performance.md).
 import { createRequire } from 'node:module'
 
 const require = createRequire(
@@ -11,9 +8,7 @@ export const { chromium } = require('playwright-core')
 export const APP = process.env.BENCH_APP_URL ?? 'http://127.0.0.1:3100'
 export const VIEWPORT = { width: 1440, height: 900 }
 
-/** Signs `user` in through the SSO of the stack (Dex), up to the room list. */
 export async function signIn(page, user = 'perf') {
-  // The dialog of the first visit (D261) would cover the screens
   await page.context().addInitScript(origin => {
     if (location.origin !== origin) return
     localStorage.setItem(
@@ -28,7 +23,6 @@ export async function signIn(page, user = 'perf') {
       ])
     )
   }, new URL(APP).origin)
-  // A visit with no session goes straight to the SSO
   await page.goto(`${APP}/`)
   await page.getByLabel('Email Address').fill(`${user}@twake.test`)
   await page.getByLabel('Password').fill('password')
@@ -37,19 +31,6 @@ export async function signIn(page, user = 'perf') {
   await page.waitForSelector('[data-testid="room-row"]', { timeout: 60_000 })
 }
 
-/**
- * Runs inside the page. Arms a measure: the clock starts at the first trusted
- * pointer or key event that follows (its own timestamp, so the driver's delay
- * before it is not counted) and stops at the first frame where `done` holds.
- * `done` is one of:
- *   { appear: css }            an element matching, not there when armed, and drawn
- *   { text: css, has: string } an element matching whose text contains `has`
- *   { gone: css }              no element matching any more
- *   { more: css }              more elements matching than when armed
- *   { image: css }             an <img> or <video> matching, not there when armed, decoded
- *   { measure: name }          a performance measure / mark of that name, newer than the start
- * The long tasks (> 50 ms) from the start to 300 ms after the end are summed.
- */
 function arm({ done, timeout, startNow }) {
   const all = css => [...document.querySelectorAll(css)]
   const isDrawn = el => el.getClientRects().length > 0
@@ -91,7 +72,6 @@ function arm({ done, timeout, startNow }) {
       const tick = () => {
         const elapsed = performance.now() - startedAt
         if (isDone(startedAt) || elapsed > timeout) {
-          // The frame after the one that holds the result: it is painted
           requestAnimationFrame(() => {
             const ms = performance.now() - startedAt
             setTimeout(() => {
@@ -115,10 +95,6 @@ function arm({ done, timeout, startNow }) {
   })
 }
 
-/**
- * Times `act` (a real click or key of the driver) until `done` shows.
- * `{ ms, longTasksMs, timedOut }`; a timeout is a failure of the action.
- */
 export async function measure(
   page,
   act,
@@ -130,7 +106,6 @@ export async function measure(
   return page.evaluate(() => window.__bench)
 }
 
-/** Waits until the page is quiet: no long task for `quietMs`. */
 export async function settle(page, quietMs = 500) {
   await page.evaluate(
     quietMs =>
@@ -153,7 +128,6 @@ export async function settle(page, quietMs = 500) {
   )
 }
 
-/** The row of the room list named `name` (scrolled to: far rows are not laid out). */
 export async function roomRow(page, name) {
   const row = page
     .locator('[data-testid="room-row"]')
@@ -171,7 +145,6 @@ export async function roomRow(page, name) {
   return row
 }
 
-/** Opens the room `name` from the list, unmeasured, and waits for it to be quiet. */
 export async function openRoom(page, name) {
   await (await roomRow(page, name)).click()
   await page.waitForSelector('[data-testid="timeline"]', { timeout: 30_000 })
@@ -185,12 +158,6 @@ export const quantile = (values, q) => {
 export const mean = values =>
   values.reduce((a, b) => a + b, 0) / (values.length || 1)
 
-/**
- * The page as a new visit sees it, then (`room`) a room opened. Waits until
- * the page is 7 s old, so that the idle prefetch of the lazy chunks
- * (`prefetchPanels`, at most 5 s after mount) has run: every run starts after
- * it. `cold` empties the HTTP cache and the cache of the service worker first.
- */
 export async function newPageLoad(page, { cold = false, room } = {}) {
   if (cold) {
     const session = await page.context().newCDPSession(page)

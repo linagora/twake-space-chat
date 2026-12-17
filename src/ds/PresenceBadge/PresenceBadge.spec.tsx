@@ -19,7 +19,6 @@ describe('PresenceBadge', () => {
     expect(dot.getAttribute('aria-hidden')).toBe('true')
   })
 
-  // Do not disturb: the moon in place of the coloured dot (Clément, 2026-12-04)
   it('draws a hidden moon, with the state dnd, when the person does not want to be disturbed', () => {
     renderWithTheme(
       <PresenceBadge state="dnd" size={32}>
@@ -29,7 +28,6 @@ describe('PresenceBadge', () => {
     const moon = screen.getByTestId('presence-dot')
     expect(moon.getAttribute('data-state')).toBe('dnd')
     expect(moon.getAttribute('aria-hidden')).toBe('true')
-    // A moon is a drawing, not a coloured disc
     expect(moon.querySelector('svg')).not.toBeNull()
   })
 

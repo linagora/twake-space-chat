@@ -18,8 +18,6 @@ const setup = (): {
   }
 }
 
-// Issue #1185: « Send without sound ». The words of the message are never
-// touched; the mark travels to the sender, which writes it in the content.
 describe('sendMessage without sound', () => {
   it('passes the silent choice to the sender with the text as typed', async () => {
     const { chatRepository, sendMessage } = setup()

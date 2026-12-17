@@ -5,8 +5,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MeetingFormSkeleton } from './MeetingFormSkeleton'
 
-// Clément, 2026-12-14: « it should be a skeleton on everything, not just that
-// small part »: grey shapes for the whole form, none of its words or icons.
 describe.each([
   ['on a desktop screen', false],
   ['on a phone', true]

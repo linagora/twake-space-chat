@@ -8,22 +8,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/**
- * The three cases PR #1175 left for later (D660, « Risk »), written from the
- * need: a call drawn in a frame (D657) must never open, ring, or mark a thread
- * for a join that was made stale (the user left, joined elsewhere, the frame
- * went away) while `join` was still waiting on a decision or an
- * announcement step. Rooms: `!team` is A, `!other` is B.
- *
- * Decisions taken here (the need says only « the safest »):
- * - a second `join` of the room whose join is in progress (deciding or
- *   opening the frame) is ignored: it waits for the first one and gets its
- *   result. One frame, one ring, one `call_started` for the user's double
- *   click; a reopen would flash the frame and fail the first caller
- *   (`frame_failed`) in a dialog that the second one then closes.
- * - a `join` made stale before it is announced rings nobody (not even for a
- *   moment): `frame_failed` as the result, nothing traced as `call_failed`.
- */
 const CHOICE = { ...DEFAULT_CALL_CHOICE, withCamera: true }
 const A = '!team'
 const B = '!other'
@@ -64,7 +48,6 @@ const names = (s: S): string[] => s.analytics.events.map(e => e.name)
 
 const settle = (): Promise<void> => jest.advanceTimersByTimeAsync(0)
 
-/** What the promise answered, or `hung` when it is still waiting: a join that never ends is a failure, not a timeout. */
 const finish = async <T>(promise: Promise<T>): Promise<T | 'hung'> => {
   let value: T | 'hung' = 'hung'
   void promise.then(done => {
@@ -76,10 +59,6 @@ const finish = async <T>(promise: Promise<T>): Promise<T | 'hung'> => {
   return value
 }
 
-/**
- * The next calls of one method of a port wait for the returned release (the
- * ones for the room asked for, when its first argument names a room).
- */
 const hold = (
   target: object,
   method: string,
@@ -113,7 +92,6 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-/** The join ended without a frame, a ring or a trace of failure. */
 const expectNothingStarted = (s: S): void => {
   expect(s.frame.opened).toHaveLength(0)
   expect(s.calls.joined).toEqual([])
@@ -255,7 +233,6 @@ describe('a second join of the room whose frame is being asked for', () => {
 })
 
 describe('a join made stale just before it is announced', () => {
-  /** The frame says the user is in; the announcement waits on the members. */
   const joinedThenAnnouncing = async (
     s: S,
     roomId: string,
@@ -341,7 +318,6 @@ describe('a join made stale just before it is announced', () => {
     const result = await finish(pending)
 
     expect(result).toEqual({ ok: false, error: 'frame_failed' })
-    // The ring went out before the leave, so it is withdrawn; the thread is not made
     expect(s.calls.threadRoots).toEqual([])
     expect(s.calls.left).toEqual([A])
     expect(s.controls.currentRoomId()).toBeNull()

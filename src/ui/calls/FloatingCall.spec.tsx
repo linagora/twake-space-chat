@@ -12,14 +12,12 @@ import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { FloatingCall } from './FloatingCall'
 import { notePlacement, useIsCallInRoom } from './callPlacement'
 
-// jsdom has no PointerEvent, and drops the coordinates of its fallback
 class TestPointerEvent extends MouseEvent {
   pointerId = 1
 }
 Object.assign(window, { PointerEvent: TestPointerEvent })
 Element.prototype.setPointerCapture = (): void => undefined
 
-// react-router 8 is ES modules only: the room on screen stands in for it
 let mockShownRoom: string | null = 'r'
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({
@@ -214,13 +212,10 @@ describe('the call that left its room', () => {
   })
 })
 
-// D571: dragged and resized freely up to the edges of the screen (jsdom:
-// 1024 × 768), its menu the corners, the sizes and « Full screen »
 describe('the call window under the pointer', () => {
   const SCREEN = { width: 1024, height: 768 }
   const START = { x: 200, y: 150, width: 420, height: 340 }
 
-  /** Where the window shows: its place plus any shift of a transform. */
   function shown(): typeof START {
     const { style } = screen.getByTestId('call-window')
     const px = (value: string): number => parseFloat(value || '0')
@@ -246,7 +241,6 @@ describe('the call window under the pointer', () => {
     expect(shown()).toEqual(START)
   }
 
-  /** Presses `element`, moves `steps` times by (dx, dy), lets go. */
   function pull(
     element: HTMLElement,
     steps: number,
@@ -269,7 +263,6 @@ describe('the call window under the pointer', () => {
   it('follows the pointer by its bar, and stays where it was let go', () => {
     floating()
     pull(screen.getByTestId('call-window-bar'), 10, 3, -2, step => {
-      // While dragged, under the pointer
       expect(shown()).toMatchObject({
         x: START.x + step * 3,
         y: START.y - step * 2
@@ -333,8 +326,6 @@ describe('the call window under the pointer', () => {
     expect(kept()).toEqual(end)
   })
 
-  // The browser may never say the button went up (Chromium, an alert() open at
-  // that moment): it only takes the capture back, at the next free move
   describe.each(['call-window-edge-se', 'call-window-bar'])(
     'when the release of the button is never heard (%s)',
     part => {
@@ -401,10 +392,6 @@ describe('the call window under the pointer', () => {
     expect(kept()).toEqual(shown())
   })
 
-  // D34: a window that changes corner from its menu glides there, by
-  // `transform` alone (never `left` or `top`, which lay the page out again),
-  // in 250 ms on the curve of a drawer. Dragged by the hand, it follows the
-  // pointer and nothing eases it.
   describe('its motion', () => {
     const dialog = (): HTMLElement => screen.getByTestId('call-window')
     const matchMedia = window.matchMedia
@@ -412,8 +399,6 @@ describe('the call window under the pointer', () => {
       window.matchMedia = matchMedia
     })
 
-    /** What still plays on the window once the reader's setting is read:
-     * the transitions of its style, unless « reduce motion » cuts them. */
     const playing = (): ReturnType<typeof transitionsOf> => {
       const cut = styleRulesFor(true).some(
         rule =>
@@ -486,7 +471,6 @@ describe('the call window under the pointer', () => {
         Object.defineProperty(proto, 'transform', real)
       }
 
-      // From (200, 150) to (604, 428)
       expect(seen).toContain('translate(-404px, -278px)')
     })
 
@@ -506,7 +490,6 @@ describe('the call window under the pointer', () => {
       toBottomRight()
 
       expect(playing()).toEqual([])
-      // Still there, in the corner
       expect(shown()).toMatchObject({
         x: SCREEN.width - START.width,
         y: SCREEN.height - START.height
@@ -561,7 +544,6 @@ describe('the call window under the pointer', () => {
       })
     }
     const duringMoves = commits - before
-    // Still under the pointer, though React drew nothing
     expect(shown()).toEqual({ ...START, x: 260, y: 210 })
     fireEvent.pointerUp(bar)
     expect(shown()).toEqual({ ...START, x: 260, y: 210 })
@@ -701,9 +683,6 @@ describe('the window over a frame of Meet: its layer and its body', () => {
   })
 })
 
-// The call drawn by the page of Meet in a frame (D657) has no controls of
-// Chat: the page of Meet draws its own, and its button can be out of sight in
-// a small window. Chat draws a way out beside the frame, never over it.
 describe('hanging up a call in a frame of Meet from the window and the band', () => {
   beforeEach(() => {
     mockFrame = 'in'

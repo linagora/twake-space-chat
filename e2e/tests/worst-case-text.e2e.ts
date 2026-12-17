@@ -1,12 +1,3 @@
-// Worst-case text as Matrix gives it, on a 360 px phone (Emil skills audit,
-// break-ui report E, asked by Clément, 2026-11-09, D632): a Matrix id with
-// no name wraps and never scrolls the conversation sideways, and is never
-// capitalised (D383); a 200-character author stays in the bubble, its Bot
-// badge in view; Arabic reads right to left; a long author leaves the reply
-// of a thread in view; a long id stays in its quote, its reply bar, its call
-// window; a file keeps its extension and size; a long id in the members
-// keeps its server; a long space name and a poll with a long link stay on
-// their card.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -82,12 +73,10 @@ test('a Matrix id reads as it is, a name takes its capital', async ({
   const roomId = await aliceRoomWith(named, [lower, nameless])
   await says(lower, roomId, `Bonjour ${stamp}`)
   await says(nameless, roomId, `Hello ${stamp}`)
-  // No name, no other member with a name: the room goes by the id
   const unnamedId = await aliceRoomWith(null, [nameless])
   await says(nameless, unnamedId, `Alone ${stamp}`)
   await onPhone({ app, browser, screen })
 
-  // The room list: the room named after the id, the author of the preview
   const rows = screen.getByTestId('room-row')
   await expect(rows.filter({ hasText: `Alone ${stamp}` })).toBeVisible({
     timeout: 30_000
@@ -100,12 +89,10 @@ test('a Matrix id reads as it is, a name takes its capital', async ({
   )
   expect(inRows).not.toEqual([])
   expect(inRows).not.toContain('uppercase')
-  // The name of the other room still takes its capital
   expect(
     await firstLetterTransforms(browser, '[data-testid="room-name"]', named)
   ).toEqual(['uppercase'])
 
-  // The authors of the conversation
   await openRoom({ screen }, named)
   await expect(screen.getByText(`Hello ${stamp}`)).toBeVisible({
     timeout: 30_000
@@ -133,7 +120,6 @@ test('a 200-character author stays inside the bubble, the Bot badge in view', as
 }) => {
   const stamp = String(Date.now())
   const name = `Long bot ${stamp}`
-  // An id that starts with @bot_ is a bot (DECISION.md D27)
   const bot = await registerPerson('bot_wc', LONG_NAME)
   const roomId = await aliceRoomWith(name, [bot])
   const text = `Report ready ${stamp}`
@@ -150,7 +136,6 @@ test('a 200-character author stays inside the bubble, the Bot badge in view', as
     const box = message?.querySelector('[data-testid="message-bubble"]')
     if (!box) return ['no bubble']
     const bubble = box.getBoundingClientRect()
-    // The name in the bubble, not the avatar beside it (same test id)
     return ['message-author', 'bot-badge'].flatMap(id => {
       const rect = box
         .querySelector(`[data-testid="${id}"]`)
@@ -195,7 +180,6 @@ test('a name and a message in Arabic read right to left', async ({
     await directionOf(browser, '[data-testid="message-author"]', author)
   ).toBe('rtl')
 
-  // Typed in the composer, right to left too: the caret where the words are
   await screen.getByTestId('composer-input').fill('شكرا لكم')
   expect(
     await directionOf(browser, '[data-testid="composer-input"]', 'شكرا لكم')
@@ -307,7 +291,6 @@ test('an incoming call from a long Matrix id fits its window', async ({
   expect(
     await overflowingAcross(browser, '[data-testid="incoming-call-card"]')
   ).toEqual([])
-  // A name over two lines at most: Answer and Decline stay where they are
   const layout = await browser.evaluate(() => {
     const title = document.getElementById('call-invite-name')
     const answer = document.querySelector('[data-testid="answer-call"]')
@@ -351,9 +334,6 @@ test('a space with a 120-letter name stays on its card', async ({
   expect(await overflowsWidth(browser)).toBe(false)
 })
 
-// Report E #26: two ids that differ by their server alone
-// (`@alice:linagora.com`, `@alice:linagora.com.evil.example`) never read the
-// same in the members: a long id is cut in its middle, its server in view
 test('a long Matrix id in the members keeps its server in view', async ({
   app,
   browser,
@@ -373,7 +353,6 @@ test('a long Matrix id in the members keeps its server in view', async ({
   await expect(row).toBeVisible({ timeout: 30_000 })
   const server = member.userId.slice(member.userId.indexOf(':'))
   const start = LONG_LOCALPART.slice(0, 12)
-  // The server and the start of the id, in that row among the others
   expect(
     await isTextInView(browser, '[data-testid="member"]', server, start)
   ).toBe(true)
@@ -405,8 +384,6 @@ test('a poll whose question holds a long link stays inside the poll', async ({
   expect(await overflowsWidth(browser)).toBe(false)
 })
 
-// Chromium decodes no TIFF, as it decodes no HEIC: both are `image/*` to the
-// composer, whose tile must not stay a broken image nor open an empty viewer.
 const UNDECODABLE = new URL('../fixtures/photo.tiff', import.meta.url).pathname
 
 test('a picture the browser cannot decode waits as a file tile and opens no viewer', async ({
@@ -424,7 +401,6 @@ test('a picture the browser cannot decode waits as a file tile and opens no view
   const tile = screen.getByTestId('composer-attachment')
   await expect(tile).toBeVisible({ timeout: 30_000 })
   await expect(tile).toContainText('photo.tiff')
-  // No broken image, nothing to press that opens a viewer
   await expect(tile.locator('img')).toHaveCount(0)
   await expect(screen.getByTestId('composer-attachment-open')).toHaveCount(0)
   await tile.click()
@@ -471,7 +447,6 @@ test('the longest key of Settings › Shortcuts stays beside its name and clear 
 
     const row = screen.getByTestId('shortcut-openSpotchat')
     await expect(row.locator('kbd')).toBeVisible({ timeout: 30_000 })
-    // Real geometry: the key never goes under « Change », nor past the row
     const boxes = await browser.evaluate(() => {
       const row = document.querySelector(
         '[data-testid="shortcut-openSpotchat"]'

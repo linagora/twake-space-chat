@@ -1,6 +1,3 @@
-// Local design system: first requests to send, one button each, side by side
-// under an empty conversation, with a note under them. Candidate for
-// twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Button, Typography } from '@linagora/twake-mui'
@@ -12,11 +9,8 @@ export function PromptButtons({
   isDisabled,
   onPick
 }: {
-  /** The name of the group, read by a screen reader. */
   label: string
-  /** `label` on the button, `text` what a press sends. */
   prompts: readonly { key: string; label: string; text: string }[]
-  /** A line under the buttons. */
   note: string
   isDisabled: boolean
   onPick: (text: string) => void

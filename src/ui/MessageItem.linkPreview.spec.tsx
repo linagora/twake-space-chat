@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// A message that links three merge requests showed the card of the first one
-// alone: the reader took it for the only one, and missed the two others. Each
-// web link has its card, three at most: a message is written by anyone, and
-// each card is a request to the homeserver.
 import { act, screen } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -34,7 +30,6 @@ const aPreview = (href: string): LinkPreview => ({
   imageHeight: 600
 })
 
-/** A message of these links; the homeserver knows the pages of `previewed`. */
 function renderLinks(
   links: readonly string[],
   previewed: readonly string[] = links,
@@ -59,7 +54,6 @@ function renderLinks(
   )
 }
 
-/** Where the card and the rows lead, once every page asked for has answered. */
 const settled = async (): Promise<void> => {
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))

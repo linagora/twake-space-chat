@@ -1,16 +1,10 @@
 /** @jest-environment jsdom */
-// The example images of Settings › Personalization, drawn at 0.8 of the size
-// of the app (Clément, 2026-12-02).
 import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { InertPreview } from './InertPreview'
 
-/**
- * The scale an element is drawn at: its zoom times those around it. Read from
- * the style rules: the computed style of jsdom leaves `zoom` out.
- */
 function drawnScale(element: Element | null): number {
   if (element === null) return 1
   const own = [...document.styleSheets]

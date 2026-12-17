@@ -11,19 +11,12 @@ import { type RoomPreview, type RoomReaction } from '@/domain/roomPreview'
 export interface RoomListEntry extends ThreadUnread {
   room: Room
   unread: UnreadCount
-  /** Messages of a « mentions only » room: its row shows them, no total does. */
   silentCount?: number
   lastActivityAt: number
-  /** The line under the name of the room; null when none is held. */
   lastMessage: RoomPreview | null
-  /** A reaction to a message of the user, newer than `lastMessage`. */
   lastReaction?: RoomReaction | null
-  /** The others typing in the room now; never kept across reloads. */
   typing?: readonly TypingPerson[]
-  /** Muted (`mentions`, `none`): the list shows it beside the name. */
   notificationLevel: NotificationLevel
-  /** Favourite or low priority; absent in a list kept by an older version. */
   tag?: RoomTag | null
-  /** The folders of the user holding the room (D237). */
   folders?: readonly string[]
 }

@@ -53,11 +53,6 @@ export function makeCreateRoom({
   analytics,
   suggestionsUserId = null
 }: Deps & { suggestionsUserId?: string | null }): CreateRoom {
-  // On by default (D74, D102): the app creates rooms in the clear only, so any
-  // room it creates here, in a space or not, is one the listener reads.
-  // Removing it is the switch of the room; a failed invitation is that switch
-  // still off, never a failed creation (never in an encrypted one, which it
-  // could not read, D187). Not waited for: the room opens as soon as it exists
   const inviteListener = (roomId: string, isEncrypted?: boolean): void => {
     if (suggestionsUserId && !isEncrypted) {
       void roomManagement
@@ -92,9 +87,6 @@ export function makeCreateRoom({
         })
         if (!created.ok) return created
         inviteListener(created.roomId, room.isEncrypted)
-        // A space is no conversation (D170): a new one comes with its first
-        // channel, open to its members. A failure leaves the space, whose
-        // card offers a new group chat
         if (room.kind === 'space') {
           const general = await roomManagement.saveRoom({
             name: room.name,
@@ -114,7 +106,6 @@ export function makeCreateRoom({
 
 export type StartDirectChatError = 'invalid_user' | RoomManagementError
 
-/** A direct conversation with a Matrix id typed or picked among contacts. */
 export type StartDirectChat = (
   userId: string,
   input: InputMethod
@@ -137,7 +128,6 @@ export function makeStartDirectChat({
     )
 }
 
-/** « My notes (you) »: opens the notes room, made once (the name and the avatar are the user's). */
 export type OpenMyNotes = (
   options: { name: string; avatarUrl: string | null },
   input: InputMethod
@@ -158,7 +148,6 @@ export function makeOpenMyNotes({
   }
 }
 
-/** The person of a room of two and the conversation with them (PR #1379). */
 export type FetchConversationOf = (
   roomId: string
 ) => Promise<ConversationLink | null>
@@ -166,11 +155,9 @@ export type FetchConversationOf = (
 export function makeFetchConversationOf({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchConversationOf {
-  // A failure rejects: the screen asks again, no link is never cached
   return roomId => roomManagement.fetchConversationOf(roomId)
 }
 
-/** A room of two opened from the list becomes the conversation; never fails. */
 export type AdoptConversation = (roomId: string) => Promise<void>
 
 export function makeAdoptConversation({
@@ -185,7 +172,6 @@ export function makeAdoptConversation({
   }
 }
 
-/** The invitations the person answers: from another server (D556). */
 export type FetchInvites = () => Promise<readonly RoomInvite[]>
 
 export function makeFetchInvites({
@@ -197,12 +183,6 @@ export function makeFetchInvites({
     )
 }
 
-/**
- * Every invitation of the own server (direct, group, space) is accepted at
- * once, so that the room shows as news and not as an invitation. Never from
- * someone the user ignores or blocked (D186), nor from another server, where
- * anyone could put the user in a room (D556). Returns how many were joined.
- */
 export type AcceptInvites = () => Promise<number>
 
 export function makeAcceptInvites({
@@ -240,7 +220,6 @@ export function makeAnswerInvite({
     )
 }
 
-/** Joins a room, through the servers its link names (`via`). */
 export type JoinRoom = (
   roomIdOrAlias: string,
   input: InputMethod,
@@ -324,10 +303,6 @@ export function makeInviteMember({
     )
 }
 
-/**
- * What a new room gets once it exists: its picture and the people picked, all
- * at once, after the room opened. Says what failed, each already tracked.
- */
 export type FinishNewRoom = (
   roomId: string,
   extras: { picture?: AttachmentUpload; userIds: readonly string[] },
@@ -359,10 +334,6 @@ export type SetChannelSuggestions = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/**
- * The switch of the suggestions of a channel (D74): the listener is a member
- * of the room (invited) or it is not (removed).
- */
 export function makeSetChannelSuggestions({
   roomManagement,
   analytics,
@@ -378,7 +349,6 @@ export function makeSetChannelSuggestions({
         if (!enabled) {
           return roomManagement.saveMemberRemoval(roomId, suggestionsUserId)
         }
-        // Not only a hidden switch: an encrypted room never gets it (D102)
         if (await roomManagement.fetchRoomEncryption(roomId)) {
           return { ok: false, error: 'encrypted' }
         }
@@ -398,7 +368,6 @@ export type SetChannelGifs = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** The switch of the GIFs of a channel, for its owner (D146). */
 export function makeSetChannelGifs({
   roomManagement,
   analytics
@@ -414,7 +383,6 @@ export function makeSetChannelGifs({
     )
 }
 
-/** The switch « Members can add channels » of a space, for its owner (D952). */
 export function makeSetMembersAddChannels({
   roomManagement,
   analytics
@@ -436,7 +404,6 @@ export function makeSetMembersAddChannels({
 
 export type SetChannelScribe = SetChannelGifs
 
-/** The switch of the Scribe of an encrypted channel, for its owner (D215). */
 export function makeSetChannelScribe({
   roomManagement,
   analytics
@@ -457,7 +424,6 @@ export type EncryptRoom = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** Turns the encryption of a group or a direct conversation on, for good (D203). */
 export function makeEncryptRoom({
   roomManagement,
   analytics,
@@ -470,8 +436,6 @@ export function makeEncryptRoom({
       async (): Promise<Result<RoomManagementError>> => {
         const encrypted = await roomManagement.saveRoomEncryption(roomId)
         if (!encrypted.ok || suggestionsUserId === null) return encrypted
-        // The listener cannot read an encrypted room: it leaves with the
-        // clear text (D102)
         const members = await roomManagement.fetchMembers(roomId)
         return members.some(member => member.userId === suggestionsUserId)
           ? roomManagement.saveMemberRemoval(roomId, suggestionsUserId)
@@ -487,7 +451,6 @@ export type SetChannelPublicPage = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** The switch of the public web page of a channel, for its owner (D178). */
 export function makeSetChannelPublicPage({
   roomManagement,
   analytics
@@ -521,10 +484,6 @@ export type SaveRoomAccess = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/**
- * Who can join an existing room and whether the room directory lists it,
- * from « Edit » (D516). Never public nor listed when encrypted (D187).
- */
 export function makeSaveRoomAccess({
   roomManagement,
   analytics
@@ -537,7 +496,6 @@ export function makeSaveRoomAccess({
         roomId,
         field: 'access',
         input,
-        // The choice made, as chosen: what was left as it was is absent
         joinRule: change.joinRule,
         isListed: change.isListed
       },
@@ -579,12 +537,10 @@ export type ReportRoom = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** Sends a room to the administrators of the homeserver, with a reason. */
 export function makeReportRoom({
   roomManagement,
   analytics
 }: Deps): ReportRoom {
-  // The reason is content: only whether there is one
   return (roomId, reason, input) =>
     tracked(
       analytics,
@@ -634,7 +590,6 @@ export function makeUnbanMember({
     )
 }
 
-/** Read-only: the level just below the one that posts; back: the default. */
 export type SetMemberReadOnly = (
   roomId: string,
   userId: string,
@@ -818,7 +773,6 @@ export function makeFetchSpaceChildren({
   return spaceId => roomManagement.fetchSpaceChildren(spaceId)
 }
 
-/** The channels of the homeserver anyone may join, never the text searched. */
 export type FetchPublicRooms = (term: string) => Promise<readonly PublicRoom[]>
 
 export function makeFetchPublicRooms({
@@ -835,7 +789,6 @@ export function makeFetchPublicRooms({
   }
 }
 
-/** A room by id or address, on any server: what its link shows (MSC3266). */
 export type FetchRoomPreview = (
   roomIdOrAlias: string,
   via: readonly string[]
@@ -848,7 +801,6 @@ export function makeFetchRoomPreview({
     roomManagement.fetchRoomPreview(roomIdOrAlias, via)
 }
 
-/** Every room of the public directory, to browse what the user may join. */
 export type FetchAllPublicRooms = () => Promise<readonly PublicRoom[]>
 
 export function makeFetchAllPublicRooms({

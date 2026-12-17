@@ -1,16 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1254: « Save image as… » of the browser saved a .json file. The
-// browser fetches the address of the image again, outside the service worker
-// that holds the token, so a media URL of the homeserver (authenticated
-// media) comes back as the JSON error « M_MISSING_TOKEN ».
-//
-// Need (D759): wherever a right click on an image of a message shows the menu
-// of the browser, what that menu saves is the picture itself (a blob typed as
-// an image), never the media URL of the homeserver. Where the app takes the
-// right click, its own menu must offer to download the file.
-//
-// The service worker controls the page in every case here: that is when an
-// unencrypted image streams from the homeserver (D536).
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -59,7 +47,6 @@ const anImage = (index: number): Message =>
     sentAt: index
   })
 
-/** What the message menu gets in a conversation: the file can be downloaded. */
 const actions = (): MessageActions => ({
   onReply: jest.fn(),
   onCopyLink: jest.fn(),
@@ -71,7 +58,6 @@ const actions = (): MessageActions => ({
   save: { isSaved: false, onToggle: jest.fn() }
 })
 
-/** An unencrypted room: each image has its media URL on the homeserver. */
 function repositoryOf(messages: Message[]): InMemoryChatRepository {
   const repository = new InMemoryChatRepository({
     rooms: [aRoom({ id: ROOM })],
@@ -84,7 +70,6 @@ function repositoryOf(messages: Message[]): InMemoryChatRepository {
   return repository
 }
 
-/** The picture drawn in `within`, once it is there. */
 async function shownImage(root: HTMLElement): Promise<HTMLImageElement> {
   return waitFor(() => {
     const image = root.querySelector<HTMLImageElement>('img[src]')
@@ -93,21 +78,12 @@ async function shownImage(root: HTMLElement): Promise<HTMLImageElement> {
   })
 }
 
-/**
- * A right click on `image`, as a mouse does it. True when the page took it
- * (the menu of the browser does not show).
- */
 function rightClick(image: HTMLElement): boolean {
   const point = { clientX: 120, clientY: 200 }
   fireEvent.mouseDown(image, { button: 2, buttons: 2, ...point })
   return !fireEvent.contextMenu(image, { button: 2, ...point })
 }
 
-/**
- * The need itself: after a right click on `image`, either the app showed its
- * own menu, or the menu of the browser has a picture to save, not a media URL
- * of the homeserver it would fetch again without the token.
- */
 function expectNothingSavedAsJson(image: HTMLImageElement): void {
   const isTakenByApp = rightClick(image)
   const src = image.getAttribute('src') ?? ''
@@ -186,7 +162,6 @@ it('the image of a message never leaves the browser a media URL to save', async 
 })
 
 it('the image of a message being ticked (selection mode) never leaves the browser a media URL to save', async () => {
-  // A message being ticked has no « … » (D183): nothing takes the right click
   const message = anImage(1)
   renderInChatApp(
     <MessageItem

@@ -1,6 +1,3 @@
-// « / » at the start of a line offers the block formats (2026-11-25, as
-// BlockNote or Notion): Code block, Quote, Bulleted list, Numbered list; at
-// the start of the message the bot commands follow them in the same list.
 import { type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -15,18 +12,14 @@ const BLOCK_FORMATS: readonly TextFormat[] = [
   'ordered_list'
 ]
 
-// « / » and what follows it, alone at the start of its line, up to the caret
 const SLASH = /(^|\n)\/([^\s/]*)$/
 
-/** The actions after the formats: their group label, and whether text is typed besides the « /query ». */
 export interface SlashActions {
   label: string
   items: readonly SlashAction[]
-  /** The message holds more than the « /query » `from`–`to`. */
   hasText: (from: number, to: number) => boolean
 }
 
-/** The « /query » at the start of the line the caret is in, outside a code block. */
 function findSlash(
   text: string,
   caret: number
@@ -39,23 +32,6 @@ function findSlash(
   }
 }
 
-/**
- * The triggers of the composer with the « / » of the block formats first.
- *
- * How it works: a plain function called at each render, no hook. Its trigger
- * finds « /query » at the start of a line; each format whose label starts
- * with the query (any case) is a suggestion that, picked, runs `format` over
- * the « /query » typed, as its toolbar button would. Where the bot commands
- * find their word too (the start of the message), their suggestions follow,
- * picked as before (the trigger is a `command` one and passes their
- * `onPicked` on).
- * Used by: Composer.
- *
- * After the formats come the app actions (`actions`), filtered the same way,
- * then the bot commands.
- *
- * @param format - `Formatting.format`, given the word typed to replace
- */
 export function withSlashFormats(
   triggers: readonly ComposerTrigger[],
   labels: { label: string; labelFor: (format: TextFormat) => string },
@@ -106,7 +82,6 @@ export function withSlashFormats(
       }))
   const slash: ComposerTrigger = {
     kind: 'command',
-    // At the start of the message the list keeps the name of the commands
     label: commands && commandWord ? commands.label : labels.label,
     find: findSlash,
     suggest: query => [

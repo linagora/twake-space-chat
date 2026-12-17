@@ -1,5 +1,3 @@
-// Local design system: the small grey title of a group of rows in a panel
-// (« Administration », « Danger zone »). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Typography } from '@linagora/twake-mui'
@@ -13,7 +11,6 @@ export function GroupLabel({
 }: {
   children: string
   isUppercase?: boolean
-  /** Read by screen readers only: keeps the order of the headings. */
   isHidden?: boolean
 }): ReactElement {
   return (

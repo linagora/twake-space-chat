@@ -1,6 +1,3 @@
-// The chips of the activity view (DECISION.md D185): Mentions keeps the
-// mentions, Unread the unread rooms; « Mark all read » empties Unread; the
-// search keeps what names it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -28,14 +25,10 @@ test('the chips filter the activity, and Mark all read empties Unread', async ({
     .getByTestId('activity-mention')
     .filter({ hasText: stamp })
   const unread = screen.getByTestId('inbox-room').filter({ hasText: name })
-  // All merges both
   await expect(mention).toBeVisible({ timeout: 30_000 })
   await expect(unread).toBeVisible()
-  // Drawn as the mockup: a 48 px avatar, 4 px above and under it
   expect((await mention.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(56)
 
-  // Figma 18798-2695: the author in the primary text colour, what follows
-  // (action, room, quote) in the secondary one
   const colors = await browser.evaluate(roomName => {
     const row = document.querySelector('[data-testid="activity-mention"]')
     const color = (el: Element | null | undefined): string | null =>
@@ -50,7 +43,6 @@ test('the chips filter the activity, and Mark all read empties Unread', async ({
   expect(colors.room).not.toBe(colors.actor)
   expect(colors.heading).toBe(colors.room)
 
-  // The search keeps what names it, and says when nothing does
   const search = screen.getByTestId('activity-search')
   await search.fill(`nothing like ${stamp}`)
   await expect(mention).toHaveCount(0)

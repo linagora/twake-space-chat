@@ -1,14 +1,10 @@
 /** @jest-environment jsdom */
-// Sentry 407: an audio file the browser cannot play. The player goes back to
-// « Play » and says so through `onPlayFailed`; a play interrupted by a pause
-// is silent.
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { AudioPlayer } from './AudioPlayer'
 
-/** The browser starts the sound (the `play` event), then fails it. */
 function playFailsWith(name: string): void {
   jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
     this: HTMLMediaElement

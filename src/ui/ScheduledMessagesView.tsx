@@ -30,10 +30,8 @@ import {
   useScheduledMessages
 } from './useScheduledMessages'
 
-/** What an action answers: done, or why not. */
 type Outcome = { ok: true } | { ok: false; error: string; maxDelayMs?: number }
 
-/** The four actions of a row, each an icon named by its tooltip. */
 const ACTIONS = [
   ['edit', 'chat.scheduledEdit', 'scheduled-edit', Pen],
   ['reschedule', 'chat.scheduledChangeTime', 'scheduled-reschedule', Clock],
@@ -42,17 +40,6 @@ const ACTIONS = [
 ] as const
 type Action = (typeof ACTIONS)[number][0]
 
-/**
- * What the view shows under its header: loading, the failure with Retry,
- * « No scheduled message », or the messages under the day they go, each
- * with its four actions. In an encrypted room (`isEncrypted`) a line above
- * them says they would go out unencrypted, and only Cancel is left on: the
- * server sends a scheduled message as it was written, in the clear. The
- * three other actions are off too while the room is not known yet
- * (`undefined`).
- *
- * Used by: ScheduledMessagesView.
- */
 function ScheduledList({
   messages,
   isFailed,
@@ -61,11 +48,9 @@ function ScheduledList({
   onRetry,
   onAction
 }: {
-  /** Undefined while the server has not answered. */
   messages: readonly ScheduledMessage[] | undefined
   isFailed: boolean
   isBusy: boolean
-  /** Undefined while the rooms are not read yet. */
   isEncrypted: boolean | undefined
   onRetry: () => void
   onAction: (
@@ -101,7 +86,6 @@ function ScheduledList({
       ) : null}
       {groupByDay(messages).map(({ day, messages: ofDay }) => (
         <Stack component="section" key={day} data-testid="scheduled-day">
-          {/* The wording of the day separators of a conversation */}
           <GroupLabel>{formatDay(day, now, lang)}</GroupLabel>
           <List disablePadding>
             {ofDay.map(message => (
@@ -111,14 +95,12 @@ function ScheduledList({
                 time={formatTime(message.sendAt, lang, clock)}
               >
                 {ACTIONS.map(([action, label, testId, icon]) => {
-                  // Sending, or scheduling again, would send in the clear
                   const isOff = action !== 'cancel' && isEncrypted !== false
                   return (
                     <IconAction
                       key={action}
                       size="small"
                       label={t(label)}
-                      // The reason, as on the entry of the menu of Send
                       tooltip={
                         isOff && isEncrypted
                           ? t('chat.scheduleEncrypted')
@@ -149,17 +131,6 @@ interface OpenDialog {
   message: ScheduledMessage
 }
 
-/**
- * The actions of the view: `act` runs Send now and Cancel at once and opens
- * the dialog of Edit and Change time, which `save` and `move` complete.
- *
- * How it works: each calls its use case, then reads the list again
- * (`refresh`), done or not: a failure says why in an error toast and the
- * message stays as the server has it. `isBusy` while one runs: no second
- * request. Which dialog is open is local state.
- *
- * Used by: ScheduledMessagesView.
- */
 function useScheduledActions(refresh: () => Promise<void>): {
   isBusy: boolean
   open: OpenDialog | null
@@ -208,19 +179,6 @@ function useScheduledActions(refresh: () => Promise<void>): {
   }
 }
 
-/**
- * The messages the user scheduled in a room (#1185), in the main pane in
- * place of the conversation: grouped by day of delivery on the device, the
- * next to go first, each with Edit, Change time, Send now and Cancel.
- *
- * How it works: the list is the server's (`useScheduledMessages`, a
- * TanStack query read again when a message reaches the room); the actions
- * are `useScheduledActions`. Edit and Change time open a dialog first.
- * Whether the room is encrypted is selected from the room list query, so
- * that encryption turned on while the view shows locks the actions.
- *
- * Used by: RoomsScreen (`?scheduled`, `scheduledRoute`).
- */
 export function ScheduledMessagesView({
   roomId,
   onBack
@@ -259,7 +217,6 @@ export function ScheduledMessagesView({
       }
     >
       <ScheduledList
-        // A server that schedules nothing holds nothing
         messages={canSchedule === false ? [] : list.data}
         isFailed={list.isError}
         isBusy={actions.isBusy}

@@ -1,10 +1,3 @@
-// Local design system: the app bar of Twake Chat, full width above the panes:
-// the logo on the left; help, the Twake apps and the account on the right. A
-// button without an action is shown disabled, never hidden. The banner
-// landmark of the page, as the bar of the platform (`@linagora/twake-bar`,
-// D64) is when it takes its place. twake-mui has no app bar of its own, nor
-// an apps grid or a logo (docs/twake-mui-gaps.md): the logo is
-// `public/twake-chat-logo.svg`.
 import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { Apps, HelpOutlined, Icon } from '@linagora/twake-icons'
@@ -18,23 +11,18 @@ import {
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface AppBarProps {
-  /** The feedback button (D929), before Help; nothing when feedback is off. */
   feedback?: ReactNode
   labels: {
     help: string
     apps: string
-    /** Why the apps button is disabled: no Twake platform for the account */
     appsUnavailable?: string
     account: string
   }
   onHelp?: (event: MouseEvent<HTMLElement>) => void
   onApps?: (event: MouseEvent<HTMLElement>) => void
-  /** The picture of the user, in the account button. */
   avatar: ReactNode
   onAccount?: (event: MouseEvent<HTMLElement>) => void
-  /** Whether the account menu is open. */
   isAccountOpen?: boolean
-  /** A dot on the avatar: messages wait in another account (the label says so). */
   hasUnreadElsewhere?: boolean
 }
 
@@ -48,7 +36,6 @@ export function AppBar({
   isAccountOpen = false,
   hasUnreadElsewhere = false
 }: AppBarProps): ReactElement {
-  // CSS variables: the colours follow the light or dark scheme
   const palette = useTheme().vars.palette
   return (
     <MuiAppBar
@@ -60,8 +47,6 @@ export function AppBar({
         color: palette.text.primary,
         borderBottom: 1,
         borderColor: palette.divider,
-        // Clear of the notch and of the status bar of a phone
-        // (viewport-fit=cover, D634); 0 elsewhere
         paddingTop: 'env(safe-area-inset-top, 0px)',
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)'
@@ -77,20 +62,15 @@ export function AppBar({
             minWidth: 0
           }}
         >
-          {/* The logo of the Flutter Twake Chat (twake-on-matrix) */}
           <Box
             component="img"
             src="/twake-chat-logo.svg"
             alt="Twake Chat"
-            // Its size before it loads (1193 × 221 at 28 px high): the bar
-            // does not shift when it comes (Lighthouse, CLS)
             width={151}
             height={28}
             sx={theme => ({
               display: 'block',
               height: 28,
-              // « Twake » is drawn in black: turned white on the dark scheme,
-              // the purple of « Chat » kept
               ...theme.applyStyles('dark', {
                 filter: 'invert(1) hue-rotate(180deg)'
               })

@@ -2,15 +2,6 @@ import type { MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 
-/*
- * The notification schedule of the account (need of Clément, 2026-11-20),
- * kept in the global account data `app.twake.chat.notification_schedule` as
- * `{ enabled, timezone, days: [ISO 1 = Monday .. 7 = Sunday], start: "HH:MM", end: "HH:MM" }`,
- * the same on every device. Read tolerantly: content that cannot be read is
- * no schedule. The client writes that account data only: never the master
- * push rule, which a module of Synapse flips at the edges of the hours.
- */
-
 const TYPE = 'app.twake.chat.notification_schedule'
 
 const OFFICE = {
@@ -21,10 +12,6 @@ const OFFICE = {
   end: '18:00'
 }
 
-/**
- * A client whose account data is `stored`, and which writes there: nothing
- * else, so a write of a push rule would throw.
- */
 const clientWith = (
   stored: Record<string, unknown>,
   setAccountData: jest.Mock = jest.fn((type: string, content: unknown) => {

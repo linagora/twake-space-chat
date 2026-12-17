@@ -20,7 +20,6 @@ export interface JoinDeps {
   roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
   state: CallState
-  /** The account to invite where a call starts (`side_service.user_id`). */
   sideServiceUserId?: string | null
   roomManagement?: Pick<RoomManagement, 'fetchMembers' | 'saveMemberInvite'>
 }
@@ -38,7 +37,6 @@ interface Announce {
   encrypted: boolean
   threadRoot?: string
   closeFrame: (() => void) | null
-  /** A newer join took over while announcing: undo this one alone. */
   isCancelled?: () => boolean
   isStale?: () => boolean
 }
@@ -56,7 +54,6 @@ export const isVoiceRoom = async (
     item => item.room.id === roomId && item.room.isVoice === true
   )
 
-/** The keys first: the media is encrypted from its first frame. */
 const restartKeys = (d: JoinDeps, roomId: string, encrypted: boolean): void => {
   d.state.stopKeys?.()
   d.state.stopKeys = encrypted
@@ -66,11 +63,6 @@ const restartKeys = (d: JoinDeps, roomId: string, encrypted: boolean): void => {
     : null
 }
 
-/**
- * The media of the call, connected before the user is announced (D25): the
- * call server, the encryption of a call going on, the keys, then LiveKit,
- * inputs off (opened once the user is announced).
- */
 const connectMedia = async (
   d: JoinDeps,
   roomId: string,
@@ -83,7 +75,6 @@ const connectMedia = async (
   if (!server.ok) {
     return { ok: false, error: server.error, status: server.status }
   }
-  // The room decides (D430)
   const encrypted = await d.calls.fetchCallEncryption(roomId)
   restartKeys(d, roomId, encrypted)
   const connected = await d.callMedia.connect(
@@ -124,11 +115,6 @@ const startSession = (d: JoinDeps, call: Announce): void => {
   d.state.notify()
 }
 
-/**
- * Invites the account of the side service, which posts what Meet finishes
- * (recording, transcript) in the thread of the call, unless it is already
- * joined or invited. Never waited for and never fails: the call goes on.
- */
 const inviteSideService = (
   d: JoinDeps,
   { roomId, encrypted }: Announce,
@@ -146,12 +132,10 @@ const inviteSideService = (
     .catch(() => undefined)
 }
 
-/** The call really starts, in a room that is no voice room (for a start without ring). */
 const startsQuietly = async (d: JoinDeps, roomId: string): Promise<boolean> =>
   (await d.calls.fetchCallMembers(roomId)).length === 0 &&
   !(await isVoiceRoom(d, roomId))
 
-/** Who starts a call notifies the room: a ring, or a plain notification. */
 const notifyOf = (
   choice: CallChoice,
   isNotifying: boolean
@@ -160,12 +144,6 @@ const notifyOf = (
     ? { isRinging: false, isQuiet: true }
     : { isRinging: isNotifying }
 
-/**
- * Announces the user in the call, native or in a frame, and starts the
- * session. A voice room never rings: its call is always open (D61). The
- * chat of a call in a channel goes to a thread of its own (D105); a call
- * that does not start never opens one.
- */
 export const announceJoin = async (
   d: JoinDeps,
   call: Announce
@@ -176,14 +154,11 @@ export const announceJoin = async (
   if (call.isStale?.()) return frameFailed()
   const joined = await d.calls.saveJoin(roomId, call.focusUrl, {
     isVideo: call.choice.withCamera,
-    // Whoever starts the call rings, never who joins it: the SDK alone may
-    // take a call for empty (its people not loaded as members of the room)
     ...notifyOf(call.choice, isStarting && !isVoice),
     isEncrypted: call.encrypted
   })
   if (!joined.ok) return joined
   if (call.isCancelled?.()) {
-    // Not the call on screen any more: its session, media and keys stand
     call.closeFrame?.()
     await d.calls.saveLeave(roomId)
     return frameFailed()
@@ -221,8 +196,6 @@ const joinNative = async (
   const [roomId, choice, isDirect, , threadRoot] = args
   const media = await connectMedia(d, roomId, choice)
   if (!media.ok) return d.fail(roomId, media.error, media.status)
-  // Whoever starts the call rings everyone of the room (MSC4075): a
-  // direct conversation as a group. The call server tells the others.
   const joined = await announceJoin(d, {
     roomId,
     focusUrl: media.focusUrl,
@@ -237,8 +210,6 @@ const joinNative = async (
     await d.callMedia.disconnect()
     return d.fail(roomId, joined.error)
   }
-  // After the announcement: a permission prompt may stay unanswered, and a
-  // refusal (false) leaves the call listen-only, it never fails the join
   if (choice.withMicrophone) await d.callMedia.setMicrophone(true)
   if (choice.withCamera) await d.callMedia.setCamera(true)
   return joined
@@ -258,7 +229,6 @@ export const joinNow = async (
       ? { isQuiet: true }
       : {})
   })
-  // Held by another tab of this device: joining here would drop it
   if (
     d.state.session?.roomId !== roomId &&
     (await d.calls.fetchIsJoined(roomId))

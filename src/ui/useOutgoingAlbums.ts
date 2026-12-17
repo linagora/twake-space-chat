@@ -29,7 +29,6 @@ type UploadResult = Awaited<
   ReturnType<ChatApp['attachments']['uploadAttachment']>
 >
 
-/** The albums, as a ref as well as state, and the edits of them. */
 interface Store {
   albums: readonly OutgoingAlbumState[]
   find: (albumId: string) => OutgoingAlbumState | undefined
@@ -40,7 +39,6 @@ interface Store {
   drop: (albumId: string) => void
 }
 
-/** What the steps of an album's life share; the last three are late-bound. */
 interface Flow {
   store: Store
   app: ChatApp
@@ -56,14 +54,6 @@ interface Flow {
   remove: (albumId: string, entry: AlbumEntry) => void
 }
 
-/**
- * Holds the albums in a ref as well as in state, so that the result of an
- * upload, arriving later, reads the albums as they are now. When the pane
- * closes the previews are released and the albums are let go, so that a file
- * still being read never starts its upload afterwards.
- *
- * Used by: useOutgoingAlbums.
- */
 function useAlbumStore(): Store {
   const [albums, setAlbums] = useState<readonly OutgoingAlbumState[]>([])
   const current = useRef(albums)
@@ -97,7 +87,6 @@ function useAlbumStore(): Store {
   }
 }
 
-/** Sends the messages once every file is up; an empty album just goes. */
 async function settle(flow: Flow, albumId: string): Promise<void> {
   const album = flow.store.find(albumId)
   if (!album) return
@@ -105,7 +94,6 @@ async function settle(flow: Flow, albumId: string): Promise<void> {
   else if (isReady(album)) await sendAlbum(flow, album)
 }
 
-/** Sends the gallery with its caption; the view is read again before the bubble goes. */
 async function sendAlbum(flow: Flow, album: OutgoingAlbumState): Promise<void> {
   const { store, roomId } = flow
   store.change(album.id, each => ({ ...each, isSending: true }))
@@ -119,8 +107,6 @@ async function sendAlbum(flow: Flow, album: OutgoingAlbumState): Promise<void> {
     failSend(flow, album, result.error)
     return
   }
-  // The gallery is in the timeline: the view of the room is read again
-  // before the bubble goes, so that nothing shows between them (D513)
   await flow.queryClient.invalidateQueries({
     queryKey: chatKeys.chatView(flow.accountKey, roomId)
   })
@@ -130,10 +116,8 @@ async function sendAlbum(flow: Flow, album: OutgoingAlbumState): Promise<void> {
   store.drop(album.id)
 }
 
-/** The messages did not go: the files are up, only sending is tried again. */
 function failSend(flow: Flow, album: OutgoingAlbumState, error: string): void {
   if (error === 'room_encryption_changed') {
-    // What was uploaded was encrypted for the old state of the room
     album.entries.forEach(entry => {
       flow.store.patch(album.id, entry.id, {
         status: 'uploading',
@@ -148,10 +132,6 @@ function failSend(flow: Flow, album: OutgoingAlbumState, error: string): void {
   flow.report(problemOf(flow.t, error, last?.item.file.name ?? '', flow.lang))
 }
 
-/**
- * Starts the upload of a file; returns once it has started, not when it
- * ends, so that the files of an album start in the order picked.
- */
 async function startUpload(
   flow: Flow,
   album: OutgoingAlbumState,
@@ -175,7 +155,6 @@ async function startUpload(
   void finishUpload(flow, album.id, entry, pending)
 }
 
-/** Waits for the end of an upload, then shows its result and tries to send. */
 async function finishUpload(
   flow: Flow,
   albumId: string,
@@ -183,13 +162,11 @@ async function finishUpload(
   pending: Promise<UploadResult>
 ): Promise<void> {
   const result = await pending
-  // Stopped or dropped meanwhile: nothing to show
   if (!flow.store.has(albumId, entry.id)) return
   onUploadEnded(flow, albumId, entry, result)
   await flow.settle(albumId)
 }
 
-/** A file is up, or it is refused (it leaves) or it failed (it waits, D322). */
 function onUploadEnded(
   flow: Flow,
   albumId: string,
@@ -216,7 +193,6 @@ function onUploadEnded(
   )
 }
 
-/** Starts the uploads of the files one after the other, in order. */
 function uploadAll(
   flow: Flow,
   album: OutgoingAlbumState,
@@ -228,7 +204,6 @@ function uploadAll(
   )
 }
 
-/** The file leaves the album; the others go without it (or the album ends). */
 function removeEntry(
   flow: Flow,
   albumId: string,
@@ -240,12 +215,10 @@ function removeEntry(
   if (doSettle) void flow.settle(albumId)
 }
 
-/** Try again: send again if the file is up already, else upload it again. */
 function retryEntry(flow: Flow, albumId: string, entry: AlbumEntry): void {
   flow.report(null)
   const album = flow.store.find(albumId)
   if (!album) return
-  // Up already, only the sending failed: send again, never upload again
   if (entry.uploaded) {
     flow.store.patch(albumId, entry.id, { status: 'uploaded' })
     void flow.settle(albumId)
@@ -255,21 +228,6 @@ function retryEntry(flow: Flow, albumId: string, entry: AlbumEntry): void {
   void startUpload(flow, album, entry)
 }
 
-/**
- * The images and videos confirmed together, going up as one album (D89):
- * `albums` is what the timeline shows until the gallery arrives. All the
- * files go up at once, each with its own progress and without the caption;
- * the messages are sent only when every one is up, the caption and the
- * mentions with them, so that the recipient gets one ready gallery. A failed
- * file waits for the user (D322): try again, or drop it and the others go
- * without it.
- *
- * How it works: the albums live in a store (ref and state); the steps of the
- * life of an album are plain functions that share a `Flow` (the store, the
- * app, the room).
- *
- * Used by: useAttachmentSender.
- */
 export function useOutgoingAlbums(
   roomId: string,
   threadId: string | null,

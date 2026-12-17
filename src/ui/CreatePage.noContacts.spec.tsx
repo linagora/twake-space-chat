@@ -18,17 +18,6 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { CreatePage } from './CreatePage'
 
-/*
- * Need of 2026-12-04 (Clément): a new B2C user has no contact, no room, no
- * recent person. On the Create page (/new), under the four kinds, the page
- * must not be blank: a Twake Chat panda says the user can find someone by
- * their full Matrix ID (@name:server), which already works (a full id typed
- * in the search gives a row). Never while the address book has not answered
- * (no flash), never with a contact or a recent person, never during a
- * search. A search without match says « No contact matches. » and the same
- * hint under it.
- */
-
 jest.mock('./AppFrame', () => ({
   useOwnProfile: () => ({ name: 'Me', mxcUrl: null })
 }))
@@ -51,7 +40,6 @@ const VEXMIRA: Contact = {
   avatarUrl: null
 }
 
-/** A ToM whose address book never answers. */
 class SilentBook extends InMemoryDirectory {
   override fetchAddressBook(): Promise<readonly Contact[]> {
     return new Promise(() => undefined)
@@ -60,7 +48,6 @@ class SilentBook extends InMemoryDirectory {
 
 async function renderPage(
   options: {
-    /** `null`: no ToM at all. */
     directory?: InMemoryDirectory | null
     rooms?: ReturnType<typeof aRoom>[]
     lang?: 'en' | 'fr'
@@ -81,13 +68,11 @@ async function renderPage(
     {},
     directory ? { directory } : {}
   )
-  // Every read of the fakes answered: what is not on screen by then never is
   for (let tick = 0; tick < 6; tick += 1) {
     await act(() => new Promise(resolve => setTimeout(resolve, 0)))
   }
 }
 
-/** The text of a dotted key of a locale, undefined when it is missing. */
 const word = (dictionary: unknown, path: string): string | undefined => {
   const found = path
     .split('.')
@@ -117,7 +102,6 @@ describe('the Create page of a user with nobody to talk to', () => {
     expect(empty.textContent).toContain('@name:server')
     const image = empty.querySelector('img')
     expect(image?.getAttribute('src')).toBe('/images/mascot-no-contacts.png')
-    // Decorative: the title says it all
     expect(image?.getAttribute('alt')).toBe('')
   })
 
@@ -215,7 +199,6 @@ describe('the Create page of a user with nobody to talk to', () => {
     expect(card()).toBeNull()
   })
 
-  // Guard: already true before the feature
   it('a full Matrix id typed in the search offers a row to open', async () => {
     await renderPage()
     await screen.findByTestId('create-group')

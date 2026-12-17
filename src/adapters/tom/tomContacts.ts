@@ -34,10 +34,6 @@ function toContact(
   }
 }
 
-/**
- * A person as ToM describes them (`/lookup/match` and `/user_info`), null when
- * it does not even carry a Matrix id.
- */
 export function parseContact(raw: unknown): Contact | null {
   if (!isRecord(raw)) return null
   const userId = readText(raw, 'uid') ?? readText(raw, 'address')
@@ -45,10 +41,6 @@ export function parseContact(raw: unknown): Contact | null {
   return toContact(raw, userId, { name: null, email: null, phone: null })
 }
 
-/**
- * The people of a `/lookup/match` answer: active users first, without the
- * assistants (DECISION.md D79).
- */
 export function parseContactMatches(raw: unknown): Contact[] {
   if (!isRecord(raw)) return []
   const list = (key: string): unknown[] =>
@@ -61,10 +53,6 @@ export function parseContactMatches(raw: unknown): Contact[] {
     )
 }
 
-/**
- * The address book of the user (`GET /_twake/addressbook`): their own
- * contacts and the people of the organisation, by name; one entry a person.
- */
 export function parseAddressBook(raw: unknown): Contact[] {
   if (!isRecord(raw) || !Array.isArray(raw.contacts)) return []
   const byId = new Map<string, Contact>()
@@ -77,7 +65,6 @@ export function parseAddressBook(raw: unknown): Contact[] {
       email: readText(item, 'mail'),
       phone: readText(item, 'mobile')
     })
-    // The people of the organisation carry no addressbook_id: not removable
     const contactId = readText(item, 'id')
     byId.set(
       userId,
@@ -91,11 +78,6 @@ export function parseAddressBook(raw: unknown): Contact[] {
   )
 }
 
-/**
- * The invitations of the user (`GET /_twake/v1/invite/list`). ToM gives no
- * status: accepted when the invited person has an account (`accessed` or a
- * `matrix_id`), expired when `expiration` (epoch ms) is past, else pending.
- */
 export function parseInvitations(raw: unknown, now: number): SentInvitation[] {
   if (!isRecord(raw) || !Array.isArray(raw.invitations)) return []
   const invitations: SentInvitation[] = []
@@ -118,6 +100,5 @@ export function parseInvitations(raw: unknown, now: number): SentInvitation[] {
       status
     })
   }
-  // The latest first: ToM's ids are time-ordered
   return invitations.reverse()
 }

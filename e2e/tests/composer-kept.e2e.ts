@@ -5,22 +5,8 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
 
-/**
- * Reloading inside a room, the composer keeps its place under the skeleton
- * (disabled, then enabled with the room), so the timeline above it does not
- * jump when the room comes (CLS 0.18 to 0.21 in every text room, measured on
- * the production image with 80 ms of latency). Nightly: written, not run in
- * a pull request (docs/e2e.md). Tag `perf`: the shift depends on the machine.
- *
- * The shift is summed over the whole reload, until 1 s after the first
- * message shows: the swap of the skeleton comes with the messages. Measured
- * on production images (rtt 0 and 80 ms, 2 rounds), 5 s after the first
- * message: without the fix 0.183 to 0.208, with it 0.098 to 0.117. 0.15
- * lies between the two.
- */
 const GOOD_CLS = 0.15
 
-/** Installed before the page's own scripts, on every load of the page. */
 const WATCH = `
 (() => {
   const w = window
@@ -74,7 +60,6 @@ test(
       timeout: 60_000
     })
     await expect(screen.getByTestId('composer-input')).toBeVisible()
-    // Let the layout-shift entries of the last frames arrive
     await new Promise(resolve => setTimeout(resolve, 1500))
 
     const kept = await browser.evaluate(
@@ -88,12 +73,10 @@ test(
           }
         ).__kept
     )
-    // Drawn, then never away
     const firstDrawn = kept.composer.findIndex(state => state !== 'absent')
     expect(firstDrawn).toBeGreaterThanOrEqual(0)
     expect(kept.composer.slice(firstDrawn)).not.toContain('absent')
     expect(kept.composer[kept.composer.length - 1]).toBe('enabled')
-    // Shift summed until 1 s after the first message shows
     expect(kept.shiftAfter).not.toBeNull()
     expect(kept.shiftAfter ?? 1).toBeLessThan(GOOD_CLS)
   }

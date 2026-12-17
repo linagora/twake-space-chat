@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// The card of a task of Twake Tasks under a message when the reader may not
-// edit it (no right, an older Tasks, a subtask that cannot move, no editor),
-// and the card as Tasks says it once a change is over or refused: after the
-// last change, saved or refused, the card is read again and shows exactly
-// what Tasks answers, whole; and the menu while its options load.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type TaskOptions } from '@/application/ports/TaskEditor'
@@ -55,7 +50,6 @@ describe('the card of a task the reader may not edit', () => {
     expect(within(shown).getByText(/3 days/)).toBeTruthy()
     expect(within(shown).getByText(/Dec(ember)? 24/)).toBeTruthy()
     expect(within(shown).queryAllByRole('button')).toEqual([])
-    // Still a way to Tasks
     expect(
       within(shown).getByRole('link', { name: /Fix the login/ })
     ).toBeTruthy()
@@ -139,7 +133,6 @@ describe('the card of a subtask (editable, not movable)', () => {
 })
 
 describe('the card once the last change is over', () => {
-  /** Tasks also reopens it where it was, due a week later. */
   const reopens = (task: TaskSummary): TaskSummary => ({
     ...task,
     status: 'In progress',
@@ -199,7 +192,6 @@ describe('the card once the last change is over', () => {
 
   it('shows the assignees Tasks keeps, not the ones that were asked', async () => {
     const { reader, editor } = renderEditable()
-    // Bob left the board meanwhile: Tasks keeps Alice and Carol
     tasksAlsoChanges(editor, reader, task => ({
       ...task,
       assignees: task.assignees.filter(who => who.userId !== 'u-bob')
@@ -285,7 +277,6 @@ describe('the card after Tasks refused a change', () => {
     const before = reader.asked.length
 
     choose('menuitemradio', 'Review')
-    // A colleague moved the task meanwhile
     reader.edit('b1', 't-12', task => ({
       ...task,
       sectionId: 's-todo',
@@ -373,7 +364,6 @@ describe('the menu while its options load', () => {
         ).toBeTruthy()
       })
       expect(menu.textContent.trim()).not.toBe('')
-      // Nothing to choose yet, nothing chosen by a click on the notice
       expect(within(menu).queryAllByRole(role)).toEqual([])
       release()
       await screen.findByRole(role, { name: firstChoice })

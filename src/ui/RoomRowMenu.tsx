@@ -30,7 +30,6 @@ import { useChatApp } from './chatAppContext'
 import { showActionFailed, showToast } from './toasts'
 import { type Translate, useI18n } from './useI18n'
 
-/** Reads into `setLink` the share link `load` gives; no `load`, nothing. */
 function readShareLink(
   roomId: string,
   load: ((roomId: string) => Promise<string | null>) | undefined,
@@ -42,11 +41,6 @@ function readShareLink(
   })
 }
 
-/**
- * Writes the share link of a room to the clipboard, then counts the copy and
- * says how it went. `writeText` is called before any await: Safari refuses
- * the clipboard once the click has awaited something (no gesture left).
- */
 function copyShareLink(
   link: string,
   roomId: string,
@@ -73,14 +67,6 @@ function copyShareLink(
   })
 }
 
-/**
- * Read or unread, mute, pin (a favourite), select, copy the link (not of a
- * direct message), create a group in a space, leave (delete for a direct
- * message, D225): from the room list, by the « … » of a row or a right click
- * on it.
- *
- * Used by: RoomListRow.
- */
 export function RoomRowMenu({
   entry,
   onSelect,
@@ -89,37 +75,20 @@ export function RoomRowMenu({
   onCreateGroup
 }: {
   entry: RoomListEntry
-  /** Turns the selection mode of the list on, with this room ticked. */
   onSelect: () => void
-  /** The room was left. */
   onLeft: () => void
-  /**
-   * The share link of a room (D162), null for one unknown; read each time the
-   * menu opens. Absent, no « Copy link ».
-   */
   loadShareLink?: (roomId: string) => Promise<string | null>
-  /**
-   * A space the user may add a room to: « New group » opens the creation of
-   * a group in it (the space is the context of the menu, so the label stays
-   * short; the creation names it in its title). Absent, no such item.
-   */
   onCreateGroup?: () => void
 }): ReactElement {
   const { t } = useI18n()
   const theme = useTheme()
   const { app } = useChatApp()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  // Right click on the row: the same menu, at the pointer (the button stays
-  // the way in for the keyboard)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const marker = useRef<HTMLSpanElement>(null)
-  // A direct message is deleted, never left: leaving is for groups (D225)
   const isDirect = entry.room.kind === 'direct'
   const roomId = entry.room.id
-  // A direct message has no share link (D162)
   const loadLink = isDirect ? undefined : loadShareLink
-  // Read when the menu opens, so that the click writes it at once: Safari
-  // refuses the clipboard once an await ran in the click (no gesture left)
   const [link, setLink] = useState<string | null>(null)
   useEffect(() => {
     const row = marker.current?.closest('li')
@@ -131,7 +100,6 @@ export function RoomRowMenu({
       readShareLink(roomId, loadLink, setLink)
     }
     row.addEventListener('contextmenu', open)
-    // A touch screen has no hover and no right click: a long press
     const stopWatching = watchLongPress(row, point => {
       setAnchor(null)
       setPoint(point)
@@ -158,7 +126,6 @@ export function RoomRowMenu({
       return result
     })
   }
-  // The other place of the list, or back by kind when the room is there
   const toggleTag = (wanted: RoomTag): void => {
     run(
       app.rooms.setRoomTag(
@@ -234,14 +201,12 @@ export function RoomRowMenu({
             'data-testid': 'select-rooms',
             onClick: onSelect
           },
-          // The share link of the info (D162); a direct message has none
           ...(loadLink
             ? [
                 {
                   label: t('chat.copyLink'),
                   icon: <Icon icon={Link} size={16} />,
                   'data-testid': 'row-copy-link',
-                  // Disabled until the link is read: a press only closes
                   isDisabled: link === null,
                   onClick: () => {
                     close()

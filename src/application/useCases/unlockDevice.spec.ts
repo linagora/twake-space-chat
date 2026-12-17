@@ -75,7 +75,6 @@ describe('unlockDevice', () => {
       encryption,
       recoveryVault,
       wait: async () => {
-        // The other device keeps its key during the third second
         polls += 1
         if (polls === 3) await recoveryVault.saveRecoveryKey(KEY)
       }
@@ -86,16 +85,12 @@ describe('unlockDevice', () => {
   })
 
   it('takes the key of the device that kept its key first, when both set up at once', async () => {
-    // This device makes its own key (OTHER_KEY); the vault already holds
-    // the key of the other device (KEY), which is the one of the account:
-    // nothing is built here, the key of the vault is taken
     const encryption = new InMemoryEncryption({
       validKey: KEY,
       security: NEW_ACCOUNT,
       setUpKey: OTHER_KEY
     })
     const recoveryVault = new InMemoryRecoveryVault({ recoveryKey: KEY })
-    // The vault looked empty a moment ago
     const fetches = jest
       .spyOn(recoveryVault, 'fetchRecoveryKey')
       .mockResolvedValueOnce(null)
@@ -120,7 +115,6 @@ describe('unlockDevice', () => {
       encryption,
       recoveryVault,
       wait: async () => {
-        // The reserved key is gone: the other device keeps its own
         expect(recoveryVault.recoveryKey).toBeNull()
         await recoveryVault.saveRecoveryKey(KEY)
       }
@@ -160,7 +154,6 @@ describe('unlockDevice', () => {
 
     expect(outcome).toEqual({ status: 'verified_from_vault' })
     expect(encryption.createdBackups).toBe(1)
-    // Only once the other device had its time: 20 tries a second apart
     expect(encryption.submittedKeys).toHaveLength(21)
   })
 
@@ -175,7 +168,6 @@ describe('unlockDevice', () => {
   })
 
   it('starts over when the key of the vault is dead and the account has no encryption', async () => {
-    // The device that reserved the key died before building anything
     const encryption = new InMemoryEncryption({
       validKey: KEY,
       security: NEW_ACCOUNT

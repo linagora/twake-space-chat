@@ -36,7 +36,6 @@ import { CallDeviceMenu } from './CallDeviceMenu'
 import { takeFocusRequest } from './callPlacement'
 import { describeCallError, useCallMediaUpdates } from './useCall'
 
-/** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
 function meetControls(
   meet: MeetView,
   controls: CallControls,
@@ -56,8 +55,6 @@ function meetControls(
             label: isRecording ? t('call.recordStop') : t('call.record'),
             icon: <Icon icon={RecordCircle} />,
             isPressed: isRecording,
-            // Meet runs one recording in a room. In place, not hidden: the
-            // other button may just have been pressed, and keeps the focus
             isBusy: busy.has('call-record') || isTranscribing,
             'data-testid': 'call-record',
             onClick: () => {
@@ -113,7 +110,6 @@ function meetControls(
   ]
 }
 
-/** The video of a tile, attached to LiveKit while it is shown. */
 function TileVideo({
   controls,
   tileId,
@@ -123,7 +119,6 @@ function TileVideo({
   controls: CallControls
   tileId: string
   isLocal: boolean
-  /** The own camera, as in a mirror: never a shared screen. */
   isMirrored: boolean
 }): ReactElement {
   const element = useRef<HTMLVideoElement>(null)
@@ -131,9 +126,6 @@ function TileVideo({
     const video = element.current
     return video ? controls.media.attach(tileId, video) : undefined
   }, [controls, tileId])
-  // The own picture is silent: no echo of the own voice. A live call has no
-  // caption track; its sound plays apart, in hidden audio elements
-  // (LiveKitCallMedia); live captions: docs/accessibility.md
   return (
     // eslint-disable-next-line jsx-a11y-x/media-has-caption
     <video
@@ -147,11 +139,6 @@ function TileVideo({
   )
 }
 
-/**
- * The call of the room, when the user is in it. `fills`: the call takes the
- * place it is given (beside the conversation, on a large screen; `always`:
- * alone in a small frame too).
- */
 export function CallView({
   roomId,
   fills = false,
@@ -159,7 +146,6 @@ export function CallView({
 }: {
   roomId: string
   fills?: boolean | 'always'
-  /** Sends the call to its window; absent where it has none. */
   onDetach?: () => void
 }): ReactElement | null {
   const { t } = useI18n()
@@ -168,7 +154,6 @@ export function CallView({
   useCallMediaUpdates(controls)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const [callError, setCallError] = useState<string | null>(null)
-  // The controls that wait for the browser or the call server
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const isInThisCall = controls?.currentRoomId() === roomId
   const run = (
@@ -189,7 +174,6 @@ export function CallView({
       })
     })()
   }
-  /** A change of the own media; a cancelled screen share says nothing. */
   const toggleMedia = (
     id: string,
     kind: 'microphone' | 'camera' | 'screen',
@@ -207,7 +191,6 @@ export function CallView({
     }
   }, [])
   if (!controls || !isInThisCall) return null
-  /** Read at each opening: one may have been plugged in since. */
   const loadDeviceMenu =
     (kinds: readonly CallDeviceKind[]) =>
     async (): Promise<(close: () => void) => ReactElement> => {
@@ -217,7 +200,6 @@ export function CallView({
           ...(await controls.media.fetchDevices(kind))
         }))
       )
-      // The blur is offered where the browser can process the camera
       const hasBackground =
         kinds.includes('videoinput') &&
         (await controls.media.supportsBackgroundEffect())
@@ -282,8 +264,6 @@ export function CallView({
               {t('call.soundBlocked')}
             </Alert>
           ) : null}
-          {/* The recording as the call server says it, never as asked (D8); the
-            last two lines of the captions */}
           <CallBanner
             recordingLabel={
               controls.media.recordingMode() ? t('call.recording') : null
@@ -345,8 +325,6 @@ export function CallView({
       }))}
       controls={[
         {
-          // Off: crossed out and red, as in every call app
-          // A toggle: its name stays, `aria-pressed` says its state (WAI-ARIA)
           label: t('call.microphone'),
           icon: <Icon icon={isMuted ? MicOff : Mic} />,
           isPressed: !isMuted,

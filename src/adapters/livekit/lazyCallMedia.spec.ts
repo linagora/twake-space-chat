@@ -50,8 +50,6 @@ describe('lazyCallMedia', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
-  // Need of 2026-11-21 (the screen before a call shows the camera as the call
-  // will send it): the preview is the camera of the media, opened before any call
   it('opens the camera of the screen before a call on the loaded media, and puts that one out', async () => {
     const inner = new InMemoryCallMedia()
     const load = jest.fn(() => Promise.resolve(inner))

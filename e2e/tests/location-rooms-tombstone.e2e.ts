@@ -1,5 +1,3 @@
-// Parity with the Flutter client: a place shared by another client, a room
-// linked after « # » in the composer, and a room that was upgraded.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -58,7 +56,6 @@ test('a room picked after « # » is linked and opens in the app, never a conver
   await openRoom({ screen }, `Linker ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
-  // A room named after its members is a conversation with people: not offered
   await expect(
     screen.getByTestId('room-row').filter({ hasText: `Peer${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
@@ -80,7 +77,6 @@ test('a room picked after « # » is linked and opens in the app, never a conver
     'href',
     `https://matrix.to/#/%23${alias}%3Alocalhost`
   )
-  // Other clients get the same link, and nobody is notified
   const content = await bobReadsLastContent(roomId)
   expect(content['m.mentions']).toEqual({})
   expect(String(content.formatted_body)).toContain(
@@ -112,15 +108,12 @@ test('an upgraded room gives its composer to a button to the new room', async ({
   await expect(screen.getByTestId('composer-input')).toHaveCount(0)
 
   await notice.getByRole('button', { name: 'Open the new room' }).click()
-  // The new room carries the name and the creation of the old one
   await expect(screen.getByTestId('room-replaced')).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeVisible()
-  // The new room has taken the row of the old one (#462)
   await expect(
     screen.getByTestId('room-row').filter({ hasText: name })
   ).toHaveCount(1)
 
-  // The new room leads back to the history of the old one (#462)
   const predecessor = screen.getByTestId('room-predecessor')
   await expect(predecessor).toContainText('This chat continues an older one.')
   await predecessor.getByRole('button', { name: 'See older messages' }).click()

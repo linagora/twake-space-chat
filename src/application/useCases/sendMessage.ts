@@ -9,22 +9,16 @@ import { isRoomMention, type Mention } from '@/domain/mention'
 export type SendMessageUseCaseError =
   'empty_message' | 'unknown_command' | SendMessageError
 
-/** `unsentId`: the message the timeline keeps as not sent, to send again. */
 export type SendMessageUseCaseResult =
   | { ok: true }
   | { ok: false; error: SendMessageUseCaseError; unsentId?: string }
 
 export interface SendMessageOptions {
   input: InputMethod
-  /** The message this one answers. */
   replyToId?: string | null
-  /** The people picked while writing; only those the text still names are notified. */
   mentions?: readonly Mention[]
-  /** Those of the bots of the room; a text that starts with one goes out as a command for its bot. */
   commands?: readonly BotCommand[]
-  /** « Send without sound »: the message is marked so that no sound plays for it. */
   isSilent?: boolean
-  /** The meeting of Twake Calendar the text announces (D769). */
   meeting?: AnnouncedMeeting
 }
 

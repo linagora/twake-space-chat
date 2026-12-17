@@ -5,7 +5,6 @@ import { DRIVE_SAVES_TYPE } from '@/domain/extensions'
 
 const MAX_MARKS = 500
 
-/** The messages saved to Twake Drive, in the account data of their room (D904). */
 export class MatrixDriveSaves implements DriveSaves {
   readonly #client: MatrixClient
 

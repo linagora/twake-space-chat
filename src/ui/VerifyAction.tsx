@@ -10,10 +10,6 @@ import { describeError } from './describeError'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * « Verify » (compare emojis, D418) in the card of a person; « Verified »
- * once cross-signing says so. Nothing while this device cannot sign them.
- */
 export function VerifyAction({
   userId,
   onFailed
@@ -28,7 +24,6 @@ export function VerifyAction({
     queryKey: chatKeys.userTrust(accountKey, userId),
     queryFn: () => app.encryption.verification.fetchTrust(userId)
   })
-  // The signature of the person lands after the dialog is done
   useEffect(
     () =>
       app.encryption.subscribeIdentityChange(userId, () => {

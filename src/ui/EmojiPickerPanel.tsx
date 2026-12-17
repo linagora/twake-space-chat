@@ -8,11 +8,6 @@ import { loadEmojiCatalog } from './emojis'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useI18n } from './useI18n'
 
-/**
- * The emoji picker with the full set, searched by name in the language of the
- * user. The set loads when the picker opens; the recent emojis show at once and
- * every pick is remembered.
- */
 export function EmojiPickerPanel({
   label,
   labelFor,

@@ -9,12 +9,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
 
-/*
- * Need: the notes room of the user (« My notes (you) ») is pinned at the very
- * top of the room list, right after the assistant room if there is one, and is
- * not filed in the section of its kind.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!x', search: '', state: null }),
   useMatch: () => null,

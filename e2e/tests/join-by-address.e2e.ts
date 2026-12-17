@@ -20,7 +20,6 @@ test('Ctrl+K offers to join a room of another server named by its address', asyn
 
   await browser.keyboard.press('Control+k')
   await screen.getByTestId('switcher-input').fill('#lobby:other.example')
-  // A Join row, nothing joined yet: Enter only opens the preview (D581)
   await expect(screen.getByTestId('switcher-option').first()).toContainText(
     'Join',
     { timeout: 10_000 }

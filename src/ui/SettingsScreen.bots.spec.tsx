@@ -16,8 +16,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SettingsScreen } from './SettingsScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-// D946: the « Bots » entry of the Settings shows where the side service
-// answers for the bot accounts, and nowhere else.
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useParams: () => ({}),

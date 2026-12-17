@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-03: a table that must be scrolled cannot be understood.
-// Every table of a message, and of the caption of an album, opens in a window
-// (as a code block does); `t` answers its key.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'

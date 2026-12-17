@@ -1,7 +1,3 @@
-// The pane of a conversation, as a user sees it: the header (name, members,
-// search, « … »), the card of a new chat, and the composer, or the disabled
-// one where the user only reads. Pinned before the pane is split into
-// smaller parts, which must change nothing on screen.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -91,7 +87,6 @@ test('a long chat loads its earlier messages from the head of the timeline', asy
   const stamp = String(Date.now())
   const name = `Pane history ${stamp}`
   const first = `First of all ${stamp}`
-  // More than a page after the first message: it is not read at once
   await createRoomWithOldMessage(name, first, 80)
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
@@ -100,7 +95,6 @@ test('a long chat loads its earlier messages from the head of the timeline', asy
   await expect(timeline).toContainText('filler 79', { timeout: 30_000 })
   await expect(timeline).not.toContainText(first)
   const older = screen.getByRole('button', { name: 'Load earlier messages' })
-  // A page at a time, until the first message is there
   for (let page = 0; page < 5; page += 1) {
     if ((await screen.getByText(first).count()) > 0) break
     const before = await screen.getByTestId('message').count()
@@ -112,7 +106,6 @@ test('a long chat loads its earlier messages from the head of the timeline', asy
   await expect(
     screen.getByTestId('message').filter({ hasText: first })
   ).toBeVisible()
-  // The history is all read: nothing older to load
   await expect(older).toHaveCount(0)
 })
 
@@ -149,11 +142,9 @@ test('a chat that opened empty says the first message of someone else to a scree
   await aliceInvitesBob(roomId)
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
-  // The room is read, and empty
   await expect(screen.getByTestId('empty-conversation')).toBeVisible({
     timeout: 30_000
   })
-  // The history of the room is not said as it opens
   await expect(screen.getByTestId('timeline').getByRole('status')).toHaveText(
     ''
   )
@@ -193,19 +184,15 @@ test('coming back to the room keeps the position of the message a link led to, t
   const latest = screen
     .getByTestId('message')
     .filter({ hasText: `after ${stamp} 24` })
-  // Right after the jump: highlighted
   await expect(linked).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
 
-  // The room again from the list: the link leaves the address and the
-  // position is kept, the linked message on screen, the latest further down
   await openRoom({ screen }, name)
   await expect(browser).not.toHaveURL(/\?event=/)
   await expect(linked).toBeVisible()
   await expect(latest).toHaveCount(0)
 
-  // About 2 s after the jump, with no press, the highlight is gone (D693)
   await expect(linked).not.toHaveAttribute('data-highlighted', 'true', {
     timeout: 10_000
   })

@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// The card of a file shared from Twake Drive under a message: the name, what
-// it is and its size, « Twake Drive », a file or a folder icon, and a link
-// that opens the share in a new tab. What it says comes in its props, already
-// in the language of the reader (the screen decides the words).
 import { screen } from '@testing-library/react'
 import { type ComponentProps } from 'react'
 

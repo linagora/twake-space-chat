@@ -23,27 +23,14 @@ import { roomListQuery, roomPreviewQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/** The picture of the room on the card. */
 const AVATAR_SIZE = 40
 
-/** A link of a text that points at a room alone, as written in the text. */
 export interface RoomLink {
   href: string
   roomId: string
-  /** The servers to join through, named by the link. */
   via: readonly string[]
 }
 
-/**
- * The first link of a message that points at a room with no event (a link
- * of Twake Chat, or of matrix.to, to a room id or an address); null when it
- * has none. A link to a message is the card of that message (D827).
- *
- * Used by: MessageItem, once per bubble, on the links it already extracted.
- *
- * @param parseLink - the reader of links of MessageItem (it knows the rooms
- * of the list by their alias)
- */
 export function findRoomLink(
   hrefs: readonly string[],
   parseLink: (href: string) => ParsedPermalink | null
@@ -59,28 +46,12 @@ export function findRoomLink(
 
 interface LinkedRoomProps<Link> {
   link: Link
-  /** The text of the message, to tell a link alone. */
   text: string
-  /** The message is read in an encrypted room (D211). */
   isEncrypted: boolean
-  /** Goes to the room, as a click on the link does. */
   onOpen: (roomId: string, eventId: null, via: readonly string[]) => void
-  /** The text as the bubble draws it. */
   children: ReactNode
 }
 
-/**
- * A message and, when it links a room, the card of that room under the
- * text; the card alone when the text is only the link. Without such a link,
- * or while its summary is asked, the text stays as it is, link included.
- *
- * How it works: without a link it returns its children and runs no hook, so
- * the bubbles of every other message pay nothing; with one it mounts the
- * component that reads the room list and, for a room the reader is not in,
- * asks the summary.
- *
- * Used by: MessageItem.
- */
 export function LinkedRoom({
   link,
   ...rest
@@ -88,13 +59,6 @@ export function LinkedRoom({
   return link ? <LinkedRoomCard link={link} {...rest} /> : rest.children
 }
 
-/**
- * What the card needs of a room: the room of the list, else (outside an
- * encrypted room) the summary of the link screen, a query keyed by account,
- * room and servers, asked once per page (`roomPreview` does not follow the
- * sync) and shared by every bubble that links the room. `isReady` is false
- * while the list or the summary is coming, or the summary failed.
- */
 function useRoomCardData(
   link: RoomLink,
   isEncrypted: boolean
@@ -104,15 +68,10 @@ function useRoomCardData(
   isReady: boolean
 } {
   const { app, accountKey } = useChatApp()
-  // No `select`: the list shares its structure by `keepUnchangedRooms`, which
-  // reads a result as a list
   const { data: entries, isSuccess: isListed } = useQuery(
     roomListQuery(app, accountKey)
   )
   const room = entries?.find(entry => entry.room.id === link.roomId)?.room
-  // D211: an encrypted room never asks the homeserver about a room unknown.
-  // Not before the list is read: until then the room, and whether the
-  // reading room is encrypted, are not known.
   const isAsked = isListed && !room && !isEncrypted
   const { data: preview } = useQuery({
     ...roomPreviewQuery(app, accountKey, link.roomId, link.via),
@@ -126,12 +85,6 @@ function useRoomCardData(
   }
 }
 
-/**
- * What a click does: `open` goes to the room (a click on the card, or the
- * button « Open » / « View »); `act` is the button: open, or join / ask
- * through the servers of the link, a toast when it fails, then the room for
- * a join.
- */
 function useCardActions({
   link,
   action,
@@ -172,10 +125,6 @@ function useCardActions({
   return { open, act }
 }
 
-/**
- * The asked half: reads the room, and draws its card once it is known; until
- * then the link stays as it is.
- */
 function LinkedRoomCard({
   link,
   text,
@@ -201,7 +150,6 @@ function LinkedRoomCard({
   )
 }
 
-/** The picture of the room, else the neutral mark of a card with no facts. */
 function CardPicture({
   facts,
   name,
@@ -223,7 +171,6 @@ function CardPicture({
   )
 }
 
-/** The card of a room whose facts are read: its one button, its clicks. */
 function ResolvedCard({
   link,
   room,

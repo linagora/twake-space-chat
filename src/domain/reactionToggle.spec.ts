@@ -1,5 +1,3 @@
-// Clément, 2026-11-23: a reaction toggled shows at once, before the server
-// answers: what the screen shows is the reactions with the user's toggle.
 import { aMessage } from '@/test/builders'
 
 import { type Reaction, type ReactionSender } from './message'

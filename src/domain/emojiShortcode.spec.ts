@@ -52,12 +52,6 @@ describe('findEmojiQuery', () => {
   })
 })
 
-/*
- * Need of 2026-11-25 (Clément): every emoji of the picker is reachable by
- * « :name » in the composer; `:clown` finds 🤡. The names come from the
- * shortcode sets of emojibase-data (keys are hexcodes), after the names
- * written by hand, which keep the rank of the favourites.
- */
 describe('buildShortcodeTable', () => {
   const CLOWN = { hexcode: '1F921', unicode: '🤡' }
   const THUMBS_UP = { hexcode: '1F44D', unicode: '👍' }

@@ -13,10 +13,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { App } from './App'
 
-// An account the server signed out while others stay (D373) says so in a
-// toast, « Add again », that stays until closed (it has an action, D636);
-// « Add again » opens the add-account dialog for that account
-
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, options?: { name?: string }) =>
@@ -25,7 +21,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// The screens around the toast: not what this spec checks
 jest.mock('react-router', () => ({
   BrowserRouter: ({ children }: { children: unknown }) => children
 }))

@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-02: the pill of a person shows « @ » before the name, in
-// the composer too. The « @ » is drawn by CSS from the attribute of the mark;
-// the text of the field, so what is sent, stays as typed.
 import { markdownHtml } from './MarkdownField'
 
 const names = (...picked: string[]): RegExp =>

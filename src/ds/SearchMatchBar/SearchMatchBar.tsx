@@ -1,6 +1,3 @@
-// Local design system: the bar of a search in a conversation, under its
-// header: what was searched, « 2 of 5 », ↑ to an older match, ↓ to a newer
-// one, × to close, as in Slack. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Cross, Down, Icon, Magnifier, Up } from '@linagora/twake-icons'
@@ -9,16 +6,12 @@ import { Box } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface SearchMatchBarProps {
-  /** What was searched. */
   query: string
-  /** « 2 of 5 ». */
   position: string
   olderLabel: string
   newerLabel: string
   closeLabel: string
-  /** Null at the oldest match: the button is disabled. */
   onOlder: (() => void) | null
-  /** Null at the newest match. */
   onNewer: (() => void) | null
   onClose: () => void
 }

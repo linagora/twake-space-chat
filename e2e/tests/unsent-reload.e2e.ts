@@ -16,7 +16,6 @@ test('a message left « Not sent » is back in the composer after a reload (#685
 }) => {
   const name = `Unsent ${String(Date.now())}`
   await createRoom(name, 'hello')
-  // The client runs in the page: the route below stands for a dropped network
   await browser.addInitScript(
     'Object.defineProperty(window, "SharedWorker", { value: undefined })'
   )
@@ -38,7 +37,6 @@ test('a message left « Not sent » is back in the composer after a reload (#685
   await expect(screen.getByTestId('composer-input')).toHaveValue(text, {
     timeout: 30_000
   })
-  // Never sent behind the user's back
   await expect(
     screen.getByTestId('message').filter({ hasText: text })
   ).toHaveCount(0)

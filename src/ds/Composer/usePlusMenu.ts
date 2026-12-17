@@ -7,33 +7,21 @@ import {
   type PlusSources
 } from './plusRows'
 
-/** What the « + » menu holds and does, for the button, the search and the panel. */
 export interface PlusMenu {
   isOpen: boolean
-  /** The menu has more than the file of the computer: « + » opens a panel. */
   hasPanel: boolean
-  /** Of the listbox, for `aria-controls`. */
   id: string
   query: string
-  /** The rows the query leaves. */
   rows: readonly PlusRow[]
-  /** The row the arrows are on; undefined when none is left. */
   activeRow: PlusRow | undefined
-  /** The DOM id of a row. */
   rowId: (row: PlusRow) => string
   toggle: () => void
-  /** `refocus`: the focus goes back to the draft (Escape). */
   close: (refocus?: boolean) => void
   search: (query: string) => void
   move: (step: 1 | -1) => void
   run: (row: PlusRow, input: 'pointer' | 'keyboard') => void
 }
 
-/**
- * Closes the menu on a press outside the composer and its panel. A listener
- * on the document (outside React), added while the menu is open and removed
- * with it.
- */
 function useCloseOnOutsideClick(
   isOpen: boolean,
   setIsOpen: (isOpen: boolean) => void
@@ -55,18 +43,6 @@ function useCloseOnOutsideClick(
   }, [isOpen, setIsOpen])
 }
 
-/**
- * The state of the « + » menu with search: open or not, what was typed, the
- * row the arrows are on, and the rows the query leaves.
- *
- * How it works: plain state; the rows are computed while rendering from the
- * sources and the query (never stored). A click outside the composer closes
- * the menu (a listener on the document, removed with the menu). Closed with
- * Escape, an Effect gives the focus back to the draft once its field shows
- * again (`onRefocus`): it synchronises with the DOM focus, outside React.
- *
- * Used by: Composer (the button, the search and the panel read it).
- */
 export function usePlusMenu(
   sources: PlusSources,
   onRefocus: () => void

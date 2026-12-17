@@ -1,6 +1,5 @@
 import { PACMAN_SRC, PACMAN_STYLE, splitPacman } from './pacman'
 
-/** The nodes of `piece`s with a Pac-Man image between each two. */
 function pacmanNodes(pieces: string[]): Node[] {
   return pieces.flatMap((piece, index) => {
     const words = document.createTextNode(piece)
@@ -13,14 +12,6 @@ function pacmanNodes(pieces: string[]): Node[] {
   })
 }
 
-/**
- * The sanitised `html` with each « :v » of its text drawn as the Pac-Man
- * image. Code, pre, links and spoilers keep the text. A template parses
- * without running or loading anything; the image is added after the
- * sanitising, so it never goes through it.
- *
- * Used by: RichText, for a formatted message.
- */
 export function pacmanHtml(html: string): string {
   if (!/:v/i.test(html)) return html
   const template = document.createElement('template')

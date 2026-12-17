@@ -1,5 +1,3 @@
-// Clément, 2026-12-03: a link to a room in a message shows a card with one
-// button that depends on the reader. This is the choice of that button.
 import { roomCardAction } from './roomLinkCard'
 import { type RoomPreview } from './roomManagement'
 
@@ -68,7 +66,6 @@ describe('roomCardAction', () => {
   it('only offers to view a room that is not in the list, in an encrypted room (D211)', () => {
     expect(ask({ isEncrypted: true, preview: undefined })).toBe('view')
     expect(ask({ isEncrypted: true, preview: null })).toBe('view')
-    // Even when another screen already asked: the card follows the room it is in
     expect(ask({ isEncrypted: true })).toBe('view')
   })
 

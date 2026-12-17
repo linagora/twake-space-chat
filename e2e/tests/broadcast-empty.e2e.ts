@@ -1,5 +1,3 @@
-// An empty broadcast channel: under the mascot, the day it was made, its
-// name, what a broadcast channel is for, and a button that invites its followers.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -30,15 +28,12 @@ test('an empty broadcast channel says when it was made, what it is for and invit
   await expect(screen.getByTestId('add-members-submit')).toBeVisible()
 })
 
-// Never over the room lines: a card centred over the whole conversation is
-// only for a room without any line
 test('an empty broadcast channel shows its card under the room lines, in the flow, never over them', async ({
   app,
   browser,
   screen
 }) => {
   const name = `Announce under lines ${String(Date.now())}`
-  // « Alice created », « Bob joined »: no message yet
   await aliceBroadcastBobJoined(name)
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
@@ -76,7 +71,6 @@ test('an empty broadcast channel shows its card under the room lines, in the flo
         line => line.getBoundingClientRect().bottom <= box.top
       ),
       isInFlow,
-      // Still centred across the conversation
       isCentredAcross:
         Math.abs(box.left + box.width / 2 - (area.left + area.width / 2)) < 40
     }
@@ -98,7 +92,6 @@ test('an empty channel and the nothing-selected pane share one borderless card s
   await aliceBroadcastBobJoined(name)
   await signIn({ app, browser, screen })
 
-  // Nothing selected: the mascot sits in the shared card
   const cardOf = (testId: string) =>
     browser.evaluate((id: string) => {
       const el = document.querySelector(`[data-testid="${id}"]`)
@@ -110,7 +103,6 @@ test('an empty channel and the nothing-selected pane share one borderless card s
     timeout: 30_000
   })
   const none = await cardOf('empty-illustration')
-  // No border: a bordered card looks like a button (#1044); still rounded
   expect(none).toMatch(/^0px 14px /)
 
   await openRoom({ screen }, name)

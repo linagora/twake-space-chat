@@ -33,8 +33,6 @@ import { membersQuery } from './queries'
 import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
 
-// ponytail: the author, date and file filters are hidden for now (D-Clément,
-// 2026-10-19); flip to bring them back, the code stays.
 const SHOWS_ADVANCED = false as boolean
 
 export function RoomSearch({
@@ -43,15 +41,12 @@ export function RoomSearch({
   onBack
 }: {
   roomId: string
-  /** The way back to the info: the field then sits beside an arrow. */
   onBack?: () => void
-  /** A result opened: the info panel gives way to the conversation. */
   onShown: () => void
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const [, setSearchParams] = useSearchParams()
-  // A message found opens in the conversation
   const show = (messageId: string): void => {
     setSearchParams(params => {
       params.set('event', messageId)
@@ -59,7 +54,6 @@ export function RoomSearch({
       return params
     })
   }
-  // No match, or a cleared search: no message stays highlighted
   const hideFound = (): void => {
     setSearchParams(params => {
       params.delete('event')
@@ -76,13 +70,10 @@ export function RoomSearch({
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const filter = {
     query,
-    // Folded, the advanced search filters nothing
     senderId: !isAdvanced || senderId === '' ? null : senderId,
     since: !isAdvanced || since === '' ? null : new Date(since).getTime(),
     hasFile: isAdvanced && hasFile
   }
-  // The run of « Search older » on screen: « Stop » ends it and keeps what it
-  // found, cancelling it (new words, another room) drops what it finds
   const olderRun = useRef<{ controller: AbortController; dropped: boolean }>(
     null
   )
@@ -119,7 +110,6 @@ export function RoomSearch({
               messageIds: found.messages.map(message => message.messageId)
             }
       )
-      // A new match older than the others: the one on screen stays
       if (!(result?.ok && result.messages.length > 0)) {
         const newest = found.messages[0]
         if (newest) show(newest.messageId)
@@ -129,7 +119,6 @@ export function RoomSearch({
       setOlderOutcome(t('info.searchOlder_failed'))
     }
   })
-  // The focus follows the press: on « Stop » while it runs, back after
   const stopButton = useRef<HTMLButtonElement>(null)
   const olderButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -143,7 +132,6 @@ export function RoomSearch({
     setOlderOutcome('')
     setHasRunOlder(false)
   }
-  // Another room, or none: nothing goes on reading in the background
   useEffect(
     () => () => {
       if (olderRun.current) olderRun.current.dropped = true
@@ -156,7 +144,6 @@ export function RoomSearch({
     onSuccess: found => {
       setResult(found)
       if (!found.ok) return
-      // The bar under the header goes through them, from the newest
       setRoomSearchMatches(
         accountKey,
         roomId,
@@ -175,8 +162,6 @@ export function RoomSearch({
 
   return (
     <Stack paddingX={2} paddingY={1} gap={1}>
-      {/* The field is a form of its own (SearchBar of twake-mui): never
-          inside another one, whose submit would reload the page */}
       <Stack direction="row" align="center" gap={1}>
         {onBack ? (
           <IconAction
@@ -187,7 +172,6 @@ export function RoomSearch({
             <Icon icon={Previous} />
           </IconAction>
         ) : null}
-        {/* The whole width beside the arrow */}
         <Stack grow>
           <SearchField
             size="small"
@@ -195,13 +179,10 @@ export function RoomSearch({
             value={query}
             onChange={event => {
               setQuery(event.target.value)
-              // The result of the former text is no longer the answer
               cancelOlder()
               setResult(null)
               setRoomSearchMatches(accountKey, roomId, null)
             }}
-            // Replaces the handler of SearchBar, which spreads its props after
-            // it: the page must not be submitted
             onSubmit={event => {
               event.preventDefault()
               cancelOlder()
@@ -223,7 +204,6 @@ export function RoomSearch({
           />
         </Stack>
       </Stack>
-      {/* The author, the date and the files: an advanced search, folded */}
       {SHOWS_ADVANCED ? (
         <Stack direction="row">
           <Button
@@ -244,7 +224,6 @@ export function RoomSearch({
           </Button>
         </Stack>
       ) : null}
-      {/* Unfolds under its button (D34), as a space in the room list */}
       <Collapse in={SHOWS_ADVANCED && isAdvanced} {...UNFOLD} unmountOnExit>
         <form
           onSubmit={event => {
@@ -316,7 +295,6 @@ export function RoomSearch({
           </Stack>
         </form>
       </Collapse>
-      {/* The count, said when a search ends (WCAG 4.1.3) */}
       <LiveStatus
         text={
           olderOutcome ||
@@ -330,8 +308,6 @@ export function RoomSearch({
       {result?.ok && result.messages.length === 0 ? (
         <CenteredState text={t('info.searchNone')} data-testid="search-empty" />
       ) : null}
-      {/* Only the history this device has read was searched (D21): the
-          older one can be read back, page by page, until something shows */}
       {result?.ok && !result.isComplete ? (
         <Stack gap={1} data-testid="search-incomplete">
           {result.messages.length === 0 ? (

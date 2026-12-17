@@ -48,9 +48,6 @@ describe('readDisplayPreferences', () => {
   })
 })
 
-// The eye of the Markdown preview of the composer (D803) is hidden unless the
-// user turns « Markdown preview » on (Clément, 2026-11-25): a choice of this
-// device, off by default, anything but a stored yes reads as off.
 describe('readDisplayPreferences, the Markdown preview', () => {
   beforeEach(() => {
     jest.resetModules()
@@ -113,8 +110,6 @@ describe('readDisplayPreferences, the Markdown preview', () => {
   })
 })
 
-// « Pop calls out into a window » (Clément, 2026-11-25): a choice of this
-// device, off by default; anything but a stored yes reads as off.
 describe('readDisplayPreferences, the pop out of calls', () => {
   const popOutCalls = (prefs: object): unknown =>
     (prefs as Record<string, unknown>).popOutCalls

@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// « Send an e-mail » of a profile is counted as `profile_email_opened` (D65);
-// the addresses of a message have their own event (`email_address_used`),
-// and this one must stay as it was for the profile. Without Twake Mail, the
-// mail app of the device opens. `t` answers its key.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { MenuList } from '@linagora/twake-mui'

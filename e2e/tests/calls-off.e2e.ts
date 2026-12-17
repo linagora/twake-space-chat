@@ -5,8 +5,6 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
 import { bobRoomAliceJoined } from './rooms'
 
-// CALLS_ENABLED=false (D855): no entry to a call shows, even where the
-// well-known names a LiveKit focus, as the local stack does
 const HOMESERVER = 'http://127.0.0.1:8008'
 
 test('with CALLS_ENABLED false, a room offers no call, neither in its header nor in its info', async ({

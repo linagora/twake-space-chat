@@ -18,10 +18,6 @@ export type SetAssistantSuggestions = (
   input: InputMethod
 ) => Promise<Result<'request_failed'>>
 
-/**
- * The user turns the suggestions of the assistant on or off (D139): off, it
- * reads none of their messages in channels and offers them nothing.
- */
 export function makeSetAssistantSuggestions(deps: {
   assistantSuggestions: AssistantSuggestions
   analytics: Analytics

@@ -22,7 +22,6 @@ export class InMemoryRecoveryVault implements RecoveryVault {
     if (this.#isFailing) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
-    // As ToM: the first key kept stays
     if (this.recoveryKey !== null && this.recoveryKey !== recoveryKey) {
       return Promise.resolve({ ok: false, error: 'already_kept' })
     }

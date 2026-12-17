@@ -1,21 +1,15 @@
-/** A link to a public share of Twake Drive, in a message. */
 export interface DriveShareLink {
-  /** The stack that serves the share: the host of the link without `-drive`. */
   stackUrl: string
   sharecode: string
-  /** The link as written, which the card opens. */
   href: string
 }
 
-/** A message shows no more cards than this: it is written by anyone. */
 const MAX_DRIVE_CARDS = 3
 
 const WEB_LINK = /https?:\/\/[^\s<>()]+/g
-// The end of a sentence is no part of a link
 const TRAILING_PUNCTUATION = /[.,;:!?'"\]]+$/
 const SHARE_PATH = /^\/(?:public|preview)$/
 
-/** The domain of Drive: the host of its template without the first label. */
 function driveDomainOf(driveUrlTemplate: string): string | null {
   const [, ...domain] = driveUrlTemplate
     ? new URL(driveUrlTemplate.replace(/\{[^}]*\}/g, 'x')).hostname.split('.')
@@ -41,13 +35,6 @@ function shareOfLink(href: string, domain: string): DriveShareLink | null {
   }
 }
 
-/**
- * The Drive shares a text links to, in the order of the text, once each,
- * three at most. The text is written by anyone: only a link on the domain of
- * `driveUrlTemplate` counts, so that no other site is ever asked.
- *
- * Used by: the cards of Drive files under a message.
- */
 export function driveShareLinksOf(
   text: string,
   driveUrlTemplate: string
@@ -110,7 +97,6 @@ const MIME_FAMILY: [RegExp, FileFamily][] = [
   [/wordprocessing|msword|^text\//, 'text']
 ]
 
-/** The upper-case extension of a name (`ZIP`), or null without one. */
 export function fileTypeLabel(name: string): string | null {
   const dot = name.lastIndexOf('.')
   return dot > 0 && dot < name.length - 1
@@ -118,7 +104,6 @@ export function fileTypeLabel(name: string): string | null {
     : null
 }
 
-/** The kind of a file, for its icon: by MIME type, else by extension. */
 export function fileFamilyOf(mime: string | null, name: string): FileFamily {
   const byMime = MIME_FAMILY.find(([pattern]) => pattern.test(mime ?? ''))
   return (

@@ -17,7 +17,6 @@ describe('AppBar', () => {
     )
 
     expect(screen.getByRole('img', { name: 'Twake Chat' })).not.toBeNull()
-    // The one banner of the page, as the bar of the platform is in its place
     expect(screen.getAllByRole('banner')).toHaveLength(1)
     for (const name of ['Help', 'Twake apps']) {
       const button = screen.getByRole('button', { name })

@@ -77,8 +77,6 @@ describe('OutgoingList, how each file is shown', () => {
   })
 })
 
-// Need of 2026-12-04: a file going up stands on the side its message will
-// land on, so the picture does not jump sideways once sent.
 describe('OutgoingList, the side of the files going up', () => {
   beforeEach(() => {
     localStorage.clear()

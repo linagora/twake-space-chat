@@ -14,13 +14,6 @@ import { type InputMethod } from '@/application/analytics/events'
 import { inputOf } from './analyticsCapture'
 import { useI18n } from './useI18n'
 
-/**
- * « Edit » of a scheduled message (#1185): its words in a text area, Save
- * and Cancel. Save is off while the text is empty or unchanged. Plain local
- * state, started from the message (`initialText`).
- *
- * Used by: ScheduledMessagesView.
- */
 export function ScheduledEditDialog({
   initialText,
   isBusy,
@@ -28,7 +21,6 @@ export function ScheduledEditDialog({
   onCancel
 }: {
   initialText: string
-  /** The request is on its way: no second one. */
   isBusy: boolean
   onSave: (text: string, input: InputMethod) => void
   onCancel: () => void
@@ -43,7 +35,6 @@ export function ScheduledEditDialog({
       onClose={onCancel}
       size="small"
       aria-labelledby={titleId}
-      // On the root, the element `dialog_left` reads its id from
       data-testid="scheduled-edit-dialog"
     >
       <DialogTitle id={titleId}>{t('chat.scheduledEdit')}</DialogTitle>

@@ -1,11 +1,5 @@
-// What the quote of a reply shows, and what it says to screen readers alone
-// (Clément, 2026-12-02, amends D834): the arrow, the quoted author, the text. Told by the computed style, whatever
-// the class names.
-
-/** The arrow, as text (U+FE0E), never as an emoji. */
 export const ARROW = '\u21A9\uFE0E'
 
-/** Clipped to one pixel: off the screen, still read aloud. */
 function isVisuallyHidden(element: Element): boolean {
   const { position, width, height, overflow } = getComputedStyle(element)
   return (
@@ -28,7 +22,6 @@ function wordsOf(root: Element, hidden: boolean): string {
     ) {
       isHidden ||= isVisuallyHidden(box)
     }
-    // A space between boxes: a CSS gap is no character
     if (isHidden === hidden) words += `${node.nodeValue ?? ''} `
   }
   return (
@@ -40,16 +33,10 @@ function wordsOf(root: Element, hidden: boolean): string {
   )
 }
 
-/** The words the eye reads in `root`, in order. */
 export const shownWords = (root: Element): string => wordsOf(root, false)
 
-/** The words of `root` only a screen reader gets. */
 export const hiddenWords = (root: Element): string => wordsOf(root, true)
 
-/**
- * The author as the eye reads it in the ghost: the one box that holds the
- * name alone, drawn (the copy of the caption is clipped to one pixel).
- */
 export function nameOf(quote: Element, name: string): HTMLElement {
   const names = [...quote.querySelectorAll<HTMLElement>('*')].filter(
     node =>
@@ -72,10 +59,6 @@ function ancestorsUpTo(node: Element, root: Element): Element[] {
   return boxes
 }
 
-/**
- * A style of `element`, or of the closest box above it (up to `root`) that
- * sets it: jsdom does not inherit.
- */
 export function styleUp(
   element: Element,
   root: Element,
@@ -88,7 +71,6 @@ export function styleUp(
   return ''
 }
 
-/** The one element that holds the arrow alone. */
 export function arrowOf(quote: Element): HTMLElement {
   const arrows = [...quote.querySelectorAll<HTMLElement>('*')].filter(
     node => node.textContent.trim() === ARROW
@@ -98,7 +80,6 @@ export function arrowOf(quote: Element): HTMLElement {
   return arrow
 }
 
-/** The ghost bubble: the box of the quote with rounded corners of 16 px. */
 export function ghostOf(quote: Element): HTMLElement {
   const ghosts = [quote, ...quote.querySelectorAll('*')].filter(
     node => getComputedStyle(node).borderRadius === '16px'

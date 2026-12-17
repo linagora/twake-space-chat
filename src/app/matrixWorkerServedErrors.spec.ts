@@ -3,14 +3,6 @@ import { type DiagnosticContext } from '@/application/ports/Diagnostics'
 
 import { connectRpc } from './rpc'
 
-// Issue #738: what the worker met must reach the error reporting of the
-// page. A method a tab calls on the worker that throws is one of those
-// failures: the tab that called gets the rejection, and the page reports it
-// too (through `tab.report`), even when the caller catches it and says nothing.
-//
-// The worker and the tab talk over a real message channel through the real
-// rpc; the Matrix client, the Web Locks and the watch of the store are doubles.
-
 const A = {
   homeserverUrl: 'https://hs.test',
   userId: '@a:hs.test',
@@ -142,8 +134,6 @@ describe('an error thrown in a method the worker serves', () => {
 })
 
 describe('a call on the port of an account the worker does not run', () => {
-  // WebKit relaunches a killed shared worker and reconnects the old page to
-  // it (Sentry 383): the calls of its focus meet a worker with no session.
   it('is a breadcrumb, never an error with the method as operation', async () => {
     const { worker, reports, close } = await connectedTab()
 

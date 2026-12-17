@@ -5,11 +5,6 @@ import { type MessageReader } from '@/domain/message'
 import { mainEventsOf } from './mainTimeline'
 import { displayNameOf } from './members'
 
-/**
- * The joined members, other than the user and the sender, who have read the
- * event: their receipt is on it or on a later event (`getUsersReadUpTo` only
- * knows the receipts placed exactly on the event).
- */
 export function readersOf(
   room: Room,
   event: MatrixEvent,
@@ -26,14 +21,6 @@ export function readersOf(
     )
 }
 
-/**
- * `readersOf(...).length > 0` for many events of one room, from one pass: the
- * furthest event of the main timeline each other member has read, found by
- * a bisection (what they have read is a prefix of the timeline), asked to
- * the SDK so that its rules stay (receipts, own messages, threads). The
- * answer then is a comparison of positions. An event outside the
- * main timeline, a thread root or a thread reply goes through `readersOf`.
- */
 export function makeIsReadByOthers(
   room: Room,
   userId: string | null,
@@ -44,7 +31,6 @@ export function makeIsReadByOthers(
     const id = event.getId()
     if (id && !positions.has(id)) positions.set(id, index)
   })
-  // The two furthest, so that the sender of a message can be left out
   let best: { id: string; upTo: number } | null = null
   let second: { id: string; upTo: number } | null = null
   for (const { userId: id } of room.getJoinedMembers()) {
@@ -71,7 +57,6 @@ export function makeIsReadByOthers(
   }
 }
 
-/** The position of the last event of the list the member has read; -1: none. */
 function furthestRead(
   room: Room,
   events: readonly MatrixEvent[],
@@ -105,15 +90,6 @@ export function toReader(room: Room, userId: string): MessageReader {
   }
 }
 
-/**
- * Each joined member, other than the user, under the newest of `messages`
- * they have read (D470), keyed by message id. A receipt on an event that is
- * no message (a reaction, a state) stops at the message before it; one out
- * of the loaded timeline counts only when the newest message is read. An
- * unthreaded receipt on a thread reply (a client without threads) stops at
- * the root of the thread at least. The sender of that message is left out:
- * their own message says they were there.
- */
 export function lastReadersOf(
   room: Room,
   messages: readonly MatrixEvent[],
@@ -146,11 +122,6 @@ export function lastReadersOf(
   return placed
 }
 
-/**
- * As `lastReadersOf`, for the replies of a thread: each joined member, other
- * than the user, under the newest reply they have read, keyed by reply id.
- * Left out when that reply is their own. The root is the room's, not here.
- */
 export function lastThreadReadersOf(
   room: Room,
   replies: readonly MatrixEvent[],

@@ -25,11 +25,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg'
 }
 
-/**
- * The GIF is downloaded through the proxy and sent as any image (uploaded to the
- * media repository, encrypted in an encrypted room): receivers never call
- * anyone (D63). Tracks the pick, never what was searched.
- */
 export function makeSendGif(deps: {
   gifs: Gifs
   sendAttachment: SendAttachment

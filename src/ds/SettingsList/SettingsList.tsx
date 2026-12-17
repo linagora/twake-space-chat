@@ -1,8 +1,3 @@
-// Local design system: the list of the settings, as the Flutter Twake Chat
-// draws it: the title, the user (picture, name, id), a row per section with
-// its icon and a chevron, the chosen one on the select state of the Twake UI
-// (action/select) with the primary blue for icon and label,
-// and the sign-out in red at the end. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Icon, Right } from '@linagora/twake-icons'
@@ -30,15 +25,11 @@ interface SettingsSection {
 
 export interface SettingsListProps {
   title: string
-  /** The user: picture, name, Matrix id. */
   profile: { avatar: ReactNode; name: string; id: string }
   sections: readonly SettingsSection[]
-  /** The section on screen: on light blue, `aria-current="page"`. */
   selectedId: string | null
   onSelect: (id: string) => void
-  /** The block of the user is a button that opens their Profile. */
   onOpenProfile: () => void
-  /** Profile on screen: the block of the user is selected as a row would be. */
   isProfileSelected?: boolean
   signOutLabel: string
   signOutIcon: ReactNode
@@ -59,7 +50,6 @@ export function SettingsList({
 }: SettingsListProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
-  // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const row = {
     gap: 2,
@@ -68,7 +58,6 @@ export function SettingsList({
     minHeight: isDense ? 40 : 56,
     ...(isDense && { py: 0.5 })
   } as const
-  // Light blue, as the Twake Chat mockup selects a conversation
   const selectable = {
     [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
     // eslint-disable-next-line no-restricted-syntax -- harmless: the selected row has the same colour with or without a hover
@@ -81,8 +70,6 @@ export function SettingsList({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <SidebarHeader title={title} level={2} />
-      {/* The way to Profile, which has no row of its own: the same inset
-          as the rows, so that its chevron lines up with theirs */}
       <ListItemButton
         data-testid="settings-profile"
         selected={isProfileSelected}

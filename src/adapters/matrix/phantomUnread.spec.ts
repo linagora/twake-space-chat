@@ -7,11 +7,6 @@ import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
 import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
-// The need: every message a counter counts can be seen and read by the user,
-// on the account on screen. Differential: for each kind of event someone else
-// can put in a room, what the unread count says against what the
-// conversation lists. A kind counted and not listed is a phantom.
-
 const ALICE = '@alice:twake.app'
 
 let counter = 0
@@ -56,7 +51,6 @@ const redacted = (): MatrixEvent => {
   return event
 }
 
-/** What the user can be told is unread, one kind of event from Alice at a time. */
 const KINDS: [string, () => MatrixEvent][] = [
   [
     'a text message',
@@ -116,7 +110,6 @@ const KINDS: [string, () => MatrixEvent][] = [
 
 const inRoom = async (...events: MatrixEvent[]): Promise<Room> => {
   const room = makeRoom()
-  // The target of an edit or a reaction is asked of the server: none here
   room.client.fetchRoomEvent = () =>
     Promise.resolve({
       event_id: '$other',
@@ -198,11 +191,6 @@ describe('what the threads count as unread against what the thread lists', () =>
 })
 
 describe('a space on the room list', () => {
-  // Pins the CURRENT behaviour. The space's own messages are counted because
-  // inside Twake Space the embed (/embed/rooms/:roomId) shows the space itself
-  // as the conversation when it has no General room (findSpaceGeneral, D129).
-  // The non-embedded app opens a card for it instead (D170, D542), where this
-  // count may be a phantom: open question, not fixed.
   it('still counts the unread messages of the space itself', async () => {
     const room = await inRoom(
       new MatrixEvent({

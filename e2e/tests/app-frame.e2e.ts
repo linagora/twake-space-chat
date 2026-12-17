@@ -6,8 +6,6 @@ import { openRoom, showRoomInfo, signIn } from './flows'
 import { createRoom } from './rooms'
 import { HOME_APP, routeTwakeServices } from './twakeServices'
 
-// The frame of Twake Chat (D29): the app bar above and the bottom bar under the list, always drawn; a
-// button without an action of the app is shown disabled
 test('the app bar and the bottom bar frame the chat, their buttons wired or disabled', async ({
   app,
   browser,
@@ -19,7 +17,6 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // One banner, with the logo; the bottom bar is a navigation of its own
   await expect(
     screen.getByRole('banner').getByRole('img', { name: 'Twake Chat' })
   ).toBeVisible()
@@ -33,10 +30,7 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
     'page'
   )
 
-  // Nothing behind them yet: shown, disabled
   await expect(rail.getByRole('button', { name: 'Contacts' })).toBeEnabled()
-  // Help opens a menu (D379): the shortcuts, support (disabled without a
-  // contact in the well-known) and About
   await screen.getByTestId('app-bar-help').click()
   await expect(screen.getByTestId('help-contact-support')).toBeVisible()
   await screen.getByTestId('help-shortcuts').click()
@@ -49,7 +43,6 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('app-bar-apps')).toBeDisabled()
 
-  // Settings opens the settings screen (D32), Chat comes back
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-notifications')).toBeVisible()
   await expect(screen.getByTestId('open-settings')).toHaveAttribute(
@@ -59,23 +52,16 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
   await expectNoAxeViolations(browser)
   await screen.getByTestId('nav-chat').click()
 
-  // « My profile » shows the profile of the user in the side pane of a room
   await openRoom({ screen }, name)
-  // The room screen is another frame: wait for it before opening a menu
   await expect(screen.getByTestId('timeline')).toContainText(`framed ${stamp}`)
-  // The frame fills the window: the panes scroll, never the page (a hidden
-  // status once stood a window high and pushed it down)
   const overflow = await browser.evaluate(
     () => document.documentElement.scrollHeight - window.innerHeight
   )
   expect(overflow).toBe(0)
-  // The info panel, taller than the window, scrolls itself, not the page
-  // (the card once hid its overflow)
   await browser.setViewport({ width: 1280, height: 480 })
   await showRoomInfo({ screen })
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   const pane = await browser.evaluate(() => {
-    // The side pane that holds it (D192)
     const side = document.querySelector<HTMLElement>(
       '[data-testid="info-panel"]'
     )?.parentElement
@@ -84,7 +70,6 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
     return {
       scrolled: side.scrollTop,
       page: document.documentElement.scrollHeight - window.innerHeight,
-      // At its end, the wheel stays there: the page does not bounce
       overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY
     }
   })
@@ -135,7 +120,6 @@ test('on a phone, the bottom bar shows with the room list only', async ({
   await expect(screen.getByRole('banner')).toBeVisible()
   await expectNoAxeViolations(browser)
 
-  // The settings (D32): their sections first, then one of them, and back
   await screen.getByTestId('back-to-list').click()
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-about')).toBeVisible()
@@ -148,8 +132,6 @@ test('on a phone, the bottom bar shows with the room list only', async ({
   await expect(screen.getByTestId('open-about')).toBeVisible()
 })
 
-// With a Twake platform (D64), the bar is the platform's: the sign-in at the
-// Twake SSO happens on the way, and its « Log out » signs out of Chat
 test('with a Twake platform, the bar of the platform frames the chat and logs out of it', async ({
   app,
   browser,
@@ -159,7 +141,6 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The platform took the id token in exchange for its own
   const bar = screen.getByTestId('twake-bar')
   await expect(bar).toHaveAttribute('data-status', 'ready', {
     timeout: 30_000
@@ -172,11 +153,9 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
     'href',
     HOME_APP
   )
-  // The bottom bar stays with the platform bar
   await expect(screen.getByTestId('nav-chat')).toBeVisible()
   await expectNoAxeViolations(browser)
 
-  // Without the account menu of Chat, the status is set from the profile
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('profile-set-status').click()
   await expect(screen.getByTestId('status-field')).toBeVisible()
@@ -197,7 +176,6 @@ test('the bar of the platform shows on a reload where the Twake SSO answers afte
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('twake-bar')).toBeVisible()
 
-  // Under the 3 s after which the page leaves for the SSO (D511)
   services.ssoDelayMs = 2_000
   await browser.reload()
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -206,8 +184,6 @@ test('the bar of the platform shows on a reload where the Twake SSO answers afte
   await expectNoAxeViolations(browser)
 })
 
-// The bottom bar under the room list (D182): Contacts, Activity, Chat,
-// Settings; Activity is its bell, left of Chat (D654)
 test('the bottom bar moves between Contacts, Activity, Settings and Chat', async ({
   app,
   browser,
@@ -217,7 +193,6 @@ test('the bottom bar moves between Contacts, Activity, Settings and Chat', async
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const bar = screen.getByRole('navigation', { name: 'Sections' })
   await expect(bar.getByRole('button')).toHaveCount(4)
-  // The chips of Library Twake (D221): pills with a line around
   const chip = await browser.evaluate(() => {
     const all = document.querySelector('[data-testid="room-view-all"]')
     if (!all) throw new Error('no chip')
@@ -232,7 +207,6 @@ test('the bottom bar moves between Contacts, Activity, Settings and Chat', async
     'aria-current',
     'page'
   )
-  // Activity is a tab of the bottom bar, left of Chat (D654)
   await screen.getByTestId('nav-activity').click()
   await expect(screen.getByTestId('activity')).toBeVisible()
   await expect(screen.getByTestId('nav-activity')).toHaveAttribute(

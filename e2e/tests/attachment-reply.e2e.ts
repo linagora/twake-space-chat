@@ -5,7 +5,6 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -30,12 +29,10 @@ test('a photo sent during a reply answers the quoted message', async ({
   await expect(screen.getByTestId('composer-context')).toBeVisible()
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  // The reply stays on while the photo waits above the field
   await expect(screen.getByTestId('composer-attachment')).toBeVisible()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
   await screen.getByTestId('composer-send').click()
 
-  // The image shows the quote, and the reply is over
   const sent = screen
     .getByTestId('message')
     .filter({ has: screen.getByTestId('image-preview') })

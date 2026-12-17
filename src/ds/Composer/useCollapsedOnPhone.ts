@@ -8,42 +8,13 @@ import {
 
 import { useIsPhone } from './rowButton'
 
-/** A press this recent explains a blur with no target (iOS: buttons take no focus). */
 const PRESS_MS = 600
 
-/** Without a visual viewport (or if the keyboard never shows), expand after this. */
 const KEYBOARD_WAIT_MS = 350
 
-/** What opens from the composer lives in a portal: a menu, a picker, a dialog. */
 const PORTALED = '[role="presentation"], [role="dialog"], [role="menu"]'
 
-/**
- * On a phone the composer (always the Modern one, D906) is one row (« + », the field,
- * the microphone) until it is used: the field has the focus, or something is
- * in it. Elsewhere it is never collapsed.
- *
- * How it works: React's `onFocus` / `onBlur` bubble (also from portals, so a
- * menu or a picker opened from the composer counts as inside). A blur with
- * no target is a tap on a button on iOS, or a tap outside: it is told apart by
- * a pointer press inside the composer a moment before (captured on the
- * root, before the blur), so the press is never swallowed by the collapse.
- *
- * Keyboard first: focusing the field does not expand it at once, or the
- * field would grow under the finger before the keyboard rises. It expands when
- * the visual viewport shrinks (the keyboard is up), or after a short wait.
- * The Android back key hides the keyboard but leaves the focus: once open, the
- * lowest viewport height seen is kept (the keyboard may rise after the wait),
- * and when the viewport grows back above it with nothing typed, the field is
- * blurred and collapses.
- *
- * Used by: Composer.
- */
-export function useCollapsedOnPhone({
-  hasContent
-}: {
-  /** Text, a file, a reply or an edit, a preview, an open tool: stays open. */
-  hasContent: boolean
-}): {
+export function useCollapsedOnPhone({ hasContent }: { hasContent: boolean }): {
   isCollapsed: boolean
   isPhone: boolean
   handlers: {
@@ -75,9 +46,6 @@ export function useCollapsedOnPhone({
         viewport?.removeEventListener('resize', onResize)
       }
     }
-    // Open: the keyboard going away with nothing typed is the back key. The
-    // keyboard may rise after we opened (fallback delay), so keep the lowest
-    // height seen: a shrink lowers it, only a growth above it is the back key.
     let lowest = base
     const onResize = (): void => {
       if (!viewport) return
@@ -109,7 +77,6 @@ export function useCollapsedOnPhone({
       },
       onBlur: event => {
         const to = event.relatedTarget
-        // Inside the composer, or in what it opened: still in use
         if (to?.closest(PORTALED) || event.currentTarget.contains(to)) return
         if (Date.now() - pressedAt.current < PRESS_MS) return
         setPhase('idle')

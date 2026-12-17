@@ -5,7 +5,6 @@ import { isRecord } from '@/domain/json'
 
 const PREFIX = STORAGE_KEYS.contactNames
 
-/** The names of the contacts in the storage of the browser, per account. */
 export class StorageContactNamesCache implements ContactNamesCache {
   readonly #storage: Storage
   readonly #key: string
@@ -47,7 +46,6 @@ export class StorageContactNamesCache implements ContactNamesCache {
   }
 }
 
-/** Forgets the names of the contacts of an account: at its sign-out. */
 export function clearContactNamesCache(
   storage: Pick<Storage, 'removeItem'>,
   accountKey: string

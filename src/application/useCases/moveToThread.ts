@@ -10,7 +10,6 @@ export type MoveToThreadResult =
   | {
       ok: false
       error: SendMessageError | 'cannot_thread' | 'original_kept'
-      /** Set when the copy is in the thread but the original stays. */
       threadId?: string
     }
 
@@ -21,13 +20,6 @@ export type MoveToThread = (
   threadId?: string
 ) => Promise<MoveToThreadResult>
 
-/**
- * Moves a message of the user into the thread `threadId` the user chose, or,
- * without one, a reply into the thread of the message it quotes: a copy
- * there, then the original deleted. A failed copy deletes nothing. A second call while the
- * move of that message runs joins it (one copy, one event), since the item
- * stays offered until the deletion lands.
- */
 export function makeMoveToThread(deps: {
   messageSender: Pick<MessageSender, 'saveCopyToThread' | 'saveRedaction'>
   analytics: Analytics

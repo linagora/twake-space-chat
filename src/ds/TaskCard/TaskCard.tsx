@@ -1,7 +1,3 @@
-// Local design system: a task of Twake Tasks under the message that links
-// it: its key, title and whether it is done, a line of what is known of its
-// estimate and due date, and its section and assignees, which the reader may
-// change where Tasks lets them. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Check, Icon } from '@linagora/twake-icons'
@@ -12,21 +8,15 @@ import { CAN_HOVER } from '@/ds/hover'
 import { TaskField, type TaskFieldMenu, type TaskFieldProps } from './TaskField'
 
 export interface TaskCardProps {
-  /** Where the task opens, in Tasks. */
   href: string
   taskKey: string
   title: string
-  /** The section of the task; null: it is in none. */
   status: string | null
   done: boolean
-  /** « Completed », in the language of the reader. */
   doneLabel: string
   assignees: readonly string[]
-  /** « Due Dec 24 », in the language of the reader; null: no date. */
   due: string | null
-  /** « Estimate 2 days », in the language of the reader; null: unknown. */
   estimate?: string | null
-  /** The words of the card, in the language of the reader. */
   labels: {
     open: string
     section: string
@@ -34,18 +24,12 @@ export interface TaskCardProps {
     noSection: string
     nobody: string
   }
-  /**
-   * Where the reader may change the section or the assignees: the field is
-   * a button that opens this menu. Absent: the value is shown as text, and
-   * a field with no value is not shown.
-   */
   sectionMenu?: TaskFieldMenu
   assigneesMenu?: TaskFieldMenu
 }
 
 const WIDTH = 320
 
-/** The state of the task, drawn only: a ring, filled with a tick once done. */
 function DoneMark({ done }: { done: boolean }): ReactElement {
   return (
     <Box
@@ -72,11 +56,6 @@ function DoneMark({ done }: { done: boolean }): ReactElement {
   )
 }
 
-/**
- * The estimate and the due date on one line, nothing where none is known.
- * Plain text: the spaces inside a part are non-breaking, so the one break
- * point is the normal space after the dot, never inside « Due Dec 24 ».
- */
 function DetailLine({
   estimate,
   due
@@ -96,7 +75,6 @@ function DetailLine({
   )
 }
 
-/** A field shows where it has a value, or a menu to choose one. */
 function fieldsOf({
   status,
   assignees,
@@ -127,15 +105,6 @@ function fieldsOf({
   ].filter(field => field !== null)
 }
 
-/**
- * A task as a card: the title and « Open » are links to Tasks in a new tab,
- * the fields under them are buttons or text; no button sits in a link.
- *
- * How it works: pure props, already in the language of the reader. The
- * colours come from `theme.vars` so that the card follows the dark scheme.
- *
- * Used by: ui/TaskCardOf.
- */
 export function TaskCard({
   href,
   taskKey,
@@ -177,9 +146,6 @@ export function TaskCard({
       <Box
         sx={{
           display: 'grid',
-          // The key, « Completed » and « Open » share the first line; the
-          // title and the detail line under it take the whole width.
-          // The DOM keeps the order of reading: key, title, then « Open ».
           gridTemplateColumns: 'minmax(0, 1fr) auto',
           gridTemplateAreas: '"meta open" "body body"',
           alignItems: 'center',
@@ -233,7 +199,6 @@ export function TaskCard({
               data-testid="task-card-link"
               aria-label={done ? `${title}, ${doneLabel}` : undefined}
               sx={theme => ({
-                // `&&`: out-ranks the blue `& a` of the message bubble
                 '&&': { color: theme.vars.palette.text.primary },
                 textDecoration: 'none'
               })}
@@ -279,9 +244,6 @@ export function TaskCard({
         <Box
           sx={{
             display: 'grid',
-            // One label column for every field (subgrid in TaskField) so
-            // that the values start at the same x; `minmax(0, 1fr)` lets a
-            // long value shrink to an ellipsis instead of pushing the card.
             gridTemplateColumns: 'max-content minmax(0, 1fr) auto',
             columnGap: 1,
             rowGap: 0.75,

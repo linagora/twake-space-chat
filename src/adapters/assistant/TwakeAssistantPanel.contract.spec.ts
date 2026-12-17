@@ -26,7 +26,6 @@ describe('TwakeAssistantPanel', () => {
     jest.restoreAllMocks()
   })
 
-  /** The intent of the stack, faked: the frame is made once started. */
   async function fakeIntents(): Promise<void> {
     const intents = await import('cozy-interapp')
     jest.spyOn(intents.default.prototype, 'create').mockImplementation((() =>
@@ -55,7 +54,6 @@ describe('TwakeAssistantPanel', () => {
       )) as never)
   }
 
-  /** The assistant shown last, once the sign-in and the intent are done. */
   async function last(): Promise<Started> {
     for (let turn = 0; turn < 30 && started.length === 0; turn += 1) {
       await new Promise(resolve => setTimeout(resolve, 0))

@@ -17,13 +17,11 @@ const isText = (value: unknown): value is string => typeof value === 'string'
 const textOrNull = (value: unknown): string | null =>
   isText(value) ? value : null
 
-/** The entries of a list of Tasks, read as untrusted. */
 function listOf(list: unknown): Fields[] {
   if (!Array.isArray(list)) throw new Error('Tasks sent no list')
   return list.filter(isFields)
 }
 
-/** The people of a list who can be shown: by name, else by e-mail. */
 const peopleOf = (list: unknown): TaskSummary['assignees'] =>
   listOf(list).flatMap(({ userId, name, email }) => {
     const displayName = textOrNull(name) ?? textOrNull(email)
@@ -42,10 +40,6 @@ const estimateOf = (value: unknown): number | null =>
     ? value
     : null
 
-/**
- * An editor of a live board may edit, when every assignee was read: their
- * list is sent whole, one left out would be removed.
- */
 const mayEdit = (
   board: Fields,
   task: Fields,
@@ -56,7 +50,6 @@ const mayEdit = (
   assignees.length === (task.assignees as unknown[]).length &&
   assignees.every(({ userId }) => userId !== null)
 
-/** The task of a board by its key; null when it is not there or not readable. */
 function summaryOf(board: Fields, key: string): TaskSummary | null {
   const task = listOf(board.tasks).find(one => one.key === key)
   if (!task || !isText(task.id) || !isText(task.title)) return null
@@ -78,23 +71,6 @@ function summaryOf(board: Fields, key: string): TaskSummary | null {
   }
 }
 
-/**
- * Twake Tasks, read and written with its regular API
- * (`{tasksUrl}/api/boards/{boardId}`) and the access token of the Twake SSO
- * of the reader, from their own browser, never through the homeserver.
- *
- * How it works: a task and the choices of its menus both come from the board
- * (`GET`), which can weigh megabytes: the reads of one board in flight at the
- * same time share one request. Nothing is kept once it ends, and a read that
- * starts after a write never takes the answer of a request older than it.
- * A read of a task that fails is null (no card); the choices and the writes
- * (`POST tasks/{id}/move`, `PUT tasks/{id}/assignees`) reject, so that the
- * card puts the old value back. A 401 never calls `onUnauthorized`: a card
- * must not send the reader to sign in. The token must carry the audience of
- * Tasks, and Tasks must list the origin of Chat in `ALLOWED_ORIGINS`.
- *
- * Used by: wireChatApp.
- */
 export class TwakeTasks implements TaskReader, TaskEditor {
   readonly #tasksUrl: string | null
   readonly #session: Pick<TwakeOidcSession, 'getAuthorizationHeader'>
@@ -156,7 +132,6 @@ export class TwakeTasks implements TaskReader, TaskEditor {
     const shared = this.#reads.get(boardId)
     if (shared) return shared
     const read = this.#fetchBoard(boardId).finally(() => {
-      // A write may have dropped it, and a newer read taken its place
       if (this.#reads.get(boardId) === read) this.#reads.delete(boardId)
     })
     this.#reads.set(boardId, read)

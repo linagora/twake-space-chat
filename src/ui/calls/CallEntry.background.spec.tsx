@@ -7,26 +7,10 @@ import { withToasts } from '@/test/withToasts'
 
 import { CallButton } from './CallEntry'
 
-/*
- * Need (#1115, Meet offers its effects before the join; laid out as the
- * pre-join of Meet on 2026-11-21, Clément): the screen before the call lets
- * the user pick the background of the camera (none, light blur, strong blur),
- * kept for the join and the next calls. The choice is a button drawn over the
- * camera tile, at its bottom right, that opens a menu of three
- * `menuitemradio` (as the arrow of the camera does in a call), no longer a
- * radio group under the pickers. Only where the browser can process the
- * camera. The preview itself shows the effect: the media applies the pick to
- * the camera it opened for the screen (LiveKitCallMedia.background.spec.ts).
- *
- * Contract: the button is `precall-background`, inside `precall-preview`,
- * named `call.background`; the items keep the ids of the radios,
- * `pre-call-background-none|blur-light|blur-strong`; a pick closes the menu.
- */
 const mockJoin = jest.fn(() => Promise.resolve({ ok: true }))
 const mockSetBackgroundEffect = jest.fn(() => Promise.resolve(true))
 let mockSupported = true
 let mockCurrent = 'none'
-// Holds the answer of the browser on whether it can process the camera
 let mockSupportGate: Promise<void> | null = null
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), jest.fn()]
@@ -39,8 +23,6 @@ jest.mock('./useCall', () => ({
   describeCallError: () => ''
 }))
 jest.mock('../chatAppContext', () => {
-  // One app for the whole file, as the real one is stable: a new object at
-  // each render would look like another app to the screen
   const make = (): unknown => ({
     accountKey: 'a',
     app: {
@@ -89,7 +71,6 @@ async function openThePreCall(): Promise<void> {
 
 const tile = (): HTMLElement => screen.getByTestId('precall-preview')
 
-/** The button of the background, over the camera tile; opens its menu. */
 async function openTheBackgroundMenu(): Promise<void> {
   fireEvent.click(
     await within(tile()).findByRole('button', { name: 'call.background' })
@@ -103,11 +84,8 @@ const isChecked = (name: string): boolean =>
   item(name).getAttribute('aria-checked') === 'true'
 
 beforeEach(() => {
-  // The camera choice a test keeps at Join (2026-11-22) stays in that test
   localStorage.clear()
   mockJoin.mockClear()
-  // The config of jest resets the mocks: the media keeps a pick unless a
-  // test says it refuses
   mockSetBackgroundEffect.mockReset().mockResolvedValue(true)
   mockSupported = true
   mockCurrent = 'none'
@@ -207,7 +185,6 @@ describe('the screen before a call: the background of the camera', () => {
     })
     expect(mockSetBackgroundEffect).toHaveBeenCalledTimes(1)
     expect(mockJoin).not.toHaveBeenCalled()
-    // As the menu of the camera in a call: a pick closes it
     await waitFor(() => {
       expect(screen.queryByRole('menu')).toBeNull()
     })
@@ -227,10 +204,6 @@ describe('the screen before a call: the background of the camera', () => {
     expect(screen.queryByText('call.error.media_failed')).toBeNull()
   })
 
-  /*
-   * Need (2026-11-22): a blur the browser refuses is said in a toast, and
-   * the menu goes on showing the effect still kept, never the refused one.
-   */
   async function pickARefusedStrongBlur(): Promise<void> {
     mockCurrent = 'blur-light'
     mockSetBackgroundEffect.mockResolvedValueOnce(false)

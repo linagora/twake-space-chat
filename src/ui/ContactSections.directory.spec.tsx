@@ -11,13 +11,6 @@ import { CreatePage } from './CreatePage'
 import { PeopleSelect } from './PeopleSelect'
 import { TYPING_SETTLE_MS } from './queries'
 
-/*
- * The directory lookup of ToM is rate limited (100 a minute). A picker that
- * lists only the people it is given (« Assign roles », the ownership dialog)
- * never searches the directory: typing in it sends no request. The Create
- * page does search, and says « No contact matches. » only once ToM answered.
- */
-
 jest.mock('./AppFrame', () => ({
   useOwnProfile: () => ({ name: 'Me', mxcUrl: null })
 }))
@@ -47,7 +40,6 @@ const settle = async (ms: number): Promise<void> => {
 }
 
 describe('a picker of given people', () => {
-  // The caller filters its people by the text; the picker never searches the directory.
   const renderPicker = (
     people: Contact[],
     directory: InMemoryDirectory

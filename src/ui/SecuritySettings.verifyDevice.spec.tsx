@@ -15,12 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SecuritySettings } from './SecuritySettings'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-12-04 (a tester of chat-ng): the banner can be closed, and it
- * was the only way to the verification of the device. Settings › Security
- * offers it while this device is not verified.
- */
-
 const ACCOUNT = '@a:localhost'
 
 function setup(security: DeviceSecurity): void {

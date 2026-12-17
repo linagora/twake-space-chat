@@ -1,5 +1,3 @@
-// Local design system: the pinned message in the line of a room header, as a
-// pill: pin icon, one line of text, the « 1/5 » counter. Candidate for twake-ui.
 import {
   type ReactElement,
   type ReactNode,
@@ -13,7 +11,6 @@ import { glassSurface, PILL_HEIGHT } from '@/ds/PaneHeader/ActionPill'
 import { CAN_HOVER } from '@/ds/hover'
 import { tabularNums } from '@/ds/text'
 
-/** The radius of the pill, as longhands (see ActionPill). */
 const ROUND = {
   borderTopLeftRadius: '18px',
   borderTopRightRadius: '18px',
@@ -21,16 +18,6 @@ const ROUND = {
   borderBottomRightRadius: '18px'
 } as const
 
-/**
- * The pill of the pinned message of a room: a button that is as wide as its
- * content, up to 320 px, the text cut with an ellipsis.
- *
- * How it works: the translucent blurred glass of the theme (D914), with a
- * shadow ring, as the group of actions beside it. `label` is the accessible
- * name in plain words (the counter would be read as a date).
- *
- * Used by: PinnedChip.
- */
 export function PinnedPill({
   label,
   text,
@@ -57,7 +44,6 @@ export function PinnedPill({
         maxWidth: 320,
         overflow: 'hidden',
         whiteSpace: 'nowrap',
-        // The icon and the counter keep their size: the text gives way
         '& > svg': { flexShrink: 0 },
         flexShrink: 1,
         gap: 0.75,

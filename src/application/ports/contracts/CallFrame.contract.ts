@@ -1,7 +1,3 @@
-// One suite of behaviours for `CallFrame`, run against the fake and against
-// `CozyIntentCallFrame` (both in `npm test`, the second in jsdom with the
-// intent of the stack faked). A bug from a gap between the two adds
-// a case here.
 import {
   CALL_FRAME_CONTAINER_WAIT_MS,
   type CallFrame,
@@ -10,23 +6,15 @@ import {
 
 export interface CallFrameSubject {
   port: CallFrame
-  /** The frame opened last tells that the user is in the room. */
   joined(): Promise<void>
-  /** The frame opened last tells that the user left. */
   left(): Promise<void>
-  /** The frame opened last tells that it failed, with this code. */
   fail(code: string): Promise<void>
-  /** The next open cannot reach the page of Meet. */
   makeUnreachable(): void
-  /** How many frames the caller closed. */
   closed(): number
-  /** An element, as the screen would own one. */
   makeContainer(): HTMLElement
-  /** The element the frame open now is drawn in; null when none is open. */
   drawnIn(): HTMLElement | null
 }
 
-/** A token as the token service gives one: its `video.room` is the Meet room. */
 export const MEET_ROOM = '3f0c8a52-6a39-4d7e-9a47-0b1f5c2d8e11'
 export const MEET_TOKEN = [
   'e30',
@@ -69,7 +57,6 @@ export function describeCallFrameContract(
     jest.useRealTimers()
   })
 
-  /** Opens with a container attached first, as the host of the frame does. */
   const openAttached = (
     on: Parameters<CallFrame['open']>[1]
   ): Promise<Awaited<ReturnType<CallFrame['open']>>> => {

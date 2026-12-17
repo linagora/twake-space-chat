@@ -1,6 +1,3 @@
-// Local design system: the Markdown of a message on one line, drawn with its
-// marks (bold, italic, struck, underlined, code) and without its signs: the
-// preview of a room in the list. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'

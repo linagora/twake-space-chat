@@ -25,7 +25,6 @@ import { makeEvent, makeRoom, makeSpaceRoom, ME, ROOM_ID } from './testing'
 
 const PIERRE = '@pierre:twake.app'
 
-/** Pierre's member event in the current state of the room. */
 const setPierre = (room: Room, eventId: string, content: object): void =>
   room
     .getLiveTimeline()
@@ -41,7 +40,6 @@ const setPierre = (room: Room, eventId: string, content: object): void =>
       })
     ])
 
-/** A reply (`m.in_reply_to`), in a thread only when `relatesTo` says so. */
 const makeReply = (
   eventId: string,
   sender: string,
@@ -65,7 +63,6 @@ const makeReply = (
     }
   })
 
-/** Pierre's message `$A` starts a thread: one reply in it, by Pierre. */
 async function roomWithThreadOnA(): Promise<Room> {
   const room = makeRoom()
   const root = makeEvent('$A', PIERRE, 'shall we ship?', undefined, 1)
@@ -76,7 +73,6 @@ async function roomWithThreadOnA(): Promise<Room> {
   return room
 }
 
-/** Pierre wrote as « Pierre », no picture, then set a picture and a new name. */
 async function roomWherePierreChangedAfterWriting(): Promise<Room> {
   const room = makeRoom()
   setPierre(room, '$join', { displayname: 'Pierre' })
@@ -111,7 +107,6 @@ describe('readMessages', () => {
     ])
   })
 
-  // « IA de Clément » is @cguyon-bot: its messages carry the « Bot » badge
   it('marks a message of an account whose id ends in « -bot » as from a bot, not one of a person', async () => {
     const room = makeRoom()
     await room.addLiveEvents(
@@ -132,7 +127,6 @@ describe('readMessages', () => {
     const room = makeRoom()
     setPierre(room, '$join', { displayname: 'Pierre' })
 
-    // Fetched alone (a pin): no `sender`, as it is not in the timeline
     const message = toMessage(
       makeEvent('$1', PIERRE, 'pinned', undefined, 1),
       room,
@@ -161,7 +155,6 @@ describe('readMessages', () => {
     await room.addLiveEvents([makeEvent('$1', PIERRE, 'hello')], {
       addToState: false
     })
-    // Pierre is no longer among the members the room knows
     jest.spyOn(room, 'getMember').mockReturnValue(null)
 
     expect(readMessages(room, ME)[0]).toMatchObject({
@@ -196,8 +189,6 @@ describe('readMessages', () => {
     })
   })
 
-  // Thread membership is the m.thread relation (spec): a plain reply to a
-  // thread root is a message of the main timeline, and so is a reply to it
   it('shows a plain reply to the root of a thread in the conversation, and the reply quoting it', async () => {
     const room = await roomWithThreadOnA()
     await room.addLiveEvents([makeReply('$B', ME, '$A', 3)], {
@@ -349,7 +340,6 @@ describe('readMessages', () => {
         key: '👍',
         count: 2,
         ownReactionId: '$r2',
-        // No member event in this room: the ids stand for the names
         senders: [
           { userId: PIERRE, name: PIERRE, avatarUrl: null },
           { userId: ME, name: ME, avatarUrl: null }
@@ -735,8 +725,6 @@ describe('readMessages', () => {
 
   it('shows a deleted encrypted event as deleted, never as unreadable', async () => {
     const room = makeRoom()
-    // Read here, then deleted by its sender, as an assistant does with its 👀
-    // once it has answered
     const relation = { rel_type: 'm.annotation', event_id: '$q', key: '👀' }
     const eyes = new MatrixEvent({
       event_id: '$eyes',
@@ -760,7 +748,6 @@ describe('readMessages', () => {
       [
         makeEvent('$q', ME, 'weather tomorrow?', undefined, 1),
         eyes,
-        // Deleted before this device saw it: Synapse strips all its content
         new MatrixEvent({
           event_id: '$gone',
           room_id: ROOM_ID,
@@ -801,7 +788,6 @@ describe('readMessages', () => {
       ])
     ).toEqual([
       ['$q', null, null, 'weather tomorrow?'],
-      // The SDK drops what it decrypted: nothing says it was a reaction
       ['$eyes', null, 'deleted', ''],
       ['$gone', null, 'deleted', '']
     ])
@@ -966,7 +952,6 @@ describe('readRoomPreview', () => {
     expect(previewOf(room)?.tick).toBe('read')
   })
 
-  // Clément, 2026-12-02: the name of the file in place of the word « File »
   const previewOfFile = async (
     content: Record<string, unknown>
   ): Promise<RoomPreview | null> => {
@@ -1285,7 +1270,6 @@ describe('readRoomInfo', () => {
 
     expect(readRoomInfo(room, 'all').avatarUrl).toBe('mxc://twake.app/pierre')
 
-    // A named room is not a person
     live?.setStateEvents([state('m.room.name', '', { name: 'Feedback' })])
     expect(readRoomInfo(room, 'all').avatarUrl).toBe(null)
 
@@ -1347,8 +1331,6 @@ describe('readRoomInfo', () => {
     expect(readRoomInfo(room, 'all').shareAlias).toBe(null)
   })
 
-  // Every room but a direct one has a link to share: without an alias, its
-  // id names no server (room version 12), the link joins through the own one
   it('shares a room through the own server', () => {
     expect(readRoomInfo(makeRoom(), 'all').shareVia).toEqual(['twake.app'])
   })
@@ -1482,7 +1464,6 @@ describe('toForwardedContent', () => {
     ).toHaveProperty(['app.twake.chat.forwarded'], {})
   })
 
-  // MSC2723 names: they hold the room and the sender of the original
   it.each(['m.forwarded', 'com.famedly.app.forwarded'])(
     'never passes on the origin another client wrote in « %s »',
     key => {
@@ -1619,13 +1600,8 @@ describe('findLastReactionToMe', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #14), asked by Clément, 2026-11-09:
-// a name that holds U+202E reads « Alice‮txt.exe » and turns around the text
-// after it; every place that shows a name gets it without these characters,
-// as the authors of the timeline already do (D632).
 describe('a name that would turn the text around it', () => {
   const REVERSING = 'Alice‮txt.exe'
-  /** The name read in order; the SDK may add the Matrix id after it. */
   const expectClean = (name: string | null | undefined): void => {
     expect(name).toContain('Alicetxt.exe')
     expect(name).not.toContain('\u202E')

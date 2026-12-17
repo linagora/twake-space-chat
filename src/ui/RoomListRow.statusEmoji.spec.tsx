@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-15: the status of a person is more visible. The row of a
-// direct room shows the emoji of the status of the other person after the
-// name; a group has none.
 import { screen } from '@testing-library/react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'

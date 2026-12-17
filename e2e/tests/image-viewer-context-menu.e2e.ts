@@ -1,6 +1,3 @@
-// A right click on the image of the full-screen viewer keeps the menu of the
-// browser, so that « Copy image » is offered (Clément, 2026-11-09); the menu
-// of the message it was opened from stays on the bubble. Nightly only (D411).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -36,8 +33,6 @@ test('a right click on the image of the viewer keeps the menu of the browser', a
   const image = viewer.getByRole('img', { name: 'photo.png' })
   await expect(image).toBeVisible({ timeout: 30_000 })
 
-  // The page listens last, on the document: whatever the app did to the
-  // event (the browser shows its menu only when nobody prevented it)
   await browser.evaluate(() => {
     document.addEventListener('contextmenu', event => {
       document.body.dataset.contextMenuPrevented = String(

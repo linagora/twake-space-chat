@@ -18,24 +18,14 @@ import { ChatAppProvider } from './chatAppContext'
 import { formatTime } from './format'
 import { ToastHost } from './toasts'
 
-// The side pane of every pinned message of a room, « option A » (Clément,
-// 2026-11-28): a title with the count, one card per pin (avatar, author,
-// date and time, its number as in the banner « 1/5 »), the body drawn as in
-// the bubble, clamped to 3 lines with « Read all » / « Show less », and the
-// buttons « Go to message » and « Unpin ». Clément, 2026-11-29: the whole
-// card goes to the message too.
-
-/** 15 January 2020, 14:30, far from today: the card shows a date, not « Today ». */
 const SENT_AT = new Date(2020, 0, 15, 14, 30).getTime()
 
-/** The query of the address: what the conversation reads to show a message. */
 const mockSetSearchParams = jest.fn()
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), mockSetSearchParams]
 }))
 
 function renderPinnedView(
-  /** The pins, the last pinned first (the order of the banner). */
   pinned: readonly Message[] = [],
   {
     canChange = true,
@@ -47,7 +37,6 @@ function renderPinnedView(
   onShown: jest.Mock
 } {
   const repository = new InMemoryChatRepository({ messages: { '!r': pinned } })
-  // The fake keeps the last pinned last and serves it first
   repository.pinnedIds.set('!r', pinned.map(message => message.id).toReversed())
   repository.canChangePins = canChange
   const analytics = new InMemoryAnalytics()
@@ -92,10 +81,8 @@ const pin = (word: string): Message =>
     sentAt: SENT_AT
   })
 const ONE = pin('one')
-/** The order of the banner, « 1/5 » to « 5/5 ». */
 const FIVE = [ONE, ...['two', 'three', 'four', 'five'].map(pin)]
 
-/** A daily plan: a heading and a task list, as the composer sends it. */
 const PLAN = aMessage({
   id: '$plan',
   senderName: 'Bob',
@@ -104,7 +91,6 @@ const PLAN = aMessage({
   sentAt: SENT_AT
 })
 
-/** Ten lines: more than the 3 a card shows before « Read all ». */
 const LONG = aMessage({
   id: '$long',
   senderName: 'Bob',
@@ -114,7 +100,6 @@ const LONG = aMessage({
   sentAt: SENT_AT
 })
 
-/** jsdom lays nothing out: the long body overflows its 3 lines, as on screen. */
 function bodiesOverflow(): void {
   jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400)
   jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(60)
@@ -137,7 +122,6 @@ describe('PinnedView', () => {
     it('titles the pane with the number of pinned messages', async () => {
       renderPinnedView(FIVE)
 
-      // « All pinned messages » shows until the pins are loaded
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Pinned · 5' })
       ).toBeTruthy()
@@ -146,7 +130,6 @@ describe('PinnedView', () => {
     it('titles the pane in French: « Épinglés · 5 »', async () => {
       renderPinnedView(FIVE, { lang: 'fr' })
 
-      // The general title shows until the pins are loaded
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Épinglés · 5' })
       ).toBeTruthy()
@@ -168,7 +151,6 @@ describe('PinnedView', () => {
       const time = formatTime(SENT_AT, 'en')
       const date = card.getByText(content => content.includes(time))
       expect(date.textContent).toContain('15')
-      // The name stands alone, not on the line of the date
       expect(date.textContent).not.toContain('Bob')
     })
 
@@ -196,7 +178,6 @@ describe('PinnedView', () => {
         '[ ] Call the bank',
         '[ ] Review the PR'
       ])
-      // Not the markdown written as text
       expect(card.queryByText(/###/)).toBeNull()
     })
 
@@ -244,7 +225,6 @@ describe('PinnedView', () => {
       expect(showLess.getAttribute('aria-expanded')).toBe('true')
       expect(card.queryByRole('button', { name: 'Read all' })).toBeNull()
       expect(card.getByText(/Line 10/)).toBeTruthy()
-      // In place: the pane stays, nothing opens in the conversation
       expect(onShown).not.toHaveBeenCalled()
       expect(mockSetSearchParams).not.toHaveBeenCalled()
     })
@@ -264,7 +244,6 @@ describe('PinnedView', () => {
       ).toBe('false')
     })
 
-    // WAI-ARIA disclosure: the button names, by aria-controls, what it opens
     it('« Read all » controls the body of the message it opens', async () => {
       bodiesOverflow()
       renderPinnedView([LONG])
@@ -276,7 +255,6 @@ describe('PinnedView', () => {
       const body = document.getElementById(id ?? '')
       expect(body?.textContent).toContain('Line 1')
       expect(body?.textContent).toContain('Line 10')
-      // The body alone, not the card with its button
       expect(body?.contains(readAll)).toBe(false)
     })
 
@@ -288,8 +266,6 @@ describe('PinnedView', () => {
     })
   })
 
-  // ui-auditor, 2026-11-28: « Go to message » wrapped on two lines; a label
-  // is 1 or 2 words on one line, else an icon (Clément's rule)
   describe('card actions', () => {
     it('draws « Unpin » and « Go to message » as icons, named for a screen reader', async () => {
       renderPinnedView([ONE])
@@ -297,7 +273,6 @@ describe('PinnedView', () => {
       const card = within(await cardOf('Pin one'))
       for (const name of ['Unpin', 'Go to message']) {
         const button = card.getByRole('button', { name })
-        // No written label that could wrap: the name is not in the text
         expect(button.textContent).not.toContain(name)
       }
     })
@@ -308,8 +283,6 @@ describe('PinnedView', () => {
       const card = within(await cardOf('Pin one'))
       fireEvent.mouseOver(card.getByRole('button', { name: 'Go to message' }))
 
-      // The theme opens a tooltip after 1 s (enterDelay); jsdom has no layout,
-      // so popper marks it reference-hidden (as in MessageTranslate.spec)
       const tooltip = await screen.findByRole(
         'tooltip',
         { hidden: true },
@@ -363,11 +336,6 @@ describe('PinnedView', () => {
     })
   })
 
-  /*
-   * Need of 2026-11-29 (Clément): the whole card is clickable and goes to the
-   * message, as « Go to message » does; the Unpin icon and « Read all » /
-   * « Show less » keep their own action and do not trigger the card.
-   */
   describe('a click on the card', () => {
     it('on its text, shows the message in the conversation and gives the pane way', async () => {
       const { analytics, onShown } = renderPinnedView(FIVE)
@@ -538,7 +506,6 @@ describe('PinnedView', () => {
 
       const card = within(await cardOf('Pin one'))
       const unpin = card.queryByRole('button', { name: 'Unpin' })
-      // Hidden, or shown disabled (a button without an action, AGENTS.md)
       expect(unpin === null || unpin.hasAttribute('disabled')).toBe(true)
     })
   })

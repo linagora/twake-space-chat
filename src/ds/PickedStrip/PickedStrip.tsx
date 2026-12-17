@@ -1,7 +1,3 @@
-// Local design system: the people picked in a list, as one line of pills
-// (avatar, first name, cross) that scrolls sideways, never wraps; the newest
-// is at the end and scrolled into view. A pill is one button that removes
-// its person. Candidate for twake-ui.
 import {
   useEffect,
   useRef,
@@ -18,12 +14,9 @@ import { noBarOnPhone } from '../noBarOnPhone'
 
 export interface PickedItem {
   id: string
-  /** Shown under the avatar, short: a first name. */
   label: string
-  /** The whole name, in the tooltip of the item. */
   fullName: string
   avatar: ReactNode
-  /** Name of the cross (« Remove Ann »). */
   removeLabel: string
 }
 
@@ -34,12 +27,10 @@ export function PickedStrip({
 }: {
   items: readonly PickedItem[]
   onRemove: (id: string, event: MouseEvent) => void
-  /** Of the list; each item is `<testId>-person`, each cross `<testId>-remove`. */
   testId: string
 }): ReactElement {
   const ref = useRef<HTMLUListElement>(null)
   const previous = useRef(0)
-  // Only a new pick scrolls to the end: a removal keeps the place
   useEffect(() => {
     const strip = ref.current
     if (strip && items.length > previous.current)
@@ -47,7 +38,6 @@ export function PickedStrip({
     previous.current = items.length
   }, [items.length])
   return (
-    // The first pick opens the strip instead of pushing the list down
     <Collapse in={items.length > 0} {...UNFOLD} unmountOnExit>
       <Box
         component="ul"
@@ -59,8 +49,6 @@ export function PickedStrip({
             gap: 1,
             listStyle: 'none',
             m: 0,
-            // The strip is as wide as its parent and holds the 16 px itself:
-            // it scrolls edge to edge, the last pill 16 px from the end
             py: 0,
             px: 2,
             overflowX: 'auto'

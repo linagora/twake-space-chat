@@ -52,7 +52,6 @@ describe('what the user hands back', () => {
   })
 })
 
-// twake-assistant docs/assistant-intent.md
 describe('what the assistant is given', () => {
   it('is the text, the answer button, the theme and the chips of the app', () => {
     const data = intentDataOf(CONTEXT)
@@ -69,7 +68,6 @@ describe('what the assistant is given', () => {
     ])
   })
 
-  // Without a label the assistant draws the chip with its name (« all »)
   it('labels each chip in the language of the user', () => {
     const { suggestions } = intentDataOf(CONTEXT) as {
       suggestions: { label?: string }[]
@@ -116,7 +114,6 @@ describe('TwakeAssistantPanel', () => {
     jest.useRealTimers()
   })
 
-  /** The stack answers the intent; `started` is what the frame is given. */
   async function spyOnIntent(
     behaviour: 'stays open' | 'closes' = 'stays open'
   ): Promise<{
@@ -232,7 +229,6 @@ describe('TwakeAssistantPanel', () => {
 
     await expect(opening).resolves.toBeUndefined()
     expect(stop).toHaveBeenCalled()
-    // An answer that comes after the closing is not inserted
     started()?.onResult?.({
       answerAction: 'insert',
       text: 'Late',

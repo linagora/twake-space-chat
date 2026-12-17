@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Bob, 2026-11-09: a status of 100 characters, cut in silence, overflowed
-// « Contact info ». Decision: 60 characters at most, the field says so as
-// the fields of a poll do (a counter close to the cap, D344).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -25,7 +22,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-/** What the rest of the app shows of the status of the user. */
 function StatusProbe(): ReactElement {
   const { userId } = useChatApp()
   return <output aria-label="shown status">{useStatus(userId) ?? ''}</output>
@@ -88,12 +84,6 @@ describe('StatusDialog, a status of 60 characters at most', () => {
   })
 })
 
-/*
- * « Do not disturb » is the master push rule of the account (Clément,
- * 2026-11-10): the preset of the same name shows it and writes it (D439:
- * choosing it turns Do not disturb on, choosing another preset turns it
- * off). After a reload with the rule on, the preset is « Do not disturb ».
- */
 describe('StatusDialog, the preset « Do not disturb » is the master rule', () => {
   const preset = (name: string): HTMLInputElement =>
     screen.getByRole<HTMLInputElement>('radio', { name })
@@ -106,14 +96,12 @@ describe('StatusDialog, the preset « Do not disturb » is the master rule', () 
     })
   })
 
-  // Clément, 2026-12-04: the moon is what the others see of Do not disturb
   it('draws the moon, not the red dot, beside « Do not disturb »', () => {
     renderDialog()
 
     const label = preset('status.dnd').closest('label') as HTMLElement
     expect(within(label).queryByTestId('choice-dot-error')).toBeNull()
     expect(within(label).getByTestId('choice-dot-dnd')).toBeTruthy()
-    // The other presets keep their coloured dot
     const away = preset('status.away').closest('label') as HTMLElement
     expect(within(away).getByTestId('choice-dot-warning')).toBeTruthy()
   })
@@ -131,7 +119,6 @@ describe('StatusDialog, the preset « Do not disturb » is the master rule', () 
   })
 
   it('does not show « Do not disturb » the device kept while the master rule is off', async () => {
-    // Kept by the version of D650
     saveDisplayPreferences({
       statusPreset: 'dnd',
       ...({ doNotDisturb: true } as object)
@@ -183,7 +170,6 @@ describe('StatusDialog, the preset « Do not disturb » is the master rule', () 
     fireEvent.click(preset('status.dnd'))
     fireEvent.click(screen.getByRole('button', { name: 'status.save' }))
 
-    // The toast of a failed action (the dialog hides it from the roles)
     expect(await screen.findByText('chat.actionFailed')).not.toBeNull()
     await waitFor(() => {
       expect(preset('status.away').checked).toBe(true)
@@ -269,8 +255,6 @@ describe('StatusDialog, Enter and the IME', () => {
   })
 })
 
-// #1255: the second change in a row hung for several seconds. The dialog
-// must not wait for the save (nor for the status read again) to close.
 describe('StatusDialog, a save is not waited for (#1255)', () => {
   it('closes at once while the status is still being sent', async () => {
     let release: () => void = () => undefined
@@ -303,7 +287,6 @@ describe('StatusDialog, shown at once, put back when refused (#1255)', () => {
     const slow = new InMemoryPresence()
     slow.saveStatus = () => new Promise(() => undefined)
     renderDialog(new InMemoryChatRepository({}), slow)
-    // Let the first reading of the status end, as it would before a click
     await act(() => Promise.resolve())
 
     fireEvent.change(field(), { target: { value: '  Back at 3  ' } })

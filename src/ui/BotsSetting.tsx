@@ -21,20 +21,14 @@ import { useBotActions } from './useBotActions'
 import { useBotList } from './useBots'
 import { useI18n } from './useI18n'
 
-/**
- * The credentials of the device `SUPERVISION` of a bot just created, or the
- * id alone of a bot that exists (D946).
- */
 export interface BotSupervision extends Partial<BotCredentials> {
   userId: string
 }
 
-/** What Chat answers once the account of a new bot is set up (D946). */
 type Supervise = (
   supervision: BotSupervision
 ) => Promise<{ ok: true } | { ok: false; error: string }>
 
-/** A bot to supervise before its token: if that failed, « Retry » runs it again. */
 interface FailedIdentity {
   bot: BotAccount
   supervision: BotSupervision
@@ -44,17 +38,6 @@ interface FailedIdentity {
 type Dialog =
   { kind: 'create' } | { kind: 'rename' | 'delete'; bot: BotAccount }
 
-/**
- * Settings › Bots (D946): the bot accounts of the user, one per AI agent.
- * Creating one hands its supervision credentials to `onSupervise` (Chat adds
- * the bot as an account of its own to read it); the agent gets its token
- * here, once, never stored. The list is the query `bots`, read again after
- * each action. Nothing shows without the side service (`app.bots` null).
- *
- * Used by: SettingsScreen.
- *
- * @param homeserverUrl What the agent connects to, in its environment block.
- */
 export function BotsSetting({
   homeserverUrl,
   hasFreeAccountSlot = () => true,
@@ -63,11 +46,8 @@ export function BotsSetting({
   onSupervise
 }: {
   homeserverUrl: string
-  /** Chat holds 5 accounts at most (D373): a bot is one more (D946). */
   hasFreeAccountSlot?: () => boolean
-  /** A bot was deleted: its account leaves this browser too (D946). */
   onForget?: (userId: string) => Promise<void>
-  /** Signs in at the Twake SSO in a popup; rejects when it is closed. */
   onSignIn: () => Promise<void>
   onSupervise: Supervise
 }): ReactElement | null {
@@ -105,7 +85,6 @@ function BotsPanel({
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [failed, setFailed] = useState<FailedIdentity | null>(null)
   const { issued, notice } = actions
-  // The agent gets its token only once the identity of the bot is set up
   const supervise = async (next: FailedIdentity): Promise<void> => {
     setFailed(null)
     const result = await onSupervise(next.supervision)
@@ -185,7 +164,6 @@ function BotsPanel({
 type Actions = ReturnType<typeof useBotActions>
 type Bots = NonNullable<ChatApp['bots']>
 
-/** The dialog of the moment: create, rename or delete. */
 function BotDialogHost({
   bots,
   hasFreeAccountSlot,
@@ -210,8 +188,6 @@ function BotDialogHost({
       <CreateBotDialog
         onClose={onClose}
         onCreate={async input => {
-          // Refused before the side service is asked: a bot made there with
-          // no account to supervise it here could never get its token
           if (!hasFreeAccountSlot()) {
             return { ok: false, error: 'no_account_slot' }
           }
@@ -243,10 +219,6 @@ function BotDialogHost({
   )
 }
 
-/**
- * Deletes a bot at the side service, then drops what it left here: its token
- * panel, and its supervised account, only for a deletion that happened.
- */
 async function deleteBot(
   bots: Bots,
   actions: Actions,

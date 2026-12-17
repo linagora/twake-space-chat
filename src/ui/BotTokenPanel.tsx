@@ -10,7 +10,6 @@ import { useChatApp } from './chatAppContext'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/** What an agent needs to sign in as its bot, as environment variables. */
 function environmentOf(
   homeserverUrl: string,
   userId: string,
@@ -23,13 +22,6 @@ function environmentOf(
   ].join('\n')
 }
 
-/**
- * The token of an agent, shown once with a block ready to paste (D946). The
- * token lives in the state of the screen that holds this panel and goes
- * nowhere else: the screen, the clipboard. Closing the panel drops it.
- *
- * Used by: BotsSetting.
- */
 export function BotTokenPanel({
   bot,
   credentials,
@@ -54,8 +46,6 @@ export function BotTokenPanel({
   )
   const copy = (what: 'token' | 'environment'): void => {
     const text = what === 'token' ? credentials.accessToken : environment
-    // A refused or missing clipboard (no https, no permission) copies
-    // nothing: no event, and the owner is told
     void (async () => {
       try {
         await navigator.clipboard.writeText(text)

@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-15: a custom status carries an emoji, saved as the first
-// grapheme of the status_msg (`🏖️ Off`); the 60 characters cap holds for the
-// whole string (D624).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactNode } from 'react'

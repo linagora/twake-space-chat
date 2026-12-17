@@ -5,21 +5,13 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signedIn, startCall, type Fixtures } from './flows'
 import { createRoom } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// The call drawn by the page of Meet in a frame (D657, D660 to D662), asked
-// by the switch of the Development section (D658). Not run by the author
-// (D616: the e2e run every night): written against a fake page of Meet that
-// speaks twake-meet-embed v1, on an origin of its own.
 const HOMESERVER = 'http://127.0.0.1:8008'
 const MEET = 'http://127.0.0.1:9444'
 
-// The page `/embed/<room>` of Meet: says `ready`, answers `join` with
-// `joined`. Chat checks the origin and the window of what it hears, so the
-// page speaks to its parent as Meet would. The load count shows a reload.
 const FAKE_MEET = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fake Meet</title></head>
 <body><main><h1>Fake Meet</h1><p id="state">waiting</p></main>
@@ -39,19 +31,13 @@ const FAKE_MEET = `<!doctype html>
   say('ready')
 </script></body></html>`
 
-// The same page, which never answers `join`: the frame stays opening
 const SILENT_MEET = FAKE_MEET.replace("say('joined')", '')
 
-// The same page, which answers `join` with an error of Meet (token refused)
 const ERROR_MEET = FAKE_MEET.replace(
   "say('joined')",
   "say('error', { code: 'token_rejected' })"
 )
 
-/**
- * A real click lands on the control: the element at the centre of the button
- * is the button (a click() of the runner works on a covered one too).
- */
 async function expectReachable(
   { browser }: Pick<Fixtures, 'browser'>,
   testId: string
@@ -72,7 +58,6 @@ async function expectReachable(
     .toBe(true)
 }
 
-/** The well-known names a Meet, and that Meet is this origin (D662). */
 async function meetIsHere(
   browser: Fixtures['browser'],
   page: string = FAKE_MEET
@@ -102,7 +87,6 @@ async function meetIsHere(
   )
 }
 
-/** Ten taps on the version line, then the switch of the section (D658). */
 async function turnTheSwitchOn({
   browser,
   screen
@@ -118,7 +102,6 @@ async function turnTheSwitchOn({
   await expect(screen.getByTestId('toggle-dev-meet-iframe')).toBeChecked()
 }
 
-/** Meet says the user left, as its page would: a message from the frame. */
 async function frameSays(
   { browser }: Pick<Fixtures, 'browser'>,
   type: string,
@@ -156,14 +139,11 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         await turnTheSwitchOn({ browser, screen })
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
-        // The call: the screen before it, then the frame, not the native view
         await startCall({ screen })
         await screen.getByTestId('join-call').click()
         const host = screen.getByTestId('call-frame-host')
         await expect(host).toBeVisible({ timeout: 60_000 })
         await expect(screen.getByTestId('call-stage')).toHaveCount(0)
-        // One iframe, on the address Meet gave the platform (the runner has
-        // no chained locator: the page is asked)
         await expect
           .poll(() =>
             browser.evaluate(
@@ -175,18 +155,15 @@ describe('the call in a frame of Meet', { serial: true }, () => {
             )
           )
           .toBe(1)
-        // `joined`: the user is announced, so the call shows as joined
         await expect(screen.getByTestId('start-call')).toHaveCount(0, {
           timeout: 60_000
         })
 
-        // The same iframe, not a reload, whatever moves around it (D661)
         await browser.evaluate(() => {
           const frame = document.querySelector('iframe')
           if (frame) Object.assign(frame, { markedByTheTest: true })
         })
 
-        // Another room: the call goes on in its window, the frame over it
         await openRoom({ screen }, otherName)
         await expect(screen.getByTestId('call-window')).toBeVisible()
         await expect(screen.getByTestId('call-frame-host')).toBeVisible()
@@ -204,7 +181,6 @@ describe('the call in a frame of Meet', { serial: true }, () => {
           .toBe(true)
         await expectNoAxeViolations(browser)
 
-        // Meet says the user left: the frame and the window go away
         await frameSays({ browser }, 'left', { reason: 'user' })
         await expect(screen.getByTestId('call-frame-host')).toBeHidden()
         await expect(screen.getByTestId('call-window')).toHaveCount(0)
@@ -238,7 +214,6 @@ describe('the call in a frame of Meet', { serial: true }, () => {
           timeout: 60_000
         })
 
-        // Chat draws the way out itself, outside the frame (D657)
         await expect(screen.getByTestId('leave-call')).toBeVisible()
         await expect(screen.getByTestId('call-detach')).toBeVisible()
         await expectNoAxeViolations(browser)
@@ -282,7 +257,6 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         await screen.getByTestId('call-detach').click()
         await expect(screen.getByTestId('call-window')).toBeVisible()
         await expect(screen.getByTestId('call-frame-host')).toBeVisible()
-        // Not a reload: the iframe of the room is the one in the window
         await expect
           .poll(() =>
             browser.evaluate(
@@ -297,8 +271,6 @@ describe('the call in a frame of Meet', { serial: true }, () => {
           .toBe(true)
         await expectNoAxeViolations(browser)
 
-        // Leave is Chat's, so it stays in reach in a small window: seen AND
-        // under the pointer, not behind the timeline the window lies over
         await expect(screen.getByTestId('leave-call')).toBeVisible()
         await expectReachable({ browser }, 'leave-call')
         await expectReachable({ browser }, 'call-detach')
@@ -328,8 +300,6 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         await startCall({ screen })
         await screen.getByTestId('join-call').click()
 
-        // Meet never says `joined`: the frame stays opening, and the screen
-        // before the call does not cover the way out
         await expect(screen.getByTestId('call-frame-host')).toBeVisible({
           timeout: 60_000
         })
@@ -364,8 +334,6 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         await startCall({ screen })
         await screen.getByTestId('join-call').click()
 
-        // One error toast (it stays until closed); the screen before the
-        // call is gone and holds no alert of its own
         await expect(
           screen.getByText(
             'The call could not be opened. Try again in a moment.'

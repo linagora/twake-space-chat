@@ -1,4 +1,3 @@
-/** What the user chose for a thread, over what taking part implies (D60). */
 export type ThreadPref = 'follow' | 'unfollow' | 'mute'
 
 export interface ThreadPrefEntry {
@@ -7,18 +6,15 @@ export interface ThreadPrefEntry {
   pref: ThreadPref
 }
 
-/** Whether the user follows a thread, and whether it is silenced. */
 export interface ThreadFollow {
   isFollowing: boolean
   isMuted: boolean
 }
 
-/** The oldest are dropped past this. */
 export const MAX_THREAD_PREFS = 500
 
 const PREFS: readonly unknown[] = ['follow', 'unfollow', 'mute']
 
-/** What the account data holds, whatever a client wrote there. */
 export function readThreadPrefs(content: unknown): ThreadPrefEntry[] {
   const list = (content as { threads?: unknown } | undefined)?.threads
   if (!Array.isArray(list)) return []
@@ -32,7 +28,6 @@ export function readThreadPrefs(content: unknown): ThreadPrefEntry[] {
   )
 }
 
-/** Sets the choice for one thread; the newest come first. */
 export function withThreadPref(
   entries: readonly ThreadPrefEntry[],
   roomId: string,
@@ -45,11 +40,6 @@ export function withThreadPref(
   return [{ roomId, threadId, pref }, ...others].slice(0, MAX_THREAD_PREFS)
 }
 
-/**
- * The choice beats taking part; a muted thread is still followed. In a room
- * that follows every thread (« Advanced settings »), a thread without a
- * choice is followed even when the user never wrote in it.
- */
 export function resolveThreadFollow(
   isParticipating: boolean,
   pref: ThreadPref | undefined,

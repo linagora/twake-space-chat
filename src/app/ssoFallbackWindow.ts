@@ -2,17 +2,9 @@ import { POPUP_FEATURES } from './embedSignIn'
 
 const NAME = 'twake-chat-reauth'
 
-// Opened by the click, before the waits of the action; then in use by the SSO
 let reserved: Window | null = null
 let inUse: Window | null = null
 
-/**
- * Opens the popup of the SSO from the click of an action that may ask who
- * the user is: the browser allows a popup only for a few seconds after a
- * click, and the action (a reset of the identity) may wait longer before
- * the server asks. Gives back what closes it if the server never asked.
- * Nothing while a popup is open: the same name would reload it blank.
- */
 export function reserveSsoFallbackWindow(): () => void {
   if ((reserved && !reserved.closed) || (inUse && !inUse.closed)) {
     return () => undefined
@@ -27,10 +19,6 @@ export function reserveSsoFallbackWindow(): () => void {
   }
 }
 
-/**
- * Runs an action started by a click with the popup reserved, closed after
- * it if unused, even when the screen that asked is gone.
- */
 export async function withSsoFallbackWindow<T>(
   action: () => Promise<T>
 ): Promise<T> {
@@ -42,12 +30,6 @@ export async function withSsoFallbackWindow<T>(
   }
 }
 
-/**
- * Opens the SSO fallback page of Synapse in a popup and waits for it: the
- * page posts « authDone » to its opener once the user signed in again
- * (spec: fallback auth), or once it closed. Must run from a click, or in
- * the popup reserved by one, or the browser blocks it.
- */
 export function openSsoFallbackWindow(url: string): Promise<void> {
   return new Promise((resolve, reject) => {
     let popup: Window | null
@@ -78,8 +60,6 @@ export function openSsoFallbackWindow(url: string): Promise<void> {
       }
     }
     window.addEventListener('message', onMessage)
-    // Closed: the user gave up, or signed in on a page that lost its opener
-    // on the way (a portal that cuts it): the request replayed tells which
     const watch = window.setInterval(() => {
       if (popup.closed) finish(null)
     }, 500)

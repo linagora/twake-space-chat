@@ -11,16 +11,12 @@ describe('PaneHeader', () => {
   it('keeps a hidden title to one pixel: it never widens what scrolls', () => {
     renderWithTheme(<PaneHeader title="Room info" isTitleHidden />)
 
-    // The heading sits in a row of marks, in the box that hides them
     const box = screen.getByRole('heading', { name: 'Room info' }).parentElement
       ?.parentElement
     expect(box && getComputedStyle(box).width).toBe('1px')
   })
 })
 
-// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
-// the name of a room in Arabic, cut by the ellipsis, loses its end, never
-// its start (D632).
 describe('PaneHeader, a title written right to left', () => {
   it('takes its direction from its words', () => {
     const name = 'نور الهدى عبد الرحمن — فريق المبيعات'
@@ -31,9 +27,6 @@ describe('PaneHeader, a title written right to left', () => {
   })
 })
 
-// Feedback 2026-11-19: a folded thread window opens from its whole bar. It is
-// opt-in (`isBarClickable`): the header of a room also has `onTitleClick`
-// (Group info) and must not toggle on a press beside its title.
 describe('PaneHeader, a press on its bar', () => {
   it('does not call onTitleClick from the empty part without isBarClickable', () => {
     const onTitleClick = jest.fn()
@@ -94,11 +87,7 @@ describe('PaneHeader, a press on its bar', () => {
   })
 })
 
-// Clément, 2026-12-09 (« like WhatsApp »): the header floats over a band that
-// blurs the messages (FloatingTop); its title zone has no background of its
-// own, no pill: the text stays readable through a text shadow.
 describe('PaneHeader floating over the messages, its title zone', () => {
-  /** The nearest ancestor of the heading, up to the bar, that paints a background. */
   function titleBackground(): CSSStyleDeclaration | undefined {
     const bar = screen.getByTestId('pane-header')
     let node = screen.getByRole('heading', {
@@ -115,7 +104,6 @@ describe('PaneHeader floating over the messages, its title zone', () => {
     return undefined
   }
 
-  /** The text shadow of the heading, or of the nearest zone above it, up to the bar. */
   function titleShadow(): string {
     const bar = screen.getByTestId('pane-header')
     let node: HTMLElement | null = screen.getByRole('heading', {
@@ -171,8 +159,6 @@ describe('PaneHeader floating over the messages, its title zone', () => {
   })
 })
 
-// Clément, 2026-12-09 23:52: the blur is the whole line again (FloatingTop):
-// the header draws no veil of its own behind the title.
 describe('PaneHeader floating over the messages, no blur veil of its own', () => {
   it('has no title-blur veil, transparent or not', () => {
     const { unmount } = renderWithTheme(

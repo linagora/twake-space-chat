@@ -23,7 +23,6 @@ const setup = (): {
   }
 }
 
-/** The meeting as the room is told of it: its attendees by their Matrix id. */
 const MEETING: NonNullable<Message['calendarEvent']> = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -39,8 +38,6 @@ const MEETING: NonNullable<Message['calendarEvent']> = {
   ]
 }
 
-// D769 (updates D672): « Schedule a meeting » tells the room of the meeting
-// created; the room shows it as a card, its text the fallback of the others
 describe('sendMessage with a meeting of Calendar', () => {
   it('shows the meeting in the room, with the text as written', async () => {
     const { chatRepository, sendMessage } = setup()

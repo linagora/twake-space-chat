@@ -20,18 +20,6 @@ import { ChatAppProvider } from './chatAppContext'
 jest.unmock('./NotificationPrompt')
 jest.mock('@/app/reloadPage', () => ({ reloadPage: jest.fn() }))
 
-/*
- * Need (ng, 2026-12-09): the browser permission is no longer asked at the
- * first click. On arrival, when this device wants browser notifications
- * (`browser` on), the permission is still `default` and the prompt is not
- * snoozed, a dialog explains and offers « Turn on » (the browser asks on that
- * click) or « Later » (snoozed 7 days on this device). Permission `denied`:
- * the dialog gives the steps of the detected browser and « Reload », or
- * « Later ». `granted` or `unsupported`: no dialog.
- *
- * Test ids: notification-prompt, notification-prompt-enable,
- * notification-prompt-later, notification-prompt-reload.
- */
 const DAY = 24 * 60 * 60 * 1000
 const CHROME_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'

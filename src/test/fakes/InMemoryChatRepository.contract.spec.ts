@@ -10,7 +10,6 @@ describe('InMemoryChatRepository as ChatRepository', () => {
     const ports = chatPorts(
       new InMemoryChatRepository({
         messages: { [ROOM]: [] },
-        // The fake answers null for a room it does not know
         infos: [
           {
             roomId: ROOM,
@@ -29,7 +28,6 @@ describe('InMemoryChatRepository as ChatRepository', () => {
       messageSender: ports.messageSender,
       timelines: ports.timelines,
       roomId: ROOM,
-      // The fake answers at once: nothing to wait for
       settle: async read => {
         const value = await read()
         if (!value) throw new Error('Not settled')

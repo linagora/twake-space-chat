@@ -23,81 +23,43 @@ import { type Translate, useI18n } from './useI18n'
 import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
 import { useReadByBotOwner } from './useReadByBotOwner'
 
-/** The button about the user's assistant, or nothing to offer. */
 type AssistantAction = { label: string; onClick: (() => void) | null } | null
 
 interface ChatPaneHeaderProps {
   roomId: string
-  /** The room as read; undefined until it is, or when the user is not in it. */
   info: RoomInfo | undefined
-  /** The name of the room, or a wait: never an empty heading. */
   title: string
   isDirect: boolean
-  /** The other person of a direct message. */
   peerId: string | null
-  /** The other person's account is deactivated: a ghost avatar. */
   isPeerGone: boolean
-  /** Its status and presence, under the name (D54). */
   peerStatus: string | null
   peerPresence: string | null
-  /** « Pierre is typing… », null when nobody is. */
   typingLabel: string | null
-  /** Inside Twake Space, on the room it framed (D135). */
   isFramed: boolean
   isEmbedded: boolean
   isInCall: boolean
   isListFolded: boolean
   onToggleList: () => void
-  /** The direct room of the user's own assistant. */
   isAssistantRoom: boolean
-  /** An assistant someone brought in reads along. */
   hasAssistant: boolean
   assistantOffer: 'invite' | 'pending' | null
   onInviteAssistant: () => void
-  /**
-   * Twake Assistant in the side pane (D933): null where it is not offered.
-   * The button of the header, or on a phone an item of the « … ».
-   */
   assistantPanel: AssistantPanel | null
   isLanding: boolean
   mayPost: boolean
   isInfoOpen: boolean
   onToggleInfo: () => void
   onSearch: () => void
-  /** Opens the side pane of the pinned messages. */
   onShowPins?: (() => void) | undefined
   onOpenProfile: (userId: string, source: 'header_menu') => void
-  /**
-   * On a phone (below `md`, D473): search, the assistant and « Add to
-   * contacts » go in the « … » instead of the header. ChatPane decides it, as
-   * it also decides where « Add to contacts » shows.
-   */
   isInMenu: boolean
-  /** On a phone, « Add X to contacts » as an item of the « … » (D586). */
   addContact: { label: string; onClick: () => void } | null
 }
 
-/**
- * The header of a room: back to the list, avatar, name, who is typing or the
- * status of the other person, the pinned messages (a pill, below `md` a button
- * of the group) and the actions (assistant, call, search, the « … » menu, the
- * side pane inside Twake Space), outside Twake Space in one rounded group.
- * Outside a call it has no band: the list scrolls under it.
- *
- * How it works: a thin layer over `PaneHeader` of the design system; each
- * slot is decided here from flags ChatPane computed. The slots PaneHeader
- * tests for presence (avatar, badge, subtitle) get `null` or `undefined`, not
- * an element that renders nothing.
- *
- * Used by: ChatPane (above the bars of the room, or under them inside Twake
- * Space).
- */
 export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
   const { t } = useI18n()
   const { roomId, info, isEmbedded, isFramed } = props
-  // Once per opened room, so that existing rooms get the rule too
   useOpenMeetingsToAdmins(roomId)
-  // A bot account of an owner in the room: its owner can read it (D946)
   const isReadByBotOwner = useReadByBotOwner(roomId)
   return (
     <PaneHeader
@@ -105,7 +67,6 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
       focusKey={roomId}
       isTitleHidden={isFramed}
       isFloating={isFramed}
-      // A room, outside a call: no band, the list scrolls under it
       isTransparent={floatsOver(props)}
       navigation={<HeaderNavigation {...props} />}
       avatar={
@@ -119,8 +80,6 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
             presenceOf={props.isDirect ? props.peerId : null}
           />
         ) : isEmbedded ? null : (
-          // Holds the place of the avatar: the header does not jump when the
-          // room comes
           <Skeleton
             variant="circular"
             width={32}
@@ -148,7 +107,6 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
           />
         ) : null
       }
-      // The avatar, the name and the members open the info of the room
       onTitleClick={isEmbedded ? undefined : props.onToggleInfo}
       titleActionLabel={t('info.show')}
       subtitle={
@@ -159,13 +117,11 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
   )
 }
 
-/** Back to the list; outside Twake Space only, which has its own. */
 function HeaderNavigation(props: ChatPaneHeaderProps): ReactElement | null {
   if (props.isEmbedded) return null
   return (
     <>
       <BackToList />
-      {/* Only a call folds the list; the button brings it back */}
       {props.isInCall && (
         <ListFoldButton
           isFolded={props.isListFolded}
@@ -181,18 +137,12 @@ function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
   const { roomId, isEmbedded, isInMenu } = props
   const assistant = assistantActionOf(props, t)
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  // Outside the room of a call and of the frame: its pins are one line of
-  // the header, as a pill, or a button of the group below `md`
   const pins = <HeaderPins {...props} isButton={isNarrow} />
   const actions = (
     <>
       {isNarrow ? pins : null}
-      {/* Invited by choice, after a warning (D128, D553): the sparkle of
-          the mockup */}
       <AssistantHeaderAction action={isInMenu ? null : assistant} />
       <AssistantPanelAction panel={isInMenu ? null : props.assistantPanel} />
-      {/* The assistant and a space take no call. Outside the frame every
-          other room starts it here, left of the search (D315) */}
       {props.isAssistantRoom || props.isLanding ? null : (
         <CallButton
           roomId={roomId}
@@ -223,12 +173,10 @@ function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
   )
 }
 
-/** A room outside the frame and a call: its header floats over the list. */
 const floatsOver = (
   props: Pick<ChatPaneHeaderProps, 'isFramed' | 'isInCall'>
 ): boolean => !props.isFramed && !props.isInCall
 
-/** The pinned messages: nothing in the frame of Twake Space or in a call. */
 function HeaderPins(
   props: ChatPaneHeaderProps & { isButton: boolean }
 ): ReactElement | null {
@@ -242,7 +190,6 @@ function HeaderPins(
   )
 }
 
-/** Ask for the assistant, or the request waiting for the others' yes. */
 function assistantActionOf(
   props: ChatPaneHeaderProps,
   t: Translate
@@ -277,7 +224,6 @@ function AssistantHeaderAction({
   )
 }
 
-/** The « … » menu of the room or of the person. */
 function RoomMenu(
   props: ChatPaneHeaderProps & { assistant: AssistantAction }
 ): ReactElement | null {
@@ -313,7 +259,6 @@ function RoomMenu(
   )
 }
 
-/** Inside Twake Space the header has no title to press: a button opens the side pane. */
 function InfoToggle(props: ChatPaneHeaderProps): ReactElement | null {
   const { t } = useI18n()
   if (!props.isEmbedded) return null
@@ -323,7 +268,6 @@ function InfoToggle(props: ChatPaneHeaderProps): ReactElement | null {
       data-testid="info-toggle"
       aria-pressed={props.isInfoOpen}
       onClick={props.onToggleInfo}
-      // As the same button of the Feed of Twake Space
       color="inherit"
     >
       <Icon icon={SidePanel} size={20} />

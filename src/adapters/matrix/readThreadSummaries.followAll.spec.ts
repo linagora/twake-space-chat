@@ -1,11 +1,6 @@
 import { readThreadSummaries } from './readThreadSummaries'
 import { makeEvent, makeRoom, ME } from './testing'
 
-// « Follow every thread » of a room (Clément, 2026-11-20): every thread of the
-// room is listed as followed in Activity › Replies (read from these
-// summaries), even one the user never wrote in; a choice on the thread still
-// wins (D60). The last argument says the room follows every thread.
-
 const ALICE = '@alice:twake.app'
 
 const roomWithAliensThread = (): ReturnType<typeof makeRoom> => {

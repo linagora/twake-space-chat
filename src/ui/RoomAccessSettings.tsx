@@ -15,14 +15,6 @@ import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
 import { useI18n } from './useI18n'
 
-/**
- * « Who can join » and « In directory » in the Edit view of a group, channel
- * or space (D516): invitation only, on request or public, and whether the room
- * directory lists it. An encrypted room is never offered « Public » nor the
- * listing (D187), unless it already has them, to take them away. A rule that
- * is none of the three (`restricted` to a space) is told, never replaced. While
- * the public web page is on the room stays public and listed (D388).
- */
 export function RoomAccessSettings({
   access,
   joinRule,
@@ -36,7 +28,6 @@ export function RoomAccessSettings({
   access: RoomAccess
   joinRule: JoinRuleChoice | 'other'
   isListed: boolean
-  /** False when the user or the server cannot list the room. */
   canList?: boolean
   isEncrypted: boolean
   hasPublicPage: boolean

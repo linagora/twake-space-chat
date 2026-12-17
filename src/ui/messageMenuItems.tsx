@@ -5,11 +5,6 @@ import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
 import { type Translate } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 
-/**
- * « Copy link » of the web addresses in a message's text: one item that
- * copies the URL, or, with several, an item whose submenu has a row per URL.
- * Nothing without a link. Used by: MessageToolbarFor (the menu « … »).
- */
 export function webLinkItems(
   t: Translate,
   actions: Pick<MessageActions, 'webLinks' | 'onCopyWebLink'>
@@ -51,11 +46,6 @@ export function webLinkItems(
   ]
 }
 
-/**
- * « Download » of a file: with Twake Drive a submenu « To Twake Drive » /
- * « To my device », otherwise the plain item. Nothing without a file.
- * Used by: MessageToolbarFor (the menu « … »).
- */
 export function downloadItems(
   t: Translate,
   actions: Pick<MessageActions, 'onDownload' | 'onSaveToDrive' | 'onSeeInDrive'>

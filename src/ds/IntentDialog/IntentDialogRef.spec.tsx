@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Production Sentry: « Maximum update depth exceeded » thrown from a `ref`
-// callback, directly under IntentDialog. The box that holds the service takes
-// its `ref` from an inline arrow: React detaches it (null) and attaches it
-// again on every render of the dialog, and the callers hand a state setter as
-// `onContainer`. A re-render of the owner must leave the container alone.
 import { act, screen } from '@testing-library/react'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -28,7 +23,6 @@ afterEach(() => {
 const depthErrors = (): unknown[] =>
   errors.filter(e => String(e).includes('Maximum update depth'))
 
-/** The owner as useDrivePicker and MailComposeHost are: the container is state. */
 function Owner({
   seen,
   bump,
@@ -47,7 +41,6 @@ function Owner({
   }
   useEffect(() => {
     if (!usePick || !container) return
-    // As the pick Effect: the states it resets, and the ones the service flips
     setError(null)
     setIsReady(false)
     const id = setTimeout(() => {
@@ -112,7 +105,6 @@ describe('IntentDialog container', () => {
 
     expect(screen.getByTestId('tick').textContent).toBe('5')
     expect(depthErrors()).toEqual([])
-    // never given back as null, then as the same node again
     expect(seen).toEqual([element])
   })
 

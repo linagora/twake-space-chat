@@ -1,8 +1,3 @@
-/**
- * The « #query » just before the caret: a « # » at the start of the text or
- * after a space, then no space up to the caret. `start` is the index of the
- * « # ». Null when the caret is not in such a word.
- */
 export function findRoomQuery(
   text: string,
   caret: number

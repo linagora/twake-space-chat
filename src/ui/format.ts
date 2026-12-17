@@ -1,16 +1,7 @@
 import { type Translate } from './useI18n'
 
-// One formatter per language, options and time zone, kept for the page:
-// building an Intl.DateTimeFormat costs far more than formatting with it, and
-// the room list formats a time for every row at each render (#1359)
 const dateFormats = new Map<string, Intl.DateTimeFormat>()
 
-// The zone of the system, read again only when its offset from UTC changes:
-// reading it builds a formatter, which the cache is there to avoid. A move to
-// a new zone shows at once (#1359 review).
-// ponytail: a move between two zones of the same offset at that moment
-// shows at the next change of offset; key on the zone read per call if it
-// matters
 let zone = { offset: Number.NaN, name: '' }
 
 function systemZone(): string {
@@ -33,10 +24,6 @@ function dateFormat(
   return made
 }
 
-/**
- * « 14:32 » in the language of the interface; `clock` forces a 12- or a
- * 24-hour clock whatever the language.
- */
 export function formatTime(
   epochMs: number,
   locale: string,
@@ -51,7 +38,6 @@ export function formatTime(
 
 const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
 
-/** « 3 kB » in the language of the interface (units of 1000). */
 export function formatFileSize(bytes: number, locale: string): string {
   const power = Math.min(
     Math.floor(Math.log10(Math.max(bytes, 1)) / 3),
@@ -65,7 +51,6 @@ export function formatFileSize(bytes: number, locale: string): string {
   }).format(bytes / 1000 ** power)
 }
 
-/** « 16 min 48 sec »: short units of the language, zero parts left out. */
 export function formatCallDuration(ms: number, locale: string): string {
   const total = Math.floor(ms / 1000)
   const parts = [
@@ -85,7 +70,6 @@ export function formatCallDuration(ms: number, locale: string): string {
     .join(' ')
 }
 
-/** « 08/10/26 »: day, month, year, whatever the language (as asked). */
 export function formatShortDate(epochMs: number): string {
   return dateFormat('en-GB', {
     day: '2-digit',
@@ -102,11 +86,6 @@ const startOfDay = (epochMs: number): number => {
   return date.getTime()
 }
 
-/**
- * « Today », « Yesterday », « Tomorrow » (a scheduled message), then
- * « Monday 5 October » (the year when it is not this one), in the language
- * of the interface.
- */
 export function formatDay(
   epochMs: number,
   now: number,
@@ -129,11 +108,6 @@ export function formatDay(
   }).format(epochMs)
 }
 
-/**
- * When a conversation last moved, short enough for a list: the time today,
- * the day this week (« Mon »), « 28 Jul » before, with the year when it is
- * not this one.
- */
 export function formatListTime(
   epochMs: number,
   now: number,
@@ -154,7 +128,6 @@ export function formatListTime(
   }).format(epochMs)
 }
 
-/** « 2 minutes ago », in the language of the interface. */
 export function formatAge(
   epochMs: number,
   now: number,
@@ -175,10 +148,6 @@ export function formatAge(
   return formatter.format(seconds, 'second')
 }
 
-/**
- * « is typing… » alone in a direct chat (the name is in the header), else
- * « Pierre Martin is typing… », two names, then « Several people… ».
- */
 export function describeTyping(
   names: readonly string[],
   t: Translate,
@@ -192,10 +161,6 @@ export function describeTyping(
   return t('chat.typingMany')
 }
 
-/**
- * « Dec 24 », in the language of the interface, from the `YYYY-MM-DD` of a
- * task; the day as written, whatever the zone of the reader.
- */
 export function formatDueDate(date: string, locale: string): string {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
   return dateFormat(locale, { day: 'numeric', month: 'short' }).format(

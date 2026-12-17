@@ -28,25 +28,6 @@ import { chatKeys } from './queries'
 import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 
-/**
- * One meeting associated with a room: the date tile of its card (D769), its
- * title and when it is, in the zone of the reader (a series: its occurrence
- * on or next, `occurrenceShown`), and its « … »: « See in
- * your Calendar » (a link of Calendar only), « Share in the room » and
- * « Remove » for who may change the meetings. A meeting whose card cannot
- * be read says « Details unavailable », still removable. While it is on
- * (at `now`, read once by the list for all its rows), a video conference
- * of the Meet of the deployment gets « Join », the join of its card
- * (`JoinLink`, vouched by `labelled`, kept by Twake Space in its call
- * window through `openCallInTwakeSpace`).
- *
- * How it works: the menu is local state of the row (`useState`); a share
- * or a removal goes through the use cases of `app.meetings`, says a failure
- * in a toast, and reads the meetings of the room again (TanStack Query), as
- * the sync would.
- *
- * Used by: RoomMeetings, RoomMeetingsView.
- */
 export function RoomMeetingRow({
   roomId,
   entry,
@@ -56,7 +37,6 @@ export function RoomMeetingRow({
   roomId: string
   entry: RoomMeeting
   canChange: boolean
-  /** The time the list is drawn at, in ms. */
   now: number
 }): ReactElement {
   const { t, lang } = useI18n()
@@ -65,7 +45,6 @@ export function RoomMeetingRow({
   const { meeting } = entry
   const title = meeting?.title ?? t('meeting.detailsUnavailable')
   const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  // A series shows its occurrence on or next, not its master
   const shown = meeting && occurrenceShown(meeting, now)
   return (
     <ListItem
@@ -91,9 +70,6 @@ export function RoomMeetingRow({
           secondary={
             shown ? meetingCardWhen(shown, lang, readerZone).when : null
           }
-          // The title keeps its line; the hours wrap, to read whole in 360 px.
-          // A secondary slot replaces the ellipsis of twake-mui, so its
-          // caption variant is given again.
           slotProps={{
             primary: { noWrap: true },
             secondary: { variant: 'caption' }
@@ -116,7 +92,6 @@ export function RoomMeetingRow({
   )
 }
 
-/** « Join » of a meeting that is on, when its link is of Meet; else none. */
 function Join({
   href,
   meetUrl
@@ -138,7 +113,6 @@ function Join({
   )
 }
 
-/** The « … » of a meeting: what the user may do with it. */
 function MeetingMenu({
   roomId,
   entry,
@@ -178,7 +152,6 @@ function MeetingMenu({
   return (
     <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
       {calendarLink ? (
-        // A link, which MenuAction does not draw: its density by hand
         <MenuItem
           component="a"
           dense={isDense}
@@ -194,7 +167,6 @@ function MeetingMenu({
           <ListItemText primary={t('meeting.seeInCalendar')} />
         </MenuItem>
       ) : null}
-      {/* In an encrypted room a share moves the pointer: a state write */}
       {canChange && meeting ? (
         <MenuAction
           icon={<Icon icon={Share} />}
@@ -216,16 +188,10 @@ function MeetingMenu({
   )
 }
 
-/**
- * The link of the meeting only when it is a page of the Calendar of the
- * deployment: « See in your Calendar » vouches for it (as the card does).
- */
 function calendarLinkOf(
   url: string | null | undefined,
   calendarUrl: string | null | undefined
 ): string | null {
   if (!url || !calendarUrl) return null
-  // A web link: the domain read it so (readMeetingContent); a broken config
-  // never throws in render
   return URL.parse(url)?.origin === URL.parse(calendarUrl)?.origin ? url : null
 }

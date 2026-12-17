@@ -39,13 +39,8 @@ const renderComposer = (
 
 const field = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Message' })
-// By test id: while the menu is open the page behind it is hidden from roles
 const sendButton = (): HTMLElement => screen.getByTestId('composer-send')
 
-// Issue #1185, PR A: a menu on the Send button. Right click, long press and
-// the keyboard open it (never the mouse alone); its one entry sends the
-// message with the silent choice. `onSend(text, picked, { isSilent: true })`;
-// a normal send keeps its two arguments.
 describe.each(['new', 'compact'] as const)(
   'Composer, send without sound (%s layout)',
   layout => {
@@ -178,7 +173,6 @@ const longPress = (): void => {
   })
 }
 
-/** A touch of the finger on Send, at `x` (jsdom's pointer events carry no place). */
 const touch = (type: string, x: number): void => {
   const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 0 })
   Object.defineProperty(event, 'pointerType', { value: 'touch' })
@@ -209,8 +203,6 @@ describe.each(['new', 'compact'] as const)(
       expect(onSend).not.toHaveBeenCalled()
     })
 
-    // As watchLongPress of the rows (10 px): a finger that moves is scrolling
-    // or dragging, not asking for the menu
     it.each([
       ['more than 10 px: no menu', 25, false],
       ['10 px or less: the menu opens', 8, true]
@@ -232,7 +224,6 @@ describe.each(['new', 'compact'] as const)(
       renderComposer({ layout, onSend })
       typeInto(field(), 'late news')
       longPress()
-      // The finger slid away: no click comes for that press
       fireEvent.pointerCancel(sendButton())
       fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
       act(() => {
@@ -314,7 +305,6 @@ describe.each(['new', 'compact'] as const)(
       expect(screen.queryByRole('menu')).toBeNull()
     })
 
-    // Nothing to open: the touch is a plain tap, however long it was held
     it('sends on the click that ends a long touch when Send offers no menu', () => {
       const onSend = jest.fn()
       renderComposer({ layout, onSend, sendSilentLabel: undefined })
@@ -341,11 +331,8 @@ describe.each(['new', 'compact'] as const)(
   }
 )
 
-// Opened by a right click, the menu of Send is just there, as a context menu;
-// nothing moves (D633).
 describe('Composer, the menu of Send, its motion', () => {
   beforeEach(() => {
-    // jsdom lays nothing out: a menu as tall as a real one
     jest
       .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
       .mockReturnValue(300)

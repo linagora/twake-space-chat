@@ -186,8 +186,6 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(0)
   })
 
-  // Thread membership is the m.thread relation (spec): a plain reply to the
-  // root of a thread is a message of the main timeline, unread like any other
   it('counts a plain reply to the root of a thread as unread', async () => {
     const room = makeThreadedRoom()
     const root = makeMessage('$A', ALICE)
@@ -357,9 +355,7 @@ describe('readMainState', () => {
     ]
     const room = await makeRoom([
       makeMessage('$1', ALICE, { 'm.mentions': { user_ids: [ME] } }),
-      // Alice may not notify the whole room (power levels by default)
       makeMessage('$2', ALICE, { 'm.mentions': { room: true } }),
-      // A client or a bridge without m.mentions, naming the user
       makeMessage('$3', ALICE, { body: 'ping me please' }),
       makeMessage('$4', ALICE, { body: 'me again' })
     ])
@@ -406,7 +402,6 @@ describe('readMainState', () => {
       }
     } as never)
 
-    // $1, $3 and $4, never the @room of Alice
     expect(readMainState(room, ME)).toMatchObject({
       unreadCount: 4,
       mentionCount: 3
@@ -590,7 +585,6 @@ describe('readMainState and the unread mentions to jump to', () => {
     ])
   })
 
-  // Out of scope: they count in the badge, the button ignores them
   it('counts a request of an assistant but does not list it', async () => {
     const room = await makeRoomWithState([request, naming('$named', 10)])
     const state = readMainState(room, ME)

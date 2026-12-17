@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// « / » also lists the app actions of the composer (Clément, 2026-12-09:
-// « Create a task, meeting, associate meeting etc. »): after the block
-// formats and before the bot commands, under their own group label
-// (`actionsLabel`, « Actions »): the items of the « + » (a file of the
-// computer, Drive, a poll, a meeting, each only when the « + » offers it),
-// « Associate a meeting » and « Create a task » (`associateMeeting`, `task`
-// props, absent: not listed). Filtered as the formats (prefix of the label,
-// any case); picked, « /query » is taken out, the rest of the text stays and
-// the action of its other entry point runs.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -71,7 +62,6 @@ interface Own {
   onSend: jest.Mock
 }
 
-/** A composer whose « + » offers everything, and the room both extras. */
 const renderComposer = (props: Partial<ComposerProps> = {}): Own => {
   const own: Own = {
     onFile: jest.fn(),
@@ -146,7 +136,6 @@ const typeInto = (value: string): void => {
 const options = (): HTMLElement[] =>
   within(screen.getByRole('listbox')).getAllByRole('option')
 
-/** The labels of the options listed, without their group label. */
 const offered = (): string[] =>
   options().map(each =>
     each.textContent.replace(/(Formatting|Actions|Orders a coffee)$/, '')
@@ -447,11 +436,6 @@ describe('picking an action after « / »', () => {
   })
 })
 
-// « Create a task with the assistant » (`taskWithAssistant`, Clément,
-// 2026-12-09): asks the assistant to make a task of what is typed besides the
-// « /query », so it is listed only while the composer holds such a text. Picked,
-// it gets that text (the « /query » taken out), the composer is cleared as
-// after a send, and nothing is sent.
 describe('« Create a task with the assistant »', () => {
   const WITH = 'Create a task with the assistant'
   const withAssistant = (): {

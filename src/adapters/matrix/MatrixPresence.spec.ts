@@ -13,10 +13,6 @@ interface Sent {
   status_msg: string
 }
 
-/**
- * A client whose setPresence answers `outcomes` in turn (an error rejects),
- * then works; it records every body. The server says `serverStatus`.
- */
 function fakeClient(
   outcomes: (MatrixError | 'ok')[],
   serverStatus = 'Server'
@@ -35,10 +31,8 @@ function fakeClient(
   return { presence: new MatrixPresence(client), sent }
 }
 
-/** What a watch call takes (D761); typed here until the port says it. */
 type Show = (userId: string, options?: { priority?: boolean }) => () => void
 
-/** The person is watched by a screen that marks them as priority (D761). */
 function showPriority(presence: MatrixPresence, userId: string): () => void {
   const show: Show = presence.subscribeShown.bind(presence)
   return show(userId, { priority: true })
@@ -46,30 +40,19 @@ function showPriority(presence: MatrixPresence, userId: string): () => void {
 
 interface Polled {
   presence: MatrixPresence
-  /** Another session of the same account on the same server (a 2nd browser). */
   otherSession: () => MatrixPresence
-  /** The status_msg of each person on the server. */
   statuses: Map<string, string>
-  /** How many GETs of the presence of that person so far. */
   reads: (userId: string) => number
-  /** Every PUT of the own presence. */
   sent: Sent[]
-  /** The GETs not answered yet (`held` only), the oldest first. */
   waiting: { userId: string; answer: () => void }[]
 }
 
-/**
- * A server that counts the GETs of each person and keeps every PUT. As
- * Synapse does, a PUT rewrites the status_msg of the user. `held`: a GET
- * answers only when the test says so.
- */
 function polledServer(options: { me?: string; held?: boolean } = {}): Polled {
   const reads = new Map<string, number>()
   const statuses = new Map<string, string>()
   const sent: Sent[] = []
   const waiting: Polled['waiting'] = []
   const me = options.me ?? null
-  // No /sync in the stub: a second one would take the to-device messages
   // eslint-disable-next-line no-restricted-syntax -- a stub of the calls used
   const client = {
     getUserId: () => me,
@@ -112,8 +95,6 @@ const OWN = '@me:x'
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 
-// #1255: a rate-limited status is taken as saved at once and sent again in
-// the background; the screen never waits for retry_after.
 describe('MatrixPresence.saveStatus, rate limit (#1255)', () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -153,7 +134,6 @@ describe('MatrixPresence.saveStatus, rate limit (#1255)', () => {
     const stop = presence.subscribe((userId, status) => {
       heard.push([userId, status])
     })
-    // The keep-online PUT of the subscription is not the save
     await jest.advanceTimersByTimeAsync(0)
     sent.length = 0
     await presence.saveStatus('Away')
@@ -240,7 +220,6 @@ describe('MatrixPresence.subscribe', () => {
     jest.useRealTimers()
   })
 
-  /** Someone listens, in a tab that has the focus unless said. */
   function watching(
     server: Polled,
     hasFocus = true
@@ -287,7 +266,6 @@ describe('MatrixPresence.subscribe', () => {
     const unshowBob = server.presence.subscribeShown(BOB)
     const unshowBobAgain = server.presence.subscribeShown(BOB)
     await server.presence.fetchStatus(BOB)
-    // Read once but never shown: never read again
     await server.presence.fetchStatus(CAROL)
 
     await jest.advanceTimersByTimeAsync(2 * MINUTE)
@@ -305,7 +283,6 @@ describe('MatrixPresence.subscribe', () => {
     expect(server.reads(BOB)).toBe(withOneScreen)
   })
 
-  // #1297, D761 (updates D474): 8 people watched, not 20
   it('reads the eight people shown last, someone shown again among them', async () => {
     const server = polledServer()
     watching(server)
@@ -320,12 +297,9 @@ describe('MatrixPresence.subscribe', () => {
     expect(server.reads(BOB)).toBeGreaterThan(0)
     expect(server.reads('@user1:localhost')).toBeGreaterThan(0)
     expect(server.reads('@user7:localhost')).toBeGreaterThan(0)
-    // The ninth, counting from the last shown: not watched
     expect(server.reads('@user0:localhost')).toBe(0)
   })
 
-  // #1297, D761: the screen read Bob when it showed him; the poll comes back
-  // a minute later, not every 15 s
   it('reads a person shown once a minute at most, with the focus', async () => {
     const server = polledServer()
     watching(server)
@@ -335,7 +309,6 @@ describe('MatrixPresence.subscribe', () => {
     await jest.advanceTimersByTimeAsync(59 * SECOND)
     expect(server.reads(BOB)).toBe(1)
 
-    // One tick of slack: read again within the next 15 s
     await jest.advanceTimersByTimeAsync(16 * SECOND)
     expect(server.reads(BOB)).toBe(2)
 
@@ -367,7 +340,6 @@ describe('MatrixPresence.subscribe', () => {
     const asPriority = server.reads(BOB)
     expect(asPriority - 1).toBe(4)
 
-    // Read at the minute: the plain watch left reads no sooner than a minute on
     unshowPriority()
     await jest.advanceTimersByTimeAsync(45 * SECOND)
     expect(server.reads(BOB)).toBe(asPriority)
@@ -382,7 +354,6 @@ describe('MatrixPresence.subscribe', () => {
 
     await jest.advanceTimersByTimeAsync(10 * SECOND)
     await server.presence.fetchPresence(BOB)
-    // The tick of the 15th second: read 5 s ago
     await jest.advanceTimersByTimeAsync(5 * SECOND)
     expect(server.reads(BOB)).toBe(1)
 
@@ -398,7 +369,6 @@ describe('MatrixPresence.subscribe', () => {
 
     await jest.advanceTimersByTimeAsync(50 * SECOND)
     await server.presence.fetchPresence(BOB)
-    // Read at the 50th second: nothing before the 110th
     await jest.advanceTimersByTimeAsync(55 * SECOND)
     expect(server.reads(BOB)).toBe(2)
 
@@ -406,7 +376,6 @@ describe('MatrixPresence.subscribe', () => {
     expect(server.reads(BOB)).toBe(3)
   })
 
-  // #1297, D761: neither all at once nor one after the other
   it('reads three people at a time, a slow answer holding back no one else', async () => {
     const server = polledServer({ held: true })
     watching(server)
@@ -419,7 +388,6 @@ describe('MatrixPresence.subscribe', () => {
     await jest.advanceTimersByTimeAsync(2 * MINUTE)
     expect(server.waiting).toHaveLength(3)
 
-    // The first two never answer; the others are read one by one beside them
     const slow = server.waiting.slice(0, 2)
     for (let answered = 0; answered < 6; answered += 1) {
       expect(server.waiting).toHaveLength(3)
@@ -447,10 +415,6 @@ describe('MatrixPresence.subscribe', () => {
   })
 })
 
-// #1298, D761 (D474 stands): before saying the user online, the class reads
-// their status from the server and puts that one back: Synapse rewrites
-// status_msg on every PUT, and another device or browser may have changed it.
-// Only a status saved here while that read is on its way wins over it.
 describe('MatrixPresence, keeping the user online (#1298)', () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -462,7 +426,6 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
   const statusesSent = (server: Polled): string[] =>
     server.sent.map(body => body.status_msg)
 
-  /** The user has the status « Lunch » and a visible tab since `now`. */
   async function online(): Promise<Polled> {
     const server = polledServer({ me: OWN })
     server.statuses.set(OWN, 'Lunch')
@@ -515,7 +478,6 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
     const reading = [...server.waiting]
 
     await server.presence.saveStatus('New')
-    // The read of the start left before the save: it answers « Old »
     server.statuses.set(OWN, 'Old')
     for (const read of reading) read.answer()
     await jest.advanceTimersByTimeAsync(MINUTE)
@@ -524,8 +486,6 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
     expect(new Set(statusesSent(server))).toEqual(new Set(['New']))
   })
 
-  // Review of #1298: two browsers of one account, each keeping its own copy
-  // of the status, write it over each other, Synapse rewriting it on each PUT
   it('never puts back an old status over the one saved in another browser of the account', async () => {
     const server = polledServer({ me: OWN })
     server.statuses.set(OWN, 'Old')
@@ -541,7 +501,6 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
     await jest.advanceTimersByTimeAsync(6 * MINUTE)
 
     const written = statusesSent(server).slice(beforeSave)
-    // Both browsers kept saying online: two PUTs per 30 s
     expect(written.length).toBeGreaterThanOrEqual(24)
     expect([...new Set(written)]).toEqual(['New'])
     expect(server.statuses.get(OWN)).toBe('New')
@@ -585,11 +544,6 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
   })
 })
 
-/*
- * #1255: the second status change in a row hung for several seconds. Synapse
- * rate-limits presence (rc_presence) and says when to come back: the screen
- * must not wait for that, the change is shown at once and sent when allowed.
- */
 describe('MatrixPresence.saveStatus under the presence rate limit (#1255)', () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -646,7 +600,6 @@ describe('MatrixPresence.saveStatus under the presence rate limit (#1255)', () =
   })
 })
 
-// Clément, 2026-12-15: a status and a presence shown together cost one GET
 describe('MatrixPresence, one GET for a person read twice at once', () => {
   it('answers fetchStatus and fetchPresence of the same person with one GET', async () => {
     const server = polledServer({ held: true })

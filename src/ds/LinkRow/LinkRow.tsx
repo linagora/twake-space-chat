@@ -1,6 +1,3 @@
-// Local design system: a link shared in a room, as the Flutter Twake Chat
-// lists them: its picture (or the first letter of its site), its title, its
-// description, the link itself. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Link, Typography } from '@linagora/twake-mui'
@@ -20,7 +17,6 @@ export function LinkRow({
   title: string | null
   description: string | null
   imageSrc: string | null
-  /** True when the caller opened the link elsewhere: it is not followed. */
   onWebLinkClick?: (href: string) => boolean
 }): ReactElement {
   let host = href
@@ -95,7 +91,6 @@ export function LinkRow({
           target="_blank"
           rel="noreferrer noopener"
           onClick={event => {
-            // A click that asks for a new tab or window stays the browser's
             const modified =
               event.button !== 0 ||
               event.metaKey ||
@@ -115,7 +110,6 @@ export function LinkRow({
   )
 }
 
-/** The links of a room, one under the other. */
 export function LinkList({
   children,
   'data-testid': testId

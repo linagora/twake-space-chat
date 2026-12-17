@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// The info of a direct message, « Contact info » (D188): the person part of
-// the panel. Pinned as it is today, before the person part is shared with
-// the profile of an author (one person card, Clément, 2026-11-09); the
-// « today it is missing » specs are at the end.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
@@ -47,7 +43,6 @@ jest.mock('./useI18n', () => ({
 jest.mock('./useMediaUrl', () => ({
   useMediaUrl: (mxcUrl: string | null) => (mxcUrl ? `blob:${mxcUrl}` : null)
 }))
-// What the panel holds besides the person: not looked at here
 jest.mock('./SharedContent', () => ({ SharedContent: () => null }))
 jest.mock('./RoomMembers', () => ({ RoomMembers: () => null }))
 jest.mock('./PinnedMessages', () => ({ PinnedMessages: () => null }))
@@ -93,24 +88,18 @@ const bobContact = (overrides: Partial<Contact> = {}): Contact => ({
 })
 
 interface Setup {
-  /** The other person; Bob unless said. */
   other?: RoomMemberDetail
   roomId?: string
   avatarUrl?: string | null
   status?: string
   isOnline?: boolean
-  /** ToM: the address book and what it knows of the person. */
   contacts?: readonly Contact[]
   canEncrypt?: boolean
   isEncrypted?: boolean
-  /** The assistant of the user (D27). */
   myBot?: boolean
-  /** This device verified the device of the assistant (D212). */
   isBotDeviceVerified?: boolean
-  /** A group Bob is in too. */
   sharedGroup?: boolean
   isSide?: boolean
-  /** Below 769 px: the pane shows alone (D220). */
   isPaneAlone?: boolean
 }
 
@@ -172,7 +161,6 @@ function renderDirect(setup: Setup = {}): Rendered {
     })
   }
   const encryption = new InMemoryEncryption({ validKey: 'k' })
-  // What opening the room of the assistant does (D98, D212)
   if (setup.isBotDeviceVerified) {
     void encryption.saveTrustedDevice(BOT, 'BOTDEVICE', 'master')
   }
@@ -183,7 +171,6 @@ function renderDirect(setup: Setup = {}): Rendered {
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     presence,
-    // Video shows only where the deployment has calls (D855)
     calls: new InMemoryCalls(),
     callMedia: new InMemoryCallMedia(),
     ...(setup.contacts
@@ -218,21 +205,17 @@ function renderDirect(setup: Setup = {}): Rendered {
   return { repository, rooms, onClose }
 }
 
-/** What a call of `setSearchParams` with an updater leaves in the address. */
 function lastSearchParams(): URLSearchParams {
   const update = mockSetSearchParams.mock.calls.at(-1)?.[0]
   if (!update) throw new Error('setSearchParams was not called')
   return update(new URLSearchParams())
 }
 
-/** The panel once the room is there: its hero shows the name of the person. */
 async function shown(name = 'Bob'): Promise<HTMLElement> {
-  // Its badges, if any, follow the name inside the heading
   await screen.findByRole('heading', { name: new RegExp(`^${name}`) })
   return screen.getByTestId('info-panel')
 }
 
-/** A list (ul, ol, role list) holds list items only. */
 function expectListsHoldItemsOnly(root: HTMLElement): void {
   for (const list of root.querySelectorAll('ul, ol, [role="list"]')) {
     for (const child of Array.from(list.children)) {
@@ -256,7 +239,6 @@ beforeEach(() => {
   mockComposeMail.mockClear()
 })
 
-/** Every media query matches: the pane is shown alone, as on a phone. */
 function onAPhone(): void {
   window.matchMedia = ((query: string) => ({
     matches: true,
@@ -289,7 +271,6 @@ describe('Contact info of a direct message, as it is today', () => {
       within(panel).getByRole('heading', { level: 2, name: 'Bob' })
     ).toBeTruthy()
     expect(await within(panel).findByText('profile.online')).toBeTruthy()
-    // Two people: never a member count (D188)
     expect(within(panel).queryByText('info.members')).toBeNull()
   })
 
@@ -355,7 +336,6 @@ describe('Contact info of a direct message, as it is today', () => {
     renderDirect({ contacts: [bobContact({ emails: ['bob@example.org'] })] })
 
     await shown()
-    // The e-mail ToM knows is read with the person
     await waitFor(() => {
       fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
       expect(
@@ -379,7 +359,6 @@ describe('Contact info of a direct message, as it is today', () => {
     expect(
       within(menu).getByRole('menuitem', { name: 'info.report' })
     ).toBeTruthy()
-    // Never the menu of a person: no mention, no address book here
     expect(
       within(menu).queryByRole('menuitem', { name: 'profile.mention' })
     ).toBeNull()
@@ -518,7 +497,6 @@ describe('Contact info of a direct message, as it is today', () => {
     })
 
     await shown('Assistant')
-    // The room is known as the assistant's once ToM answered
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'info.video' })).toBeNull()
     })
@@ -527,8 +505,6 @@ describe('Contact info of a direct message, as it is today', () => {
   })
 })
 
-// One person card everywhere (Clément, 2026-11-09): the person part of the
-// Contact info is the one of the author profile, with its status and badges
 describe('Contact info of a direct message, as the profile of a person', () => {
   it('shows the status the person wrote', async () => {
     renderDirect({ status: 'On holiday' })
@@ -558,13 +534,11 @@ describe('Contact info of a direct message, as the profile of a person', () => {
     await waitFor(() => {
       expect(saidTimes(panel, 'profile.bot')).toBe(1)
     })
-    // Said beside the name, never as a part of it (audit, 2026-11-09)
     expect(
       within(panel).getByRole('heading', { level: 2, name: 'Helper' })
     ).toBeTruthy()
   })
 
-  // Issue #1448: the badge follows the encryption, not the user id
   it('does not mark the assistant verified by Twake while its device is not verified', async () => {
     renderDirect({
       myBot: true,
@@ -596,7 +570,6 @@ describe('Contact info of a direct message, as the profile of a person', () => {
     ).toBeTruthy()
   })
 
-  // Test-id contract (decided): the person part answers to `profile-*`
   it('its person tiles and its e-mail answer to the profile-* ids', async () => {
     onAPhone()
     renderDirect({ contacts: [bobContact({ emails: ['bob@example.org'] })] })
@@ -620,8 +593,6 @@ describe('Contact info of a direct message, as the profile of a person', () => {
   })
 })
 
-// One panel (Clément, 2026-11-09): the person part of the Contact info is
-// the one of the profile, and so are these
 describe('Contact info of a direct message: the shared card', () => {
   it('offers no « Verify » in the card, as before', async () => {
     renderDirect()
@@ -650,7 +621,6 @@ describe('Contact info of a direct message: the shared card', () => {
   it('draws the assistant with its icon by who the person is, whatever the room', async () => {
     renderDirect({
       myBot: true,
-      // Not the room ToM gives for the assistant
       roomId: '!elsewhere:localhost',
       other: member(BOT, 'Assistant', { isBot: true }),
       avatarUrl: 'mxc://server/bot'

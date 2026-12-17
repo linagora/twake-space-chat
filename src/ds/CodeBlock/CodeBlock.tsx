@@ -1,16 +1,7 @@
-// Local design system: a block of code or of secrets to copy, in the font
-// of a terminal on a tinted ground.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
-/**
- * Text the reader copies as it is (a token, environment variables): monospace,
- * on the hover tint of the theme (`theme.vars`, so it follows the dark
- * scheme), lines kept and long words broken instead of overflowing.
- *
- * Used by: BotTokenPanel.
- */
 export function CodeBlock({
   children,
   'data-testid': testId

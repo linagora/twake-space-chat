@@ -1,7 +1,5 @@
 import { safeDecode } from './safeDecode'
 
-// Issue #1446: an address or a link is written by whoever sends it; a
-// percent escape that does not decode names nothing, and never throws
 describe('safeDecode', () => {
   it.each([
     ['!a%3Atwake.app', '!a:twake.app'],

@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// The clock of a message on its way (Clément, 2026-12-15) is smaller than the
-// ticks: 12 px, the ticks stay 16 px.
 import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'

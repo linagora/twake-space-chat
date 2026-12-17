@@ -21,7 +21,6 @@ interface Sample {
   unread?: number
 }
 
-// Made-up rooms, the same in every language: only the layout is on show
 const CHANNELS: readonly Sample[] = [
   {
     name: 'Design team',
@@ -42,16 +41,10 @@ const DIRECTS: readonly Sample[] = [
   { name: 'Lucas Bernard', preview: 'Sent a photo', time: 'Sun' }
 ]
 
-/**
- * The room list as the choices of the dialog make it (D261, updated): real
- * rows and titles on made-up rooms. Inert, so that nothing in it is a
- * control for the keyboard or a screen reader.
- */
 export function PersonalizePreview({
   density: forcedDensity,
   roomOrder: forcedOrder
 }: {
-  /** What a card shows; the saved choice when left out. */
   density?: DisplayPreferences['density']
   roomOrder?: DisplayPreferences['roomOrder']
 } = {}): ReactElement {

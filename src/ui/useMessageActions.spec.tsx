@@ -28,7 +28,6 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 describe('the composer of a conversation (#930, D512)', () => {
   let other: NodeChannel
   beforeAll(() => {
-    // jsdom has none: the one of Node, as the tabs of a browser
     Object.assign(globalThis, { BroadcastChannel: NodeChannel })
     setDraftAccount('@alice:example.org')
     other = new NodeChannel('twake-chat.drafts')
@@ -52,7 +51,6 @@ describe('the composer of a conversation (#930, D512)', () => {
     await waitFor(() => {
       expect(result.current.composer.initialText).toBe('Typed there')
     })
-    // A new key: the composer takes the new text
     expect(result.current.composer.key).not.toBe(key)
   })
 })

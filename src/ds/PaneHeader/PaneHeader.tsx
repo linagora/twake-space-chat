@@ -1,5 +1,3 @@
-// Local design system: the header of a pane: avatar, title, subtitle,
-// actions. Candidate for twake-ui.
 import {
   useEffect,
   useId,
@@ -15,72 +13,25 @@ import { CAN_HOVER } from '@/ds/hover'
 
 import { visuallyHidden } from '../visuallyHidden'
 
-/**
- * The height of every pane header, border included: the room, its info, a
- * profile, a thread side by side end on the same line, whatever they hold
- * (a subtitle, a button, a larger text), and the top of the left column
- * beside them (`SidebarHeader`). Compact is that of an icon button.
- */
 export const PANE_HEADER_HEIGHT = { comfortable: 56, compact: 48 } as const
 
 export interface PaneHeaderProps {
   title: string
   subtitle?: ReactNode
-  /** A mark before the title (a resolved thread). */
   titleMark?: ReactNode
-  /** A mark after the title (an assistant brought in). */
   titleBadge?: ReactNode
-  /** A picture before the title. */
   avatar?: ReactNode
   actions?: ReactNode
-  /** h1 for the main area, h2 elsewhere. */
   level?: 1 | 2
-  /** Before everything: the way back on a phone. */
   navigation?: ReactNode
-  /**
-   * A new value moves the focus to the title: a new view announces itself
-   * to screen readers, and the keyboard starts from it (RGAA 12.x).
-   */
   focusKey?: string
-  /**
-   * The title is read by screen readers only, and the header draws its
-   * actions alone: inside a page that already names the view (Twake Space).
-   */
   isTitleHidden?: boolean
-  /**
-   * The header takes no room: its actions float at the top right of what
-   * follows (inside Twake Space, no band above the conversation).
-   */
   isFloating?: boolean
-  /**
-   * The header floats over what scrolls under it (a room, D914, updated by
-   * D930): no background, no border, no title pill; the messages fade out
-   * under it (mask of the list, no blur), and a text shadow keeps the title
-   * readable; only what it holds takes the pointer, the rest lets it through
-   * to the messages beneath.
-   */
   isTransparent?: boolean
-  /**
-   * The avatar, the title and the subtitle open the details of the view
-   * (the info of a room); `titleActionLabel` says what a press does.
-   */
   onTitleClick?: () => void
-  /**
-   * A press on the empty part of the bar calls `onTitleClick` too (a folded
-   * thread window). Off by default: the header of a room has an
-   * `onTitleClick` that must not fire beside its title.
-   */
   isBarClickable?: boolean
   titleActionLabel?: string
-  /**
-   * Drawn in place of the title while it is not known; the title stays the
-   * accessible name of the heading, read by screen readers only.
-   */
   titlePlaceholder?: ReactNode
-  /**
-   * Replaces everything the header holds (navigation, title, actions) with
-   * one element: the selection of messages takes the room's place (D941, updates D183).
-   */
   bar?: ReactNode
 }
 
@@ -115,11 +66,6 @@ export function PaneHeader({
   const header = (
     <Box
       data-testid="pane-header"
-      // The empty part of the bar acts as the title does (a mouse shortcut:
-      // the keyboard has the title button). A press on any button, link or
-      // menu inside keeps its own action, so nothing toggles twice. A target
-      // outside the header (a MUI menu backdrop in a portal bubbles through
-      // the React tree) is ignored.
       onClick={
         isBarPress
           ? event => {
@@ -159,9 +105,6 @@ export function PaneHeader({
       {bar ?? (
         <>
           {navigation}
-          {/* Takes the row up to the actions; what it holds may be narrower. In
-          a floating header the title keeps ~96 px beside its avatar: the pill
-          of the pin, with a basis of its own, is what gives way */}
           <Box
             sx={{
               flex: 1,
@@ -176,8 +119,6 @@ export function PaneHeader({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
-                // Floating over the faded messages (mask of the list, D930): no
-                // pill, a soft shadow on the text keeps it readable
                 ...(isTransparent
                   ? {
                       textShadow: '0 1px 2px rgba(255,255,255,.6)',
@@ -188,10 +129,6 @@ export function PaneHeader({
                   : {}),
                 ...(onTitleClick
                   ? {
-                      // The button of the title covers the avatar and the
-                      // subtitle too, and its hover them alone: as wide as they
-                      // are, as tall (no vertical padding: it would reach the
-                      // border of the 48 px header), nothing moved
                       position: 'relative',
                       mx: -1,
                       px: 1,
@@ -218,7 +155,6 @@ export function PaneHeader({
                     variant="h5"
                     component={level === 1 ? 'h1' : 'h2'}
                     noWrap
-                    // A name in Arabic keeps its start, the ellipsis at its end
                     dir="auto"
                     ref={heading}
                     tabIndex={focusKey === undefined ? undefined : -1}
@@ -232,14 +168,10 @@ export function PaneHeader({
                         {titlePlaceholder}
                       </>
                     ) : onTitleClick ? (
-                      // A button in the heading, not around it: a heading may not
-                      // sit in a button; its area stretches over the whole block
                       <Box
                         component="button"
                         type="button"
                         data-testid="pane-title-button"
-                        // The name stays the title (that of the heading too); what a
-                        // press does is its description
                         aria-describedby={
                           titleActionLabel ? actionId : undefined
                         }
@@ -247,7 +179,6 @@ export function PaneHeader({
                         sx={{
                           all: 'unset',
                           cursor: 'pointer',
-                          // A target of 24 px at least (WCAG 2.5.8)
                           display: 'inline-block',
                           minHeight: 24,
                           lineHeight: '24px',
@@ -275,14 +206,9 @@ export function PaneHeader({
                     variant="caption"
                     component="p"
                     noWrap
-                    // The grey of the secondary line of a room row
-                    // minHeight: an empty line (D466, a direct message not yet
-                    // known) keeps its height, so the header does not jump
                     sx={{
                       color: theme.vars.palette.text.secondary,
                       minHeight: '1lh',
-                      // A link in the subtitle ellipsises inside the line. noWrap
-                      // clips overflow, so its focus ring is drawn inside the box
                       '& button': {
                         maxWidth: '100%',
                         verticalAlign: 'bottom',

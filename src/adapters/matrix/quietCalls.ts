@@ -4,11 +4,6 @@ import { type CallLine } from '@/domain/callLine'
 
 import { isQuietCall, liveMemberEvents } from './callRing'
 
-/**
- * The card of each call started without ringing: incoming for the others,
- * outgoing for the caller, going on while someone is in the call and it is
- * the latest of its kind, ended after. Nobody was rung: never missed.
- */
 export function readQuietCards(
   room: Room,
   userId: string,

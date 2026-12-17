@@ -60,7 +60,6 @@ function setup(canEditSettings: boolean): { rooms: InMemoryRoomManagement } {
 describe('PageStyleSettings (D350)', () => {
   it('saves the colour of a dot at once and ticks it', async () => {
     const { rooms } = setup(true)
-    // The colour saved before is the one ticked
     await waitFor(() => {
       expect(
         screen.getByTestId('page-color-1').getAttribute('aria-checked')

@@ -6,20 +6,8 @@ import { MatrixMessageSender } from './MatrixMessageSender'
 import { MatrixRoomMeetings } from './MatrixRoomMeetings'
 import { makeRoom, ME, ROOM_ID } from './testing'
 
-/*
- * Some homeservers (matrix.linagora.com) rewrite the power levels of every
- * `createRoom`: state_default 100, admins 80, members of a direct message 10,
- * and the override of `events` dropped. `app.twake.chat.meeting` then needs
- * 100: an Admin cannot associate a meeting, and in a direct message nobody can.
- * Chat opens that state itself: to the moderators of a group room (50), to
- * every member of a direct message (their `users_default`). Only where the
- * type is not named, where it asks more than that, and where the user may
- * change the power levels; never another field, never twice. Best effort.
- */
-
 type Levels = Record<string, unknown>
 
-/** What ng stores for a group room: the creator at 100, the admins at 80. */
 const NG_GROUP: Levels = {
   users: { [ME]: 100, '@admin:twake.app': 80 },
   users_default: 0,
@@ -32,7 +20,6 @@ const NG_GROUP: Levels = {
   events: { 'm.room.power_levels': 100, 'm.room.name': 100 }
 }
 
-/** What ng stores for a direct message: everyone at 10. */
 const NG_DIRECT: Levels = {
   users: { [ME]: 10, '@bob:twake.app': 10 },
   users_default: 10,
@@ -79,7 +66,6 @@ async function setup(
     ],
     { addToState: true }
   )
-  // The server copy, as `keepMembersFromPosting` reads it
   jest.spyOn(client, 'getStateEvent').mockResolvedValue(levels)
   jest.spyOn(client, 'getAccountData').mockImplementation(type =>
     type === EventType.Direct && isDirect
@@ -94,7 +80,6 @@ async function setup(
     .mockImplementation(async (_room, type, content) => {
       if (failing) throw new Error('M_FORBIDDEN')
       if (type === EventType.RoomPowerLevels) {
-        // The sync brings it back into the state of the room
         await room.addLiveEvents(
           [event(EventType.RoomPowerLevels, content as Levels)],
           { addToState: true }

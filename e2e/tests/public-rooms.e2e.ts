@@ -1,5 +1,3 @@
-// The planet inside the search of the room list, at its right (D206, D416,
-// Dxxx): the spaces and channels of the public directory, joined with a press.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -23,7 +21,6 @@ test('the public groups are browsed and one is joined', async ({
   await createPublicRoom(channel)
   await signIn({ app, browser, screen })
 
-  // Inside the field, opposite the magnifier, not beside it (Swann)
   const [planet, field] = await Promise.all([
     screen.getByTestId('browse-public-rooms').boundingBox(),
     browser.locator('[data-testid="sidebar-search"] form').boundingBox()
@@ -42,7 +39,6 @@ test('the public groups are browsed and one is joined', async ({
   await expect(rows.filter({ hasText: channel })).toBeVisible()
   await expectNoAxeViolations(browser)
 
-  // The search keeps the groups of that name only
   await screen.getByTestId('public-rooms-search').fill(`Agora ${stamp}`)
   await expect(rows.filter({ hasText: space })).toHaveCount(0)
   await rows.filter({ hasText: channel }).click()
@@ -65,10 +61,8 @@ test('the address of a channel in a message previews it and joins it', async ({
   await signIn({ app, browser, screen })
   await openRoom({ screen }, `Pointer ${stamp}`)
 
-  // The typed address is a link, opened in the app (D491)
   await screen.getByRole('link', { name: `#forum-${stamp}:localhost` }).click()
 
-  // Its name and members from the directory, and the join
   const preview = screen.getByTestId('room-unavailable')
   await expect(preview.getByText(channel)).toBeVisible({ timeout: 30_000 })
   await expectNoAxeViolations(browser)
@@ -77,12 +71,10 @@ test('the address of a channel in a message previews it and joins it', async ({
   await expect(
     screen.getByRole('heading', { level: 1, name: channel })
   ).toBeVisible({ timeout: 30_000 })
-  // The header names the preview already: joined once the preview is gone
   await expect(screen.getByTestId('room-unavailable')).toHaveCount(0, {
     timeout: 30_000
   })
 
-  // Its info shares a link that opens it in Chat, not the bare #address (D517)
   await showRoomInfo({ screen })
   await expect(screen.getByTestId('share-link')).toHaveText(
     new RegExp(`^https?://[^/]+/rooms/%23forum-${stamp}%3Alocalhost$`)
@@ -96,8 +88,6 @@ test('a matrix.to link names a room by its id and previews it at once', async ({
 }) => {
   const stamp = String(Date.now())
   const channel = `Unlisted ${stamp}`
-  // Out of the directory: only the summary of the room (MSC3266) names it;
-  // the servers of the link (via) reach a room of another server
   const roomId = await bobUnlistedRoom(channel, `Topic ${stamp}`)
   const link = `https://matrix.to/#/${encodeURIComponent(roomId)}?via=localhost`
   await createRoom(`Pointer ${stamp}`, `come to ${link}`)
@@ -106,14 +96,12 @@ test('a matrix.to link names a room by its id and previews it at once', async ({
 
   await screen.getByRole('link', { name: link }).click()
 
-  // Its name, topic and members before the sync settles, then the join
   const preview = screen.getByTestId('room-unavailable')
   await expect(preview.getByText(channel)).toBeVisible({ timeout: 10_000 })
   await expect(preview.getByText(`Topic ${stamp}`)).toBeVisible()
   await expectNoAxeViolations(browser)
   await preview.getByRole('button', { name: /Join/ }).click()
 
-  // Joined: the history of the room, which its preview never shows
   await expect(screen.getByText(`Welcome to ${channel}`)).toBeVisible({
     timeout: 30_000
   })

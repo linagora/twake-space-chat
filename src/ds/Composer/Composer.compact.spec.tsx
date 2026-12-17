@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-// The Compact composer (need of Clément, 2026-12-16, designers Bob and
-// Swann; replaces the Classic one): from 769 px, one row: « + » outside the
-// field, the field with Scribe, « Aa » and the smiley at its right, then the
-// microphone or Send outside. « Aa » and the Scribe open their tools as a
-// second row over the field, one at a time; the buttons of the field never
-// move. Below 769 px it is the Modern phone composer (Composer.mobile.spec).
-// The Modern composer is pinned by Composer.layout.spec.tsx.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { DensityProvider } from '@/ds/Density/Density'
@@ -83,7 +76,6 @@ const formatsRow = (): HTMLElement =>
 const scribeRow = (): HTMLElement =>
   screen.getByRole('group', { name: 'Scribe options' })
 
-/** The input line of the field: the closest block around the text that also holds the smiley. */
 const inputLine = (): HTMLElement => {
   let node: HTMLElement | null = field().parentElement
   while (node && !node.contains(button('Emoji'))) node = node.parentElement
@@ -101,7 +93,6 @@ const typeInto = (value: string): void => {
   fireEvent.input(field())
 }
 
-/** `a` comes before `b` in the page. */
 const isBefore = (a: Node, b: Node): boolean =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
@@ -366,7 +357,6 @@ describe('Compact Composer, the Markdown preview eye', () => {
     expect(isBefore(last, eye())).toBe(true)
     expect(isBefore(eye(), field())).toBe(true)
     expect(inputLine().contains(eye())).toBe(false)
-    // One row with the formats, never the input line
     let shared: HTMLElement | null = last.parentElement
     while (shared && !shared.contains(eye())) shared = shared.parentElement
     expect(shared?.contains(field())).toBe(false)

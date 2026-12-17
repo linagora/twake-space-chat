@@ -1,6 +1,3 @@
-// « All on the left » (Clément, 2026-12-15): the status (send clock, read
-// ticks) sits right after the last word of the text when that line has room,
-// else it keeps the bottom right of the text box (null = keep that place).
 import { placeFlatStatus } from './placeFlatStatus'
 
 const base = { boxWidth: 300, statusWidth: 16, gap: 8 }
@@ -14,7 +11,6 @@ describe('placeFlatStatus', () => {
   })
 
   it('puts it there when it fits exactly', () => {
-    // 276 + 8 + 16 = 300
     expect(placeFlatStatus({ ...base, lineRight: 276, lineTop: 0 })).toEqual({
       left: 284,
       top: 0

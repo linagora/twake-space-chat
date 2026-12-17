@@ -8,10 +8,6 @@ import { useChatApp } from './chatAppContext'
 import { problemOf } from './outgoingFiles'
 import { useI18n } from './useI18n'
 
-/**
- * What the browser records, first the format every client plays (AAC, as
- * the Flutter client on a phone), then Opus (D54).
- */
 const MIME_TYPES = [
   'audio/mp4',
   'audio/ogg;codecs=opus',
@@ -30,11 +26,6 @@ interface Recording {
   limit: number
 }
 
-/**
- * False where the page may not record: no MediaRecorder, or a frame without
- * `allow="microphone"` (Twake Space, D54). Browsers without Feature Policy
- * say nothing: the refusal of `getUserMedia` then speaks.
- */
 function mayRecord(): boolean {
   const { featurePolicy } = document as Document & {
     featurePolicy?: { allowsFeature: (feature: string) => boolean }
@@ -45,11 +36,9 @@ function mayRecord(): boolean {
   )
 }
 
-/** The waveform of the recording, empty when the browser cannot decode it. */
 async function readWaveform(data: ArrayBuffer): Promise<number[]> {
   const context = new AudioContext()
   try {
-    // decodeAudioData takes the buffer: give it a copy
     const sound = await context.decodeAudioData(data.slice(0))
     return computeWaveform(sound.getChannelData(0))
   } catch {
@@ -69,12 +58,6 @@ const focusTestId = (testId: string): void => {
   })
 }
 
-/**
- * A voice message (D54): `button` is the microphone of the composer (the round button, while empty);
- * `recorder` the bar shown in its place while recording, with the time,
- * Cancel and Send. It stops and sends by itself at 30 minutes. A refused
- * microphone or a failed upload goes to `report` in words.
- */
 export function useVoiceMessage(
   roomId: string,
   report: (problem: string | null) => void
@@ -88,7 +71,6 @@ export function useVoiceMessage(
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [now, setNow] = useState(0)
 
-  // The time recorded, once a second
   useEffect(() => {
     if (startedAt === null) return
     const timer = setInterval(() => {
@@ -99,7 +81,6 @@ export function useVoiceMessage(
     }
   }, [startedAt])
 
-  // Leaving the room drops a recording and frees the microphone
   useEffect(() => {
     const holder = recording
     return () => {
@@ -112,7 +93,6 @@ export function useVoiceMessage(
     }
   }, [roomId])
 
-  /** Stops the recording; its sound, or null when nothing was recording. */
   const stop = (): Promise<{ blob: Blob; duration: number } | null> => {
     const current = recording.current
     recording.current = null
@@ -189,7 +169,6 @@ export function useVoiceMessage(
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch (error) {
-      // Allowed, but no device to open: not a refusal of the user
       const missing =
         error instanceof DOMException && error.name === 'NotFoundError'
       report(t(missing ? 'voice.noMicrophone' : 'voice.denied'))

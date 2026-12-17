@@ -27,11 +27,6 @@ import { botErrorKey } from './botErrorKey'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/**
- * What the three dialogs share: the title with its X, the content, and a
- * footer with « Cancel » and the action. `data-testid` names the dialog on
- * its root (`dialog_left` reads it): static, never a name or an id.
- */
 function BotDialog({
   'data-testid': testId,
   title,
@@ -98,7 +93,6 @@ function BotDialog({
   )
 }
 
-/** The state of an action of a dialog: running, and why it failed. */
 function useAction(): {
   error: BotError | null
   isBusy: boolean
@@ -130,12 +124,6 @@ function useAction(): {
   }
 }
 
-/**
- * « Create a bot »: the name alone. The owner never types the identifier: it
- * comes from the name, and is shown read only (D946; the side service may add
- * -2, -3… if it is taken). The dialog closes through `onCreate`, which keeps
- * what the creation answered.
- */
 export function CreateBotDialog({
   onCreate,
   onClose
@@ -147,7 +135,6 @@ export function CreateBotDialog({
   const { userId } = useChatApp()
   const [name, setName] = useState('')
   const action = useAction()
-  // `@bot.<owner localpart>.<slug>:<server>`, as the side service builds it
   const [localpart = '', server = ''] = userId.slice(1).split(':')
   return (
     <BotDialog
@@ -186,7 +173,6 @@ export function CreateBotDialog({
   )
 }
 
-/** « Rename the bot »: starts on its name. */
 export function RenameBotDialog({
   bot,
   onRename,
@@ -227,7 +213,6 @@ export function RenameBotDialog({
   )
 }
 
-/** « Delete this bot? »: what is lost, then the confirmation. */
 export function DeleteBotDialog({
   bot,
   onDelete,

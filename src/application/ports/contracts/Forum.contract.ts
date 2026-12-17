@@ -1,25 +1,13 @@
-// One suite of behaviours for `Forum`, run against the in-memory fake
-// (`npm test`) and against the Matrix adapter on Synapse (`npm run
-// test:integration`). A bug from a gap between the two adds a case here.
-//
-// A forum room holds feedback: each post is a bug or an idea that members
-// vote for with a 👍 and that moderators give a status. A post with no
-// reply is a post as much as one with replies.
 import { type Forum } from '@/application/ports/Forum'
 import { type ForumPost } from '@/domain/forum'
 
 export interface ForumSubject {
   port: Forum
-  /** The user under test. */
   userId: string
-  /** The same room seen by a plain member, who is no moderator. */
   memberPort: Forum
-  /** Two forum rooms the user is in, and may moderate. */
   roomId: string
   otherRoomId: string
-  /** Another member of the room votes for the post, from their own device. */
   otherVotes: (roomId: string, postId: string) => Promise<void>
-  /** Polls `read` until it gives a value: the adapter learns by sync. */
   settle: <T>(read: () => Promise<T | null | false | undefined>) => Promise<T>
 }
 
@@ -47,7 +35,6 @@ export function describeForumContract(make: () => Promise<ForumSubject>): void {
     return result.postId
   }
 
-  /** The post as the list shows it once `isReady` says so. */
   const postWhen = (
     postId: string,
     isReady: (post: ForumPost) => boolean = () => true,

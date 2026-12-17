@@ -15,19 +15,12 @@ import { useChatApp } from './chatAppContext'
 import { chatKeys, membersQuery, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * What a space shows in place of a conversation (D170): a space is no
- * conversation, its channels are. Its name, who may come in, what it is for,
- * what to do there (invite, open its info) and its channels as a list, those
- * of the user and those to join, where the conversations are.
- */
 export function SpaceLanding({
   info,
   isOpenToAll,
   onOpenInfo
 }: {
   info: RoomInfo
-  /** Anyone may join: a public space. */
   isOpenToAll: boolean
   onOpenInfo: () => void
 }): ReactElement {

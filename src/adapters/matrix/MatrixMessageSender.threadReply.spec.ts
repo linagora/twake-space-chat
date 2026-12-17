@@ -1,9 +1,3 @@
-// Clément, 2026-11-25 (reverses D88 « in a thread nothing changes: replies
-// there have no quote »): a reply inside a thread may answer one message of
-// that thread, as a reply does in the room. The Matrix spec, « Replies within
-// threads »: the event keeps `rel_type: m.thread` to its root and carries
-// `m.in_reply_to` to the message it answers, `is_falling_back` false; the
-// author answered is mentioned, as `saveMessage` does.
 import {
   createClient,
   EventTimeline,
@@ -48,10 +42,6 @@ const aMessageEvent = (
     }
   })
 
-/**
- * A room of the user, ready to send, with a thread on `$root`: Bob asked,
- * Bob and the user replied. What the server receives is kept in `sent`.
- */
 async function senderInThread(): Promise<{
   sender: MatrixMessageSender
   sent: Record<string, unknown>[]
@@ -61,7 +51,6 @@ async function senderInThread(): Promise<{
     userId: ME,
     accessToken: 'syt_token'
   })
-  // What startClient({ threadSupport: true }) sets, without a sync
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const room = new Room(ROOM_ID, client, ME)
   room

@@ -1,7 +1,3 @@
-// Shared by the specs of the card of a task under a message (reading,
-// editing): the message that links a task, rendered with the fakes of Tasks,
-// and the gestures of the menus. The editor and the reader given here are
-// the same Tasks: what the editor saves, the reader then says.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -60,9 +56,7 @@ export interface Seed {
   lang?: SupportedLanguage
   reader?: InMemoryTaskReader | null
   messages?: Message[]
-  /** The editor of Tasks; null: none (an older deployment, no SSO). */
   editor?: InMemoryTaskEditor | null
-  /** A handler of the page around the cards (a thread window, a side pane). */
   onPageKeyDown?: () => void
 }
 
@@ -88,7 +82,6 @@ export function renderMessage({
     rooms: [aRoom({ id: ROOM, isEncrypted: encrypted })],
     messages: { [ROOM]: shown }
   })
-  // What Tasks says of its pages, had the link been previewed
   for (const href of [linkOf('b1', 'CHAT-12'), linkOf('b1', 'A-1')])
     repository.linkPreviews.set(href, {
       title: 'Twake Tasks',
@@ -137,7 +130,6 @@ export type EditableSeed = Omit<Seed, 'editor' | 'reader'> & {
   reader?: InMemoryTaskReader
 }
 
-/** The same, with the reader and the editor that are Tasks, both there. */
 export function renderEditable(seed: EditableSeed = {}): {
   reader: InMemoryTaskReader
   editor: InMemoryTaskEditor
@@ -151,9 +143,6 @@ export function renderEditable(seed: EditableSeed = {}): {
   return { reader, editor, analytics, repository }
 }
 
-// The two fields of a card, found by their test id: while a menu is open
-// the rest of the page is hidden from the accessibility tree, so by role
-// they are found only with the menu closed (`...ByRole`).
 export const sectionButton = (shown: HTMLElement): HTMLElement =>
   within(shown).getByTestId('task-field-section')
 export const assigneesButton = (shown: HTMLElement): HTMLElement =>
@@ -163,7 +152,6 @@ export const sectionButtonByRole = (shown: HTMLElement): HTMLElement =>
 export const assigneesButtonByRole = (shown: HTMLElement): HTMLElement =>
   within(shown).getByRole('button', { name: /assignees/i })
 
-/** Opens the section menu of the card and gives its choices. */
 export async function openSections(shown: HTMLElement): Promise<void> {
   fireEvent.click(sectionButton(shown))
   await screen.findByRole('menuitemradio', { name: 'To do' })
@@ -177,11 +165,9 @@ export const choose = (role: string, name: string): void => {
 }
 export const savedEvents = (analytics: InMemoryAnalytics): unknown[] =>
   analytics.events.filter(event => event.name.startsWith('task_card_'))
-/** The error toasts of the card (a toast is no part of the card's page). */
 export const notices = (): Promise<HTMLElement[]> =>
   screen.findAllByTestId('task-card-notice')
 
-/** A call of the editor that waits for `release()`, then does what it did. */
 export function hold(
   editor: InMemoryTaskEditor,
   method: 'moveTask' | 'setAssignees'
@@ -216,7 +202,6 @@ export function hold(
   }
 }
 
-/** The reads of the task from now on wait for `release()`. */
 export function holdReads(reader: InMemoryTaskReader): () => void {
   const read = reader.readTask.bind(reader)
   let release: () => void = () => undefined
@@ -230,11 +215,6 @@ export function holdReads(reader: InMemoryTaskReader): () => void {
   return release
 }
 
-/**
- * Tasks does more than it was asked: once the editor has saved a move or a
- * change of assignees, Tasks also changes the task so (a recurring task
- * reopened, a colleague's edit) and the reader says it from then on.
- */
 export function tasksAlsoChanges(
   editor: InMemoryTaskEditor,
   reader: InMemoryTaskReader,

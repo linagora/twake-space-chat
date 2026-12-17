@@ -20,13 +20,10 @@ import { roomLabel } from './members'
 import { viaFor } from './roomManagementSupport'
 import { orderSpaceChildren } from './spaceChildrenOrder'
 
-/** What the homeserver answers for a room it cannot describe. */
 const UNDESCRIBED = new Set([403, 404])
 
-/** Rooms of the public directory shown for one search. */
 const PUBLIC_ROOMS_LIMIT = 20
 
-/** Rooms of the public directory asked per page, and at most, to browse it. */
 const BROWSE_PAGE_SIZE = 100
 const BROWSE_LIMIT = 1000
 
@@ -60,7 +57,6 @@ export async function readPublicPages(
       limit: PUBLIC_ROOMS_LIMIT,
       filter: {
         generic_search_term: term,
-        // A type of the app: not one of the SDK
         room_types: [PAGE_ROOM_TYPE as never]
       }
     })
@@ -105,7 +101,6 @@ export async function readPublicRooms(
   term: string
 ): Promise<PublicRoom[]> {
   try {
-    // The directory of the homeserver alone, never of other servers (D42)
     const { chunk } = await client.publicRooms({
       limit: PUBLIC_ROOMS_LIMIT,
       filter: { generic_search_term: term }
@@ -123,8 +118,6 @@ export async function readRoomPreview(
   via: readonly string[]
 ): Promise<RoomPreview | null> {
   try {
-    // MSC3266, stable since Matrix 1.15: the homeserver asks the servers
-    // of the link for a room it is not in
     const summary = await client.getRoomSummary(
       roomIdOrAlias,
       viaFor(roomIdOrAlias, client.getDomain(), via)
@@ -138,7 +131,6 @@ export async function readRoomPreview(
         : {})
     }
   } catch (error) {
-    // A room the homeserver cannot describe (unknown, private): no preview
     if (error instanceof MatrixError && UNDESCRIBED.has(error.httpStatus ?? 0))
       return null
     throw error
@@ -151,8 +143,6 @@ export async function readAllPublicRooms(
   const rooms: PublicRoom[] = []
   let since: string | undefined
   try {
-    // ponytail: whole directory up to BROWSE_LIMIT rooms; page it on
-    // scroll when a homeserver lists more
     do {
       const page = await client.publicRooms({
         limit: BROWSE_PAGE_SIZE,

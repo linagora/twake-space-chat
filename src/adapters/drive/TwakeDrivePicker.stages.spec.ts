@@ -1,14 +1,4 @@
 /** @jest-environment jsdom */
-// « Add from Twake Drive » that fails says at which stage (#1257, D760), so
-// that a dev stack that refuses the exchange is told from a Drive that never
-// shows: `sdk` (no client of the stack can be built), `token` (the exchange
-// of the ID token is refused), `intent-create` (the stack gives no picker),
-// `intent-timeout` (the picker never shows). A picker that never shows is
-// given up after 60 s from the click (Drive is slow on a weak link; Mail,
-// Calendar and Tasks keep 30 s), and leaves no frame behind.
-//
-// The stack and the frame are the real cozy-interapp and twake-sdk; only
-// `fetch` answers for the stack. jsdom loads no frame: it stays silent.
 import { type DrivePickOptions } from '@/application/ports/DrivePicker'
 
 import { TwakeDrivePicker } from './TwakeDrivePicker'
@@ -47,7 +37,6 @@ const INTENT_WITH_DRIVE: Answer = () =>
     }
   })
 
-/** The stack of alice.twake.app: what it answers to the exchange and to the intent. */
 function aStack(answers: { exchange?: Answer; intents?: Answer }): void {
   global.fetch = jest.fn((input: string | URL) => {
     const url = input.toString()
@@ -71,7 +60,6 @@ const aPicker = (
     )
   )
 
-/** How a pick ended: what it rejected with, or `'pending'` / `'resolved'`. */
 function watch(pick: Promise<unknown>): { outcome: () => unknown } {
   let outcome: unknown = 'pending'
   void pick.then(
@@ -123,7 +111,6 @@ describe('a pick that fails says at which stage', () => {
     expect(`${String(error)} ${JSON.stringify(error)}`).not.toContain(ID_TOKEN)
   })
 
-  // twake-sdk's SdkAuthError keeps the status only: the message promises that.
   it.each([400, 403])(
     '« token » carries the status %i, never the ID token',
     async status => {
@@ -174,7 +161,6 @@ describe('a picker of Drive that never shows', () => {
 
     const pick = watch(aPicker().pick(container, options()))
     await jest.advanceTimersByTimeAsync(DRIVE_READY_TIMEOUT_MS - 1)
-    // The frame of Drive is there, silent: the wait is still on
     expect(container.querySelector('iframe')).not.toBeNull()
     expect(pick.outcome()).toBe('pending')
 
@@ -195,7 +181,6 @@ describe('a picker of Drive that never shows', () => {
 
     await jest.advanceTimersByTimeAsync(1)
 
-    // Which of « token » and « intent-timeout » names it is left open
     expect(pick.outcome()).not.toBe('pending')
     expect(typeof (pick.outcome() as { stage?: unknown }).stage).toBe('string')
   })

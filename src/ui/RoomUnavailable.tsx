@@ -17,20 +17,12 @@ import { useChatApp } from './chatAppContext'
 import { chatKeys, refreshAccount, roomPreviewQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * A link to a room this account is not in: its name, topic and members as
- * the homeserver describes it, asking the servers of the link for a room of
- * another server (MSC3266), else say it is private or missing; offer to join
- * through them, or say the user already asked to join one on approval. A user
- * banned from it is told so, with no offer: a ban is lifted by a moderator.
- */
 export function RoomUnavailable({
   roomId,
   via = [],
   ban
 }: {
   roomId: string
-  /** The servers the link names (`?via=`). */
   via?: readonly string[]
   ban?: ArchivedRoom['ban']
 }): ReactElement {
@@ -114,12 +106,6 @@ function RoomOutside({
   )
 }
 
-/**
- * Joins the room through the servers of the link, or asks to join one on
- * approval (knock).
- *
- * Used by: RoomOutside, LinkedRoom (the card of a linked room).
- */
 export function useJoin(
   roomId: string,
   via: readonly string[],
@@ -136,7 +122,6 @@ export function useJoin(
       result.ok
         ? Promise.all([
             refreshAccount(queryClient, accountKey),
-            // Joined: the preview says so, and the room shows once it comes
             queryClient.invalidateQueries({
               queryKey: chatKeys.roomPreview(accountKey, roomId, via)
             })
@@ -145,7 +130,6 @@ export function useJoin(
   })
 }
 
-/** Asked to join on approval: before (the summary says knock, D749) or just now. */
 function hasAsked(
   preview: RoomPreview | null | undefined,
   isJoinDone: boolean
@@ -155,7 +139,6 @@ function hasAsked(
   )
 }
 
-/** Join, ask to join on approval, or try an address no server describes. */
 function joinLabel(
   t: ReturnType<typeof useI18n>['t'],
   preview: RoomPreview | null | undefined
@@ -166,7 +149,6 @@ function joinLabel(
   })
 }
 
-/** The name and topic of the room, or that no server describes it. */
 function PreviewText({
   preview
 }: {
@@ -174,7 +156,6 @@ function PreviewText({
 }): ReactElement {
   const { t } = useI18n()
   if (!preview)
-    // The server answers alike for a private room and a missing one (D749)
     return <Typography variant="body1">{t('chat.privateOrMissing')}</Typography>
   return (
     <>

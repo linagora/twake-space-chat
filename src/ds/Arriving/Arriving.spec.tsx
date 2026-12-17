@@ -23,7 +23,6 @@ describe('Arriving', () => {
     expect(tick.textContent).toBe('copied')
     const banner = screen.getByTestId('banner')
     expect(banner.tagName).toBe('DIV')
-    // jsdom does not compute an animation: the styles written say it
     const styles = [...document.styleSheets]
       .flatMap(sheet => [...sheet.cssRules])
       .map(rule => rule.cssText)

@@ -9,9 +9,6 @@ import { withToasts } from '@/test/withToasts'
 import { CreateRoomView } from './CreateRoomScreen'
 import { type CreateKind } from './createPath'
 
-// What the user sees and what goes out when he makes a group, a feed, a
-// space, a voice room or a Broadcast (characterisation: the form as it is)
-
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
@@ -34,7 +31,6 @@ beforeEach(() => {
   mockNavigate.mockReset()
   URL.createObjectURL = () => 'blob:picture'
   URL.revokeObjectURL = () => undefined
-  // jsdom reads no file
   File.prototype.arrayBuffer = () => Promise.resolve(new ArrayBuffer(1))
 })
 
@@ -755,7 +751,6 @@ describe('where the page goes', () => {
     typeName('Club')
     fireEvent.click(submit())
     await waitFor(() => {
-      // The frame keeps its room; the state names the room made
       expect(mockNavigate).toHaveBeenCalledWith('/embed/rooms/!r:x', {
         replace: true,
         state: { createdRoomId: '!new1' }

@@ -1,15 +1,4 @@
 /** @jest-environment jsdom */
-// One call is one bubble of the conversation, drawn as a message line
-// (Clément, 2026-11-13): a camera or a phone, a title, a status under it,
-// the time at the right. `ds/CallLine` takes its words from its caller (the
-// words and the duration are those of the language, formatted in `ui/`):
-//   <CallLine isOwn isVideo title status tone time />
-// `tone`: 'error' (Missed, Canceled: red) or 'success' (a duration: green).
-// Every status line has an arrow, whatever the tone: outgoing when the call
-// is the user's own, incoming otherwise (design of Clément, 2026-11-13).
-// Test ids: `call-line` (with `data-own`), `call-line-status`,
-// `call-line-icon-video` | `call-line-icon-audio`, `call-line-arrow` (with
-// `data-direction`: 'out' | 'in').
 import { screen } from '@testing-library/react'
 
 import { Box } from '@linagora/twake-mui'
@@ -103,7 +92,6 @@ describe('CallLine', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  // Design of Clément (D682): the icon alone, no disc behind it
   describe('icon', () => {
     it.each([
       ['call-line-icon-audio', false],
@@ -127,7 +115,6 @@ describe('CallLine', () => {
         )
         const icon = screen.getByTestId(id)
         expect(color(icon)).toBe(color(screen.getByTestId('probe')))
-        // Neither the icon nor any ancestor up to the bubble draws a disc
         for (
           let el: HTMLElement | null = icon;
           el && el !== screen.getByTestId('call-line');
@@ -143,8 +130,6 @@ describe('CallLine', () => {
     )
   })
 
-  // « call_missed » red, « call_received » green, « call_made » (red when
-  // canceled, green when answered)
   describe('status arrow', () => {
     const arrowOf = (props: Partial<CallLineProps>): HTMLElement => {
       render(props)
@@ -193,7 +178,6 @@ describe('CallLine', () => {
     })
   })
 
-  // Same rhythm as the bubbles of the messages around it (D682)
   describe('same layout as MessageBubble', () => {
     const SIDES = [
       'paddingTop',
@@ -245,7 +229,6 @@ describe('CallLine', () => {
       }
     )
 
-    // jsdom has no layout: lengths come as `calc(2 * var(--twake-spacing))`
     const px = (value: string): number => {
       if (value === '' || value === '0') return 0
       const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
@@ -258,8 +241,6 @@ describe('CallLine', () => {
       'own %s: the row has the side padding and the bottom margin of a message row',
       isOwn => {
         const ref = getComputedStyle(rowOf(messageBubble(isOwn)))
-        // Same lengths as drawn: the bubble row says « 16px », the call row
-        // « calc(2 * var(--twake-spacing)) », which is 16 px too
         const expected = [px(ref.paddingLeft), px(ref.paddingRight)]
         document.body.innerHTML = ''
         render({ isOwn, direction: isOwn ? 'out' : 'in' })
@@ -270,9 +251,6 @@ describe('CallLine', () => {
       }
     )
 
-    // A call is a bubble of its own: it never sticks to the message above,
-    // it is spaced as the first message of a group (Clément: « même distance
-    // entre les bulles que les messages »)
     it.each([
       ['', false],
       [' (dense)', true]
@@ -289,7 +267,6 @@ describe('CallLine', () => {
         ).paddingTop
 
         expect(top).toBe(ref)
-        // not the 0.5 / 0.25 of a message inside a group
         const inGroup = messageBubble(false, { isDense })
         expect(top).not.toBe(getComputedStyle(rowOf(inGroup)).paddingTop)
       }
@@ -320,7 +297,6 @@ describe('CallLine', () => {
   })
 
   describe('thread card slot', () => {
-    // a negative margin, in px or as the spacing variable of the theme
     const PULLED_OUT = /^(-|calc\(-)/
     const slot = (): CSSStyleDeclaration => {
       const parent = screen.getByTestId('thread-card').parentElement

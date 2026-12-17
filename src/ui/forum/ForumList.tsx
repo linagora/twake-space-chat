@@ -31,10 +31,8 @@ const FILTERS = [
 ] as const satisfies readonly ForumFilter[]
 const SORTS = ['votes', 'recent'] as const satisfies readonly ForumSort[]
 
-/** « Already reported? 2 close posts… », or that nothing is close. */
 function CloseNotice({ count }: { count: number | null }): ReactElement {
   const { t } = useI18n()
-  // Too few letters to compare: a blank line of the same height
   if (count === null)
     return <Notice testId="forum-notice-space" title={'\u00a0'} />
   return (
@@ -50,12 +48,6 @@ function CloseNotice({ count }: { count: number | null }): ReactElement {
   )
 }
 
-/**
- * The search and « New post », the filters and sorts, and the posts. The
- * search narrows the list to the close posts, to find a duplicate before
- * posting; its words become the title of the new post when nothing was close.
- * Used by: ForumView.
- */
 export function ForumList({
   roomId,
   posts,
@@ -118,8 +110,6 @@ export function ForumList({
         </Stack>
       </Stack>
       {query.trim() === '' ? null : (
-        // Announced politely; its place is kept from the first letter, so the
-        // list does not move as the notice comes and goes
         <Stack paddingX={2.5} paddingY={1.5} role="status">
           <CloseNotice count={closeCount} />
         </Stack>
@@ -174,7 +164,6 @@ export function ForumList({
       {isWriting ? (
         <NewPostDialog
           roomId={roomId}
-          // What was typed when nothing was close becomes the title
           initialTitle={closeCount === 0 ? query.trim() : ''}
           onClose={() => {
             setIsWriting(false)
@@ -185,7 +174,6 @@ export function ForumList({
   )
 }
 
-/** The forum has no post yet, or the filter keeps none. */
 function Empty({
   isForumEmpty,
   isFiltered

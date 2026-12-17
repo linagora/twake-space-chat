@@ -1,6 +1,3 @@
-// Voice messages (DECISION.md D54): recorded in the composer with the fake
-// microphone of `fake-media.js` (a tone), sent as MSC3245, played in the
-// timeline.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -25,7 +22,6 @@ test('a user records a voice message, sends it, and plays it', async ({
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
 
-  // The round button is the microphone while the field is empty, Send after
   await expect(screen.getByTestId('composer-send')).toHaveCount(0)
   await screen.getByTestId('composer-input').fill('typed')
   await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
@@ -33,7 +29,6 @@ test('a user records a voice message, sends it, and plays it', async ({
   await screen.getByTestId('composer-input').fill('')
   await expect(screen.getByTestId('composer-voice')).toHaveCount(1)
 
-  // A recording given up sends nothing
   await screen.getByTestId('composer-voice').click()
   await expect(screen.getByTestId('voice-recorder')).toHaveCount(1)
   await screen.getByTestId('voice-cancel').click()
@@ -43,14 +38,12 @@ test('a user records a voice message, sends it, and plays it', async ({
   await screen.getByTestId('composer-voice').click()
   await pause(2000)
   await expect(screen.getByTestId('voice-elapsed')).toContainText('0:0')
-  // Send is the round blue button of the composer, under the same name
   await expect(screen.getByTestId('voice-send')).toHaveAttribute(
     'aria-label',
     'Send'
   )
   await screen.getByTestId('voice-send').click()
 
-  // The timeline plays it, its waveform a slider
   await expect(screen.getByTestId('message-sending')).toHaveCount(0)
   const voice = screen.getByTestId('voice-message')
   await expect(voice).toHaveCount(1)
@@ -61,7 +54,6 @@ test('a user records a voice message, sends it, and plays it', async ({
     'Pause'
   )
 
-  // Element and the Flutter client read it as a voice message
   const content = await bobReadsLastContent(roomId)
   expect(content.msgtype).toBe('m.audio')
   expect(content['org.matrix.msc3245.voice']).toEqual({})
@@ -90,11 +82,9 @@ test('a voice message goes up encrypted in an encrypted room, and plays', async 
   await pause(1500)
   await screen.getByTestId('voice-send').click()
 
-  // The file came back decrypted: the player is ready
   const voice = screen.getByTestId('voice-message')
   await expect(voice).toHaveCount(1)
   await expect(screen.getByTestId('message-sending')).toHaveCount(0)
-  // The server holds only the encrypted event
   const content = await bobReadsLastContent(roomId)
   expect(content).toHaveProperty('ciphertext')
   await voice.getByTestId('voice-play').click()
@@ -122,13 +112,11 @@ test('a missing microphone is not told as a refused one', async ({
     }, reason)
   const alert = screen.getByRole('alert').filter({ hasText: 'microphone' })
 
-  // Allowed, but the machine has no microphone
   await failWith('NotFoundError')
   await screen.getByTestId('composer-voice').click()
   await expect(alert).toHaveText(/No microphone was found/)
   await expect(screen.getByTestId('voice-recorder')).toHaveCount(0)
 
-  // Refused by the user or the browser
   await failWith('NotAllowedError')
   await screen.getByTestId('composer-voice').click()
   await expect(alert).toHaveText(/The microphone was refused/)

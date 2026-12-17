@@ -6,14 +6,6 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-// A room muted for a while (Clément, 2026-12-10, after Discord): a level other
-// than « All messages » may end by itself. A timed choice stores its end
-// (`muteUntil`, epoch ms) with the advanced settings of the room; no end =
-// until turned back on. Choosing « All messages » drops the end. When the end
-// has passed, any open client (and the start of the app) sets the room back to
-// « All messages » and drops the end: `app.rooms.applyExpiredMutes(now)` does it
-// and answers the rooms it set back.
-
 const ROOM = '!room:twake.app'
 const OTHER = '!other:twake.app'
 const THIRD = '!third:twake.app'

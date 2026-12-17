@@ -1,7 +1,3 @@
-// The side panel on a phone (issue #1033): the info of a room, and its media
-// tabs, cover the whole viewport edge to edge, over the app bar; the way back
-// stays in view while the panel scrolls on its own, and the conversation
-// behind is out of reach.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -30,7 +26,6 @@ test('on a phone the room info covers the viewport and keeps its way back in vie
   await expect(panel).toHaveAttribute('aria-modal', 'true')
   await screen.getByTestId('info-tab-media').click()
 
-  // Edge to edge, top to bottom, over the app bar
   const covered = await browser.evaluate(() => {
     const info = document
       .querySelector<HTMLElement>('[data-testid="info-panel"]')
@@ -44,7 +39,6 @@ test('on a phone the room info covers the viewport and keeps its way back in vie
       height: Math.round(box.height),
       innerWidth: window.innerWidth,
       innerHeight: window.innerHeight,
-      // What is at the very top left of the screen: the panel, not the bar
       topIsPanel: info.contains(document.elementFromPoint(4, 4)),
       pageScroll: document.documentElement.scrollHeight - window.innerHeight
     }
@@ -57,7 +51,6 @@ test('on a phone the room info covers the viewport and keeps its way back in vie
   expect(covered?.topIsPanel).toBe(true)
   expect(covered?.pageScroll).toBe(0)
 
-  // The panel scrolls itself; the way back stays in view at its end
   const scrolled = await browser.evaluate(() => {
     const info = document.querySelector<HTMLElement>(
       '[data-testid="info-panel"]'
@@ -76,7 +69,6 @@ test('on a phone the room info covers the viewport and keeps its way back in vie
   expect(scrolled.page).toBe(0)
   expect(scrolled.backInView).toBe(true)
 
-  // Behind it, the conversation cannot be reached
   await expect(screen.getByTestId('composer-send')).toBeHidden()
 
   await screen.getByTestId('info-back').click()

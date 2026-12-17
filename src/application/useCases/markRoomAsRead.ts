@@ -21,7 +21,6 @@ export type MarkRoomAsUnread = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** « Mark as unread »: the room shows unread until it is opened again (`makeReadOnScreen`). */
 export function makeMarkRoomAsUnread(deps: {
   roomList: Pick<RoomList, 'saveMarkedUnread'>
   analytics: Analytics
@@ -44,10 +43,6 @@ export type MarkRoomAsRead = (
   input: InputMethod
 ) => Promise<Result<MarkRoomAsReadError>>
 
-/**
- * Marks the main timeline and every unread thread of the room as read, so
- * that no unread counter stays behind.
- */
 export function makeMarkRoomAsRead(deps: {
   chatRepository: Pick<ChatRepository, 'saveReadReceipts'>
   roomList: Pick<
@@ -71,7 +66,6 @@ export function makeMarkRoomAsRead(deps: {
       return { ok: false, error: 'room_not_found' }
     }
 
-    // Read whole: no mark « unread » stays
     const flags = await roomList.fetchRoomFlags(roomId)
     if (flags.isMarkedUnread) {
       await roomList.saveMarkedUnread(roomId, false)
@@ -96,16 +90,11 @@ export function makeMarkRoomAsRead(deps: {
   }
 }
 
-/** What a timeline shows: its messages from others, and the last on screen. */
 export interface ShownTimeline {
-  /** `MAIN_TIMELINE` or the id of the thread root event. */
   threadId: string
   shownId: string | null
-  /** Oldest first, what the user wrote left out. */
   orderedIds: readonly string[]
-  /** Its last message is on screen, whoever wrote it. */
   isAtEnd: boolean
-  /** The first time it shows since it opened. */
   isOpening: boolean
 }
 
@@ -114,12 +103,6 @@ export type ReadOnScreen = (
   shown: ShownTimeline
 ) => Promise<Result<MarkRoomAsReadError>>
 
-/**
- * The user was shown a timeline up to a message: reads that timeline up to it,
- * never further and never back (the spec: « read up to »). At its end, up to
- * its latest event, which may be no message: a request of an assistant (D268).
- * A mark « unread » goes as the room opens, as the spec asks.
- */
 export function makeReadOnScreen(deps: {
   chatRepository: Pick<ChatRepository, 'saveReadReceipts'>
   roomList: Pick<
@@ -175,10 +158,6 @@ export type MarkSpaceAsRead = (
   input: InputMethod
 ) => Promise<Result<MarkRoomAsReadError>>
 
-/**
- * The space and every room of it the user is in, those of its sub-spaces
- * too, read at once.
- */
 export function makeMarkSpaceAsRead(deps: {
   roomList: Pick<RoomList, 'fetchSpaceRooms'>
   analytics: Analytics
@@ -187,7 +166,6 @@ export function makeMarkSpaceAsRead(deps: {
   const { roomList, analytics, markRoomAsRead } = deps
   return async (spaceId, input) => {
     const roomIds = new Set([spaceId])
-    // A space may list one of its ancestors: each room is read once
     for (const id of roomIds) {
       for (const room of await roomList.fetchSpaceRooms(id)) {
         roomIds.add(room.id)

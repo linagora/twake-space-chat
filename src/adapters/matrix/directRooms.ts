@@ -38,11 +38,6 @@ import {
 import { findUnknownUser } from './roomInvites'
 import { attempt, toError } from './roomManagementSupport'
 
-/**
- * Before a new room: the server copy of m.direct and the joined rooms, as
- * the sync may not have loaded them. Failing to ask is an error, never a
- * reason to make a second room.
- */
 async function askServerForDirectRoom(
   client: MatrixClient,
   userId: string
@@ -67,7 +62,6 @@ async function askServerForDirectRoom(
   }
 }
 
-/** m.direct lacks the room found: written, so every client reads it as theirs. */
 async function rememberDirectRoom(
   client: MatrixClient,
   userId: string,
@@ -79,23 +73,16 @@ async function rememberDirectRoom(
   )
 }
 
-/**
- * They left (an assistant does on /delete): asked back into the same room,
- * never a second one beside it (D357). A new room only when the invitation
- * fails.
- */
 async function inviteBack(
   client: MatrixClient,
   userId: string,
   roomId: string
 ): Promise<boolean> {
   const back = await attempt(() => client.invite(roomId, userId))
-  // Read as theirs again by every client, if m.direct lacked it
   if (back.ok) await rememberDirectRoom(client, userId, roomId)
   return back.ok
 }
 
-/** The room to open before a new one: asked back, or found on the server. */
 async function reuseOrAsk(
   client: MatrixClient,
   userId: string,
@@ -120,12 +107,6 @@ export async function readDirectRoomId(
   return existing && !existing.isPeerGone ? existing.roomId : null
 }
 
-/**
- * The person a room of the user is the conversation candidate of: the one
- * m.direct or an is_direct invitation names, else the other of an unnamed
- * room of two that no space lists as a channel. A room the client does not
- * hold has the person the index tells.
- */
 function peerOf(
   client: MatrixClient,
   roomId: string,
@@ -142,7 +123,6 @@ function peerOf(
   return named ?? pairPeer(client, room, quietIds, world)
 }
 
-/** The other of an unnamed room of two no space lists as a channel. */
 function pairPeer(
   client: MatrixClient,
   room: Room,
@@ -157,14 +137,11 @@ function pairPeer(
     : undefined
 }
 
-/** Who is no person, and the index and subscriptions of the account. */
 export interface DirectScope {
   quietIds: readonly string[]
-  /** Without it, the client is taken to hold every room. */
   discovery?: RoomDiscovery
 }
 
-/** The scope of an account: the listener and the side service are no person. */
 export const directScopeOf = (options: {
   suggestionsUserId?: string | null
   sideServiceUserId?: string | null
@@ -176,7 +153,6 @@ export const directScopeOf = (options: {
   discovery: options.repository
 })
 
-/** Throws nothing: a failure to read the index or the sync is the error. */
 async function prepareWorld(
   client: MatrixClient,
   userId: string,
@@ -196,7 +172,6 @@ async function prepareWorld(
   }
 }
 
-/** A room the client holds that leads to no person: nothing to wait for. */
 function isNoPair(
   client: MatrixClient,
   roomId: string,
@@ -205,10 +180,6 @@ function isNoPair(
   return !!client.getRoom(roomId) && !peerOf(client, roomId, quietIds)
 }
 
-/**
- * The index the list asks, waited for, never forced, with no deadline of
- * its own: it answers or fails with that index (D774).
- */
 function readBackgroundWorld(
   client: MatrixClient,
   discovery: RoomDiscovery | undefined
@@ -218,24 +189,16 @@ function readBackgroundWorld(
     : Promise.resolve(undefined)
 }
 
-/**
- * The person of a room of two and the room that is the conversation with
- * them, chosen once the client holds every candidate (PR #1379). Throws when
- * the index or the sync fails: nothing is chosen on part of the rooms.
- */
 async function conversationOf(
   client: MatrixClient,
   roomId: string,
   { quietIds, discovery }: DirectScope
 ): Promise<{ peerId: string; found: ExistingRoom } | null> {
-  // What is no room of two waits for nothing; the others, for the index the
-  // list asks (not forced: a click and a search alone do)
   if (isNoPair(client, roomId, quietIds)) return null
   const world = await readBackgroundWorld(client, discovery)
   const guess = peerOf(client, roomId, quietIds, world)
   if (!guess) return null
   if (world && discovery) {
-    // The rooms are waited for from the answer of the index, not the open
     await bringRooms(
       client,
       discovery,
@@ -250,11 +213,6 @@ async function conversationOf(
   return peerId && found && !found.isPeerGone ? { peerId, found } : null
 }
 
-/**
- * Read only: the person of a room of two, the room that is the conversation
- * with them, and their other rooms of two that hold messages (the former
- * ones). Null for what leads to no person.
- */
 export async function readConversationOf(
   client: MatrixClient,
   roomId: string,
@@ -277,11 +235,6 @@ export async function readConversationOf(
   }
 }
 
-/**
- * A room of two opened from the list that the rule picks as the conversation
- * with its person is adopted as `createDirectRoom` does once it picked it,
- * with no room made and nobody asked back. Never throws.
- */
 export async function adoptConversation(
   client: MatrixClient,
   roomId: string,
@@ -304,8 +257,6 @@ export async function createDirectRoom(
   options: { isEncrypted?: boolean },
   { quietIds, discovery }: DirectScope
 ): Promise<CreateRoomResult<RoomManagementError>> {
-  // Chosen on every candidate the client holds: a failure is an error, never
-  // a reason to open a room on part of them or to make a second one
   const prepared = await prepareWorld(client, userId, discovery)
   if (!prepared.ok) return prepared
   const existing = await existingDirectRoom(
@@ -314,20 +265,14 @@ export async function createDirectRoom(
     quietIds,
     prepared.world
   )
-  // Listed in m.direct: little by little, the old groups of two become the
-  // direct messages every client reads (D773)
   if (existing && !existing.isPeerGone) {
     await adoptConversationRoom(client, userId, existing.roomId)
     return { ok: true, roomId: existing.roomId }
   }
   const found = await reuseOrAsk(client, userId, existing?.roomId)
   if (found) return found
-  // Synapse makes the room before it invites, then waits minutes on a
-  // server that does not answer: ask for their profile first (bounded by
-  // the server), and make no room for an account nobody holds
   const unknown = await findUnknownUser(client, userId)
   if (unknown) {
-    // A deactivated person: their old room stays readable (D673)
     return existing
       ? { ok: true, roomId: existing.roomId }
       : { ok: false, error: unknown }
@@ -346,10 +291,8 @@ async function makeDirectRoom(
       invite: [userId],
       preset: Preset.TrustedPrivateChat,
       power_level_content_override: { events: { [CALL_MEMBER_TYPE]: 0 } },
-      // In the clear unless asked; turned on later from its info (D203)
       initial_state: options.isEncrypted === true ? [ENCRYPTION_STATE] : []
     })
-    // m.direct: how every client knows the room is a conversation with them
     await addDirectRoom(client, userId, roomId)
     return { ok: true, roomId }
   } catch (error) {

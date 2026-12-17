@@ -16,7 +16,6 @@ describe('InMemoryForum as Forum', () => {
         fake.voteAs('@other:test', postId)
         return Promise.resolve()
       },
-      // The fake answers at once: nothing to wait for
       settle: async read => {
         const value = await read()
         if (!value) throw new Error('Not settled')

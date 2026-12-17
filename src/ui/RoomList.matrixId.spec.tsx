@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// #1244: a Matrix id typed in full in the search of the chat list offers that
-// person under the rooms, even when the directory does not know her.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen } from '@testing-library/react'
 
@@ -24,7 +22,6 @@ const mockApp = {
     saveDoNotDisturb: () => Promise.resolve({ ok: true }),
     subscribeDoNotDisturb: () => () => undefined
   },
-  // The directory of ToM knows nobody
   contacts: { searchContacts: () => Promise.resolve([]) },
   messages: { searchAllMessages: () => Promise.resolve([]) },
   rooms: {

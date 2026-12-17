@@ -8,12 +8,6 @@ import { useChatApp } from './chatAppContext'
 import { useDevFlag } from './devFlags'
 import { useI18n } from './useI18n'
 
-/**
- * Content of the Development section of the Settings: the trial switches of
- * this device. The flag is read through useDevFlag, so no reload is needed.
- *
- * Used by: SettingsScreen
- */
 export function DevelopmentSettings(): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()

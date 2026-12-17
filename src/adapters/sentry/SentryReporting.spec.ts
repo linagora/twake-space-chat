@@ -272,8 +272,6 @@ describe('report of an error met out of the page', () => {
     )
   })
 
-  // Sentry ng #363: one « Error sending event » issue for a refused reaction,
-  // message or redaction alike said nothing of which send failed.
   const refusedSend = {
     errcode: 'M_FORBIDDEN',
     httpStatus: 403,
@@ -321,9 +319,6 @@ describe('report of an error met out of the page', () => {
     ])
   })
 
-  // chat-ng, 2026-11-21: the browser closed the keys store under the worker,
-  // a full disk suspected. The storage left reads on the issue as a tag; it
-  // never splits the closures into one issue per class.
   it('tags how much storage was left when the keys store closed', () => {
     const { tags } = sent({ storageLeft: 'under_1g' })
 
@@ -355,9 +350,6 @@ describe('report of an error met out of the page', () => {
   })
 })
 
-// chat-ng, 2026-11-21: the page reloads when the browser closed the keys
-// store (D781); the report of the closure must have left before. The page
-// asks Sentry to send what it holds and waits for it.
 describe('a warning of the SDK', () => {
   beforeEach(() => {
     jest.mocked(addBreadcrumb).mockClear()
@@ -395,7 +387,6 @@ describe('a warning of the SDK', () => {
 })
 
 describe('asked to send what it holds', () => {
-  // Not written yet: read by its name, so that the older cases still compile
   const flushOf = (
     started: ReturnType<typeof startSentry>
   ): ((timeoutMs: number) => Promise<boolean>) => {

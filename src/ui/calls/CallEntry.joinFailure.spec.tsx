@@ -11,21 +11,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { CallButton } from './CallEntry'
 
-/*
- * Issue #1245 (D757): on the screen before a call (D751: a join error is a
- * toast and the screen stays), a call server that fails says which case it
- * is, a sentence per case and not one for all:
- * - it refused: « The call server refused the call… (error 502) », the HTTP
- *   status in a discreet form;
- * - it cannot be reached: « The call server can't be reached. Check your
- *   connection. »;
- * - it did not answer in time: « The call server did not answer in time. Try
- *   again. »;
- * - its answer is no call server: « The call server gave an answer the app
- *   can't use. ».
- * Nothing changes for a server that offers no calls. Real English words, as
- * the app writes them (Polyglot fills `%{…}`), not keys.
- */
 const mockJoin = jest.fn()
 
 jest.mock('react-router', () => ({
@@ -38,8 +23,6 @@ jest.mock('./useCall', () => ({
   useIsInCall: () => false
 }))
 jest.mock('../chatAppContext', () => {
-  // One app for the whole file, as the real one is stable: a new object at
-  // each render would look like another app to the screen
   const make = (): unknown => ({
     accountKey: '@alice:localhost',
     app: {
@@ -80,7 +63,6 @@ jest.mock('../chatAppContext', () => {
 })
 jest.mock('@linagora/twake-icons', () => ({ Cross: null, Icon: () => null }))
 
-/** English as the app writes it: the real provider, Polyglot fills `%{…}`. */
 const inEnglish = (ui: ReactElement): ReactElement => (
   <I18n
     lang="en"
@@ -94,7 +76,6 @@ const inEnglish = (ui: ReactElement): ReactElement => (
 )
 
 beforeEach(() => {
-  // The camera choice a test keeps at Join (2026-11-22) stays in that test
   localStorage.clear()
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
@@ -109,7 +90,6 @@ beforeEach(() => {
   window.HTMLMediaElement.prototype.pause = jest.fn()
 })
 
-/** Opens the screen before the call and presses « Start a call », which fails. */
 async function failToJoin(failure: Record<string, unknown>): Promise<void> {
   mockJoin.mockResolvedValue({ ok: false, ...failure })
   renderWithTheme(
@@ -126,7 +106,6 @@ async function failToJoin(failure: Record<string, unknown>): Promise<void> {
   fireEvent.click(screen.getByTestId('join-call'))
 }
 
-/** The toast, outside the screen before the call, which stays open. */
 async function findToast(text: string | RegExp): Promise<HTMLElement> {
   const toast = await screen.findByText(text)
   const dialog = screen.getByTestId('pre-call-dialog')

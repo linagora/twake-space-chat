@@ -1,6 +1,3 @@
-// An .ogg with a video track goes as a video message, not as audio (#1163).
-// The fixture is VP8 in Ogg (ffmpeg here has no Theora encoder): replace it
-// with a Theora one if the browser of the nightly run does not play it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

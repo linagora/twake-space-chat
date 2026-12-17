@@ -6,18 +6,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { useJoinCall } from './useJoinCall'
 
-/*
- * Regression of 2026-11-16. A join whose inputs were refused is ok (the user
- * is in the call, listen-only: calls.joinInputs.spec.ts), so the use case says
- * nothing. `useJoinCall` is the one place the button, the ring and the voice
- * rooms go through: after an OK join it compares the choice with the self tile
- * of `controls.media.tiles()` (the one with `isLocal`): the microphone asked
- * and the tile `isMuted`, or the camera asked and no `hasVideo`, is a toast
- * (`call.error.media_failed`, the key of the translation shown through the
- * mock of `t`). No toast when the tile is live, when the choice asked
- * nothing, or when the join failed (its callers say that error themselves).
- * The join result is given back unchanged.
- */
 const mockJoin = jest.fn()
 let mockTiles: { isLocal: boolean; isMuted: boolean; hasVideo: boolean }[] = []
 

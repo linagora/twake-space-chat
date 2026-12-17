@@ -1,6 +1,3 @@
-// Local design system: a row of quick filters, one chosen at a time (All,
-// Unread, Favourites...), as WhatsApp shows them above the conversations.
-// Candidate for twake-ui.
 import {
   useEffect,
   useRef,
@@ -24,21 +21,13 @@ import { rem } from '@/ds/rem'
 export interface FilterChipOption<T extends string> {
   value: T
   label: string
-  /** A dot of this colour before the label (a folder, D348). */
   color?: string
-  /**
-   * The menu of the chip: from its « ⋮ » (`isContext` false) or from the
-   * right button or the menu key (true: its menu is just there, D633).
-   */
   onContextMenu?: (anchor: HTMLElement, isContext: boolean) => void
-  /** Its own test id, for a value that holds what the user typed. */
   'data-testid'?: string
 }
 
-/** Pixels the mouse moves before a press becomes a drag of the row. */
 const DRAG_PX = 4
 
-/** Scrolls a row by dragging it with the mouse; touch scrolls natively. */
 function useDragScroll(): {
   onPointerDown: (event: PointerEvent<HTMLElement>) => void
   onPointerMove: (event: PointerEvent<HTMLElement>) => void
@@ -55,7 +44,6 @@ function useDragScroll(): {
     },
     onPointerMove: event => {
       if (!start.current) return
-      // Let go outside the row, before any capture: its pointerup never came
       if (event.buttons === 0) {
         start.current = null
         return
@@ -71,7 +59,6 @@ function useDragScroll(): {
     onPointerUp: () => {
       start.current = null
     },
-    // A drag ending on a chip is no click on it
     onClickCapture: event => {
       if (isDragging.current) event.stopPropagation()
       isDragging.current = false
@@ -79,13 +66,8 @@ function useDragScroll(): {
   }
 }
 
-/** Pixels of the faded edge, and the width of the arrow over it. */
 const FADE_PX = 32
 
-/**
- * Which edges of the row hide chips: a fade and an arrow show only there
- * (UX-8). Tracks the scroll and the size of the row.
- */
 function useOverflowEdges(
   row: RefObject<HTMLElement | null>,
   watch: unknown
@@ -126,12 +108,10 @@ export function FilterChips<T extends string>({
   scrollLabels,
   'data-testid': testId
 }: {
-  /** Names the group for screen readers. */
   label: string
   options: readonly FilterChipOption<T>[]
   value: T
   onChange: (value: T) => void
-  /** Names the arrows that scroll a row that overflows; none without. */
   scrollLabels?: { more: string; back: string }
   'data-testid'?: string
 }): ReactElement {
@@ -141,9 +121,7 @@ export function FilterChips<T extends string>({
   const height = useDense() ? 28 : 32
   const row = useRef<HTMLDivElement>(null)
   const { hasLeft, hasRight } = useOverflowEdges(row, options.length)
-  // The chosen chip is always in view, whatever chose it
   useEffect(() => {
-    // jsdom has no scrollIntoView
     const chip: Partial<Element> | null | undefined =
       row.current?.querySelector('[aria-pressed="true"]')
     chip?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
@@ -152,7 +130,6 @@ export function FilterChips<T extends string>({
     const el: Partial<HTMLElement> | null = row.current
     el?.scrollBy?.({
       left: sign * (el.clientWidth ?? 0) * 0.7,
-      // Asked from script, a smooth scroll ignores the CSS of the theme
       behavior: prefersReducedMotion() ? 'auto' : 'smooth'
     })
   }
@@ -191,7 +168,6 @@ export function FilterChips<T extends string>({
         aria-label={label}
         data-testid={testId}
         {...drag}
-        // One line, scrolled by dragging it: never a scroll bar under the chips
         sx={{
           display: 'flex',
           overflowX: 'auto',
@@ -200,7 +176,6 @@ export function FilterChips<T extends string>({
           gap: '6px',
           px: 2,
           py: height === 28 ? 0.5 : 1,
-          // The edge that hides chips fades out, under its arrow (UX-8)
           ...((hasLeft || hasRight) && {
             maskImage: `linear-gradient(to right, ${hasLeft ? 'transparent' : '#000'} 0, #000 ${String(FADE_PX)}px, #000 calc(100% - ${String(FADE_PX)}px), ${hasRight ? 'transparent' : '#000'} 100%)`
           })
@@ -210,8 +185,6 @@ export function FilterChips<T extends string>({
           <Chip
             key={option.value}
             label={option.label}
-            // The colour is a dot, never the text: several of the Drive
-            // palette fall under AA as text in one scheme or the other
             icon={
               option.color ? (
                 <Box
@@ -220,7 +193,6 @@ export function FilterChips<T extends string>({
                   sx={{
                     width: 8,
                     height: 8,
-                    // A long name is cut, never its dot
                     flexShrink: 0,
                     borderRadius: '50%',
                     backgroundColor: option.color,
@@ -232,15 +204,10 @@ export function FilterChips<T extends string>({
             clickable
             variant={option.value === value ? 'filled' : 'outlined'}
             aria-pressed={option.value === value}
-            // The « chip » of Library Twake (232:14205): a pill of 32 px with a
-            // line around, 12 px medium; the chosen one filled light blue, its
-            // text the blue for text of the theme (AA)
             sx={{
               height,
               flexShrink: 0,
-              // A long folder name ends in « … » (the chip keeps its full name)
               maxWidth: 240,
-              // The theme rounds every chip by 12 px with two classes
               '&&': { borderRadius: '100px' },
               fontSize: rem(12),
               fontWeight: 500,
@@ -248,22 +215,17 @@ export function FilterChips<T extends string>({
               color: 'text.primary',
               borderColor: 'divider',
               '& .MuiChip-label': { px: 1.5 },
-              // The grey hover of an outlined chip stays after a tap: none on
-              // a touch screen (D634)
               '&.MuiChip-clickable:hover': {
                 [CANNOT_HOVER]: { backgroundColor: 'transparent' }
               },
               ...(option.value === value && {
                 color: 'primary.dark',
-                // The light blue of the dark scheme falls under AA on its tint
                 '[data-theme="dark"] &': { color: 'text.primary' },
                 backgroundColor: theme =>
                   theme.alpha(palette.primary.main, 0.16),
-                // Replaces the rule above: the chosen one keeps its tint
                 '&.MuiChip-clickable:hover': {
                   backgroundColor: theme =>
                     theme.alpha(palette.primary.main, 0.24),
-                  // A tap leaves the tint of the chosen one (D634)
                   [CANNOT_HOVER]: {
                     backgroundColor: theme =>
                       theme.alpha(palette.primary.main, 0.16)
@@ -277,9 +239,6 @@ export function FilterChips<T extends string>({
             onClick={() => {
               onChange(option.value)
             }}
-            // The « ⋮ » of the chosen chip (Library Twake, Folders): inside the
-            // chip, so not a button of its own; the menu key and the right
-            // click reach the same menu
             onDelete={
               option.onContextMenu && option.value === value
                 ? (event: MouseEvent<HTMLElement>) => {

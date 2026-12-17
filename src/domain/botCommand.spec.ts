@@ -117,7 +117,6 @@ describe('a bot known by its id (BOT_ID_PATTERN)', () => {
     ['@cguyon-bot:linagora.com'],
     ['@cs-bridge-bot:linagora.com'],
     ['@cs_bridge_bot:linagora.com'],
-    // D946: the bot accounts of their owners, `@bot.<owner>.<slug>`
     ['@bot.alice.hermes:linagora.com'],
     ['@bot.jean-pierre.agent-1:twake.app']
   ])('knows %s as a bot', userId => {
@@ -129,11 +128,9 @@ describe('a bot known by its id (BOT_ID_PATTERN)', () => {
     ['@botanist:linagora.com'],
     ['@abbot-smith:linagora.com'],
     ['@bottle-bots:linagora.com'],
-    // only the localpart counts, never the server
     ['@alice:my-bot.org'],
     ['@alice:x_bot'],
     ['@alice:bot.org'],
-    // `bot.` only opens a localpart: no dot, no bot account
     ['@bot:linagora.com'],
     ['@botanist.smith:linagora.com'],
     ['@robot.alice.hermes:linagora.com']

@@ -11,7 +11,6 @@ export type FetchMedia = (
   method?: MediaMethod
 ) => Promise<MediaContent | null>
 
-/** A picture of the server (avatar, thumbnail); not a user action. */
 export function makeFetchMedia(deps: {
   chatRepository: Pick<ChatRepository, 'fetchMedia'>
 }): FetchMedia {
@@ -24,10 +23,6 @@ export type FetchLinkPreview = (
   url: string
 ) => Promise<LinkPreview | null>
 
-/**
- * The preview of a link under the pointer; not a user action. Never asked for
- * an encrypted room: the homeserver would learn the link.
- */
 export function makeFetchLinkPreview(deps: {
   chatRepository: Pick<ChatRepository, 'fetchLinkPreview'>
 }): FetchLinkPreview {

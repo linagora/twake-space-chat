@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// « In a meeting until 15:00 », « En réunion jusqu'à 15:00 »: the words of
-// the busy line, the time in the language of the reader.
 import { renderHook, waitFor } from '@testing-library/react'
 import { type ReactNode } from 'react'
 

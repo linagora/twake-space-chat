@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 /* eslint-disable no-console -- a CLI tool reports on the console */
-// Opens a screen of the app as a seeded user of the e2e stack, writes a PNG
-// and prints the console and page errors. The stack (e2e/scripts/start.sh) and
-// the app (E2E_APP_URL, default http://127.0.0.1:3100: the OIDC return breaks
-// on another port) must be up; `cd e2e && npm ci` once for playwright-core.
 import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
 
@@ -65,7 +61,6 @@ const login = await (
 ).json()
 if (!login.access_token) throw new Error(`Sign-in of ${o.as} failed`)
 
-// A room given by name: the first joined room whose name or members match
 let route = o.route
 const wanted = /^\/(?:embed\/)?rooms\/([^/?]+)/.exec(route)?.[1]
 if (wanted && !decodeURIComponent(wanted).startsWith('!')) {
@@ -103,7 +98,6 @@ if (wanted && !decodeURIComponent(wanted).startsWith('!')) {
   }
 }
 
-// The Chromium of this playwright-core, else the installed Chrome
 const browser = await chromium
   .launch()
   .catch(() => chromium.launch({ channel: 'chrome' }))
@@ -123,8 +117,6 @@ page.on(
 )
 page.on('pageerror', e => problems.push(`pageerror: ${e.message}`))
 
-// The session as the app keeps it (sealed in IndexedDB, D72), as in
-// e2e/tests/bob-in-the-app.mjs: quicker than the SSO
 await page.goto(new URL('/embed/overlay.html', app).href)
 await page.evaluate(
   async ({ session, theme }) => {
@@ -140,7 +132,6 @@ await page.evaluate(
       ])
     )
     localStorage.setItem('twake-chat.local-theme', theme)
-    // The prompt to turn notifications on would cover the screen
     localStorage.setItem(
       'twake-chat.notification-prompt-snoozed',
       String(Date.now() + 864e5)
@@ -183,7 +174,6 @@ await page.evaluate(
   }
 )
 await page.goto(new URL(route, app).href)
-// Settled: no spinner left, then a beat for the last paint
 await page
   .waitForSelector('[role="progressbar"]', {
     state: 'detached',
@@ -192,8 +182,6 @@ await page
   .catch(() => problems.push('still a spinner after 60 s'))
 await page.waitForTimeout(2000)
 await page.screenshot({ path: o.out })
-// A sign-in page is no proof of the screen asked for: the app sent the
-// browser to its SSO (another origin) or to its own /login
 const landed = new URL(page.url())
 const signedOut =
   landed.origin !== new URL(app).origin || landed.pathname.startsWith('/login')

@@ -1,8 +1,3 @@
-// « All on the left » aligned on the Figma (Clément, 2026-12-09), flat rows
-// only: the name of the author bold and in the text colour; a reaction of one
-// person shows its number; an « Add a reaction » button follows the pills and
-// opens the emoji picker; a following message has no time at all, not even on
-// hover. Written for the nightly run, not run by hand.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -38,7 +33,6 @@ test('with all bubbles on the left, the name is bold in the text colour, a react
   const first = screen.getByTestId('message').filter({ hasText: root })
   await expect(first).toBeVisible({ timeout: 30_000 })
 
-  // 1. The name: bold, in the text colour (not the blue of the app)
   const name = first
     .getByTestId('message-header')
     .getByTestId('message-author')
@@ -57,14 +51,12 @@ test('with all bubbles on the left, the name is bold in the text colour, a react
   expect(Number(style.weight)).toBeGreaterThanOrEqual(600)
   expect(style.colour).toBe(style.body)
 
-  // 2. One person's reaction shows « 😊 1 »
   await first.getByTestId('message-hover').hover()
   await first.getByTestId('quick-reaction').first().click()
   const pill = first.getByTestId('reaction')
   await expect(pill).toBeVisible()
   await expect(pill).toContainText('1')
 
-  // 3. « Add a reaction » stands right after the pill and opens the picker
   const add = first.getByRole('button', { name: 'Add a reaction' })
   await expect(add).toBeVisible()
   const pillBox = (await pill.boundingBox())!
@@ -76,7 +68,6 @@ test('with all bubbles on the left, the name is bold in the text colour, a react
   await expect(picker).toBeVisible()
   await picker.press('Escape')
 
-  // 4. A following message: no time in its row, even hovered
   const following = screen.getByTestId('message').filter({ hasText: next })
   await expect(following).toBeVisible()
   await following.hover()

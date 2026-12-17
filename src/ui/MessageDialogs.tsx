@@ -25,31 +25,16 @@ import { forwardTargets, roomLabelWithSpace } from './rankRooms'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/** What a message dialog is about; null: none open. */
 export type MessageDialog = {
   kind: 'report' | 'forward' | 'versions' | 'poll'
   message: Message
-  /** Forward only: what goes out, when more than `message` (an album). */
   messages?: readonly Message[]
 } | null
 
-/**
- * The dialogs a message opens from « More actions »: report it, forward it,
- * read its earlier versions, see who read it, correct its poll.
- */
-/**
- * What came of an action on messages, as a toast of information (D636).
- * Used by useMessageActions and MessageSelectionBar.
- */
 export function notifyMessage(notice: string): void {
   showToast({ message: notice, testId: 'message-notice' })
 }
 
-/**
- * An action on messages that failed, or a link to copy by hand: an error
- * toast, which stays until closed (D374, WCAG 2.2.1).
- * Used by useMessageActions and MessageSelectionBar.
- */
 export function notifyMessageFailed(problem: string): void {
   showToast({ message: problem, isError: true, testId: 'message-notice' })
 }
@@ -64,9 +49,7 @@ export function MessageDialogs({
   roomId: string
   dialog: MessageDialog
   onClose: () => void
-  /** The notice to show once an action went through. */
   onDone: (notice: string) => void
-  /** The error to show once an action failed. */
   onFailed: (problem: string) => void
 }): ReactElement | null {
   if (!dialog) return null
@@ -120,8 +103,6 @@ function ReportDialog({
   const send = useMutation({
     mutationFn: () =>
       app.messages.reportMessage(roomId, message.id, reason, 'pointer'),
-    // A failure keeps the dialog and its reason so that the user can try
-    // again; the error goes out as a toast, never inside the dialog.
     onSuccess: result => {
       if (!result.ok) {
         onFailed(
@@ -176,10 +157,6 @@ function ReportDialog({
   )
 }
 
-/**
- * Forwards one message, or the ticked ones one after the other, to the
- * conversations ticked in the list (D234).
- */
 export function ForwardDialog({
   roomId,
   messages,
@@ -273,11 +250,6 @@ export function ForwardDialog({
   )
 }
 
-/**
- * Forwards `messages` to each room of `toRoomIds`, one room after the other
- * and the messages in order, so that they arrive in the order of the
- * timeline; stops at the first failure and answers it. Used by: ForwardDialog.
- */
 async function forwardAll(
   forwardMessage: ChatApp['messages']['forwardMessage'],
   fromRoomId: string,

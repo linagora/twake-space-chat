@@ -19,11 +19,6 @@ import { canSetStatusQuery } from './queries'
 import { useForumStatus } from './useForumStatus'
 import { useForumVote } from './useForumVote'
 
-/**
- * The post at the head of its thread: kind and status, title, author and
- * date, its text, « Me too · N » (the vote) and, for who may, the status menu.
- * Used by: ForumPostPane.
- */
 export function ForumPostCard({
   roomId,
   post

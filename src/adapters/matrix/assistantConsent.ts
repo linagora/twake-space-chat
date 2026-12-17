@@ -15,7 +15,6 @@ import { liveState } from './liveState'
 
 export { ASSISTANT_CONSENT_TYPE, ASSISTANT_REQUEST_TYPE }
 
-/** The requests still standing and the answers, with who sent them and when. */
 export function readAssistantConsent(room: Room): AssistantConsent {
   const state = liveState(room)
   const requests = (
@@ -46,15 +45,8 @@ export function readAssistantConsent(room: Room): AssistantConsent {
   return { requests, answers }
 }
 
-/** An answer of a member, as `answers` or the single answer of before hold it. */
 export type StoredAnswer = Omit<AssistantAnswer, 'userId'>
 
-/**
- * The answers of one `app.twake.chat.assistant_consent` content, read as the
- * harness reads them. An entry of `answers` is dated by its `ts`, never later
- * than the event: its sender can only date it earlier, which only loses their
- * own yes. An entry without `ts` is the answer just given: its event dates it.
- */
 export function readAnswers(
   content: Record<string, unknown>,
   eventTs: number
@@ -88,19 +80,12 @@ export function readAnswers(
     : []
 }
 
-/**
- * The content of the user's answer to this assistant, their other answers
- * kept with their dates. The answer has no `ts`: the server dates it by its
- * event, whatever the clock of the device. `now` only makes each content a
- * new one: the homeserver keeps the former event when the content is the same.
- */
 export function buildAnswerContent(
   previous: readonly StoredAnswer[],
   assistantId: string,
   accepted: boolean,
   now: number
 ): AssistantConsentContent {
-  // Own keys only: `answers[key] = …` would read `__proto__` as the prototype
   const kept = Object.fromEntries(
     previous.map(
       answer =>

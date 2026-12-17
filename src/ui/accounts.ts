@@ -9,7 +9,6 @@ import {
 
 import { roomListQuery } from './queries'
 
-/** The accounts of the browser (D373), the one on screen first named. */
 export function useAccounts(): {
   accounts: readonly ReadyAccount[]
   activeUserId: string | null
@@ -26,7 +25,6 @@ export interface AccountUnread {
   hasUnread: boolean
 }
 
-/** What waits in each account, by user id, as the Chat badge counts it (D182). */
 export function useAccountsUnread(): ReadonlyMap<string, AccountUnread> {
   const { accounts } = useAccounts()
   const lists = useQueries({
@@ -36,7 +34,6 @@ export function useAccountsUnread(): ReadonlyMap<string, AccountUnread> {
   })
   return new Map(
     accounts.map((account, index) => {
-      // What waits in a supervised bot account is the bot's, not the owner's (D946)
       const entries = account.isSupervised ? [] : (lists[index]?.data ?? [])
       const total = computeTotalUnread(entries.map(entry => entry.unread))
       return [
@@ -51,7 +48,6 @@ export function useAccountsUnread(): ReadonlyMap<string, AccountUnread> {
   )
 }
 
-/** The counts of the account on screen plus those of every other account (D373). */
 export function addOtherAccounts(
   total: UnreadCount,
   accountsUnread: ReadonlyMap<string, AccountUnread>,
@@ -67,7 +63,6 @@ export function addOtherAccounts(
   return sum
 }
 
-/** The text of an error of a sign-in, from its Matrix code or its message. */
 export function accountErrorKey(error: unknown): string {
   const fields =
     typeof error === 'object' && error !== null

@@ -1,6 +1,3 @@
-// A change carries its room (DECISION.md D537): a typing in another room
-// leaves the open room as it was, and the next message of the open room still
-// arrives (no view is left stale).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -31,7 +28,6 @@ test('a typing in another room leaves the open room responsive and intact', asyn
   await bobTypes(other, 5_000)
 
   await expect(first).toBeVisible()
-  // The open room still follows the sync
   await bobSays(open, 'Second of the open room')
   await expect(
     screen.getByTestId('message').filter({ hasText: 'Second of the open room' })

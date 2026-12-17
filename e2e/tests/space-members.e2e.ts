@@ -1,6 +1,3 @@
-// The members of a room of Twake Space (its Matrix space or General room,
-// aliased #twake-space-* by its bridge) follow Twake Space: Chat neither
-// invites nor removes there, and says where they are managed.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -40,7 +37,6 @@ test('the bridge of Twake Space is no member of its room', async ({
   screen
 }) => {
   const room = `Space bridge ${String(Date.now())}`
-  // Created by bob: he stands for the bridge, the creator of such a room
   await spaceRoomAliceMember(room)
   await signIn({ app, browser, screen })
   await openRoom({ screen }, room)

@@ -1,6 +1,3 @@
-// Autoplay of animated images (DECISION.md D227): on by default, a GIF plays
-// as sent; with the setting off the timeline shows its first frame alone (a
-// PNG drawn from it) and the viewer still opens the GIF.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -31,7 +28,6 @@ test('a user stops animated images from playing by themselves', async ({
     await screen.getByTestId('nav-chat').click()
     await openRoom({ screen }, name)
   }
-  // Another run may have left it off: start from on
   await toggle(true)
 
   const gif = new URL('../fixtures/pixel.gif', import.meta.url).pathname
@@ -54,7 +50,6 @@ test('a user stops animated images from playing by themselves', async ({
   await expect.poll(typeOfImage).toBe('image/png')
   await screen.getByTestId('image-preview').click()
   await expect(screen.getByRole('dialog')).toBeVisible()
-  // Back to the default for the tests that follow
   await browser.keyboard.press('Escape')
   await toggle(true)
 })

@@ -5,7 +5,6 @@ import {
   parseInvitations
 } from './tomContacts'
 
-// What a real ToM answers for `bob`, shortened
 const BOB = {
   address: '@bob:localhost',
   uid: '@bob:localhost',

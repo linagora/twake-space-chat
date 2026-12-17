@@ -21,14 +21,8 @@ import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 import { useMediaUrl } from './useMediaUrl'
 
-/** The picture of a row is 24 px; twice that is sharp at 2x. */
 const ROW_PICTURE = 24
 
-/**
- * The one definition of the request for a web link, shared by the timeline
- * and the links of the info: asked once per page and kept. A failed page
- * counts as silent at once: retries would hold back the whole frame.
- */
 function linkPreviewQuery(
   app: ChatApp,
   accountKey: string,
@@ -48,7 +42,6 @@ function linkPreviewQuery(
   })
 }
 
-/** What the homeserver says of a web link. */
 export function useLinkPreview(
   roomId: string,
   href: string
@@ -62,7 +55,6 @@ const hasContent = (data: Preview | null | undefined): data is Preview =>
   data !== undefined &&
   [data.title, data.description, data.imageMxc].some(Boolean)
 
-/** The first previewed page, in full: a wide picture goes on top (D508). */
 function PreviewCard({
   href,
   data
@@ -70,8 +62,6 @@ function PreviewCard({
   href: string
   data: Preview
 }): ReactElement {
-  // A wide picture whole, on top; any other a square beside the text, the
-  // thumbnail of the Links tab, one request for both, sharp at 2x (D508)
   const isWide = isWidePicture(data.imageWidth, data.imageHeight)
   const imageSrc = useMediaUrl(
     data.imageMxc,
@@ -103,14 +93,6 @@ function PreviewRow({
   return <LinkPreviewRow href={href} title={data.title} imageSrc={imageSrc} />
 }
 
-/**
- * The web links of a message as the homeserver previews them, in one frame:
- * the first page that says something of itself is the card, each next one a
- * row. Pages that say nothing are left out, so the next takes their place.
- * Nothing while they are asked.
- *
- * Used by: MessageItem.
- */
 export function LinkPreviews({
   roomId,
   hrefs
@@ -119,11 +101,8 @@ export function LinkPreviews({
   hrefs: readonly string[]
 }): ReactElement | null {
   const { app, accountKey } = useChatApp()
-  // Same key and function as useLinkPreview: one request per page, shared
   const shown = useQueries({
     queries: hrefs.map(href => linkPreviewQuery(app, accountKey, roomId, href)),
-    // Nothing until every page has answered: a late first page must not
-    // turn the card into a row
     combine: results =>
       results.some(r => r.isPending)
         ? []

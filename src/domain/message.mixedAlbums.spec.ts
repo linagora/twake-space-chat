@@ -1,7 +1,3 @@
-// Need of 2026-12-15 (Bob, designer): « I still can't send mixed media files
-// in gallery mode. When I select images and videos, I expect them to be
-// grouped into a gallery rather than sent one after another. » D89 joins the
-// images one person sent together; a video of the same send joins them too.
 import { aMessage, aThread } from '@/test/builders'
 
 import { groupAlbums, type Message } from './message'

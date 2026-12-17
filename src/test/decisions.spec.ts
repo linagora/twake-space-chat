@@ -2,8 +2,6 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-// DECISION.md is reviewed day by day (D198): every heading carries its date
-// in its parentheses, a real day of the calendar
 const isDay = (day: string): boolean =>
   !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day)
 
@@ -28,8 +26,6 @@ describe('DECISION.md', () => {
   })
 })
 
-// Code, tests and docs cite decisions by number (D418, D2a): a number must
-// always lead somewhere, in the log or in its archive
 const root = join(__dirname, '../..')
 const logFile = 'DECISION.md'
 const archiveFile = 'docs/decisions-archive.md'

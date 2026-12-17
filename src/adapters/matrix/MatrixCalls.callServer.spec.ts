@@ -2,26 +2,6 @@ import { InMemoryDiagnostics } from '@/adapters/memory/InMemoryDiagnostics'
 
 import { MatrixCalls } from './MatrixCalls'
 
-/*
- * Issue #1245 (cannot start a call on dev): the one code `token_failed` hid
- * the different failures of POST {focus}/sfu/get. D703 told three apart; the
- * next report must name the cause (D757), so the port now tells four:
- * - the call server answered with an HTTP error: `token_refused`, carrying
- *   the HTTP status, and the Matrix `errcode` of the body when it has one;
- * - it could not be reached (network, CORS): `connection_failed`;
- * - it did not answer in time: `token_timeout` (was `connection_failed`);
- * - it answered 200 with a body that is no call server: `token_bad_response`.
- * Each one is reported once to the diagnostics, as D723 does for the SDK: the
- * operation names the token request and its case
- * (`fetch-call-server:refused`, `:unreachable`, `:timeout`, `:bad_answer`),
- * the cause carries the HTTP status, the errcode or the class of the error.
- * Never the token nor personal data (user id, room id, device id, focus
- * address, the text of the body).
- * A 429 or a 503 with a Retry-After is asked again once after that delay,
- * never for longer than a few seconds (the convention of the side service,
- * `retryAfterMs` of `adapters/http.ts`).
- */
-
 const ROOM_ID = '!secretroom:server'
 const FOCUS = 'https://focus.example'
 const OPENID = { access_token: 'OPENID-SECRET-TOKEN', token_type: 'Bearer' }
@@ -47,7 +27,6 @@ function callsWith(diagnostics: InMemoryDiagnostics): MatrixCalls {
   return new MatrixCalls(client, () => Promise.resolve(FOCUS), diagnostics)
 }
 
-/** An HTTP error of the call server, with the body and headers it may send. */
 const refusal = (
   status: number,
   options: { body?: unknown; retryAfter?: string } = {}
@@ -77,7 +56,6 @@ const GOOD_RESULT = {
   server: { url: 'wss://lk', token: 'JWT', isEncrypted: false }
 }
 
-/** The call server answers these, one per request; the last one from then on. */
 const answers = (...responses: Response[]): jest.Mock => {
   const fetchMock = jest.fn()
   for (const response of responses) fetchMock.mockResolvedValueOnce(response)
@@ -174,8 +152,6 @@ describe('the call server answers with an HTTP error', () => {
     })
   })
 
-  // The server writes the errcode: only the shape of a Matrix code is kept
-  // (D723), anything else could carry an id
   it.each([
     ['a sentence with ids', '@alice:server not in !secretroom:server'],
     ['a number', 42],
@@ -267,7 +243,6 @@ describe('the call server answers with something that is no call server', () => 
 })
 
 describe('the call server asks to come back later (Retry-After)', () => {
-  /** The outcome once known; null while the request still waits. */
   const outcomeOf = (pending: Promise<unknown>): (() => unknown) => {
     let outcome: unknown = null
     void pending.then(result => {
@@ -355,8 +330,6 @@ describe('the call server asks to come back later (Retry-After)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  // « A few seconds »: 5 s here, the pause of the side service elsewhere.
-  // Whether a longer delay is cut short or not waited at all is left open.
   it('never keeps the user waiting more than a few seconds, whatever the delay asked', async () => {
     jest.useFakeTimers()
     const diagnostics = new InMemoryDiagnostics()

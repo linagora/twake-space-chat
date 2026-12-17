@@ -80,7 +80,6 @@ describe('the persistent session', () => {
   it('takes in the session kept per homeserver before multi-account', async () => {
     const vault = makeVault()
     await storePersistentSession(vault, SESSION)
-    // As an older build kept it
     vault.items.set(
       `session:${SESSION.homeserverUrl}`,
       vault.items.get(`session:${SESSION.userId}`)

@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// « Create a task » (ToM-Private#13): the form of Twake Tasks, a cozy-stack
-// intent `CREATE com.twake.tasks`, data `{ title?, description? }` (any other
-// shape fails the intent), as the composer of Twake Mail (D65) and the form
-// of Twake Calendar (D672). Tasks gives back `{ id, key, title, url }` once
-// saved, or null when closed.
 import { type IntentDocument } from 'cozy-interapp'
 
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
@@ -40,14 +35,9 @@ interface StartOptions {
   onHideCross?: () => void
 }
 
-/**
- * cozy-interapp as Tasks answers through it: `service` is what the started
- * intent settles with.
- */
 async function tasksAnswers(
   service: (options: StartOptions) => Promise<unknown>
 ): Promise<{
-  /** `Intents.create`, spied: each call as its list of arguments. */
   create: { mock: { calls: unknown[][] } }
   stop: jest.Mock
   calls: string[]

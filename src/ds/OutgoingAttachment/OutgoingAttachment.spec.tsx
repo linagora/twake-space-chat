@@ -5,8 +5,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { OutgoingAttachment } from './OutgoingAttachment'
 
-// D632: the name of a file going up is cut in its middle, its last 8
-// characters kept in view, as in the chip of the message it becomes.
 describe('OutgoingAttachment, a file with a long name', () => {
   const LONG = `${'quarterly-report-'.repeat(11)}final-2025.pdf`
 
@@ -52,10 +50,6 @@ describe('OutgoingAttachment, a file with a long name', () => {
   })
 })
 
-// Need of 2026-12-04: with « All on the left » a file going up stands where
-// its message will land: at the start, at the left edge of the content of a
-// flat row (row padding 16 + avatar 32 + gap 16 = 64 px), so it never jumps
-// sideways once sent.
 describe('OutgoingAttachment, the side it stands on', () => {
   const labels = {
     sending: 'Sending the file…',

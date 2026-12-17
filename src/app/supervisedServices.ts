@@ -1,10 +1,5 @@
 import { type MatrixServices } from './matrixSession'
 
-/**
- * Lets a port answer as itself except for `overrides`. A Proxy rather than a
- * copy: the ports are classes with `#private` fields, which a copy of the
- * object could not reach, so each method is bound to the real instance.
- */
 function except<T extends object>(target: T, overrides: Partial<T>): T {
   return new Proxy(target, {
     get(_target, key) {
@@ -19,13 +14,6 @@ function except<T extends object>(target: T, overrides: Partial<T>): T {
 
 const done = (): Promise<void> => Promise.resolve()
 
-/**
- * The services of a supervised bot account (D946), read only: whatever the
- * screens or the use cases ask, the account sends no read receipt, no typing
- * notice, no presence, registers no web push and never rings. Reads pass.
- *
- * Used by: startMatrixServices, when the credentials are supervised.
- */
 export function quietServices<
   T extends Pick<
     MatrixServices,
@@ -42,8 +30,6 @@ export function quietServices<
       saveStatus: () => Promise.resolve({ ok: true }),
       savePreset: () => Promise.resolve({ ok: true }),
       syncDoNotDisturb: done,
-      // The loop behind `subscribe` also keeps the account online: a reader
-      // of the bot sees the people shown at their last known state
       subscribe: () => () => undefined,
       subscribeFocus: () => () => undefined
     }),

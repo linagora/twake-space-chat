@@ -25,26 +25,10 @@ type PutBack = (messageId: string, offset: number) => void
 
 interface PlaceRefs {
   scroller: RefObject<HTMLDivElement | null>
-  /** Whether the reader is at the bottom. */
   atBottomRef: RefObject<boolean>
-  /** The message put back at its place, until the reader moves. */
   placeRef: RefObject<PlacedMessage | null>
 }
 
-/**
- * Where the reader is in the message list: at the bottom while messages
- * arrive, put back where they left the room (or at its first unread) as it
- * opens, and where they were when the list comes back after a thread.
- *
- * How it works: the refs are the main session's (useTimelineHistory) and
- * are read and written in Effects and handlers only, never during render.
- * An Effect keeps the bottom when a message arrives; `useOpening` places
- * the reader once the list is laid out; a message put back is kept in
- * `placeRef` and placed again by `keepPlace` while images above it load
- * and change the heights (D83).
- *
- * Used by: useTimelineHistory.
- */
 export function useTimelinePlace({
   roomId,
   messages,
@@ -61,11 +45,8 @@ export function useTimelinePlace({
   focusEventId: string | null
   firstUnreadId: string | null
 }): {
-  /** Down to the last message; the next ones to arrive follow. */
   toBottom: () => void
-  /** Notes where the reader is, before the list is put away. */
   leave: () => void
-  /** Keeps the message the reader was on where it was while heights change. */
   keepPlace: () => void
 } {
   const { scroller, atBottomRef, placeRef } = refs
@@ -76,8 +57,6 @@ export function useTimelinePlace({
     if (element) moveToBottom(element, atBottomRef)
     else atBottomRef.current = true
   }, [scroller, atBottomRef, placeRef])
-  // Stay at the bottom while new messages arrive, unless the user scrolled
-  // up. Before the opening: a room opened at its first unread stays there
   useEffect(() => {
     if (atBottomRef.current) toBottom()
   }, [messages.length, lastId, toBottom, atBottomRef])
@@ -113,11 +92,6 @@ export function useTimelinePlace({
   }
 }
 
-/**
- * Places the message put back again where it was, while the images and
- * videos above it load (ChatPane passes it to the Timeline as `onResize`);
- * nothing once the reader moved or went to the bottom.
- */
 function keepPlace({ scroller, atBottomRef, placeRef }: PlaceRefs): void {
   const kept = placeRef.current
   const element = scroller.current
@@ -126,24 +100,14 @@ function keepPlace({ scroller, atBottomRef, placeRef }: PlaceRefs): void {
   }
 }
 
-/** The id of the last message, empty when there is none. */
 export function lastIdOf(messages: readonly Message[]): string {
   return messages.at(-1)?.id ?? ''
 }
 
-/** The list is in the page and laid out: a list put away has no height. */
 function isLaidOut(element: HTMLElement | null): element is HTMLElement {
   return element !== null && element.clientHeight > 0
 }
 
-/**
- * Opens the room where the reader left it, else at the first unread, else
- * at the bottom (a link, `?event=`, has its own Effect in useLinkJump), once
- * the list is laid out and the room says what is unread; keeps where the
- * reader is when they leave (in memory, `savePosition`).
- *
- * @returns `leave`, which notes where the reader is.
- */
 function useOpening({
   roomId,
   messages,
@@ -169,8 +133,6 @@ function useOpening({
     if (!opened.current || !isLaidOut(element)) return
     savePosition(roomId, positionOf(element, atBottomRef.current))
   }, [roomId, scroller, atBottomRef])
-  // Layout: the list is still in the page, which a passive cleanup no
-  // longer finds
   useLayoutEffect(() => leave, [leave])
 
   useEffect(() => {
@@ -199,12 +161,10 @@ function useOpening({
   return leave
 }
 
-/** Where the reader is: the bottom, else the first message in view. */
 function positionOf(element: HTMLElement, isAtBottom: boolean): SavedPosition {
   return isAtBottom ? 'bottom' : (readPosition(element) ?? 'bottom')
 }
 
-/** Puts the reader at the place a room opens at; the bottom is already there. */
 function openAt(
   element: HTMLElement,
   opening: Opening,
@@ -218,7 +178,6 @@ function openAt(
   }
 }
 
-/** A list shown again after a thread: back to where it was put away. */
 function useShownAgain({
   roomId,
   isHidden,

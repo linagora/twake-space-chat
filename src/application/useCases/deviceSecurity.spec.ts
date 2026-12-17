@@ -7,7 +7,6 @@ import {
   makeVerifyDevice
 } from './deviceSecurity'
 
-// A real recovery key, as the secret storage shows it, in groups
 const GROUPED_KEY =
   'EsT3 4kza y1Xs efFA tKyi HVwT kdEP 4UEk rvNr dFvy 8nGq AkqP'
 const KEY = GROUPED_KEY.replace(/ /g, '')
@@ -120,9 +119,6 @@ describe('restoreHistory', () => {
   })
 })
 
-// Need of 2026-12-04 (a tester of chat-ng): users coming from Element have a
-// Security Phrase, not a recovery key. A phrase has spaces that mean
-// something: only a recovery key (written in groups) has them removed.
 describe('verifyDevice, a security phrase', () => {
   const PHRASE = 'correct horse battery staple'
   const REAL_KEY = GROUPED_KEY

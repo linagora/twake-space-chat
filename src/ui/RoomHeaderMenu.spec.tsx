@@ -7,9 +7,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 
-// The toasts of the « … » of the header (D374, D488, D636): one duration for
-// a plain message, an error stays until closed and can be closed.
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -59,7 +56,6 @@ function renderMenu(): void {
   )
 }
 
-// The time goes by, then what it closed leaves the screen
 async function wait(ms: number): Promise<void> {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms)
@@ -69,7 +65,6 @@ async function wait(ms: number): Promise<void> {
   })
 }
 
-/** Picks an item of the « … », confirms it, and lets its dialog close. */
 async function choose(item: string): Promise<void> {
   fireEvent.click(screen.getByTestId('header-more'))
   fireEvent.click(screen.getByTestId(item))
@@ -168,7 +163,6 @@ describe('the toasts of the header menu', () => {
     expect(await screen.findByText('header.deleted')).toBeTruthy()
 
     await choose('menu-report')
-    // One toast at a time, in the order they came
     expect(screen.queryByText('header.deleted')).not.toBe(null)
     expect(screen.queryByText('info.reported')).toBe(null)
 
@@ -179,8 +173,6 @@ describe('the toasts of the header menu', () => {
   })
 })
 
-// « Summarize » of the « … » (extends D933): a submenu of periods, present
-// only where the assistant panel is offered (`summarize` given by ChatPane).
 describe('the Summarize submenu of the header menu', () => {
   function renderWith(
     summarize?: { onPick: (period: unknown) => void } | null

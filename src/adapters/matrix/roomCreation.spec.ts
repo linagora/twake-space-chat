@@ -15,7 +15,6 @@ const base: NewRoom = {
   parentSpaceId: SPACE
 }
 
-/** The space as the client knows it, if it does, with the rights of the user. */
 function fakeClient(space: 'owner' | 'member' | 'unsynced'): {
   create: jest.SpyInstance
   send: jest.SpyInstance
@@ -302,8 +301,6 @@ describe('buildCreateRoomOptions of a room in a space', () => {
     })
   })
 
-  // Issue #1375: the switches of the owner fell to `state_default` (50), so a
-  // moderator turned the Scribe on in an encrypted channel (D215, D146)
   it('keeps the Scribe and the GIFs switches to the owner level, in every kind of room', () => {
     const broadcast: NewRoom = {
       ...base,
@@ -377,7 +374,6 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
     parentSpaceId: null
   }
 
-  /** The room as the server stored it: the levels it gives back. */
   function setup(stored: Record<string, unknown> | Error): {
     send: jest.SpyInstance
     rooms: MatrixRoomManagement
@@ -388,8 +384,6 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
     })
     jest.spyOn(client, 'getRoom').mockReturnValue(null)
     jest.spyOn(client, 'createRoom').mockResolvedValue({ room_id: NEW })
-    // The server gives back the levels as last written: a later read sees
-    // the write of an earlier step
     let current = stored
     const read = jest.spyOn(client, 'getStateEvent')
     if (stored instanceof Error) read.mockRejectedValue(stored)
@@ -431,7 +425,6 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
         roomId: NEW
       })
 
-      // Posting is raised first, then the meetings state is opened on top of it
       const sent = levelsSent(send)
       expect(sent).toHaveLength(2)
       expect(sent[0]?.events_default).toBeGreaterThan(10)
@@ -442,10 +435,8 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
         last,
         ''
       )
-      // The final levels hold both: no write erased the other
       expect(last.events_default).toBeGreaterThan(10)
       expect((last.events as Record<string, unknown>)[MEETING_KEY]).toBe(50)
-      // Everything else the server stored stays as it was
       expect({
         ...last,
         events_default: 10,
@@ -476,7 +467,6 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
 
     await rooms.saveRoom(page)
 
-    // Only the meetings level is written: posting is not touched
     const sent = levelsSent(send)
     expect(sent).toHaveLength(1)
     expect(sent[0]?.events_default).toBe(50)
@@ -488,7 +478,6 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
 
     await rooms.saveRoom({ ...base, parentSpaceId: null })
 
-    // Only the meetings level is added; posting levels stay as the server made them
     expect(levelsSent(send)).toEqual([
       {
         ...rewritten,
@@ -507,10 +496,6 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
   })
 })
 
-// Some homeservers (matrix.linagora.com) rewrite the power levels of
-// `createRoom`: state_default 100, admins 80, our `events` dropped. Chat then
-// opens the meetings state to the moderators of the new room, from what the
-// server stored.
 describe('saveRoom on a server that rewrites the power levels', () => {
   const REWRITTEN = {
     users: { [ME]: 100 },

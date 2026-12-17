@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-23: a click on a reaction pill or a quick reaction shows
-// the new state at once, before the server answers; if the server refuses,
-// the reaction goes back to what it was.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
@@ -39,7 +36,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// The user, as the in-memory repository names its own reactions
 const ME = '@me:test'
 const BOB = '@bob:test'
 const ROOM = '!room:test'
@@ -65,7 +61,6 @@ const given = (
   senders: senders.map(userId => ({ userId, name: userId, avatarUrl: null }))
 })
 
-/** A desktop: MUI reads the breakpoints through matchMedia. */
 function atDesktop(): void {
   window.matchMedia = jest.fn().mockImplementation((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
@@ -87,10 +82,6 @@ const settle = (): Promise<void> =>
     await new Promise(resolve => setTimeout(resolve, 0))
   })
 
-/**
- * Holds every reaction and redaction the app sends until the test answers
- * it: `true` lets the write through to the repository, `false` refuses it.
- */
 function holdWrites(repository: InMemoryChatRepository): {
   answer: (ok: boolean) => Promise<void>
 } {
@@ -183,7 +174,6 @@ async function renderRoom(reactions: Reaction[]): Promise<{
   return server
 }
 
-/** The pill of an emoji under the message, null when there is none. */
 const pillOf = (emoji: string): HTMLElement | null =>
   screen.queryByRole('button', {
     name: new RegExp(`^chat\\.reaction \\{"emoji":"${emoji}"`)
@@ -212,7 +202,6 @@ describe('ChatPane, a reaction shows at once, before the server answers', () => 
     click(pillOf('👍'))
     await settle()
 
-    // The server has not answered
     expect(shown('👍')).toEqual({ isPressed: true, text: '👍2' })
   })
 

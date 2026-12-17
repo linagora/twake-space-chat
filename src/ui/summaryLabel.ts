@@ -2,11 +2,6 @@ import { localTime, type SummaryPeriod } from '@/domain/summaryPeriod'
 
 import { type Translate } from './useI18n'
 
-/**
- * The chip of the assistant for a period: « Summarise today », « Summarise
- * the last 7 days », « Summarise 1 – 15 Dec » (the range as the language of
- * the user writes it).
- */
 export function summaryLabel(
   period: SummaryPeriod,
   t: Translate,

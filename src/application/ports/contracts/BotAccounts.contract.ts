@@ -1,23 +1,11 @@
-// One suite of behaviours for `BotAccounts`, run against the in-memory fake
-// (`npm test`) and against the side service (`npm run test:integration`).
-// D946: the bot accounts of the user, created and kept by the side service
-// for the owner known from the Twake SSO token of each request.
 import { type BotAccounts } from '@/application/ports/BotAccounts'
 import { type BotOutcome } from '@/domain/botAccount'
 
 export interface BotAccountsSubject {
-  /** The port of an owner who has no bot yet. */
   port: BotAccounts
-  /** The most bots an owner may have (5 in D946). */
   quota: number
-  /** The port of a deployment without bots (404 `M_NOT_FOUND`), if any. */
   unsupported?: BotAccounts
-  /**
-   * An owner with one bot the side service suspended because its backup
-   * changed without it, if the subject can make one.
-   */
   suspended?: { port: BotAccounts; userId: string }
-  /** An owner with one bot whose encryption is not ready, if any. */
   notReady?: { port: BotAccounts; userId: string }
 }
 
@@ -129,7 +117,6 @@ export function describeBotAccountsContract(
 
     expect(await port.suspendBot(userId)).toEqual({ ok: true })
     expect(await port.issueAgentToken(userId)).toMatchObject({ ok: true })
-    // Suspending an agent keeps the bot
     expect(Object.keys(await names())).toEqual([userId])
   })
 

@@ -5,7 +5,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { BackToList, ListFoldButton } from './BackToList'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({ useNavigate: () => mockNavigate }))
 jest.mock('./useI18n', () => ({

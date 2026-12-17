@@ -4,7 +4,6 @@ import { join } from 'node:path'
 const read = (path: string): string =>
   readFileSync(join(__dirname, path), 'utf8')
 
-// docs/analytics.md is the contract ToM checks the events against
 describe('the analytics catalogue, scheduled messages (#1185)', () => {
   it.each([
     'message_scheduled',
@@ -14,7 +13,6 @@ describe('the analytics catalogue, scheduled messages (#1185)', () => {
     'scheduled_message_edited',
     'scheduled_message_rescheduled'
   ])('has %s in the catalogue and in docs/analytics.md', name => {
-    // A boolean: a failure must not print the whole catalogue
     expect(read('events.ts').includes(`name: '${name}'`)).toBe(true)
     const row = read('../../../docs/analytics.md')
       .split('\n')

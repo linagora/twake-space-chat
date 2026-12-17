@@ -1,19 +1,4 @@
 /** @jest-environment jsdom */
-// « Save to Drive » then « Organize » (issue #952, Clément, 2026-12-10):
-// - once the file is saved, a popup near the attachment says « Saved to
-//   Drive » with an « Organize » button and a close button; left alone it goes
-//   by itself after a few seconds; closed or ignored, the file stays in the
-//   Chat folder of Drive;
-// - « Organize » opens the folder picker of Drive for the saved file (its MOVE
-//   intent, which owns the cancellation): confirming moves it, no copy, and a
-//   toast says the file name and where it went; cancelling says nothing;
-//   a move that fails says so, the file stays where it was saved;
-// - the picker shows in the dialog of the app (IntentDialog), centred and sized
-//   as the other intents, never in a bare layer of the page, where Drive's
-//   picker showed small in a corner (Bob, 2026-12-15): closing the dialog
-//   cancels, a move closes it;
-// - a save that fails says so and shows no popup; clicks while it saves
-//   save once.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -47,10 +32,8 @@ const photo: Attachment = {
 
 const saveFile = jest.fn()
 const organizeFile = jest.fn()
-/** The box each picker of Drive was given to show in. */
 const boxes: HTMLElement[] = []
 const tracked: { name: string; roomId?: string; input?: string }[] = []
-// Plain functions: `resetMocks` of the Jest config empties every jest.fn
 const mockApp: Record<string, unknown> = {
   scribe: null,
   tracking: {
@@ -156,7 +139,6 @@ async function click(name: string): Promise<void> {
   })
 }
 
-/** Saves the photo and waits for the popup. */
 async function saved(): Promise<void> {
   if (!screen.queryByRole('button', { name: 'to drive' })) render()
   await click('to drive')
@@ -310,7 +292,6 @@ describe('« Organize »', () => {
 })
 
 describe('the picker of « Organize » in the dialog of the app', () => {
-  /** A move that stays open until the test settles it. */
   function pendingMove(): {
     settle: (moved: { name: string; path: string } | null) => void
     fail: () => void

@@ -1,5 +1,3 @@
-// The status of a person (DECISION.md D54): the `status_msg` of presence,
-// read where the person is shown, set from the account menu.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -38,8 +36,6 @@ test('the status of bob shows in his profile and in the direct room', async ({
     screen.getByTestId('profile-panel').getByTestId('profile-status')
   ).toHaveText(status)
 
-  // Its Message tile draws its icon at the size of the others (it filled
-  // the tile, in black, on a phone)
   const iconSizes = await browser.evaluate(() =>
     ['profile-message', 'profile-video', 'profile-search'].map(id => {
       const svg = document.querySelector(
@@ -52,7 +48,6 @@ test('the status of bob shows in his profile and in the direct room', async ({
   expect(iconSizes[0]).toBe(iconSizes[1])
   expect(iconSizes[2]).toBe(iconSizes[1])
 
-  // Between the two of them, the header says it under his name
   await screen
     .getByTestId('profile-panel')
     .getByTestId('profile-message')
@@ -60,22 +55,18 @@ test('the status of bob shows in his profile and in the direct room', async ({
   await expect(screen.getByText(status, { exact: true }).first()).toBeVisible({
     timeout: 30_000
   })
-  // Status first, then the presence, on one line (2026-10-28)
   const line = screen.getByRole('main').getByTestId('status-line')
   await expect(line.getByTestId('status-line-status')).toHaveText(status)
   await expect(line.getByTestId('status-line-presence')).toBeVisible()
-  // Bob is online or was: his avatar carries a dot, hidden from readers
   await expect(
     screen.getByRole('main').getByTestId('presence-dot').first()
   ).toHaveAttribute('aria-hidden', 'true')
-  // A direct message, never « 2 members »
   await expect(
     screen.getByRole('main').getByTestId('pane-header')
   ).not.toContainText('members')
   await showRoomInfo({ screen })
   const info = screen.getByTestId('info-panel')
   await expect(info).not.toContainText('2 members')
-  // Its Contact info shows the status too, as his profile (one person card)
   await expect(info.getByTestId('profile-status')).toHaveText(status, {
     timeout: 30_000
   })
@@ -102,7 +93,6 @@ test('a new status of bob shows while his profile stays open', async ({
     screen.getByTestId('profile-panel').getByTestId('profile-status')
   ).toHaveText(`Before ${stamp}`)
 
-  // Read again only while shown: every 15 s with the focus, a minute without
   await bobSetsStatus(`After ${stamp}`)
   await expect(
     screen.getByTestId('profile-panel').getByTestId('profile-status')
@@ -151,8 +141,6 @@ test('in a run of messages, the avatar stands at the last one, the name at the f
   await expect(message('Second').getByTestId('presence-dot')).toBeVisible({
     timeout: 30_000
   })
-  // Bob's opening message and the two others make one run (D500): the name
-  // stands on the opening one, the avatar on the last, nothing in between
   const opener = screen
     .getByTestId('message')
     .filter({ hasText: 'Who writes twice?' })
@@ -179,12 +167,9 @@ test('in a direct room too, the last message of a run has the avatar and the tai
 
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
-  // As Twake Chat mobile: the avatar of the person, even one to one, and the
-  // tail at the foot of the last bubble, never the first
   await expect(message('Second').getByTestId('bubble-tail')).toHaveCount(1, {
     timeout: 30_000
   })
-  // One to one, no name: the only author button is the avatar
   await expect(message('Second').getByTestId('message-author')).toHaveCount(1)
   await expect(message('First').getByTestId('bubble-tail')).toHaveCount(0)
   await expect(message('First').getByTestId('message-author')).toHaveCount(0)
@@ -213,9 +198,6 @@ test('a user sets their status, then clears it', async ({
   expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
 })
 
-// #1255 (D700): the second change in a row stalled for the rate limit of the
-// server (retry_after); it applies at once now, the dialog closes and the
-// status shows without waiting.
 test('a second status change in a row applies at once, with no stall', async ({
   app,
   browser,
@@ -236,7 +218,6 @@ test('a second status change in a row applies at once, with no stall', async ({
   await screen.getByTestId('set-my-status').click()
   await screen.getByTestId('status-field').fill(second)
   await screen.getByTestId('status-save').click()
-  // Well under the seconds the server may ask to wait
   await expect(screen.getByTestId('status-field')).toHaveCount(0, {
     timeout: 2_000
   })
@@ -252,15 +233,12 @@ test('a second status change in a row applies at once, with no stall', async ({
     .toBe('')
 })
 
-// Bob, 2026-11-09: a status of 100 characters overflowed « Contact info »;
-// 60 at most, the field counts them close to the cap
 test('a status takes 60 characters at most, and the field counts them', async ({
   app,
   browser,
   screen
 }) => {
   const stamp = String(Date.now())
-  // 60 characters, no space in them
   const typed = `M${stamp}`.padEnd(60, 'H')
   await signIn({ app, browser, screen })
 
@@ -283,7 +261,6 @@ test('a long status of bob with no space in it stays inside his profile', async 
   const stamp = String(Date.now())
   const name = `Long status ${stamp}`
   await createRoom(name, 'What does it say?')
-  // Another client: the server takes 100 characters
   const status = 'MMMMHHHH'.repeat(13).slice(0, 100)
   await bobSetsStatus(status)
   await signIn({ app, browser, screen })
@@ -324,7 +301,6 @@ test('alice sees that bob is online in his profile', async ({
 }) => {
   const name = `Presence ${String(Date.now())}`
   await createRoom(name, 'Is he here')
-  // Online, with no status: the header says the presence
   await bobSetsStatus('')
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
@@ -369,7 +345,6 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
     timeout: 30_000
   })
 
-  // Each message is a sync, which no longer reads the presence again
   await bobSays(roomId, 'One')
   await bobSays(roomId, 'Two')
   await expect(screen.getByText('Two', { exact: true }).first()).toBeVisible()
@@ -378,9 +353,6 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
   ).toHaveText('Online')
 })
 
-// Enter that confirms an IME candidate must not save (Japanese, Chinese,
-// Korean). A browser test cannot drive a real IME: the keydown is the one
-// Chromium sends while composing (isComposing, keyCode 229).
 test('Enter that confirms an IME candidate does not save the status, a plain Enter does', async ({
   app,
   browser,
@@ -401,8 +373,6 @@ test('Enter that confirms an IME candidate does not save the status, a plain Ent
         bubbles: true
       })
     )
-    // The effect we exclude is asynchronous (a save, a server discovery):
-    // wait in the page so the negative assertions below mean something.
     await new Promise(resolve => setTimeout(resolve, 2000))
   })
   await expect(screen.getByTestId('status-field')).toBeVisible()

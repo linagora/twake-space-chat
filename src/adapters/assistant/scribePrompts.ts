@@ -1,7 +1,5 @@
 import { type ScribePrompt } from '@/domain/scribe'
 
-// linagora/ai-prompts (https://files.twake.app/prompts/scribe/latest.json, as
-// of 2026-11-12): the instructions Twake Mail and Twake Assistant send too
 const SYSTEM = `You are a text editing assistant, NOT a chatbot.
 Your task is to apply EXACTLY the editing instruction given by the user to the provided text. You must behave as a deterministic text transformation tool.
 
@@ -51,7 +49,6 @@ Output:
 - Do not add any extra information or interpret anything beyond the explicit task`
 }
 
-/** The chat messages that apply `prompt` to `text` (OpenAI format). */
 export function scribeMessages(
   prompt: ScribePrompt,
   text: string

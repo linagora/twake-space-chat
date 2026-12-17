@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** Start this far before the row shows: one screen above and below. */
 const ROOT_MARGIN = '100% 0px'
 
 interface Shared {
@@ -8,7 +7,6 @@ interface Shared {
   waiting: Map<Element, () => void>
 }
 
-// One observer per scroll container, shared by every row of a list
 const observers = new Map<Element | null, Shared>()
 
 function scrollParent(el: Element): Element | null {
@@ -57,12 +55,6 @@ function watch(
   }
 }
 
-/**
- * Whether the element is, or has been, within a screen of the viewport (of its
- * scroll container). It stays true afterwards: what was fetched is kept. True
- * at once without IntersectionObserver. `T`: the element the ref goes on.
- * Used by: DeferredAvatar, ContactRow.
- */
 export function useNearViewport<T extends Element = HTMLDivElement>(): [
   React.RefObject<T | null>,
   boolean

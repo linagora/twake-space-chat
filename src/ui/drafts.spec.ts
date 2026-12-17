@@ -12,7 +12,6 @@ import {
   stopDraftSync
 } from './drafts'
 
-/** The items are own properties, as in a browser `Storage`. */
 class FakeStorage {
   [key: string]: unknown
   getItem(key: string): string | null {
@@ -80,10 +79,6 @@ describe('drafts', () => {
     expect(readDraft(draftKey('!u'))).toBe('left')
   })
 
-  // The page reloads by itself when the browser closed the keys store
-  // (2026-11-22): what failed to leave meanwhile is often more than one
-  // message. D382: all of it comes back, never over what the user typed since.
-  // « Insert » under an answer of the assistant
   describe('an answer of the assistant added to the draft', () => {
     it('goes under what was already typed, which stays', () => {
       saveDraft(draftKey('!ans'), 'Thanks for waiting')
@@ -256,7 +251,6 @@ describe('drafts in every open tab (#930)', () => {
       }
     ])
 
-    // The answer to another tab changes nothing here
     other.postMessage({
       to: 'new-tab',
       drafts: { 'twake-chat.draft:@alice:example.org|!kept:t': 'No' }
@@ -272,7 +266,6 @@ describe('drafts in every open tab (#930)', () => {
     const asked = next(other)
     setDraftAccount('@alice:example.org')
     const { ask } = (await asked) as { ask: string }
-    // Typed here before the answer came: kept
     saveDraft('!new:t', 'Mine, typed again')
     other.postMessage({
       to: ask,

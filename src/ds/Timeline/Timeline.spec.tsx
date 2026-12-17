@@ -32,17 +32,12 @@ function renderTimeline(count: number | null, onClick = jest.fn()): void {
   )
 }
 
-/**
- * A computed length in px. jsdom keeps `calc(2 * var(--twake-spacing))` as
- * written, one unit being `var(--twake-spacing)` alone: 8 px a unit.
- */
 function length(value: string): number {
   if (value === 'var(--twake-spacing)') return 8
   const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
   return spacing ? Number(spacing[1]) * 8 : px(value || '0')
 }
 
-/** A ResizeObserver whose report the test sends; returns that report. */
 function observeResizes(): () => void {
   let resized = (): void => undefined
   globalThis.ResizeObserver = class {
@@ -60,10 +55,6 @@ function observeResizes(): () => void {
   }
 }
 
-/**
- * A timeline laid out at `layout` (jsdom lays nothing out), its scrollTop
- * held between 0 and the bottom as a browser does.
- */
 function renderLaidOut(
   isAtBottom: boolean,
   layout: { scrollHeight: number; clientHeight: number }
@@ -112,7 +103,6 @@ function elementOrThrow(element: HTMLElement | null): HTMLElement {
 }
 
 describe('Timeline', () => {
-  // jsdom lays nothing out: a list 100 px high (0 is a list put away)
   beforeAll(() => {
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
       configurable: true,
@@ -154,7 +144,6 @@ describe('Timeline', () => {
     fireEvent.scroll(element)
 
     const mask = getComputedStyle(element).getPropertyValue('mask-image')
-    // From opaque to transparent, to the bottom, over the last 16 px
     expect(mask).toMatch(/^linear-gradient\(to bottom,/)
     expect(mask).toMatch(/#000(000)?|black|rgb\(0, 0, 0\)|rgba\(0, 0, 0, 1\)/)
     expect(mask).toMatch(/calc\(100% - 16px\)|calc\(100% - 1rem\)/)
@@ -174,7 +163,6 @@ describe('Timeline', () => {
     const jump = screen.getByRole('button', { name: 'Jump to latest' })
     fireEvent.click(jump)
     expect(onClick).toHaveBeenCalledTimes(1)
-    // No « 0 » left in the page, even hidden
     expect(
       screen.getByTestId('jump-to-latest').closest('.MuiBadge-root')
         ?.textContent
@@ -196,7 +184,6 @@ describe('Timeline', () => {
       </Timeline>
     )
 
-    // jsdom lays nothing out: the content is 0 high, the bottom is at hand
     resized()
 
     expect(onScroll).toHaveBeenCalledWith(true)
@@ -216,7 +203,6 @@ describe('Timeline', () => {
         <p>hello</p>
       </Timeline>
     )
-    // display: none
     Object.defineProperty(scroller.current, 'clientHeight', { value: 0 })
 
     resized()
@@ -229,12 +215,9 @@ describe('Timeline', () => {
       scrollHeight: 1000,
       clientHeight: 500
     })
-    // The window widened: the list goes down to the bottom
     resized()
     expect(size.scrollTop).toBe(500)
 
-    // A message laid out at its own height, 46 px over its placeholder,
-    // before the scroll event of that pin
     size.scrollHeight = 1046
     fireEvent.scroll(element)
 
@@ -242,49 +225,29 @@ describe('Timeline', () => {
     expect(onScroll).toHaveBeenLastCalledWith(true)
     expect(size.scrollTop).toBe(546)
 
-    // The reader going up leaves it, even by a scroll down that a message
-    // above growing undid
     size.scrollTop = 550
     size.scrollHeight = 1200
     fireEvent.scroll(element)
     expect(atBottom.current).toBe(false)
   })
 
-  // Bug of 2026-11-25 (Clément, ng 0.17.2): a room opened on its last
-  // message, unread, is sent to the bottom by its owner (atBottom set first,
-  // as the prop asks); its « New messages » separator and the name of the
-  // author come above that message before the scroll event of that move.
-  // Measured on the e2e stack: 1572 px high, 663 shown, 909 down, then
-  // 61 px more before the scroll event, which took the reader for gone: the
-  // unread message stayed below the edge and was never read
   it('stays at the bottom when its content grows before the scroll event of a move to the bottom made by its owner', () => {
     const { element, size, atBottom, onScroll, resized } = renderLaidOut(true, {
       scrollHeight: 1572,
       clientHeight: 663
     })
 
-    // The room opens at its bottom: its owner goes down through the list
     moveToBottom(element, atBottom)
     expect(size.scrollTop).toBe(909)
-    // The separator and the author's name come above the last message,
-    // then the scroll event of that move, then the resize
     size.scrollHeight = 1633
     fireEvent.scroll(element)
     resized()
 
     expect(atBottom.current).toBe(true)
     expect(onScroll).toHaveBeenLastCalledWith(true)
-    // The last message fully on screen: down to the new bottom
     expect(size.scrollTop).toBe(1633 - 663)
   })
 
-  // Same bug, the list pinning itself first: its ResizeObserver brings it
-  // down to 848, and in the same frame, before the scroll event of that pin,
-  // the last message grows 61 px and the owner moves to the bottom (909,
-  // useTimelinePlace.toBottom). The one scroll event lands lower than the
-  // pin left the list: from inside, a reader's scroll down would look the
-  // same, so the owner says it through moveToBottom (orchestrator,
-  // 2026-11-25)
   it('stays at the bottom when its owner moves there before the scroll event of its own pin', () => {
     const { element, size, atBottom, onScroll, resized } = renderLaidOut(true, {
       scrollHeight: 1511,
@@ -297,7 +260,6 @@ describe('Timeline', () => {
     moveToBottom(element, atBottom)
     expect(atBottom.current).toBe(true)
     expect(size.scrollTop).toBe(909)
-    // The « New messages » separator and the author's name, then the event
     size.scrollHeight = 1633
     fireEvent.scroll(element)
 
@@ -314,7 +276,6 @@ describe('Timeline', () => {
     resized()
     expect(size.scrollTop).toBe(909)
 
-    // The reader goes up before the event of that pin arrives
     size.scrollTop = 700
     fireEvent.scroll(element)
 
@@ -331,13 +292,11 @@ describe('Timeline', () => {
     moveToBottom(element, atBottom)
     fireEvent.scroll(element)
 
-    // The reader goes up by themselves
     size.scrollTop = 600
     fireEvent.scroll(element)
 
     expect(atBottom.current).toBe(false)
     expect(onScroll).toHaveBeenLastCalledWith(false)
-    // Not brought back down: they read where they went
     expect(size.scrollTop).toBe(600)
   })
 
@@ -346,16 +305,12 @@ describe('Timeline', () => {
       scrollHeight: 1572,
       clientHeight: 663
     })
-    // The room opens at its bottom; the separator comes before the event
     moveToBottom(element, atBottom)
     size.scrollHeight = 1633
     fireEvent.scroll(element)
     expect(size.scrollTop).toBe(970)
-    // The event of the list going down to the new bottom
     fireEvent.scroll(element)
 
-    // The reader sends a message: their owner goes down to it, and the
-    // message grows by 16 px before the event of that move
     size.scrollHeight = 1700
     moveToBottom(element, atBottom)
     size.scrollHeight = 1716
@@ -375,7 +330,6 @@ describe('Timeline', () => {
     fireEvent.scroll(element)
     expect(atBottom.current).toBe(false)
 
-    // 16 px above the bottom: the last message is not on screen whole
     size.scrollTop = 484
     fireEvent.scroll(element)
     expect(atBottom.current).toBe(false)
@@ -387,14 +341,11 @@ describe('Timeline', () => {
     expect(onScroll).toHaveBeenLastCalledWith(true)
   })
 
-  // Clément, 2026-11-19 (reverses the timeline part of D255): the bar of the
-  // conversation is no longer hidden for good, it shows while it scrolls
   itShowsItsBarWhileScrolling(() => {
     renderTimeline(null)
     return screen.getByRole('log', { name: 'Messages' })
   })
 
-  // The scroll of the timeline is a hot path: showing the bar is no render
   it('draws nothing again when it scrolls, nor when its bar goes', () => {
     const onRender = jest.fn()
     renderWithTheme(
@@ -425,8 +376,6 @@ describe('Timeline', () => {
   })
 
   describe('the arrows between messages', () => {
-    // Visual audit (2026-11-20): Alt+↓ from a message must reach the key of
-    // the next channel (useShortcutKeys), which leaves a key already taken
     const renderMessages = (): { first: HTMLElement; second: HTMLElement } => {
       renderWithTheme(
         <Timeline
@@ -481,12 +430,9 @@ describe('Timeline', () => {
     )
   })
 
-  // Need of 2026-12-02 (Clément): the band between the last message and the
-  // message field was too tall, the list and its content each adding their own
   it('keeps 8 px under the last message, the composer brings the rest, and 16 px at the top', () => {
     renderTimeline(null)
     const list = screen.getByTestId('timeline')
-    /** The padding of the list and of all that holds the message in it. */
     const space = (side: 'paddingTop' | 'paddingBottom'): number => {
       let total = length(getComputedStyle(list)[side])
       let node = screen.getByText('hello').parentElement
@@ -530,7 +476,6 @@ describe('Timeline', () => {
 })
 
 describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', () => {
-  /** The pane marks its frame when the composer floats, and gives its height. */
   function renderFloated(floats: boolean): HTMLElement {
     renderWithTheme(
       <div
@@ -550,7 +495,6 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
     return elementOrThrow(screen.getByText('hello').parentElement)
   }
 
-  // The box of the whole timeline, parent of the scroller
   const box = (): HTMLElement =>
     elementOrThrow(screen.getByTestId('timeline').parentElement)
 
@@ -570,9 +514,6 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
     )
   })
 
-  // Swann (2026-12-11): the conversation passes behind the composer and
-  // fades at the bottom of the page: the last 40 px of the list, whatever
-  // the height of the composer
   it('fades the last 40 px of the page, behind the composer, not above it', () => {
     renderFloated(true)
     const scroller = screen.getByTestId('timeline')
@@ -615,7 +556,6 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
         </Timeline>
       </div>
     )
-    // The stack of round buttons: the box that holds the jump button
     return elementOrThrow(
       screen.getByTestId('jump-to-latest').closest('.MuiBadge-root')
         ?.parentElement ?? null
@@ -624,7 +564,6 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
 
   it('lifts the round buttons above the composer: their bottom adds its height', () => {
     const stack = renderWithJump(true)
-    // 16 px above the composer of 96 px
     expect(resolvePx(stack, getComputedStyle(stack).bottom)).toBe(96 + 16)
   })
 
@@ -642,9 +581,6 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
   })
 })
 
-// Clément, 2026-12-09: under the floating header (D910) the messages stay
-// visible everywhere but behind the content of the header, which has its own
-// solid background. No band across the width hides them any more.
 describe('Timeline under a floating header', () => {
   beforeAll(() => {
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
@@ -696,8 +632,6 @@ describe('Timeline under a floating header', () => {
     ])
   })
 
-  // Swann (2026-12-13, D930): the messages fade progressively behind the
-  // header, the stops following its height: -40, -24, -8, +8 px from its foot
   it.each([56, 48])(
     'fades the messages progressively behind a header of %i px, not hidden down to its foot',
     header => {
@@ -757,9 +691,6 @@ describe('Timeline under a floating header', () => {
   })
 })
 
-// Need (Clément, 2026-12-14): what sits in the conversation follows the width
-// of the column, not of the window: the scroller is the size container of its
-// width, named `timeline`, that `@container timeline (…)` rules read.
 describe('Timeline as a size container', () => {
   it('is a container of its width named timeline', () => {
     renderTimeline(null)

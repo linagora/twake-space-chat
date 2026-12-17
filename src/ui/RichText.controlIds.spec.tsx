@@ -6,14 +6,6 @@ import { RichText } from '@/ds/RichText/RichText'
 
 import { resolveClickTarget } from './analyticsCapture'
 
-/*
- * Need of 2026-11-09 (Clément): « every button is tracked », by the static id
- * of the control itself. A link of a message is a control: without its own
- * id its click is told by the id of the bubble around it, a wrong name. Its
- * id never holds what the link points at: the sender wrote it.
- */
-
-// Lowercase letters only: an id built from them would pass as static
 const HREF = 'https://zorglink.test/vexmira'
 
 describe('a link of a message names its click', () => {
@@ -35,7 +27,6 @@ describe('a link of a message names its click', () => {
   })
 })
 
-// D651: the sender never names the click, even on the words inside a link
 describe('a click on the words of a link of a message', () => {
   it.each([
     ['in bold', `<p><a href="${HREF}"><strong>see</strong></a></p>`],
@@ -61,7 +52,6 @@ describe('a click on the words of a link of a message', () => {
   })
 })
 
-// D404, D651: the « @room » button is a control, named by its own static id
 describe('a click on « @room » of a message', () => {
   it.each<[string, ReactElement]>([
     [

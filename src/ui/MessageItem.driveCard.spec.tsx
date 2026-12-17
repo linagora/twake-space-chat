@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// A link to a public share of Twake Drive in a message (`https://<label>-
-// drive.<domain>/public?sharecode=<code>`, domain of `TWAKE_DRIVE_URL`) shows
-// a card under the text: the name of the file, its kind and size, « Twake
-// Drive »; a click opens the share in a new tab. The card replaces the
-// preview of the homeserver (a screenshot of Drive): /preview_url is never
-// asked for such a link. The card is live: read when the message is shown, by
-// the reader's own browser, with the sharecode alone. A message is written by
-// anyone: only links on the domain of Drive are read, three cards at most.
-// Failure or no Drive configured: no card, the link is previewed as before.
 import { screen, waitFor, within } from '@testing-library/react'
 
 import { aMessage } from '@/test/builders'
@@ -43,7 +34,6 @@ describe('a link to a public share of Twake Drive in the conversation', () => {
     expect(within(shown).getByText(/ZIP/)).toBeTruthy()
     expect(within(shown).getByText(/5\.9\s*MB/)).toBeTruthy()
     expect(within(shown).getByText('Twake Drive')).toBeTruthy()
-    // Under the text, which stays, as the other clients read it
     expect(screen.getByText(/Please look at/)).toBeTruthy()
   })
 

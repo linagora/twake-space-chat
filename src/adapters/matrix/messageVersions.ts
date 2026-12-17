@@ -9,7 +9,6 @@ import { type MessageVersion } from '@/domain/message'
 
 import { readVersionText } from './readMessages'
 
-/** The first text of a message then each correction, oldest first. */
 export async function readMessageVersions(
   client: MatrixClient,
   roomId: string,
@@ -31,7 +30,6 @@ export async function readMessageVersions(
     const replacing = event.replacingEvent()
     edits = replacing ? [replacing] : []
   }
-  // Only the author can correct a message (spec): others are ignored
   return [
     original,
     ...edits

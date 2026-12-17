@@ -1,7 +1,3 @@
-// An image of the viewer is always a blob, never the media URL of the
-// homeserver: « Save image as… » bypasses the service worker that holds its
-// token and would save the JSON error (#1254). The real dialog of the browser
-// cannot be driven: the source of the <img> says what it would save.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

@@ -15,48 +15,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { CallButton } from './CallEntry'
 
-/*
- * Need of 2026-11-16 (Clément, option B, the pre-join of Google Meet), laid
- * out as the pre-join of Meet on 2026-11-21 (Clément, with screenshots): the
- * screen before a call has the room name as its title, who is in the call,
- * that the call is encrypted (D430), a large camera tile with the microphone
- * and camera switches drawn over it (microphone ON and camera ON when it
- * opens: reverses « camera off » of D751), the pickers of microphone, camera
- * and speaker under the tile, no name field, « Start a call » / « Join the
- * call (N) » and « Cancel ». What the switches say is what `join` receives; a
- * device picked reaches the call through `switchDevice` (D570, D573) once the
- * call is joined; the preview never keeps the camera on after the screen
- * closed or the call was joined; an error is a toast.
- *
- * Contract the author must follow (names are free where not listed):
- * - the room name and its encryption come from `app.rooms.fetchRoomList`;
- * - the tile is `precall-preview`: it holds the <video>, the two switches and
- *   stays while the camera is off or refused, saying `call.preCall.cameraOff`;
- *   while the camera opens (switch on, the media has not answered yet) it
- *   stays too, dark, and does not say it (visual audit of 2026-11-22);
- * - the switches are buttons (`aria-pressed`) named `call.microphone` and
- *   `call.camera`, both on when the screen opens; the microphone switch is a
- *   flag, it opens no stream in the screen;
- * - the camera is the one of the media, `controls.media.openCameraPreview(
- *   deviceId)`: the screen never calls `getUserMedia` itself; its handle is
- *   attached to the <video> of the tile and closed when the camera goes out;
- *   null (or no call controls) is a refused camera;
- * - `join` gets the switches as `withMicrophone` / `withCamera`, not
- *   `joinChoice()`; CallView does not ask for the microphone again
- *   (CallView.micChoice.spec.tsx);
- * - the pickers are native selects named `call.microphoneDevice`,
- *   `call.cameraDevice` and `call.speakerDevice`, filled by
- *   `controls.media.fetchDevices(kind)`; no speaker picker without a speaker;
- * - the encryption line is the key `call.preCall.encrypted`, the refused
- *   camera the key `call.preCall.cameraRefused`; « Cancel » is `common.cancel`.
- * The background button of the tile is in CallEntry.background.spec.tsx.
- *
- * Need of 2026-11-22 (product owner): the camera switch opens as the previous
- * meeting left it, kept by the browser (last describe of this file). Contract:
- * `preCallCameraChoice.ts`, localStorage key `twake-chat:pre-call-camera`,
- * `"on"` / `"off"`, written at Join only; what is kept is the switch, never a
- * refusal of the browser.
- */
 type CallControls = NonNullable<ChatApp['calls']['callControls']>
 const mockJoin = jest.fn<
   ReturnType<CallControls['join']>,
@@ -83,8 +41,6 @@ jest.mock('./useCall', () => ({
   describeCallError: (error: string) => `error:${error}`
 }))
 jest.mock('../chatAppContext', () => {
-  // One app for the whole file, as the real one is stable: a new object at
-  // each render would look like another app to the screen
   const make = (): unknown => ({
     accountKey: '@alice:localhost',
     app: {
@@ -133,7 +89,6 @@ jest.mock('../useI18n', () => ({
 }))
 jest.mock('@linagora/twake-icons', () => ({ Cross: null, Icon: () => null }))
 
-// The media: a camera that lights up while a preview is not closed
 interface FakePreview {
   deviceId: string | undefined
   attach: jest.Mock<() => void, [HTMLMediaElement]>
@@ -146,7 +101,6 @@ const mockOpenCameraPreview = jest.fn<
   Promise<PreviewHandle | null>,
   [string | undefined]
 >()
-// The screen must not open the camera itself any more
 let mockGetUserMedia: jest.Mock
 let cameraGate: Promise<void> | null = null
 let cameraRefused = false
@@ -156,7 +110,6 @@ const livePreviews = (): FakePreview[] =>
 const liveTracks = (): number => livePreviews().length
 
 beforeEach(() => {
-  // The camera choice of one test must not open the screen of the next
   localStorage.clear()
   previews = []
   cameraGate = null
@@ -218,7 +171,6 @@ async function openDialog({
   )
   fireEvent.click(screen.getByTestId('start-call'))
   const dialog = await screen.findByTestId('pre-call-dialog')
-  // The room name and the pickers: wait for what the screen shows once loaded
   await screen.findByRole('dialog', { name: title })
   const loaded = mockFetchDevicesFails
     ? []
@@ -258,7 +210,6 @@ const tile = (dialog: HTMLElement): HTMLElement =>
 const video = (dialog: HTMLElement): HTMLVideoElement | null =>
   tile(dialog).querySelector('video')
 
-/** The camera is on when the screen opens: waits for its preview. */
 async function cameraIsOn(dialog: HTMLElement): Promise<void> {
   await waitFor(() => {
     expect(liveTracks()).toBe(1)
@@ -266,7 +217,6 @@ async function cameraIsOn(dialog: HTMLElement): Promise<void> {
   expect(isPressed(toggle(dialog, 'call.camera'))).toBe(true)
 }
 
-/** Holds the answer of the media for the camera until `open` is called. */
 function holdTheCamera(): () => void {
   let open: () => void = () => undefined
   cameraGate = new Promise<void>(resolve => {
@@ -275,17 +225,14 @@ function holdTheCamera(): () => void {
   return open
 }
 
-/** The camera was asked for `deviceId` and the media has not answered. */
 async function cameraIsOpening(deviceId?: string): Promise<void> {
   await waitFor(() => {
     expect(mockOpenCameraPreview).toHaveBeenLastCalledWith(deviceId)
   })
-  // What the screen draws once the request left
   await act(() => Promise.resolve())
   expect(liveTracks()).toBe(0)
 }
 
-/** The live preview plays in the video of the tile. */
 async function previewPlaysInTheTile(dialog: HTMLElement): Promise<void> {
   await waitFor(() => {
     expect(liveTracks()).toBe(1)
@@ -725,7 +672,6 @@ describe('the screen before a call: the camera preview', () => {
     expect(isPressed(toggle(dialog, 'call.camera'))).toBe(false)
     expect(tile(dialog).textContent).toContain('call.preCall.cameraOff')
     expect(mockGetUserMedia).not.toHaveBeenCalled()
-    // Nor a background to pick: nothing would keep it
     await act(() => Promise.resolve())
     expect(screen.queryByTestId('precall-background')).toBeNull()
   })
@@ -1059,8 +1005,6 @@ describe('the screen before a call: the camera as the previous meeting left it',
   const storageSpies: jest.SpyInstance[] = []
 
   beforeEach(() => {
-    // A camera to list: once its picker is filled, the screen had the time to
-    // ask for the camera if it wanted it
     mockDevices = {
       videoinput: {
         devices: [{ id: 'cam1', label: 'FaceTime camera' }],
@@ -1069,11 +1013,9 @@ describe('the screen before a call: the camera as the previous meeting left it',
     }
   })
   afterEach(() => {
-    // `resetMocks` empties a spy, it does not give the storage back
     for (const spy of storageSpies.splice(0)) spy.mockRestore()
   })
 
-  /** A private window: the storage refuses every read and every write. */
   function storageIsRefused(): void {
     const refuse = (): never => {
       throw new DOMException('The operation is insecure.', 'SecurityError')
@@ -1084,7 +1026,6 @@ describe('the screen before a call: the camera as the previous meeting left it',
     )
   }
 
-  /** Joins the call from the open screen, which closes. */
   async function joinTheCall(): Promise<void> {
     const joined = mockJoin.mock.calls.length
     fireEvent.click(screen.getByTestId('join-call'))
@@ -1094,7 +1035,6 @@ describe('the screen before a call: the camera as the previous meeting left it',
     })
   }
 
-  /** The screen of a later meeting: the page is new, only the browser kept. */
   async function openTheNextTime(
     options: Parameters<typeof openDialog>[0] = {}
   ): Promise<HTMLElement> {
@@ -1104,14 +1044,12 @@ describe('the screen before a call: the camera as the previous meeting left it',
     return openDialog(options)
   }
 
-  /** The screen opened with the camera off by choice: nothing asked. */
   async function cameraIsOffByChoice(dialog: HTMLElement): Promise<void> {
     await act(() => Promise.resolve())
     expect(mockOpenCameraPreview).not.toHaveBeenCalled()
     expect(liveTracks()).toBe(0)
     expect(isPressed(toggle(dialog, 'call.camera'))).toBe(false)
     expect(tile(dialog).textContent).toContain('call.preCall.cameraOff')
-    // Off, not refused: the switch can still turn it on
     expect(isDisabled(toggle(dialog, 'call.camera'))).toBe(false)
     expect(dialog.textContent).not.toContain('call.preCall.cameraRefused')
   }
@@ -1158,7 +1096,6 @@ describe('the screen before a call: the camera as the previous meeting left it',
     const next = await openTheNextTime()
 
     await cameraIsOffByChoice(next)
-    // Only the camera is remembered: the microphone opens on as before
     expect(isPressed(toggle(next, 'call.microphone'))).toBe(true)
     expect(mockGetUserMedia).not.toHaveBeenCalled()
   })

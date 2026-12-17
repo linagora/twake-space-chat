@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-09 (Clément): in a conversation, room or thread, the read
-// ticks show only on the newest own message that is sent. Older own messages
-// show none; a message being sent keeps its clock; an image album counts as
-// its last message.
 import { screen } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'

@@ -13,7 +13,6 @@ describe('InMemoryCalls', () => {
       encryptedRoomId: '!secret:test',
       unknownRoomId: '!nowhere:test',
       focusUrl: 'https://rtc.test/jwt',
-      // The fake answers at once: nothing to wait for
       settle: async read => {
         const value = await read()
         if (!value) throw new Error('Not settled')

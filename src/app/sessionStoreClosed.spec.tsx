@@ -4,15 +4,6 @@ import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type AppConfig } from './config'
 import { type SharedSessionEvent } from './matrixWorker'
 
-// chat-ng, 2026-11-21, evening: the browser closed the keys store under the
-// running client; every send failed until the user reloaded the page by
-// hand. Decided on 2026-11-22: the page reloads by itself as soon as the
-// closure is known, after the call of the tab when one is going on, and
-// never twice in a short time (no reload loop: a second closure right after
-// leaves the page as it is, its failed sends say what they said before).
-//
-// The reload is watched through its one seam, `reloadPage` of `./reloadPage`.
-
 const HS = 'https://hs.test'
 const credentials = (name: string): MatrixCredentials => ({
   homeserverUrl: HS,
@@ -22,21 +13,14 @@ const credentials = (name: string): MatrixCredentials => ({
 })
 const A = credentials('a')
 const B = credentials('b')
-// The event is not in the type of the worker yet
 const STORE_CLOSED = 'store-closed' as SharedSessionEvent
 
 type Listener = (userId: string, event: SharedSessionEvent) => void
 let listener: Listener | null = null
 let stored: MatrixCredentials[] = []
-// A browser without a shared worker: the page runs the client itself
 let hasSharedWorker = true
 const reload = jest.fn()
-/** How many times the page asked the worker what it runs. */
 let workerAsked = 0
-/**
- * The worker as the tab reaches it: answering, answering late (ms), or not
- * at all (frozen with the tab by the browser and never back).
- */
 let workerAnswers: 'at-once' | 'never' | number = 'at-once'
 function answer<T>(value: T): Promise<T> {
   if (workerAnswers === 'never') return new Promise<T>(() => undefined)
@@ -49,7 +33,6 @@ function answer<T>(value: T): Promise<T> {
   })
 }
 
-/** The call of the tab, as the screens read it. */
 interface FakeCall {
   roomId: string | null
   frameRoomId: string | null
@@ -60,21 +43,13 @@ const subscribeCall = (each: () => void): (() => void) => {
   call.listeners.add(each)
   return () => call.listeners.delete(each)
 }
-/** Something changed in the call: who is in it, or the user left it. */
 const callChanged = (): void => {
   for (const each of [...call.listeners]) each()
 }
 
-// What the page gave the watch of the keys store, where it runs the client
 let watches: { onClosed?: () => void }[] = []
 
-/**
- * The error reporting, as the page asks it to send what it holds before it
- * goes: one answer for the test, whenever and however often it is asked
- * (`sent` at once, as without Sentry, unless the test says otherwise).
- */
 let reporting: { answer: Promise<void> } = { answer: Promise.resolve() }
-/** The reporting is still sending: its answer comes when the test says. */
 function reportingStillSends(): { sent: () => void; fails: () => void } {
   let sent = (): void => undefined
   let fails = (): void => undefined
@@ -84,7 +59,6 @@ function reportingStillSends(): { sent: () => void; fails: () => void } {
       reject(new Error('network'))
     }
   })
-  // Nobody may be waiting for it: a refusal is then not an error of the test
   reporting.answer.catch(() => undefined)
   return { sent, fails }
 }
@@ -190,16 +164,13 @@ const HOUR = 3600 * SECOND
 
 interface Page {
   status: () => string
-  /** Time passes, and what the page had started gets done. */
   later: (ms: number) => Promise<void>
 }
 
-/** The page loads, as after a reload: a fresh module, the same tab session. */
 async function load(): Promise<Page> {
   jest.resetModules()
   listener = null
   watches = []
-  // Its auto cleanup registers hooks, which a running test cannot
   process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
   const { render, act } = await import('@testing-library/react')
   const { SessionProvider, useSession: useFreshSession } =
@@ -221,13 +192,11 @@ async function load(): Promise<Page> {
       await jest.advanceTimersByTimeAsync(ms)
     })
   }
-  // Short: what follows a reload is timed from it
   await later(SECOND)
   expect(status).toBe('ready')
   return { status: () => status, later }
 }
 
-/** The worker tells the page that the store of these accounts closed. */
 async function storeCloses(
   page: Page,
   accounts: readonly MatrixCredentials[] = stored
@@ -236,12 +205,10 @@ async function storeCloses(
   await page.later(SECOND)
 }
 
-/** The same, at this very moment: no time passes. */
 function storeClosesNow(accounts: readonly MatrixCredentials[] = stored): void {
   for (const each of accounts) listener?.(each.userId, STORE_CLOSED)
 }
 
-/** The browser shows or hides the tab, and tells the page. */
 function pageIs(state: 'visible' | 'hidden'): void {
   Object.defineProperty(document, 'visibilityState', {
     configurable: true,
@@ -263,8 +230,6 @@ function tabHidden(): void {
 
 const realFetch = globalThis.fetch
 
-// Each page of a test listens to the tab on `document`: the pages of earlier
-// tests must not go on probing, one test is one page.
 const pageListeners: [string, EventListener][] = []
 const realAddEventListener = document.addEventListener.bind(document)
 
@@ -280,7 +245,6 @@ beforeEach(() => {
         opts as AddEventListenerOptions
       )
     })
-  // The User Timing jsdom lacks, which the start of the page marks itself with
   Object.assign(performance, { mark: () => ({}), getEntriesByName: () => [] })
   localStorage.clear()
   sessionStorage.clear()
@@ -344,7 +308,6 @@ describe('the page told that the browser closed the keys store', () => {
     expect(reload).toHaveBeenCalledTimes(2)
   })
 
-  // A tab that cannot remember its reload would reload in a loop
   it('does not reload when the tab refuses to remember it: the app stays open', async () => {
     const page = await load()
     const refuse = jest
@@ -372,7 +335,6 @@ describe('the keys store closed during a call of the tab', () => {
     const page = await load()
 
     await storeCloses(page)
-    // Someone else joins: the call goes on
     callChanged()
     await page.later(SECOND)
     expect(reload).not.toHaveBeenCalled()
@@ -388,7 +350,6 @@ describe('the keys store closed during a call of the tab', () => {
     call.roomId = '!call:hs.test'
     const page = await load()
     await storeCloses(page)
-    // A long call: the reload comes at its end, not at the closure
     await page.later(2 * HOUR)
     call.roomId = null
     callChanged()
@@ -442,11 +403,6 @@ describe('the keys store of a page served by the shared worker', () => {
   })
 })
 
-// The report of the closure is the only thing that will say what closes the
-// store, and it reaches the page just before the page is told to reload:
-// Sentry sends on its own time, and a reload at once would cut it. The page
-// reloads once the error reporting has sent what it holds, and after 2
-// seconds whatever happens.
 describe('the report of the closure, which must leave before the page reloads', () => {
   it('waits for the error reporting to have sent what it holds, then reloads once', async () => {
     const { sent } = reportingStillSends()
@@ -459,7 +415,6 @@ describe('the report of the closure, which must leave before the page reloads', 
     sent()
     await page.later(0)
     expect(reload).toHaveBeenCalledTimes(1)
-    // The 2 seconds pass after it: no second reload
     await page.later(5 * SECOND)
     expect(reload).toHaveBeenCalledTimes(1)
   })
@@ -474,7 +429,6 @@ describe('the report of the closure, which must leave before the page reloads', 
 
     await page.later(1)
     expect(reload).toHaveBeenCalledTimes(1)
-    // Its answer comes at last: no second reload
     sent()
     await page.later(5 * SECOND)
     expect(reload).toHaveBeenCalledTimes(1)
@@ -588,8 +542,6 @@ describe('the report of the closure, which must leave before the page reloads', 
   })
 })
 
-// Another owner took the keys store: nothing of this tab is worth waiting
-// for, and the wait above is not the business of that reload
 describe('the keys store taken by another owner', () => {
   it('reloads without waiting for the error reporting', async () => {
     reportingStillSends()
@@ -602,12 +554,6 @@ describe('the keys store taken by another owner', () => {
   })
 })
 
-// Dia, v0.17.2, 2026-11-25: back to the tab after a while, the new messages
-// were missing, a message sent showed and vanished; a reload showed it all.
-// The sync of the client had stopped for good, silently. The worker tells
-// the page (`sync-stopped`), which reloads as for a closed keys store: once
-// the report has left, after the call of the tab, at most once in 10
-// minutes, the one window of both.
 const SYNC_STOPPED = 'sync-stopped' as SharedSessionEvent
 
 describe('the page told that the sync of its client stopped', () => {
@@ -658,7 +604,6 @@ describe('the page told that the sync of its client stopped', () => {
     await reloaded.later(10 * SECOND)
     listener?.(A.userId, SYNC_STOPPED)
     await reloaded.later(SECOND)
-    // Nor for a closed store: one window for both
     await storeCloses(reloaded)
 
     expect(reload).toHaveBeenCalledTimes(1)
@@ -666,11 +611,6 @@ describe('the page told that the sync of its client stopped', () => {
   })
 })
 
-// The same report: the page stayed open while the browser froze the tab, and
-// the shared worker may not come back with it. Each time the tab shows
-// again, the page asks the worker what it runs, briefly; no answer is the
-// recovery of a dead worker at boot (deadWorker.ts): a new worker and one
-// reload, never a loop.
 describe('the tab shown again while its worker no longer answers', () => {
   it('reloads once onto a new worker', async () => {
     const page = await load()
@@ -682,7 +622,6 @@ describe('the tab shown again while its worker no longer answers', () => {
     await page.later(60 * SECOND)
 
     expect(reload).toHaveBeenCalledTimes(1)
-    // The reload meets a new worker, not the frozen one again
     const { readWorkerGeneration } = await import('./workerGeneration')
     expect(readWorkerGeneration(localStorage)).toBe(1)
   })
@@ -728,12 +667,6 @@ describe('the tab shown again while its worker no longer answers', () => {
   })
 })
 
-// Sentry 383, 2026-12: WebKit relaunches a killed shared worker and
-// reconnects the old page to it. The new worker answers `running()` but runs
-// no session, so every call of the page fails (`rpc: no chatRepository`).
-// When the tab shows again and the worker answers without an account the
-// page still runs, the page reloads as for a closed keys store: after its
-// call, at most once in 10 minutes.
 describe('the tab shown again while its worker runs none of the accounts of the page', () => {
   it('reloads by itself', async () => {
     const page = await load()
@@ -814,7 +747,6 @@ describe('the tab shown again while its worker runs none of the accounts of the 
     tabShown()
     await first.later(SECOND)
     expect(reload).toHaveBeenCalledTimes(1)
-    // A reload ends the old page: it no longer listens to the tab
     for (const [type, each] of pageListeners.splice(0))
       document.removeEventListener(type, each)
     stored = [A]
@@ -852,7 +784,6 @@ describe('the tab shown again while its worker runs none of the accounts of the 
   it('leaves the page as it is when the missing account was signed out', async () => {
     stored = [A, B]
     const page = await load()
-    // Signed out in another tab: the worker stops running it, the page drops it
     stored = [A]
     listener?.(B.userId, 'signed-out')
     await page.later(SECOND)

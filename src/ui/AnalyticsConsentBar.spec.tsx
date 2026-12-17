@@ -12,11 +12,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { AnalyticsConsentBar } from './AnalyticsConsentBar'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-18 (Clément, option b of D40): the consent covers the usage
- * measurement alone; the errors leave without it. One text, one setting.
- */
-
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -25,7 +20,6 @@ jest.mock('react-router', () => ({
 }))
 
 beforeAll(() => {
-  // jsdom has none; the bar measures itself with one
   global.ResizeObserver = class {
     observe = jest.fn()
     unobserve = jest.fn()

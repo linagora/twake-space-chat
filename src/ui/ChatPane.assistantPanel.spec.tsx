@@ -14,13 +14,6 @@ import {
   setUpChatPaneSpec
 } from '@/test/chatPaneSpec'
 
-/*
- * A button of the header opens Twake Assistant beside the room, on its
- * messages. Only where the assistant may read them: a clear room, in Chat on
- * its own, with the stack of the workplace, and not in the room of the
- * assistant of the user itself.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -73,7 +66,6 @@ describe('the button of the assistant in the header of a room', () => {
     await opened()
 
     expect(button()?.getAttribute('aria-pressed')).toBe('false')
-    // Nothing is sent to the assistant before the user asks for it
     expect(assistantPanel.shown).toEqual([])
   })
 
@@ -125,7 +117,6 @@ describe('the button of the assistant in the header of a room', () => {
   })
 
   it('is not there inside Twake Space, which has its own', async () => {
-    // The frame of Twake Space loads the room under /embed/
     routerState.pathname = '/embed/rooms/!room:test'
     renderPane(CLEAR, { isEmbedded: true })
     await opened()

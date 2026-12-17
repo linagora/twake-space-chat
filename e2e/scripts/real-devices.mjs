@@ -1,7 +1,3 @@
-// Test 1 by hand, driven: Alice in a headed Chromium with the REAL camera
-// and microphone of this Mac, Bob in a Chromium with fake devices. Bob
-// calls; Alice is rung, answers, turns her camera on; both are left in the
-// call for a minute to look at. Run from e2e/: node scripts/real-devices.mjs <app url>
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
@@ -49,7 +45,6 @@ await fetch(`${HS}/_matrix/client/v3/join/${encodeURIComponent(roomId)}`, {
   body: '{}'
 })
 
-// Alice: real devices, headed, permissions granted to the page
 const browser = await chromium.launch({
   headless: false,
   args: ['--window-size=1280,900']
@@ -61,7 +56,6 @@ const context = await browser.newContext({
 })
 const page = await context.newPage()
 await page.goto(baseUrl)
-// The app goes straight to the SSO; the welcome page shows only after a sign-out
 const signInButton = page.getByTestId('sign-in')
 const emailField = page.getByLabel('Email Address')
 await signInButton.or(emailField).first().waitFor({ timeout: 30_000 })
@@ -72,7 +66,6 @@ await page.getByRole('button', { name: 'Login' }).click()
 await page.getByTestId('room-list').waitFor({ timeout: 120_000 })
 log('alice signed in (real camera and microphone)')
 
-// Bob calls, with fake devices (the e2e script)
 const child = spawn(
   process.execPath,
   ['tests/bob-in-a-call.mjs', baseUrl, roomId, 'bob'],

@@ -1,7 +1,3 @@
-// Local design system: the Scribe of Twake Assistant in the row under the
-// text of the composer. A blue icon beside « + »; a click unfolds its options
-// to its right (before « Aa »); an option rewrites the text at once, the icon
-// turning while the AI works. Candidate for twake-ui.
 import { useId, useState, type ReactElement, type ReactNode } from 'react'
 
 import { Bottom, Icon } from '@linagora/twake-icons'
@@ -24,35 +20,24 @@ import { rem } from '../rem'
 import { SCRIBE_ICON, openedLook, rowButtonSx } from './rowButton'
 import { type ComposerLayout } from './types'
 
-/** An option of the scribe: a prompt, or a menu of prompts. */
 type ScribeOption =
   { name: string } | { name: string; options: readonly ScribeOption[] }
 
 export interface ScribeBarProps {
-  /** The options in order; a prompt, or a menu of them. */
   options: readonly ScribeOption[]
-  /** « Scribe ». */
   label: string
-  /** Names the options for screen readers: « Scribe options ». */
   optionsLabel: string
   labelFor: (name: string) => string
-  /** The icon of an option in a menu. */
   iconFor: (name: string) => ReactNode
   isOpen: boolean
   onToggle: () => void
-  /** No text to work on, or the composer is disabled. */
   disabled: boolean
-  /** The AI works on the text: the options wait. */
   isBusy: boolean
   onPick: (prompt: string) => void
-  /** A grey line after the options, e.g. where the text goes (D215). */
   notice?: string
-  /** Compact only: what the Scribe says while the field is empty. */
   emptyHint?: string
 }
 
-// The options, a little smaller than the 32 px buttons of the row; their
-// text that of the « chip » of Library Twake (ds/FilterChips): 12 px medium
 export const SCRIBE_ITEM = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -70,17 +55,10 @@ export const SCRIBE_ITEM = {
   '&.Mui-disabled': { color: 'text.disabled' }
 } as const
 
-// Keeps the selection of the text while clicking
 export const keepFocus = (event: { preventDefault: () => void }): void => {
   event.preventDefault()
 }
 
-/**
- * The Scribe button: the animated sparkle (it plays on hover, not with
- * reduced motion), a spinner while the AI works. Open, it shows as pressed.
- *
- * Used by: ScribeBar, PillTools.
- */
 export function ScribeToggle({
   label,
   isOpen,
@@ -107,7 +85,6 @@ export function ScribeToggle({
       aria-controls={isOpen ? controls : undefined}
       data-testid="scribe-toggle"
       disabled={disabled}
-      // Keeps the selection and the focus of the text while clicking
       onMouseDown={keepFocus}
       onClick={onToggle}
       sx={{
@@ -125,11 +102,6 @@ export function ScribeToggle({
   )
 }
 
-/**
- * The Scribe of the row: its icon, then, once opened, its options.
- *
- * Used by: ComposerBar.
- */
 export function ScribeBar({
   options,
   label,
@@ -172,11 +144,6 @@ export function ScribeBar({
   )
 }
 
-/**
- * What the Scribe offers: on one line, a menu for an option that has some.
- *
- * Used by: ScribeBar, CompactRow.
- */
 export function ScribeOptions({
   id,
   options,
@@ -212,8 +179,6 @@ export function ScribeOptions({
       aria-label={optionsLabel}
       aria-busy={isBusy}
       data-testid="scribe"
-      // Unfolds from the icon; a narrow composer scrolls the row sideways
-      // rather than growing taller
       sx={{
         ...unfolding,
         display: 'flex',

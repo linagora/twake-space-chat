@@ -10,10 +10,8 @@ import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 
-/** The query of the assistant, refetched once its recovery is asked. */
 export const myBotKey = chatKeys.myBot
 
-/** What ToM answers for the assistant of the user (D27). */
 export function useMyBotAnswer(): MyBotAnswer {
   const { app, accountKey } = useChatApp()
   const { data = null } = useQuery({
@@ -24,19 +22,12 @@ export function useMyBotAnswer(): MyBotAnswer {
   return data
 }
 
-/** The assistant of the user, as ToM gives it (D27); null without one. */
 export function useMyBot(): MyBot | null {
   return botOf(useMyBotAnswer())
 }
 
-/** The query of the direct room with the assistant, shared by the screens. */
 export const assistantRoomKey = chatKeys.assistantRoom
 
-/**
- * Opens the direct room with the assistant of the user, then goes to
- * `onOpened`. ToM may no longer have the assistant (/delete): its answer is
- * read again then, so that the screens offer the activation instead (D152).
- */
 export function useOpenMyAssistant(
   onOpened: (roomId: string) => void
 ): UseMutationResult<string, Error, void> {
@@ -60,11 +51,6 @@ export function useOpenMyAssistant(
   })
 }
 
-/**
- * Activates the assistant of the user, on their request (D98): ToM creates
- * it, then its room opens and goes to `onOpened`. A failure keeps the answer
- * `not_activated`, so the user may try again.
- */
 export function useActivateMyAssistant(
   onOpened: (roomId: string) => void
 ): UseMutationResult<string, Error, void> {
@@ -78,12 +64,10 @@ export function useActivateMyAssistant(
     },
     onSuccess: roomId => {
       queryClient.setQueryData(assistantRoomKey(accountKey), roomId)
-      // Read again: ToM gives the assistant it created without a request
       void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
       onOpened(roomId)
     },
     onError: error => {
-      // ToM has it already, its identity lost: the screens offer its recovery
       if (error.message === 'recovery_needed') {
         void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
       }
@@ -91,7 +75,6 @@ export function useActivateMyAssistant(
   })
 }
 
-/** The direct room with the assistant of the user; null before or without. */
 export function useMyAssistantRoomId(): string | null {
   const { app, accountKey } = useChatApp()
   const myBot = useMyBot()
@@ -104,10 +87,6 @@ export function useMyAssistantRoomId(): string | null {
   return data
 }
 
-/**
- * Whether a person is the assistant of the user, or a room their
- * conversation with it: both are drawn with the icon of the assistant.
- */
 export function useIsMyAssistant(): {
   isUser: (userId: string | null | undefined) => boolean
   isRoom: (roomId: string | null | undefined) => boolean

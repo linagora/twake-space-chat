@@ -40,32 +40,16 @@ import { useTimelineHistory } from './useTimelineHistory'
 export interface ChatPaneProps {
   roomId: string
   isInfoOpen: boolean
-  /** The room list is put away, on a large screen. */
   isListFolded: boolean
   onToggleList: () => void
-  /**
-   * Inside Twake Space (D39): the messages, the composer, the info panel
-   * and the call, over the whole page of Twake Space (D47); Twake Space
-   * names the space.
-   */
   isEmbedded?: boolean
-  /**
-   * Inside Twake Space, the room of a call, not the one Space framed (D195):
-   * the band of its name above, as Space names another room.
-   */
   isAwayFromFrame?: boolean
   onToggleInfo: () => void
-  /** Twake Assistant is open in the side pane. */
   isAssistantOpen?: boolean
-  /** Opens or closes it; `newSinceId` is the first unread message. */
   onToggleAssistant?: (newSinceId: string | null) => void
-  /** Opens it on a period of the « Summarize › » menu, or replaces it. */
   onOpenAssistant?: OpenAssistant
-  /** The search of the room, in its info panel. */
   onSearch: () => void
-  /** Several pins: the pinned bar opens them all in the side pane (D494). */
   onShowPins?: () => void
-  /** Opens the window of a thread, on one of its replies if given. */
   onOpenThread: (
     threadId: string,
     input?: InputMethod,
@@ -75,52 +59,26 @@ export interface ChatPaneProps {
     userId: string,
     source: 'author' | 'mention' | 'warning' | 'header_menu'
   ) => void
-  /** The message a link points to (`?event=`): scrolled to and highlighted. */
   focusEventId: string | null
-  /** In a forum room, the post open in the side pane (`?thread=`), marked in the list. */
   openPostId?: string | null
 }
 
-/**
- * The conversation of a room: its header and the bars under it, the call
- * and its thread, the timeline, and the composer or what takes its place.
- *
- * How it works: a composition. The room and its rules come from
- * `useConversationRoom`, the composer from `useRoomComposer`, the assistant
- * from `useRoomAssistant`; which card, head and footer show is decided by
- * the pure rules of `domain/conversationParts`, and each part renders
- * nothing when it has nothing to show, so that the pane itself has no branch.
- *
- * Used by: ChatPane.
- */
 export function ConversationPane(props: ChatPaneProps): ReactElement {
   const { roomId, focusEventId, onOpenProfile, onOpenThread } = props
   const isEmbedded = props.isEmbedded === true
-  // Inside Twake Space, on the room it framed: no band of the room (D135)
   const isFramed = isEmbedded && props.isAwayFromFrame !== true
   const { t } = useI18n()
-  // In a call, on a large screen: the call first, the conversation in a
-  // column on its right (D8); detached, the call floats: as without a call
   const isInCall = useIsCallInRoom(roomId)
-  // A supervised bot account sends nothing before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
-  // The message far back the view is around, after a jump to it (a pin, a
-  // link): kept here, not in the address, which the jump leaves (D560)
   const [anchor, setAnchor] = useState<string | null>(null)
   const room = useConversationRoom(roomId, isEmbedded, anchor)
-  // An old group of two may be the conversation with its person (PR #1379)
   useAdoptOnOpen(roomId)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
-  // In a room the header floats over the list, which scrolls under it
   const top = useFloatingHeader(isFramed, isInCall)
-  // In a call of a channel, its chat goes to a thread of its own (D105); the
-  // channel stays a press away
   const callThread = useCallThread(isInCall, room, isEmbedded)
   const openQuestion = useOpenQuestion(roomId, room.messages)
   const followers = useBroadcastFollowers(roomId, room)
-  // Not read while it waits, nor before its view comes (a preview, a room
-  // not there yet): its history is then the room as it opens
   const announcement = useAnnouncement(
     room.messages,
     room.isWaiting || !room.view
@@ -134,7 +92,6 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
     view: room.view,
     scroller
   })
-  // Twake Assistant beside the room, from the unread messages as they are now
   const assistantPanel = useAssistantPanelAction(props, firstNewId)
   const history = useTimelineHistory({
     roomId,
@@ -152,7 +109,6 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
     scroller,
     shown: room.shown
   })
-  // After the history: the 2 s of the highlight start when the message shows
   const highlight = useLinkedHighlight(
     roomId,
     focusEventId,
@@ -185,8 +141,6 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
       broadcastActions={followers.actions}
     />
   )
-  // The assistant keeps its card above its messages (D153); an empty
-  // conversation shows its card after its lines
   const [cardAbove, cardBelow] = isEmpty ? [null, card] : [card, null]
   const roomHeader = (
     <ChatPaneHeader
@@ -221,7 +175,6 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
     />
   )
 
-  // Ticked messages replace the room header; put away while the call thread shows
   const paneHeader = (
     <MessageSelectionBar
       fallback={roomHeader}
@@ -241,7 +194,6 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
     >
       <CallLayout
         isActive={isInCall}
-        // Twake Space draws a call in a small window over its page (D91)
         isAloneWhenNarrow={isEmbedded}
         call={
           <ChatPaneCall
@@ -306,14 +258,10 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
           {cardAbove}
           <MessageRun
             roomId={roomId}
-            // Of the messages of a space, its landing keeps the calls:
-            // their thread is read from there (D170, D172)
-            // and of a room, the window over what it holds
             messages={history.shown.messages}
             actionsFor={messageActions.actionsFor}
             firstNewId={firstNewId}
             focusEventId={highlight.highlightedId}
-            // Beside the call of a channel, in its column (#962)
             onOpenThread={callThread.openThreadOr(onOpenThread, history.leave)}
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}

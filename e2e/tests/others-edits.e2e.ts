@@ -1,7 +1,3 @@
-// What another member does to a message reaches an open conversation at
-// once: the edit (m.replace), the reply with its quote, the deletion, kept
-// after a reload; in a thread too. Bob is the API (rooms.ts); alice reads in
-// the app. And alice's own edit goes out as other clients read it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -40,7 +36,6 @@ test('the edit, the reply and the deletion of someone else show at once, in the 
     timeout: 30_000
   })
 
-  // The edit: new text marked, the old one gone, the preview follows
   await bobEdits(roomId, eventId, fixed)
   const edited = screen.getByTestId('message').filter({ hasText: fixed })
   await expect(edited).toContainText('(edited)', { timeout: 30_000 })
@@ -49,31 +44,26 @@ test('the edit, the reply and the deletion of someone else show at once, in the 
   ).toHaveCount(0)
   await expect(row.getByTestId('room-preview')).toContainText(fixed)
 
-  // The reply quotes the edited text
   await bobReplies(roomId, eventId, answer)
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toContainText(fixed, {
     timeout: 30_000
   })
-  // A click on the quote goes to bob's message (the reply holds its text too)
   await reply.getByTestId('message-quote').click()
   await expect(
     screen.getByTestId('message').filter({ hasText: fixed, hasNotText: answer })
   ).toHaveAttribute('data-highlighted', 'true')
 
-  // The deletion: a notice in its place, the text nowhere on the page
   await bobDeletes(roomId, eventId)
   await expect(screen.getByTestId('notice-deleted')).toContainText(
     'Message deleted',
     { timeout: 30_000 }
   )
   await expect(reply.getByTestId('message-quote')).not.toContainText(fixed)
-  // Not the live region, which announces what arrived (as redact-others)
   await expect(row.getByTestId('room-preview')).not.toContainText(fixed)
   await expect(screen.getByTestId('timeline')).not.toContainText(fixed)
   expect(await shownOutsideLiveRegion({ browser }, fixed)).toBe(false)
 
-  // After a reload, from what the device kept: still gone
   await browser.reload()
   await expect(reply).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('notice-deleted')).toContainText(
@@ -111,8 +101,6 @@ test('an edit alice makes in the app reaches the server as an m.replace with the
     screen.getByTestId('message').filter({ hasText: fixed })
   ).toContainText('(edited)', { timeout: 30_000 })
 
-  // What the other clients read: a replacement of that message, with its
-  // new text (the screen shows « (edited) » before the server has it)
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
     .toMatchObject({
@@ -137,16 +125,12 @@ test("in a thread, bob's edit and deletion of a reply update the thread window a
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
 
-  // The card counts the replies (no preview since the Figma row of
-  // 2026-11-25); the window opens from it. One thread, one card: not the
-  // order of the timelines, which the window adds to
   const card = screen.getByTestId('thread-card')
   await expect(card).toContainText('2 comments', { timeout: 30_000 })
   await card.click()
   const thread = screen.getByTestId('thread-panel').getByTestId('timeline')
   await expect(thread).toContainText(original, { timeout: 30_000 })
 
-  // The edit: in the window; on the card, no new comment
   await bobEdits(roomId, replyId, fixed)
   await expect(
     thread.getByTestId('message').filter({ hasText: fixed })
@@ -155,7 +139,6 @@ test("in a thread, bob's edit and deletion of a reply update the thread window a
   await expect(card).toContainText('2 comments')
   await expect(card).not.toContainText(original)
 
-  // The deletion: a notice in the window, the text gone from both
   await bobDeletes(roomId, replyId)
   await expect(thread.getByTestId('notice-deleted')).toContainText(
     'Message deleted',
@@ -165,10 +148,6 @@ test("in a thread, bob's edit and deletion of a reply update the thread window a
   await expect(card).not.toContainText(fixed)
 })
 
-/**
- * Whether `text` is shown anywhere on the page but the live region, which
- * announces what arrived (as redact-others): a preview, a quote, a tooltip.
- */
 function shownOutsideLiveRegion(
   { browser }: Pick<Fixtures, 'browser'>,
   text: string

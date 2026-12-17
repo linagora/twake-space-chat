@@ -10,15 +10,6 @@ import { membersQuery } from './queries'
 import { useContactChoices, useRecentPeople } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-/**
- * The people « Add members » offers: the contacts for the search, the
- * members of the space, and those already checked (listed without a search; a
- * search lists only those who match), minus those already in the room. With a
- * search, those already in the room are listed too, greyed with `locked`
- * (« Already a member », « Invited »), the ones who are no contact as well.
- *
- * Used by: AddMembersDialog.
- */
 export function useAddCandidates(
   query: string,
   checked: PickedPeople,
@@ -36,7 +27,6 @@ export function useAddCandidates(
     membersQuery(app, accountKey, roomId)
   )
   const contacts = useContactChoices(query)
-  // The members of the space, already known to the client: no search needed
   const { data: spaceMembers = [] } = useQuery({
     ...membersQuery(app, accountKey, spaceId ?? ''),
     enabled: spaceId !== undefined
@@ -59,7 +49,6 @@ export function useAddCandidates(
   return {
     candidates,
     recent,
-    // Only a search lists who is in the room: greyed, never pickable
     locked: isSearching ? lockedOf(memberIds, roomMembers, t) : undefined
   }
 }
@@ -72,7 +61,6 @@ const matches = (member: RoomMemberDetail, needle: string): boolean =>
     `${member.name} ${member.matrixName ?? ''} ${member.userId}`
   ).includes(needle)
 
-/** The contacts, then the space members, the checked and the room members who match. */
 function listPeople(
   contacts: readonly Contact[],
   spaceMembers: readonly RoomMemberDetail[],
@@ -81,7 +69,6 @@ function listPeople(
   needle: string
 ): Contact[] {
   const people = [...contacts]
-  // A Set of the ids: a keystroke costs one lookup per member, not a scan
   const ids = new Set(people.map(each => each.userId))
   const add = (person: PickedPerson): boolean => {
     if (ids.has(person.userId)) return false
@@ -94,8 +81,6 @@ function listPeople(
       member => !member.isInvited && !member.isBot && matches(member, needle)
     )
     .forEach(add)
-  // Those checked stay listed without a search; a search lists only who
-  // matches (they show in the footer), a checked one who matches stays ticked
   checked.forEach((person, userId) => {
     if (
       needle === '' ||
@@ -103,10 +88,6 @@ function listPeople(
     )
       add({ userId, ...person })
   })
-  // Members of the room are listed from two letters (as the directory search
-  // does, D147), and those who are no contact are capped: a room of thousands
-  // of members would draw thousands of unvirtualised rows.
-  // ponytail: GREYED_CAP rows, a virtual list if people need to scroll further
   if (needle.length >= MIN_MEMBER_SEARCH)
     addCapped(
       roomMembers.filter(member => matches(member, needle)),
@@ -115,7 +96,6 @@ function listPeople(
   return people
 }
 
-/** The room's people greyed: « Already a member », « Invited ». */
 function lockedOf(
   memberIds: ReadonlySet<string>,
   roomMembers: readonly RoomMemberDetail[],
@@ -132,7 +112,6 @@ function lockedOf(
   return locked
 }
 
-/** Lists the first GREYED_CAP of `members` that `add` did not know yet. */
 function addCapped(
   members: readonly RoomMemberDetail[],
   add: (person: PickedPerson) => boolean

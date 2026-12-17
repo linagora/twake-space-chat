@@ -7,14 +7,6 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { EmojiPickerPanel } from './lazyPanels'
 import { useI18n } from './useI18n'
 
-/**
- * The button left of the field of the status: it shows the emoji of the
- * status (a smiley while there is none) and opens the emoji picker in a
- * popover, with a « No emoji » button while one is set. The popover is local
- * UI state: an anchor element kept with `useState`.
- *
- * Used by: StatusDialog.
- */
 export function StatusEmojiPicker({
   emoji,
   onChange

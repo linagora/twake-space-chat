@@ -1,10 +1,5 @@
 import { composerArm } from './composerArm'
 
-/*
- * The composer A/B test (need of Clément, 2026-12-16): each account gets one
- * arm, Modern or Compact, drawn 50/50 from its user id, stable, nothing stored.
- */
-
 const ids = (count: number): string[] =>
   Array.from({ length: count }, (_, n) => `@user${String(n)}:twake.app`)
 

@@ -19,9 +19,7 @@ export type EditMessage = (
   messageId: string,
   text: string,
   input: InputMethod,
-  // The caption of an attachment may be emptied
   allowEmpty?: boolean,
-  // The people and rooms picked while correcting
   mentions?: readonly Mention[]
 ) => Promise<Result<EditMessageError>>
 
@@ -57,7 +55,6 @@ export type RetryMessage = (
   input: InputMethod
 ) => Promise<Result<SendMessageError>>
 
-/** A message that failed: send it again. */
 export function makeRetryMessage(deps: {
   messageSender: Pick<MessageSender, 'saveResend'>
   analytics: Analytics
@@ -73,7 +70,6 @@ export function makeRetryMessage(deps: {
     )
 }
 
-/** A message that failed: give it up, it was never sent. */
 export function makeDiscardMessage(deps: {
   messageSender: Pick<MessageSender, 'saveDiscard'>
   analytics: Analytics
@@ -88,7 +84,6 @@ export function makeDiscardMessage(deps: {
     )
 }
 
-/** `own: false`: the message of someone else, deleted as a moderator. */
 export type DeleteMessage = (
   roomId: string,
   messageId: string,
@@ -112,10 +107,6 @@ export function makeDeleteMessage(deps: {
     )
 }
 
-/**
- * Adds the reaction of the user with this key, or takes it back when the
- * user already reacted so: a click on a reaction chip toggles it.
- */
 export type ToggleReaction = (
   roomId: string,
   messageId: string,
@@ -131,7 +122,6 @@ export function makeToggleReaction(deps: {
   const { messageSender, analytics } = deps
 
   return (roomId, messageId, key, current, input) => {
-    // The chip already there, whichever way its emoji is spelled
     const spellings = current.filter(
       reaction => bareEmoji(reaction.key) === bareEmoji(key)
     )

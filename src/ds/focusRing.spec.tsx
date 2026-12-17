@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// One focus outline per field. MUI 9.6 draws `theme.focusVisible` on the
-// root of any focused InputBase: a bare one inside a pill or a card got a
-// square ring of its own around the inner input. The outer shape keeps its
-// own line (or none); a control reached by the keyboard keeps its ring.
 import { act, fireEvent, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -15,11 +11,9 @@ import { Composer } from './Composer/Composer'
 import { SearchField } from './SearchField/SearchField'
 import { Spotlight } from './Spotlight/Spotlight'
 
-/** Whether jsdom reads an outline set by the stylesheet (a spec on air). */
 const outlineOf = (element: Element): string =>
   getComputedStyle(element).outlineStyle
 
-/** The element and its ancestors, up to `boundary` excluded, drawing an outline. */
 function ringsFrom(input: Element, boundary: Element): Element[] {
   const rings: Element[] = []
   for (let el: Element | null = input; el && el !== boundary;) {

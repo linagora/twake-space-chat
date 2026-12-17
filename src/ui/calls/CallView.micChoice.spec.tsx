@@ -6,17 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallView } from './CallView'
 
-/*
- * Need of 2026-11-16 (screen before the call, decision of the orchestrator):
- * the microphone choice made on that screen reaches the call through `join`
- * (`withMicrophone`), and only through it. Entering the call must not turn
- * the microphone on on its own: a user who chose it off stays muted, and a
- * user who chose it on is not asked twice. Contract for the author: CallView
- * makes no `controls.toggle('microphone', ...)` when it shows (the effect with
- * `claimMicrophoneAsk` goes) and `joinChoice()` of useCall says
- * microphone on, camera off, so the ring and every other way in keep the
- * microphone on. The button of the call still toggles the microphone.
- */
 let mockControls: unknown
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({

@@ -1,10 +1,3 @@
-// The header of a room floats (design team, feedback room, 2026-12-09, « like
-// WhatsApp »): the messages that scroll under it fade out (Swann's mockup,
-// 2026-12-11, softened 2026-12-13): no blur layer, the list has a mask that
-// fades progressively behind the header; the title zone has no background (no pill, a text shadow
-// keeps it readable); its actions and the pinned messages are translucent
-// glass (a blur behind them) in place of the banner; below the md breakpoint
-// just a pin button in the group. Written for the nightly run (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -33,10 +26,8 @@ test('the messages fade out under the header with no blur layer, the title has n
   const chip = header.getByTestId('pinned-chip')
   await expect(chip).toContainText(`the agenda ${stamp}`, { timeout: 30_000 })
   await expect(chip).not.toContainText('second line')
-  // No banner under the header any more
   await expect(screen.getByTestId('pinned-banner')).toHaveCount(0)
 
-  // No solid band, no border
   expect(
     await cssOf(
       { browser },
@@ -45,14 +36,9 @@ test('the messages fade out under the header with no blur layer, the title has n
     )
   ).not.toBe('solid')
 
-  // No blur layer under the header any more: the list fades instead, its mask
-  // starting transparent at the top edge
   await expect(screen.getByTestId('title-blur')).toHaveCount(0)
   await expect(screen.getByTestId('floating-blur')).toHaveCount(0)
   await expect(screen.getByTestId('floating-blur-layer')).toHaveCount(0)
-  // The messages fade progressively behind the header (Swann, 2026-12-13):
-  // fully hidden from 40 px above its foot, a little visible at -24 and -8 px,
-  // opaque 8 px below it
   const mask = await cssOf(
     { browser },
     '[data-testid="timeline"]',
@@ -74,7 +60,6 @@ test('the messages fade out under the header with no blur layer, the title has n
     expect(Math.abs(at - (footOfHeader + offset))).toBeLessThanOrEqual(2)
     expect(Math.abs(alpha - alphas[index]!)).toBeLessThanOrEqual(0.01)
   })
-  // The two pills are glass: translucent, with a blur behind them
   for (const selector of [
     '[data-testid="header-actions"]',
     '[data-testid="pinned-chip"]'
@@ -85,22 +70,18 @@ test('the messages fade out under the header with no blur layer, the title has n
     expect(await cssOf({ browser }, selector, 'backdrop-filter')).toContain(
       'blur('
     )
-    // No border; the shadow starts with a 1px ring (designer, 2026-12-14)
     expect(await cssOf({ browser }, selector, 'border-top-width')).toBe('0px')
     expect(await cssOf({ browser }, selector, 'box-shadow')).toMatch(
       /0px 0px 0px 1px/
     )
   }
-  // The title has no pill: no background up to the bar, a text shadow
   expect(await titleZone({ browser })).toEqual({
     hasBackground: false,
     hasShadow: true
   })
-  // Well left of the actions pill on a wide screen
   const { actions, title } = await headerBoxes({ browser })
   expect(title!.x + title!.width).toBeLessThan(actions!.x - 100)
 
-  // The actions are one rounded group
   const group = screen.getByTestId('header-actions')
   await expect(group.getByTestId('start-call')).toBeVisible()
   await expect(group.getByTestId('header-search')).toBeVisible()
@@ -140,7 +121,6 @@ test('below the md breakpoint a pin button in the actions opens the pins, with n
 
 type Box = { x: number; y: number; width: number; height: number }
 
-/** The boxes a user sees in the header of the room, by what they are. */
 async function headerBoxes({ browser }: Pick<Fixtures, 'browser'>) {
   return browser.evaluate(() => {
     const rect = (node: Element | null) => {
@@ -152,7 +132,6 @@ async function headerBoxes({ browser }: Pick<Fixtures, 'browser'>) {
     const chip = header?.querySelector('[data-testid="pinned-chip"]') ?? null
     return {
       chip: rect(chip),
-      // The text of the pill: its span, between the icon and the counter
       text: rect(chip?.querySelector('span') ?? null),
       title: rect(header?.querySelector('h1') ?? null),
       avatar: rect(header?.querySelector('.MuiAvatar-root') ?? null),
@@ -163,15 +142,12 @@ async function headerBoxes({ browser }: Pick<Fixtures, 'browser'>) {
   })
 }
 
-/** The alpha of a computed `rgb()` / `rgba()` colour. */
 function alphaOf(color: string): number {
   const parts = /rgba?\(([^)]+)\)/.exec(color)?.[1]?.split(/[,/\s]+/)
   const alpha = parts?.[3]
   return alpha === undefined ? (parts ? 1 : 0) : Number(alpha)
 }
 
-/** Whether a box between the name and the bar paints a background, and
- * whether the name or its zone casts a text shadow. */
 async function titleZone({ browser }: Pick<Fixtures, 'browser'>) {
   return browser.evaluate(() => {
     const bar = document.querySelector('[data-testid="pane-header"]')
@@ -188,7 +164,6 @@ async function titleZone({ browser }: Pick<Fixtures, 'browser'>) {
   })
 }
 
-/** The box of the first element a selector finds. */
 async function boxOf({ browser }: Pick<Fixtures, 'browser'>, selector: string) {
   return browser.evaluate((query: string) => {
     const node = document.querySelector(query)
@@ -198,7 +173,6 @@ async function boxOf({ browser }: Pick<Fixtures, 'browser'>, selector: string) {
   }, selector)
 }
 
-/** Two boxes that share some area. */
 function overlap(a: Box, b: Box): boolean {
   return (
     a.x < b.x + b.width &&
@@ -208,7 +182,6 @@ function overlap(a: Box, b: Box): boolean {
   )
 }
 
-/** One box lies inside another (a pixel of slack for rounding). */
 function inside(inner: Box, outer: Box): boolean {
   return (
     inner.x >= outer.x - 1 &&
@@ -269,7 +242,6 @@ test('at 800 px with the room list and three pins, the title keeps 96 px and not
   await expect(
     screen.getByTestId('pane-header').getByTestId('pinned-chip')
   ).toBeVisible({ timeout: 30_000 })
-  // The room list stays beside the room
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
   const { chip, title, avatar } = await headerBoxes({ browser })
@@ -310,11 +282,6 @@ test('a very long room name and a very long pin at 1024 px: title, pill and acti
   await browser.setViewport({ width: 1280, height: 720 })
 })
 
-/**
- * The stops of a computed top mask as [px from the top, alpha], tolerant of
- * spacing and of the notation of the colours; the stops of the bottom fade
- * (`calc(100% - …)`, none) are left out.
- */
 function maskStopsOf(mask: string): [number, number][] {
   const inner = /^linear-gradient\((.*)\)$/s.exec(mask.trim())?.[1] ?? ''
   const parts: string[] = []

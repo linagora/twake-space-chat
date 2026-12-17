@@ -43,7 +43,6 @@ interface Setup {
   ) => Promise<void>
   saveOlderMessages: jest.Mock
   container: HTMLElement
-  /** Lets the view of a room seeded `isViewPending` answer at last. */
   releaseView: () => void
 }
 
@@ -53,9 +52,7 @@ function setup(
     messages?: readonly Message[]
     olderPages?: readonly (readonly Message[])[]
     threads?: Record<string, readonly Message[]>
-    /** The view of the room does not answer until `releaseView`. */
     isViewPending?: boolean
-    /** The room has no view: the read of it answers nothing. */
     isViewMissing?: boolean
   } = {}
 ): Setup {
@@ -120,7 +117,6 @@ function setup(
   }
 }
 
-/** Lets what is pending run: the use case awaits several reads. */
 const settle = (): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, 0))
 
@@ -178,7 +174,6 @@ describe('opening the assistant on a room', () => {
       LABELS.actions
     ])
     for (const chip of chips) expect(chip.instructions).not.toBe('')
-    // The text tells where the new messages start
     const content = panel.shown[0]?.context.content ?? ''
     expect(content.indexOf('Old')).toBeLessThan(content.indexOf('New one'))
     panel.closeByUser()
@@ -433,7 +428,6 @@ describe('what the assistant says back', () => {
 
     const tracked = JSON.stringify(analytics.events)
     expect(tracked).not.toContain('4200')
-    // The room id holds the server; the address of the workplace is not sent
     expect(tracked).not.toContain('alice.twake.app')
     expect(tracked).not.toContain('https')
     expect(tracked).not.toContain('500')
@@ -470,7 +464,6 @@ describe('closing the assistant while it loads', () => {
     await settle()
 
     closing.abort()
-    // The messages come back after the close
     releaseView()
 
     await expect(open).resolves.toBeUndefined()
@@ -537,7 +530,6 @@ describe('opening the assistant on a period', () => {
     const { panel, run, saveOlderMessages } = setup({
       room: {},
       messages: [at('$new', 1_800, 'recent')],
-      // popped from the end: the nearest page last
       olderPages: [
         [at('$ancient', 10, 'ancient')],
         [at('$old', FROM - 5, 'was old'), at('$inside', 1_200, 'inside')],
@@ -547,7 +539,6 @@ describe('opening the assistant on a period', () => {
     void run({ period: { fromTs: FROM, toTs: TO } })
     await settle()
 
-    // Two pages reach a message older than the start; the third is not read
     expect(saveOlderMessages).toHaveBeenCalledTimes(2)
     const content = panel.shown[0]?.context.content ?? ''
     expect(content).toContain('inside')

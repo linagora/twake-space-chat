@@ -1,8 +1,3 @@
-// Gives a new account what an assistant of the harness has: a cross-signing
-// identity and a device it signed, which stays signed in. Prints the answer
-// of the harness for it, { userId, deviceId, masterKey }, as one JSON line;
-// FAILED and the reason otherwise.
-// Usage: node tests/assistant-identity.mjs
 import { createHmac } from 'node:crypto'
 
 import { createClient } from '../../node_modules/matrix-js-sdk/lib/index.js'
@@ -56,7 +51,6 @@ try {
     accessToken: token
   })
   await client.initRustCrypto({ useIndexedDB: false })
-  // The sync sends the keys of the device up
   await client.startClient({ initialSyncLimit: 0 })
   await client.getCrypto().bootstrapCrossSigning({
     setupNewCrossSigning: true,
@@ -76,8 +70,6 @@ try {
     }
   })
 
-  // Ready once the homeserver publishes the master key and the device signed
-  // by the identity
   for (let attempt = 0; attempt < 60; attempt += 1) {
     const { json } = await call(
       'POST',

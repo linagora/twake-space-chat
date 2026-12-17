@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25: in the room list, the time of the last message is
-// drawn at the size of the line under the name: 13 px, 11 px in the compact
-// list (D589, D599), and it follows the text size of the settings as that
-// line does (D261).
 import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -28,8 +24,6 @@ const renderRow = (isDense: boolean): void => {
   )
 }
 
-/** The size the text is drawn at: the first one set up its ancestors, as
- * written (a `rem` follows the text size of the settings). */
 function sizeOf(element: Element | null): string {
   for (let at = element; at; at = at.parentElement) {
     const size = getComputedStyle(at).fontSize
@@ -41,7 +35,6 @@ function sizeOf(element: Element | null): string {
 const inPx = (size: string): number =>
   size.endsWith('rem') ? parseFloat(size) * 16 : parseFloat(size)
 
-/** The time, and the line under the name (who wrote, then the message). */
 const sizes = (): { time: string; line: string } => ({
   time: sizeOf(screen.getByTestId('room-time')),
   line: sizeOf(screen.getByText(/René Cordier/).closest('div'))

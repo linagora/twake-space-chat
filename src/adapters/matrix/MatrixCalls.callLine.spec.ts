@@ -1,8 +1,3 @@
-// The caller's client writes one event when its call ends (Clément,
-// 2026-11-13): `app.twake.chat.call`, in the clear like the ring (D108), with
-// `intent`, `started_ts` (the ring), `answered_ts` (when someone else joined,
-// absent when nobody did), `ended_ts` (when the caller leaves) and
-// `m.relates_to` (m.reference to the ring). The callee never writes it.
 import { EventEmitter } from 'node:events'
 
 import { MatrixEvent, Method } from 'matrix-js-sdk'
@@ -91,7 +86,6 @@ const options = (
   isEncrypted: false
 })
 
-/** The caller joins and rings: what the SDK does once the first member joined. */
 async function startCall(
   s: ReturnType<typeof setup>,
   isVideo: boolean,

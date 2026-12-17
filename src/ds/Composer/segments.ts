@@ -1,11 +1,3 @@
-/**
- * The message being written, as Slack shows it: text, and code blocks as
- * cards of their own. Underneath it stays the Markdown that is sent: a card
- * is a fenced block (```), the fences on lines of their own.
- *
- * The list always starts and ends with text, and text and code alternate:
- * text at the even places, code at the odd ones (text may be empty).
- */
 export interface Segment {
   kind: 'text' | 'code'
   value: string
@@ -13,7 +5,6 @@ export interface Segment {
 
 const isFence = (line: string): boolean => line.startsWith('```')
 
-/** The segments of a Markdown text; an unclosed fence stays text. */
 export function parseSegments(markdown: string): Segment[] {
   const lines = markdown.split('\n')
   const segments: Segment[] = []
@@ -39,7 +30,6 @@ export function parseSegments(markdown: string): Segment[] {
   return segments
 }
 
-/** The Markdown of the segments; an empty card is left out. */
 export function serializeSegments(segments: readonly Segment[]): string {
   return segments
     .filter(segment => segment.value !== '' || segment.kind === 'text')
@@ -52,11 +42,6 @@ export function serializeSegments(segments: readonly Segment[]): string {
     .join('\n')
 }
 
-/**
- * The text segment `index` cut at `from`–`to`: what is before stays text, the
- * part between becomes a card, what is after is text again, `prefix` (the
- * letter that committed a dead closing backtick) at its start.
- */
 export function openCodeBlock(
   segments: readonly Segment[],
   index: number,
@@ -66,8 +51,6 @@ export function openCodeBlock(
   prefix = ''
 ): Segment[] {
   const value = segments[index]?.value ?? ''
-  // The line breaks around the block are the fences', not the text's; a
-  // letter after the fence keeps the line break that follows it
   const before = value.slice(0, from).replace(/\n$/, '')
   const after = (prefix + value.slice(to)).replace(/^\n/, '')
   return [
@@ -79,10 +62,6 @@ export function openCodeBlock(
   ]
 }
 
-/**
- * The card `index` turned back into text, merged with the text around it.
- * Returns the segments and where the code starts in the merged text.
- */
 export function closeCodeBlock(
   segments: readonly Segment[],
   index: number
@@ -102,13 +81,6 @@ export function closeCodeBlock(
   }
 }
 
-/**
- * The card `index` holding `code` now, and `after` at the start of the text
- * after it: what was typed past the end of the card (the letter that
- * committed the dead backtick of the « ``` » that ended it).
- *
- * Used by: Composer, on each change of a code card.
- */
 export function writeCode(
   segments: readonly Segment[],
   index: number,

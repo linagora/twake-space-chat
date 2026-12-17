@@ -1,6 +1,4 @@
-// Rules that ESLint's core cannot name apart: each one has its own name so
 // that its frozen sites (eslint-suppressions.json) count apart and can only
-// shrink (D582, scripts/check-suppressions.mjs).
 const bySelector = (selector, message) => ({
   meta: { type: 'problem', schema: [], messages: { found: message } },
   create: context => ({
@@ -10,9 +8,6 @@ const bySelector = (selector, message) => ({
   })
 })
 
-// A disable comment of no-restricted-syntax also silences every other selector
-// of the line (layers, `as unknown as`...): an expected failure goes through
-// `expected()` / `ignoreExpected()` of src/domain/expected.ts instead.
 const noExpectedDisable = {
   meta: {
     type: 'problem',

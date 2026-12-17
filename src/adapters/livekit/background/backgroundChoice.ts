@@ -2,13 +2,8 @@ import { type CallBackgroundEffect } from '@/domain/call'
 import { ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 
-/** The strengths of Meet (EffectsConfiguration.tsx): light 10, strong 20. */
 export const BLUR_RADIUS = { 'blur-light': 10, 'blur-strong': 20 } as const
 
-/**
- * The effect this browser keeps, in Meet's shape `{type:'blur',blurRadius}`.
- * Blocked storage, a damaged value or another radius read as none.
- */
 export function readBackgroundEffect(): CallBackgroundEffect {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.callBackground)
@@ -30,7 +25,6 @@ export function readBackgroundEffect(): CallBackgroundEffect {
   }
 }
 
-/** Keeps the choice for the next calls; none removes it. A blocked storage keeps nothing. */
 export function keepBackgroundEffect(effect: CallBackgroundEffect): void {
   try {
     if (effect === 'none') localStorage.removeItem(STORAGE_KEYS.callBackground)

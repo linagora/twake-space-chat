@@ -6,17 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallButton } from './CallEntry'
 
-/*
- * Need of 2026-12-10 (Clément): starting a call must not always interrupt the
- * other person. On the screen before a call that STARTS it, two buttons:
- * « Call » (`call.ring`, a single short line at 390 px; rings, as before: it keeps its test id `join-call`, so that
- * every existing test and e2e of the call stays valid) and « Start without
- * ringing » (`start-call-quiet`, key `call.startQuiet`). Each one calls
- * `join` with its choice: the quiet one gives the choice `withoutRing: true`,
- * the other none. Joining a call that goes on has its single « Join » button
- * (no quiet one: nobody is notified when joining). A voice room never rings
- * (D61): no quiet button.
- */
 const mockJoin = jest.fn<Promise<{ ok: true }>, unknown[]>()
 let mockCall = { peopleCount: 0, isJoined: false }
 let mockIsVoice = false

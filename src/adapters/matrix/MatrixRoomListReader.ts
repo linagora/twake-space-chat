@@ -73,15 +73,11 @@ import {
   readRoomTag
 } from './roomFlags'
 
-/** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
 export const ROOM_LIST_STEP = 100
-// The automatic maximum of the list lives in the domain
 export { ROOM_LIST_AUTO_MAX }
-/** The pause before an automatic step: the open room and the typing go first. */
 const ROOM_LIST_STEP_DELAY_MS = 250
 
-/** A direct room with no message whose timeline reaches its creation. */
 function knownEmptyFlag(
   room: ClientRoom | null,
   isDirectRoom: boolean,
@@ -92,42 +88,27 @@ function knownEmptyFlag(
     : undefined
 }
 
-/** The rooms the sync brought: list, spaces, flags and read state. */
 export class MatrixRoomListReader implements RoomList {
   readonly #client: MatrixClient
   readonly #slidingSync: SlidingSync
   readonly #snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>
   readonly #notifications: MatrixNotificationSettings
-  /** By room, then by thread (`main` included): the receipts this device sent. */
   readonly #readMarks: ReadonlyMap<string, ReadonlyMap<string, string>>
   readonly #threadPrefs: (roomId: string) => Map<string, ThreadPref>
   readonly #isIgnored: (userId: string) => boolean
   readonly #notify: () => void
-  /** A room was just opened and its first response is not in yet. */
   readonly #isRoomOpening: () => boolean
-  /**
-   * A widening of the list: waiting to be sent (after a pause, or while a room
-   * opens), sent and not answered yet, or none. Never two at a time.
-   */
   #step: 'idle' | 'waiting' | 'sent' = 'idle'
-  /** The tag chosen here, shown before the sync confirms it. */
   readonly #tags = new Map<string, RoomTag | null>()
-  /** The folders chosen here, shown before the sync confirms them. */
   readonly #folders = new Map<string, string[]>()
-  /** « Mark as unread » chosen here, shown before the sync confirms it. */
   readonly #markedUnread = new Map<string, boolean>()
-  /** The advanced settings saved here, shown before the sync confirms them. */
   readonly #notificationPrefsHere = new Map<
     string,
     StoredRoomNotificationPrefs
   >()
-  /** « Mobile notifications » saved here, until the sync brings the rule. */
   readonly #mobileHere = new Map<string, boolean>()
-  /** « Suppress @room » saved here, until the sync brings the rule. */
   readonly #suppressHere = new Map<string, boolean>()
-  /** By room, the last message past the sync window: null while asked or none. */
   readonly #lastBeyondSync = new Map<string, MatrixEvent | null>()
-  /** One request at a time: a large account would send them all at once. */
   #lastBeyondSyncQueue = Promise.resolve()
 
   constructor(
@@ -155,7 +136,6 @@ export class MatrixRoomListReader implements RoomList {
   saveMoreRooms(): Promise<boolean> {
     const { end, total } = this.#window()
     if (end + 1 >= total) return Promise.resolve(false)
-    // The step under way brings more
     if (this.#step === 'idle') this.#startStep(0)
     return Promise.resolve(true)
   }
@@ -169,15 +149,10 @@ export class MatrixRoomListReader implements RoomList {
     })
   }
 
-  /** A step of the list is waiting or in flight. */
   isWidening(): boolean {
     return this.#step !== 'idle'
   }
 
-  /**
-   * Called when a response of the sync is processed: the step it answered is
-   * over, and the list widens again up to `ROOM_LIST_AUTO_MAX` rooms.
-   */
   continueFilling(): void {
     if (this.#step === 'sent') this.#step = 'idle'
     const { end, total } = this.#window()
@@ -203,7 +178,6 @@ export class MatrixRoomListReader implements RoomList {
     this.#step = 'waiting'
     this.#notify()
     const send = (): void => {
-      // A big step must not delay the timeline of the room being opened
       if (this.#isRoomOpening()) {
         setTimeout(send, ROOM_LIST_STEP_DELAY_MS)
         return
@@ -218,7 +192,6 @@ export class MatrixRoomListReader implements RoomList {
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {
     const userId = this.#client.getUserId() ?? ''
-    // Read once, not for each room of a large account
     const directRoomIds = this.directRoomIds()
     const directUsers = directUserByRoom(readDirectRooms(this.#client))
     const peerOf = (
@@ -232,7 +205,6 @@ export class MatrixRoomListReader implements RoomList {
           const room = this.#client.getRoom(roomId)
           const membership = room?.getMyMembership()
           if (membership !== undefined && membership !== 'join') return false
-          // An upgraded room gives its row to the new one once joined (#462)
           const next = room ? readReplacementRoom(room) : null
           return (
             next === null ||
@@ -247,8 +219,6 @@ export class MatrixRoomListReader implements RoomList {
                 ? undefined
                 : this.#lastMessageBeyondSync(room)))
             : undefined
-          // The SDK decrypts the last event of a room, which may turn out to
-          // be a reaction: the message before it is asked for here
           if (lastEvent) decryptShown(this.#client, [lastEvent])
           const isDirectRoom =
             directRoomIds.has(roomId) || snapshot.room.kind === 'direct'
@@ -259,7 +229,6 @@ export class MatrixRoomListReader implements RoomList {
               name: room
                 ? readRoomName(room, snapshot.room.name)
                 : snapshot.room.name,
-              // m.direct, the account data every Matrix client writes for a DM
               kind: isDirectRoom ? 'direct' : snapshot.room.kind,
               ...(isDirectRoom && peerOf(room, directUsers.get(roomId))
                 ? { directUserId: peerOf(room, directUsers.get(roomId)) }
@@ -273,13 +242,10 @@ export class MatrixRoomListReader implements RoomList {
                 : {}),
               parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
             },
-            // The last message, else the creation: never a state event, which
-            // a bridge rewrites in bursts and would reorder the list for nothing
             lastActivityAt:
               (room && findLastActivityTs(room, lastEvent, this.#isIgnored)) ??
               snapshot.room.createdAt ??
               0,
-            // The line under the name of the room in the list
             lastMessage:
               room && lastEvent
                 ? readRoomPreview(lastEvent, room, userId)
@@ -288,8 +254,6 @@ export class MatrixRoomListReader implements RoomList {
               ? findLastReactionToMe(room, userId, lastEvent, this.#isIgnored)
               : null,
             ...knownEmptyFlag(room, isDirectRoom, lastEvent),
-            // ponytail: every member of every room on each refresh; read the
-            // typing event itself if large rooms show up in the profiles
             typing: room
               ? room
                   .getMembers()
@@ -301,10 +265,6 @@ export class MatrixRoomListReader implements RoomList {
     )
   }
 
-  /**
-   * A bridge can push the last message out of the 20 events of the sync: it
-   * is asked once to the server, and the list refreshes when it comes.
-   */
   #lastMessageBeyondSync(room: ClientRoom): MatrixEvent | undefined {
     const known = this.#lastBeyondSync.get(room.roomId)
     if (known !== undefined) return known ?? undefined
@@ -338,18 +298,11 @@ export class MatrixRoomListReader implements RoomList {
     return ids
   }
 
-  /** Rooms already written to m.direct this session, or being written. */
   readonly #repaired = new Set<string>()
 
-  /**
-   * Writes to m.direct the direct rooms another client accepted without it,
-   * so that every client of the user sees them as conversations.
-   */
   #repairDirect(missing: readonly (readonly [string, string])[]): void {
     const fresh = missing.filter(([roomId]) => !this.#repaired.has(roomId))
     for (const [roomId] of fresh) this.#repaired.add(roomId)
-    // One after the other: each write starts from the server copy
-    // ponytail: not retried this session when the write fails; read as direct anyway
     for (const [roomId, inviter] of fresh) {
       this.#repairQueue = this.#repairQueue
         .then(() => addDirectRoom(this.#client, inviter, roomId))
@@ -369,7 +322,6 @@ export class MatrixRoomListReader implements RoomList {
       room?.getAccountData(type)?.getContent()
     ).find(content => content !== undefined)
     const synced = marked?.unread === true
-    // What the user just chose wins until the sync brings it back
     const markedUnread = localEcho(this.#markedUnread.get(roomId), synced)
     if (markedUnread.isEchoed) this.#markedUnread.delete(roomId)
     const syncedTag = readRoomTag(
@@ -395,10 +347,6 @@ export class MatrixRoomListReader implements RoomList {
     })
   }
 
-  /**
-   * Only the switches away from their default: a room never set has none of
-   * these flags (Desktop and Mobile on, the two others off).
-   */
   #notificationFlags(
     roomId: string
   ): Pick<
@@ -422,7 +370,6 @@ export class MatrixRoomListReader implements RoomList {
     }
   }
 
-  /** « Mobile notifications »: saved here, until the sync brings the rule. */
   #mobile(roomId: string): boolean {
     const { value, isEchoed } = localEcho(
       this.#mobileHere.get(roomId),
@@ -432,7 +379,6 @@ export class MatrixRoomListReader implements RoomList {
     return value
   }
 
-  /** « Suppress @room »: saved here, until the sync brings the rule. */
   #suppress(roomId: string): boolean {
     const { value, isEchoed } = localEcho(
       this.#suppressHere.get(roomId),
@@ -442,7 +388,6 @@ export class MatrixRoomListReader implements RoomList {
     return value
   }
 
-  /** The advanced settings of the room: saved here, until the sync echoes them. */
   #notificationPrefs(roomId: string): StoredRoomNotificationPrefs {
     const { value, isEchoed } = localEcho(
       this.#notificationPrefsHere.get(roomId),
@@ -457,7 +402,6 @@ export class MatrixRoomListReader implements RoomList {
     const ends = new Map(
       Object.entries(muteEnds(this.#syncedNotificationPrefs()))
     )
-    // What was saved here wins until the sync brings it back
     for (const [roomId, { muteUntil }] of this.#notificationPrefsHere) {
       if (muteUntil === undefined) ends.delete(roomId)
       else ends.set(roomId, muteUntil)
@@ -471,20 +415,10 @@ export class MatrixRoomListReader implements RoomList {
       ?.getContent()
   }
 
-  /**
-   * « Follow every thread » of the room. Read by the notifications of the
-   * tab, the activity and the menu of a thread, so that they follow the
-   * threads as the unread count does.
-   */
   followsAllThreads(roomId: string): boolean {
     return this.#notificationPrefs(roomId).followAllThreads
   }
 
-  /**
-   * Each switch saves alone: the phone is a push rule, written only when
-   * Mobile changes, the others the account data, written only when one of
-   * them changes. A refused rule saves nothing.
-   */
   async saveRoomNotificationPrefs(
     roomId: string,
     prefs: RoomNotificationPrefs
@@ -519,10 +453,8 @@ export class MatrixRoomListReader implements RoomList {
       roomId,
       prefs
     )
-    // As read back, so that the echo compares field by field
     const stored = readRoomNotificationPrefs(content, roomId)
     if (sameJson(stored, this.#notificationPrefs(roomId))) return { ok: true }
-    // A save of another room the sync has not brought back yet is kept
     for (const [otherId, other] of this.#notificationPrefsHere) {
       if (otherId !== roomId)
         content = withRoomNotificationPrefs(content, otherId, other)
@@ -544,7 +476,6 @@ export class MatrixRoomListReader implements RoomList {
   ): Promise<Result<RoomRequestError>> {
     const wanted = tag === null ? null : MATRIX_TAGS[tag]
     try {
-      // A room is in one place of the list: the other tag goes
       for (const name of Object.values(MATRIX_TAGS)) {
         if (name !== wanted) await this.#client.deleteRoomTag(roomId, name)
       }
@@ -575,7 +506,6 @@ export class MatrixRoomListReader implements RoomList {
     return { ok: true }
   }
 
-  /** The folders shown now: what was chosen here, else what the sync holds. */
   #foldersNow(roomId: string): string[] {
     return (
       this.#folders.get(roomId) ??
@@ -592,8 +522,6 @@ export class MatrixRoomListReader implements RoomList {
     roomId: string,
     isMarkedUnread: boolean
   ): Promise<Result<RoomRequestError>> {
-    // No need of the room on this device: a row of the cached list, before
-    // the sync brought its room, can be marked too
     try {
       await this.#client.setRoomAccountData(roomId, EventType.MarkedUnread, {
         unread: isMarkedUnread

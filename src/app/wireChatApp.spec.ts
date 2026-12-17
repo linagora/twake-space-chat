@@ -10,14 +10,7 @@ import { InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { type AppConfig } from './config'
 import { wireChatApp, type WireOptions } from './wireChatApp'
 
-// The Twake SSO (openid-client, ESM) is not what this spec exercises
 jest.mock('./twakeSso', () => ({ twakeSsoOf: () => null }))
-
-/*
- * Need of 2026-11-18 (Clément, option b of D40): the errors go to Sentry with
- * no consent; the consent covers the usage measurement alone. A deployment
- * with a DSN and no analytics endpoint asks nothing.
- */
 
 const config = {
   homeserverUrl: 'https://hs.test',
@@ -27,7 +20,6 @@ const config = {
     environment: 'test',
     isFeedbackEnabled: false
   },
-  // What readConfig gives without CALLS_ENABLED nor SCRIBE_ENABLED
   isCallsEnabled: true,
   isScribeEnabled: true
 } as Partial<AppConfig>
@@ -79,8 +71,6 @@ function wire(
   return app
 }
 
-// Ad blockers (EasyList) refuse any `/analytics/event…` request: the side
-// service takes the events at `/activity/events`
 describe('where the usage events are sent', () => {
   const fetchMock = jest.fn<
     ReturnType<typeof fetch>,
@@ -148,7 +138,6 @@ describe('the consent of a deployment', () => {
   })
 })
 
-// ToM-Private#13: the stack of the workplace sends « Create a task » to Tasks
 describe('the form of Twake Tasks', () => {
   it('is served by the stack of the workplace', () => {
     const workplace = new WorkplaceStack(
@@ -165,7 +154,6 @@ describe('the form of Twake Tasks', () => {
   })
 })
 
-// On unless the deployment turns them off, whatever the well-known names
 describe('the calls', () => {
   it('are on by default', () => {
     expect(wire({}).calls.callControls).not.toBeNull()
@@ -203,9 +191,6 @@ describe('the Scribe', () => {
   })
 })
 
-// 2026-12-17: chat.dev has no TWAKE_DRIVE_URL, so nothing signed in at the
-// Twake SSO and « Your bots could not be loaded » hid it. The bots now try the
-// hidden frame once, and say the sign-in is missing when it gave nothing.
 describe('the bots without a session of the Twake SSO', () => {
   const fetchMock = jest.fn<
     ReturnType<typeof fetch>,

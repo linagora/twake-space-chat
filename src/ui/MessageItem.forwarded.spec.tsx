@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-19: a forwarded message arrived as if the forwarder had
-// written it. Its bubble says « Forwarded message » (chat.forwardedMessage);
-// forwarded images that join again as one album (D730) say it once. `t`
-// answers its key.
 import { screen, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'

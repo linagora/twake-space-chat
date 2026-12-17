@@ -1,6 +1,3 @@
-// The tools the two layouts of the composer share: the smiley with its
-// picker, and the microphone or Send, drawn small at the end of the row
-// (`new`) or as the round button beside the field (`compact`, D181).
 import { useState, type ReactElement } from 'react'
 
 import { Icon, Send } from '@linagora/twake-icons'
@@ -25,15 +22,9 @@ import { type ComposerLayout } from './types'
 
 export interface EmojiProps {
   buttonLabel: string
-  /** The picker, to drop in the popover; `onPick` inserts the emoji, `close` closes it. */
   picker: (onPick: (emoji: string) => void, close: () => void) => ReactElement
 }
 
-/**
- * The smiley and the popover of its picker (emojis and GIFs).
- *
- * Used by: ComposerBar, PillTools.
- */
 export function EmojiButton({
   emoji,
   disabled,
@@ -47,7 +38,6 @@ export function EmojiButton({
 }): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const rowColor = useRowColor()
-  // At the end of the pill the picker opens towards its left
   const side = layout === 'compact' ? 'right' : 'left'
   const close = (): void => {
     setAnchor(null)
@@ -73,14 +63,10 @@ export function EmojiButton({
         anchorOrigin={{ vertical: 'top', horizontal: side }}
         transformOrigin={{ vertical: 'bottom', horizontal: side }}
         onClose={close}
-        // Opened tens of times a day: quick in, out at once (D633)
         transitionDuration={MENU_TIMEOUT}
         slotProps={{
           transition: {
             easing: EASE_OUT,
-            // The search field has the keyboard as soon as it opens: what is
-            // typed at once lands in it. A picker whose chunk comes later
-            // focuses it as it mounts
             onEntering: (element: HTMLElement) => {
               element.querySelector('input')?.focus()
             }
@@ -96,12 +82,6 @@ export function EmojiButton({
   )
 }
 
-/**
- * The clock that opens the scheduled messages of the room (#1185), shown
- * while the sender has some.
- *
- * Used by: ComposerBar, PillTools.
- */
 export function ScheduledButton({
   label,
   onClick
@@ -125,15 +105,10 @@ export function ScheduledButton({
 
 type Voice = NonNullable<Parameters<typeof Trailing>[0]['voice']>
 
-/**
- * The glyph of the end of the row swaps between the microphone and Send with
- * barely a motion (D34): returns how to wrap an icon, once it has swapped.
- */
 function useSwap(showMic: boolean): (icon: ReactElement) => ReactElement {
   const hasSwapped = useHasChanged(showMic)
   return icon =>
     hasSwapped ? (
-      // A new key at each swap: the glyph plays its small arrival again
       <Arriving
         key={showMic ? 'mic' : 'send'}
         isInline
@@ -148,7 +123,6 @@ function useSwap(showMic: boolean): (icon: ReactElement) => ReactElement {
     )
 }
 
-/** The microphone: a small tool of the row, or the round button (compact). */
 function MicButton({
   voice,
   disabled,
@@ -184,14 +158,6 @@ function MicButton({
   )
 }
 
-/**
- * The end of the row: the microphone while the composer holds nothing to
- * send, the round blue Send once it does (D181 reversed: no big round button
- * on an empty field). `compact`: the big round button beside the field, Send
- * shown disabled while empty (D181).
- *
- * Used by: ComposerBar, Composer (compact).
- */
 export function Trailing({
   layout = 'new',
   voice,
@@ -211,9 +177,7 @@ export function Trailing({
     onClick: () => void
   }
   sendLabel: string
-  /** The entry of the menu of Send: « Send without sound ». None: no menu. */
   sendSilentLabel?: string
-  /** « Schedule message », under it (#1185). */
   schedule?: ScheduleEntry
   disabled: boolean
   hasContent: boolean
@@ -243,8 +207,6 @@ export function Trailing({
       onSend={onSend}
       onSendSilently={onSendSilently}
     >
-      {/* The Send glyph fills its whole viewBox, the others keep a margin:
-          20 / 18 px give it the ink of their 24 / 20 px (measured) */}
       {swapped(<Icon icon={Send} size={isCompact ? 20 : 18} />)}
     </SendButton>
   )

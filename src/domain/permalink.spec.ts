@@ -64,8 +64,6 @@ describe('permalink', () => {
   })
 })
 
-// Issue #1446: any member may send a link whose escapes cannot be decoded;
-// it is a plain web link, never a crash of every reader's app
 describe('parsePermalink, a link with a broken escape', () => {
   it.each([
     ['a person', 'https://matrix.to/#/%40%E0'],
@@ -103,7 +101,6 @@ describe('parsePermalink, a room alias', () => {
 
 describe('parsePermalink, the servers to join through', () => {
   it('reads the via of a matrix.to link', () => {
-    // A room id has no server since room version 12: the link names some
     expect(
       parsePermalink(
         'https://matrix.to/#/!nD4Jy1hp0We0VmIM?via=matrix.org&via=element.io',
@@ -127,9 +124,6 @@ describe('parsePermalink, the servers to join through', () => {
   })
 })
 
-// The share link of the info of a room: every room but a direct one has one,
-// by its alias, else by its id with the servers to join through (a room
-// version 12 id names no server)
 describe('the share link of a room', () => {
   it('names the servers to join through, one via each', () => {
     const link = roomLink(CHAT, '!opaque', ['a.org', 'b.org'])

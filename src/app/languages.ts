@@ -9,7 +9,6 @@ export const SUPPORTED_LANGUAGES = [
 ] as const
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]
 
-/** The language of the browser when it is supported, English otherwise. */
 export function findPreferredLanguage(
   tag: string | undefined
 ): SupportedLanguage {

@@ -1,6 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// The signalling of calls is real (Synapse, MatrixRTC, the token service of
-// ToM, D30); the media is not: Node has no WebRTC, the e2e tests cover it.
 import { EventTimeline } from 'matrix-js-sdk'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -78,7 +75,6 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
     })
 
     expect(result).toEqual({ ok: true })
-    // A real token of the token service, for the LiveKit of the stack
     expect(media.connected?.server.url).toBe('ws://127.0.0.1:7880')
     expect(media.connected?.server.token.split('.')).toHaveLength(3)
     expect(seen.members.map(member => member.userId)).toEqual([
@@ -104,7 +100,6 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
     const client = caller.chat.client
     const userId = client.getUserId() ?? ''
     const deviceId = client.getDeviceId() ?? ''
-    // As a page that closed mid-call leaves it, without a delayed leave
     await client.sendStateEvent(
       roomId,
       'org.matrix.msc3401.call.member' as never,
@@ -125,7 +120,6 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
         (await callsOf(callee).controls.fetchCall(roomId)).peopleCount > 0
     )
 
-    // The device starts again: its calls of before are over
     new MatrixCalls(client, () => Promise.resolve(FOCUS))
 
     const ended = await waitFor(async () => {
@@ -160,7 +154,6 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
 
   it('opens no thread for a reader who may join a call but not post', async () => {
     const readOnlyId = await makeSharedRoom(caller, callee, false)
-    // As the General of a space for its viewers (ToM-Bridge)
     const powerLevels = caller.chat.client
       .getRoom(readOnlyId)
       ?.getLiveTimeline()
@@ -204,7 +197,6 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
 
   it('shares the media keys of an encrypted call between the two devices', async () => {
     const encryptedId = await makeSharedRoom(caller, callee, true)
-    // As rooms created by the app: everyone may join a call
     const powerLevels = caller.chat.client
       .getRoom(encryptedId)
       ?.getLiveTimeline()
@@ -263,8 +255,6 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
     expect(first.media.connected?.server.isEncrypted).toBe(true)
     await first.controls.leave('pointer')
     await second.controls.leave('pointer')
-    // The SDK rotates the key of a call someone left and waits a second
-    // (`useKeyDelay`) before using it: let that end before the client stops
     await new Promise(resolve => setTimeout(resolve, 2000))
   }, 90_000)
 })

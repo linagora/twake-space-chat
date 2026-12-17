@@ -1,6 +1,5 @@
 import { type BotError } from '@/domain/botAccount'
 
-/** The words that say why a bot action failed (D946). */
 export function botErrorKey(error: BotError): string {
   switch (error) {
     case 'slug_taken':

@@ -37,7 +37,6 @@ import {
 } from './shortcutPreferences'
 import { type Translate, useI18n } from './useI18n'
 
-/** Why a key was refused, in the words of the user. */
 function refusalText(
   check: Exclude<ShortcutCheck, { ok: true }>,
   t: Translate
@@ -49,38 +48,15 @@ function refusalText(
   )
 }
 
-/**
- * The helper text of a refused key. A constant, not written in the slot:
- * the slot type of twake-mui knows no `data-*` key in an object literal.
- */
 const REFUSAL_HELPER = { role: 'alert', 'data-testid': 'shortcut-error' }
 
-/**
- * What the key printed, kept for a browser that cannot say the layout
- * (`isKeyLabel`), never with Alt, which makes ⌥ on a Mac print another
- * character (⌥T is « † »).
- */
 const withLabel = (shortcut: Shortcut, key: string, alt: boolean): Shortcut =>
   !alt && isKeyLabel(key) ? { ...shortcut, label: key } : shortcut
 
-/** The recorder takes the keyboard as it shows: « Change » was pressed. */
 const takeKeyboard = (input: HTMLInputElement | null): void => {
   input?.focus()
 }
 
-/**
- * The field that records the next key combination for `action`. It takes
- * the keyboard at once (a ref that focuses it) and stops each combination it reads
- * (preventDefault + stopPropagation), so that the listeners of the page
- * (Spotchat, useShortcutKeys) never see it. Tab goes through: no keyboard
- * trap. A refused key says why and waits for another; Escape gives up.
- *
- * The name of the action is the name of the field (`aria-label`): the row
- * shows it already. A refusal is the helper text of the field, in place of
- * « Press the new keys », marked `error` and spoken (`role="alert"`); the
- * TextField of twake-mui ties its helper text to the input
- * (`aria-describedby`) and sets `aria-invalid` from `error`.
- */
 function ShortcutRecorder({
   action,
   bindings,
@@ -91,9 +67,7 @@ function ShortcutRecorder({
   action: ShortcutAction
   bindings: ShortcutBindings
   layout: KeyboardLayout | undefined
-  /** Saved or given up: the row stops recording. */
   onDone: (outcome: 'saved' | 'cancelled') => void
-  /** The keyboard went elsewhere: given up, without moving it. */
   onLeave: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -102,7 +76,6 @@ function ShortcutRecorder({
   const record = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Tab') return
     const pressed = shortcutOf(event.nativeEvent, IS_MAC)
-    // A modifier alone: the user is reaching for the key
     if (!pressed) return
     event.preventDefault()
     event.stopPropagation()
@@ -110,7 +83,6 @@ function ShortcutRecorder({
       onDone('cancelled')
       return
     }
-    // With what it printed: the browser keys are refused by that character
     const shortcut = withLabel(pressed, event.key, event.altKey)
     const check = checkShortcut(shortcut, action, bindings, layout)
     if (!check.ok) {
@@ -141,25 +113,16 @@ function ShortcutRecorder({
           readOnly: true,
           onKeyDown: record
         },
-        // Only a refusal is an alert: the hint is no news
         formHelperText: refusal ? REFUSAL_HELPER : undefined
       }}
     />
   )
 }
 
-/**
- * Fixed widths, the same on every row whatever it shows: the key (or the
- * recorder in its place), then « Change » and « Reset » (the widest pair,
- * German, takes 207 px). Every row breaks at the same widths: one line on a
- * desktop, the controls under the name together below about 600 px, the
- * buttons under the key on a 320 px phone.
- */
 const KEY_SLOT = '11.25rem'
 const ACTIONS = '14rem'
 const CONTROLS = `min(100%, calc(${KEY_SLOT} + ${ACTIONS} + var(--twake-spacing)))`
 
-/** One action: its name, its key or the recorder, « Change », « Reset ». */
 function ShortcutRow({
   action,
   bindings,
@@ -171,7 +134,6 @@ function ShortcutRow({
   bindings: ShortcutBindings
   layout: KeyboardLayout | undefined
   isRecording: boolean
-  /** Starts recording this action (`true`) or stops (`false`). */
   onRecord: (isOn: boolean) => void
 }): ReactElement {
   const { t } = useI18n()
@@ -180,8 +142,6 @@ function ShortcutRow({
   const startedByKeyboard = useRef(false)
   const finishRecording = (outcome: 'saved' | 'cancelled'): void => {
     onRecord(false)
-    // Saving with a key press would give Change a focus ring even when
-    // recording was started with a pointer. Return focus for keyboard users.
     if (startedByKeyboard.current || outcome === 'cancelled')
       change.current?.focus()
   }
@@ -190,18 +150,13 @@ function ShortcutRow({
     <Stack
       direction="row"
       align="center"
-      // A phone: the buttons go under the name rather than past the edge
       wrap
       gap={1}
       data-testid={`shortcut-${action}`}
     >
-      {/* Never narrower than its words (RU, DE on a phone): the key and the
-          buttons wrap under it rather than over it */}
       <Stack basis="11.5rem">
         <Typography variant="body2">{t(`shortcuts.${action}`)}</Typography>
       </Stack>
-      {/* One group that wraps under the name as a whole: every row puts its
-          controls in the same place, recording or not */}
       <Stack direction="row" align="center" wrap gap={1} width={CONTROLS}>
         <Stack width={`min(100%, ${KEY_SLOT})`}>
           {isRecording ? (
@@ -220,7 +175,6 @@ function ShortcutRow({
             </Typography>
           )}
         </Stack>
-        {/* Reset after Change: Change never moves with it */}
         <Stack
           direction="row"
           align="center"
@@ -232,11 +186,8 @@ function ShortcutRow({
             size="small"
             variant="outlined"
             data-testid={`shortcut-change-${action}`}
-            // The visible word first, then which action (WCAG label in name)
             aria-label={`${t('shortcuts.change')}: ${t(`shortcuts.${action}`)}`}
             onMouseDown={event => {
-              // Keep the recorder focused until this click can cancel it.
-              // A blur before the click would close it and turn this into an open.
               if (isRecording && event.button === 0) event.preventDefault()
             }}
             onClick={event => {
@@ -261,7 +212,6 @@ function ShortcutRow({
                   action,
                   input: inputOf(event.nativeEvent)
                 })
-                // The button goes: the keyboard stays in the row
                 change.current?.focus()
               }}
             >
@@ -274,17 +224,6 @@ function ShortcutRow({
   )
 }
 
-/**
- * Settings › Shortcuts (Clément, 2026-11-20): the keys of Spotchat, of the
- * previous and next channel, of opening and closing a thread, each one
- * changed by « Change » (the next combination pressed) and given back by
- * « Reset ». The keys live on the device (shortcutPreferences), read with
- * useSyncExternalStore: a key saved works at once. Keys show as the user's
- * keyboard prints them (useKeyboardLayout). One action records at a
- * time, kept in local state here.
- *
- * Used by: SettingsScreen (section `shortcuts`).
- */
 export function ShortcutsSettings(): ReactElement {
   const { t } = useI18n()
   const bindings = useShortcuts()

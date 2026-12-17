@@ -8,18 +8,6 @@ import { saveDisplayPreferences } from '../displayPreferences'
 import { IncomingCallBanner } from './IncomingCallBanner'
 import { askToAnswer, cancelAnswerRequest } from './answerRequest'
 
-/*
- * Need of 2026-11-25 (Clément): with « Pop calls out into a window » on
- * (Settings › Personalization, off by default), answering a ring opens the
- * call in its window of the system (D618/D619). The browser opens that
- * window only during a gesture: « Answer » of the ring asks for it within
- * its click, before anything is awaited (the answer first asks the server
- * whether the call still goes on). Never inside Twake Space (D618).
- *
- * The answer from the notification of the system (D578) reaches the page
- * with no gesture in it: the browser refuses the window there, and the call
- * must still be answered, in the page.
- */
 const mockJoin = jest.fn<Promise<{ ok: boolean }>, unknown[]>()
 const mockControls = {
   currentRoomId: () => null,

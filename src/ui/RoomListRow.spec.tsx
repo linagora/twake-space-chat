@@ -8,7 +8,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomListRow } from './RoomListRow'
 
-// The keys, with what they are given: two labels never read the same
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: object) =>
@@ -67,7 +66,6 @@ describe('RoomListRow, a person who is gone (deactivated account)', () => {
     renderRow(direct({ isPeerGone: true, avatarUrl: 'mxc://x/pic' }))
 
     expect(screen.getByTestId('ghost-avatar')).toBeTruthy()
-    // No initials stand for them
     expect(screen.queryByText('AL')).toBeNull()
   })
 
@@ -96,16 +94,7 @@ describe('RoomListRow, a person who is gone (deactivated account)', () => {
   })
 })
 
-/*
- * Need of 2026-11-28 (Clément, the design of twake-on-matrix#3855): the rooms
- * of a space show « # »; a picture keeps its circle, and so does a direct
- * message.
- *
- * Need of 2026-11-29 (Clément, reverses the rounded squares of D852): the
- * avatar of a space is round like every other avatar, not a rounded square.
- */
 describe('RoomListRow, the shape of the avatar', () => {
-  /** The avatar of the row: the only MUI avatar it draws. */
   const avatar = (): Element => {
     const found = document.querySelector('.MuiAvatar-root')
     if (!found) throw new Error('no avatar')
@@ -199,13 +188,6 @@ describe('RoomListRow, the shape of the avatar', () => {
   })
 })
 
-/*
- * Need of 2026-11-29 (Clément): the name of a space row is medium (500) like
- * every other row, and bold (700) only when the space is folded and its
- * summary shows something waiting (« · N unread » or « · @ », D852). Open,
- * its rooms show their own bold. The rooms of a space keep their rule: bold
- * when unread or mentioned.
- */
 describe('RoomListRow, the weight of the name', () => {
   const weight = (): string =>
     getComputedStyle(screen.getByTestId('room-name')).fontWeight

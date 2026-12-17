@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
@@ -46,7 +45,6 @@ describe('attachments on a real Synapse', () => {
       duration: null
     })
 
-    // What the server holds is not the file
     const event = receiver.chat.client
       .getRoom(encryptedRoomId)
       ?.findEventById(message.id)
@@ -113,7 +111,6 @@ describe('attachments on a real Synapse', () => {
     expect(message.attachment).toMatchObject({
       kind: 'image',
       isEncrypted: false,
-      // The receiver keeps the place of the image before loading it
       dimensions: { width: 64, height: 48 }
     })
     expect(opened).toEqual({ ok: true, data: IMAGE_BYTES })

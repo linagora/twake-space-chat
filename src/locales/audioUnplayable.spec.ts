@@ -6,8 +6,6 @@ import itLocale from '@/locales/it.json'
 import ru from '@/locales/ru.json'
 import vi from '@/locales/vi.json'
 
-// Sentry 407: the toast of a sound the browser cannot play, beside
-// `chat.videoUnplayable`, in the seven languages.
 const LOCALES = { de, en, es, fr, it: itLocale, ru, vi }
 
 describe('chat.audioUnplayable', () => {

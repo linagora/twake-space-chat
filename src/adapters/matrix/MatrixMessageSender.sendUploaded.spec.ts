@@ -1,7 +1,3 @@
-// Need of 2026-12-15 (Bob, designer): the files of a gallery go up first, the
-// messages are sent once every file is up, back to back (D944).
-// `uploadAttachment` puts a file on the server and sends nothing;
-// `sendUploaded` sends what was uploaded, in order.
 import { createClient } from 'matrix-js-sdk'
 
 import { type UploadedAttachment } from '@/application/ports/MessageSender'
@@ -29,7 +25,6 @@ const uploaded = (
 
 const ALICE = { userId: '@alice:localhost', name: 'Alice' }
 
-/** A ready room; what the server receives is kept in `sent`, in order. */
 function senderInRoom(options: { isEncrypted: boolean }): {
   sender: MatrixMessageSender
   sent: Record<string, unknown>[]

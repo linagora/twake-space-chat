@@ -1,19 +1,3 @@
-// The adapter of the card of a task: Twake Tasks asked with the access token
-// of the Twake SSO of the reader, from their own browser (never through the
-// homeserver, D211 is about /preview_url). One class reads the task and
-// writes its changes, on the regular API of Tasks (base `{tasksUrl}/api`,
-// Bearer token, packages/api-contract of twake-tasks):
-// - `GET /boards/{boardId}` -> 200 a board `{ role: viewer | editor | admin,
-//   archived, members: [{ userId, email, name | null, avatar | null }],
-//   sections: [{ id, name, category }] in board order, tasks: [{ id, key,
-//   sectionId | null, parentId | null, title, estimate (days, left out when
-//   not set), dueDate | null, completedAt | null, assignees: [person] }] }`,
-//   404 for a board the reader is not a member of, 401 without a token;
-// - `POST /boards/{boardId}/tasks/{taskId}/move` `{ sectionId }` -> 204;
-// - `PUT /boards/{boardId}/tasks/{taskId}/assignees` `{ userIds }` -> 204.
-// The board can weigh megabytes: reads of one board in flight together make
-// one request, nothing is kept once it ends, and a read that starts after a
-// write has ended never reuses a request started before.
 import { type TaskOptions } from '@/application/ports/TaskEditor'
 import { type TaskSummary } from '@/application/ports/TaskReader'
 import { describeTaskEditorContract } from '@/application/ports/contracts/TaskEditor.contract'
@@ -112,7 +96,6 @@ interface FakeSession {
 
 const session = (header: string | null = 'Bearer sso-access'): FakeSession => ({
   getAuthorizationHeader: jest.fn(() => Promise.resolve(header)),
-  // A card or an edit must never send the reader back to sign in
   onUnauthorized: jest.fn(() => Promise.resolve(false))
 })
 
@@ -121,7 +104,6 @@ interface Call {
   init: RequestInit | undefined
 }
 
-/** Twake Tasks, answering what `answer` says of the address asked. */
 function tasksAnswers(answer: (call: Call) => Response | Promise<Response>): {
   calls: Call[]
 } {
@@ -139,11 +121,6 @@ function tasksAnswers(answer: (call: Call) => Response | Promise<Response>): {
   return { calls }
 }
 
-/**
- * A Tasks with one board `b1` that its own routes change, as the real one:
- * the board is read as it is when the request arrives. `secret` is a board
- * the reader is not a member of.
- */
 function playedTasks(): { calls: Call[]; board: Json } {
   const state = { board: boardOf() }
   const tasks = (): Json[] => state.board.tasks as Json[]
@@ -185,7 +162,6 @@ const tasksOf = (
   s: FakeSession = session()
 ): TwakeTasks => new TwakeTasks(tasksUrl, s)
 
-// What the card sends is always a JSON text
 const textOf = (init: RequestInit | undefined): string =>
   typeof init?.body === 'string' ? init.body : 'null'
 const bodyOf = (call: Call | undefined): unknown =>
@@ -257,7 +233,6 @@ describe('TwakeTasks reads a task', () => {
     const url = new URL(calls[0]?.url ?? '')
     expect(url.origin).toBe(TASKS)
     expect(url.search).toBe('')
-    // /api/boards/{board}
     expect(url.pathname.split('/')).toHaveLength(4)
   })
 
@@ -307,7 +282,6 @@ describe('TwakeTasks reads a task', () => {
       { displayName: 'bob@twake.test', userId: 'u-bob' },
       { displayName: 'Alice Martin', userId: 'u-alice' }
     ])
-    // Both can be sent back whole
     expect(task?.canEdit).toBe(true)
   })
 
@@ -364,9 +338,7 @@ describe('TwakeTasks reads a task', () => {
 
     const task = await tasksOf().readTask(REF)
     expect(task?.canEdit).toBe(canEdit)
-    // What may not be edited may not be moved
     expect(task?.canMove).toBe(canEdit)
-    // The card still shows
     expect(task?.title).toBe('Fix the login')
   })
 
@@ -624,7 +596,6 @@ describe('TwakeTasks writes', () => {
     const url = new URL(calls[0]?.url ?? '')
     expect(url.origin).toBe(TASKS)
     expect(url.search).toBe('')
-    // /api/boards/{board}/tasks/{task}/move
     expect(url.pathname.split('/')).toHaveLength(7)
   })
 
@@ -697,10 +668,6 @@ describe('TwakeTasks writes', () => {
 })
 
 describe('TwakeTasks shares the reads of a board', () => {
-  /**
-   * A Tasks whose answers to the reads of the board wait for `release`: each
-   * is the board as it was when the request arrived. Writes answer at once.
-   */
   function slowTasks(): {
     played: ReturnType<typeof playedTasks>
     release: () => void

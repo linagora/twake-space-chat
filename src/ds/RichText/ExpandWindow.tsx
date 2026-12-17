@@ -1,7 +1,3 @@
-// Local design system: the frame shared by the windows that open a part of a
-// message (a code block, a table): a windowed full screen with a header
-// (title, the actions of the caller, Close) over the body the caller gives.
-// Candidate for twake-ui.
 import {
   useId,
   type KeyboardEvent,
@@ -14,15 +10,6 @@ import { Box, Dialog, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 
-/**
- * The window: as wide and tall as the screen keeps it a window (full screen
- * on a phone). The test ids are `<testIdPrefix>-dialog` and
- * `<testIdPrefix>-close`. MUI's Dialog gives the focus back to the button
- * that opened it on close, and draws on the document that holds its
- * container, so inside Twake Space (SpaceOverlay, D111) on that page.
- *
- * Used by: CodeExpandDialog, TableExpandDialog.
- */
 export function ExpandWindow({
   title,
   closeLabel,
@@ -35,7 +22,6 @@ export function ExpandWindow({
   title: string
   closeLabel: string
   testIdPrefix: string
-  /** Buttons before Close, in the header. */
   actions?: ReactNode
   onKeyDown?: (event: KeyboardEvent) => void
   onClose: () => void
@@ -47,8 +33,6 @@ export function ExpandWindow({
       open
       size="full"
       onClose={onClose}
-      // Spread only when given: an undefined `onKeyDown` would replace the
-      // Escape handler of the Modal
       {...(onKeyDown && { onKeyDown })}
       aria-labelledby={titleId}
       data-testid={`${testIdPrefix}-dialog`}

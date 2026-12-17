@@ -2,7 +2,6 @@ import { aRoom } from '@/test/builders'
 
 import { roomBadgeKind } from './roomBadgeKind'
 
-// Clément, 2026-12-17: a forum room wore the badge of a group.
 describe('roomBadgeKind', () => {
   it('a forum room has the forum badge, whether open to anyone or not', () => {
     expect(roomBadgeKind(aRoom({ isForum: true }))).toBe('forum')

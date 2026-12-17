@@ -1,14 +1,10 @@
-/** An emoji and the name typed after « : » to find it (`smile` for 😄). */
 export interface EmojiShortcode {
   shortcode: string
   emoji: string
 }
 
-/** Shortcode and emoji, in the order they are offered. */
 export type ShortcodeTable = readonly (readonly [string, string])[]
 
-// The favourites, written by hand: offered first, and the only names until
-// the full set (`buildShortcodeTable`) is loaded
 // prettier-ignore
 const SHORTCODES: ShortcodeTable = [
   ['grinning', '😀'], ['smiley', '😃'], ['smile', '😄'], ['grin', '😁'],
@@ -36,11 +32,6 @@ const SHORTCODES: ShortcodeTable = [
 
 const LIMIT = 8
 
-/**
- * The favourites, then every emoji of `emojis` (the order of the picker) with
- * its names in each source (emojibase-data `shortcodes/*.json`, keyed by
- * hexcode), a name taken once.
- */
 export function buildShortcodeTable(
   emojis: readonly { hexcode: string; unicode: string }[],
   ...sources: readonly Record<string, string | readonly string[]>[]
@@ -57,12 +48,6 @@ export function buildShortcodeTable(
   return table
 }
 
-/**
- * The emojis whose name holds `query`: the one it names first (`smile`
- * before `smiley`), then those it starts, then the others, in the order of
- * the table; each emoji once, under its best name; at most 8. Those `keep`
- * refuses (not drawn by the device) leave their slot to the next.
- */
 export function matchEmojis(
   query: string,
   keep: (emoji: string) => boolean = () => true,
@@ -81,12 +66,6 @@ export function matchEmojis(
     .slice(0, LIMIT)
 }
 
-/**
- * The « :query » just before the caret: a « : » at the start of the text or
- * after a space, then a letter, then letters, digits, « _ », « + » or « - »
- * up to the caret. `start` is the index of the « : ». Null otherwise: « 12:30 »,
- * « http:// » and a « : » alone offer nothing.
- */
 export function findEmojiQuery(
   text: string,
   caret: number

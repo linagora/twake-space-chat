@@ -4,11 +4,6 @@ import { useChatApp } from '../chatAppContext'
 import { permissionsQuery, roomListQuery } from '../queries'
 import { type SpaceChoice } from './ParentSelect'
 
-/**
- * The spaces the user may add a room to (`m.space.child`): the spaces of the
- * room list whose permissions say so.
- * Used by: CreateRoomView, for the « In the space » select.
- */
 export function useWritableSpaces(): SpaceChoice[] {
   const { app, accountKey } = useChatApp()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))

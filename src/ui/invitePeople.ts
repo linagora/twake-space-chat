@@ -2,13 +2,6 @@ import { type ChatApp } from '@/app/createChatApp'
 
 import { type InviteRole } from './InviteRoles'
 
-/**
- * Invites each person in turn, then, for a Moderator or an Admin, saves the
- * level. A Reader (or nobody in `roles`) gets no level written. A level that
- * fails leaves the invitation done: only `levelError` tells it.
- *
- * Used by: AddMembersDialog.
- */
 export async function invitePeople(
   app: ChatApp,
   roomId: string,

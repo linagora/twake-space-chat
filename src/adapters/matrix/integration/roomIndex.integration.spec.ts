@@ -1,6 +1,3 @@
-// A recent chat out of the window of the sync: Synapse keeps in it the rooms
-// of the last event, of any type, and a bot renamed in many older rooms
-// pushes the chat out (D503).
 import { createClient, EventType, type MatrixClient } from 'matrix-js-sdk'
 
 import { startUser, waitFor } from './chatUsers'
@@ -36,7 +33,6 @@ describe('the rooms past the window of the sync', () => {
     const groups: string[] = []
     for (let i = 0; i < GROUPS; i += 1) {
       const { room_id: roomId } = await owner.createRoom({
-        // The oldest: past the first 100 by last message, found by a search
         name: i === 0 ? 'Zephyr archive' : `group ${String(i)}`,
         invite: [renamedId]
       })
@@ -44,18 +40,15 @@ describe('the rooms past the window of the sync', () => {
       await owner.sendTextMessage(roomId, `old ${String(i)}`)
       groups.push(roomId)
     }
-    // The chat: the newest message of the account
     const { room_id: chatId } = await owner.createRoom({
       is_direct: true,
       invite: [peer.getUserId() ?? '']
     })
     await peer.joinRoom(chatId)
-    // As every client marks a chat it creates
     await owner.setAccountData(EventType.Direct, {
       [peer.getUserId() ?? '']: [chatId]
     })
     await peer.sendTextMessage(chatId, 'Thanks')
-    // Then a member event in each of the oldest rooms, newer than the chat
     for (const roomId of groups.slice(0, RENAMED)) {
       await renamed.sendStateEvent(
         roomId,

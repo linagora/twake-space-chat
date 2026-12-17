@@ -18,11 +18,6 @@ import { useChatApp } from './chatAppContext'
 import { useComposerChoice } from './useComposerChoice'
 import { useI18n } from './useI18n'
 
-/**
- * The questions of the first-run dialog, one step at a time. `initialSteps` is what
- * is still to ask, fixed when the dialog opens; closing it, however it is
- * closed, marks them seen in the browser and in the account.
- */
 export function PersonalizeSteps({
   initialSteps,
   seen,
@@ -30,31 +25,26 @@ export function PersonalizeSteps({
 }: {
   initialSteps: readonly PersonalizeStep[]
   seen: readonly string[]
-  /** Remembers the steps in the browser, which the gate owns. */
   onSeen: (all: readonly string[]) => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
   const composer = useComposerChoice()
   const titleId = useId()
-  // Fixed: the account data read again must not change the steps under the user
   const [steps] = useState(initialSteps)
   const [isOpen, setIsOpen] = useState(true)
   const [index, setIndex] = useState(0)
   const id = steps[index]
   if (!isOpen || !id) return null
 
-  // The message field is saved once, when its step is left (Next or Done)
   const leave = (): void => {
     if (id === 'composer-choice') composer.save()
   }
 
   const close = (): void => {
     leave()
-    // Ids written by a newer version stay: only ever added to
     const all = unionSteps(seen, steps)
     onSeen(all)
-    // The other browsers of the account learn it; a refusal leaves the browser's memory
     void app.notifications.savePersonalizedSteps(all)
     setIsOpen(false)
     app.tracking.trackUiAction({
@@ -71,7 +61,6 @@ export function PersonalizeSteps({
       aria-labelledby={titleId}
       data-testid="personalize-dialog"
     >
-      {/* Mandatory (D950): no onClose, so Escape and the backdrop do nothing */}
       <DialogTitleBar>
         <DialogTitle id={titleId}>{t('personalize.title')}</DialogTitle>
       </DialogTitleBar>

@@ -1,6 +1,3 @@
-// Issue #1479: the « … » of the header said « Room info » and the panel it
-// opened was titled « Group info ». The item and the panel use the same
-// words (D188 titles the panel; D75, D186 the menu).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

@@ -10,19 +10,16 @@ import { tracked } from './tracked'
 
 export type FetchComposerStyle = () => Promise<ComposerStyle>
 
-/** The composer of the account: the new one until the user chose (D681). */
 export function makeFetchComposerStyle(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchComposerStyle'>
 }): FetchComposerStyle {
   return () => deps.accountPrefs.fetchComposerStyle()
 }
 
-/** Where the choice was made, and the widths then (the use case buckets them). */
 export interface ComposerStylePlace {
   source: 'dialog' | 'settings'
   viewportWidth: number
   screenWidth: number
-  /** The dialog only: the style it started on, and whether the user kept it (D950). */
   preselected?: ComposerStyle
   kept?: boolean
 }
@@ -33,7 +30,6 @@ export type SaveComposerStyle = (
   place: ComposerStylePlace
 ) => Promise<Result<RoomRequestError>>
 
-/** Keeps the composer chosen in the account data (D681). */
 export function makeSaveComposerStyle(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveComposerStyle'>
   analytics: Analytics

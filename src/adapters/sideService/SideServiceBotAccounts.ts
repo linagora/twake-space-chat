@@ -10,19 +10,15 @@ import {
 import { expected, ignoreExpected } from '@/domain/expected'
 import { isRecord, readText } from '@/domain/json'
 
-/** The errcode of a 409 that says the owner has all the bots they may have. */
 const QUOTA_ERRCODE = 'APP.TWAKE.BOT_QUOTA'
-/** The errcode of a 409 on a token: the bot has no encryption set up yet. */
 const NOT_READY_ERRCODE = 'APP.TWAKE.BOT_IDENTITY_NOT_READY'
 
-/** The errcode of a 409 on a token: the bot drifted and is suspended. */
 const SUSPENDED_ERRCODE = 'APP.TWAKE.BOT_SUSPENDED'
 
 const FAILED = { ok: false, error: 'request_failed' } as const
 
 type Answer = { ok: true; body: unknown } | { ok: false; error: BotError }
 
-/** An object with these two fields as non-empty text, or null. */
 function textPair<A extends string, B extends string>(
   value: unknown,
   first: A,
@@ -39,7 +35,6 @@ function textPair<A extends string, B extends string>(
 const credentialsOf = (value: unknown): BotCredentials | null =>
   textPair(value, 'accessToken', 'deviceId')
 
-/** `status` and the reason count only for a suspended bot; any other is active. */
 function botOf(value: unknown): BotAccount | null {
   const bot = textPair(value, 'userId', 'name')
   if (!bot || !isRecord(value) || value.status !== 'suspended') return bot
@@ -59,18 +54,11 @@ function errorOf(status: number, body: unknown): BotError {
     if (errcode === NOT_READY_ERRCODE) return 'identity_not_ready'
     if (errcode === SUSPENDED_ERRCODE) return 'suspended'
     if (errcode === QUOTA_ERRCODE) return 'quota_reached'
-    // Any other 409 is not a slug taken: only Synapse says so
     if (errcode === 'M_USER_IN_USE') return 'slug_taken'
   }
   return 'request_failed'
 }
 
-/**
- * The bot accounts of the user at the side service (D946): `/bots`, with the
- * `Authorization` header of the Twake SSO, which is how the service knows the
- * owner (never the OpenID token of Matrix). A call never throws and is never
- * tried again by itself. Neither the tokens nor the names are logged.
- */
 export class SideServiceBotAccounts implements BotAccounts {
   readonly #url: string
   readonly #getAuthorization: () => Promise<string | null>
@@ -83,7 +71,6 @@ export class SideServiceBotAccounts implements BotAccounts {
   async fetchBots(): Promise<BotOutcome<{ bots: BotAccount[] }>> {
     const answer = await this.#send('GET', '')
     if (!answer.ok) {
-      // A deployment without bots answers the list with a 404
       return answer.error === 'not_found'
         ? { ok: false, error: 'unsupported' }
         : answer
@@ -150,7 +137,6 @@ export class SideServiceBotAccounts implements BotAccounts {
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       })
-      // A 204 has no body
       const parsed: unknown = await response
         .json()
         .catch(expected('a 204 or an error page has no JSON body'))

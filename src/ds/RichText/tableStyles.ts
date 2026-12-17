@@ -1,22 +1,5 @@
-// Local design system: the tables of a formatted message.
 import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
 
-/**
- * The rules of the tables of a message, for the root of its text: a grid in
- * the colours of the theme, the header cells tinted and bold. A table wider
- * than the text scrolls sideways in the box `sanitizeMessageHtml` puts around
- * it (`data-table-scroll`); the page never does. The expand button
- * (`data-table-slot`, filled by TableExpand) is fixed at the top right of the
- * frame (`data-table-wrap`), not of the box, so it stays in view while the
- * box scrolls. It shows on hover and when the focus is in the frame, and
- * always without hover, where it sits in a row of its own above the table
- * rather than over the text of the header.
- *
- * The box scrolls, not the table: a table with `display: block` loses its
- * role for screen readers in Safari before 17.
- *
- * Used by: RichText, formatted.
- */
 export const tableStyles = {
   '& [data-table-wrap]': {
     position: 'relative',
@@ -46,8 +29,6 @@ export const tableStyles = {
   '& [data-table-scroll]': {
     maxWidth: '100%',
     overflowX: 'auto',
-    // The bubble breaks words anywhere: a narrow column would then be one
-    // letter wide
     overflowWrap: 'normal'
   },
   '& table': { borderCollapse: 'collapse' },

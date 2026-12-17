@@ -1,6 +1,5 @@
 import { parseClientConfig } from './clientConfig'
 
-// The config.json of twake-on-matrix, without its push key
 const TWAKE_ON_MATRIX = {
   app_grid_dashboard_available: true,
   application_name: 'Twake Chat',

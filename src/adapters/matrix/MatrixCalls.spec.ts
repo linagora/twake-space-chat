@@ -36,10 +36,8 @@ describe('readDeclinedRing', () => {
 
 const ROOM_ID = '!room:server'
 const JOIN = { isVideo: true, isRinging: false, isEncrypted: false }
-/** A device without crypto: the state of the room alone tells its encryption. */
 const NO_CRYPTO = { getCrypto: () => undefined }
 
-/** A client with one room, whose call session lasts as the SDK keeps it. */
 function callsWithSession({ mayJoin = true, hasRoom = true } = {}): {
   calls: MatrixCalls
   session: EventEmitter
@@ -107,7 +105,6 @@ describe('joining the call of a room', () => {
 const NOW = 1_700_000_000_000
 const ALICE = '@alice:server'
 
-/** The membership of Alice's device, created 10 s before now. */
 const aliceInCall = (expires?: number): MatrixEvent =>
   new MatrixEvent({
     type: CALL_MEMBER_TYPE,
@@ -133,7 +130,6 @@ const ENCRYPTION = new MatrixEvent({
   content: { algorithm: 'm.megolm.v1.aes-sha2' }
 })
 
-/** A client whose one room holds these call memberships. */
 function callsOfRoom(
   members: MatrixEvent[],
   { isSynced = false, isEncrypted = false } = {}
@@ -171,8 +167,6 @@ function callsOfRoom(
   }
 }
 
-// Issue #1043: a page closed or crashed mid-call leaves its membership,
-// which only expires; the room kept showing one person in the call
 describe('a call whose last membership expires', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW })
@@ -227,10 +221,8 @@ describe('a call whose last membership expires', () => {
   })
 })
 
-/** The default life of a membership without `expires` (DEFAULT_EXPIRE_DURATION of matrix-js-sdk, MSC4143). */
 const FOUR_HOURS = 4 * 60 * 60 * 1000
 
-/** A membership another member wrote by hand, with the flag of the old rule (D30). */
 const forgedMembership = ({
   createdAt,
   isEncrypted = false
@@ -252,7 +244,6 @@ const forgedMembership = ({
     }
   })
 
-// Issue #1374: a membership without `expires` was in the call for ever
 describe('a call membership without expiry', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW })
@@ -262,7 +253,6 @@ describe('a call membership without expiry', () => {
   })
 
   test('is in the call for 4 h after it was created, then no longer', async () => {
-    // Alice's membership was created 10 s before now
     const { calls } = callsOfRoom([aliceInCall()])
 
     jest.setSystemTime(NOW - 10_000 + FOUR_HOURS - 1)
@@ -301,8 +291,6 @@ describe('a call membership without expiry', () => {
   })
 })
 
-// Issue #1374: a member's membership turned the calls of an encrypted room
-// to clear media. The room decides, always (D430)
 describe('the encryption of a call', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW })
@@ -337,11 +325,7 @@ describe('the encryption of a call', () => {
   })
 })
 
-// Issue #1378: a membership dated ahead of the server stayed in the call for
-// as long as it said. It starts when the server received it at the latest:
-// min(created_ts, origin_server_ts), as a ring counts from its sender_ts
 describe('a call membership dated ahead of the server', () => {
-  /** The server received it 10 s before now; it says it was made in a year. */
   const RECEIVED = NOW - 10_000
   const IN_A_YEAR = NOW + 365 * 24 * 60 * 60 * 1000
 
@@ -384,7 +368,6 @@ describe('a call membership dated ahead of the server', () => {
   })
 
   test('a membership renewed by its device still counts from when it was made', async () => {
-    // Sent again 10 s ago (MSC4143 renewal), made 3 h before: in the call for 1 h more
     const { calls } = callsOfRoom([
       forgedMembership({ createdAt: NOW - 3 * 60 * 60 * 1000 })
     ])
@@ -397,7 +380,6 @@ describe('a call membership dated ahead of the server', () => {
   })
 })
 
-/** A membership of Alice's device that says it lasts this long, last sent by its device at `sentAt`. */
 const longMembership = ({
   createdAt,
   expires,
@@ -425,11 +407,6 @@ const longMembership = ({
 
 const HOUR = 60 * 60 * 1000
 
-// Issue #1378: an honest created_ts with a huge `expires` kept a device that
-// stopped renewing in the call for years. A device renews its membership
-// before DEFAULT_EXPIRE_DURATION of matrix-js-sdk (4 h,
-// node_modules/matrix-js-sdk/src/matrixrtc/CallMembership.ts:37,
-// MembershipManager.ts:199); one not sent again for 4 h is gone
 describe('a call membership with a huge expiry', () => {
   const SENT = NOW - 10_000
   const TEN_YEARS = 10 * 365 * 24 * HOUR
@@ -475,7 +452,6 @@ describe('a call membership with a huge expiry', () => {
   })
 
   test('a long call its device keeps renewing still counts', async () => {
-    // Made 6 h ago for 8 h, sent again 1 h ago: in the call for 2 h more
     const { calls } = callsOfRoom([
       longMembership({
         createdAt: NOW - 6 * HOUR,
@@ -491,10 +467,6 @@ describe('a call membership with a huge expiry', () => {
   })
 })
 
-// Real run, 2026-12-10: Bob got Alice's membership ~60 ms before her quiet
-// notification, and the fallback « a direct call rings » flashed. It waits
-// a grace (RING_FALLBACK_GRACE_MS = 2 s) after the other joined, and nothing
-// else wakes the client then: the adapter tells its listeners.
 describe('a call membership of another user, just created, with no ring', () => {
   const fresh = new MatrixEvent({
     type: CALL_MEMBER_TYPE,
@@ -525,7 +497,6 @@ describe('a call membership of another user, just created, with no ring', () => 
     client.emit(RoomStateEvent.Events, fresh)
     listener.mockClear()
 
-    // created 500 ms ago: the grace ends in 1 500 ms
     jest.advanceTimersByTime(1_499)
     expect(listener).not.toHaveBeenCalled()
 

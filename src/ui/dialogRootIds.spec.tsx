@@ -28,26 +28,15 @@ import { StatusDialog } from './StatusDialog'
 import { VerifyDeviceDialog } from './VerifyDeviceDialog'
 import { staticIdOr } from './analyticsCapture'
 
-/*
- * Need of 2026-11-09 (Clément): « every page viewed is tracked ». A dialog
- * closed sends `dialog_left` with the test id of its root, the element MUI
- * puts on the body (`watchDialogs`); a dialog whose root has none, or one
- * that is not static, is counted as `unknown`, and nobody can tell it from
- * the others. So every dialog carries a static id on its root, never named
- * after a room, a person or a text.
- */
-
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useNavigate: () => jest.fn(),
   useLocation: () => ({ pathname: '/', search: '', key: 'k' }),
   useSearchParams: () => [new URLSearchParams(), jest.fn()]
 }))
 
-// Lowercase, so that a leak would still pass the rule of a static id
 const ROOM = '!zorgroom:zorghs'
 const FIXTURES = /zorg|quillon|vexmira/
 const message = aMessage({
@@ -58,10 +47,8 @@ const message = aMessage({
 })
 const none = (): void => undefined
 
-// jsdom has none: the QR code of the invitation encodes its link
 Object.assign(globalThis, { TextEncoder })
 
-/** Shows a dialog in the app, the search bars of twake-mui translated. */
 function show(dialog: ReactElement): void {
   renderInChatApp(
     <I18nProvider lang="en">{dialog}</I18nProvider>,
@@ -69,11 +56,6 @@ function show(dialog: ReactElement): void {
   )
 }
 
-/**
- * The id `dialog_left` would send for the dialog on screen: the one of the
- * child of the body MUI gives the class `MuiDialog-root`, never of an
- * element inside it.
- */
 async function reportedId(): Promise<string> {
   const root = await waitFor(() => {
     const found = document.body.querySelector(':scope > .MuiDialog-root')
@@ -169,8 +151,6 @@ describe('every dialog names itself on its root', () => {
     expect(id).not.toMatch(FIXTURES)
   })
 
-  // Three dialogs counted under one id would be counted as one (derived
-  // from the need: each page viewed is told apart)
   it('MessageDialogs › report, forward and versions are told apart', async () => {
     const ids: string[] = []
     for (const kind of ['report', 'forward', 'versions'] as const) {
@@ -191,9 +171,6 @@ describe('every dialog names itself on its root', () => {
   })
 })
 
-// One component, many dialogs (leave, block, delete…): the caller names it,
-// by `data-testid` as the other components of `ds/` take it
-// (`FloatingWindow`, `CallWindow`, `FilterChips`)
 describe('a shared dialog carries the id its caller gives', () => {
   it.each<[string, (id: string) => ReactElement]>([
     [
@@ -266,18 +243,9 @@ describe('a shared dialog carries the id its caller gives', () => {
   })
 })
 
-/*
- * The dialogs a spec cannot open without the whole screen around them (the
- * rename of a device in SecuritySettings, the deletion of one's own message
- * in useMessageActions) and the ones yet to come: read in the sources. Every
- * `<Dialog` of the app gives its root a `data-testid`, on the tag itself (not
- * in `slotProps`, which reaches the paper); a literal one is static. Every
- * use of a shared dialog passes one.
- */
 describe('in the sources', () => {
   const SRC = join(__dirname, '..')
 
-  /** `file:line` of each tag whose root id is missing or not static. */
   function withoutStaticId(name: string): string[] {
     return productionSources(SRC).flatMap(file =>
       openingTags(file, name)
@@ -287,7 +255,6 @@ describe('in the sources', () => {
           )
           if (!id) return true
           const literal = id[1] ?? id[2]
-          // An expression: the id its caller gives, checked at the caller
           return literal !== undefined && staticIdOr(literal) === 'unknown'
         })
         .map(({ line }) => `${relative(SRC, file)}:${String(line)}`)

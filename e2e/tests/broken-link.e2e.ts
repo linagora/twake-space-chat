@@ -1,7 +1,3 @@
-// Issue #1446: a link whose escapes cannot be decoded, sent by any member of
-// a room, took the app of every reader to its crash screen, again after a
-// reload. It is a plain web link now, the conversation stays usable, and the
-// address of such a link opens no crash screen either.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,7 +13,6 @@ afterEach(async ({ browser }) => {
 })
 
 let sequence = 0
-/** Bob sends `<a href>` as the formatted body, as any other client can. */
 async function bobSendsLink(
   roomId: string,
   text: string,
@@ -70,7 +65,6 @@ test('a link with a broken escape is a plain link, and the room stays usable aft
   await expect(screen.getByTestId('crash-screen')).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeVisible()
 
-  // The room is still open after a reload: it crashed again before
   await browser.reload()
   await expect(screen.getByText('after the links')).toBeVisible({
     timeout: 30_000

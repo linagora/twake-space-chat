@@ -51,7 +51,6 @@ import { isDetached, TimelineChains } from './timelineChain'
 
 const HISTORY_PAGE_SIZE = 30
 
-/** What the rooms hold: messages, history, threads, members, typing. */
 export class MatrixTimelines implements Timelines {
   readonly #client: MatrixClient
   readonly #prefs: MatrixAccountPrefs
@@ -76,11 +75,6 @@ export class MatrixTimelines implements Timelines {
 
   readonly #threadWatched = new WeakSet<ClientRoom>()
 
-  /**
-   * The threads of a room, watched once a thread is shown or answered: one
-   * born from a first reply fills in after it, its events loaded without a
-   * timeline event (the client does not pass thread events on).
-   */
   #watchThreads(room: ClientRoom): void {
     if (this.#threadWatched.has(room)) return
     this.#threadWatched.add(room)
@@ -129,8 +123,6 @@ export class MatrixTimelines implements Timelines {
   ): Promise<boolean> {
     const room = this.#client.getRoom(roomId)
     const oldest = room && (await this.#chains.of(room, anchorEventId))[0]
-    // The token tells, without a round trip: a page that finds only setup
-    // events reaches the creation and ends the history (D532)
     return oldest ? hasHistoryBeyond(oldest) : false
   }
 
@@ -175,8 +167,6 @@ export class MatrixTimelines implements Timelines {
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     const room = this.#client.getRoom(roomId)
-    // The SDK keeps a room the user left, or was removed or banned from,
-    // elsewhere: it is no longer theirs to read (D166)
     const membership = room?.getMyMembership()
     return Promise.resolve(
       room && membership !== 'leave' && membership !== 'ban'
@@ -186,8 +176,6 @@ export class MatrixTimelines implements Timelines {
               readNotificationLevel(this.#notifications.pushRules(), roomId)
             ),
             directUserByRoom(readDirectRooms(this.#client)).get(roomId) ??
-              // A direct room another client left out of m.direct: no name
-              // of its own, two people
               (room.getJoinedMemberCount() === 2 &&
               !liveState(room)?.getStateEvents('m.room.name', '')
                 ? directPeerGuess(room, this.#client.getUserId() ?? '')
@@ -253,7 +241,6 @@ export class MatrixTimelines implements Timelines {
     isResolved: boolean
   ): Promise<Result<RoomRequestError>> {
     try {
-      // A state event is never encrypted: only the id of the root leaks
       await this.#client.sendStateEvent(
         roomId,
         THREAD_RESOLVED,
@@ -289,14 +276,10 @@ export class MatrixTimelines implements Timelines {
     const userId = this.#client.getUserId()
     if (!room || !userId) return null
     this.#watchThreads(room)
-    // A thread about to start: made here, as Element does when it opens
-    // one, so that the first reply of the user goes in it (the SDK makes a
-    // thread from a reply of another, never from its own echo)
     const root = room.getThread(threadId) ? null : room.findEventById(threadId)
     const thread =
       room.getThread(threadId) ??
       (root ? room.createThread(threadId, root, [], true) : undefined)
-    // A thread first shown may only hold its last reply: load its history
     if (thread?.liveTimeline.getPaginationToken(Direction.Backward)) {
       await this.#client
         .paginateEventTimeline(thread.liveTimeline, {

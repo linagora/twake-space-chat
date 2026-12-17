@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// The tile of a video message: its still, its duration and a play button;
-// it never plays here, a press opens the viewer (Clément, 2026-11-06).
 import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'

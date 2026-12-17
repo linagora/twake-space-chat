@@ -36,7 +36,6 @@ import { useShortcuts } from './shortcutPreferences'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-/** The directory is asked once the user stops typing for this long. */
 const SEARCH_DELAY_MS = 250
 
 type Option =
@@ -46,15 +45,6 @@ type Option =
   | { kind: 'person'; roomId: string; contact: Contact }
   | { kind: 'address'; roomId: string; via: readonly string[] }
 
-/**
- * Spotchat, Ctrl+K (⌘K on a Mac) anywhere, again to close it: the
- * conversations of the user first, then, as soon as something is typed, the
- * channels of the homeserver anyone may join (D42) and the messages this
- * device has read (the local index, D21), and the people of the address
- * book and the directory found by their name (D515). Enter opens the room,
- * joining it on the way, the message at its place, or the direct room with
- * the person, made if need be.
- */
 export function QuickSwitcher(): ReactElement | null {
   const { t, lang } = useI18n()
   const { clock, density } = useDisplayPreferences()
@@ -65,13 +55,11 @@ export function QuickSwitcher(): ReactElement | null {
   const { pathname } = useLocation()
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  // The results follow the field a render behind: typing stays smooth
   const deferredQuery = useDeferredValue(query)
   const [term, setTerm] = useState('')
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
   const [hasAsked, setHasAsked] = useState(false)
-  // The people whose direct room is being made: each of their rows waits (D365)
   const [openingUserIds, setOpeningUserIds] = useState<ReadonlySet<string>>(
     () => new Set()
   )
@@ -79,7 +67,6 @@ export function QuickSwitcher(): ReactElement | null {
   const { openSpotchat } = useShortcuts()
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
-  // The letters typed go to the field as soon as it shows
   useEffect(() => {
     if (isOpen) requestAnimationFrame(() => field.current?.focus())
   }, [isOpen])
@@ -109,12 +96,10 @@ export function QuickSwitcher(): ReactElement | null {
     enabled: isOpen && term !== ''
   })
 
-  // Found by their name, not only by the Matrix name of their direct room
   const people = useContactChoices(isOpen ? term : '', isOpen)
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent): void => {
-      // The key of Settings › Shortcuts, Ctrl or ⌘ K until changed
       if (matchesShortcut(openSpotchat, event, IS_MAC)) {
         event.preventDefault()
         if (isOpen) {
@@ -158,14 +143,12 @@ export function QuickSwitcher(): ReactElement | null {
     entry
   }))
   const joinedIds = new Set(entries.map(entry => entry.room.id))
-  // A stale answer of the directory never shows once the field is cleared
   const directory: Option[] =
     deferredQuery.trim() === ''
       ? []
       : publicRooms
           .filter(room => !joinedIds.has(room.roomId))
           .map(room => ({ kind: 'directory', roomId: room.roomId, room }))
-  // Only in the rooms still joined: a room left keeps its messages in the index
   const messages: Option[] =
     deferredQuery.trim() === ''
       ? []
@@ -176,7 +159,6 @@ export function QuickSwitcher(): ReactElement | null {
             roomId: message.roomId,
             message
           }))
-  // The people with no direct room yet: a press makes it
   const withRoom = new Set(
     entries.map(entry =>
       entry.room.kind === 'direct' ? entry.room.directUserId : undefined
@@ -186,8 +168,6 @@ export function QuickSwitcher(): ReactElement | null {
     .filter(contact => !withRoom.has(contact.userId))
     .map(contact => ({ kind: 'person', roomId: contact.userId, contact }))
   const roomEntries = new Map(entries.map(entry => [entry.room.id, entry]))
-  // A whole address of another server: its preview offers the join (D581),
-  // no request here
   const address = parseRoomAddress(query, userId.slice(userId.indexOf(':') + 1))
   const addressOption: Option | null = address
     ? { kind: 'address', roomId: address.roomId, via: address.via }
@@ -200,8 +180,6 @@ export function QuickSwitcher(): ReactElement | null {
     ...directory,
     ...messages
   ]
-  // Nothing to open by that name: offer to create it, once the directory
-  // answered (no flicker while the user types)
   const canCreate =
     query.trim() !== '' &&
     term === query.trim() &&
@@ -229,9 +207,6 @@ export function QuickSwitcher(): ReactElement | null {
     else void openRoom(option, input)
   }
 
-  // Making the room can take seconds: a second press or Enter on a person
-  // still being opened, the row's guard bypassed by the field's Enter, starts
-  // nothing, even with another person chosen in between
   const openPerson = async (
     userId: string,
     input: 'keyboard' | 'pointer'
@@ -239,7 +214,6 @@ export function QuickSwitcher(): ReactElement | null {
     if (openingUserIds.has(userId)) return
     setOpeningUserIds(current => new Set(current).add(userId))
     const result = await app.rooms.startDirectChat(userId, input)
-    // The others chosen meanwhile keep their own mark
     setOpeningUserIds(current => {
       const next = new Set(current)
       next.delete(userId)
@@ -262,7 +236,6 @@ export function QuickSwitcher(): ReactElement | null {
       return
     }
     if (option.kind === 'directory') {
-      // On approval (knock): a request, and no room to open until it is accepted
       const isOnApproval = option.room.access === 'approval'
       const result = isOnApproval
         ? await app.pages.followPage(option.room, input)
@@ -285,13 +258,11 @@ export function QuickSwitcher(): ReactElement | null {
       option.kind === 'message'
         ? `?event=${encodeURIComponent(option.message.messageId)}&q=${encodeURIComponent(term)}`
         : ''
-    // A room picked here is one to write in, even from the keyboard (D509)
     void navigate(`/rooms/${encodeURIComponent(option.roomId)}${at}`, {
       state: option.kind === 'message' ? null : { compose: true }
     })
   }
 
-  // The photo of the room, as in the room list; none keeps the initials
   const roomPhoto = (
     entry: RoomListEntry | undefined
   ): ReactElement | undefined =>
@@ -472,7 +443,6 @@ export function QuickSwitcher(): ReactElement | null {
                 name: 'quick_switcher_create_chosen',
                 input: 'pointer'
               })
-              // The name typed when no room matched, on the page of a new one
               void navigate(
                 createPath('group', pathname, { name: query.trim() })
               )

@@ -14,10 +14,6 @@ import { useI18n } from './useI18n'
 import { usePageCapture } from './usePageCapture'
 import { useSettingsSnapshot } from './useSettingsSnapshot'
 
-/**
- * The analytics choice, read from the account settings as the sync brings
- * them; `choose` keeps it there. Null without an analytics endpoint.
- */
 export function useAnalyticsConsent(): {
   choice: boolean | null | undefined
   choose: (isGranted: boolean) => void
@@ -25,7 +21,6 @@ export function useAnalyticsConsent(): {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const consent = app.settings.analyticsConsent
-  // The settings come with the first sync: read again once it answered
   const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
   const key = chatKeys.analyticsConsent(accountKey, syncState)
   const { data: choice } = useQuery({
@@ -43,12 +38,10 @@ export function useAnalyticsConsent(): {
   }
 }
 
-/** Asks once what may be measured; nothing without a target. */
 export function AnalyticsConsentBar(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const consent = useAnalyticsConsent()
-  // Asked only once the settings are known (they come with the first sync)
   const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
 
   if (!consent || syncState !== 'ready' || consent.choice !== null) return null
@@ -84,13 +77,6 @@ export function AnalyticsConsentBar(): ReactElement | null {
   )
 }
 
-/**
- * Reports each screen shown (`$pageview`) and left (`page_left`, with its
- * visible time), every click on a control (`ui_clicked`, its static test id
- * only, D404), its bursts (`ui_rage_clicked`) and dialog closed (`dialog_left`,
- * through `usePageCapture`), the session and, once a week, the options of the
- * browser (`settings_snapshot`, `useSettingsSnapshot`), once consent is given.
- */
 export function PageViews(): null {
   const { app } = useChatApp()
   const { pathname } = useLocation()
@@ -109,7 +95,6 @@ export function PageViews(): null {
   usePerformanceReport(app, isGranted)
   usePageCapture(current)
   useSettingsSnapshot(isGranted)
-  // Another room is another view shown, under the same pattern
   useEffect(() => {
     app.tracking.trackPage(view)
     const durationMs = viewClock.current.take()
@@ -128,8 +113,6 @@ export function PageViews(): null {
     app.tracking.trackUiAction({ name: 'session_started' })
   }, [app, isGranted])
   useEffect(() => {
-    // Capture phase, so that it runs before the flush of HttpAnalytics made on
-    // the same event: what is reported on hide leaves with it
     const onVisibility = (): void => {
       const visible = document.visibilityState !== 'hidden'
       viewClock.current.setVisible(visible)

@@ -8,7 +8,6 @@ interface FakeServer {
   close: () => Promise<void>
 }
 
-/** A server that answers what discovery reads, by path; 404 for the rest. */
 async function startServer(
   answers: (url: string) => Record<string, unknown> | null
 ): Promise<FakeServer> {
@@ -134,7 +133,6 @@ describe('discoverLogin', () => {
       '/_matrix/client/versions': VERSIONS,
       '/_matrix/client/v3/login': SSO_AND_PASSWORD
     }))
-    // Reached by an address that is not the loopback
     const outside = homeserver.url.replace('127.0.0.1', '0.0.0.0')
 
     await expect(discoverLogin(outside)).rejects.toThrow('insecure_homeserver')

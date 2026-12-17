@@ -1,6 +1,3 @@
-// A message is read only by a user who is there (DECISION.md D558): the room
-// open in a window or a tab left behind sends no read receipt, for the others
-// see « read » and the user would lose the unread count.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -31,9 +28,7 @@ test('a room open without the focus reads nothing until the user is back', async
     'While you were away'
   )
   const row = screen.getByTestId('room-row').filter({ hasText: name })
-  // The pointer rests on the row, whose hover hides the badge from sight
   await expect(row.getByTestId('unread-badge')).toHaveCount(1)
-  // What the others see comes from the server: nothing may reach it
   await new Promise(resolve => setTimeout(resolve, 3000))
   expect(await aliceThreadReceipt(roomId, eventId)).toBeNull()
   await expect(row.getByTestId('unread-badge')).toHaveCount(1)
@@ -60,7 +55,6 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
       body: spacePage(roomId)
     })
   )
-  // Signed in in this tab: the frames of Twake Space share its session (D16)
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(SPACE_PAGE)
@@ -69,7 +63,6 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
     timeout: 30_000
   })
 
-  // The user clicks in the page of Space: the frame loses the focus for good
   await browser.evaluate(() => {
     const frame = document.querySelector<HTMLIFrameElement>(
       'iframe[title="Chat"]'
@@ -90,7 +83,6 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
     .poll(() => aliceThreadReceipt(roomId, eventId), { timeout: 15_000 })
     .toBe('main')
 
-  // Off to another tab of Space: the frame stays mounted, visible to itself
   await screen.getByRole('heading', { name: 'Space' }).hover()
   const afterLeaving = await bobSays(roomId, 'Written after leaving')
   await expect(chat.getByTestId('timeline')).toContainText(
@@ -123,7 +115,6 @@ test('in Twake Space, leaving by a click for a tab it hides reads nothing', asyn
   })
   await chat.getByTestId('composer-input').click()
 
-  // A click on the page of Space, then what its KeptAlive does to a tab it leaves
   await screen.getByRole('heading', { name: 'Space' }).click()
   await browser.evaluate(() => {
     const frame = document.querySelector<HTMLIFrameElement>(

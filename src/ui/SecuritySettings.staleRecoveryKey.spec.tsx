@@ -18,18 +18,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-/*
- * Need of issue #1571: a user copied the « Recovery key » of Settings ›
- * Security (kept by ToM, D14) and pasted it into « Verify this device »: it
- * was refused. Another client had reset the identity, so the key ToM keeps
- * opens nothing. Settings must not offer as valid a key that does not open the
- * secret storage of this account.
- *
- * Observable assumed (product choice): `app.encryption.checkKeptKey()`
- * answers 'matches' | 'stale' | 'unknown' (vault down or no key), null without
- * a vault; the row reads it.
- */
-
 const ACCOUNT = '@a:localhost'
 const UNVERIFIED = {
   isDeviceVerified: false,
@@ -116,7 +104,6 @@ describe('SecuritySettings, a recovery key kept by ToM that no longer matches', 
   })
 
   it('keeps offering the copy when the match cannot be told (benefit of the doubt)', async () => {
-    // ToM answers the key but the check cannot run: no false alarm
     const vault = new InMemoryRecoveryVault({ recoveryKey: 'right-key' })
     const { app } = setup(vault)
     app.encryption.checkKeptKey = (): Promise<'unknown'> =>

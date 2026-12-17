@@ -18,8 +18,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { InfoPanel } from './InfoPanel'
 import { ChatAppProvider } from './chatAppContext'
 
-// D946: the info of a room, on a supervised bot account, is read only until
-// the room is taken over: no « Edit » of the room.
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,

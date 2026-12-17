@@ -1,11 +1,3 @@
-// One suite of behaviours for `TaskEditor`, run against the in-memory fake
-// (`npm test`) and against the adapter of Twake Tasks with its server played
-// (`TwakeTasks.spec.ts`), so that the two keep saying the same (D446).
-//
-// The card of a task changes its section and its assignees in Tasks. Unlike
-// the reader, the editor never hides a failure: a refusal, a board the
-// reader may not edit and a server down all reject, so that the card can put
-// the old value back and say so.
 import {
   type TaskEditor,
   type TaskOptions
@@ -13,18 +5,10 @@ import {
 
 export interface TaskEditorSubject {
   port: TaskEditor
-  /** A board the reader may edit, what it offers, and one of its tasks. */
   board: { boardId: string; taskId: string; options: TaskOptions }
-  /** A board the reader may not edit, or that is not there. */
   forbiddenBoardId: string
-  /** A section of another board. */
   foreignSectionId: string
-  /** A person who is not a member of the board. */
   strangerUserId: string
-  /**
-   * What the same Tasks then says of the task `board.taskId`: its section
-   * and its assignees, by id. Null: it says nothing of it.
-   */
   readBack: () => Promise<{
     sectionId: string | null
     assigneeIds: string[]

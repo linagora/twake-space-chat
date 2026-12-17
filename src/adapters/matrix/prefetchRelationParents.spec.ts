@@ -15,19 +15,6 @@ import { SlidingSyncSdk } from 'matrix-js-sdk/lib/sliding-sync-sdk'
 
 import { prefetchRelationParents } from './prefetchRelationParents'
 
-/*
- * When the list starts, the parents of the relations (reactions, edits, poll
- * answers) whose message is not loaded are asked to the server IN PARALLEL as
- * soon as a sliding sync response arrives, not one by one: the SDK awaits
- * each one in turn (Room.addLiveEvents), and with 80 ms per request 35 of
- * them held the first row of the list back by 5.6 s (perf audit, 2026-12-03).
- * Nothing else changes for the user: a relation lands where it landed before.
- *
- * Driven on the real client, SlidingSync and SlidingSyncSdk of the SDK; the
- * network is one `fetchFn` that plays the server: the sliding sync answers
- * once, `/rooms/{id}/event/{id}` answers from a table, when the test opens it.
- */
-
 const ME = '@me:hs.test'
 const BASE = 'https://hs.test'
 const ROOM_A = '!a:hs.test'
@@ -82,7 +69,6 @@ const relation = (
   id: string,
   type: string,
   relType: string,
-  // unknown: the wire carries what anyone sends
   parentId: unknown,
   extra: Record<string, unknown> = {}
 ): Wire =>
@@ -114,22 +100,15 @@ const json = (status: number, body: unknown): Response =>
 
 interface Harness {
   client: MatrixClient
-  /** Ids of the events asked to the server, in the order of the requests. */
   asked: string[]
-  /** Ids the server answered. */
   answered: string[]
-  /** The server knows these events (what `/event/` answers). */
   known: Map<string, Wire>
-  /** Ids that fail with a 500 on their first `n` requests. */
   failures: Map<string, number>
-  /** Lets the server answer the `/event/` requests it holds. */
   open: () => void
-  /** A response of the sliding sync, then the end of the processing of it. */
   respond: (rooms: Record<string, Wire[] | undefined>) => Promise<void>
   stop: () => void
 }
 
-/** A `/event/` request of `fetchFn`, its event id and room. */
 const EVENT_URL = /\/rooms\/([^/]+)\/event\/([^/?]+)/
 
 function harness(
@@ -189,7 +168,6 @@ function harness(
     accessToken: 'token',
     fetchFn
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const sync = new SlidingSync(
     BASE,
@@ -217,7 +195,6 @@ function harness(
     rooms: Record<string, Wire[] | undefined>
   ): Promise<void> => {
     const until = syncCount
-    // the loop has sent its request for this response
     await poll(() => nextResponse !== undefined && syncCount >= until)
     const done = new Promise<void>(resolve => completed.push(resolve))
     const body = {
@@ -231,7 +208,6 @@ function harness(
             initial: true,
             required_state: [],
             joined_count: 1,
-            // undefined: a room the server has no timeline to send for
             timeline: timeline?.map(event => ({ ...event }))
           }
         ])
@@ -276,9 +252,6 @@ const onUnhandled = (reason: unknown): void => {
   unhandled.push(reason)
 }
 
-// The SDK sets a timer for the timeout of each request (40 s on the sliding
-// sync, `timeoutSignal` of its http-api) and never clears it: left alone, the
-// timers keep Jest from exiting. Those long ones do not hold the process.
 const realSetTimeout = global.setTimeout
 beforeAll(() => {
   global.setTimeout = ((fn: () => void, ms?: number): NodeJS.Timeout => {
@@ -292,7 +265,6 @@ afterAll(() => {
 })
 
 beforeEach(() => {
-  // The SDK logs every request and every ignored event on the console
   jest.spyOn(console, 'debug').mockImplementation(() => undefined)
   jest.spyOn(console, 'warn').mockImplementation(() => undefined)
   jest.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -337,7 +309,6 @@ describe('the parents of the relations asked in parallel', () => {
       [ROOM_C]: [reaction('$rc1', '$c1')]
     })
 
-    // The server has answered nothing yet: a serial client has asked one
     await poll(() => h.asked.length >= 5)
     expect(h.answered).toEqual([])
     expect([...h.asked].sort()).toEqual(['$a1', '$a2', '$b1', '$b2', '$c1'])
@@ -407,8 +378,6 @@ describe('where a relation lands, as without the prefetch', () => {
       [ROOM_B]: [message('$m2')]
     })
 
-    // The SDK keeps such a relation in the aggregates of the room, not in
-    // its live timeline (canContain), with the prefetch as without it
     const room = h.client.getRoom(ROOM_A)
     expect(liveIds(h, ROOM_A)).toEqual(['$m1'])
     expect(aggregated(room, '$old', 'm.annotation', 'm.reaction')).toEqual([
@@ -437,9 +406,6 @@ describe('where a relation lands, as without the prefetch', () => {
   })
 
   it('treats a live redaction of such a reaction as it does without the prefetch', async () => {
-    // Today the SDK cannot find that reaction in a timeline, so the
-    // redaction leaves it aggregated: the need says "removes it", see the
-    // report; this pins that the prefetch changes nothing about it
     const outcome = async (prefetch: boolean): Promise<string[]> => {
       const h = harness({ prefetch })
       current = h
@@ -471,7 +437,6 @@ describe('where a relation lands, as without the prefetch', () => {
   })
 
   it('counts a relation in the clear on an encrypted event: its parent is asked with the others', async () => {
-    // The wire content of an encrypted event keeps `m.relates_to` in the clear
     const h = start({ holdEvents: true })
     h.known.set('$a1', message('$a1'))
     h.known.set('$old', message('$old'))
@@ -497,10 +462,6 @@ describe('where a relation lands, as without the prefetch', () => {
 })
 
 describe('what the screens read: the timelines and the incoming notice', () => {
-  // The unread count (readState) reads the events of the live timeline and of
-  // the threads; the notice of an incoming message (subscribeToIncoming)
-  // reads RoomEvent.Timeline. Same events, same order, with and without the
-  // prefetch: same count, same notice.
   const outcome = async (prefetch: boolean): Promise<unknown> => {
     const seen: string[] = []
     const h = harness({ prefetch }, client => {
@@ -552,7 +513,6 @@ describe('a parent request that fails', () => {
       [ROOM_B]: [message('$m2')]
     })
 
-    // The sync went on: the other room is there, the relation is not lost
     expect(liveIds(h, ROOM_B)).toContain('$m2')
     expect(liveIds(h, ROOM_A)).toContain('$m1')
     const room = h.client.getRoom(ROOM_A)
@@ -590,9 +550,6 @@ describe('what is not asked', () => {
   })
 
   it('does not start the request of a state event that carries a relation to a missing parent', async () => {
-    // The SDK asks that parent itself, later; the prefetch starts only the
-    // parents of real relations, so while the server holds its answers only
-    // the one of the first room is asked (the SDK waits on it)
     const h = start({ holdEvents: true })
     h.known.set('$p', message('$p'))
     const response = h.respond({
@@ -658,7 +615,6 @@ describe('a response the prefetch must not choke on', () => {
       [ROOM_B]: [reaction('$r1', '$b1'), reaction('$r2', '$b2')]
     })
 
-    // Both parents asked before the first answer: a serial client asks one
     await poll(() => h.asked.length >= 2)
     expect([...h.asked].sort()).toEqual(['$b1', '$b2'])
 
@@ -703,7 +659,6 @@ describe('a read of an event by someone else', () => {
     await response
     const before = h.asked.filter(id => id === '$old').length
 
-    // The thread root of a thread is read later, edited since
     h.known.set('$old', message('$old', { edited: true }))
     const read = await h.client.fetchRoomEvent(ROOM_A, '$old')
     const again = await h.client.fetchRoomEvent(ROOM_A, '$old')
@@ -716,8 +671,6 @@ describe('a read of an event by someone else', () => {
 
 describe('a prefetched parent nobody takes', () => {
   it('is dropped once the response is processed: a later read of it goes to the server', async () => {
-    // The SDK learns the thread root from the reply it asked first, and no
-    // more asks the root itself: the prefetch had started it, nobody takes it
     const h = start()
     h.known.set('$reply', reply('$reply', '$root'))
     h.known.set('$root', message('$root'))

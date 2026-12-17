@@ -17,23 +17,6 @@ import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { MatrixTimelines } from './MatrixTimelines'
 
-// Issue #1448: in an encrypted room the client alone can tell whether a
-// message was encrypted, and by which device; the homeserver is not trusted
-// for it. Each message read gets a `shield`, absent when the encryption
-// vouched for it:
-// - `not_encrypted`: an `m.room.message` that arrived in the clear in a room
-//   encrypted by its state or by what the crypto remembers
-//   (`CryptoApi.isEncryptionEnabledInRoom`). The SDK says nothing of it:
-//   `getEncryptionInfoForEvent` answers null for a clear event, and
-//   `EventShieldReason.SENT_IN_CLEAR` « has never been used » (types of
-//   matrix-js-sdk 43, crypto-api/index.d.ts);
-// - `unverified_device`: an encrypted message the crypto gives a red shield
-//   for a device its owner did not sign (`UNSIGNED_DEVICE`), a device it
-//   does not know (`UNKNOWN_DEVICE`), or a device of another user than the
-//   sender (`MISMATCHED_SENDER`), as `getEncryptionInfoForEvent` answers.
-// A grey shield for a person not verified (`UNVERIFIED_IDENTITY`) is no
-// mark: it would be on nearly every message.
-
 const ROOM_ID = '!room:twake.app'
 const ME = '@me:twake.app'
 const MALLORY = '@mallory:twake.app'
@@ -62,7 +45,6 @@ const textEvent = (
     content: { msgtype: 'm.text', body: `text of ${eventId}`, ...extra }
   })
 
-/** A message that arrived encrypted, decrypted on this device. */
 const decrypted = (
   eventId: string,
   sender: string,
@@ -79,13 +61,9 @@ const decrypted = (
 }
 
 interface Setup {
-  /** The room holds m.room.encryption in its state. */
   hasEncryptionState: boolean
-  /** The crypto remembers the room as encrypted. */
   cryptoRemembers: boolean
-  /** What the crypto says of each encrypted event, by id. */
   infos?: Record<string, EventEncryptionInfo>
-  /** The crypto fails to tell the encryption of an event. */
   infoFails?: boolean
 }
 

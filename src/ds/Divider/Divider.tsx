@@ -1,7 +1,3 @@
-// Local design system: the lines between the messages. « Today », « Monday 5
-// October » between two days; the « New messages » line above the first
-// message that was unread when the room opened, as the Flutter Twake Chat
-// draws it: a rule, then the words in the middle. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'

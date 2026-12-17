@@ -19,33 +19,23 @@ import { makeShrinkingTransport } from './shrinkScreenshots'
 interface SentryOptions {
   dsn: string
   environment: string
-  /** A path of the own origin the envelopes go through, or null. */
   tunnel: string | null
   release: string
-  /** Adds the feedback integration, without Sentry's own button. */
   isFeedbackEnabled: boolean
 }
 
-/** Texts of the feedback form, by the name of Sentry's label. */
 export type FeedbackLabels = Readonly<Record<string, string>>
 
 export interface StartedSentry {
   handlers: ReactErrorHandlers
-  /** Opens the feedback form when `el` is clicked; the result detaches it. */
   attach: (el: HTMLElement, labels: FeedbackLabels) => () => void
-  /** Follows the theme of the app in the feedback form. */
   setColorScheme: (scheme: 'light' | 'dark' | 'system') => void
-  /** An error met out of the page (the shared worker), grouped by where. */
   report: (
     error: Error,
     area: string,
     operation: string,
     cause?: DiagnosticCause
   ) => void
-  /**
-   * Sends what Sentry still holds, `timeoutMs` at most: false when it could
-   * not send everything in time. Asked before the page reloads by itself.
-   */
   flush: (timeoutMs: number) => Promise<boolean>
 }
 
@@ -69,14 +59,12 @@ function causeTags(
   }
 }
 
-/** Sends an error met out of the page, tagged and fingerprinted by cause. */
 function captureDiagnostic(
   error: Error,
   area: string,
   operation: string,
   cause?: DiagnosticCause
 ): void {
-  // A warning of the SDK is the trail of a later error, not an issue
   if (operation === 'warn') {
     addBreadcrumb({ category: area, level: 'warning', message: error.message })
     return
@@ -89,25 +77,18 @@ function captureDiagnostic(
       area,
       operation,
       ...causeTags(errcode, status, errorClass, eventType),
-      // A tag only, out of the fingerprint: one issue whatever was left
       ...(storageLeft && { storage_left: storageLeft })
     },
-    // one issue per cause, as « Error sending event » hides it
     fingerprint: [
       area,
       operation,
       error.name,
       ...(cause ? [errcode ?? '', status ?? '', errorClass ?? ''] : []),
-      // Added only when known: the other issues keep their fingerprint
       ...(eventType ? [eventType] : [])
     ]
   })
 }
 
-/**
- * Starts Sentry: errors of the page, tagged with the app and its version, and
- * the user feedback form. No user is set: the Matrix id is personal (D40).
- */
 export function startSentry(options: SentryOptions): StartedSentry {
   const feedback = options.isFeedbackEnabled ? makeFeedbackIntegration() : null
   init({
@@ -119,8 +100,6 @@ export function startSentry(options: SentryOptions): StartedSentry {
     initialScope: { tags: { app: 'twake-chat' } },
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
-    // The sync integration, bundled: the async one loads its code from
-    // Sentry's CDN, which `script-src 'self'` refuses
     integrations: feedback ? [feedback] : []
   })
   return {

@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// « Create a task » in the menu of a message (ToM-Private#13): with
-// TWAKE_TASKS_URL, the form of Twake Tasks in a dialog of Chat (a cozy-stack
-// intent, behind the port `TaskCreator`: here its fake, Tasks played by the
-// test), prefilled with the message, its author, its room and its link; the
-// user completes and saves. It needs no assistant. Signed out, Chat signs in
-// first; when the form cannot show, `<tasks>/?new=task` opens in a tab. As
-// « Schedule a meeting » (D672). Without TWAKE_TASKS_URL, the item still asks
-// the assistant (D201). With both, the menu offers the form and, as its own
-// item, « Create a task with the assistant » (2026-12-09).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   act,
@@ -48,7 +39,6 @@ import { withToasts } from '@/test/withToasts'
 import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
 
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -91,16 +81,11 @@ const TASK = {
 }
 
 interface Seed {
-  /** TWAKE_TASKS_URL; null: unset. */
   tasksUrl?: string | null
-  /** The form of Tasks in Chat; null: no stack of the workplace. */
   creator?: InMemoryTaskCreator | null
-  /** The assistant of the user; absent: none. */
   bot?: MyBot
   message?: Partial<Message>
-  /** Inside the frame of Twake Space. */
   isEmbedded?: boolean
-  /** The room list: never answers, or answers without the room. */
   roomList?: 'pending' | 'without the room'
 }
 
@@ -186,30 +171,24 @@ function renderPane(seed: Seed = {}): {
   return {
     repository,
     analytics,
-    // The tests that give none never read it
     creator: creator ?? new InMemoryTaskCreator(),
     unmount
   }
 }
 
-/** Lets the reads of the pane, or a late answer, come before counting. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
   })
 
-/** The menu of the « … » of the message, open. */
 async function openMenu(): Promise<void> {
-  // The toolbar is mounted for the message the pointer is on
   hoverOn(await screen.findByTestId('message'))
   const more = await screen.findByTestId('message-more')
-  // The assistant of the user is read by then
   await settle()
   fireEvent.click(more, { detail: 1 })
   await screen.findByRole('menuitem', { name: 'Copy message link' })
 }
 
-/** The « AI » item of the menu (D907), open on its submenu. */
 async function openAi(): Promise<void> {
   fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }), {
     detail: 1
@@ -224,7 +203,6 @@ async function chooseCreateTask(): Promise<void> {
   fireEvent.click(screen.getByRole('menuitem', { name: CREATE }), { detail: 1 })
 }
 
-/** « Create a task », chosen: the dialog, and the form asked for in it. */
 async function openTaskForm(creator: InMemoryTaskCreator): Promise<{
   dialog: HTMLElement
   draft: InMemoryTaskCreator['asked'][number]['draft']
@@ -237,7 +215,6 @@ async function openTaskForm(creator: InMemoryTaskCreator): Promise<{
     if (!last) throw new Error('No form of Tasks asked for yet')
     return last
   })
-  // Tasks shows in the dialog, nowhere else
   expect(dialog.contains(asked.container)).toBe(true)
   return { dialog, draft: asked.draft }
 }
@@ -299,8 +276,6 @@ describe('« Create a task » on a message', () => {
       }
     })
 
-    // Clément, 2026-12-09: « both must be possible », by hand and through the
-    // assistant (reverses the « in place of » of D837)
     it('offers both the form and a request to the assistant, each its own item, with Twake Tasks and an assistant', async () => {
       renderPane({ bot: BOT })
 
@@ -522,8 +497,6 @@ describe('« Create a task » on a message', () => {
       expect(creator.signInCount).toBe(0)
     })
 
-    // The bubble gives a name its capital on screen (D209, D383): the task
-    // says the author as the user read it
     it.each([
       ['a name typed without a capital', 'bob', 'Bob'],
       [
@@ -547,7 +520,6 @@ describe('« Create a task » on a message', () => {
 
       const { draft } = await openTaskForm(creator)
 
-      // Its punctuation escaped as in any name
       expect(draft.description).toContain(
         '\n\n\\@bob\\:twake\\.test · General\n'
       )
@@ -587,7 +559,6 @@ describe('« Create a task » on a message', () => {
 
         expect(draft.title).toBe('Fix the login page')
         expect(draft.description).toContain('Bob')
-        // The id, its punctuation escaped as in any name
         expect(draft.description).toContain('Bob · \\!room\\:twake\\.test\n')
         expect(draft.description).toContain(
           messageLink(window.location.origin, ROOM, '$m')
@@ -810,7 +781,6 @@ describe('« Create a task » on a message', () => {
       expect(link.getAttribute('href')).toBe(url)
       expect(link.getAttribute('target')).toBe('_blank')
       expect(link.getAttribute('rel')).toMatch(/noopener|noreferrer/)
-      // The user opens it, never Chat, and the room hears nothing
       await settle()
       expect(tabs.opened()).toEqual([])
       expect(repository.sentMessages).toEqual([])
@@ -914,7 +884,6 @@ describe('« Create a task » on a message', () => {
         detail: 1
       })
 
-      // Nothing awaited since the click: a popup opened later is blocked
       expect(creator.signInCount).toBe(1)
       await screen.findByRole('dialog', { name: CREATE })
       await waitFor(() => {
@@ -957,8 +926,6 @@ describe('« Create a task » on a message', () => {
       })
     })
 
-    // The default Snackbar of twake-mui hides after 2 s: the link would go
-    // before it is read. Through the toast host it stays until closed (D636).
     it('keeps the link to Tasks past the 2 s of a default toast', async () => {
       stubTabs(true)
       renderPane({
@@ -1092,7 +1059,6 @@ describe('« Create a task » from the composer tells the room (updates D837, D9
     Element.prototype.scrollIntoView = () => undefined
   })
 
-  /** « Create a task » of the « + » of the composer, its form shown. */
   async function openFromPlus(creator: InMemoryTaskCreator): Promise<void> {
     fireEvent.click(await screen.findByTestId('composer-attach'))
     await settle()

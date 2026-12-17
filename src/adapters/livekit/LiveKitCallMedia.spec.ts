@@ -30,13 +30,10 @@ let mockCanChooseOutput = false
 let mockCanPlaybackAudio = true
 const mockStartAudio = jest.fn<Promise<void>, []>()
 
-// livekit-client does not load in jsdom (no TextEncoder): what the adapter
-// asks of it stands in
 jest.mock('./e2eeWorker', () => ({ newE2eeWorker: jest.fn() }))
 jest.mock('livekit-client', () => ({
   BaseKeyProvider: Object,
   RoomEvent: { Disconnected: 'disconnected' },
-  // As LiveKit: a numeric enum, so a value gives back its name
   DisconnectReason: {
     UNKNOWN_REASON: 0,
     0: 'UNKNOWN_REASON',
@@ -299,7 +296,6 @@ describe('joining a call', () => {
 })
 
 describe('the devices of the next call', () => {
-  /** What the room of the next call is told to use. */
   const nextCallOptions = async (): Promise<unknown> => {
     await inCall()
     return mockNewRoom.mock.lastCall?.[0]
@@ -455,7 +451,6 @@ describe('the devices of the next call', () => {
     }
   })
 
-  /** What the screen before a call shows as picked, no call open. */
   const shownBeforeCall = async (
     kind: 'audioinput' | 'videoinput'
   ): Promise<string | null> =>
@@ -612,7 +607,6 @@ describe('a disconnection of the media the user did not ask for', () => {
     jest.resetAllMocks()
     mockHandlers.clear()
     mockRoomConnect.mockResolvedValue()
-    // As LiveKit: leaving on purpose is reported as CLIENT_INITIATED
     mockRoomDisconnect.mockImplementation(() => {
       mockEmit('disconnected', CLIENT_INITIATED)
       return Promise.resolve()
@@ -664,7 +658,6 @@ describe('a disconnection of the media the user did not ask for', () => {
 })
 
 describe('the captions of a call', () => {
-  // A text stream of LiveKit: a segment's text arrives chunk by chunk
   const stream = (
     id: string,
     chunks: string[],

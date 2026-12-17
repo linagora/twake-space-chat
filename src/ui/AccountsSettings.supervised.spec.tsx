@@ -17,10 +17,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { AccountMenuItems } from './AccountsSettings'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * D946: the account switcher shows a supervised bot account with the label
- * « Bot · supervised »; a person's account has none.
- */
 const ALICE = '@alice:test'
 const BOT = '@bot.alice.hermes:test'
 

@@ -37,7 +37,6 @@ const noPersonalData = (diagnostics: InMemoryDiagnostics): void => {
   expect(diagnostics.reports[0]?.context.area).toBe('sdk')
 }
 
-// The real client, with its network and crypto replaced on the prototype
 function fakeClient(crypto: Record<string, unknown>, query: jest.Mock): void {
   const proto = MatrixClient.prototype
   jest.spyOn(proto, 'initRustCrypto').mockResolvedValue(undefined)
@@ -51,8 +50,6 @@ function fakeClient(crypto: Record<string, unknown>, query: jest.Mock): void {
     .mockImplementation(query as never)
 }
 
-// Issue 738: three failures of the start vanished. Each goes to the
-// diagnostics once, and what the user gets stays as it was.
 describe('startMatrixChat failures that must leave a trace', () => {
   afterEach(() => {
     jest.restoreAllMocks()
@@ -79,8 +76,6 @@ describe('startMatrixChat failures that must leave a trace', () => {
 
   describe('after another device verified this one', () => {
     const KEY_CACHED = CryptoEvent.KeyBackupDecryptionKeyCached
-    // What the SDK throws when the store has no backup key (rust-crypto.ts,
-    // restoreKeyBackup): Sentry TWAKE-CHAT-29, issue 1333
     const NO_KEY = 'No decryption key found in crypto store'
 
     interface Device {
@@ -88,22 +83,15 @@ describe('startMatrixChat failures that must leave a trace', () => {
       chat: MatrixChat
       diagnostics: InMemoryDiagnostics
       restoreKeyBackup: jest.Mock
-      /** The other device sent the backup key: the SDK caches it and says so. */
       receiveBackupKey: () => void
-      /** What listens to the SDK and what waits, before the verification. */
       idle: { listeners: number; timers: number }
       pending: () => { listeners: number; timers: number }
     }
 
-    /**
-     * A device as the SDK shows it around the backup key: no key in its store
-     * until another device sends it, and a restore that fails without one.
-     */
     async function verifiedDevice(
       options: {
         hasBackupKey?: boolean
         checkKeyBackupAndEnable?: jest.Mock
-        /** The restore itself, once the key is there. */
         restore?: () => Promise<unknown>
       } = {}
     ): Promise<Device> {
@@ -177,7 +165,6 @@ describe('startMatrixChat failures that must leave a trace', () => {
       noPersonalData(device.diagnostics)
     })
 
-    // A real failure, with the key in the store: still for Sentry
     it('reports a failed restore of the history once, as restore-key-backup, and the callback still resolves', async () => {
       const failure = new Error('restore failed')
       const device = await verifiedDevice({
@@ -207,8 +194,6 @@ describe('startMatrixChat failures that must leave a trace', () => {
       expect(device.pending()).toEqual(device.idle)
     })
 
-    // Issue 1333: the other device sends the backup key after the
-    // verification is done; « no key yet » is no error
     describe('while the backup key has not arrived', () => {
       it('reports nothing and does not try to restore the history', async () => {
         const device = await verifiedDevice()
@@ -289,8 +274,6 @@ describe('startMatrixChat failures that must leave a trace', () => {
         )
       })
 
-      // The other device sends no secret, or the account has no key backup.
-      // D756, to confirm: the wait ends between 30 s and 10 min
       it('reports nothing and waits no longer when the key has not arrived after 10 min', async () => {
         const device = await verifiedDevice()
         await device.onVerified()

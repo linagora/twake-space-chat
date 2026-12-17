@@ -10,9 +10,6 @@ import {
 const HOUR = 3_600_000
 const BOB = { userId: '@bob:twake.app', name: 'Bob' }
 
-// Issue #1185, « Schedule message »: a delayed `m.room.message` (MSC4140,
-// unstable prefix) the homeserver sends at its time. The port is
-// `MatrixChatRepository.scheduledMessages`.
 describe('MatrixChatRepository.scheduledMessages, scheduling', () => {
   let homeserver: DelayedHomeserver
 
@@ -87,7 +84,6 @@ describe('MatrixChatRepository.scheduledMessages, scheduling', () => {
     const [now, later] = homeserver.sends()
     expect(homeserver.sends()).toHaveLength(2)
     expect(now?.query).not.toHaveProperty(['org.matrix.msc4140.delay'])
-    // The array form: jest reads the dots of a string as a path
     expect(later?.query).toHaveProperty(['org.matrix.msc4140.delay'])
     expect(later?.body).toEqual(now?.body)
     expect(later?.body).toMatchObject({

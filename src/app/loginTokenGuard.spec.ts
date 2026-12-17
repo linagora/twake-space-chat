@@ -1,9 +1,5 @@
 import { refuseForeignLoginToken } from './loginTokenGuard'
 
-// Issue #1447: the login token from the add-account popup is handed to the
-// server being added only after the homeserver of every account already in
-// the browser (and the deployment) has refused it.
-
 const DEPLOYMENT = 'https://deploy.test'
 const SECOND = 'https://second.test'
 const ADDED = 'https://added.test'

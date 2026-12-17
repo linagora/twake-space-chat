@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-// Designer request (2026-12-10), « All on the left » only (`isAllLeft`, a
-// flat row); the bubbles stay as they are:
-// 1. the name of the author in the header has the font size and the line
-//    height of the message text, and stays at weight 600;
-// 2. the avatar column and the content column are 16 px apart;
-// 3. the time in the header is in `text.secondary`, not `text.disabled`;
-// 4. the name and the time stand on one baseline.
 import { screen, within } from '@testing-library/react'
 
 import { useTheme } from '@linagora/twake-mui'
@@ -34,7 +27,6 @@ const render = (props: Partial<MessageBubbleProps> = {}): void => {
   )
 }
 
-/** The text colours of the theme the app renders with, read where it renders. */
 function themeColours(): { secondary: string; disabled: string } {
   let read = { secondary: '', disabled: '' }
   function ReadTheme(): null {
@@ -79,7 +71,6 @@ describe('flat row: 16 px between the avatar and the content', () => {
 
   it('spaces the avatar column and the content column by 16 px', () => {
     render()
-    // header < content column < frame of the row
     const frame = header().parentElement?.parentElement
     if (!frame) throw new Error('the row has no frame')
     expect(getComputedStyle(frame).gap).toBe('16px')

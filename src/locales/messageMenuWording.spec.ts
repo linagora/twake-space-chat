@@ -1,7 +1,3 @@
-// The words of the menu of a message (Clément, 2026-12-09): « Copy link » is
-// the link of the web address in the text, « Copy message link » the link to
-// the message, so two items never share a label; « Download » offers
-// « To Twake Drive » and « To my device ».
 import de from './de.json'
 import en from './en.json'
 import es from './es.json'

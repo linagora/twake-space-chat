@@ -241,7 +241,6 @@ describe('the public page of a room (D112)', () => {
 
   it('is none for a history kept to members, an encrypted room or a space', () => {
     expect(publicPagePath({ ...room, isWorldReadable: false })).toBeNull()
-    // A public channel that is only joined has no page (ToM-Server#27)
     expect(
       publicPagePath({ ...room, isWorldReadable: false, isOpenToAll: true })
     ).toBeNull()
@@ -278,7 +277,6 @@ describe('the roles of the Permissions view', () => {
   })
 
   it('shows a member of a Broadcast, who cannot post, as read only, not Member', () => {
-    // In a Broadcast the default level (0) is below the one that posts (50)
     expect(permissionRoleOf(member(true), broadcast)).toBe('readOnly')
     expect(
       permissionRoleOf({ ...member(true), powerLevel: 0 }, broadcast)
@@ -321,7 +319,6 @@ describe('the roles of the Permissions view', () => {
 describe('ownershipAction (D95, D346)', () => {
   const owner = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
   const below12 = { ...owner, canTransferOwnership: true }
-  // A creator of a room v12 sits above every level
   const v12 = { ...owner, ownPowerLevel: Infinity, canAddOwner: true }
   const member = (
     powerLevel: number,

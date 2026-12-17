@@ -1,14 +1,4 @@
 /** @jest-environment jsdom */
-// « All on the left » (Clément, 2026-12-10): the read tick of an own message
-// stands at the END of the text line, right after the text (like the marks),
-// wrapping under it only when the line is full. The seen avatars and the
-// footer stay on the line under the message. The tick is never in the header.
-// Reason: ticks only show in the « Ticks only » style, where no avatars show,
-// so the tick no longer shares the line of the avatars (reverses PR #1613,
-// 2026-12-08). The bubble layout is unchanged: the tick stays in the time row.
-//
-// jsdom lays nothing out: the spec reads the DOM (order, containment) and the
-// flex rules of the page.
 import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -38,21 +28,18 @@ const text = (): HTMLElement => screen.getByText('hello flat')
 const follows = (a: HTMLElement, b: HTMLElement): boolean =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-/** The status element of the flat row (the tick stands in it). */
 const statusEl = (): HTMLElement => {
   const el = tick().closest<HTMLElement>('[data-flat-status]')
   if (!el) throw new Error('the tick is not in a [data-flat-status] element')
   return el
 }
 
-/** The box of the text: the parent of the status, which holds the text too. */
 const textBox = (): HTMLElement => {
   const box = statusEl().parentElement
   if (!box) throw new Error('no text box')
   return box
 }
 
-/** The status sits in the text box, after the body, outside the header and the avatars line. */
 const expectTickAfterText = (): void => {
   const box = textBox()
   expect(box.contains(text())).toBe(true)
@@ -64,7 +51,6 @@ const expectTickAfterText = (): void => {
   expect(box.contains(screen.queryByTestId('seen-by'))).toBe(false)
 }
 
-/** The avatars stand on a line after the text, which does not hold the tick. */
 const expectAvatarsUnderText = (): void => {
   const avatars = screen.getByTestId('seen-by')
   const line = avatars.parentElement?.closest('div')
@@ -130,10 +116,6 @@ describe('MessageBubble, all on the left: the tick ends the text line', () => {
   })
 })
 
-// Like Telegram (Clément, 2026-12-15): the status ends the LAST line of the
-// text when it has room, goes under it at the bottom right when that line is
-// full, and follows a short text closely. The room at the end of the text is a
-// CSS pseudo-element, not testable in jsdom.
 describe('MessageBubble, all on the left: the status is pinned at the bottom right of the text', () => {
   it('the text box shrinks to its content, never wider than its column, and positions the status', () => {
     render()

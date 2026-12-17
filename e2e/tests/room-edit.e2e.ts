@@ -1,7 +1,3 @@
-// The pen of the info of a room (D104): its picture, name and description,
-// changed in the right panel (D236) by who may, absent for the others. A direct message
-// keeps the name of the other person; its encryption is a switch of the info,
-// for good (D203, D299), and it is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -23,7 +19,6 @@ const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
 type Browser = Fixtures['browser']
 
-/** Whether the avatar inside the element of `testId` draws a picture, within 30 s. */
 async function showsPicture(
   browser: Browser,
   testId: string
@@ -77,10 +72,7 @@ test('the owner of a room changes its picture, name and description from its inf
   await screen.getByTestId('info-edit').click()
   const edit = screen.getByTestId('edit-room')
   await expect(screen.getByTestId('edit-room-name')).toHaveValue(name)
-  // Its encryption too, off until turned on (D203)
   await expect(screen.getByTestId('edit-room-encrypted')).not.toBeChecked()
-  // The pen on the picture is drawn whole and visible: not clipped, its pen
-  // in a colour other than its own background
   const pen = await browser.evaluate(() => {
     const button = document.querySelector('[data-testid="edit-room-avatar"]')
     const svg = button?.querySelector('svg')
@@ -108,7 +100,6 @@ test('the owner of a room changes its picture, name and description from its inf
   await screen.getByTestId('edit-room-name').fill(renamed)
   await screen.getByTestId('edit-room-topic').fill('Where we plan')
   await screen.getByTestId('edit-room-avatar-input').setInputFiles(PHOTO)
-  // The picture chosen shows before it is saved
   expect(await showsPicture(browser, 'edit-room')).toBe(true)
   await expectNoAxeViolations(browser)
   await screen.getByTestId('edit-room-save').click()
@@ -122,8 +113,6 @@ test('the owner of a room changes its picture, name and description from its inf
     screen.getByTestId('room-row').filter({ hasText: renamed })
   ).toBeVisible()
 
-  // A press on the picture shows it across the pane, the name on it; a
-  // second press brings it back
   await screen.getByTestId('info-photo').click()
   const large = screen.getByTestId('info-photo-large')
   await expect(large).toBeVisible({ timeout: 30_000 })
@@ -172,13 +161,11 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
     timeout: 30_000
   })
   await expect(screen.getByTestId('delete-chat')).toHaveCount(0)
-  // The switch is on the card (D299); the pen edits the contact (#494)
   const encrypted = screen.getByTestId('info-encrypted')
   await expect(encrypted).not.toBeChecked()
   await expect(screen.getByTestId('info-panel')).toContainText(
     'protects messages from being read by others'
   )
-  // A safe zone inside the card, as the other cards (14 px above and below)
   const gap = await browser.evaluate(() => {
     const el = document.querySelector('[data-testid="info-encrypted"]')
     if (!el) return 0
@@ -189,17 +176,14 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   })
   expect(gap).toBeGreaterThanOrEqual(14)
   await expectNoAxeViolations(browser)
-  // On once the server has it: a click, the state is awaited below
   await encrypted.click()
   await expect
     .poll(() => readRoomState(roomId, 'm.room.encryption', ''), {
       timeout: 30_000
     })
     .toMatchObject({ algorithm: 'm.megolm.v1.aes-sha2' })
-  // On for good: the switch stays, on and greyed
   await expect(encrypted).toBeChecked({ timeout: 30_000 })
   await expect(encrypted).toBeDisabled()
-  // Locked: only the switch fades; the texts keep their colour
   await expect(screen.getByText('End-to-end encryption').first()).toBeVisible()
   expect(
     await browser.evaluate(() => {
@@ -210,7 +194,6 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
     })
   ).not.toBe('rgba(66, 66, 68, 0.32)')
 
-  // Nor among the rooms selected in the list
   await screen.getByRole('button', { name: `Options of ${name}` }).click()
   await screen.getByTestId('select-rooms').click()
   await expect(screen.getByTestId('bulk-leave')).toBeDisabled()
@@ -227,7 +210,6 @@ test('the name of a new group and of a room in edit stops at 100 characters', as
   await createRoomAlone(name, '')
   await signIn({ app, browser, screen })
 
-  // A new group: the field stops at 100, its counter shows from 80
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
   await screen.getByTestId('create-group-next').click()
@@ -237,7 +219,6 @@ test('the name of a new group and of a room in edit stops at 100 characters', as
   await expect(screen.getByTestId('create-name')).toHaveValue('a'.repeat(100))
   await expect(screen.getByText('100/100')).toBeVisible()
 
-  // The name of a room in its Edit page, the same
   await openRoom({ screen }, name)
   await showRoomInfo({ screen })
   await screen.getByTestId('info-edit').click()
@@ -261,9 +242,6 @@ test('the pen on the picture never paints over the header of the edit panel when
   await screen.getByTestId('info-edit').click()
   await expect(screen.getByTestId('edit-room')).toBeVisible()
 
-  // Scroll the panel until the centre of the pen is under its sticky header,
-  // then ask what is on top there: the header, never the pen. Any other
-  // answer fails: no scroller, or a pen that did not reach the header band
   const topmost = await browser.evaluate(() => {
     const pen = document.querySelector('[data-testid="edit-room-avatar"]')
     const panel = document.querySelector('[data-testid="edit-room"]')

@@ -23,14 +23,6 @@ import { pinsQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/**
- * Every pinned message of a room in the side pane, one card each, numbered
- * in the order of the banner, under « Pinned · N »: what the pinned bar
- * opens (D781, D647, option A of 2026-11-28). « Go to message », or a
- * click anywhere on its card, shows it in the conversation; « Unpin », for
- * who may change the pins, takes it out. The rows come from `pinsQuery` (TanStack
- * Query), read again after an unpin. Used by: InfoPanel.
- */
 export function PinnedView({
   roomId,
   onBack,
@@ -38,7 +30,6 @@ export function PinnedView({
 }: {
   roomId: string
   onBack: () => void
-  /** A message opened: the pane gives way to the conversation. */
   onShown: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -66,7 +57,6 @@ export function PinnedView({
       'pointer'
     )
     if (!result.ok) {
-      // As notifyMessageFailed, without the import of every message dialog
       showToast({
         message: t('chat.actionFailed', {
           reason: describeError(t, result.error)
@@ -86,7 +76,6 @@ export function PinnedView({
         <PaneHeader
           level={1}
           focusKey={roomId}
-          // The count once known; until then, no « 0 » that is not true
           title={
             data
               ? t('chat.pinnedCount', { count: messages.length })
@@ -129,12 +118,6 @@ export function PinnedView({
   )
 }
 
-/**
- * One pin as its card: the data of the message put in the words of the
- * reader (date, time, labels), the body drawn as its bubble draws it
- * (RichText of the HTML, else of the text), a file by its name.
- * Used by: PinnedView.
- */
 function PinnedItem({
   message,
   position,

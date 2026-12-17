@@ -6,10 +6,6 @@ import { EmojiPickerPanel } from './lazyPanels'
 import { type useGifPicker } from './useGifPicker'
 import { useI18n } from './useI18n'
 
-/**
- * The picker of the composer (D276): emojis, and GIFs when the room has them,
- * in one panel; the tabs are under it. Without GIFs there are no tabs.
- */
 export function ComposerPicker({
   gif,
   onPick,

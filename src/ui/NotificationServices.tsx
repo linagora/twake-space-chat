@@ -11,12 +11,6 @@ import { useI18n } from './useI18n'
 
 type Actions = Omit<Parameters<typeof DeviceRow>[0], 'device'>
 
-/**
- * The sessions of the notification services of the phone (iOS NSE), folded
- * under a button: they cannot answer a verification, so they stay out of the
- * list of the devices. Rename, block and sign out remain, one by one.
- * Used by: SecuritySettings.
- */
 export function NotificationServices({
   devices,
   ...actions

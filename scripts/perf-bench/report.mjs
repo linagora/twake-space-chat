@@ -1,12 +1,4 @@
 /* eslint-disable no-console -- a script run by hand reports on the console */
-// The report of a perf bench: results/<level>.jsonl (bench.mjs) and
-// results/<level>.load.json (load.mjs) → results/report.md, one row per user
-// action and one column group per load level, against the thresholds of a
-// twake-hotspot run (mean ≤ 500 ms, p99 ≤ 2 s).
-//   node scripts/perf-bench/report.mjs [dir] [--no-write]
-//   node scripts/perf-bench/report.mjs <before> <after> [--no-write]   # before → after, per action and level
-// A row measured while the machine load (1 min) was above BENCH_MAX_LOAD
-// (default 12, the guard of bench.mjs) is flagged, never dropped.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -19,7 +11,6 @@ const MEAN_MAX = 500
 const P99_MAX = 2000
 const MAX_LOAD = Number(process.env.BENCH_MAX_LOAD ?? 12)
 
-/** Reads a result folder: { levels, rows, loads }. */
 function read(dir) {
   const levels = readdirSync(dir)
     // reference-suite.jsonl is the output of the perf e2e suite, not a level
@@ -46,7 +37,7 @@ function read(dir) {
       .trim()
       .split('\n')) {
       const entry = JSON.parse(line)
-      if (entry.resetFailed) continue // the reset of a run, not an action
+      if (entry.resetFailed) continue
       const key = `${entry.group}\u0000${entry.name}`
       const row = rows.get(key) ?? {
         group: entry.group,
@@ -177,7 +168,6 @@ if (excluded.length > 0) {
 if (!NO_WRITE) writeFileSync(join(DIR, 'report.md'), `${out.join('\n')}\n`)
 console.log(out.join('\n'))
 
-/** The table before → after, per action and level. A change under 20 % or 30 ms is « unchanged ». */
 function compare(before, after) {
   const levelsBoth = after.levels.filter(level => before.levels.includes(level))
   const stat = cell =>

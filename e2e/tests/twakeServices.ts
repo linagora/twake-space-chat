@@ -2,13 +2,9 @@ import { type test } from '@e2e-dev/web'
 import { type Fixtures } from './flows'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
-// The Twake SSO and the Twake workplace are outside the stack: answered here, as
-// the real ones answer (twake-drive docs/file-picker-intent.md)
 const SSO = 'https://sso.twake.test'
-// The stack of the workplace serves the API; the Drive app, the picker
 export const DRIVE = 'https://alice.twake.test'
 const DRIVE_APP = 'https://alice-drive.twake.test'
-// The Home of the workplace, where the bar of the platform (D64) leads
 export const HOME_APP = 'https://alice-home.twake.test/'
 export const INTENT = 'intent-e2e'
 const cors = {
@@ -17,7 +13,6 @@ const cors = {
   'access-control-allow-methods': 'GET, POST'
 }
 
-/** A JWT the client reads but does not verify (it came over TLS). */
 const idToken = (): string => {
   const part = (value: object): string =>
     Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -36,7 +31,6 @@ const idToken = (): string => {
   ].join('.')
 }
 
-// The picker of Drive: says it is ready, takes its options, gives a file
 export const PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><script>
 window.addEventListener('message', event => {
   const label = event.data && event.data.downloadLink && event.data.downloadLink.label
@@ -49,8 +43,6 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></body></html>`
 
-// The picker of Drive when the user presses « Send a link » (D200): the
-// public link of the file, offered only when Chat asked for that button
 export const LINK_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><script>
 window.addEventListener('message', event => {
   const label = event.data && event.data.sharingLink && event.data.sharingLink.label
@@ -64,11 +56,6 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></body></html>`
 
-// Twake Assistant (twake-assistant docs/assistant-intent.md): says it is
-// ready, takes its data (the text of the room, the chips, the answer button),
-// shows the text and the chips as it does, answers a chip with a text, and
-// hands it back on the answer button, as often as it is pressed. A chip
-// without a label is drawn with its name, as the real one does.
 export const ASSISTANT = `<!doctype html><html lang="en"><title>Assistant</title><body><main><script>
 let started = false
 window.addEventListener('message', event => {
@@ -109,22 +96,15 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-/**
- * The Twake SSO (signed in already: straight back with a code), the stack
- * of the workplace and the page of the app that serves its intent (the
- * picker of Drive, the scribe of the assistant), as the real ones answer.
- */
 export async function routeTwakeServices(
   browser: Fixtures['browser'],
   servicePage = PICKER,
-  /** More lines of `.env.js` (`window.TWAKE_MAIL_URL = …`). */
   env: readonly string[] = []
 ): Promise<{
   exchanged: string
   asked: string
   intent: string
   ssoDelayMs: number
-  /** How the stack answers the next intents: 200, or a failure. */
   intentStatus: number
 }> {
   const services = {
@@ -165,7 +145,6 @@ export async function routeTwakeServices(
         }
       })
     } else if (url.pathname === '/auth') {
-      // Signed in at the SSO already: straight back with a code
       const back = new URL(url.searchParams.get('redirect_uri') ?? '')
       back.searchParams.set('code', 'e2e-code')
       back.searchParams.set('state', url.searchParams.get('state') ?? '')
@@ -204,7 +183,6 @@ export async function routeTwakeServices(
       await route.fulfill({
         status: 200,
         headers: cors,
-        // What twake-sdk needs to refresh it later
         json: {
           access_token: 'drive-access',
           token_type: 'bearer',
@@ -214,7 +192,6 @@ export async function routeTwakeServices(
         }
       })
     } else if (url.pathname === '/apps/') {
-      // What the bar of the platform asks: the apps, with Home
       await route.fulfill({
         status: 200,
         headers: cors,
@@ -242,7 +219,6 @@ export async function routeTwakeServices(
         }
       })
     } else if (url.pathname === '/ai/v1/chat/completions') {
-      // The AI of the stack, for the Scribe (D53)
       services.asked = route.request.postData ?? ''
       await route.fulfill({
         status: 200,

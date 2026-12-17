@@ -20,7 +20,6 @@ const entry = (
 const KEY = new Uint8Array(32).fill(7)
 const BUDGET = { query: 'budget', senderId: null, since: null, hasFile: false }
 
-/** Every record of a store, as IndexedDB keeps it. */
 function readRaw(
   factory: IDBFactory,
   name: string,
@@ -112,7 +111,6 @@ describe('IndexedDbSearchIndex', () => {
 
     expect(await other.fetchMatches('!a', BUDGET)).toEqual([])
     await other.close()
-    // An index of version 2 had a store of keys of its own
     await new Promise<void>((resolve, reject) => {
       const open = factory.open('old', 2)
       open.onupgradeneeded = () => {

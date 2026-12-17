@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Reply design B (D834), made smaller by Clément, 2026-12-02: above a reply, a
-// ghost outside the bubble shows the arrow, the quoted author in bold, then
-// the quoted text, and no caption (the name shows again: Clément, 2026-12-02,
-// reverses that part of D861). « Reply to {name} » stays for screen readers, before the quoted
-// text. A click on the arrow or the text goes to the quoted message (D138).
-// Albums, deleted and unloaded quotes keep the same layout, in every language.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -117,11 +111,6 @@ function renderAlbum(replyTo: QuotedMessage): void {
 const bubble = (): HTMLElement => screen.getByTestId('message-bubble')
 const quote = (): HTMLElement => screen.getByTestId('message-quote')
 
-/**
- * The ghost shows the arrow, the author when known, then the quoted text,
- * nothing else; the caption is said before the text, never shown; all of it
- * stands before the bubble.
- */
 function expectReplyAbove(quoted: string, caption = 'Reply to Bob'): void {
   const shown = caption === 'Reply' ? '' : 'Bob '
   expect(shownWords(quote())).toBe(`${ARROW} ${shown}${quoted}`)
@@ -179,7 +168,6 @@ describe('a reply', () => {
     const button = screen.getByRole('button', { name: CAPTION })
     expect(button).toBe(quote())
 
-    // The deepest element that says it, as a pointer would hit it
     const hit = [ghostOf(button), ...ghostOf(button).querySelectorAll('*')]
       .filter(node => node.textContent.includes(part))
       .at(-1)
@@ -220,7 +208,6 @@ describe('a reply', () => {
       expect(shownWords(block)).toBe(`${ARROW} Bob ${QUOTED}`)
       const caption = hiddenWords(block)
       expect(caption).toContain('Bob')
-      // Words around the name: the name alone is no caption
       expect(caption.replace('Bob', '')).toMatch(/\p{L}{2,}/u)
       expect(caption).not.toMatch(/Reply to|%\{|chat\./)
       expect(bubble().contains(block)).toBe(false)

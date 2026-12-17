@@ -38,7 +38,6 @@ describe('SettingsList', () => {
     expect(about.getAttribute('aria-current')).toBeNull()
     fireEvent.click(about)
     expect(onSelect).toHaveBeenCalledWith('about')
-    // The list holds its sections only: the sign-out is outside it
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(onSignOut).toHaveBeenCalledTimes(1)

@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-06: « si on est tag je veux juste @, et passe le badge en
-// rouge ». « @ » alone wherever the badge shows.
-// Clément, 2026-11-09 (reverses the « all blue » of D615 for alerts): a
-// mention targets the user, its « @ » is red wherever the badge shows it, a
-// folded section too; a plain count stays blue.
 import { screen } from '@testing-library/react'
 
 import { BLUE, ON_RED, RED, drawnPills } from '@/test/badge'
@@ -29,7 +24,6 @@ const renderFolded = (unread: {
   )
 }
 
-/** The backgrounds the badge draws, the badge itself included. */
 const backgrounds = (badge: HTMLElement): string[] =>
   [badge, ...badge.querySelectorAll('*')]
     .filter(part => part.textContent && part.children.length === 0)
@@ -62,9 +56,6 @@ describe('SectionTitle, the unread badge of a folded section', () => {
   })
 })
 
-// The chevron of a section turns with the rooms that unfold under it: the
-// same 200 ms and the same curve as their Collapse (D34; Emil skills audit,
-// D633)
 describe('SectionTitle, its chevron', () => {
   it('turns in 200 ms, on the curve of the rooms that unfold', () => {
     renderWithTheme(

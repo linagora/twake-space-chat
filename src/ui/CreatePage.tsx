@@ -42,7 +42,6 @@ import {
 } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-/** What the page creates, its round primary icon as in the Figma (D187). */
 const ENTRIES: readonly {
   kind: CreateKind
   icon: IconProps['icon']
@@ -54,10 +53,6 @@ const ENTRIES: readonly {
   { kind: 'forum', icon: Lightbulb }
 ]
 
-/**
- * The title: « Create in <space> » once the room list knows the space,
- * « Create » otherwise.
- */
 function useHubTitle(parent: string | undefined): string {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -66,7 +61,6 @@ function useHubTitle(parent: string | undefined): string {
   return name ? t('create.hubIn', { name }) : t('create.hub')
 }
 
-/** What can be created, each opening its form, in `parent` when given. */
 function CreateKinds({ parent }: { parent?: string }): ReactElement {
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -95,11 +89,6 @@ function CreateKinds({ parent }: { parent?: string }): ReactElement {
   )
 }
 
-/**
- * « My notes (you) »: the room to message oneself, as a contact row with the
- * own avatar. Pressing it opens the notes room, made on the first press.
- * Used by: CreatePage.
- */
 function MyNotesRow({
   isPending,
   onOpen
@@ -129,10 +118,6 @@ function MyNotesRow({
   )
 }
 
-/**
- * The panda card of a user with nobody to talk to: names the full Matrix id,
- * which the search turns into a row. Used by: CreatePage.
- */
 function NoContactsCard(): ReactElement {
   const { t } = useI18n()
   return (
@@ -149,11 +134,6 @@ function NoContactsCard(): ReactElement {
   )
 }
 
-/**
- * The error alert under the header when opening a direct chat failed: names
- * the unknown account, the unreachable server, or says it failed.
- * Used by: CreatePage.
- */
 function OpenError({
   message,
   userId
@@ -173,10 +153,6 @@ function OpenError({
   )
 }
 
-/**
- * True when the panda card shows: no search, the address book loaded, and no
- * contact nor recent person to list. Used by: CreatePage.
- */
 function isNobodyToShow(
   needle: string,
   isBookPending: boolean,
@@ -185,17 +161,6 @@ function isNobodyToShow(
   return needle === '' && !isBookPending && peopleCount === 0
 }
 
-/**
- * The Create page, in the main view beside the room list (D326): what can be
- * created, then the contacts A to Z, each opening its direct conversation.
- * With `?parent=` (« Add a room », « New group » of a space row), the one
- * of that space: its kinds open their form with that parent, while the
- * search and the contacts show as on /new, each opening its direct
- * conversation outside the space (2026-11-29, reverses « no contacts » of
- * D822). Reads the room list query for the
- * name of the space, the « Create » title while it is unknown.
- * Used by: the `/new` routes of RoomsScreen.
- */
 export function CreatePage(): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -257,7 +222,6 @@ export function CreatePage(): ReactElement {
           </IconAction>
         }
       />
-      {/* Under the header, where it is seen whatever the scroll */}
       {open.isError ? (
         <OpenError message={open.error.message} userId={open.variables} />
       ) : null}
@@ -299,8 +263,6 @@ export function CreatePage(): ReactElement {
           noMatchHint={t('contacts.typeFullId')}
           rowProps={contact => ({
             'data-testid': 'create-contact',
-            // The row being opened alone: a server that never answers
-            // must not hold the whole list (D365)
             disabled: open.isPending && open.variables === contact.userId,
             onClick: () => {
               open.mutate(contact.userId)

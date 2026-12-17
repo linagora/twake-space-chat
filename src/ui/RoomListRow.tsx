@@ -25,33 +25,17 @@ import {
 } from './roomRowText'
 import { useI18n } from './useI18n'
 
-/** What a row asks of its list, by room. */
 export interface RoomListRowActions {
   open: (entry: RoomListEntry, voice: CallView | undefined) => void
   select: (roomId: string, isRange: boolean) => void
   left: (roomId: string) => void
   fold: (spaceId: string, isOpen: boolean) => void
-  /**
-   * « Add a room » of a space: its Create page, to add a room to it; with a
-   * kind, the creation of that kind in it (« New group » of its menu).
-   */
   addTo: (spaceId: string, kind?: CreateKind) => void
-  /**
-   * The share link of a room (D162), read when its menu opens; null for a
-   * room unknown. Absent, the menu has no « Copy link ».
-   */
   shareLink?: (roomId: string) => Promise<string | null>
 }
 
-/** A space row counts nothing itself: its summary tells the unread. */
 const NOT_COUNTED: UnreadCount = { unreadCount: 0, mentionCount: 0 }
 
-/**
- * The avatar of a space, its initials, or of a room of a space, « # »
- * (twake-on-matrix#3855), round as every other avatar (2026-11-29, reverses
- * the rounded squares of D852); undefined for any other room, which keeps
- * the initials of RoomRow.
- */
 function spaceAvatar(
   entry: RoomListEntry,
   name: string,
@@ -70,15 +54,6 @@ function spaceAvatar(
   )
 }
 
-/**
- * A room of the room list, drawn by `RoomRow`: its name, last message, time,
- * unread and menu. The row of a space (`roomCount` given) shows its summary
- * in their place: no time, no badge (twake-on-matrix#3855). Memoised: the
- * list hands it primitives and one stable `actions` object, so a row draws
- * again only when what it shows changed.
- *
- * Used by: RoomList, SpaceChannels.
- */
 export const RoomListRow = memo(function RoomListRow({
   entry,
   depth,
@@ -105,25 +80,17 @@ export const RoomListRow = memo(function RoomListRow({
   query: string
   time: string | undefined
   clock: ClockFormat
-  /** Who is typing, or the space of a favourite. */
   detail?: string
-  /** The text of a draft, when nothing in `detail`: shown with its label. */
   draft?: string
   isSelected: boolean
-  /** Ticked in the selection mode; undefined out of it. */
   isChecked?: boolean
   isAssistant?: boolean
-  /** A space with rooms under it: whether they show. */
   isOpen?: boolean
-  /** The row of a space: how many rows it holds under it. */
   roomCount?: number
-  /** A space the user may add a room to: « New group » in its menu. */
   canCreateIn?: boolean
   voice?: CallView
   actions: RoomListRowActions
-  /** The test id of the row: the page of a space names its own. */
   testId?: string
-  /** False where the actions of the room list have no place (a space page). */
   hasMenu?: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
@@ -133,7 +100,6 @@ export const RoomListRow = memo(function RoomListRow({
   const name = isGone
     ? t('rooms.discussionWith', { name: roomLabel(entry) })
     : roomLabel(entry)
-  // A voice room: its row joins and leaves the call, and shows who is in it
   const isVoice = room.isVoice === true
   const isSelecting = isChecked !== undefined
   const isSpaceRow = roomCount !== undefined
@@ -143,8 +109,6 @@ export const RoomListRow = memo(function RoomListRow({
   const summary = isSpaceRow
     ? describeSpaceSummary(entry, roomCount, isOpen === false, t)
     : undefined
-  // Bold: something waiting (#3855). A space only when folded and its
-  // summary says so (« · N unread » or « @ »): open, its rooms carry it
   const isNameBold = summary
     ? summary.unread !== undefined || summary.mention !== undefined
     : depth > 0 && (mainCount > 0 || hasMention)
@@ -169,11 +133,9 @@ export const RoomListRow = memo(function RoomListRow({
       hasMention={hasMention}
       isMarkedUnread={counted.unread.isMarkedUnread}
       unreadLabel={
-        // The dot of a room marked unread, nothing counted (D615)
         counted.unread.isMarkedUnread && mainCount === 0 && !hasMention
           ? t('rooms.markedUnread')
-          : // « @ » says what waits, replies included
-            t('rooms.unread', {
+          : t('rooms.unread', {
               smart_count: hasMention ? shownUnreadCount(counted) : mainCount
             })
       }

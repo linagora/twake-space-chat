@@ -3,16 +3,12 @@ import { type Sdk } from '@linagora/twake-sdk'
 import { type ChatApp } from './createChatApp'
 import { accountTransition } from './sessionAccounts'
 
-/** A signed-in account, with the app that serves it. */
 export interface ReadyAccount {
   app: ChatApp
   userId: string
   homeserverUrl: string
-  /** Keys the cache of the screens: one per account. */
   accountKey: string
-  /** The Twake platform of the user, for its bar (D64); null without it. */
   platform: Sdk | null
-  /** A bot account of the user, read only until they take over (D946). */
   isSupervised?: boolean
 }
 
@@ -23,21 +19,15 @@ export type SessionState =
   | { status: 'signed-out'; error: string | null }
   | {
       status: 'ready'
-      /** In the order they were added (D373). */
       accounts: ReadyAccount[]
-      /** The account on screen. */
       activeUserId: string
-      /** An account the server signed out while others stay; null else. */
       endedUserId: string | null
     }
 
-/** The flags of `sessionStorage` that carry a decision to the next load. */
 export type SessionFlag = 'session-ended' | 'no-auto-sign-in'
 
-/** Why a session ended, as the worker or the page reports it. */
 export type EndReason = 'taken-over' | 'soft' | 'hard' | 'signed-out'
 
-/** What the machine asks the page to do, as data. */
 export type SessionEffect =
   | { kind: 'reload' }
   /** Once the call of the tab is over: a reload would drop it. */
@@ -56,16 +46,10 @@ export type SessionEffect =
   | { kind: 'navigate'; path: string }
   | { kind: 'start-account'; userId: string }
 
-/**
- * The browser closed the keys store under the running client: every send
- * fails until the page loads again (D781).
- */
 interface StoreClosedEvent {
   type: 'session-ended'
   reason: 'store-closed'
-  /** A call goes on in this tab, drawn by Chat or in the frame of Meet. */
   isInCall: boolean
-  /** This tab reloaded for a closed store a moment ago: no reload loop. */
   hasReloaded: boolean
 }
 
@@ -75,19 +59,15 @@ type LifecycleEvent =
   | {
       type: 'session-ended'
       reason: EndReason
-      /** The user signs this account out: the end it reports is theirs. */
       isLeaving: boolean
-      /** The page still runs the account (the worker may tell twice). */
       isRunning: boolean
     }
   /** The account is forgotten: where its end leads, with what stays. */
   | {
       type: 'account-forgotten'
       reason: Exclude<EndReason, 'taken-over'>
-      /** Another account stays on the page, read after the forgetting. */
       othersStay: boolean
       isEmbedded: boolean
-      /** The account is of the configured homeserver (the SSO is its own). */
       isConfiguredServer: boolean
       userId: string
     }
@@ -105,13 +85,11 @@ type LifecycleEvent =
       isEmbedded: boolean
       hasSessionEndedFlag: boolean
       hasNoAutoSignInFlag: boolean
-      /** A device of a previous sign-in is known. */
       hasDevice: boolean
       lastUserId: string | null
       homeserverUrl: string
     }
 
-/** Sign-in, switch and start of the accounts: see `sessionAccounts.ts`. */
 export type AccountEvent =
   | { type: 'sign-in-started'; isEmbedded: boolean }
   | {
@@ -147,32 +125,24 @@ export interface Transition {
 
 const SIGNED_OUT: SessionState = { status: 'signed-out', error: null }
 
-/** Back to the start: the room list, or the same room in Twake Space. */
 function restartEffect(isEmbedded: boolean): SessionEffect {
   return isEmbedded ? { kind: 'reload' } : { kind: 'go-home' }
 }
 
-/** A closed keys store: one reload, never during a call, never in a loop. */
 function storeClosedEffects(event: StoreClosedEvent): SessionEffect[] {
   if (event.hasReloaded) return []
   return [{ kind: event.isInCall ? 'reload-after-call' : 'reload' }]
 }
 
-/** What the end of a session asks of the page. */
 function sessionEndedEffects(
   event: Extract<SessionEvent, { type: 'session-ended' }>
 ): SessionEffect[] {
   if (event.reason === 'store-closed') return storeClosedEffects(event)
-  // The keys store is another tab's now: this one says so
   if (event.reason === 'taken-over') return [{ kind: 'reload' }]
-  // The sign-out of the user already chose what shows next; or already
-  // gone from the page
   if (event.isLeaving || !event.isRunning) return []
-  // Soft logout: the device and its keys stay; signing in again resumes
   return [{ kind: 'forget-account', keepDevice: event.reason === 'soft' }]
 }
 
-/** The account leaves the page; the active one moves to the first left. */
 function dropped(
   state: SessionState,
   userId: string,
@@ -191,11 +161,6 @@ function dropped(
   }
 }
 
-/**
- * The decisions of the session lifecycle, with no side effect: what the page
- * does next is returned as `effects`, run by `session.tsx`. A transition that
- * leaves the page (reload, go-home, redirect-sso) is the last effect.
- */
 export function transition(
   state: SessionState,
   event: SessionEvent
@@ -216,7 +181,6 @@ export function transition(
         }
       }
       if (event.reason === 'soft') {
-        // In Twake Space, silently on the reload
         if (event.isEmbedded) return { state, effects: [{ kind: 'reload' }] }
         return {
           state,
@@ -266,14 +230,12 @@ export function transition(
         flag: 'session-ended'
       }
       if (event.isEmbedded) {
-        // In Twake Space, the frame signs in without leaving its page (D39)
         if (event.hasSessionEndedFlag) {
           return { state: endedState, effects: [clearEnded] }
         }
         if (event.hasNoAutoSignInFlag) return { state: SIGNED_OUT, effects: [] }
         return { state: loading, effects: [{ kind: 'silent-sign-in' }] }
       }
-      // A device from a previous sign-in: the SSO signs back in silently
       if (event.hasDevice && !event.hasNoAutoSignInFlag) {
         return {
           state: loading,
@@ -283,8 +245,6 @@ export function transition(
       if (event.hasSessionEndedFlag) {
         return { state: endedState, effects: [clearEnded] }
       }
-      // A first visit goes to the SSO too (D722); the welcome page shows only
-      // after a deliberate sign-out, the end of a session or a failed sign-in
       if (event.hasNoAutoSignInFlag) return { state: SIGNED_OUT, effects: [] }
       return {
         state: loading,

@@ -3,7 +3,6 @@ import { STORAGE_KEYS } from '@/domain/extensions'
 
 const PREFIX = STORAGE_KEYS.seenDevices
 
-/** The devices of the account this browser has seen (a new one is announced). */
 export function seenDevicesOf(userId: string): SeenDevices {
   return {
     read() {

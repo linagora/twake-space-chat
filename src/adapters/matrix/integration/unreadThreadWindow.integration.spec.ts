@@ -1,14 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-//
-// D692: a reply in a thread the user takes part in (wrote in it, or wrote
-// its root) folds the window of the thread, with its unread count, wherever
-// the user is. Report of Clément (ng, 0.13.7, 2026-11-19): threads with new
-// replies whose window did not open.
-//
-// The screen reads `fetchUnreadThreads` when it mounts, then again after
-// every change the app tells it, except `sync` and `typing`. So what counts
-// is the LAST such read, never a polled one: a state that becomes right
-// without a change told after it leaves the screen wrong.
 import { EventType, MsgType, RelationType } from 'matrix-js-sdk'
 import { type RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events'
 
@@ -18,11 +7,8 @@ import { MAIN_TIMELINE } from '@/domain/readState'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
-/** More than the 20 events of a room the sync brings to a new client. */
 const BURYING_COUNT = 25
-/** Time left to the client to learn, fetch and tell, after the last act. */
 const SETTLE_MS = 10_000
-/** Time left to a new client for its first syncs, before the live reply. */
 const START_MS = 4_000
 const TEST_TIMEOUT_MS = 240_000
 
@@ -53,7 +39,6 @@ async function replyInThread(
   return sent.event_id
 }
 
-/** Main timeline messages: what pushes a thread out of the next first sync. */
 async function bury(client: Client, roomId: string): Promise<void> {
   for (let i = 0; i < BURYING_COUNT; i += 1) {
     await client.sendTextMessage(roomId, `later ${String(i)}`)
@@ -71,7 +56,6 @@ async function sees(
 }
 
 interface Pair {
-  /** The user whose screen is watched. */
   name: string
   me: ChatUser
   other: ChatUser
@@ -90,10 +74,6 @@ async function makePair(isEncrypted = false): Promise<Pair> {
   }
 }
 
-/**
- * The user on a new client that never opens the room: no chat view, no
- * subscription beyond the room list.
- */
 async function startAgain(pair: Pair): Promise<ChatUser> {
   pair.me.chat.stop()
   return startUser(pair.name, { isNewDevice: true })
@@ -105,7 +85,6 @@ async function listsRoom(user: ChatUser, roomId: string): Promise<void> {
   )
 }
 
-/** What a read says of the thread; `offered` is what the screen gets. */
 interface Seen {
   roomLevel: string | null
   isKnown: boolean
@@ -118,10 +97,8 @@ interface Seen {
 interface Read {
   atMs: number
   kinds: string
-  /** A read the screen makes: at mount, or after a change told to it. */
   isOfScreen: boolean
   seen: Seen | null
-  /** Unread messages of the main timeline: the badge of the room, for the journal. */
   mainUnread?: number | null
 }
 
@@ -149,15 +126,9 @@ async function readThread(
   return { seen, mainUnread: room?.state?.main.unreadCount ?? null }
 }
 
-/** As `refreshChanges` for the unread threads: every change but these. */
 const movesTheScreen = (changes: readonly Change[]): boolean =>
   changes.some(change => change.kind !== 'sync' && change.kind !== 'typing')
 
-/**
- * Lives as the screen does: one read at mount, one after each batch of
- * changes that moves it. Batches that do not move it are read too, for the
- * journal only: they tell when the state became right.
- */
 function watchThread(
   user: ChatUser,
   roomId: string,
@@ -213,7 +184,6 @@ function watchThread(
       const last = reads.findLast(
         entry => entry.isOfScreen && entry.atMs >= markedAt && entry.seen
       )
-      // The journal of the run: the report needs the order and the timings
       console.info(
         [
           expect.getState().currentTestName,
@@ -232,7 +202,6 @@ function watchThread(
   }
 }
 
-/** The thread, taken part in, with one unread reply, offered to the screen. */
 const ONE_UNREAD: Seen = {
   roomLevel: 'all',
   isKnown: true,
@@ -248,7 +217,6 @@ describe('a reply in a thread the user takes part in, room never opened (D692)',
     for (const user of users.splice(0)) user.chat.stop()
   })
 
-  /** A new client of the user, then a reply of the other while it runs. */
   async function replyLive(
     pair: Pair,
     rootId: string
@@ -302,7 +270,6 @@ describe('a reply in a thread the user takes part in, room never opened (D692)',
           `reply ${String(i)}`
         )
       }
-      // The user read them all in the window of the thread, without writing
       const last = await waitFor(() =>
         Promise.resolve(
           pair.me.chat.client.getRoom(pair.roomId)?.findEventById(lastId)
@@ -356,8 +323,6 @@ describe('a reply in a thread the user takes part in, room never opened (D692)',
 
       const again = await startAgain(pair)
       users.push(again, pair.other)
-      // The screen mounts as soon as the client is there, before its room
-      // list: it depends on being told
       const watch = watchThread(again, pair.roomId, rootId)
       await listsRoom(again, pair.roomId)
       const { told, direct } = await watch.settle()
@@ -385,31 +350,22 @@ describe('a reply in a thread the user takes part in, room never opened (D692)',
   )
 })
 
-// ---------------------------------------------------------------------------
-// The thread out of what the sync brings (more than 20 events after it): the
-// client has to learn it some other way, and what it learns must stay true to
-// what the user read, and cheap.
-
-/** The list of the threads of a room, never the replies of one thread. */
 const THREAD_LIST = /\/rooms\/[^/]+\/threads(\?|$)/
 
 interface WireCall {
   url: string
   token: string
   body: string
-  /** The answer, once there, of a sync only. */
   json: unknown
 }
 
 interface Wire {
   calls: WireCall[]
-  /** The network of this session is lost: what is in flight fails too. */
   cut: (token: string) => void
   restore: () => void
   stop: () => void
 }
 
-/** What goes on the wire, by session: the users share the process. */
 function watchWire(): Wire {
   const realFetch = globalThis.fetch
   const calls: WireCall[] = []
@@ -437,7 +393,6 @@ function watchWire(): Wire {
     flights.add(flight)
     try {
       const response = await Promise.race([realFetch(input, init), cut])
-      // Read aside: the answer is not held back from the client
       if (url.includes('/sync')) {
         void response
           .clone()
@@ -477,7 +432,6 @@ const threadListCount = (wire: Wire, user: ChatUser): number =>
     call => call.token === tokenOf(user) && THREAD_LIST.test(call.url)
   ).length
 
-/** For the report: what the sync asked and brought about the receipts. */
 function journalSync(wire: Wire, user: ChatUser, roomId: string): void {
   const syncs = wire.calls.filter(
     call => call.token === tokenOf(user) && call.url.includes('/sync')
@@ -510,10 +464,6 @@ function journalSync(wire: Wire, user: ChatUser, roomId: string): void {
   )
 }
 
-/**
- * The highest count ever offered to the screen, at mount or after a change
- * told to it: a window folded by a count that is corrected later was opened.
- */
 function watchOffers(
   user: ChatUser,
   roomId: string,
@@ -543,14 +493,12 @@ function watchOffers(
 
 describe('a thread the user takes part in, older than what the sync brings (D692)', () => {
   const users: ChatUser[] = []
-  // Watched once the thread is made: the wire stays out of the sends before
   let wire: Wire
   afterEach(() => {
     ;(wire as Wire | undefined)?.stop()
     for (const user of users.splice(0)) user.chat.stop()
   })
 
-  /** The other wrote the root, the user replied: the user takes part. */
   async function makeThread(): Promise<{ pair: Pair; rootId: string }> {
     const pair = await makePair()
     users.push(pair.me, pair.other)
@@ -563,7 +511,6 @@ describe('a thread the user takes part in, older than what the sync brings (D692
     return { pair, rootId }
   }
 
-  /** The other replies, the user reads it as the app does, in the thread. */
   async function replyThenRead(pair: Pair, rootId: string): Promise<void> {
     const replyId = await replyInThread(
       pair.other.chat.client,
@@ -577,14 +524,12 @@ describe('a thread the user takes part in, older than what the sync brings (D692
         { threadId: rootId, eventId: replyId }
       ])
     ).toEqual({ ok: true })
-    // The client that read holds nothing unread in the thread: the start
     await waitFor(async () => {
       const { seen } = await readThread(pair.me, pair.roomId, rootId)
       return seen.unreadCount === 0
     })
   }
 
-  /** A new client of the user, watched from its start until it has settled. */
   async function startAndSettle(
     pair: Pair,
     rootId: string
@@ -652,7 +597,6 @@ describe('a thread the user takes part in, older than what the sync brings (D692
     'the client stayed open without network while a reply came and got buried: back online, the screen holds it',
     async () => {
       const { pair, rootId } = await makeThread()
-      // The running client holds the thread, read to its end
       await replyThenRead(pair, rootId)
       const { client } = pair.other.chat
       const pagesOfThread = `/relations/${encodeURIComponent(rootId)}`
@@ -672,7 +616,6 @@ describe('a thread the user takes part in, older than what the sync brings (D692
       await bury(client, pair.roomId)
       const lastId = (await client.sendTextMessage(pair.roomId, 'last'))
         .event_id
-      // The cut is real: nothing came through
       const room = pair.me.chat.client.getRoom(pair.roomId)
       expect(room?.findEventById(replyId)).toBeUndefined()
       expect(room?.findEventById(lastId)).toBeUndefined()
@@ -680,12 +623,9 @@ describe('a thread the user takes part in, older than what the sync brings (D692
       const watch = watchThread(pair.me, pair.roomId, rootId)
       watch.mark()
       wire.restore()
-      // The sync is back once the client holds the newest message
       await sees(pair.me, pair.roomId, lastId)
       const { told, direct } = await watch.settle()
       journalSync(wire, pair.me, pair.roomId)
-      // For the journal only: a page never asked, or asked and not back yet,
-      // tells a slow run from a wrong state
       const held = pair.me.chat.client.getRoom(pair.roomId)?.getThread(rootId)
       console.info(
         `pages of the thread asked since the cut: ${String(pagesAsked() - pagesAtCut)}, first fetch done: ${String(held?.initialEventsFetched)}, events held: ${String(held?.events.length)}`
@@ -738,22 +678,13 @@ describe('a thread the user takes part in, older than what the sync brings (D692
         `thread list requests: ${String(atSettle)} then ${String(later)}`
       )
 
-      // Learnt, or the cost of nothing is measured
       expect(direct.offered).toBe(1)
-      // One page of the list holds a thread this young: two leaves a margin
       expect(atSettle).toBeLessThanOrEqual(2)
       expect(later).toBe(atSettle)
     },
     TEST_TIMEOUT_MS
   )
 })
-
-// ---------------------------------------------------------------------------
-// D750, « Cost »: one list of threads per room with a gap and something
-// unread, « plus the requests of the threads that may be unread only (for a
-// new one its root, which the SDK asks twice, and a page; a page for a stale
-// one), never those of a thread already read ». Counted on
-// the wire, every request of the new client, from its start until settled.
 
 const FAMILIES = [
   ['sync', /\/sync(\?|$)/],
@@ -768,7 +699,6 @@ type Family = (typeof FAMILIES)[number][0] | 'others'
 const familyOf = (url: string): Family =>
   FAMILIES.find(([, pattern]) => pattern.test(url))?.[0] ?? 'others'
 
-/** Every request of the session, by family, with the urls of each. */
 function requestsOf(wire: Wire, user: ChatUser): Record<Family, string[]> {
   const byFamily: Record<Family, string[]> = {
     sync: [],
@@ -786,15 +716,12 @@ function requestsOf(wire: Wire, user: ChatUser): Record<Family, string[]> {
 }
 
 describe('the cost of a start in a room with unread messages and buried threads (D750)', () => {
-  // Five buried threads the user takes part in, the latest reply of each of
-  // the other: four read by the user, the fifth not
   const users: ChatUser[] = []
   let wire: Wire | undefined
   let requests: Record<Family, string[]>
   let offered: { thread: number; unreadCount: number }[]
   let mainUnread: number | undefined
   let ofUnreadThread: (url: string) => boolean
-  /** The receipts of the scene the server took: checked in a test. */
   let threadsRead = 0
 
   beforeAll(async () => {
@@ -809,7 +736,6 @@ describe('the cost of a start in a room with unread messages and buried threads 
       rootIds.push(rootId)
       await sees(pair.me, pair.roomId, rootId)
       await replyInThread(pair.me.chat.client, pair.roomId, rootId, 'I am in')
-      // Only the receipt of the user tells a read thread from an unread one
       const replyId = await replyInThread(client, pair.roomId, rootId, 'reply')
       if (i === 4) continue
       await sees(pair.me, pair.roomId, replyId)
@@ -838,8 +764,6 @@ describe('the cost of a start in a room with unread messages and buried threads 
     mainUnread = (await again.chat.roomList.fetchRoomReadStates()).find(
       entry => entry.roomId === pair.roomId
     )?.state?.main.unreadCount
-    // The numbers of the run: the report compares them with those of the
-    // commit before
     console.info(
       [
         'the cost of a start (D750)',
@@ -861,7 +785,6 @@ describe('the cost of a start in a room with unread messages and buried threads 
 
   it('asks one list of threads, offers the unread thread alone, and asks nothing of the four read ones', () => {
     expect({
-      // The scene: four threads read, more unread messages than the sync brings
       threadsRead,
       isBuried: (mainUnread ?? 0) >= 20,
       offered,
@@ -881,7 +804,6 @@ describe('the cost of a start in a room with unread messages and buried threads 
   it('asks of the unread thread its root, twice at most, and one page (« its root, which the SDK asks twice, and a page »)', () => {
     const roots = requests.event.filter(ofUnreadThread).length
     expect({
-      // Every root and every page asked is of the unread thread
       otherRoots: requests.event.length - roots,
       pages: requests.relations.filter(ofUnreadThread).length,
       allPages: requests.relations.length
@@ -890,12 +812,6 @@ describe('the cost of a start in a room with unread messages and buried threads 
     expect(roots).toBeLessThanOrEqual(2)
   })
 })
-
-// ---------------------------------------------------------------------------
-// The flake of « the reply came while no client ran, the root and the own
-// reply out of the sync » (red about 1 run in 3), with the order of the
-// answers held: the SDK empties a thread it just made while it loads its
-// first page, and the list of the threads answers at that moment.
 
 describe('a thread the sync brings by its newest reply, loaded by the SDK while the list of the threads answers (D750)', () => {
   const users: ChatUser[] = []
@@ -913,7 +829,6 @@ describe('a thread the sync brings by its newest reply, loaded by the SDK while 
     })
     return { open, opened }
   }
-  /** Never holds an answer for good: a gate nobody opens gives up. */
   const until = (opened: Promise<void>): Promise<void> =>
     Promise.race([opened, wait(HOLD_MS)])
 
@@ -930,9 +845,6 @@ describe('a thread the sync brings by its newest reply, loaded by the SDK while 
       await bury(client, pair.roomId)
       await replyInThread(client, pair.roomId, rootId, 'while away')
 
-      // The order of the answers, as the red runs had it: the list of the
-      // threads once the first page of the thread is asked, that first page
-      // before any later one
       const firstPageAsked = gate()
       const firstPageBack = gate()
       let pages = 0

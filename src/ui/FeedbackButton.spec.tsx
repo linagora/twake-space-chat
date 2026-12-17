@@ -12,8 +12,6 @@ jest.mock('./useI18n', () => ({
 jest.mock('@linagora/twake-mui', () => ({
   useColorScheme: () => ({ colorScheme: 'dark' })
 }))
-// The icon button of twake-feedback 2.0.0 for a slot of a top bar: named
-// after the trigger label of the language
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: (lang: string) => ({
     formTitle: `title-${lang}`,

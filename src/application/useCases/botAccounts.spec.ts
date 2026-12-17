@@ -10,8 +10,6 @@ import {
   makeSuspendBot
 } from './botAccounts'
 
-// D946: the bot accounts of the user. Every action is an event, never with a
-// name, an id or a token in it.
 const HERMES = { userId: '@bot.alice.hermes:localhost', name: 'Hermes' }
 
 function setup(bots = [HERMES]): {
@@ -99,7 +97,6 @@ describe('creating a bot', () => {
     ])
   })
 
-  // 2026-12-17: the owner never types the identifier; it comes from the name
   it('derives the identifier from the name', async () => {
     const { deps } = setup([])
 
@@ -126,7 +123,6 @@ describe('creating a bot', () => {
     expect(
       await makeCreateBot(deps)({ name: 'Hermes' }, 'pointer')
     ).toMatchObject({ ok: true, userId: '@bot.alice.hermes-3:localhost' })
-    // One success, no failure for the tries on the way
     expect(analytics.events).toEqual([
       { name: 'bot_created', input: 'pointer' }
     ])

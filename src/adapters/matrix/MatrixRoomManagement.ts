@@ -87,16 +87,13 @@ export class MatrixRoomManagement implements RoomManagement {
   readonly #client: MatrixClient
   readonly #archive: RoomArchiveKeeper
   readonly #assistant: AssistantRequests
-  /** `suggestions_user_id` of the well-known: no person (D74); the repository. */
   readonly #direct: DirectScope
 
   constructor(
     client: MatrixClient,
     options: {
       suggestionsUserId?: string | null
-      /** `side_service.user_id` of the well-known: no person either. */
       sideServiceUserId?: string | null
-      /** The repository of the same client. */
       repository?: DirectScope['discovery']
     } = {}
   ) {
@@ -182,7 +179,6 @@ export class MatrixRoomManagement implements RoomManagement {
     userId: string,
     powerLevel: number | null
   ): Saved {
-    // The SDK types the level as number | undefined but deletes the entry on null
     return attempt(() =>
       this.#client.setPowerLevel(roomId, userId, powerLevel ?? undefined)
     )

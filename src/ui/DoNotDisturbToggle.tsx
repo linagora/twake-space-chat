@@ -8,20 +8,6 @@ import { saveStatusPreset } from './displayPreferences'
 import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
 import { useI18n } from './useI18n'
 
-/**
- * « Do not disturb » of the account: a bell of the room list header, outlined
- * while off, solid and struck through while on (D792, Swann's proposal,
- * updates the moon of D650). On, no notification and no window for
- * an incoming call, and the status says Do not disturb (D439).
- *
- * How it works: the bell shows the master push rule of the account, read
- * with `useDoNotDisturb` (unknown counts as off); a press saves the opposite
- * with `useSaveDoNotDisturb`. Once the server took it, the status preset
- * follows (on: `dnd`; off: back to `available`) and the change is tracked as
- * the other display settings. A refusal leaves everything as it was.
- *
- * Used by: RoomList, in the header of the list, left of the create pen.
- */
 export function DoNotDisturbToggle(): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()

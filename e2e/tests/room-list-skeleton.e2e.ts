@@ -1,5 +1,3 @@
-// While the first sync is read (rooms and their receipts), the room list is a
-// skeleton shimmer: no row, no counter, then the real list at once (DECISION.md D518).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -15,7 +13,6 @@ test('the room list is a skeleton until the first sync is read, then the rows', 
   browser,
   screen
 }) => {
-  // The first answers of the sliding sync come late
   await browser.route('**/org.matrix.simplified_msc3575/sync*', async route => {
     await new Promise(resolve => setTimeout(resolve, 4000))
     await route.continue()

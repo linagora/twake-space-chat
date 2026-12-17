@@ -7,12 +7,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { PublicRoomsDialog } from './PublicRoomsDialog'
 
-/*
- * Need of 2026-11-11: an Enter that confirms an IME candidate in the search
- * field must not join the chosen public room; a plain Enter still does.
- */
-
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate

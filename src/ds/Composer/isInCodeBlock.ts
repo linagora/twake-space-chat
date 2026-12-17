@@ -1,7 +1,3 @@
-/**
- * The caret is inside a fenced code block (an odd number of ``` lines
- * before it): Enter makes a new line there instead of sending.
- */
 export function isInCodeBlock(text: string, caret: number): boolean {
   return (
     text

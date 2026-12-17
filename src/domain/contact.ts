@@ -1,5 +1,4 @@
 export interface Contact {
-  /** Matrix id. */
   userId: string
   displayName: string
   firstName: string | null
@@ -7,20 +6,13 @@ export interface Contact {
   emails: readonly string[]
   phones: readonly string[]
   avatarUrl: string | null
-  /**
-   * Its id in the address book of the user, when they added the person
-   * themselves: what removes them. Absent for the people of the organisation.
-   */
   contactId?: string
 }
 
-/** What became of an invitation: waiting, taken up, or out of time. */
 export type InvitationStatus = 'pending' | 'accepted' | 'expired'
 
-/** An invitation the user sent, with ToM's word on it. */
 export interface SentInvitation {
   id: string
-  /** The e-mail address or the phone number invited. */
   recipient: string
   medium: InvitationMedium
   status: InvitationStatus
@@ -31,7 +23,6 @@ export type InvitationMedium = 'email' | 'msisdn'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^\+?[0-9 ().-]{6,}$/
 
-/** What the user typed to invite someone, as ToM wants it. Null if neither. */
 export function parseInvitationTarget(
   input: string
 ): { contact: string; medium: InvitationMedium } | null {
@@ -43,11 +34,6 @@ export function parseInvitationTarget(
   return null
 }
 
-/**
- * People A to Z under their first letter, as the Create page lists them
- * (D187); names starting with something else than a letter go under « # »,
- * last.
- */
 export function groupByInitial<T extends { displayName: string }>(
   people: readonly T[]
 ): { letter: string; people: T[] }[] {

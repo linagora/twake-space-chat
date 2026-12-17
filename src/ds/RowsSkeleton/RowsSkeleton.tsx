@@ -1,6 +1,3 @@
-// Local design system: the shimmer of a list of rows that loads (a vote box,
-// then a few lines of text), as a forum list or a post draws them.
-// Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Skeleton } from '@linagora/twake-mui'
@@ -11,7 +8,6 @@ export function RowsSkeleton({
   label,
   'data-testid': testId
 }: {
-  /** What a screen reader says (« Loading »). */
   label: string
   'data-testid'?: string
 }): ReactElement {

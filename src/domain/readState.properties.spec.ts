@@ -17,11 +17,6 @@ import {
   type TimelineReadState
 } from './readState'
 
-// The need (AGENTS.md « Unread », D22, D575, D615, D835): one count per room,
-// the main timeline plus the threads the user takes part in; a mention counts
-// wherever it is; « Mark as read » leaves nothing unread, in the main timeline
-// and in every unread thread, followed or not; a receipt never goes back.
-
 const timelineArb = (id: string): fc.Arbitrary<TimelineReadState> =>
   fc
     .record({
@@ -33,7 +28,6 @@ const timelineArb = (id: string): fc.Arbitrary<TimelineReadState> =>
     .map(({ unreadCount, mentionCount, hasEvent, mentionTimes }) => ({
       unreadCount,
       mentionCount,
-      // a timeline that counts something has an event a receipt can point to
       latestEventId: hasEvent || unreadCount + mentionCount > 0 ? id : null,
       mentions: mentionTimes.map((at, i) => ({
         eventId: `${id}-m${String(i)}`,

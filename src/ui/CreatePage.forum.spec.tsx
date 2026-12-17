@@ -9,12 +9,6 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { CreatePage } from './CreatePage'
 
-/*
- * Need (D949, D187, Clément 2026-12-16): on the Create page (/new), a
- * « Forum » kind sits with the group chat, the feed, the Space and the
- * broadcast. It opens the form of a forum: /new/forum.
- */
-
 const mockNavigate = jest.fn()
 jest.mock('./AppFrame', () => ({
   useOwnProfile: () => ({ name: 'Me', mxcUrl: null })
@@ -50,7 +44,6 @@ describe('the Create page', () => {
 
     const entry = screen.getByTestId('create-forum')
     expect(entry.textContent).toContain('New forum')
-    // The description says what it is for, in words of the user
     expect(entry.textContent).toMatch(/bug|idea|vote/i)
   })
 

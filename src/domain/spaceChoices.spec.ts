@@ -4,9 +4,6 @@ import { type Room } from './room'
 import { NO_PERMISSIONS } from './roomManagement'
 import { buildSpaceChoices, canMoveToSpace } from './spaceChoices'
 
-// « Move to a Space » (editing a room): the spaces and sub-spaces the room can
-// go to, as a tree read from `parentSpaceIds`, where the user may add children
-
 const space = (id: string, parentSpaceIds: string[] = []): Room =>
   aRoom({ id, name: id, isSpace: true, parentSpaceIds })
 

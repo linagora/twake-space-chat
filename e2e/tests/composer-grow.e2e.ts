@@ -9,8 +9,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// D694 reversed (2026-11-16): no expand button; the field grows with the
-// message up to 60% of the window, then scrolls.
 test('the message field grows with the message up to 60% of the window, then scrolls', async ({
   app,
   browser,
@@ -45,9 +43,6 @@ test('the message field grows with the message up to 60% of the window, then scr
   expect(overflows).toBe(true)
 })
 
-// The 60dvh cap is also bounded by the container: in the floating window of a
-// thread, a long message must leave Send in the window and the thread list at
-// least 120 px, the field scrolling instead.
 for (const height of [900, 700]) {
   test(`a long message in a thread window keeps Send visible and the list usable, ${String(height)} px high`, async ({
     app,

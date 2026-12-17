@@ -8,7 +8,6 @@ const TOKEN = jwt({
   video: { room: '7c9e6679-7425-40de-944b-e07fc1f90ae7' }
 })
 
-/** What a request to Meet asked: its URL, its headers, its JSON body. */
 interface Sent {
   url: string
   method: string | undefined
@@ -20,7 +19,6 @@ describe('MeetActions', () => {
   const realFetch = global.fetch
   let fetchMock: jest.Mock
   let status = 200
-  /** What Meet answers, by the Authorization header it receives. */
   let reply: (authorization: string) => number | Error = () => status
   const authOf = (request: Sent): string =>
     (request.headers as Record<string, string>).authorization ?? ''

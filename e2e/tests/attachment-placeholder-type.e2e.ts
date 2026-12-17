@@ -1,6 +1,3 @@
-// The Flutter client types a video outside its list « file/video », as an
-// `m.file` (DECISION.md D557): Chat plays it. A file stays a chip, spaced
-// from the words of its message.
 import { readFileSync } from 'node:fs'
 
 import { afterEach, test } from '@e2e-dev/web'
@@ -17,7 +14,6 @@ afterEach(async ({ browser }) => {
 const HOMESERVER = 'http://127.0.0.1:8008'
 const CLIP = new URL('../fixtures/clip.webm', import.meta.url).pathname
 
-/** Bob sends a file, with the content the Flutter client gives. */
 async function bobSends(
   roomId: string,
   filename: string,

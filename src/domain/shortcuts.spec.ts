@@ -11,20 +11,11 @@ import {
   type ShortcutAction
 } from './shortcuts'
 
-/*
- * Settings › Shortcuts (Clément, 2026-11-20): the user sets their own keys
- * for Spotchat, the previous and next channel, opening and closing a thread.
- * A key is the physical key (`KeyboardEvent.code`, as the formats of the
- * composer) with ⌘ on a Mac (Ctrl counts as ⌘ there), Ctrl elsewhere (`mod`),
- * Alt and Shift.
- */
-
 const key = (
   code: string,
   mods: Partial<Omit<Shortcut, 'code'>> = {}
 ): Shortcut => ({ code, mod: false, alt: false, shift: false, ...mods })
 
-/** A key pressed, as the browser reports it. */
 const press = (init: KeyboardEventInit): KeyboardEvent =>
   new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
 
@@ -47,8 +38,6 @@ describe('the actions and their default keys', () => {
     ['previousRoom', ALT_UP],
     ['nextRoom', key('ArrowDown', { alt: true })],
     ['openThread', key('KeyT', { alt: true })],
-    // Alt+W was the default: the key of « close » on the browser of a Mac
-    // (review of PR #1392)
     ['closeThread', key('KeyT', { alt: true, shift: true })]
   ])('gives %s its key until the user changes it', (action, expected) => {
     expect(DEFAULT_SHORTCUTS[action]).toEqual(expected)
@@ -76,7 +65,6 @@ describe('shortcutOf, the key the user pressed', () => {
       false,
       ALT_UP
     ],
-    // The physical key, whatever letter the layout writes there
     [
       'the key under Q on an AZERTY',
       { key: 'a', code: 'KeyQ', ctrlKey: true },
@@ -110,7 +98,6 @@ describe('shortcutOf, the key the user pressed', () => {
     expect(shortcutOf(altGrE, false)).toBeNull()
   })
 
-  // On a Mac, Ctrl counts as ⌘ for every shortcut (Clément, 2026-11-20)
   it.each<[string, KeyboardEventInit]>([
     ['Ctrl+K', { key: 'k', code: 'KeyK', ctrlKey: true }],
     ['⌘K', { key: 'k', code: 'KeyK', metaKey: true }],
@@ -130,7 +117,6 @@ describe('matchesShortcut, the key of an action pressed', () => {
   it.each<[string, Shortcut, KeyboardEventInit, boolean, boolean]>([
     ['⌘K on a Mac', MOD_K, { code: 'KeyK', metaKey: true }, true, true],
     ['Ctrl+K elsewhere', MOD_K, { code: 'KeyK', ctrlKey: true }, false, true],
-    // On a Mac, Ctrl counts as ⌘ (Clément, 2026-11-20)
     ['Ctrl+K on a Mac', MOD_K, { code: 'KeyK', ctrlKey: true }, true, true],
     [
       '⌘+Ctrl+K on a Mac',
@@ -173,7 +159,6 @@ describe('matchesShortcut, the key of an action pressed', () => {
       false,
       false
     ],
-    // Ctrl is ⌘ on a Mac: Ctrl+⌥+↑ is ⌘⌥↑, one modifier too many
     [
       'Ctrl+⌥+↑ on a Mac',
       ALT_UP,
@@ -213,7 +198,6 @@ describe('checkShortcut, a new key for an action', () => {
   })
 
   it.each<[string, Shortcut]>([
-    // The browser's own
     ['Mod+W', key('KeyW', { mod: true })],
     ['Mod+T', key('KeyT', { mod: true })],
     ['Mod+N', key('KeyN', { mod: true })],
@@ -223,7 +207,6 @@ describe('checkShortcut, a new key for an action', () => {
     ['Mod+Tab', key('Tab', { mod: true })],
     ['Mod+Shift+T', key('KeyT', { mod: true, shift: true })],
     ['Mod+Shift+N', key('KeyN', { mod: true, shift: true })],
-    // Editing, printing, saving, finding (review of PR #1392)
     ['Mod+A (select all)', key('KeyA', { mod: true })],
     ['Mod+C (copy)', key('KeyC', { mod: true })],
     ['Mod+V (paste)', key('KeyV', { mod: true })],
@@ -235,7 +218,6 @@ describe('checkShortcut, a new key for an action', () => {
     ['Mod+P (print)', key('KeyP', { mod: true })],
     ['Mod+S (save)', key('KeyS', { mod: true })],
     ['Mod+D (bookmark)', key('KeyD', { mod: true })],
-    // The formats of the composer
     ['Mod+B (bold)', key('KeyB', { mod: true })],
     ['Mod+I (italic)', key('KeyI', { mod: true })],
     ['Mod+U (underline)', key('KeyU', { mod: true })],
@@ -249,7 +231,6 @@ describe('checkShortcut, a new key for an action', () => {
       'Mod+Alt+Shift+C (code block)',
       key('KeyC', { mod: true, alt: true, shift: true })
     ],
-    // Send in the composer
     ['Mod+Enter', key('Enter', { mod: true })]
   ])(
     'refuses %s: the browser or the app already uses it',
@@ -261,7 +242,6 @@ describe('checkShortcut, a new key for an action', () => {
     }
   )
 
-  // Reserved, and with no modifier either: which reason is said is not decided
   it.each<[string, Shortcut]>([
     ['F6', key('F6')],
     ['Shift+F6', key('F6', { shift: true })]
@@ -319,7 +299,6 @@ describe('checkShortcut, a new key for an action', () => {
       previousRoom: key('KeyP', { alt: true })
     }
 
-    // Alt+↑ is free once « previous » moved away
     expect(checkShortcut(ALT_UP, 'nextRoom', chosen)).toEqual({ ok: true })
     expect(
       checkShortcut(key('KeyP', { alt: true }), 'nextRoom', chosen)
@@ -339,7 +318,6 @@ describe('formatShortcut, the key as the user reads it', () => {
     [key('ArrowLeft', { alt: true }), '⌥ + ←', 'Alt + ←'],
     [key('ArrowRight', { alt: true }), '⌥ + →', 'Alt + →'],
     [key('KeyT', { alt: true, shift: true }), '⌥ + ⇧ + T', 'Alt + Shift + T'],
-    // Order: mod, alt, shift, then the key
     [
       key('KeyC', { mod: true, alt: true, shift: true }),
       '⌘ + ⌥ + ⇧ + C',
@@ -350,7 +328,6 @@ describe('formatShortcut, the key as the user reads it', () => {
       '⌘ + ⇧ + 7',
       'Ctrl + Shift + 7'
     ],
-    // Any other key: its code as is
     [key('F6', { shift: true }), '⇧ + F6', 'Shift + F6'],
     [key('Enter', { mod: true }), '⌘ + Enter', 'Ctrl + Enter']
   ])(
@@ -361,8 +338,6 @@ describe('formatShortcut, the key as the user reads it', () => {
     }
   )
 
-  // Visual audit (2026-11-20): a key is written as it is printed on the
-  // keyboard, never as its code (« Comma »)
   it.each<[string, string, string]>([
     ['Comma', '⌥ + ,', 'Alt + ,'],
     ['Period', '⌥ + .', 'Alt + .'],
@@ -427,13 +402,6 @@ describe('parseShortcuts, the keys kept on the device', () => {
   })
 })
 
-/*
- * Keys as printed on the user's keyboard (Clément, 2026-11-20): the label of
- * a key is the character the user's layout puts on that physical key
- * (`navigator.keyboard.getLayoutMap()`, Chromium), else the character
- * recorded at « Change » time (`label`), else the US print of today.
- * Letters show uppercase.
- */
 const AZERTY: ReadonlyMap<string, string> = new Map([
   ['KeyQ', 'a'],
   ['KeyA', 'q'],
@@ -468,7 +436,6 @@ describe('formatShortcut on the layout of the user', () => {
   })
 
   it('takes the layout over the recorded character', () => {
-    // Recorded on another keyboard, read on this one
     expect(formatShortcut({ ...MOD_Q, label: 'q' }, false, AZERTY)).toBe(
       'Ctrl + A'
     )
@@ -482,7 +449,6 @@ describe('formatShortcut on the layout of the user', () => {
     )
   })
 
-  // « ß ».toUpperCase() is « SS »: two keys to read where there is one
   it('writes the German ß as ß, from the layout or as recorded', () => {
     const german: ReadonlyMap<string, string> = new Map([['Minus', 'ß']])
     const minus = key('Minus', { alt: true })
@@ -516,11 +482,9 @@ describe('formatShortcut on the layout of the user', () => {
 })
 
 describe('checkShortcut on the layout of the user', () => {
-  // Browsers bind ⌘W, ⌘Q… to the character, not to the position
   it.each<[string, Shortcut]>([
     ['the key that prints Q', key('KeyA', { mod: true })],
     ['the key that prints W', key('KeyZ', { mod: true })],
-    // Editing keys, by their character too (review of PR #1392)
     ['the key that prints A (select all)', MOD_Q],
     ['the key that prints Z (undo)', key('KeyW', { mod: true })]
   ])('refuses %s on an AZERTY: the browser takes it', (_name, shortcut) => {
@@ -529,8 +493,6 @@ describe('checkShortcut on the layout of the user', () => {
     ).toEqual({ ok: false, reason: 'reserved' })
   })
 
-  // A layout where the keys of the browser and of editing print free letters,
-  // and free keys print theirs
   const ELSEWHERE: ReadonlyMap<string, string> = new Map([
     ['KeyT', 'g'],
     ['KeyS', 'o'],
@@ -575,7 +537,6 @@ describe('checkShortcut on the layout of the user', () => {
     ).toEqual({ ok: true })
   })
 
-  // Firefox, Safari: no layout, the character recorded at « Change » says it
   it('accepts the key of Mod+T recorded as « g » without a layout: the browser follows the character', () => {
     expect(
       checkShortcut(
@@ -631,7 +592,6 @@ describe('checkShortcut on the layout of the user', () => {
     ).toEqual({ ok: false, reason: 'reserved' })
   })
 
-  // The composer matches its formats by position (applyFormat.ts)
   it('refuses the keys of the formats by position, whatever the layout prints there', () => {
     const elsewhere: ReadonlyMap<string, string> = new Map([
       ['KeyB', 'x'],
@@ -671,7 +631,6 @@ describe('parseShortcuts and the character recorded at « Change »', () => {
     ['null', null],
     ['an object', { char: 'a' }],
     ['a list', ['a']],
-    // It would show blank, or as a word
     ['a space', ' '],
     ['two characters', 'ab'],
     ['a zero-width space', '​']

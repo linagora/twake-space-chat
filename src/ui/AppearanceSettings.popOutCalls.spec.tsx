@@ -16,16 +16,6 @@ import { AppearanceSettings } from './AppearanceSettings'
 import { ChatAppProvider } from './chatAppContext'
 import { saveDisplayPreferences } from './displayPreferences'
 
-/*
- * Need of 2026-11-25 (Clément): Settings › Personalization gets a switch
- * « Pop calls out into a window » (FR « Ouvrir les appels dans une
- * fenêtre »), off by default, kept on this device with the other display
- * choices and counted as they are (`display_setting_changed`,
- * `pop_out_calls`). On, a call started or joined opens in its window of the
- * system (D618/D619). A browser that has no such window (Firefox, Safari)
- * does not show the switch: it could do nothing there.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -51,7 +41,6 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  // The choices of the device live for the page: each test starts off
   saveDisplayPreferences({ ...({ popOutCalls: false } as object) })
   localStorage.clear()
   Object.defineProperty(window, 'documentPictureInPicture', {
@@ -156,7 +145,6 @@ describe('« Pop calls out into a window » in Settings › Personalization', ()
     Reflect.deleteProperty(window, 'documentPictureInPicture')
     renderSettings()
 
-    // The page is drawn: another choice of the same screen is there
     await screen.findByRole('radiogroup', { name: 'Markdown preview' })
     expect(screen.queryByRole('switch', { name: LABEL })).toBeNull()
   })

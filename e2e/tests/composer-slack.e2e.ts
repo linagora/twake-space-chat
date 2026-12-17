@@ -8,14 +8,10 @@ import { routeTwakeServices } from './twakeServices'
 
 const NOTES = new URL('../fixtures/notes.txt', import.meta.url).pathname
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// The composer as Slack draws it (need of 2026-11-13): text on top, one row
-// of small icons under it, « Aa » and Scribe unfolding their tools in that
-// row, one at a time, the composer keeping its height.
 test('« Aa » and Scribe unfold in the row under the text, one at a time, the composer keeping its height', async ({
   app,
   browser,
@@ -33,7 +29,6 @@ test('« Aa » and Scribe unfold in the row under the text, one at a time, the c
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   await expect(screen.getByTestId('scribe')).toBeHidden()
 
-  // « Aa » unfolds the formats, to the right of it, in the same row
   const aa = screen.getByTestId('composer-formatting-toggle')
   await aa.click()
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
@@ -44,37 +39,30 @@ test('« Aa » and Scribe unfold in the row under the text, one at a time, the c
   const formats = (await screen.getByTestId('format-bold').boundingBox())!
   const aaBox = (await aa.boundingBox())!
   const emoji = (await screen.getByTestId('composer-emoji').boundingBox())!
-  // Buttons of 32 px (icons of 20 px), « Aa » and the formats alike (2026-11-14)
   for (const box of [aaBox, emoji, formats]) {
     expect(box.width).toBe(32)
     expect(box.height).toBe(32)
   }
   expect(formats.x).toBeGreaterThan(aaBox.x)
   expect(formats.x).toBeLessThan(emoji.x)
-  // Same line as « Aa »
   expect(Math.abs(formats.y - aaBox.y)).toBeLessThanOrEqual(8)
 
-  // Scribe unfolds its options and folds the formats
   await screen.getByTestId('composer-input').fill('helo')
   await screen.getByTestId('scribe-toggle').click()
   await expect(screen.getByTestId('scribe')).toBeVisible()
   await expect(screen.getByTestId('scribe-correct-grammar')).toBeVisible()
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   expect(await height()).toBe(folded)
-  // No Scribe among the formats
   await aa.click()
   await expect(screen.getByTestId('scribe')).toBeHidden()
   await expect(
     screen.getByTestId('composer-formatting').getByTestId('scribe-toggle')
   ).toHaveCount(0)
 
-  // A second click on « Aa » folds the formats
   await aa.click()
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   expect(await height()).toBe(folded)
 
-  // The fold is a motion: the row keeps its height all along it (the exit
-  // lasts ~140 ms, too short to catch, the unit specs hold its states)
   await aa.click()
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
   await aa.click()
@@ -123,7 +111,6 @@ test('on a phone the row of tools scrolls sideways instead of growing', async ({
     return node ? getComputedStyle(node).overflowX : 'none'
   })
   expect(['auto', 'scroll']).toContain(row)
-  // The page itself never scrolls sideways
   expect(
     await browser.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
@@ -150,7 +137,6 @@ test('on a phone Send stays in view, glued to the right, with text and Scribe un
   const send = (await screen.getByTestId('composer-send').boundingBox())!
   expect(send.x).toBeGreaterThanOrEqual(0)
   expect(send.x + send.width).toBeLessThanOrEqual(320)
-  // Send is not inside the part that scrolls
   expect(
     await browser.evaluate(() => {
       for (

@@ -1,10 +1,7 @@
-// Local time of an IANA zone and back, by Intl: no library.
-
 export const DAY_MS = 86_400_000
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
-/** The zone if `Intl` knows it, UTC for an empty or unknown one. */
 export function knownZone(timeZone: string): string {
   try {
     formatterOf(timeZone)
@@ -32,7 +29,6 @@ function formatterOf(timeZone: string): Intl.DateTimeFormat {
   return formatter
 }
 
-/** The wall clock of `instant` in `timeZone`, as milliseconds read as UTC. */
 export function localMsOf(instant: number, timeZone: string): number {
   const part: Record<string, number> = {}
   const at = (type: string): number => part[type] ?? 0
@@ -52,10 +48,6 @@ export function localMsOf(instant: number, timeZone: string): number {
 const offsetAt = (instant: number, timeZone: string): number =>
   localMsOf(instant, timeZone) - Math.floor(instant / 1000) * 1000
 
-/**
- * The instant of a wall clock (RFC 5545 §3.3.5): in an overlap the first one,
- * in a gap the offset from before the gap.
- */
 export function instantOf(localMs: number, timeZone: string): number {
   const before = offsetAt(localMs - DAY_MS, timeZone)
   const after = offsetAt(localMs + DAY_MS, timeZone)

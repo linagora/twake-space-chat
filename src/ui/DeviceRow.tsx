@@ -13,13 +13,11 @@ import { useI18n } from './useI18n'
 interface DeviceRowProps {
   device: Device
   onRename: (device: Device) => void
-  /** `null` asks another device of the user, for this one. */
   onVerify: (deviceId: string | null) => void
   onBlock: (device: Device) => void
   onSignOut: (device: Device) => void
 }
 
-/** The chip that says whether a device is trusted, can be, or has no keys. */
 function TrustChip({ device }: { device: Device }): ReactElement {
   const { t } = useI18n()
   const text = device.isVerified
@@ -37,10 +35,6 @@ function TrustChip({ device }: { device: Device }): ReactElement {
   )
 }
 
-/**
- * The actions on another device: Verify (never on a notification service,
- * which cannot answer a verification), Block, Sign out.
- */
 function OtherDeviceActions({
   device,
   onVerify,
@@ -88,14 +82,12 @@ function OtherDeviceActions({
   )
 }
 
-/** One device of the user: its name, trust, last seen, and its actions. */
 export function DeviceRow(props: DeviceRowProps): ReactElement {
   const { device, onRename, onVerify } = props
   const { t, lang } = useI18n()
   const name = device.name ?? t('devices.unnamed')
   return (
     <ListItem data-testid="device" gutters="disabled">
-      {/* Not a secondaryAction: absolute, it covered the name on a phone */}
       <Stack
         direction="row"
         wrap
@@ -133,7 +125,6 @@ export function DeviceRow(props: DeviceRowProps): ReactElement {
             </Stack>
           }
           secondary={
-            // The id stays for support, small and grey under the name
             device.lastSeenAt
               ? `${t('devices.lastSeen', {
                   when: formatAge(device.lastSeenAt, Date.now(), lang)

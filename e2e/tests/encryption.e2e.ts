@@ -1,9 +1,3 @@
-// Encrypted rooms, read by the other side: a person on her next device (the
-// keys travel through the key backup of the server), what she wrote or what
-// bob wrote, a history longer than a page; two people each in the app (the
-// keys travel to-device), in a group, in a direct message encrypted later,
-// for a member added later. Needs the encryption of alice and bob set up by
-// scripts/seed-encryption.mjs.
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -65,13 +59,11 @@ test('a message written in an encrypted room is read on the next device', async 
     timeout: 30_000
   })
 
-  // The key of the room is in the backup of the server
   const roomId = await findRoomId(name)
   await expect
     .poll(() => aliceBackedUpSessions(roomId), { timeout: 60_000 })
     .toBeGreaterThan(0)
 
-  // This device goes: signed out, its storage emptied
   await screen.getByTestId('app-bar-account').click()
   await screen.getByTestId('account-sign-out').click()
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
@@ -82,7 +74,6 @@ test('a message written in an encrypted room is read on the next device', async 
     return true
   })
 
-  // A new device reads it
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 90_000
@@ -123,13 +114,11 @@ test('two people write to each other in an encrypted group, each reads the other
   })
   const roomId = await findRoomId(name)
 
-  // Bob joins in his own app (D248), a device that appeared just now
   const bob = await bobInTheApp(app.baseUrl ?? '', roomId)
   try {
     await expect
       .poll(() => bobDeviceHasKeys(bob.deviceId), { timeout: 60_000 })
       .toBe(true)
-    // ponytail: alice learns of the new device from her sync, no signal in the page
     await new Promise(resolve => setTimeout(resolve, 3000))
     const secret = `secret of alice ${stamp}`
     await screen.getByTestId('composer-input').fill(secret)
@@ -139,7 +128,6 @@ test('two people write to each other in an encrypted group, each reads the other
       timeout: 30_000
     })
 
-    // His app decrypts it
     await expect
       .poll(() => bob.read().some(text => text.includes(secret)), {
         timeout: 60_000
@@ -147,7 +135,6 @@ test('two people write to each other in an encrypted group, each reads the other
       .toBe(true)
     expect(bob.undecryptable()).toBe(0)
 
-    // And hers decrypts his answer
     const answer = `answer of bob ${stamp}`
     bob.say(answer)
     await expect(
@@ -155,7 +142,6 @@ test('two people write to each other in an encrypted group, each reads the other
     ).toBeVisible({ timeout: 60_000 })
     await expect(screen.getByTestId('undecryptable')).toHaveCount(0)
 
-    // The server never had the text
     const content = await bobReadsLastContent(roomId)
     expect(content).toHaveProperty('ciphertext')
     expect(JSON.stringify(content)).not.toContain(answer)
@@ -178,7 +164,6 @@ test(
     })
     await openRoom({ screen }, name)
 
-    // Bob was in the room before its key existed, his app open on it
     const bob = await bobInTheApp(app.baseUrl ?? '', roomId)
     try {
       await showRoomInfo({ screen })
@@ -202,7 +187,6 @@ test(
       ).toBeVisible({ timeout: 60_000 })
       await expect(screen.getByTestId('undecryptable')).toHaveCount(0)
 
-      // From the switch on, the server holds no text
       const content = await bobReadsLastContent(roomId)
       expect(content).toHaveProperty('ciphertext')
       expect(JSON.stringify(content)).not.toContain(answer)
@@ -222,11 +206,8 @@ test(
     await expect(screen.getByTestId('device-unlocked')).toBeAttached({
       timeout: 90_000
     })
-    // Nothing is written before he comes: a key made for the members of
-    // that time is not his to read
     const roomId = await aliceCreatesEncryptedGroup({ screen }, name)
 
-    // « Add members » of the info
     await showRoomInfo({ screen })
     const panel = screen.getByTestId('info-panel')
     await panel.getByTestId('invite-member').click({ timeout: 30_000 })
@@ -241,7 +222,6 @@ test(
     ).toContainText('Invited', { timeout: 30_000 })
     await closeRoomInfo({ screen })
 
-    // He joins, as his app does at once (D248), then opens it on a new device
     await joinAs(await login('bob'), roomId)
     const bob = await bobInTheApp(app.baseUrl ?? '', roomId)
     try {
@@ -277,7 +257,6 @@ test(
         screen.getByTestId('message').filter({ hasText: said })
       ).toBeVisible({ timeout: 60_000 })
       await expect(screen.getByTestId('undecryptable')).toHaveCount(0)
-      // Alice's device put the key of bob's message in her backup
       const { session_id: session } = await lastContentAs(
         await login('alice'),
         roomId
@@ -287,7 +266,6 @@ test(
         .poll(() => aliceBackedUpSessionIds(roomId), { timeout: 60_000 })
         .toContain(session)
     } finally {
-      // Gone, as her device: only the backup holds the key now
       bob.stop()
     }
 
@@ -306,7 +284,6 @@ test(
   async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Long history ${stamp}`
-    // Two pages of history (30 each) beyond what the sync brings
     const count = 60
     const line = (n: number): string => `Line ${String(n)} of ${stamp}`
     await signIn({ app, browser, screen })
@@ -314,7 +291,6 @@ test(
       timeout: 90_000
     })
     const roomId = await aliceCreatesEncryptedGroup({ screen }, name)
-    // Written in the app: the API cannot encrypt
     for (let n = 1; n <= count; n += 1) await aliceWrites({ screen }, line(n))
     const { session_id: session } = await lastContentAs(
       await login('alice'),
@@ -332,7 +308,6 @@ test(
     await expect(timeline).not.toContainText(line(1))
     const older = screen.getByRole('button', { name: 'Load earlier messages' })
     await expect(older).toBeVisible()
-    // A page at a time, until the first line is there
     for (let page = 0; page < 5; page += 1) {
       if ((await screen.getByText(line(1)).count()) > 0) break
       const before = await screen.getByTestId('message').count()
@@ -344,7 +319,6 @@ test(
     await expect(
       screen.getByTestId('message').filter({ hasText: line(1) })
     ).toBeVisible()
-    // Every line read, none left « Unable to decrypt »
     await expect(screen.getByTestId('undecryptable')).toHaveCount(0)
     await expect(
       screen.getByTestId('message').filter({ hasText: ` of ${stamp}` })
@@ -358,7 +332,6 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
   screen
 }) => {
   await signIn({ app, browser, screen })
-  // The device holds the keys of the identity, which signing a person needs
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 90_000
   })
@@ -370,7 +343,6 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
     timeout: 30_000
   })
 
-  // Bob in a process of his own: it accepts and prints his emojis
   const bob = spawn(
     process.execPath,
     [fileURLToPath(new URL('bob-verifies.mjs', import.meta.url))],
@@ -403,7 +375,6 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
     )
     expect((await printed('SAS ')).slice('SAS '.length)).toBe(shown)
 
-    // Both sides say the emojis match
     await screen.getByTestId('verification-same').click()
     bob.stdin.write('CONFIRM\n')
     await expect(screen.getByTestId('verification-dialog')).toContainText(
@@ -412,15 +383,12 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
     )
     await printed('DONE')
 
-    // Closed, the profile marks bob as verified
     await screen.getByRole('button', { name: 'Close' }).click()
     await expect(screen.getByTestId('profile-verify')).toContainText(
       'Verified',
       { timeout: 30_000 }
     )
 
-    // Closed, it stays closed after a reload: a second tab keeps the shared
-    // worker (D19), and its client, alive meanwhile
     await browser.evaluate(() => {
       window.secondTab = window.open('/', '_blank')
     })
@@ -442,8 +410,6 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
       'Verified',
       { timeout: 60_000 }
     )
-    // ponytail: the dialog reads the verification as the screen mounts,
-    // before the profile has its trust: no later signal to wait for
     await expect(screen.getByTestId('verification-dialog')).toHaveCount(0)
   } finally {
     await browser
@@ -455,7 +421,6 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
   }
 })
 
-/** Alice creates an encrypted group in the app, alone or with bob; its id. */
 async function aliceCreatesEncryptedGroup(
   { screen }: Pick<Fixtures, 'screen'>,
   name: string,
@@ -481,7 +446,6 @@ async function aliceCreatesEncryptedGroup(
   return findRoomId(name)
 }
 
-/** Alice writes in the open room, until the server has her message. */
 async function aliceWrites(
   { screen }: Pick<Fixtures, 'screen'>,
   text: string
@@ -495,7 +459,6 @@ async function aliceWrites(
   })
 }
 
-/** Back to the conversation: the info is a column beside it, or in its place. */
 async function closeRoomInfo({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {
@@ -505,16 +468,13 @@ async function closeRoomInfo({
     .click()
 }
 
-/** Bob's new device published its keys, and alice's app had time to learn of it. */
 async function untilAliceKnowsDeviceOf(bob: BobInTheApp): Promise<void> {
   await expect
     .poll(() => bobDeviceHasKeys(bob.deviceId), { timeout: 60_000 })
     .toBe(true)
-  // ponytail: alice learns of the new device from her sync, no signal in the page
   await new Promise(resolve => setTimeout(resolve, 3000))
 }
 
-/** Bob's app shows `text` in the clear, and no message it cannot decrypt. */
 async function bobReadsInHisApp(bob: BobInTheApp, text: string): Promise<void> {
   await expect
     .poll(() => bob.read().some(read => read.includes(text)), {
@@ -524,7 +484,6 @@ async function bobReadsInHisApp(bob: BobInTheApp, text: string): Promise<void> {
   expect(bob.undecryptable()).toBe(0)
 }
 
-/** This device of alice goes (signed out, storage emptied); she signs in on a new one. */
 async function aliceOnHerNextDevice(fixtures: Fixtures): Promise<void> {
   const { screen, browser } = fixtures
   await screen.getByTestId('app-bar-account').click()

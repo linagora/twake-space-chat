@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// The motion the theme of the app (src/app/theme.ts) sets for every MUI
-// component (Emil skills
-// audit, D633):
-// - a tooltip waits 1 s; once one shows, its neighbours show at once (the
-//   toolbar reads faster);
-// - with « reduce motion », MUI transitions take no time at all: the CSS of
-//   the theme already stopped the picture, now nothing waits for it either
-//   (focus, closing, the backdrop that takes the next click).
 import { act, fireEvent, screen } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
@@ -26,8 +18,6 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-// jsdom lays nothing out: the popper takes its button for scrolled away
-// and hides the tip from the accessibility tree; it is there all the same
 const tips = (): string[] =>
   screen.queryAllByRole('tooltip', { hidden: true }).map(tip => tip.textContent)
 
@@ -70,7 +60,6 @@ describe('tooltips', () => {
   })
 })
 
-/** A popover of MUI as tall as a real menu, opened and closed by its button. */
 function Menu(): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
@@ -97,8 +86,6 @@ function Menu(): ReactElement {
 
 describe('with « reduce motion »', () => {
   beforeEach(() => {
-    // jsdom lays nothing out: as tall as a real menu, the time MUI takes
-    // depends on the height
     jest
       .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
       .mockReturnValue(300)
@@ -132,7 +119,6 @@ describe('with « reduce motion »', () => {
       jest.advanceTimersByTime(0)
     })
 
-    // Gone from the page, its backdrop with it
     expect(screen.queryByText('Inside')).toBeNull()
   })
 

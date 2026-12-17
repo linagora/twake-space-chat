@@ -20,7 +20,6 @@ interface FakeHomeserver {
   close: () => Promise<void>
 }
 
-/** A homeserver that answers `POST /login` the way Synapse does. */
 const startFakeHomeserver = async (): Promise<FakeHomeserver> => {
   const loginRequests: Record<string, unknown>[] = []
   const server: Server = createServer((request, response) => {
@@ -247,7 +246,6 @@ describe('the device id of an account', () => {
   it('is forgotten with the old key when it held this device', () => {
     const storage = memoryStorage()
     saveDeviceId(storage, ALICE)
-    // As an older build wrote it again meanwhile
     storage.setItem(deviceIdStorageKey(ALICE.homeserverUrl), 'ALICEDEV')
     forgetDeviceId(storage, ALICE)
 
@@ -256,7 +254,6 @@ describe('the device id of an account', () => {
 
   it('keeps the old key of another account of the homeserver', () => {
     const storage = memoryStorage()
-    // Alice's device, kept before multi-account
     storage.setItem(deviceIdStorageKey(ALICE.homeserverUrl), 'ALICEDEV')
     const bob = { ...ALICE, userId: '@bob:twake.app', deviceId: 'BOBDEV' }
     saveDeviceId(storage, bob)
@@ -273,7 +270,6 @@ describe('claimLoginToken', () => {
   let url: string
 
   beforeEach(async () => {
-    // Synapse: 403 for a token it did not issue
     server = createServer((request, response) => {
       let body = ''
       request.on('data', (chunk: Buffer) => {

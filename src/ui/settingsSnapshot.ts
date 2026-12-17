@@ -6,18 +6,10 @@ import { type DisplayPreferences } from './displayPreferences'
 
 const DAY_MS = 86_400_000
 
-/**
- * The ISO week of a date in UTC, as `2026-W48`: the week a settings snapshot
- * was last told. A week starts on Monday and belongs to the year of its
- * Thursday, so the first days of January may count in the year before.
- *
- * Used by: useSettingsSnapshot.
- */
 export function isoWeekOf(date: Date): string {
   const day = new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
   )
-  // The Thursday of the same week names its year (Sunday counts as 7)
   day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7))
   const year = day.getUTCFullYear()
   const week = Math.ceil(
@@ -29,12 +21,6 @@ export function isoWeekOf(date: Date): string {
 type Browser = SettingsSnapshotEvent['browser']
 type System = SettingsSnapshotEvent['os']
 
-/*
- * The first that matches wins: Edge and Opera also say Chrome, Chrome also
- * says Safari. iOS browsers name themselves CriOS / FxiOS / EdgiOS.
- * ponytail: user agent sniffing, coarse on purpose (D805); a browser that
- * hides itself as Chrome (Brave, Vivaldi) counts as Chrome.
- */
 const BROWSERS: readonly (readonly [RegExp, Browser])[] = [
   [/OPR\/|SamsungBrowser\//, 'other'],
   [/Edg(A|iOS)?\//, 'edge'],
@@ -43,10 +29,6 @@ const BROWSERS: readonly (readonly [RegExp, Browser])[] = [
   [/Safari\//, 'safari']
 ]
 
-/*
- * iOS and Android before macOS and Linux, which their agents also name.
- * An iPad in desktop mode says Macintosh: it counts as a Mac.
- */
 const SYSTEMS: readonly (readonly [RegExp, System])[] = [
   [/iPhone|iPad|iPod/, 'ios'],
   [/Android/, 'android'],
@@ -61,12 +43,10 @@ const firstMatch = <T>(
   none: T
 ): T => table.find(([pattern]) => pattern.test(userAgent))?.[1] ?? none
 
-/** The browser named by a user agent, coarse: never the agent itself. */
 export function browserOf(userAgent: string): Browser {
   return firstMatch(BROWSERS, userAgent, 'other')
 }
 
-/** The system named by a user agent, coarse: never its version. */
 export function osOf(userAgent: string): System {
   return firstMatch(SYSTEMS, userAgent, 'other')
 }
@@ -92,16 +72,8 @@ const contrastOf = (
 ): SettingsSnapshotEvent['highContrast'] =>
   CONTRAST[String(chosen) as keyof typeof CONTRAST]
 
-/** The app holds 1 to 5 accounts (MAX_ACCOUNTS of app/session.tsx). */
 const clampAccounts = (count: number): number => Math.min(Math.max(count, 1), 5)
 
-/**
- * The `settings_snapshot` event of this browser: every option of Settings ›
- * Personalization, with the browser and the system named coarsely. The user
- * agent and the status (a choice of the person) never leave.
- *
- * Used by: useSettingsSnapshot.
- */
 export function buildSettingsSnapshot(
   input: SettingsSnapshotInput
 ): SettingsSnapshotEvent {
