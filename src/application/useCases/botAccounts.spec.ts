@@ -167,8 +167,7 @@ describe('creating a bot', () => {
         'pointer'
       )
     ).toEqual({ ok: false, error: 'slug_taken' })
-    expect(spy.mock.calls.length).toBeGreaterThan(1)
-    expect(spy.mock.calls.length).toBeLessThanOrEqual(10)
+    expect(spy.mock.calls.map(([input]) => input.slug)).toEqual(taken)
     expect(analytics.events).toEqual([
       { name: 'bot_failed', action: 'create', errorCode: 'slug_taken' }
     ])
