@@ -133,6 +133,16 @@ describe.each<ComposerLayout>(['new', 'compact'])(
         expect(screen.queryByRole('button', { name: 'Attach' })).toBeNull()
       })
 
+      it('draws the Close cross at 14 px while the panel is open', () => {
+        render()
+
+        open()
+
+        const cross = plus().querySelector('svg')
+        expect(cross?.getAttribute('width')).toBe('14')
+        expect(cross?.getAttribute('height')).toBe('14')
+      })
+
       it('closes on a second click on the Close button', () => {
         render()
         open()
