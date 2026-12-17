@@ -1,6 +1,3 @@
-// Proves synapse-module/migrate-direct.mjs loses no data (account data, rooms, members) on the
-// e2e Synapse only (127.0.0.1:8008), never a real server. Seeds its own users, migrates, compares.
-// Run: e2e/scripts/start.sh first, then node e2e/scripts/prove-migrate-direct-no-loss.mjs
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
@@ -116,7 +113,6 @@ R.encrypted = await room(
   3,
   'm.room.encrypted'
 )
-// 7. pair 2&3: a room of 3 messages and a room with only a sticker and a poll
 R.msgRoom = await room(2, 3, {}, 3)
 R.pollOnly = await room(2, 3, {})
 await send(2, R.pollOnly, 'm.sticker', {
@@ -136,7 +132,6 @@ await send(2, R.pollOnly, 'org.matrix.msc3381.poll.start', {
   },
   'org.matrix.msc1767.text': 'q?'
 })
-// 8. pair 5&8: a room of 2 messages and a room with only non-state custom events (reaction, custom type)
 R.msgRoom58 = await room(5, 8, {}, 2)
 R.customOnly = await room(5, 8, {})
 await send(5, R.customOnly, 'm.call.hangup', {
@@ -145,7 +140,6 @@ await send(5, R.customOnly, 'm.call.hangup', {
   reason: 'user_hangup'
 })
 await send(5, R.customOnly, 'org.example.custom', { secret: 'do not lose me' })
-// m.direct preset: emptyDm (both), pairSmall for user 1 only (to be swapped), an unrelated entry for users 1 and 7
 await putDirect(3, { [id(4)]: [R.emptyDm] })
 await putDirect(4, { [id(3)]: [R.emptyDm] })
 await putDirect(1, {
@@ -153,7 +147,6 @@ await putDirect(1, {
   '@unrelated:localhost': ['!old:localhost']
 })
 await putDirect(7, { '@unrelated:localhost': ['!old2:localhost'] })
-// non-direct account data of every user, global and per room
 for (let n = 1; n <= 8; n++) {
   await call(
     'PUT',
@@ -177,7 +170,6 @@ for (const n of [3, 4])
     { n }
   )
 
-// ---- snapshot ---------------------------------------------------------------
 const stable = v =>
   Array.isArray(v)
     ? `[${v.map(stable)}]`
@@ -250,7 +242,6 @@ async function snap() {
 }
 const before = await snap()
 
-// ---- run the migration ------------------------------------------------------
 const backup = mkdtempSync(join(tmpdir(), 'mig-backup-'))
 const common = {
   ...process.env,
@@ -278,7 +269,6 @@ const res = spawnSync(
 )
 const after = await snap()
 
-// ---- assertions -------------------------------------------------------------
 const table = []
 const check = (name, ok, detail = '') =>
   table.push([ok ? 'PASS' : 'FAIL', name, String(detail).slice(0, 200)])
@@ -337,7 +327,6 @@ check(
   `status ${after.rooms.emptyDm.status}, ${after.rooms.emptyDm.events.length} events`
 )
 
-// m.direct
 const exp = {
   1: {
     [id(2)]: [R.A],
@@ -404,7 +393,6 @@ for (let n = 1; n <= 8; n++) {
     `left=${lost.map(r => name2id[r])}`
   )
 }
-// backups
 const files = readdirSync(backup)
 const byUser = {}
 for (const f of files)
@@ -418,7 +406,6 @@ for (let n = 1; n <= 8; n++) {
     b ? lbl(b) : 'no file'
   )
 }
-// user reads history as DM
 const rows = []
 for (const [n, name] of [
   [1, 'A'],

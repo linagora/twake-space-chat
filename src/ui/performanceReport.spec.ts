@@ -23,15 +23,11 @@ describe('performance report helpers', () => {
   })
 })
 
-// `room_list` has a p75 of 6 s in production and nothing said where the time
-// goes: the start of the accounts, the wait for the Twake SSO (D511) or the
-// first rooms of the sync. Three durations that add up to it say so
 describe('the time to the room list, split in three', () => {
   const ACCOUNTS_STARTED = 'twake-chat:accounts-started'
   const SESSION_READY = 'twake-chat:session-ready'
   const ROOM_LIST = 'twake-chat:room-list'
 
-  // The marks of the page, in ms from the start of the navigation
   let marks: Record<string, number> = {}
   let sent: unknown[] = []
   const app: ChatApp = {
@@ -62,7 +58,6 @@ describe('the time to the room list, split in three', () => {
     })
     document.dispatchEvent(new Event('visibilitychange'))
   }
-  // Compared as sets: the order of the events of one moment means nothing
   const ALL_FOUR = [
     measured('room_list', 6000),
     measured('accounts_start', 1200),
@@ -77,7 +72,6 @@ describe('the time to the room list, split in three', () => {
       [SESSION_READY]: 4200,
       [ROOM_LIST]: 6000
     }
-    // jsdom lacks the User Timing
     Object.assign(performance, {
       getEntriesByName: (name: string) => {
         const startTime = marks[name]
@@ -102,8 +96,6 @@ describe('the time to the room list, split in three', () => {
     expect(new Set(sent)).toEqual(new Set(ALL_FOUR))
   })
 
-  // Framed pages may load hidden: their times would spoil the figure of Chat
-  // opened alone, so every measure says which of the two it comes from
   it('says every measure comes from a framed page when Chat is framed', () => {
     window.history.pushState({}, '', '/embed/rooms/!room:example.org')
     renderHook(() => {
@@ -218,8 +210,6 @@ describe('the time to the room list, split in three', () => {
   })
 })
 
-// The page measures a speed once consent is given (docs/analytics.md,
-// `performance_measured`): one room opening in ten, and the Web Vitals
 describe('the room openings and the Web Vitals', () => {
   type Observer = (metric: { name: string; value: number }) => void
   const observers: Record<string, Observer> = {}
@@ -244,7 +234,6 @@ describe('the room openings and the Web Vitals', () => {
     sent = []
     duration = 250
     jest.useFakeTimers()
-    // jsdom lacks the User Timing
     Object.assign(performance, {
       mark: jest.fn(),
       clearMarks: jest.fn(),
@@ -337,7 +326,6 @@ describe('the room openings and the Web Vitals', () => {
         Reflect.deleteProperty(observers, key)
     })
 
-    // The dynamic import answers on a later tick
     const afterFirstPaint = async (): Promise<void> => {
       await jest.advanceTimersByTimeAsync(2000)
     }

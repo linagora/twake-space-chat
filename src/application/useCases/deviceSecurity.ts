@@ -38,11 +38,6 @@ export type VerifyDevice = (
   input: InputMethod
 ) => Promise<Result<VerifyDeviceUseCaseError>>
 
-/**
- * The one way to verify a device: the recovery key or the Security Phrase. Never reports a success
- * the encryption did not confirm. An account without a key backup gets one:
- * the key opens the secret storage, nothing else would make it.
- */
 export function makeVerifyDevice(deps: {
   encryption: Pick<Encryption, 'fetchDeviceSecurity' | 'saveDeviceVerification'>
   analytics: Analytics
@@ -72,7 +67,6 @@ export type RestoreHistory = (
   input: InputMethod
 ) => Promise<Result<RestoreHistoryError>>
 
-/** The « ask for the key again » button of a message that cannot be read. */
 export function makeRestoreHistory(deps: {
   encryption: Pick<Encryption, 'saveHistoryRestore'>
   analytics: Analytics
@@ -91,7 +85,6 @@ export function makeRestoreHistory(deps: {
 
 export type SetUpRecovery = (input: InputMethod) => Promise<SetUpRecoveryResult>
 
-/** Gives a new account its recovery key, so that its history is never lost. */
 export function makeSetUpRecovery(deps: {
   encryption: Pick<Encryption, 'createRecoveryKey' | 'saveRecoverySetup'>
   analytics: Analytics

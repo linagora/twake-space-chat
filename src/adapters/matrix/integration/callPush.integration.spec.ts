@@ -1,6 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// The ring of a call reaches the pushers of the others (D106): what
-// Synapse records in `/notifications` is what it sends to the push gateway.
 import { createServer, type Server } from 'node:http'
 import { type AddressInfo } from 'node:net'
 
@@ -19,7 +16,6 @@ const RUN = String(Date.now())
 
 const FOCUS = 'http://127.0.0.1:3001/_twake/v1/video_call'
 
-/** The events Synapse pushed to the user, newest first. */
 async function pushedEvents(
   user: ChatUser
 ): Promise<{ event_id: string; type: string; room_id: string }[]> {
@@ -39,7 +35,6 @@ async function pushedEventIds(user: ChatUser): Promise<string[]> {
   return (await pushedEvents(user)).map(event => event.event_id)
 }
 
-/** A ring as matrix-js-sdk sends it when a call starts (MSC4075). */
 async function ring(user: ChatUser, roomId: string): Promise<string> {
   const content = {
     'm.mentions': { user_ids: [], room: true },
@@ -55,9 +50,6 @@ async function ring(user: ChatUser, roomId: string): Promise<string> {
   return eventId
 }
 
-// A token service of the test: the one of the stack (the side service)
-// refuses users without an e-mail in LDAP, and the ring is Matrix alone. The
-// media is not connected (InMemoryCallMedia), so the token is never used.
 let tokenService: Server
 let tokenServiceUrl = ''
 
@@ -89,7 +81,6 @@ const callControlsOf = (user: ChatUser): ReturnType<typeof makeCallControls> =>
 
 const idOf = (user: ChatUser): string => user.chat.client.getUserId() ?? ''
 
-/** One more member in a room of `owner`. */
 async function addMember(
   owner: ChatUser,
   user: ChatUser,
@@ -100,7 +91,6 @@ async function addMember(
   await waitFor(() => Promise.resolve(user.chat.client.getRoom(roomId)))
 }
 
-/** The ring events the server holds for the room, whoever sent them. */
 async function ringsOnServer(
   user: ChatUser,
   roomId: string
@@ -119,11 +109,6 @@ async function ringsOnServer(
 const pause = (ms: number): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, ms))
 
-/**
- * Bug of 2026-11-26 (Clément): « when someone calls me it rings, perfect; but
- * when another person joined the call, I got two rings ». A call rings the
- * people of the room once: whoever joins a call that goes on rings nobody.
- */
 describe('someone joins a call that already rings (real Synapse)', () => {
   let caller: ChatUser
   let joiner: ChatUser
@@ -144,7 +129,6 @@ describe('someone joins a call that already rings (real Synapse)', () => {
     })
   })
 
-  /** What the one called got, once `second` joined the call of `caller`. */
   async function ringsAfterTheJoin(
     roomId: string,
     second: ChatUser,
@@ -170,7 +154,6 @@ describe('someone joins a call that already rings (real Synapse)', () => {
     expect(
       await ofSecond.join(roomId, DEFAULT_CALL_CHOICE, false, 'pointer')
     ).toEqual({ ok: true })
-    // The one called sees both in the call, then time for a late ring
     await waitFor(
       async () => (await ofCallee.fetchCall(roomId)).peopleCount === 2
     )
@@ -214,9 +197,6 @@ describe('someone joins a call that already rings (real Synapse)', () => {
     180_000
   )
 
-  // The joiner opens the app after the call started and the room went on
-  // talking: its sync brings the members of the last messages only (lazy
-  // loading), so the one who started the call may not be among them
   it('a joiner who opens the app after the call started, the room having talked since, rings nobody', async () => {
     const name = `ringlate${RUN}`
     const first = await startUser(name)
@@ -239,7 +219,6 @@ describe('someone joins a call that already rings (real Synapse)', () => {
       Promise.resolve(late.chat.client.getRoom(roomId))
     )
     const ofLate = callControlsOf(late)
-    // What the fix has to live with, said in the output of the run
     console.info(
       'late joiner: knows the caller as a member =',
       room.hasMembershipState(idOf(caller), 'join'),
@@ -293,7 +272,6 @@ describe('the ring of a call on a real Synapse', () => {
   it('pushes nothing from a room set to tell nothing', async () => {
     await owner.app.rooms.setNotificationLevel(roomId, 'none', 'pointer')
     const eventId = await ring(member, roomId)
-    // A message after the ring: once it is in, the ring was judged
     const { event_id: after } = await member.chat.client.sendTextMessage(
       roomId,
       'after the ring'
@@ -326,7 +304,6 @@ describe('the ring of a call on a real Synapse', () => {
     ).toEqual({ ok: true })
     const pushed = await waitFor(async () =>
       (await pushedEvents(member)).find(
-        // The invitation to the room is pushed too
         event => event.room_id === encryptedId && event.type !== 'm.room.member'
       )
     )

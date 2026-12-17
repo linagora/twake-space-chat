@@ -22,7 +22,6 @@ import { roomNotificationPrefsQuery } from './queries'
 import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 
-/** A room never set: Desktop and Mobile on, the two others off. */
 const NEVER_SET: RoomNotificationPrefs = {
   desktop: true,
   mobile: true,
@@ -37,7 +36,6 @@ const LEVELS = [
   { level: 'none', label: 'info.levelNone' }
 ] as const satisfies readonly { level: NotificationLevel; label: string }[]
 
-/** The lengths of a mute, in minutes, with their words. */
 const LENGTHS = [
   { minutes: 15, label: 'info.mute15m' },
   { minutes: 60, label: 'info.mute1h' },
@@ -46,11 +44,9 @@ const LENGTHS = [
   { minutes: 1440, label: 'info.mute24h' }
 ] as const
 
-/** The value of the choice « Until I turn it back on » and of a running end. */
 const NO_END = 'none'
 const RUNNING = 'running'
 
-/** The switches, in their order on screen, with their words and test ids. */
 const SWITCHES = [
   {
     key: 'suppressRoomMention',
@@ -89,24 +85,6 @@ const SWITCHES = [
   testId: string
 }[]
 
-/**
- * « Advanced settings » of a room (after Slack): « Desktop notifications »
- * (the tabs of the app), « Mobile notifications » (the push of the server),
- * « Follow every thread » and « Badge every new message », saved for this
- * room alone. Its notification level is not touched.
- *
- * How it works: the switches show the settings read through TanStack Query
- * (`roomNotificationPrefsQuery`), which `LiveUpdates` refetches when the
- * account data changes (push rules included), so a change made in another
- * tab or on another device shows here. A click saves through
- * `app.rooms.setRoomNotificationPrefs`, which writes only the switch that
- * changed; while it runs the switches show the value being saved, so a
- * second click builds on the first. A failed save says so in a toast and the
- * switch falls back to what is saved. The title takes the focus as the
- * dialog opens.
- *
- * Used by: InfoPanel (the « … » menu of the room info).
- */
 export function RoomNotificationPrefsDialog({
   roomId,
   level,
@@ -114,7 +92,6 @@ export function RoomNotificationPrefsDialog({
   onClose
 }: {
   roomId: string
-  /** The level of the room as the info panel shows it. */
   level: NotificationLevel | undefined
   onChooseLevel: (level: NotificationLevel) => void
   onClose: () => void
@@ -135,7 +112,6 @@ export function RoomNotificationPrefsDialog({
       if (!result.ok) throw new Error(result.error)
       return prefs
     },
-    // The sync brings it back later; shown at once
     onSuccess: prefs => {
       queryClient.setQueryData(query.queryKey, prefs)
     },
@@ -148,7 +124,6 @@ export function RoomNotificationPrefsDialog({
     shown.muteUntil !== undefined && shown.muteUntil > Date.now()
       ? shown.muteUntil
       : undefined
-  /** A new end (or none): the other settings stay as they are. */
   const chooseLength = (value: string): void => {
     const { muteUntil: _former, ...rest } = shown
     const minutes = Number(value)
@@ -170,8 +145,6 @@ export function RoomNotificationPrefsDialog({
         {t('info.advancedSettings')}
       </ClosableDialogTitle>
       <DialogContent>
-        {/* twake-mui gives a content no bottom padding (DialogActions would):
-            without its own, the last row sat on the edge */}
         <Stack gap={2} paddingY={1} paddingBottom={3}>
           <RadioGroup
             aria-label={t('info.notificationLevel')}
@@ -212,7 +185,6 @@ export function RoomNotificationPrefsDialog({
                 }
               }}
               onChange={event => {
-                // The running end is only shown: picking it changes nothing
                 if (event.target.value !== RUNNING) {
                   chooseLength(event.target.value)
                 }

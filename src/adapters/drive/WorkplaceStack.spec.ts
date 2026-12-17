@@ -72,7 +72,6 @@ describe('WorkplaceStack', () => {
       expect(await stack.sdk()).toBe(first)
       expect(second).toBe(first)
       expect(exchange).toHaveBeenCalledTimes(1)
-      // The ID token expired: the stack's own token still serves
       idToken = null
       expect(stack.isSignedIn()).toBe(true)
       expect(await stack.sdk()).toBe(first)
@@ -156,7 +155,6 @@ describe('WorkplaceStack', () => {
         json: () => Promise.resolve({})
       })
 
-    /** A stack that refuses the first `refusals` exchanges; every ID token sent is kept. */
     function aRefusingStack(refusals: number): {
       stack: WorkplaceStack
       exchange: jest.Mock
@@ -171,7 +169,6 @@ describe('WorkplaceStack', () => {
         return answered <= refusals ? invalid() : stackAnswer(TOKEN_EXCHANGE)
       })
       global.fetch = exchange as never
-      // Each renewal gives a new ID token: id2, id3...
       let n = 1
       const renew = jest.fn(() => {
         n += 1
@@ -252,13 +249,11 @@ const intentAnswer = (): unknown => ({
   }
 })
 
-/** Only `fetchJSON` is used by the stack under test. */
 const sdkOf = (fetchJSON: (path: string) => Promise<unknown>): Sdk => {
   const partial: Partial<Sdk> = { fetchJSON: fetchJSON as Sdk['fetchJSON'] }
   return partial as Sdk
 }
 
-/** A stack whose intents answer `intentAnswer` and whose session code is `mint`. */
 function fakeSdk(mint: () => Promise<unknown>): {
   sdk: Sdk
   fetchJSON: jest.Mock<Promise<unknown>, [string]>

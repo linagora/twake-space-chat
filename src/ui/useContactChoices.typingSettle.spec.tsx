@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// #1363: the people search of the Create flow, the Contacts screen, the add
-// members and the quick switcher asks the directory of ToM once the typing
-// rests (about 250 ms): « marketing » typed key by key is one POST
-// lookup/match, not one per key.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import { type ReactNode } from 'react'
@@ -48,7 +44,6 @@ const advance = (ms: number): Promise<void> =>
 
 interface Typing {
   typeKeyByKey: (text: string) => Promise<void>
-  /** One more key: the field now holds `text`. */
   typeKey: (text: string) => Promise<void>
   offered: () => string[]
 }
@@ -122,7 +117,6 @@ describe('useContactChoices, the directory search waits for the typing to rest (
   })
 
   it('a search already sent is cancelled when the next key arrives', async () => {
-    // ToM is slow: the first search is still on its way at the next key
     mockApp.contacts.searchContacts.mockImplementation(
       () => new Promise<Contact[]>(() => undefined)
     )

@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
@@ -44,7 +43,6 @@ describe('room management on a real Synapse', () => {
       return found?.room.parentSpaceIds.includes(spaceId) ? found : null
     })
     expect(listed.room.kind).toBe('broadcast')
-    // D17: channels and spaces are in the clear
     expect(
       owner.chat.client.getRoom(channelId)?.hasEncryptionStateEvent()
     ).toBe(false)
@@ -67,7 +65,6 @@ describe('room management on a real Synapse', () => {
       ''
     )) as { accent_color?: string }
     expect(state.accent_color).toBe('#9E83E8')
-    // What the info shows once the sync brings the event back
     await waitFor(async () =>
       (await owner.app.pages.fetchPageStyle(channelId)).accentColor ===
       '#9E83E8'
@@ -133,7 +130,6 @@ describe('room management on a real Synapse', () => {
   it('lets a member announce bot commands, which the composer offers (MSC4332)', async () => {
     const guestId = guest.chat.client.getUserId() ?? ''
 
-    // The guest, as a bot would, announces what it answers
     await guest.chat.client.sendStateEvent(
       channelId,
       'org.matrix.msc4332.commands' as never,
@@ -236,8 +232,6 @@ describe('room management on a real Synapse', () => {
     expect(await guest.app.rooms.joinRoom(roomId, 'pointer')).toEqual({
       ok: true
     })
-    // Sliding sync sends only the members of the messages it sends: the
-    // join of the guest falls out of a page of 20
     for (let index = 0; index < 25; index += 1)
       await owner.app.messages.sendMessage(roomId, `news ${String(index)}`, {
         input: 'keyboard'
@@ -259,7 +253,6 @@ describe('room management on a real Synapse', () => {
     const guestId = guest.chat.client.getUserId() ?? ''
     const first = await owner.app.rooms.startDirectChat(guestId, 'pointer')
     if (!first.ok) throw new Error(first.error)
-    // The client learns its own m.direct through the sync
     await waitFor(async () =>
       Promise.resolve(
         owner.chat.client
@@ -295,7 +288,6 @@ describe('room management on a real Synapse', () => {
             : undefined
         )
       )
-      // The loss that made Bob open a second room: m.direct without Alice
       await bob.chat.client.setAccountData('m.direct' as never, {})
       await alice.chat.client.setAccountData('m.direct' as never, {})
       await waitFor(async () =>

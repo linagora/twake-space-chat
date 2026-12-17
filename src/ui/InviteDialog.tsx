@@ -19,11 +19,6 @@ import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
-/**
- * « Invite a friend » (D257): the personal link of the user, the matrix.to
- * link to a conversation with them, as a QR code to scan, a text to copy
- * and, where the browser has it, the sharing of the system.
- */
 export function InviteDialog({
   onClose
 }: {
@@ -35,14 +30,12 @@ export function InviteDialog({
   const link = userPermalink(userId)
   const bytes = useMemo(() => new TextEncoder().encode(link), [link])
   const { isCopied, isRefused, copy } = useCopy()
-  // Not in every browser (Firefox desktop): the button is then absent
   const canShare = typeof navigator.share === 'function'
 
   const share = async (): Promise<void> => {
     try {
       await navigator.share({ title: t('contacts.shareText'), url: link })
     } catch {
-      // The sheet was closed without choosing
       return
     }
     app.tracking.trackUiAction({ name: 'invite_link_shared', input: 'pointer' })

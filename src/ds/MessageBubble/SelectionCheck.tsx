@@ -1,21 +1,8 @@
-// Local design system: the tick of a message in selection mode.
 import { type ReactElement } from 'react'
 
 import { Check, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
-/**
- * The round tick drawn before a message while the user selects messages.
- *
- * How it works: a plain `span`, hidden from assistive tech (the row itself is
- * the checkbox, `role="checkbox"` with `aria-checked`). It sits at the
- * middle of a bubble and at the top of a flat row.
- *
- * Used by: `MessageBubbleView`.
- *
- * @param selection The selection state of the row; none draws nothing.
- * @param isFlat A flat row of « All on the left ».
- */
 export function SelectionCheck({
   selection,
   isFlat

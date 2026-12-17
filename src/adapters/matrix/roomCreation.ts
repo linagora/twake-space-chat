@@ -65,40 +65,26 @@ function powerLevelsOverride(
     ...(room.kind === 'broadcast' || page
       ? { events_default: MODERATOR_LEVEL }
       : {}),
-    // Everyone may join a call: the call membership is a state event,
-    // which the default power levels keep to moderators (phase 7). A bot
-    // invited to the room announces its commands the same way (MSC4332)
     events: {
       [CALL_MEMBER_TYPE]: 0,
       ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0])),
-      // Every member votes, in a broadcast channel too (D54); the clear
-      // channel lets the server see the type
       [POLL_RESPONSE]: 0,
       'm.poll.response': 0,
-      // Any member marks a thread resolved (D56)
       [THREAD_RESOLVED]: 0,
-      // Any member answers a request to bring an assistant in (D142)
       [ASSISTANT_CONSENT_TYPE]: 0,
-      // Only an owner publishes the room on the web (D178)
       [PUBLIC_PAGE_STATE_TYPE]: ADMIN_LEVEL,
-      // The Scribe and the GIFs are switches of the owner too (D215, D146)
       [SCRIBE_STATE_TYPE]: ADMIN_LEVEL,
       [GIFS_STATE_TYPE]: ADMIN_LEVEL,
-      // Moderators give the status of a post of a forum
       [FORUM_STATUS_TYPE]: MODERATOR_LEVEL,
-      // Followers react when the Broadcast lets them (D90)
       ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
     }
   }
 }
 
-/** The state of a Broadcast: its access and history; no public page until its owner turns it on (D896). */
 function pageState(
   page: NewPage | undefined
 ): NonNullable<ICreateRoomOpts['initial_state']> {
   return [
-    // Its history is read by anyone, the public page too (D90); never
-    // for a channel, which `public_chat` leaves to its members
     ...(page?.access === 'open'
       ? [
           {
@@ -120,10 +106,6 @@ function pageState(
   ]
 }
 
-/**
- * The link to the space, and the right to join it for its members, except
- * for a room open to all or a Broadcast: its access is its own (D688).
- */
 function parentState(
   parent: string | null,
   keepsOwnAccess: boolean,
@@ -136,7 +118,6 @@ function parentState(
       state_key: parent,
       content: { via: viaFor(parent, ownServer), canonical: true }
     },
-    // Any member of the space may join, without an invitation
     ...(keepsOwnAccess
       ? []
       : [
@@ -152,7 +133,6 @@ function parentState(
   ]
 }
 
-/** What the creator chose, as the options and the state below need it. */
 function accessOf(
   room: NewRoom,
   page: NewPage | undefined
@@ -162,20 +142,13 @@ function accessOf(
   return {
     isOpenPage,
     isPublic,
-    // A public room is never encrypted (D187)
     isEncrypted: room.isEncrypted === true && !isPublic,
-    // A Broadcast on approval is in the directory too: found, then asked for
     isListed: isPublic || page?.access === 'approval'
   }
 }
 
-/**
- * The options of `createRoom` for a new room (DECISION.md D17): a channel
- * and a space are in the clear unless the creator asks (D187).
- */
 export function buildCreateRoomOptions(
   room: NewRoom,
-  /** The server of the creator, a `via` of the space. */
   ownServer: string | null = null
 ): ICreateRoomOpts {
   const page = room.kind === 'page' ? room.page : undefined
@@ -183,10 +156,8 @@ export function buildCreateRoomOptions(
   return {
     name: room.name,
     ...(room.topic === '' ? {} : { topic: room.topic }),
-    // Public: anyone may join, and the directory lists it (D42)
     preset: isPublic ? Preset.PublicChat : Preset.PrivateChat,
     ...(isListed ? { visibility: Visibility.Public } : {}),
-    // The address of its public page, `/b/<slug>` (D90)
     ...(isOpenPage ? { room_alias_name: page?.slug } : {}),
     ...creationContent(room),
     power_level_content_override: powerLevelsOverride(room, page),
@@ -215,7 +186,6 @@ async function addToSpace(
       roomId
     )
   } catch (error) {
-    // Never leave a room outside the space it was made for
     await client
       .leave(roomId)
       .catch(
@@ -230,12 +200,6 @@ async function addToSpace(
   }
 }
 
-/**
- * Some homeservers (matrix.linagora.com) rewrite the power levels of
- * `createRoom` and drop our override (D90): read what was stored and, if
- * members can still post, raise the level to post above theirs. Best effort:
- * the room exists, so a failure here never fails the creation.
- */
 async function keepMembersFromPosting(
   client: MatrixClient,
   roomId: string
@@ -257,10 +221,6 @@ async function keepMembersFromPosting(
     .catch(expected('best effort, the room is made'))
 }
 
-/**
- * The meetings state opened to the moderators of the new room, from the
- * levels the server stored. Best effort, as above.
- */
 async function openMeetingsToModerators(
   client: MatrixClient,
   roomId: string
@@ -291,7 +251,6 @@ export async function createRoom(
   room: NewRoom
 ): Promise<CreateRoomResult<RoomManagementError>> {
   const parent = room.parentSpaceId
-  // A space not synced yet (just created) is checked by the server alone
   if (
     parent &&
     client.getRoom(parent) &&

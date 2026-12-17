@@ -14,12 +14,6 @@ import { RoomFormFields } from './RoomFormFields'
 import { type CreateForm } from './useCreateForm'
 import { type CreateSubmit } from './useCreateSubmit'
 
-/**
- * The form of a new conversation: the person of a direct chat, or the fields
- * of a room, the error of the last try, and « Create » with « Cancel » at the
- * foot. « Cancel » is the back arrow of the header: one step back, or out.
- * Used by: CreateRoomView.
- */
 export function CreateDetailsForm({
   kind,
   form,
@@ -34,8 +28,6 @@ export function CreateDetailsForm({
   onBack: () => void
 }): ReactElement {
   const { t } = useI18n()
-  // The fields in a column of 680 px; the people of a direct message are a
-  // list, the whole width (D361)
   const Column = kind === 'direct' ? Fragment : FormColumn
   return (
     <Stack

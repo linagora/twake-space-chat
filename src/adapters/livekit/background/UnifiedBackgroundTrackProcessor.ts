@@ -1,9 +1,3 @@
-/*
- * Ported from Meet (https://github.com/suitenumerique/meet, MIT licence,
- * Copyright (c) 2024-2025 DINUM/Etalab):
- * src/frontend/src/features/rooms/livekit/components/blur/UnifiedBackgroundTrackProcessor.ts
- * Changes: blur only.
- */
 import {
   BackgroundProcessor,
   type ProcessorWrapper
@@ -17,7 +11,6 @@ import {
   SELFIE_SEGMENTER_MODEL_PATH
 } from './backgroundConfig'
 
-/** The blur of @livekit/track-processors (Chromium, Safari), seen as a BackgroundProcessorInterface. */
 export class UnifiedBackgroundTrackProcessor implements BackgroundProcessorInterface {
   processor: ProcessorWrapper<{ imagePath?: string; blurRadius?: number }>
   opts: ProcessorConfig

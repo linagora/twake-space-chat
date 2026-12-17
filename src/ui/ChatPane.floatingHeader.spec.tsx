@@ -17,16 +17,6 @@ import {
 import { emittedCss, emittedRules } from '@/test/emittedCss'
 import { headerFade, topStops } from '@/test/maskStops'
 
-/*
- * The header of a room floats (design team, feedback room, 2026-12-09): no
- * solid band, no border; the messages scroll under it and fade out before
- * its content. Its actions sit in one rounded group. The pinned messages are
- * a pill of the same line (pin icon + first line of the shown pin) in place
- * of the banner under the header; below the `md` breakpoint just a pin icon
- * button in the group. Inside Twake Space the header stays as it is; a thread
- * keeps its PinnedBar (PinnedBar.thread.spec).
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -43,45 +33,34 @@ const FIVE = ['a', 'b', 'c', 'd', 'e'].map(word =>
   aMessage({ id: `$${word}`, text: `Pin ${word}` })
 )
 
-/** The pinned pill, by what a user perceives: a button naming the pins. */
 const pill = (): HTMLElement =>
   within(screen.getByTestId('pane-header')).getByRole('button', {
     name: /chat\.pinned/
   })
 
-/** The same, once the pins are fetched. */
 const findPill = async (): Promise<HTMLElement> =>
   within(await screen.findByTestId('pane-header')).findByRole('button', {
     name: /chat\.pinned/
   })
 
-/** The actions of the header, as a user finds them. */
 const actionsOf = (): HTMLElement[] => [
   screen.getByTestId('start-call'),
   screen.getByTestId('header-search'),
   screen.getByTestId('header-more')
 ]
 
-/** The backdrop filter of an element: jsdom drops it from the computed
- * style, so it is read from the CSS the element emitted. */
 const backdropOf = (element: HTMLElement): string =>
   /(?:^|[{;\s])backdrop-filter\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ??
   ''
 
-/** The `mask-image` an element emitted. */
 const maskOf = (element: HTMLElement): string =>
   /mask-image\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ?? ''
 
-/** The alphas of the colours in a paint (`rgba(r, g, b, a)`, or the
- * `rgba(var(--channel) / a)` of the theme); an opaque colour has none. */
 const alphasIn = (paint: string): number[] =>
   [
     ...paint.matchAll(/rgba\([^)]*(?:\([^)]*\))?[^)]*?[,/]\s*([\d.]+)\s*\)/g)
   ].map(match => Number(match[1]))
 
-/** Colours as `rgba(r,g,b,a)`, whether written `#rrggbbaa` or rewritten by
- * jsdom, and no space after a comma, so that a shadow compares whatever its
- * notation or layout; every value stays compared. */
 const normalised = (css: string): string =>
   css
     .replace(
@@ -100,18 +79,12 @@ const normalised = (css: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
-/** The shadow of the two floating pills (design team, 2026-12-14). */
 const PILL_SHADOW =
   '0 0 0 1px #0000000a, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
 
-/** In the dark scheme the black ring cannot be seen: the first layer is a
- * light one, the two others stay. */
 const PILL_SHADOW_DARK =
   '0 0 0 1px #ffffff14, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
 
-/** The last box-shadow an element emitted at rest (not its focus ring), in
- * the rules of the dark scheme or in the others (the light scheme): jsdom
- * computes no scheme. */
 const shadowOf = (element: HTMLElement, dark = false): string =>
   normalised(
     emittedRules(element)
@@ -123,8 +96,6 @@ const shadowOf = (element: HTMLElement, dark = false): string =>
       .pop()?.[1] ?? ''
   )
 
-/** Whether an element draws no border: jsdom resolves no `border`, so the
- * last `border` or `border-width` it emitted is read. */
 const hasNoBorder = (element: HTMLElement): boolean => {
   const last = [
     ...emittedCss(element).matchAll(
@@ -134,7 +105,6 @@ const hasNoBorder = (element: HTMLElement): boolean => {
   return last === undefined || /^(none|0(px)?)(\s|$)/.test(last.trim())
 }
 
-/** The nearest box around every given element. */
 function commonAncestor(elements: HTMLElement[]): HTMLElement {
   let box: HTMLElement | null = elements[0] ?? null
   while (box && !elements.every(element => box?.contains(element))) {
@@ -173,7 +143,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // Swann's mockup (2026-12-11): a mask on the list, not a blur
     const stops = topStops(maskOf(screen.getByTestId('timeline')))
     expect(stops[0]).toEqual([0, 0])
     expect(stops[stops.length - 1]?.[1]).toBe(1)
@@ -188,7 +157,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // The header measures 56 px here
     expect(topStops(maskOf(screen.getByTestId('timeline')))).toEqual(
       headerFade(56)
     )
@@ -215,7 +183,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
       hasCalls: true
     })
     const field = await screen.findByRole('textbox', { name: 'chat.composer' })
-    // A command that does not exist comes back as a problem bar
     typeInto(field, '/nope')
     fireEvent.click(await screen.findByTestId('composer-send'))
 
@@ -241,7 +208,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // Absent, or put away: either way no empty band of paper shows
     const bars = screen.queryByTestId('floating-bars')
     if (bars) expect(getComputedStyle(bars).display).toBe('none')
   })
@@ -258,7 +224,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     const top = screen.getByTestId('floating-top')
     expect(screen.queryByTestId('floating-blur')).toBeNull()
     expect(screen.queryByTestId('floating-blur-layer')).toBeNull()
-    // Only the glass of the actions and pills (inside the header) may filter
     const layers = [...top.querySelectorAll<HTMLElement>('*')].filter(
       element =>
         backdropOf(element) !== '' &&
@@ -330,7 +295,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     const group = commonAncestor(actions)
     expect(group).not.toBe(screen.getByTestId('pane-header'))
     expect(radiusOf(group)).toBeGreaterThanOrEqual(16)
-    // The title is no part of the group
     expect(group.contains(screen.getByRole('heading', { level: 1 }))).toBe(
       false
     )
@@ -430,7 +394,6 @@ describe('ChatPane, the pinned messages in the header line', () => {
 
     const chip = await findPill()
     expect(screen.getByTestId('pane-header').contains(chip)).toBe(true)
-    // Not inside the group of the actions: that one is the actions alone
     expect(commonAncestor(actionsOf()).contains(chip)).toBe(false)
   })
 
@@ -498,7 +461,6 @@ describe('ChatPane, the pinned messages in the header line', () => {
     })
 
     const chip = await findPill()
-    // The last pinned first
     expect(chip.textContent).toContain('Pin e')
     expect(chip.textContent).toContain('chat.pinnedOf {"index":1,"count":5}')
 
@@ -530,7 +492,6 @@ describe('ChatPane, the pinned messages below the md breakpoint', () => {
     const button = await findPill()
     expect(screen.queryByText('Pin one')).toBeNull()
     expect(button.textContent).not.toContain('Pin one')
-    // In the group of the actions, beside the « … »
     expect(
       commonAncestor([button, screen.getByTestId('header-more')])
     ).not.toBe(screen.getByTestId('pane-header'))

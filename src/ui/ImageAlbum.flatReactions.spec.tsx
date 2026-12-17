@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Figma « left alignment » (Clément, 2026-12-09), « All on the left » only:
-// an album whose image has a reaction shows « 😊 1 » for one person and, after
-// the pills, a button « Add a reaction » that opens the emoji picker; picking
-// an emoji reacts. Bubbles: neither (the number only from two people, no
-// button).
 import { fireEvent, screen } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -21,7 +16,6 @@ jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
   useNavigate: () => () => undefined
 }))
-// The chunk of the picker loads on idle: a stand-in with one emoji to pick
 jest.mock('./lazyPanels', () => ({
   ...jest.requireActual<object>('./lazyPanels'),
   EmojiPickerPanel: ({ onPick }: { onPick: (emoji: string) => void }) => (

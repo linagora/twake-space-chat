@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-02: « @room » stands out in orange in a pinned card too,
-// as in the bubble (the card draws the message as the bubble does).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 
@@ -21,7 +19,6 @@ jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), jest.fn()]
 }))
 
-/** The hue of a CSS colour (#rgb, #rrggbb or rgb()), in degrees. */
 function hueOf(colour: string): number {
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(colour)?.[1]
   const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(colour)

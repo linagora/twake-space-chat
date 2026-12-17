@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// The card of a task of Twake Tasks under a message: its title, its status,
-// whether it is done, who it is assigned to, when it is due, and a way to
-// open it in Tasks. What it says comes in its props, already in the language
-// of the reader (the screen decides the words: TaskCard.spec is about what
-// the card draws); the words below are those of the English screen.
 import { screen, within } from '@testing-library/react'
 import { type ComponentProps } from 'react'
 
@@ -91,8 +86,6 @@ describe('TaskCard', () => {
   })
 
   it('has a link whose name tells the task to a screen reader, and says the state in the card', () => {
-    // The card is no longer one link (it holds two buttons, which a link
-    // cannot hold): the link names the task, the state is read in the card
     renderCard({ done: true })
 
     const link = screen.getByRole('link', { name: /Fix the login/ })

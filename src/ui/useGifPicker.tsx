@@ -15,13 +15,6 @@ import { useI18n } from './useI18n'
 
 const SEARCH_DELAY_MS = 300
 
-/**
- * The GIFs tab of the picker of the composer (D63, D276): trending GIFs, then
- * the results of the search, all through twake-common-proxy. The GIF picked is sent as an
- * image in the room, or in the thread, answering the reply in progress, which
- * then ends. The tab is absent without the proxy, when it has GIFs off,
- * or when the owner of the room turned them off (D146).
- */
 export function useGifPicker(
   roomId: string,
   threadId: string | null,
@@ -31,13 +24,10 @@ export function useGifPicker(
   tab:
     | {
         label: string
-        /** Counts the opening of the tab. */
         onSelect: () => void
-        /** The panel; `close` closes the picker around it. */
         panel: (footer: ReactNode, close: () => void) => ReactElement
       }
     | undefined
-  /** A GIF on its way: downloaded, then uploaded (0 to 100, null before). */
   isSending: boolean
   progress: number | null
 } {
@@ -56,7 +46,6 @@ export function useGifPicker(
     queryFn: async () => (await gifs?.searchPlaceholder()) ?? null,
     staleTime: Number.POSITIVE_INFINITY
   })
-  // No GIF asked of the proxy for a room that has them off (D146)
   const isEnabled = searchPlaceholder !== null && !isOff
 
   useEffect(() => {
@@ -72,10 +61,8 @@ export function useGifPicker(
   const pages = useInfiniteQuery({
     queryKey: chatKeys.gifs(accountKey, search),
     enabled: isEnabled,
-    // The grid keeps the last results while the next search loads
     placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
-    // The URLs expire within one or two hours
     staleTime: 10 * 60 * 1000,
     queryFn: async ({ pageParam }) => {
       const page = await (search === ''
@@ -135,12 +122,10 @@ export function useGifPicker(
           onPick={id => {
             const gif = all.find(item => item.id === id)
             if (!gif) return
-            // Closes at once: the download and the upload go on behind
             close()
             report(null)
             setSending(count => count + 1)
             setProgress(null)
-            // Taken now: the reply may end before the download is over
             const replyToId = reply?.id ?? null
             if (replyToId) reply?.clear()
             void sendGif(roomId, gif, {
@@ -156,7 +141,6 @@ export function useGifPicker(
               setSending(count => count - 1)
               if (result.ok) return result
               if (result.error === 'expired') {
-                // The signature ran out: the next opening searches again
                 void pages.refetch()
                 report(t('gif.expired'))
               } else {

@@ -6,12 +6,6 @@ import { type TextSize } from '@/ui/displayPreferences'
 
 const SCALES: Record<TextSize, number> = { small: 0.9, normal: 1, large: 1.15 }
 
-/**
- * The text size of the settings, over the whole app (D261): every size of
- * the type ramp of twake-mui and every `pxToRem` of its components times the
- * scale. Never CSS `zoom`: menus and tooltips, placed from the coordinates
- * of the window, opened away from their button.
- */
 export function scaleText(theme: Theme, scale: number): Theme {
   if (scale === 1) return theme
   const typography = { ...theme.typography }
@@ -40,7 +34,6 @@ export function TextScale({
   if (scale === 1) return <>{children}</>
   return (
     <ThemeProvider theme={(outer: Theme) => scaleText(outer, scale)}>
-      {/* The body text too, which the baseline of twake-mui sets */}
       <CssBaseline />
       {children}
     </ThemeProvider>

@@ -7,7 +7,6 @@ import { type VerificationPhase } from '@/domain/encryption'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/** The other device asks: decline closes the dialog, accept goes on. */
 function IncomingActions({
   onDecline
 }: {
@@ -33,7 +32,6 @@ function IncomingActions({
   )
 }
 
-/** Scan the code of the other device, when there is a camera, or emojis. */
 function MethodActions({
   canScan,
   onScan
@@ -62,7 +60,6 @@ function MethodActions({
   )
 }
 
-/** A yes/no question: the no in red, the yes as the main button. */
 function AnswerActions({
   noLabel,
   yesLabel,
@@ -101,19 +98,6 @@ function AnswerActions({
   )
 }
 
-/**
- * The buttons of the verification dialog for its phase: accept an incoming
- * request, choose the QR code or the emojis, confirm a scan, compare the
- * emojis; none while waiting or once finished.
- *
- * How it works: a switch on the phase picks one small component per step;
- * each button calls the verification use case of `ChatApp` with the input
- * `pointer`.
- *
- * Used by: DeviceVerificationDialog.
- *
- * @param canScan - a camera is there and not already reading.
- */
 export function VerificationActions({
   phase,
   canScan,

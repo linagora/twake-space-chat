@@ -33,13 +33,6 @@ import { StatusDialog } from './StatusDialog'
 import { ThreadPanel } from './ThreadPanel'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-09 (Clément): « every feature, button and action is
- * tracked ». Each control of Activity, Contacts, Create, a thread and the
- * dialogs used most has its own static test id, shared by the repeated rows,
- * and none names a person or a room.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useMatch: () => null,
@@ -56,7 +49,6 @@ jest.mock('@/app/session', () => ({
     state: { status: 'ready', accounts: [], activeUserId: null }
   })
 }))
-// The frame around a screen: its panes, nothing else
 jest.mock('./AppFrame', () => ({
   FramedShell: ({ start, main }: { start: unknown; main: unknown }) => (
     <>
@@ -74,7 +66,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// Lowercase letters only: an id built from them would pass as a static one
 const ME = '@quillon:zorghs'
 const PEER = '@vexmira:zorghs'
 const ROOM = '!zorgid:zorghs'
@@ -169,7 +160,6 @@ async function renderScreen(ui: ReactElement): Promise<void> {
       </ChatAppProvider>
     </QueryClientProvider>
   )
-  // Every read of the fakes answered: what is not on screen by then never is
   for (let tick = 0; tick < 6; tick += 1) {
     await act(() => new Promise(resolve => setTimeout(resolve, 0)))
   }
@@ -177,7 +167,6 @@ async function renderScreen(ui: ReactElement): Promise<void> {
 
 const close = (): void => undefined
 
-/** Each screen or dialog, and a control it shows once it is drawn. */
 const SCREENS: [string, () => ReactElement, () => unknown][] = [
   [
     'Activity',
@@ -199,8 +188,6 @@ const SCREENS: [string, () => ReactElement, () => unknown][] = [
         onOpenRoom={close}
       />
     ),
-    // The window and its composer; its messages need a thread timeline the
-    // fakes do not serve here
     () => screen.getByRole('button', { name: 'chat.expandThread' })
   ],
   [
@@ -269,7 +256,6 @@ describe('the controls of the screens and dialogs', () => {
     async (_name, ui, shown) => {
       await renderScreen(ui())
 
-      // Drawn, or the check below would prove nothing
       expect(shown()).toBeTruthy()
       expect(controlsWithoutOwnId(document.body)).toEqual([])
     }

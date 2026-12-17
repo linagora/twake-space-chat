@@ -1,9 +1,3 @@
-// A verified device of alice, in a process of its own: it signs itself with
-// the recovery key ToM keeps, as the app does, then prints `INCOMING` when
-// another device asks every device of alice to verify it. The SDK asks only
-// the devices the identity signed: an unsigned one would never hear of it.
-// Prints READY once signed, then stays up until killed.
-// Usage: node tests/alice-verified-device.mjs
 import {
   CryptoEvent,
   decodeRecoveryKey

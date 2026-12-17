@@ -28,12 +28,9 @@ test('a device that nothing can unlock is led to the reset of the identity', asy
     { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }
   )
   expect(stdout).toContain('READY')
-  // As a browser does, the popup of the SSO opened by no click is blocked:
-  // the device cannot rebuild the identity by itself at sign-in
   await browser.addInitScript('window.open = () => null')
   await signIn({ app, browser, screen }, 'stranded')
 
-  // No « create it from another client » that no client can do
   const reset = screen.getByTestId('security-banner-reset')
   await expect(reset).toBeVisible({ timeout: 90_000 })
   await expect(screen.getByTestId('security-banner')).toContainText(
@@ -42,7 +39,6 @@ test('a device that nothing can unlock is led to the reset of the identity', asy
   await reset.click()
 
   await expect(screen.getByTestId('identity-reset')).toBeVisible()
-  // A text button, not an outlined pill (Clément, 2026-10-23)
   await expect(browser).toHaveClass(
     screen.getByTestId('identity-reset'),
     /MuiButton-text/
@@ -60,9 +56,6 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
     { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }
   )
   expect(stdout).toContain('READY')
-  // Every popup asked is noted, with whether the browser would still allow
-  // it (a click a moment ago). Refused while signing in, as a browser does
-  // with no click; a stand-in window once the reset is confirmed
   await browser.addInitScript(`
     window.opens = []
     window.allowsPopups = false
@@ -83,7 +76,6 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
   await expect(bannerReset).toBeVisible({ timeout: 90_000 })
   await bannerReset.click()
   await screen.getByTestId('identity-reset').click()
-  // Only the popups of the reset: the sign-in asked its own, with no click
   await browser.evaluate(() => {
     const page = window as unknown as Popups
     page.opens = []
@@ -94,8 +86,6 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
     .getByRole('button', { name: 'Reset' })
     .click()
 
-  // Opened by the click itself, blank; the SSO page of Synapse loads in it
-  // when the server asks, after the waits of the reset
   const opens = (): Promise<
     { url: string; allowed: boolean; href: string }[]
   > =>
@@ -123,9 +113,6 @@ test('after the reset, the next device unlocks with the key ToM keeps', async ({
     { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }
   )
   expect(stdout).toContain('READY')
-  // The client runs in the page: the route below never reaches the requests
-  // of the shared worker. No popup at sign-in, as a browser does with no
-  // click: the device stays stranded until the reset
   await browser.addInitScript(
     'Object.defineProperty(window, "SharedWorker", { value: undefined }); window.open = () => null'
   )
@@ -133,10 +120,6 @@ test('after the reset, the next device unlocks with the key ToM keeps', async ({
   const bannerReset = screen.getByTestId('security-banner-reset')
   await expect(bannerReset).toBeVisible({ timeout: 90_000 })
 
-  // The proof of identity the server asks for the new keys, given here by
-  // the password of the user in place of the SSO popup, after the seconds a
-  // user takes. Meanwhile another device of theirs signs in (a phone): the
-  // sync brings the identity the server still publishes, the old one (D282)
   await browser.route(/\/keys\/device_signing\/upload$/, async route => {
     const { url, headers, postData } = route.request
     const send = (path: string, body: object): Promise<Response> =>
@@ -161,7 +144,6 @@ test('after the reset, the next device unlocks with the key ToM keeps', async ({
         })
       ).json()) as { access_token: string }
       await new Promise(resolve => setTimeout(resolve, 3000))
-      // Gone again: the devices of the account would pile up run after run
       await fetch(new URL('/_matrix/client/v3/logout', url), {
         method: 'POST',
         headers: { authorization: `Bearer ${phone.access_token}` }
@@ -193,9 +175,6 @@ test('after the reset, the next device unlocks with the key ToM keeps', async ({
     { timeout: 60_000 }
   )
 
-  // Signed out and in, as on the cluster: a new device, unlocked by the key
-  // ToM keeps, which opens the secret storage the reset built. The server
-  // is asked for no proof: it would mean a new identity, not the unlock
   await browser.unroute(/\/keys\/device_signing\/upload$/)
   await screen.getByTestId('app-bar-account').click()
   await screen.getByTestId('account-sign-out').click()
@@ -212,7 +191,6 @@ test('a reset that is not confirmed leaves the devices verified (#687)', async (
   browser,
   screen
 }) => {
-  // No popup: the proof of identity fails, after the crypto made the keys
   await browser.addInitScript('window.open = () => null')
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
@@ -230,7 +208,6 @@ test('a reset that is not confirmed leaves the devices verified (#687)', async (
     { timeout: 60_000 }
   )
   await expect(screen.getByTestId('security-banner')).toHaveCount(0)
-  // This device: the account holds the old devices of earlier runs
   const mine = screen.getByTestId('device').filter({ hasText: 'This device' })
   await expect(mine).toContainText('Verified')
   await expect(mine).not.toContainText('Not verified')

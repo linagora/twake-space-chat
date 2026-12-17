@@ -29,15 +29,6 @@ import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * A meeting card already in the conversation (D769) is associated with the
- * room from the « … » of its message, « Associate with the room » (lot 3 of
- * « Meetings in Chat », Clément, 2026-11-20 and 2026-11-25), offered to a
- * member allowed to change the meetings of the room only. Nothing new goes
- * to the conversation then: the card is already there.
- */
-
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -84,7 +75,6 @@ interface Pane {
   analytics: InMemoryAnalytics
 }
 
-/** The conversation of a room where Bob announced a meeting, then spoke. */
 function renderPane({ canChange = true }: { canChange?: boolean } = {}): Pane {
   stubMediaBrowser()
   const repository = new InMemoryChatRepository({
@@ -112,7 +102,6 @@ function renderPane({ canChange = true }: { canChange?: boolean } = {}): Pane {
   })
   repository.syncState = 'ready'
   repository.canChangeMeetings = canChange
-  // Who may not change the meetings has no right on the levels either (D905)
   repository.mayChangePowerLevels = canChange
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
@@ -159,20 +148,17 @@ function renderPane({ canChange = true }: { canChange?: boolean } = {}): Pane {
   return { repository, analytics }
 }
 
-/** The menu of the « … » of the message showing `text`, open. */
 async function openMenuOf(text: string): Promise<HTMLElement> {
   await screen.findByText(PLAIN_TEXT)
   const message = (await screen.findAllByTestId('message')).find(candidate =>
     candidate.textContent.includes(text)
   )
   if (!message) throw new Error(`No message « ${text} »`)
-  // The toolbar is mounted for the message the pointer is on
   hoverOn(message)
   fireEvent.click(within(message).getByTestId('message-more'))
   return screen.findByRole('menu')
 }
 
-/** Lets what comes late (the rights of the room) come. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))

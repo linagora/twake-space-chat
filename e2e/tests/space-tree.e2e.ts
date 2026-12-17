@@ -13,7 +13,6 @@ import {
   createSpaceWithChannel
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -33,8 +32,6 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   const spaceRow = screen.getByTestId('room-row').filter({ hasText: space })
   const channelRow = screen.getByTestId('room-row').filter({ hasText: channel })
   await expect(channelRow).toBeVisible({ timeout: 30_000 })
-  // The kind shows on every avatar: the space, and its channel under it,
-  // whose smaller avatar takes a 14 px badge
   await expect(channelRow.getByTestId('room-kind-badge')).toHaveAttribute(
     'data-kind',
     'channel'
@@ -45,10 +42,8 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     'data-kind',
     'space'
   )
-  // 20 px on the avatar of 48 px, as the Figma list
   const badge = await spaceRow.getByTestId('room-kind-badge').boundingBox()
   expect(badge?.width).toBe(20)
-  // The icon inside is 14 px (Swann, review V3)
   const { iconWidth, nameColour, timeColour } = await browser.evaluate(() => {
     const row = document
       .querySelector('[data-kind="space"]')
@@ -66,10 +61,8 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     }
   })
   expect(iconWidth).toBe(14)
-  // Name in the primary text colour, time in the secondary one
   expect(nameColour).not.toBe(timeColour)
 
-  // Under its space, not among the channels without a space
   await expect
     .poll(async () => {
       const text = (await list.textContent()) ?? ''
@@ -81,7 +74,6 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     })
     .toBe(true)
 
-  // The chevron folds the space, then shows its rooms again
   await screen
     .getByRole('button', { name: `Hide the rooms of ${space}` })
     .click()
@@ -91,8 +83,6 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     .getByRole('button', { name: `Show the rooms of ${space}` })
     .click()
   await expect(channelRow).toBeVisible()
-  // They fold and unfold in a short motion (D34), not at once (the item
-  // under the space, not the section around it)
   expect(
     await browser.evaluate(
       (name: string) =>
@@ -106,17 +96,12 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     )
   ).toBe('200ms')
 
-  // « Add a room » after its rooms opens Create for it (D822; the line
-  // replaces the « + » of the row, 2026-11-28; no card since 2026-11-29): a
-  // new Space there is made under it
   await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
   await screen.getByTestId('create-space').click()
   await screen.getByTestId('create-name').fill(subspace)
-  // The list as it is the first time the new subspace shows in it
-  // The whole page is watched: the list may be mounted again meanwhile
   await browser.evaluate((name: string) => {
     const observer = new MutationObserver(() => {
       const text =
@@ -135,7 +120,6 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   await expect(
     screen.getByTestId('room-row').filter({ hasText: subspace })
   ).toBeVisible({ timeout: 30_000 })
-  // Under its space from its first showing: it never passes by the top
   const text = await browser.evaluate(
     () => document.body.dataset.firstList ?? ''
   )
@@ -146,11 +130,6 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   }
 })
 
-// Need of 2026-11-25 (Clément): « Add a room » of a space (the « + » of its
-// row until 2026-11-28) opens the Create page for that space, not the form of a new subspace. Its four kinds open
-// their form with the space chosen, Back returns to the room the user was in.
-// Need of 2026-11-29 (Clément, reverses « no contacts » of D822): as /new,
-// it shows the search and the contacts, each opening its direct conversation.
 test('« Add a room » of a space opens Create for that space, each kind in it', async ({
   app,
   browser,
@@ -171,9 +150,7 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
-  // The room list stays beside it
   await expect(screen.getByTestId('room-list')).toBeVisible()
-  // The search and the contacts, as /new (Clément, 2026-11-29)
   await expect(screen.getByTestId('create-search')).toBeVisible()
   await screen.getByTestId('create-search').fill('bo')
   const bob = screen.getByTestId('create-contact').filter({ hasText: /bob/i })
@@ -195,7 +172,6 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
     ).toBeVisible()
   }
 
-  // The form of a feed shows the space already chosen
   await screen.getByTestId('create-feed').click()
   await expect(
     screen.getByRole('combobox', { name: 'In the space' })
@@ -204,14 +180,11 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
     window.history.back()
   })
 
-  // Back returns to the room she was in
   await screen.getByTestId('create-back').click()
   await expect(screen.getByTestId('timeline')).toBeVisible()
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
 })
 
-// Need of 2026-11-29 (Clément): the Create page of a space offers the
-// contacts as /new does; one opens its direct conversation, outside the space
 test('« Add a room » of a space offers the contacts, and one opens its direct conversation', async ({
   app,
   browser,
@@ -258,11 +231,9 @@ test('a new channel or subspace is offered only in the spaces the user may add a
   await expect(
     screen.getByTestId('room-row').filter({ hasText: foreign })
   ).toBeVisible({ timeout: 30_000 })
-  // Nothing in it for Alice: nothing to fold
   await expect(
     screen.getByRole('button', { name: `Hide the rooms of ${foreign}` })
   ).toHaveCount(0)
-  // « Add a room » only in the space she may add a room to (#574)
   const addRoom = (name: string) =>
     screen.getByRole('button', { name: `Add a room to ${name}` })
   await expect(addRoom(own)).toBeVisible()
@@ -274,8 +245,6 @@ test('a new channel or subspace is offered only in the spaces the user may add a
   await screen.getByRole('combobox', { name: 'In the space' }).click()
   const options = screen.getByRole('option')
   await expect(options.filter({ hasText: own })).toBeVisible()
-  // A plain member of Bob's space: it is not offered, so no room is left
-  // outside it by a refusal of the server
   await expect(options.filter({ hasText: foreign })).toHaveCount(0)
   await browser.keyboard.press('Escape')
 })
@@ -288,7 +257,6 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   const stamp = String(Date.now())
   const space = `Landing ${stamp}`
   const { spaceId } = await createSpaceWithChannel(space, `Chan ${stamp}`)
-  // Words written there before a space stopped being a conversation
   await aliceSays(spaceId, `old words ${stamp}`)
   await signIn({ app, browser, screen })
   await openRoom({ screen }, space)
@@ -297,7 +265,6 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect(landing).toContainText(space, { timeout: 30_000 })
   await expect(landing).toContainText('Private space')
   await expect(landing).toContainText('1 member')
-  // In the middle of the conversation pane, not at its bottom
   const centre = async (testId: string): Promise<number> => {
     const box = await screen.getByTestId(testId).boundingBox()
     return box ? box.y + box.height / 2 : Number.NaN
@@ -312,27 +279,22 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect(screen.getByTestId('message')).toHaveCount(0)
   await expectNoAxeViolations(browser)
 
-  // Invite people
   await landing.getByTestId('space-invite').click()
   await expect(screen.getByTestId('add-members-submit')).toBeVisible()
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('add-members-submit')).toHaveCount(0)
 
-  // Its channels show on its card
   await expect(landing.getByTestId('space-channels')).toContainText(
     `Chan ${stamp}`,
     { timeout: 30_000 }
   )
 
-  // Its info, with its channels
   await landing.getByTestId('space-open-info').click()
   const info = screen.getByTestId('info-panel')
   await expect(info.getByTestId('space-channels')).toContainText(
     `Chan ${stamp}`,
     { timeout: 30_000 }
   )
-  // A space is no conversation: no Message, no Video, no GIFs; Search and
-  // More stay, and one leaves a space
   await expect(info.getByTestId('info-search')).toBeVisible()
   await expect(info.getByTestId('info-more')).toBeVisible()
   await expect(info.getByTestId('info-message')).toHaveCount(0)
@@ -341,7 +303,6 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect(info.getByTestId('leave-room')).toHaveText('Leave space')
   await screen.getByTestId('info-back').click()
 
-  // A new group chat, in this space: the button says what it opens (D363)
   await expect(screen.getByTestId('space-create-channel')).toHaveText(
     'New group chat'
   )
@@ -349,8 +310,6 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect.poll(() => browser.url()).toContain('/new/')
   expect(decodeURIComponent(await browser.url())).toContain(spaceId)
 
-  // A channel of its card opens from its row, as a chat in common: no
-  // « Open » button
   await openRoom({ screen }, space)
   const channels = landing.getByTestId('space-channels')
   await expect(channels.getByRole('button', { name: 'Open' })).toHaveCount(0)
@@ -379,8 +338,6 @@ test('the calls of a space keep their thread under its card', async ({
   await expect(screen.getByTestId('space-landing')).toBeVisible({
     timeout: 30_000
   })
-  // The call, never the other messages written there. Its root reads as a
-  // notice in the time of the reader, not its body (#364)
   await expect(screen.getByTestId('timeline')).toContainText(
     'Meeting started at',
     { timeout: 30_000 }
@@ -408,12 +365,9 @@ test('« Add members » of a channel offers the members of its space before any 
   await showRoomInfo({ screen })
 
   await screen.getByTestId('invite-member').click({ timeout: 30_000 })
-  // Bob is in the space, not in the channel: offered without a letter typed
-  // In « People you talk to » and in the list: the first is enough
   await expect(
     screen.getByTestId('add-member-option').filter({ hasText: 'bob' }).first()
   ).toBeVisible({ timeout: 30_000 })
-  // Alice is already in the channel
   await expect(
     screen.getByTestId('add-member-option').filter({ hasText: 'alice' })
   ).toHaveCount(0)
@@ -435,8 +389,6 @@ test('a sub-space open to the members of a space shows under it before it is joi
     screen.getByTestId('room-row').filter({ hasText: space })
   ).toBeVisible({ timeout: 30_000 })
 
-  // Under its space, offered to join, public or for the members of the
-  // space; the private one stays hidden
   const joinable = screen
     .getByTestId('joinable-subspace-row')
     .filter({ hasText: open })
@@ -449,7 +401,6 @@ test('a sub-space open to the members of a space shows under it before it is joi
     screen.getByTestId('joinable-subspace-row').filter({ hasText: closed })
   ).toHaveCount(0)
 
-  // A press joins it and opens it: a room of the list from then on
   await joinable.click()
   await expect(
     screen.getByTestId('room-row').filter({ hasText: open })
@@ -477,7 +428,6 @@ test('« In the space » offers « No space » and the spaces, and a room made i
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
   await screen.getByTestId('create-group-next').click()
-  // Closed, the field says « No space », not a blank
   const field = screen.getByTestId('create-parent-select')
   await expect(field).toContainText('No space', { timeout: 30_000 })
 
@@ -493,7 +443,6 @@ test('« In the space » offers « No space » and the spaces, and a room made i
   ).toBeVisible()
   await expectNoAxeViolations(browser)
 
-  // A space picked shows its name in the closed field
   await screen
     .getByTestId('create-parent-space')
     .filter({ hasText: space })
@@ -505,7 +454,6 @@ test('« In the space » offers « No space » and the spaces, and a room made i
   await expect(
     screen.getByTestId('room-row').filter({ hasText: made })
   ).toBeVisible({ timeout: 30_000 })
-  // It is under its space: the space can fold it away
   await screen
     .getByRole('button', { name: `Hide the rooms of ${space}` })
     .click()

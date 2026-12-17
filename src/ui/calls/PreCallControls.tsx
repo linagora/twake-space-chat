@@ -14,13 +14,6 @@ import { Mic, MicOff, Videocam, VideocamOff } from '@/ds/icons'
 
 import { useI18n } from '../useI18n'
 
-/**
- * The two switches of the screen before a call, as round toggle buttons drawn
- * over the camera tile (the children of CameraPreview, which lays them at its
- * bottom centre): their name stays, `aria-pressed` says the state, red when
- * off. A refused camera is disabled.
- * Used by: PreCallDialog.
- */
 export function PreCallToggles({
   microphoneLabel,
   cameraLabel,
@@ -63,10 +56,6 @@ export function PreCallToggles({
   )
 }
 
-/**
- * A native select of devices (a native one is reachable on every platform).
- * Nothing when there is no device to choose from.
- */
 export function PreCallPicker({
   label,
   testId,
@@ -105,21 +94,12 @@ export function PreCallPicker({
   )
 }
 
-/** Static test id of each picker, read by the click capture (D404). */
 const PICKER_TEST_IDS = {
   audioinput: 'call-device-picker-audioinput',
   videoinput: 'call-device-picker-videoinput',
   audiooutput: 'call-device-picker-audiooutput'
 } as const satisfies Record<CallDeviceKind, string>
 
-/**
- * The three pickers of the screen before a call (microphone, speaker, camera,
- * as the pre-join of Meet), in one row of equal widths under the camera tile,
- * stacked where the dialog is narrow (EqualColumns). Fed by the lists of
- * usePreCallDevices. A kind without a device (a browser that cannot choose
- * its speaker) has no picker.
- * Used by: PreCallDialog.
- */
 export function PreCallPickers({
   labels,
   lists,
@@ -149,7 +129,6 @@ export function PreCallPickers({
   )
 }
 
-/** Who is in the call and whether it is end-to-end encrypted (D430). */
 export function PreCallInfo({
   peopleCount,
   isEncrypted
@@ -174,7 +153,6 @@ export function PreCallInfo({
   )
 }
 
-/** Says why the camera switch is off when the browser refused the camera. */
 export function PreCallRefused({
   isRefused
 }: {
@@ -188,11 +166,6 @@ export function PreCallRefused({
   ) : null
 }
 
-/**
- * « Cancel » and « Start a call » / « Join the call (N) » at the foot of the
- * screen before a call; the join cannot be pressed twice while it is pending.
- * Used by: PreCallDialog (in its DialogActions).
- */
 export function PreCallActions({
   isOngoing,
   peopleCount,
@@ -206,7 +179,6 @@ export function PreCallActions({
   isPending: boolean
   onCancel: () => void
   onJoin: () => void
-  /** Set when the call starts and may ring: « Start without ringing ». */
   onStartQuiet?: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -232,8 +204,7 @@ export function PreCallActions({
       >
         {isOngoing
           ? t('call.join', { smart_count: peopleCount })
-          : // With the quiet button beside it, « Start a call » would wrap at 390 px.
-            t(onStartQuiet ? 'call.ring' : 'call.start')}
+          : t(onStartQuiet ? 'call.ring' : 'call.start')}
       </Button>
     </>
   )

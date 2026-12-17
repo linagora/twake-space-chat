@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// #1362: the address book of ToM (the whole book, the slowest request of
-// ToM) serves the info of a direct room alone, to rename the person there
-// (D188, D203). Opening the info of a group asks ToM nothing of it.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 
@@ -63,7 +60,6 @@ const bob: Contact = {
   contactId: 'contact-bob'
 }
 
-/** Opens the info of a room; answers how often ToM was asked for its book. */
 function openInfo(kind: 'discussion' | 'direct'): () => number {
   stubMediaBrowser()
   const roomId = kind === 'direct' ? '!dm:test' : '!group:test'
@@ -119,7 +115,6 @@ describe('InfoPanel and the address book of ToM (#1362)', () => {
   it('opening the info of a group asks ToM for no address book', async () => {
     const bookReads = openInfo('discussion')
 
-    // The pane is drawn and its members read: every query it starts is out
     await screen.findByTestId('info-search')
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(bookReads()).toBe(0)

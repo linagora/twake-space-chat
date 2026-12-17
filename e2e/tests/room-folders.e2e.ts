@@ -1,6 +1,3 @@
-// A folder of the room list (D237): a name, two chats ticked, then its chip
-// shows those two rooms alone; delete takes the chip away. Folders are made
-// in Settings › Folders (Telegram, D348), which also takes kinds of chats.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -29,7 +26,6 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(rowOf(other)).toBeVisible({ timeout: 30_000 })
 
-  // The icons of the header keep the size of those of the list (20 px)
   const widths = await browser.evaluate(() =>
     ['nav-dnd', 'create-room'].map(
       id =>
@@ -39,13 +35,11 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
     )
   )
   expect(widths).toEqual([20, 20])
-  // No round chip before « All » (D348): Settings › Folders makes them
   await expect(screen.getByTestId('room-view-create')).toHaveCount(0)
   await app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
-  // A search on top; every chat offered has a name
   await screen.getByTestId('folder-search').fill(first)
   await expect(screen.getByTestId('folder-room-option')).toHaveCount(1)
   await screen.getByTestId('folder-search').fill('')
@@ -58,7 +52,6 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
       .click()
   }
   await screen.getByTestId('folder-save').click()
-  // Back in the settings, the folder listed with its two chats
   await expect(
     screen.getByTestId('folder-row').filter({ hasText: `Team ${stamp}` })
   ).toContainText('2 chats', { timeout: 30_000 })
@@ -74,11 +67,8 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await expect(rowOf(second)).toBeVisible()
   await expect(rowOf(other)).toHaveCount(0)
 
-  // The chosen chip shows its « ⋮ » (the design of the folders): it opens
-  // the menu, whose Delete asks first
   await chip.getByTestId('room-view-menu').click()
   await screen.getByTestId('folder-rename').click()
-  // « Edit folder »: the page holds the name and the chats, two ticked
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Squad ${stamp}`)
   await screen.getByTestId('folder-save').click()
@@ -118,14 +108,12 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await screen.getByTestId('folder-new').click()
   const name = `Groups ${stamp}`
   await screen.getByTestId('folder-name').fill(name)
-  // Groups ticks every group; unticking one excludes it
   await screen.getByTestId('folder-type-group').check()
   const excludedOption = screen
     .getByTestId('folder-room-option')
     .filter({ hasText: excluded })
   await excludedOption.click()
   await expect(excludedOption).toContainText('Excluded')
-  // A colour of the Drive palette, a radio each
   await screen.getByTestId('folder-color-5').click()
   await expect(screen.getByTestId('folder-color-5')).toHaveAttribute(
     'aria-checked',
@@ -141,12 +129,9 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await chip.click()
   await expect(rowOf(kept)).toBeVisible({ timeout: 30_000 })
   await expect(rowOf(excluded)).toHaveCount(0)
-  // A group made afterwards lands in it by itself
   await createRoom(later, 'three')
   await expect(rowOf(later)).toBeVisible({ timeout: 30_000 })
 
-  // Its « ⋮ » edits this folder only, no « Edit folders » beside (D561);
-  // Settings › Folders deletes it
   await chip.getByTestId('room-view-menu').click()
   await expect(screen.getByTestId('folder-rename')).toHaveText('Edit folder')
   await expect(screen.getByTestId('folder-settings')).toHaveCount(0)
@@ -167,7 +152,6 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
   await resetAliceBuiltinFolders()
   try {
     await signIn({ app, browser, screen })
-    // The chips in their order, « All » first, the « ⋮ » of a chip aside
     const chips = () =>
       browser.evaluate(() =>
         [
@@ -191,9 +175,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
     await app.open('/settings/folders')
     const rowOf = (name: RegExp) =>
       screen.getByTestId('folder-row').filter({ hasText: name })
-    // « All » is no folder: not listed, never moved or deleted
     await expect(rowOf(/^All/)).toHaveCount(0)
-    // Unread one place down
     await rowOf(/^Unread/)
       .getByTestId('folder-row-menu')
       .click()
@@ -203,12 +185,10 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
       'Unread',
       { timeout: 30_000 }
     )
-    // Favourites renamed: its rule is shown, not offered
     await rowOf(/^Favourites/)
       .getByTestId('folder-row-open')
       .click()
     await expect(screen.getByTestId('folder-rule')).toBeVisible()
-    // A built-in folder is edited, not created (#697)
     await expect(
       screen.getByRole('heading', { name: 'Edit folder' })
     ).toBeVisible()
@@ -217,7 +197,6 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
     await screen.getByTestId('folder-name').fill('Stars')
     await screen.getByTestId('folder-save').click()
     await expect(rowOf(/^Stars/)).toBeVisible({ timeout: 30_000 })
-    // Spaces deleted: offered again under « Recommended »
     await rowOf(/^Spaces/)
       .getByTestId('folder-row-menu')
       .click()
@@ -226,7 +205,6 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
     await expect(rowOf(/^Spaces/)).toHaveCount(0, { timeout: 30_000 })
     await expect(screen.getByTestId('folder-recommended-spaces')).toBeVisible()
 
-    // The chips follow
     await app.open('/')
     await expect(screen.getByTestId('room-view-favourites')).toHaveText(
       'Stars',
@@ -241,9 +219,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
       'room-view-favourites'
     ])
 
-    // « Add » brings Spaces back, last
     await app.open('/settings/folders')
-    // On a phone its text ends before the button, never under it (D565)
     await browser.setViewport({ width: 390, height: 844 })
     await expect(screen.getByTestId('folder-add-spaces')).toBeVisible()
     const gap = await browser.evaluate(() => {
@@ -279,12 +255,10 @@ test('« New folder » has the compact buttons of the other creation flows, its 
   const cancel = await screen.getByTestId('folder-cancel').boundingBox()
   const save = await screen.getByTestId('folder-save').boundingBox()
   const page = await screen.getByTestId('folder-page').boundingBox()
-  // Compact (160 px), side by side, not stretched across the container
   expect(cancel?.width).toBe(160)
   expect(save?.width).toBe(160)
   expect((cancel?.x ?? 0) + (cancel?.width ?? 0)).toBeLessThan(save?.x ?? 0)
   expect((save?.width ?? 0) * 3).toBeLessThan(page?.width ?? 0)
-  // The chats stay in the frame of the fields (680 px)
   const list = await screen.getByTestId('folder-rooms').boundingBox()
   expect(list?.width ?? 0).toBeLessThanOrEqual(680)
   await screen.getByTestId('folder-cancel').click()
@@ -318,8 +292,6 @@ test('a long folder name ends in « … », its colour dot whole', async ({
   await expect(chip).toBeVisible({ timeout: 30_000 })
   const box = await chip.boundingBox()
   expect(box!.width).toBeLessThanOrEqual(240)
-  // Every folder chip has the same test id (no name in analytics): the one
-  // of this folder is found by its text
   const dot = await browser.evaluate(folderName => {
     const icon = [
       ...document.querySelectorAll('[data-testid="room-view-folder"]')

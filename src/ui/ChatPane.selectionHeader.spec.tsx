@@ -18,14 +18,6 @@ import {
 } from '@/test/chatPaneSpec'
 import { hoverOn } from '@/test/engageMessage'
 
-/*
- * Ticking messages (message menu « Select ») puts the selection in the
- * header of the room, in place of the room (product owner, option A of the
- * mockup, 2026-12-15): the cross and the count on the left, the actions in
- * the glass pill on the right. No grey band above the timeline any more: it
- * was covered by the floating header. The thread window keeps its band.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -38,7 +30,6 @@ jest.mock(
 const one = aMessage({ id: '$one', text: 'first words' })
 const two = aMessage({ id: '$two', text: 'second words', isOwn: true })
 
-/** Opens the room and starts the mode from the menu of the nth message. */
 async function startSelecting(
   index = 0,
   messages: readonly Message[] = [one, two],
@@ -77,7 +68,6 @@ const aPoll: Poll = {
   canEdit: true
 }
 
-/** The nth message row. */
 async function rowAt(index: number): Promise<HTMLElement> {
   const row = (await screen.findAllByTestId('message'))[index]
   if (!row) throw new Error(`no message row ${String(index)}`)
@@ -130,7 +120,6 @@ describe('ChatPane, the selection of messages is shown in the header', () => {
     for (const id of ['bulk-forward', 'bulk-copy', 'bulk-delete']) {
       expect(within(pill).getByTestId(id)).toBeTruthy()
     }
-    // No file ticked: no Download
     expect(within(pill).queryByTestId('bulk-download')).toBeNull()
   })
 
@@ -200,7 +189,6 @@ describe('ChatPane, the selection of messages is shown in the header', () => {
   })
 
   it('asks for a confirmation before deleting from the header', async () => {
-    // Own message: the room grants no redaction of others'
     await startSelecting(1)
 
     fireEvent.click(within(header()).getByTestId('bulk-delete'))
@@ -312,7 +300,6 @@ describe('ChatPane, the actions of the selection in the header', () => {
         repository.attachmentContents.set(id, new Uint8Array([1, 2]))
       }
       fireEvent.click(await rowAt(1))
-      // A message without a file is ticked too: not downloaded, not counted
       fireEvent.click(await rowAt(2))
 
       fireEvent.click(within(header()).getByTestId('bulk-download'))
@@ -422,7 +409,6 @@ describe('ChatPane, the actions of the selection in the header', () => {
         mine
       ])
       fireEvent.click(await rowAt(2))
-      // One of someone else, ticked too: the user may not delete it
       fireEvent.click(await rowAt(0))
 
       fireEvent.click(within(header()).getByTestId('bulk-delete'))

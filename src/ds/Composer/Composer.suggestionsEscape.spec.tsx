@@ -7,11 +7,6 @@ import { Composer, type ComposerTrigger } from './Composer'
 import { findMentionQuery } from './findMentionQuery'
 import { findRoomQuery } from './findRoomQuery'
 
-// Bug of 2026-11-22 (perf bench, real app): « @ », Escape, the field
-// emptied, « @ » again: the list never came back, for « # » neither, until
-// the page was reloaded. Escape dismisses the list for the word being typed
-// only.
-
 const theme = createTheme({ cssVariables: true })
 
 const people: ComposerTrigger = {
@@ -46,8 +41,6 @@ const renderComposer = (onSend: () => void = () => undefined): HTMLElement => {
   return screen.getByRole('textbox', { name: 'Message' })
 }
 
-// The text of the composer is a contenteditable: the browser writes the
-// page, then says so with an input event
 const type = (field: HTMLElement, value: string): void => {
   act(() => {
     field.focus()
@@ -112,7 +105,6 @@ describe('suggestions of the composer after Escape', () => {
     const onSend = jest.fn()
     const input = renderComposer(onSend)
     typeThenEscape(input, '@')
-    // The list closed, Enter sends
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onSend).toHaveBeenCalled()
     expect(input.textContent).toBe('')

@@ -1,16 +1,9 @@
 import { isRecord, readBoolean, readText } from './json'
 
-/**
- * The environment of the client: what is shown (name, links) and a few
- * switches. It is the `config.json` of twake-on-matrix, which ToM also serves
- * under `twake_chat`. Every field has a default, so a partial file works.
- */
 export interface ClientConfig {
   applicationName: string
   welcomeMessage: string
-  /** Homeserver the sign-in starts from. */
   homeserverUrl: string | null
-  /** The homeserver of the Twake workplace of the user. */
   twakeWorkplaceHomeserverUrl: string | null
   privacyUrl: string | null
   registrationUrl: string | null
@@ -19,10 +12,8 @@ export interface ClientConfig {
   renderHtml: boolean
   hideRedactedEvents: boolean
   hideUnknownEvents: boolean
-  /** The app grid of Twake Space is available. */
   appGridAvailable: boolean
   enableLogs: boolean
-  /** Notifications with the tab closed (D22); needs the VAPID key. */
   webPushEnabled: boolean
   vapidPublicKey: string | null
   pushGatewayUrl: string | null

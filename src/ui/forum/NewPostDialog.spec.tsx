@@ -6,12 +6,6 @@ import { FORUM_ROOM, ME, renderForum } from '@/test/renderForum'
 
 import { NewPostDialog } from './NewPostDialog'
 
-/*
- * Need (D949, Clément 2026-12-17): in the « New post » dialog, typing in
- * Description moved the focus back to Title (and selected it). The field the
- * user types in keeps the focus, and what is typed stays there.
- */
-
 jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 jest.mock('react-router', () => ({
   useNavigate: () => jest.fn(),

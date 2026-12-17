@@ -1,6 +1,3 @@
-// Local design system: the bar that takes the place of the composer while a
-// voice message records (D54), drawn as the composer: the same pill field
-// with Cancel and the time, and the same round blue Send beside it.
 import { type ReactElement } from 'react'
 
 import { Cross, Icon, Send } from '@linagora/twake-icons'
@@ -21,10 +18,8 @@ export function RecordingBar({
   onCancel,
   onSend
 }: {
-  /** « Recording 0:13 ». */
   time: string
   cancelLabel: string
-  /** « Send », as the composer; the tooltip says what it sends. */
   sendLabel: string
   sendTooltip: string
   onCancel: () => void
@@ -44,8 +39,6 @@ export function RecordingBar({
             display: 'flex',
             alignItems: 'center',
             gap: 0.5,
-            // The field of the composer: its edge, its pill, its 4 px
-            // (flush in Compact, as the composer)
             p: isDense ? 0 : '4px',
             minHeight: isDense ? 40 : 48,
             border: 1,
@@ -62,7 +55,6 @@ export function RecordingBar({
           >
             <Icon icon={Cross} size={24} />
           </IconAction>
-          {/* Ticks each second: its width stays */}
           <Typography data-testid="voice-elapsed" sx={tabularNums}>
             {time}
           </Typography>

@@ -64,7 +64,6 @@ describe('pushDisplay', () => {
     expect(pushDisplay({ ...push, show_text: true })?.body).toBe(
       'On livre vendredi'
     )
-    // Hidden on a shared screen, and by a pusher that predates the choice
     expect(pushDisplay({ ...push, show_text: false })?.body).toBe(
       'Nouveau message'
     )
@@ -126,7 +125,6 @@ describe('pushDisplay', () => {
       expect(
         pushDisplay(ring({ sender_ts: 1000, lifetime: 30_000 }), 31_000)
       ).toBeNull()
-      // A lifetime beyond 2 min is cut
       expect(
         pushDisplay(ring({ sender_ts: 5_000_000, lifetime: 30_000 }), 2000)
       ).toMatchObject({ until: 32_000 })

@@ -1,13 +1,6 @@
 import { computeAttachmentKind, inferMimeType } from '@/domain/attachment'
 import { type ComposerAttachment } from '@/ds/Composer/AttachmentStrip'
 
-/**
- * The tile of a waiting file in the composer: a picture or a video with its
- * local preview, any other file as an icon. An SVG shows in an <img>, where
- * no script runs.
- *
- * Used by: useAttachmentSender.
- */
 export function stagedTile(
   file: File,
   previewUrl: string | null,

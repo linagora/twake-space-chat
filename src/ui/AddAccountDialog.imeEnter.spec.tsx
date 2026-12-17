@@ -7,11 +7,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 
 import { AddAccountDialog } from './AddAccountDialog'
 
-/*
- * Need of 2026-11-11: Enter that confirms an IME candidate (CJK keyboards:
- * isComposing true, keyCode 229) must not submit; a plain Enter still does.
- */
-
 const CHOICES: LoginChoices = {
   homeserverUrl: 'https://zorghs.test',
   serverName: 'zorghs.test',
@@ -38,9 +33,7 @@ jest.mock('@/app/session', () => ({
 
 const ENTER = { key: 'Enter', code: 'Enter', keyCode: 13 }
 const COMPOSING_ENTER = { ...ENTER, keyCode: 229, isComposing: true }
-// Chrome and Firefox: isComposing alone, no keyCode 229
 const COMPOSING_ONLY_ENTER = { key: 'Enter', code: 'Enter', isComposing: true }
-// Safari: compositionend came first, so isComposing is already false
 const SAFARI_CONFIRM_ENTER = { ...ENTER, keyCode: 229, isComposing: false }
 
 function renderDialog(): void {

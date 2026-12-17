@@ -1,22 +1,12 @@
-// Local design system: the links of a message as pills (Clément, 2026-11-25,
-// choice 1-B of the mockup « Liens et pseudos »): a web link, an e-mail
-// address and a phone number take the shape and the blue of the mention
-// pill, with an icon before the text, never underlined, the block stronger
-// on hover. A mention keeps its own pill, without an icon.
 import { type Theme } from '@linagora/twake-mui'
 
 import { mentionLink } from '@/ds/mentionPill'
 
-/** A 16 px wide icon of @linagora/twake-icons, as a CSS image. */
 const svg = (viewBox: string, path: string): string =>
   `url("data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><path d="${path}"/></svg>`
   )}")`
 
-// ponytail: the paths of `Link`, `Email` and `Telephone` of
-// @linagora/twake-icons 3.0.0, copied: the links of a formatted message are
-// HTML, not React, so the icon is a `::before` and needs an image. Copy them
-// again if the package redraws them.
 const LINK = svg(
   '0 0 16 8',
   'M12 0H8.8v1.6H12c1.32 0 2.4 1.08 2.4 2.4S13.32 6.4 12 6.4H8.8V8H12c2.208 0 4-1.792 4-4s-1.792-4-4-4M7.2 6.4H4C2.68 6.4 1.6 5.32 1.6 4S2.68 1.6 4 1.6h3.2V0H4C1.792 0 0 1.792 0 4s1.792 4 4 4h3.2zM4.8 3.2h6.4v1.6H4.8z'
@@ -34,14 +24,6 @@ const PILL = 'a[href]:not([data-mention])'
 const MAIL = '[href^="mailto:" i]'
 const TEL = '[href^="tel:" i]'
 
-/**
- * The attributes of a web link whose text is its own address (`https://`
- * may be left out of the text): it stays on one line, cut by the CSS of
- * `linkPills`, and the pointer shows the whole address. Nothing for any other
- * link.
- *
- * Used by: RichText (plain text), sanitizeMessageHtml (formatted).
- */
 export const bareLink = (
   href: string,
   text: string
@@ -50,19 +32,10 @@ export const bareLink = (
     ? { 'data-bare-link': '', title: href }
     : null
 
-/** The icon, painted in the colour of the text: hidden from screen readers
- * (an empty `content`), the name of the link stays its text. */
 const icon = (image: string): object => ({
   '&::before': { maskImage: image }
 })
 
-/**
- * The rules of the link pills, for the root of a text: every link but a
- * mention. The colours are those of the mention pill, measured AA on the
- * received and own bubbles, light and dark (see `mentionPill.ts`).
- *
- * Used by: RichText, plain and formatted.
- */
 export const linkPills = (theme: Theme): object => ({
   [`& ${PILL}`]: {
     ...mentionLink(theme),
@@ -81,9 +54,6 @@ export const linkPills = (theme: Theme): object => ({
       maskSize: 'contain'
     }
   },
-  // A bare address: one line, its end cut. `inline-block` for `max-width` to
-  // apply, at the bottom of the row, since hiding the overflow moves its
-  // baseline
   '& a[data-bare-link]': {
     display: 'inline-block',
     maxWidth: '100%',
@@ -92,7 +62,6 @@ export const linkPills = (theme: Theme): object => ({
     whiteSpace: 'nowrap',
     verticalAlign: 'bottom'
   },
-  // Each kind its own icon, the three selectors apart
   [`& ${PILL}:not(${MAIL}):not(${TEL})`]: icon(LINK),
   [`& ${PILL}${MAIL}`]: icon(EMAIL),
   [`& ${PILL}${TEL}`]: icon(PHONE)

@@ -43,10 +43,8 @@ import { sendFailureReason } from './sendFailureReason'
 import { markedSentByOwner } from './sentByOwner'
 import { threadRootFor } from './threadRoot'
 
-// How long a message sent just after a reload waits for its room to sync
 const ROOM_SYNC_WAIT_MS = 10_000
 
-/** What the user writes to a room: messages, replies, edits, reactions. */
 function withCaption(
   content: Readonly<Record<string, unknown>>,
   caption: string | undefined,
@@ -58,13 +56,7 @@ function withCaption(
 export class MatrixMessageSender implements MessageSender {
   readonly #client: MatrixClient
   readonly #notify: () => void
-  /**
-   * Local id → server id of the messages sent from here: the screen may act
-   * on a message with the id it had before the server confirmed it.
-   */
-  // ponytail: grows by one entry per message sent in the session
   readonly #serverIds = new Map<string, string>()
-  /** The uploads going up, by the id the screen gave them. */
   readonly #uploads = new Map<string, AbortController>()
 
   readonly #isSupervised: boolean
@@ -79,7 +71,6 @@ export class MatrixMessageSender implements MessageSender {
     this.#isSupervised = options.isSupervised === true
   }
 
-  /** Marks what the owner writes as a supervised bot account (D946). */
   #marked<T extends object>(content: T): T {
     return markedSentByOwner(content, this.#isSupervised)
   }
@@ -88,11 +79,6 @@ export class MatrixMessageSender implements MessageSender {
     this.#serverIds.set(localId, serverId)
   }
 
-  /**
-   * The room, once sync has it with its state. Just after a reload the
-   * screen shows it from the cache before sync brings it: what is sent then
-   * waits for it a few seconds instead of failing.
-   */
   async #roomWhenSynced(roomId: string): Promise<ClientRoom | null> {
     const isReady = (room: ClientRoom | null): room is ClientRoom =>
       room !== null &&
@@ -132,7 +118,6 @@ export class MatrixMessageSender implements MessageSender {
           )
         ),
         threadId,
-        // A quoted message still on its way has a local id
         replyToId ? await this.sentEventId(roomId, replyToId) : null
       )
     } catch (error) {
@@ -191,7 +176,6 @@ export class MatrixMessageSender implements MessageSender {
     threadId: string | null,
     replyToId: string | null
   ): Promise<Result<SendUploadedError>> {
-    // A file uploaded in the clear must never go out in a room now encrypted
     const isEncrypted = await isRoomEncrypted(this.#client, roomId)
     if (uploaded.some(file => file.isEncrypted !== isEncrypted)) {
       return { ok: false, error: 'room_encryption_changed' }
@@ -224,15 +208,12 @@ export class MatrixMessageSender implements MessageSender {
     return create !== null && create !== undefined
   }
 
-  /** Sends an event once the room can tell whether it is encrypted. */
   async #send(
     roomId: string,
     send: () => Promise<unknown>
   ): Promise<Result<SendMessageError>> {
     const room = await this.#roomWhenSynced(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
-    // A room appears before its state: sending now would go out in clear text
-    // in a room that turns out to be encrypted
     if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
       return { ok: false, error: 'room_not_ready' }
     }
@@ -249,7 +230,6 @@ export class MatrixMessageSender implements MessageSender {
     text: string,
     options: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
-    // Chosen here, to find the message the timeline keeps if it fails
     const txnId = this.#client.makeTxnId()
     const result = await this.saveMessageWithId(roomId, text, options, txnId)
     if (result.ok) return result
@@ -259,10 +239,6 @@ export class MatrixMessageSender implements MessageSender {
     return unsentId ? { ...result, unsentId } : result
   }
 
-  /**
-   * Sends a message as `saveMessage` does and gives its server id: the
-   * pointer of a meeting in an encrypted room (MatrixRoomMeetings).
-   */
   async saveMessageWithId(
     roomId: string,
     text: string,
@@ -284,16 +260,11 @@ export class MatrixMessageSender implements MessageSender {
     return result.ok ? { ok: true, eventId } : result
   }
 
-  /**
-   * The server id of a message: a message just sent from here has a local id
-   * until the server confirms it, and a relation to that id would fail.
-   */
   sentEventId(roomId: string, eventId: string): Promise<string> {
     const serverId = this.#serverIds.get(eventId)
     if (serverId) return Promise.resolve(serverId)
     const event = this.#client.getRoom(roomId)?.findEventById(eventId)
     if (!event) return Promise.resolve(eventId)
-    // Sent: the server id is already there
     if (!event.status || event.status === EventStatus.SENT) {
       return Promise.resolve(event.getId() ?? eventId)
     }
@@ -312,7 +283,6 @@ export class MatrixMessageSender implements MessageSender {
     })
   }
 
-  /** A message of this session that the server refused or never got. */
   #failedEvent(
     roomId: string,
     messageId: string
@@ -363,9 +333,7 @@ export class MatrixMessageSender implements MessageSender {
           roomId,
           this.#marked({
             msgtype: content.msgtype,
-            // What clients without edits show
             body: `* ${String(content.body)}`,
-            // Only who the message did not name yet is told
             'm.mentions': newlyMentioned(
               original.getContent()['m.mentions'] ?? {},
               content['m.mentions'] ?? {}
@@ -379,8 +347,6 @@ export class MatrixMessageSender implements MessageSender {
         )
       )
     }
-    // The correction is formatted as a new message is (Markdown), and stays
-    // an action of the sender (`/me`) when it was one
     const edit = buildEditContent(
       text,
       original?.getContent(),
@@ -430,8 +396,6 @@ export class MatrixMessageSender implements MessageSender {
     if (!room) {
       return { ok: false, error: 'room_not_found' }
     }
-    // Shown as deleted at once: the SDK echoes a redaction locally only with
-    // a pending list, which the app does not keep
     const id = await this.sentEventId(roomId, eventId)
     const target = room.findEventById(id)
     const echo = new MatrixEvent({
@@ -452,7 +416,6 @@ export class MatrixMessageSender implements MessageSender {
         reason ? { reason } : undefined
       )
     } catch {
-      // Only our own echo: unmark clears a real redaction too
       if (target?.localRedactionEvent() === echo) {
         target.unmarkLocallyRedacted()
         room.emit(RoomEvent.RedactionCancelled, echo, room)
@@ -471,7 +434,6 @@ export class MatrixMessageSender implements MessageSender {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      // -100: the most offensive score; the spec keeps it for older servers
       await this.#client.reportEvent(
         roomId,
         await this.sentEventId(roomId, messageId),
@@ -494,7 +456,6 @@ export class MatrixMessageSender implements MessageSender {
     return this.#send(toRoomId, () =>
       this.#client.sendMessage(
         toRoomId,
-        // Any content of a message goes as it came
         this.#marked(toForwardedContent(event.getContent())) as never
       )
     )
@@ -524,7 +485,6 @@ export class MatrixMessageSender implements MessageSender {
     })
   }
 
-  /** The SDK adds the m.thread relation (with its reply fallback). */
   #sendInThread(
     roomId: string,
     threadId: string,
@@ -537,21 +497,16 @@ export class MatrixMessageSender implements MessageSender {
       content as never,
       txnId
     )
-    // The SDK puts the echo of a reply in no timeline (only the room's
-    // pending list, which it keeps empty here): the thread shows it from
-    // now on, not once the server answered
     const room = this.#client.getRoom(roomId)
     const echo = room?.getEventForTxnId(txnId)
     if (echo) room?.getThread(threadId)?.addEvent(echo, false)
     return sent
   }
 
-  /** Takes the echo of a refused copy out of the room and of its thread. */
   #discardCopy(room: ClientRoom, threadId: string, txnId: string): void {
     const unsent = room.getEventForTxnId(txnId)
     if (unsent?.status !== EventStatus.NOT_SENT) return
     this.#client.cancelPendingEvent(unsent)
-    // cancelPendingEvent cleans the room's timelines, not the thread's
     room.getThread(threadId)?.timelineSet.removeEvent(unsent.getId() ?? '')
   }
 
@@ -583,7 +538,6 @@ export class MatrixMessageSender implements MessageSender {
       )
     )
     if (result.ok) return { ok: true, threadId }
-    // Nothing is left to retry: the user acts again from the message
     this.#discardCopy(room, threadId, txnId)
     return result
   }

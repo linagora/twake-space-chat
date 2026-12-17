@@ -13,7 +13,6 @@ interface Focused {
   text: string
 }
 
-/** What has the focus, described the way a test can match it. */
 const focused = (browser: Browser): Promise<Focused> =>
   browser.evaluate(() => {
     const element = document.activeElement
@@ -26,7 +25,6 @@ const focused = (browser: Browser): Promise<Focused> =>
     }
   })
 
-/** Presses Tab until the focus matches, as a keyboard user would. */
 async function tabTo(
   what: string,
   browser: Browser,
@@ -50,8 +48,6 @@ async function tabTo(
   throw new Error(`Tab never reached ${what}: ${visited.join(' → ')}`)
 }
 
-// The main path with the keyboard only (phase 8): open a room, read its
-// messages one by one, react, move between regions, write
 test('a keyboard user reads, reacts and writes without the pointer', async ({
   app,
   browser,
@@ -63,9 +59,6 @@ test('a keyboard user reads, reacts and writes without the pointer', async ({
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // From the top of the page, the first stop is the link past the list. The
-  // new view puts the focus on its title (PaneHeader focusKey): the walk
-  // starts from the top of the page instead
   await browser.evaluate(() => {
     const top = document.createElement('a')
     top.href = '#'
@@ -80,7 +73,6 @@ test('a keyboard user reads, reacts and writes without the pointer', async ({
     2
   )
 
-  // The room, found through the search of the list
   await tabTo('the search', browser, element => element.tag === 'INPUT')
   await browser.keyboard.type(name)
   await expect(
@@ -95,12 +87,10 @@ test('a keyboard user reads, reacts and writes without the pointer', async ({
     })
     .toBe(true)
 
-  // The conversation is one stop; the arrows go through its messages
   await expect(screen.getByTestId('timeline')).toContainText(
     `first message ${stamp}`,
     { timeout: 30_000 }
   )
-  // The skip link leads straight to the messages, past the room list
   await browser.evaluate(() => {
     document
       .querySelector<HTMLElement>('[data-testid="skip-to-conversation"]')
@@ -110,12 +100,9 @@ test('a keyboard user reads, reacts and writes without the pointer', async ({
   await expect.poll(async () => (await focused(browser)).role).toBe('log')
   await browser.keyboard.press('ArrowUp')
   await expect.poll(async () => (await focused(browser)).role).toBe('article')
-  // Read aloud with its text, not only the author and the time
   const article = await focused(browser)
   expect(article.label).toContain(`first message ${stamp}`)
 
-  // Its actions are in the menu of its « … »: react from the toolbar at its
-  // head, then leave the « … » in one Tab
   await tabTo(
     'the actions of the message',
     browser,
@@ -123,7 +110,6 @@ test('a keyboard user reads, reacts and writes without the pointer', async ({
     6
   )
   await browser.keyboard.press('Enter')
-  // The menu opens on its first action, and has a name
   await expect(
     screen.getByRole('menu', { name: 'Message actions' })
   ).toBeVisible()
@@ -140,21 +126,16 @@ test('a keyboard user reads, reacts and writes without the pointer', async ({
     /^React with|^More|^Reply|^Message actions/
   )
 
-  // F6 moves between the regions of the screen
   await browser.keyboard.press('F6')
-  // A landmark: by its element or by its role
   const region = await focused(browser)
   expect(['HEADER', 'NAV', 'MAIN', 'ASIDE']).toContain(
     ['navigation', 'main', 'complementary'].includes(region.role ?? '')
       ? 'NAV'
-      : // The region around the banner of the app bar
-        region.testId === 'app-bar-region'
+      : region.testId === 'app-bar-region'
         ? 'HEADER'
         : region.tag
   )
 
-  // F6 again until the conversation (app bar, list, bottom bar, main, details),
-  // then write and send
   for (let presses = 0; presses < 5; presses += 1) {
     if ((await focused(browser)).tag === 'MAIN') break
     await browser.keyboard.press('F6')
@@ -183,24 +164,18 @@ test('an icon button shows its name in a tooltip, on the keyboard as on hover, a
   await expect(newButton).toBeVisible({ timeout: 30_000 })
   const tooltip = screen.getByRole('tooltip')
 
-  // Reached by Tab: the tip shows without a pointer (WCAG 1.4.13)
   await tabTo(
     'the new conversation button',
     browser,
     element => element.label === 'New conversation'
   )
   await expect(tooltip).toHaveText('New conversation')
-  // Its colours hold AA while it shows
   await expectNoAxeViolations(browser)
-  // Dismissed without moving the focus
   await browser.keyboard.press('Escape')
   await expect(tooltip).toHaveCount(0)
   expect((await focused(browser)).label).toBe('New conversation')
 
-  // On hover too, in place of the title of the browser
   await expect(newButton).not.toHaveAttribute('title')
-  // The notice above the list leaves after a few seconds and moves the
-  // button: hover once it is still
   await new Promise(resolve => setTimeout(resolve, 6000))
   await newButton.hover()
   await expect(tooltip).toHaveText('New conversation')
@@ -226,18 +201,15 @@ test('the emoji picker opens in its search field and a deleted message hands the
     .filter({ hasText: `mine ${stamp}` })
   await expect(mine).toBeVisible({ timeout: 30_000 })
 
-  // The picker of the reactions: the search field has the keyboard
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('more-reactions').click()
   await expect.poll(async () => (await focused(browser)).tag).toBe('INPUT')
   await browser.keyboard.press('Escape')
-  // The picker of the composer too
   await screen.getByRole('button', { name: 'Insert an emoji' }).click()
   await expect.poll(async () => (await focused(browser)).tag).toBe('INPUT')
   await browser.keyboard.press('Escape')
 
-  // Deleted from its menu, the message leaves the keyboard on a message
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-delete').click()

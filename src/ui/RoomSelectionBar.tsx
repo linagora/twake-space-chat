@@ -14,11 +14,6 @@ import { useI18n } from './useI18n'
 
 type BulkAction = 'mark_read' | 'mute' | 'favourite' | 'leave'
 
-/**
- * What to do with the rooms ticked in the list: the single-room use cases in
- * a loop, one confirmation for Leave, one analytics event per action. The
- * count is said to screen readers as it changes; Escape leaves the mode.
- */
 export function RoomSelectionBar({
   roomIds,
   spaceIds,
@@ -28,15 +23,10 @@ export function RoomSelectionBar({
   onLeft
 }: {
   roomIds: readonly string[]
-  /** The ticked spaces: Mark as read reads every room of each. */
   spaceIds: readonly string[]
-  /** False when a direct message is ticked: it is never left (D109). */
   canLeave: boolean
-  /** Every ticked room is muted: the button unmutes them. */
   allMuted: boolean
-  /** The mode ends: after an action, or Done, or Escape. */
   onDone: () => void
-  /** Rooms the user left, so that the screen can move off one that is open. */
   onLeft: (roomIds: readonly string[]) => void
 }): ReactElement {
   const { t } = useI18n()
@@ -45,7 +35,6 @@ export function RoomSelectionBar({
   const bar = useRef<HTMLDivElement>(null)
   const count = roomIds.length
 
-  // The menu that started the mode is gone from the row: the focus comes here
   useEffect(() => {
     bar.current?.focus()
   }, [])
@@ -71,7 +60,6 @@ export function RoomSelectionBar({
     })
     void Promise.all(roomIds.map(each)).then(results => {
       const failed = results.find(result => !result.ok)
-      // The toast outlives the bar, which closes right after
       if (failed) showActionFailed(t, failed.error)
       if (action === 'leave') {
         onLeft(roomIds.filter((_, index) => results[index]?.ok))

@@ -9,12 +9,6 @@ import { themed } from '@/test/renderWithTheme'
 
 import { RootErrorBoundary } from './RootErrorBoundary'
 
-/*
- * Need of 2026-11-18 (Clément, option b of D40): a child that throws while
- * rendering no longer leaves a white page; the screen offers « Recharger ».
- * The error still reaches Sentry through `onCaughtError` of `createRoot`.
- */
-
 jest.mock('@/app/reloadPage', () => ({ reloadPage: jest.fn() }))
 
 function Broken(): ReactElement {
@@ -27,7 +21,6 @@ const inFrench = (ui: ReactElement): ReactElement =>
 describe('the root error boundary', () => {
   let consoleError: jest.SpyInstance
   beforeEach(() => {
-    // React logs the error it caught
     consoleError = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined)

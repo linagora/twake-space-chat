@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-// The card of a call started without ringing (Clément, 2026-12-10): the
-// conversation shows who started the call, with « Join » while it goes on,
-// for a reader who is not in it, through the screen before the call as the
-// card of a call thread root does (D806). Once over: « Call ended », no
-// button. Shape assumed: `Message.call` with `isQuiet: true`, outcome
-// 'ongoing' or 'ended'; keys `chat.call.startedBy` (name), `chat.call.startedByYou`
-// and `chat.call.ended`.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'

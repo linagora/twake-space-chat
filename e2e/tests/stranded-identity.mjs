@@ -1,7 +1,3 @@
-// Leaves the account `stranded` as a reset cut short left a real one: an
-// identity published by a device gone since, no secret storage, no key
-// backup. No device and no key can unlock it. Prints READY, then exits.
-// Usage: node tests/stranded-identity.mjs
 import { createHmac } from 'node:crypto'
 
 import { createClient } from '../../node_modules/matrix-js-sdk/lib/index.js'
@@ -23,7 +19,6 @@ async function call(method, path, token, body) {
 }
 
 try {
-  // The SSO of Dex signs in to this account (allow_existing_users)
   const registerPath = '/_synapse/admin/v1/register'
   const { nonce } = (await call('GET', registerPath)).json
   const mac = createHmac('sha1', 'e2e-registration-secret')
@@ -47,7 +42,6 @@ try {
   const token = login.access_token
   if (!token) throw new Error(JSON.stringify(login))
 
-  // What an earlier run left: no backup, no secret storage
   for (;;) {
     const backup = await call(
       'GET',
@@ -62,7 +56,6 @@ try {
     )
     if (!deleted.ok) throw new Error(JSON.stringify(deleted.json))
   }
-  // Its secrets too: a key kept by ToM from that run would put it back
   for (const type of [
     'm.secret_storage.default_key',
     'm.cross_signing.master',
@@ -78,7 +71,6 @@ try {
     )
   }
 
-  // A new identity, whose private keys leave with this device
   const client = createClient({
     baseUrl: homeserverUrl,
     userId: login.user_id,

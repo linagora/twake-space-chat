@@ -17,15 +17,12 @@ import { type MarkRoomAsRead } from './markRoomAsRead'
 import { dropMuteEnd } from './roomNotificationPrefs'
 import { tracked } from './tracked'
 
-// ponytail: the info panel still imports it from here; its lot moves it
-
 export type SetNotificationLevel = (
   roomId: string,
   level: NotificationLevel,
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** The notifications of a room: every message, mentions only, or nothing. */
 export function makeSetNotificationLevel(deps: {
   notificationRules: Pick<NotificationRules, 'saveNotificationLevel'>
   roomList: Pick<RoomList, 'fetchRoomFlags' | 'saveRoomNotificationPrefs'>
@@ -42,7 +39,6 @@ export function makeSetNotificationLevel(deps: {
           roomId,
           level
         )
-        // « All messages » ends a timed mute
         return saved.ok && level === 'all'
           ? dropMuteEnd(roomList, roomId)
           : saved
@@ -58,7 +54,6 @@ export type SetRoomTag = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Files a room among the favourites, at the bottom (low priority), or back by its kind. */
 export function makeSetRoomTag(deps: {
   roomList: Pick<RoomList, 'saveRoomTag'>
   analytics: Analytics
@@ -89,7 +84,6 @@ export type SetRoomFolder = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Puts a room in a folder of the user, or takes it out (D237). */
 export function makeSetRoomFolder(deps: {
   roomList: Pick<RoomList, 'saveRoomFolder'>
   analytics: Analytics
@@ -106,7 +100,6 @@ export function makeSetRoomFolder(deps: {
 
 export type FetchFolders = () => Promise<readonly Folder[]>
 
-/** The folders of the user in their order, with their rules (D348). */
 export function makeFetchFolders(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchFolders'>
 }): FetchFolders {
@@ -118,10 +111,6 @@ export type SaveFolders = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/**
- * Saves every folder at once: their order, kinds, exclusions, emoji and
- * colour (D348). The chats picked one by one stay tags (`setRoomFolder`).
- */
 export function makeSaveFolders(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveFolders'>
   analytics: Analytics
@@ -131,7 +120,6 @@ export function makeSaveFolders(deps: {
     tracked(
       analytics,
       { name: 'folders_saved', count: folders.length, input },
-      // The built-ins left out are saved hidden (D354)
       () => accountPrefs.saveFolders(withHiddenBuiltins(folders)),
       errorCode => ({ name: 'folders_failed', errorCode })
     )
@@ -150,7 +138,6 @@ export type SaveNotificationSettings = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** The defaults of the account: direct and group rooms. */
 export function makeSaveNotificationSettings(deps: {
   notificationRules: Pick<NotificationRules, 'saveNotificationSettings'>
   analytics: Analytics
@@ -236,7 +223,6 @@ export function makeSaveAutoplay(deps: {
 
 export type FetchAutoTranslate = () => Promise<ScribePrompt | null>
 
-/** The language of the automatic translation; null: off, the default (D617). */
 export function makeFetchAutoTranslate(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchAutoTranslate'>
 }): FetchAutoTranslate {
@@ -248,7 +234,6 @@ export type SaveAutoTranslate = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Turns the automatic translation on into `prompt`, or off with null (D617). */
 export function makeSaveAutoTranslate(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveAutoTranslate'>
   analytics: Analytics
@@ -268,7 +253,6 @@ export type UndeleteChat = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Undoes `deleteChat`: the history and the room come back (D186). */
 export function makeUndeleteChat(deps: {
   accountPrefs: Pick<AccountPrefs, 'removeDeletedChat'>
   analytics: Analytics
@@ -288,16 +272,10 @@ export type DeleteChat = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/**
- * Deletes the conversation for the user alone, without leaving it (D186):
- * its history up to now is hidden and the room leaves the list until a
- * newer message arrives. The other members keep it.
- */
 export function makeDeleteChat(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveDeletedChat'>
   roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
-  /** The room is read too: no unread left in the badge of a hidden chat. */
   markRoomAsRead: MarkRoomAsRead
   now?: () => number
 }): DeleteChat {
@@ -313,7 +291,6 @@ export function makeDeleteChat(deps: {
       analytics,
       { name: 'chat_deleted', roomId, input },
       async () => {
-        // The clock of the server may run ahead of this one
         const last =
           (await roomList.fetchRoomList()).find(item => item.room.id === roomId)
             ?.lastActivityAt ?? 0
@@ -321,7 +298,6 @@ export function makeDeleteChat(deps: {
           roomId,
           Math.max(now(), last)
         )
-        // Best effort: the chat is deleted either way
         if (saved.ok) await markRoomAsRead(roomId, input)
         return saved
       },

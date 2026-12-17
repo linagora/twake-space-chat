@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1359: a press of a chip of the room list (« Direct », « Spaces »,
-// « All ») renders every row of the new view, and each row built a new
-// Intl.DateTimeFormat and read the storage of the tab for its draft. The
-// work of a render must not grow with the rows for these two; the chips must
-// still show the right rows.
 import { BroadcastChannel as NodeChannel } from 'node:worker_threads'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -19,7 +14,6 @@ import { RoomList } from './RoomList'
 import { draftKey, saveDraft, setDraftAccount, stopDraftSync } from './drafts'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only: the path is a store, as in RoomList.spec
 const mockRoute = {
   path: '/',
   listeners: new Set<() => void>(),
@@ -67,7 +61,6 @@ jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'account' })
 }))
 jest.mock('./useMyBot', () => ({ useMyAssistantRoomId: () => null }))
-// The chips « Direct » and « Spaces » are built-in folders (D354)
 const mockFolders = {
   folders: [
     { name: 'Direct', builtin: 'directs', include: [], exclude: [] },
@@ -89,7 +82,6 @@ jest.mock('./displayPreferences', () => ({
   useDisplayPreferences: () => mockDisplay,
   readDisplayPreferences: () => mockDisplay
 }))
-// The drafts are NOT mocked: their read from the storage is under test
 const mockNoCalls = new Map()
 const mockVoiceToggle = { toggle: () => undefined, error: null }
 jest.mock('./VoiceRooms', () => ({
@@ -106,11 +98,6 @@ jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
 
 const DAY = 86_400_000
 
-/**
- * `count` conversations: a third direct, a third channels of « The space »,
- * the rest groups; their last messages today, this week and last year, so
- * that every shape of the time of a row shows.
- */
 function conversations(count: number): RoomListEntry[] {
   const now = Date.now()
   const space: RoomListEntry = {
@@ -171,7 +158,6 @@ async function renderList(count: number): Promise<() => void> {
 
 const chip = (name: string): HTMLElement => screen.getByRole('button', { name })
 
-/** Press « Direct », « Spaces », « All », as the measured journey does. */
 function switchChips(): void {
   fireEvent.click(chip('Direct'))
   fireEvent.click(chip('Spaces'))
@@ -179,9 +165,7 @@ function switchChips(): void {
 }
 
 beforeEach(() => {
-  // The chip pressed is kept per tab: none from the test before
   sessionStorage.clear()
-  // jsdom has no User Timing: the mark of the time to the room list
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark
 })
@@ -225,15 +209,11 @@ describe('the chips of the room list', () => {
     const row = screen
       .getAllByTestId('room-row')
       .find(candidate => candidate.textContent.includes('Group 2'))
-    // Group 2: 400 days ago, « 28 Jul 25 »-like, never empty
     expect(row?.textContent).toMatch(/\d/)
   })
 })
 
 describe('the cost of a render of the room list (#1359)', () => {
-  // The formatters of the times are made once per language and clock, not
-  // once per row and per render. The small list runs first: a formatter kept
-  // for the module is then already there for the large one
   it('makes no more date formatters for 50 rows than for 5', async () => {
     const formatters = jest.spyOn(Intl, 'DateTimeFormat')
     const unmountSmall = await renderList(5)
@@ -249,8 +229,6 @@ describe('the cost of a render of the room list (#1359)', () => {
     expect(forFifty).toBeLessThanOrEqual(forFive)
   })
 
-  // The drafts are read from the storage once per change of the drafts, not
-  // once per row and per render
   it('reads the storage of the tab as often for 50 rows as for 5', async () => {
     const reads = jest.spyOn(Storage.prototype, 'getItem')
     const unmountSmall = await renderList(5)
@@ -284,14 +262,9 @@ describe('the cost of a render of the room list (#1359)', () => {
   })
 })
 
-// Review of #1359: the row reads its draft once per appearance or removal of
-// a draft. Another tab that goes on writing in a room not open here changes
-// the text of a draft that already shows (#930, D512): the row must show the
-// new text, not the one it read first
 describe('a draft another tab goes on writing (#930)', () => {
   let other: NodeChannel
   beforeAll(() => {
-    // jsdom has none: the one of Node, as the tabs of a browser
     Object.assign(globalThis, { BroadcastChannel: NodeChannel })
     setDraftAccount('@alice:example.org')
     other = new NodeChannel('twake-chat.drafts')

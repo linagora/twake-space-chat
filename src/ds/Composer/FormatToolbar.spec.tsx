@@ -25,9 +25,6 @@ const formatting = {
 
 const RENDERS = 60
 
-// A screen around the composer that renders it again and again, each render
-// asking for the next one: a room that settles after a change (the focus of
-// the window back, a list of messages and counts updated one after the other)
 function Restless(): ReactElement {
   const [renders, setRenders] = useState(0)
   useEffect(() => {
@@ -71,7 +68,6 @@ describe('FormatToolbar', () => {
       })
     })
 
-    // Still on screen, every render done, its formats there
     expect(screen.getByRole('status', { name: 'Renders' }).textContent).toBe(
       String(RENDERS)
     )
@@ -98,7 +94,6 @@ describe('FormatToolbar, its keyboard', () => {
         />
       </ThemeProvider>
     )
-    // Folded behind « Aa » until it is pressed
     fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     return screen.getByRole('toolbar', { name: 'Formatting' })
   }
@@ -154,7 +149,6 @@ describe('FormatToolbar, its keyboard', () => {
     expect(document.activeElement).toBe(first)
   })
 
-  // Alt+↑/↓ and the like are shortcuts of the page (Settings › Shortcuts)
   it.each([
     ['Alt+→', { key: 'ArrowRight', altKey: true }],
     ['Alt+←', { key: 'ArrowLeft', altKey: true }],
@@ -206,7 +200,6 @@ describe('FormatToolbar, its exit', () => {
     const closing = screen.getByTestId('composer-formatting')
     expect(closing.getAttribute('data-closing')).toBe('true')
     expect(closing.getAttribute('aria-hidden')).toBe('true')
-    // Nothing in it can be reached by role, so nothing to tab to
     expect(within(closing).queryAllByRole('button')).toHaveLength(0)
     expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
   })

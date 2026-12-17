@@ -1,4 +1,3 @@
-// A phone number of a received message is a tel: link, with a menu to copy it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -37,6 +36,5 @@ test('a phone number in a message is a tel: link with a call and copy menu', asy
   await expect(
     screen.getByRole('menuitem', { name: 'Copy the number' })
   ).toBeVisible()
-  // The open menu is checked too
   await expectNoAxeViolations(browser)
 })

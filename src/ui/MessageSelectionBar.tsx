@@ -18,11 +18,6 @@ import { useMessageSelection } from './useMessageSelection'
 
 type Selection = ReturnType<typeof useMessageSelection>
 
-/**
- * The buttons of the bar as a list: an action that does not apply is left
- * out (`shown: false`) instead of branching in the markup.
- * Used by: MessageSelectionBar.
- */
 function SelectionActions({
   selection,
   isInHeader
@@ -37,7 +32,6 @@ function SelectionActions({
       id: 'forward',
       label: t('chat.forward'),
       icon: Share,
-      // A poll is never forwarded (D413)
       disabled: count === 0 || chosen.some(message => message.poll),
       onClick: () => {
         selection.setDialog('forward')
@@ -92,7 +86,6 @@ function SelectionActions({
   )
 }
 
-/** The forward dialog and the delete confirmation of the selection. */
 function SelectionDialogs({
   roomId,
   selection,
@@ -146,16 +139,6 @@ function SelectionDialogs({
   )
 }
 
-/**
- * At the top of the conversation while messages are ticked, a dark bar as the
- * mockup (D183): forward them, download the files, copy them (author and
- * time, in timeline order), pin them (or unpin them when all are pinned) in
- * one update when the user may, delete the ones the user may (their own, and
- * those of others when the power levels allow it), one confirmation. The
- * cross, or Escape, leaves the mode. In a room (`inHeader`) the same bar
- * takes the place of the room in its floating header instead (no band over
- * the timeline); the thread window keeps the band.
- */
 export function MessageSelectionBar({
   roomId,
   messages,
@@ -164,11 +147,9 @@ export function MessageSelectionBar({
   inHeader
 }: {
   roomId: string
-  /** Every message of the list, in timeline order. */
   messages: readonly Message[]
   ids: ReadonlySet<string>
   onDone: () => void
-  /** Draw in the header of the room; `isFramed`: inside Twake Space. */
   inHeader?: { isFramed: boolean }
 }): ReactElement {
   const { t } = useI18n()

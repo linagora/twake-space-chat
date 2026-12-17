@@ -3,10 +3,6 @@ import { KnownMembership } from 'matrix-js-sdk'
 import { readActivity } from './readActivity'
 import { makeEvent, makeRoom, ROOM_ID } from './testing'
 
-// « Follow every thread » of a room (Clément, 2026-11-20): Activity › Replies
-// lists the threads of that room as followed, even one the user never wrote
-// in. A room that says nothing of it lists them as before.
-
 const ALICE = '@alice:twake.app'
 
 const activityOf = (

@@ -32,7 +32,6 @@ function mockReducedMotion(reduce: boolean): void {
   }))
 }
 
-// jsdom has no PointerEvent: it drops `pointerType`, so it is set by hand
 function enter(target: Element, pointerType: string): void {
   const event = new Event('pointerenter')
   Object.defineProperty(event, 'pointerType', { value: pointerType })

@@ -36,10 +36,6 @@ async function shrinkItem(item: Item, shrink: Shrink): Promise<Item> {
   }
 }
 
-/**
- * The fetch transport of Sentry, sending the PNG screenshot of a feedback as a
- * JPEG: the PNG of a call is too heavy to upload.
- */
 export function makeShrinkingTransport(
   options: Options,
   shrink: Shrink = encodeJpeg

@@ -14,12 +14,10 @@ import { tracked } from './tracked'
 export interface Verification {
   fetch: () => Promise<DeviceVerification | null>
   subscribe: (listener: () => void) => () => void
-  /** `deviceId`: verify that other device; null: this one, by any other. */
   request: (
     deviceId: string | null,
     input: InputMethod
   ) => Promise<Result<VerificationError>>
-  /** Compare emojis with that person, in their direct room. */
   requestPerson: (
     userId: string,
     input: InputMethod
@@ -30,31 +28,19 @@ export interface Verification {
     isSame: boolean,
     input: InputMethod
   ) => Promise<Result<VerificationError>>
-  /** Emojis rather than the QR code. */
   useEmojis: (input: InputMethod) => Promise<Result<VerificationError>>
-  /** The other device scanned the code: does it show a success? */
   confirmScan: (
     isOk: boolean,
     input: InputMethod
   ) => Promise<Result<VerificationError>>
-  /** This device scanned the code of the other one with its camera. */
   scan: (
     code: Uint8Array,
     input: InputMethod
   ) => Promise<Result<VerificationError>>
   cancel: (input: InputMethod) => Promise<void>
-  /**
-   * Forgets a finished verification once its outcome was seen, so that it
-   * does not show again in another tab or after a reload: the shared worker
-   * keeps it otherwise. Used by DeviceVerificationDialog when it closes.
-   */
   dismiss: () => Promise<void>
 }
 
-/**
- * Verification of a device by another one: this device shows a QR code the
- * other scans, or both compare emojis.
- */
 export function makeVerification(deps: {
   verification: VerificationPort
   roomManagement: Pick<RoomManagement, 'saveDirectRoom'>
@@ -132,8 +118,6 @@ export function makeVerification(deps: {
       analytics.track({ name: 'verification_cancelled', input })
       return verification.saveVerificationCancel()
     },
-    // No event: nothing is cancelled, and the click is captured already
-    // (ui/analyticsCapture)
     dismiss: () => verification.saveVerificationCancel()
   }
 }

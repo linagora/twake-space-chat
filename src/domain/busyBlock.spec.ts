@@ -1,7 +1,5 @@
 import { busyUntil } from './busyBlock'
 
-// D-calendar-busy: « In a meeting until 15:00 » is the end of the busy block
-// that holds now, blocks that touch or overlap counting as one.
 const H = 3_600_000
 const NOW = Date.UTC(2026, 11, 10, 14, 0)
 const at = (hours: number): number => NOW + hours * H

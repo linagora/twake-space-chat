@@ -16,7 +16,6 @@ import { readPinnedIds, readRoomName, toMessage } from './readMessages'
 import { RoomEventFinder } from './roomEventFinder'
 import { threadOfReply } from './threadRoot'
 
-/** The pinned messages of a room, and the events fetched out of the timeline. */
 export class MatrixPins {
   readonly #client: MatrixClient
   readonly #sender: MatrixMessageSender
@@ -35,12 +34,10 @@ export class MatrixPins {
 
   readonly #events: RoomEventFinder
 
-  /** A pinned or quoted event, from the timeline or fetched once. */
   findEvent(roomId: string, eventId: string): Promise<MatrixEvent | null> {
     return this.#events.find(roomId, eventId)
   }
 
-  /** The pins written here, until the sync brings the same list back. */
   readonly #pins = new Map<string, readonly string[]>()
 
   #pinnedIds(room: ClientRoom): readonly string[] {
@@ -64,7 +61,6 @@ export class MatrixPins {
     if (!room || !userId) return { messages: [], canChange: false }
     const state = liveState(room)
     const ids = this.#pinnedIds(room)
-    // The last pinned is the last of the list (as Element writes it)
     const events = await Promise.all(
       ids.toReversed().map(id => this.findEvent(room.roomId, id))
     )
@@ -83,7 +79,6 @@ export class MatrixPins {
     }
   }
 
-  /** The message a link points at; null when the reader cannot read it. */
   async fetchLinkedMessage(
     roomId: string,
     eventId: string
@@ -109,7 +104,6 @@ export class MatrixPins {
     }
   }
 
-  /** Pin changes of a room run one after the other, each from the last list. */
   #queue: Promise<unknown> = Promise.resolve()
 
   savePinned(
@@ -135,8 +129,6 @@ export class MatrixPins {
       const ids = await Promise.all(
         messageIds.map(id => this.#sender.sentEventId(roomId, id))
       )
-      // Two pins at once: the second waits for the first and starts from it,
-      // not from a state the sync has not brought back yet
       const others = this.#pinnedIds(room).filter(
         pinned => !ids.includes(pinned)
       )

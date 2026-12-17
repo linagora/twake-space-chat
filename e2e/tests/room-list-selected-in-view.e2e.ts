@@ -1,5 +1,3 @@
-// A room opened from the quick switcher (Ctrl+K) is selected in the room list
-// and scrolled into view, even when it sits far down the list.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -13,7 +11,6 @@ afterEach(async ({ browser }) => {
 
 const ROOMS_ABOVE = 30
 
-/** Is the selected row inside the visible part of the list? */
 async function selectedRowIsInView(
   { browser }: Pick<Fixtures, 'browser'>,
   name: string
@@ -44,7 +41,6 @@ test('a room opened from the quick switcher is selected and in view in the room 
 }) => {
   const stamp = String(Date.now())
   const name = `Far down ${stamp}`
-  // The oldest room: the bottom of the list, under every other
   await createRoom(name, 'At the bottom')
   for (let index = 0; index < ROOMS_ABOVE; index += 1) {
     await createRoom(`Above ${String(index)} ${stamp}`, 'Above')

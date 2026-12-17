@@ -1,6 +1,3 @@
-// Local design system: the message a link points at, quoted as a card in
-// the message that links it (Clément, 2026-11-26, « option A »). Candidate
-// for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
@@ -11,38 +8,18 @@ import { EASE_OUT } from '../motion'
 import { clampLines, oneLine } from '../text'
 
 export interface LinkedMessageCardProps {
-  /** « Open the message of Bob in Design »: the name of the button. */
   label: string
-  /** The face of the sender, about 22 px. */
   avatar: ReactNode
   senderName: string
   roomName: string
-  /** The day the message was sent, already written for the reader. */
   date: string
-  /** The words of the message, or « Message deleted ». */
   text: string
-  /** The text says the message is gone: muted, in italic. */
   isDeleted?: boolean
-  /** The picture or the icon of the file of the message, drawn in a square. */
   thumbnail?: ReactNode
-  /** Words of the message above it: it keeps its distance from them. */
   isBelowText?: boolean
   onOpen: () => void
 }
 
-/**
- * The quote card of a linked message: the face and name of its sender, the
- * room and the day on one line, its text cut at three lines and, when it has
- * a file, a small square at the right. One native button: a click or Enter
- * opens the message.
- *
- * How it works: plain layout, no state. Its border, radius and paper are
- * those of `LinkPreviewCard`, so that both read as the same family of cards;
- * the colours are the CSS variables of the theme (`theme.vars`), so they
- * follow the dark scheme.
- *
- * Used by: `ui/LinkedMessage` (in a bubble of MessageItem).
- */
 export function LinkedMessageCard({
   label,
   avatar,
@@ -66,7 +43,6 @@ export function LinkedMessageCard({
         alignItems: 'flex-start',
         justifyContent: 'flex-start',
         gap: 1.5,
-        // As wide as a web preview, never wider than the bubble
         width: 320,
         maxWidth: '100%',
         mt: isBelowText ? 1 : 0,
@@ -78,7 +54,6 @@ export function LinkedMessageCard({
         backgroundColor: palette.background.paper,
         transition: `border-color 150ms ${EASE_OUT}`,
         [CAN_HOVER]: { '&:hover': { borderColor: palette.primary.main } },
-        // Inside the card: the bubble around it clips nothing
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
           outlineOffset: -2
@@ -94,8 +69,6 @@ export function LinkedMessageCard({
           sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
         >
           {avatar}
-          {/* The name whole while it fits; the room and the day give way
-              first, then the name, each under an ellipsis */}
           <Box
             component="span"
             dir="auto"
@@ -153,7 +126,6 @@ export function LinkedMessageCard({
             borderRadius: '8px',
             color: palette.text.secondary,
             backgroundColor: palette.action.hover,
-            // A picture fills the square, cut at its edges
             '& img': {
               display: 'block',
               width: '100%',

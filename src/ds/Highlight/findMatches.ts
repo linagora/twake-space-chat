@@ -1,11 +1,6 @@
-/**
- * The letters of a text, each with its accents: in a decomposed name
- * (« e » then U+0301) a mark must never be cut from its letter.
- */
 const lettersOf = (text: string): string[] =>
   Array.from(text.matchAll(/\P{M}\p{M}*|\p{M}+/gu), ([letter]) => letter)
 
-/** One letter compared without its case or accent: « É » as « e ». */
 const fold = (letter: string): string =>
   letter.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().charAt(0) ||
   letter.charAt(0)
@@ -13,7 +8,6 @@ const fold = (letter: string): string =>
 const isLetter = (char: string | undefined): boolean =>
   char !== undefined && /[\p{L}\p{N}]/u.test(char)
 
-/** Where `needle` starts in `folded`, as whole words only when `whole`. */
 function rangesOf(
   folded: string,
   needle: string,
@@ -33,7 +27,6 @@ function rangesOf(
   return ranges
 }
 
-/** Sorted ranges that never overlap. */
 function mergeRanges(ranges: [number, number][]): [number, number][] {
   const merged: [number, number][] = []
   for (const range of [...ranges].sort((a, b) => a[0] - b[0])) {
@@ -44,24 +37,17 @@ function mergeRanges(ranges: [number, number][]): [number, number][] {
   return merged
 }
 
-/**
- * Where the words of `query` appear in `text`, ignoring case and accents
- * (« quen » finds « Quentin », « elo » finds « Éloïse »), as sorted ranges
- * that never overlap.
- */
 export function findMatches(
   text: string,
   query: string
 ): readonly (readonly [number, number])[] {
   const letters = lettersOf(text)
   const folded = letters.map(fold).join('')
-  // Offsets in UTF-16 units, as `text.slice` wants them
   const offsets: number[] = [0]
   letters.forEach(letter => {
     offsets.push((offsets.at(-1) ?? 0) + letter.length)
   })
   const words = query.split(/\s+/).filter(Boolean)
-  // A query closed with a space: its last word is a whole word
   const closed = /\s$/.test(query)
   const ranges = words.flatMap((word, i) =>
     rangesOf(

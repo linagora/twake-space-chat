@@ -6,11 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallView } from './CallView'
 
-/*
- * Need (#1115, as Meet does in its camera menu): the arrow of the camera
- * offers the background of the picture: none, light blur, strong blur, the
- * one in use checked. Only where the browser can process the camera.
- */
 let mockControls: unknown
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({

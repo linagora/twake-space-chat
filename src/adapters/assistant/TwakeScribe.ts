@@ -4,17 +4,10 @@ import { type ScribePrompt } from '@/domain/scribe'
 
 import { scribeMessages } from './scribePrompts'
 
-/** What the stack answers, in the format of OpenAI (cozy-stack docs/ai.md). */
 interface Completion {
   choices?: { message?: { content?: string | null } }[]
 }
 
-/**
- * The scribe of Twake Assistant: the prompts of linagora/ai-prompts sent to
- * `POST /ai/v1/chat/completions` of the stack of the workplace that serves
- * the intents of Drive (D36, D53). The stack takes the ID token of the
- * Twake SSO in exchange for its own token.
- */
 export class TwakeScribe implements Scribe {
   readonly #stack: WorkplaceStack
 
@@ -34,7 +27,6 @@ export class TwakeScribe implements Scribe {
     return this.#stack.host()
   }
 
-  // The room gates the call in the use case (D215); the AI sees only the text
   async rewrite(
     _roomId: string,
     prompt: ScribePrompt,

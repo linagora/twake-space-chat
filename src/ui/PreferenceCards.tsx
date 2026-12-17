@@ -24,10 +24,6 @@ import { useI18n } from './useI18n'
 
 const ALIGNS: readonly BubbleAlign[] = ['own-right', 'left']
 
-/**
- * A choice of this browser, saved and counted as the others of the display.
- * Used by the cards below, in the settings and in the first-run dialog.
- */
 function useDisplayChoice(): (
   setting: 'seen_style' | 'bubble_align' | 'markdown_preview',
   change: Partial<DisplayPreferences>,
@@ -45,11 +41,6 @@ function useDisplayChoice(): (
   }
 }
 
-/**
- * « Read receipts under messages »: one card per choice, with its preview.
- * `testIdPrefix` names the radios (`<prefix>-ticks`…): the settings and the
- * dialog each have their own.
- */
 export function SeenStyleCards({
   testIdPrefix
 }: {
@@ -76,7 +67,6 @@ export function SeenStyleCards({
   )
 }
 
-/** « Messages »: mine on the right, or all on the left, with their previews. */
 export function BubbleAlignCards({
   testIdPrefix
 }: {
@@ -107,10 +97,6 @@ export function BubbleAlignCards({
   )
 }
 
-/**
- * The two cards of the message field, controlled: shown by the settings, which
- * save at once, and by the first-run dialog, which saves on leaving the step.
- */
 export function ComposerStyleChoices({
   testIdPrefix,
   value,
@@ -139,11 +125,6 @@ export function ComposerStyleChoices({
   )
 }
 
-/**
- * « Message field » (D681): the choice lives in the account data (so it
- * follows the user to every device), read by `useComposerStyle` and written
- * through `app.notifications.saveComposerStyle`; a refusal shows in a toast.
- */
 export function ComposerStyleCards({
   testIdPrefix
 }: {
@@ -155,7 +136,6 @@ export function ComposerStyleCards({
   const current = useComposerStyle()
   const save = useMutation({
     mutationFn: (style: ComposerStyle) =>
-      // Widths are read at the click: the window may have been resized since
       app.notifications.saveComposerStyle(style, 'pointer', {
         source: 'settings',
         viewportWidth: window.innerWidth,
@@ -170,7 +150,6 @@ export function ComposerStyleCards({
         queryKey: composerStyleQuery(app, accountKey).queryKey
       })
   })
-  // Shown at once, before the account data echoes it
   const style = save.isPending ? save.variables : current
   return (
     <ComposerStyleChoices
@@ -183,14 +162,6 @@ export function ComposerStyleCards({
   )
 }
 
-/**
- * « Markdown preview »: « Off » or « On », each card the composer holding
- * some Markdown as typed; « On » also shows it formatted, as the eye of the
- * composer draws it. Kept on this device (`markdownPreview`) and counted as
- * the switch it replaces was.
- *
- * Used by: AppearanceSettings.
- */
 export function MarkdownPreviewCards(): ReactElement {
   const { t } = useI18n()
   const display = useDisplayPreferences()

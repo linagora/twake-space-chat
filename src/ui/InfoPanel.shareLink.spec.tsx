@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// The share link of the info of a room: every room but a direct one shows a
-// link that opens it in Chat, by its alias (not the one of the bridge of
-// Twake Space, D162, D517), else by its id with the server to join through;
-// an invite-only room says who may open it. The « … » menu copies that link.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { type RoomInfo } from '@/domain/message'
@@ -132,8 +128,6 @@ it('the menu copies the link by alias of a group with one', async () => {
   )
 })
 
-// Clément, 2026-12-02 (D864): the link is on one line cut by an ellipsis, its
-// whole address kept as text and as title; the invite-only note is told apart
 const isOneLine = (el: HTMLElement): boolean => {
   const style = window.getComputedStyle(el)
   return (
@@ -182,8 +176,6 @@ it('the copy button of the share link copies the whole address', async () => {
   expect(writeText).toHaveBeenCalledWith(LINK)
 })
 
-// D34: the icon arrives when it changes to « copied », never when the panel
-// opens (what is drawn with its room does not move)
 it('the copy icon does not animate when the panel opens', async () => {
   setup()
 
@@ -221,7 +213,6 @@ it('the invite-only note stays under the link, outside it, with a decorative loc
   const note = screen.getByTestId('share-link-invite-only')
   expect(link.contains(note)).toBe(false)
   expect(note.textContent).toBe('info.shareLinkInviteOnly')
-  // The link comes first, the note follows it
   expect(
     link.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy()

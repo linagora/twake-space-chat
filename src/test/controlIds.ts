@@ -1,17 +1,5 @@
 import { INTERACTIVE, resolveClickTarget } from '@/ui/analyticsCapture'
 
-/*
- * Need of 2026-11-09 (Clément): « every button and choice is tracked ». A
- * click is told by the static `data-testid` of its control (D404): every
- * control on screen needs its own, never one of a parent shared with other
- * controls, never one holding a name or an id.
- */
-
-/**
- * What is never a control for the user: a hidden input, the shadow textarea
- * of a multiline field (it measures its height). A control disabled now is
- * clicked later: it counts.
- */
 function isInert(control: Element): boolean {
   return (
     (control instanceof HTMLInputElement && control.type === 'hidden') ||
@@ -19,7 +7,6 @@ function isInert(control: Element): boolean {
   )
 }
 
-/** How a failing control reads in the message of the test. */
 function describe(control: Element, problem: string): string {
   const name =
     control.getAttribute('aria-label') ??
@@ -28,12 +15,6 @@ function describe(control: Element, problem: string): string {
   return `${problem}: <${role}> "${name}"`
 }
 
-/**
- * The controls under `root` whose click would not be told by an id of their
- * own: none (`unknown`), not captured at all, or one carried by a wrapper that
- * holds other controls. A wrapper holding this control alone is fine (MUI
- * puts the id of a Switch or a TextField there).
- */
 export function controlsWithoutOwnId(root: ParentNode): string[] {
   const found: string[] = []
   for (const control of root.querySelectorAll(INTERACTIVE)) {
@@ -44,7 +25,6 @@ export function controlsWithoutOwnId(root: ParentNode): string[] {
       continue
     }
     if (hit.target === 'unknown') {
-      // The id refused, when there is one: why it is not static
       const refused = control
         .closest('[data-testid]')
         ?.getAttribute('data-testid')
@@ -65,10 +45,6 @@ export function controlsWithoutOwnId(root: ParentNode): string[] {
   return found
 }
 
-/**
- * The test ids under `root`, and the targets of its controls, that hold one
- * of `privateWords` (a name, a localpart, a part of a room or user id).
- */
 export function idsNamingPeople(
   root: ParentNode,
   privateWords: readonly string[]

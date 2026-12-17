@@ -6,10 +6,6 @@ import itLocale from './it.json'
 import ru from './ru.json'
 import vi from './vi.json'
 
-// Issue #1204: the two sentences of a refused invitation, in the seven
-// languages (twake-react-app section 6): English as the need words it, the
-// others written in their own language, never a copy of the English.
-
 const SENTENCES = {
   federation_restricted:
     'Unable to invite this user. Communication between your servers is restricted.',

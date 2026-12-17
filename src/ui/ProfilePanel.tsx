@@ -37,10 +37,6 @@ import { useI18n } from './useI18n'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useSidePaneLevel } from './useSidePaneLevel'
 
-/**
- * A person, opened from a message (author or mention), in the side pane in
- * place of the room info, as a thread is (DECISION.md D3).
- */
 export function ProfilePanel({
   roomId,
   userId,
@@ -66,12 +62,8 @@ export function ProfilePanel({
     permissionsQuery(app, accountKey, roomId)
   )
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  // In a direct room, the user is already writing to that person
   const isDirect =
     rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
-  // ToM knows the e-mail and the phone; Matrix does not
-  // Read again each time the profile opens: the person may have shared the
-  // e-mail and phone since (nothing announces it)
   const person =
     useQuery({
       ...personQuery(app, accountKey, userId),
@@ -83,7 +75,6 @@ export function ProfilePanel({
   const name = isSelf
     ? ownProfile.name
     : (member?.name ?? person?.displayName ?? userId)
-  // Only on someone below the user: Matrix refuses the rest anyway
   const canManage =
     !isSelf &&
     member !== undefined &&
@@ -102,7 +93,6 @@ export function ProfilePanel({
     setProblem(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
-  // Absent without ToM: a person of the address book is renamed there
   const contactId = useContactId(userId)
 
   return (
@@ -121,9 +111,6 @@ export function ProfilePanel({
           </IconAction>
         }
         actions={
-          // One's own is edited here where the server allows (D239), else it
-          // goes to the common settings of Twake; another person is renamed
-          // in the address book
           isSelf ? (
             ownEdit ? (
               <Button
@@ -218,8 +205,6 @@ export function ProfilePanel({
           <ContactBookAction userId={userId} name={name} onFailed={report} />
         }
         extraSections={
-          // None in a direct room: two people, no role to tell (D355). A
-          // menu where the user may change it (as in « Permissions »)
           member && !isDirect
             ? [
                 {

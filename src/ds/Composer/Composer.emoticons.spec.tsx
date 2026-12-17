@@ -7,8 +7,6 @@ import { Composer } from './Composer'
 
 const theme = createTheme({ cssVariables: true })
 
-// The text of the composer is a contenteditable: the browser writes the
-// page, then says so with an input event
 const typeInto = (field: HTMLElement, value: string): void => {
   act(() => {
     field.focus()

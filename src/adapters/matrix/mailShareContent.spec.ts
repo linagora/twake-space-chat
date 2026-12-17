@@ -4,8 +4,6 @@ import { mailShareText } from '@/domain/mailShare'
 
 import { buildOutgoingContent } from './outgoingContent'
 
-// DECISION.md D418: the message of a shared e-mail is a plain `m.text` with
-// `formatted_body`; nothing custom (no `app.twake.*` key) is needed.
 const client = createClient({
   baseUrl: 'https://matrix.twake.app',
   userId: '@me:twake.app'

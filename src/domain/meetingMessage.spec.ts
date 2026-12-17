@@ -4,15 +4,6 @@ import {
   type CreatedMeeting
 } from './meeting'
 
-/*
- * « Schedule a meeting » of the composer (D672): the event Twake Calendar
- * gives back to the intent `CREATE io.cozy.calendar.events` (README of
- * twake-calendar-frontend, « Cozy-stack intents »), read, and the message the
- * room gets once it is created. What Calendar gives is read as untrusted: a
- * result of another shape is no meeting.
- */
-
-/** The result of the intent, as Calendar gives it once the event is saved. */
 const RESULT = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -22,7 +13,6 @@ const RESULT = {
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
-  // Every attendee, the organizer too (contract of 2026-11-20)
   attendees: [
     { email: 'alice@twake.test', name: 'Alice Martin' },
     { email: 'bob@twake.test', name: null }
@@ -42,7 +32,6 @@ const aMeeting = (overrides: Partial<CreatedMeeting> = {}): CreatedMeeting => ({
   ...overrides
 })
 
-/** The meeting the room is told of, for a result of Calendar. */
 function read(result: unknown): CreatedMeeting {
   const meeting = readCreatedMeeting(result)
   if (meeting === null) throw new Error('Not read as a meeting')
@@ -79,7 +68,6 @@ describe('the event Calendar created, as the intent gives it', () => {
     expect(readCreatedMeeting(allDay)).toEqual(allDay)
   })
 
-  // Calendar answers null when the form was closed without saving
   it.each([
     ['nothing (cancelled)', null],
     ['undefined', undefined],
@@ -116,15 +104,12 @@ describe('the message the room gets for a new meeting', () => {
     expect(english).toMatch(/\b12\b/)
     expect(french).toContain('novembre')
     expect(french).toMatch(/\b12\b/)
-    // 09:00Z is 10:00 in Paris
     for (const text of [english, french]) {
       expect(text).toMatch(/\b10:00/)
       expect(text).toMatch(/\b11:00/)
     }
   })
 
-  // Review of #1050 (2026-11-07): the readers of a room are not all in one
-  // zone; the hours are those the meeting was set in, its zone named
   it('gives the hours in the zone of the meeting, named, whoever reads', () => {
     const text = meetingMessageText(
       aMeeting({
@@ -136,9 +121,7 @@ describe('the message the room gets for a new meeting', () => {
       'America/New_York'
     )
 
-    // 10:00Z is 11:00 in Paris in November; Intl spaces are U+202F, U+2009
     expect(text).toMatch(/11:00\sAM\s–\s12:00\sPM\sGMT\+1\b/)
-    // Never the hours of the one who sent it (5:00 AM in New York)
     expect(text).not.toMatch(/\b5:00/)
   })
 
@@ -148,14 +131,12 @@ describe('the message the room gets for a new meeting', () => {
   ])(
     'gives the hours in the zone of the sender, named, when Calendar %s',
     (_case, timeZone) => {
-      // The zone of the browser of the sender (coordinator, 2026-11-07)
       const text = meetingMessageText(
         aMeeting({ timeZone }),
         'en',
         'America/New_York'
       )
 
-      // 09:00Z is 4:00 AM in New York in November
       expect(text).toContain('Sprint review')
       expect(text).toMatch(/\b4:00\b/)
       expect(text).toMatch(/\b5:00\b/)
@@ -175,7 +156,6 @@ describe('the message the room gets for a new meeting', () => {
     expect(text).toMatch(/\b13\b/)
   })
 
-  // As Calendar sends it: both days at midnight UTC, the end excluded (RFC 5545)
   describe('an all-day meeting', () => {
     const allDay = (start: string, end: string): CreatedMeeting =>
       aMeeting({ start, end, allDay: true })
@@ -190,7 +170,6 @@ describe('the message the room gets for a new meeting', () => {
       expect(text).toContain('November')
       expect(text).toMatch(/\b9\b/)
       expect(text).not.toMatch(/\b10\b/)
-      // Dates only: no hour, no zone
       expect(text).not.toMatch(/\d:\d\d/)
       expect(text).not.toMatch(/\b(GMT|UTC)\b/)
     })
@@ -228,7 +207,6 @@ describe('the message the room gets for a new meeting', () => {
   ])(
     'leaves out a link of Calendar that is %s, not a web page',
     (_case, link) => {
-      // As the room gets it: read from the result of the intent, then written
       const text = meetingMessageText(
         read({ ...RESULT, videoConferenceUrl: link, url: link }),
         'en',
@@ -240,8 +218,6 @@ describe('the message the room gets for a new meeting', () => {
     }
   )
 
-  // Review of #1050 (2026-11-07): a link of Calendar is one line of the
-  // message, never more
   it.each([
     ['a line break', 'https://meet.twake.test/abc\nfake line'],
     ['a carriage return', 'https://meet.twake.test/abc\r\nfake line'],
@@ -253,7 +229,6 @@ describe('the message the room gets for a new meeting', () => {
       'Europe/Paris'
     ).split('\n')
 
-    // The title, the date, then at most the two links, each a whole address
     expect(lines.length).toBeLessThanOrEqual(4)
     expect(lines).not.toContain('fake line')
     for (const line of lines.slice(2)) {
@@ -300,12 +275,6 @@ describe('the message the room gets for a new meeting', () => {
   })
 })
 
-/*
- * « Pick from my calendar » (Clément, 2026-12-03): the intent PICK gives
- * back the event as CREATE does, its start and end those of the master of a
- * series, and its `recurrence`: null, or the rule (RFC 5545 text), the dates
- * excluded and the occurrences changed. Read as untrusted, as the rest.
- */
 describe('the recurrence of the event Calendar gives for a pick', () => {
   const SERIES = {
     rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261231T090000Z',
@@ -399,7 +368,6 @@ describe('the recurrence of the event Calendar gives for a pick', () => {
     expect(recurrence?.overrides.length ?? 0).toBeLessThan(5000)
   })
 
-  // The day of the i-th occurrence of a daily, as a local time
   const dayOf = (i: number): string =>
     new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 19)
   const change = (i: number): Record<string, unknown> => ({
@@ -431,7 +399,6 @@ describe('the recurrence of the event Calendar gives for a pick', () => {
       const changed = (recurrence?.overrides ?? []).map(o => o.recurrenceId)
       expect(kept.length).toBeLessThan(5000)
       expect(changed.length).toBeLessThan(5000)
-      // A coming cancellation is never lost to an old one
       expect(kept).toContain(dayOf(4999))
       expect(kept).not.toContain(dayOf(0))
       expect(changed).toContain(dayOf(4999))
@@ -440,7 +407,6 @@ describe('the recurrence of the event Calendar gives for a pick', () => {
   )
 
   it('drops a rule that is too long whole, and keeps the meeting as a one-off', () => {
-    // Cut short, it would still be a rule, but not this one: it would never end
     const rrule = `FREQ=DAILY;X-FILL=${'a'.repeat(10_000)};COUNT=2`
 
     const meeting = read({
@@ -463,7 +429,6 @@ describe('the recurrence of the event Calendar gives for a pick', () => {
     expect(recurrence?.rrule.length ?? 0).toBeLessThan(rrule.length)
   })
 
-  // Until their page is open, Calendar may give the day alone (contract)
   it('reads an all-day start and end given as a date, or as midnight UTC', () => {
     const asDate = read({
       ...RESULT,
@@ -510,17 +475,8 @@ describe('the recurrence of the event Calendar gives for a pick', () => {
   })
 })
 
-/*
- * The text of the message of a series (Clément, 2026-12-03): every Matrix
- * client reads it, so it gives the day and hours of the occurrence on or
- * next, not those of the master, which may be months old. The meeting in the
- * key keeps the master's start and the recurrence. A series already over
- * gives the master's dates; a one-off is unchanged. `Date` is frozen at the
- * clock of the spec.
- */
 describe('the message the room gets for a series', () => {
   const DAILY = { rrule: 'FREQ=DAILY', exdates: [], overrides: [] }
-  /** A daily made in June, 09:00 – 10:00 in its zone. */
   const daily = (overrides: Partial<CreatedMeeting> = {}): CreatedMeeting =>
     aMeeting({
       start: '2026-06-01T09:00:00Z',
@@ -542,7 +498,6 @@ describe('the message the room gets for a series', () => {
 
     const text = meetingMessageText(daily(), 'en', 'UTC')
 
-    // Tomorrow, 26 November, 9:00 – 10:00
     expect(text).toContain('November')
     expect(text).toMatch(/\b26\b/)
     expect(text).toMatch(/\b9:00/)
@@ -571,7 +526,6 @@ describe('the message the room gets for a series', () => {
     expect(text).not.toContain('juin')
   })
 
-  // 09:00 in Paris is 07:00Z in June (summer time), 08:00Z in November
   it('gives the hours of the occurrence in the zone of the meeting, across the change of time', () => {
     clockAt('2026-11-25T12:00:00Z')
 

@@ -20,11 +20,6 @@ function readByRoom(content: unknown, key: string): ByRoom {
     : {}
 }
 
-/**
- * Merged with the server copy: the record is a whole map, and another device
- * may have added to it. A `left` an older version wrote stays as it is read.
- * Throws when it cannot be written.
- */
 function writeRecord(client: MatrixClient, added: ByRoom): Promise<unknown> {
   return serialized(client, async () => {
     const before: unknown =
@@ -37,12 +32,6 @@ function writeRecord(client: MatrixClient, added: ByRoom): Promise<unknown> {
   })
 }
 
-/**
- * The room opened is the conversation with the person: listed in m.direct if
- * it is not, and recorded (rule 3) to undo it. No room is ever left: the
- * empty duplicates are hidden by the list while they are empty (D186).
- * Never throws: the open does not depend on it.
- */
 export async function adoptConversationRoom(
   client: MatrixClient,
   userId: string,

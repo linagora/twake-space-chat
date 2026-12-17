@@ -2,16 +2,13 @@ import { type Timelines } from '@/application/ports/Timelines'
 
 import { renamePeople, type ContactNames } from './contactNames'
 
-/** How long the server shows the user as typing after one notice. */
 export const TYPING_TIMEOUT_MS = 6000
-/** One notice per this delay while the user keeps typing. */
 export const TYPING_RESEND_MS = 4000
 
 export type FetchTypingNames = (roomId: string) => Promise<readonly string[]>
 
 export function makeFetchTypingNames(deps: {
   timelines: Pick<Timelines, 'fetchTypingPeople'>
-  /** What the user calls their contacts (D302); none when absent. */
   contactNames?: () => Promise<ContactNames>
 }): FetchTypingNames {
   const { timelines, contactNames } = deps
@@ -24,16 +21,8 @@ export function makeFetchTypingNames(deps: {
   }
 }
 
-/**
- * Called on each key stroke (true) and when the user sends or empties the
- * composer (false). Not tracked: typing is not an action of the product.
- */
 export type NotifyTyping = (roomId: string, isTyping: boolean) => void
 
-/**
- * A notice at the first stroke, then at most one per `TYPING_RESEND_MS`
- * while the user types; « stopped » only after a « typing ».
- */
 export function makeNotifyTyping(deps: {
   timelines: Pick<Timelines, 'saveTyping'>
   now: () => number

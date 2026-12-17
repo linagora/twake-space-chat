@@ -1,5 +1,3 @@
-// Another room opens on its conversation: the info of the room left behind
-// closes, and that of the new room waits for its button.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -29,7 +27,6 @@ test('another room opens on its conversation, its info closed', async ({
   await expect(screen.getByTestId('timeline')).toContainText('the second room')
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
 
-  // Back in the room left with its info open: its conversation, info closed.
   await openRoom({ screen }, `Info here ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('the first room')
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)

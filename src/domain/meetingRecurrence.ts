@@ -4,7 +4,6 @@ import { type MeetingRecurrence } from './meetingRecurrenceContent'
 import { parseRule, type Rule } from './meetingRule'
 import { DAY_MS, instantOf, knownZone, localMsOf } from './meetingZone'
 
-/** One occurrence of a meeting, as ISO instants. */
 export interface Occurrence {
   start: string
   end: string
@@ -24,21 +23,12 @@ interface Series {
   rule: Rule
   zone: string
   allDay: boolean
-  /** The local day of the master and its time of day. */
   day: number
   timeMs: number
   durationMs: number
   recurrence: MeetingRecurrence
 }
 
-/**
- * The occurrence of `meeting` that is on at `now`, or the next one; null once
- * it is over for good. A series is expanded in the local time of the zone of
- * the event, so that its hours hold across the changes of time.
- *
- * A rule this does not support (see `parseRule`) reads as the master alone,
- * as a one-off: never a wrong date.
- */
 export function occurrenceAt(meeting: Meeting, now: number): Occurrence | null {
   const master = {
     start: Date.parse(meeting.start),
@@ -80,7 +70,6 @@ function seriesOf(
   }
 }
 
-/** The earliest of the rule's next occurrence and the changed ones, over after `now`. */
 function seriesOccurrence(series: Series, now: number): Window | null {
   const moved = series.recurrence.overrides.flatMap(
     change => (change.cancelled ? [] : movedWindow(series, change)) ?? []
@@ -94,7 +83,6 @@ function seriesOccurrence(series: Series, now: number): Window | null {
     )
 }
 
-/** The occurrence of the rule on or after `now`, not left out nor changed. */
 function nextGenerated(series: Series, now: number): Window | null {
   const { rule, recurrence } = series
   const left = new Set([
@@ -105,7 +93,6 @@ function nextGenerated(series: Series, now: number): Window | null {
   let remaining = rule.count ?? Infinity
   for (const day of candidateDays(rule, series.day, Math.floor(now / DAY_MS))) {
     if (remaining-- <= 0) return null
-    // Over for sure whatever the zone: the zone is not asked for it
     if (day + 2 <= (now - series.durationMs) / DAY_MS) continue
     const found = windowOn(series, day)
     if (found.start > until) return null
@@ -120,7 +107,6 @@ function windowOn(series: Series, day: number): Window {
   return { start, end: start + series.durationMs }
 }
 
-/** The name Calendar gives an occurrence: `YYYY-MM-DD`, then `THH:mm:ss` unless all-day. */
 function keyOf(series: Series, day: number): string {
   const date = new Date(day * DAY_MS).toISOString().slice(0, 10)
   return series.allDay
@@ -130,7 +116,6 @@ function keyOf(series: Series, day: number): string {
 
 const LOCAL = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d):(\d\d))?$/
 
-/** The parts of a date or local time, as milliseconds read as UTC; null if neither. */
 function readLocal(text: string): { ms: number; timed: boolean } | null {
   const match = LOCAL.exec(text)
   if (match === null) return null
@@ -143,10 +128,6 @@ function readLocal(text: string): { ms: number; timed: boolean } | null {
   }
 }
 
-/**
- * An hour of an exception as an instant. A timed series takes a local time, an
- * all-day one a date: anything else names no hour of it, NaN, never a made-up one.
- */
 function instantOfText(series: Series, text: string): number {
   const local = readLocal(text)
   if (local === null || local.timed === series.allDay) return NaN
@@ -164,7 +145,6 @@ function movedWindow(
 
 const UNTIL = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?$/
 
-/** UNTIL as an instant: UTC with a `Z`, else local; a day alone lasts to its end. */
 function untilMs(series: Series, until: string): number {
   const match = UNTIL.exec(until)
   if (match === null) return NaN

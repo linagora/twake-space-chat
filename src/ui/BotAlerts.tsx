@@ -8,7 +8,6 @@ import { botErrorKey } from './botErrorKey'
 import { type BotNotice } from './useBotActions'
 import { useI18n } from './useI18n'
 
-/** What the last action of the list says: a failure, or the agent suspended. */
 export function NoticeAlert({ notice }: { notice: BotNotice }): ReactElement {
   const { t } = useI18n()
   return 'error' in notice ? (
@@ -22,10 +21,6 @@ export function NoticeAlert({ notice }: { notice: BotNotice }): ReactElement {
   )
 }
 
-/**
- * The supervision of a new bot failed, so its agent has no token yet:
- * « Retry » runs the supervision again (D946).
- */
 export function IdentityAlert({
   error,
   onRetry
@@ -40,7 +35,6 @@ export function IdentityAlert({
       role="alert"
       data-testid="bots-identity-error"
       action={
-        // Another browser holds its credentials: asking again changes nothing
         error === 'not_supervised_here' ? undefined : (
           <Button
             color="inherit"
@@ -62,12 +56,6 @@ export function IdentityAlert({
   )
 }
 
-/**
- * « Suspended » under a bot the side service suspended, with one sentence
- * for the reason when this client knows it (D946). An active bot has none.
- *
- * Used by: BotList.
- */
 export function SuspendedNote({
   bot
 }: {

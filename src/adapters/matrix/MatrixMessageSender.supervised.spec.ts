@@ -1,8 +1,3 @@
-// D946: once the owner takes over a supervised bot account, what they write
-// is written « as the bot »: every message carries
-// `app.twake.bot.sent_by_owner: true` in its content, so that the bot, its
-// agent and the other clients can tell the owner from the agent. A person's
-// account never carries it.
 import {
   createClient,
   EventTimeline,

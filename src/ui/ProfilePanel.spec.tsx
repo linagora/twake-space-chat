@@ -89,33 +89,21 @@ const bobContact = (overrides: Partial<Contact> = {}): Contact => ({
 })
 
 interface Setup {
-  /** Whose profile; Bob unless said. */
   userId?: string
-  /** The member shown; Bob unless said. */
   shown?: RoomMemberDetail
-  /** The room it is opened from is a direct message with that person. */
   isDirect?: boolean
   canRemove?: boolean
   permissions?: Partial<RoomPermissions>
   status?: string
   isOnline?: boolean
-  /** Away, with Do not disturb on (the moon, D652). */
   isDoNotDisturb?: boolean
   contacts?: readonly Contact[]
   myBot?: boolean
-  /**
-   * What the encryption of this device says of the device of the assistant
-   * (D212): verified on the word of the harness, signed by its owner but not
-   * verified, or nothing done yet. Nothing done unless said.
-   */
   botDevice?: 'verified' | 'unsigned' | 'untouched'
   sharedGroup?: boolean
   commonSettingsUrl?: string
-  /** Off: a deployment without CALLS_ENABLED (D855). */
   hasCalls?: boolean
-  /** ToM, when a spec reads it back; else one with `contacts`. */
   directory?: InMemoryDirectory
-  /** The calendar of the people (busy blocks by address); none: no feature. */
   calendar?: InMemoryCalendarAvailability
 }
 
@@ -123,7 +111,6 @@ interface Rendered {
   repository: InMemoryChatRepository
   rooms: InMemoryRoomManagement
   onClose: jest.Mock
-  /** Every watch of the presence of a person: the arguments of the call. */
   watched: unknown[][]
 }
 
@@ -183,7 +170,6 @@ function renderPanel(setup: Setup = {}): Rendered {
     encryption.unsignedDevices.add(`${BOT}/BOTDEVICE`)
   }
   if (setup.botDevice && setup.botDevice !== 'untouched') {
-    // What opening the room of the assistant does (D98, D212)
     void encryption.saveTrustedDevice(BOT, 'BOTDEVICE', 'master')
   }
   const app = createChatApp({
@@ -237,16 +223,13 @@ function renderProfile(
   })
 }
 
-/** What the last call of `setSearchParams` with an updater leaves. */
 function lastSearchParams(): URLSearchParams {
   const update = mockSetSearchParams.mock.calls.at(-1)?.[0]
   if (!update) throw new Error('setSearchParams was not called')
   return update(new URLSearchParams())
 }
 
-/** The profile once its member is read: the room list says what it is. */
 async function shown(name = 'Bob'): Promise<HTMLElement> {
-  // Its badges, if any, follow the name inside the heading
   await screen.findByRole('heading', { name: new RegExp(`^${name}`) })
   return screen.getByTestId('profile-panel')
 }
@@ -257,15 +240,10 @@ beforeEach(() => {
   mockComposeMail.mockClear()
 })
 
-/**
- * The label and the value share a row: their closest common ancestor is a
- * flex row that does not wrap, which puts the value after the label.
- */
 function expectOnOneLine(label: HTMLElement, value: HTMLElement): void {
   let row: HTMLElement | null = label.parentElement
   while (row && !row.contains(value)) row = row.parentElement
   if (!row) throw new Error('label and value share no ancestor')
-  // The label and the value are each a direct child of the row
   const own = (el: HTMLElement): HTMLElement => {
     let at: HTMLElement = el
     while (at.parentElement && at.parentElement !== row) at = at.parentElement
@@ -298,9 +276,6 @@ describe('ProfilePanel', () => {
     })
   })
 
-  // Bob, 2026-11-09: « MMMMHHHH… », 100 characters with no space, ran out of
-  // « Contact info ». Another client may still set a status longer than 60:
-  // it shows whole, broken over lines inside the pane
   it('a long status with no space in it breaks over lines, never past the pane', async () => {
     const status = 'MMMMHHHH'.repeat(10)
     renderProfile(null, status)
@@ -310,8 +285,6 @@ describe('ProfilePanel', () => {
     expect(breaksAnywhere(shown)).toBe(true)
   })
 
-  // #1297, D761: the person of the profile pane is read every 15 s, the
-  // others once a minute
   it('watches the presence of its person as a priority', async () => {
     const { watched } = renderPanel({ status: 'Lunch' })
 
@@ -319,9 +292,6 @@ describe('ProfilePanel', () => {
     expect(watched).toContainEqual([BOB, { priority: true }])
   })
 
-  // « In a meeting until 15:00 » (Twake Calendar): where a person is shown,
-  // when they are busy now in their calendar. Free, unknown, no address, no
-  // calendar: nothing changes
   describe('the busy line', () => {
     const H = 3_600_000
     const busyNow = (): InMemoryCalendarAvailability => {
@@ -389,7 +359,6 @@ describe('ProfilePanel', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
-    // D474: read again as the status is, once a minute at the slowest
     it('reads the calendar again while the person stays shown', async () => {
       jest.useFakeTimers({ advanceTimers: true })
       try {
@@ -411,8 +380,6 @@ describe('ProfilePanel', () => {
     })
   })
 
-  // Feedback 2026-11-18: « Role » showed as text, though the user may change
-  // it: the row holds the live selector of « Permissions » (role-select)
   describe('the role of a member', () => {
     const mayAssign = { canSetLevels: true, ownPowerLevel: 100 }
 
@@ -426,9 +393,6 @@ describe('ProfilePanel', () => {
       ).toBeTruthy()
     })
 
-    // Feedback 2026-11-19: « Role » and its value (« Member ▾ ») must sit on
-    // ONE line, label at the start and value at the end, as in the list of
-    // admins of the chat, never the value under the label.
     it('shows « Role » and its selector on one line, not the value under the label', async () => {
       renderPanel({ permissions: mayAssign })
 
@@ -473,8 +437,6 @@ describe('ProfilePanel', () => {
   })
 })
 
-// Pinned before one person card is shared with the Contact info of a direct
-// message (Clément, 2026-11-09): what each entry point shows today
 describe('Profile of an author in a group', () => {
   it('is titled « Contact info », and the title takes the focus on open', async () => {
     renderPanel()
@@ -513,7 +475,6 @@ describe('Profile of an author in a group', () => {
     ).toBe('dnd')
   })
 
-  // No « More » tile on the profile of a member (D646)
   it('offers Message, Video and Search, and no « More »', async () => {
     renderPanel({ contacts: [bobContact({ emails: ['bob@example.org'] })] })
 
@@ -592,8 +553,6 @@ describe('Profile of an author in a group', () => {
     })
   })
 
-  // The menu of « More » is gone with its tile (D646): the e-mail is written
-  // from the card, the address book is a row of the card
   it('writes an e-mail from the card, with no menu and no « Mention »', async () => {
     renderPanel({
       shown: member(BOB, 'Bobby', { matrixName: 'Bob' }),
@@ -717,7 +676,6 @@ describe('Profile of an author in a group', () => {
     })
   })
 
-  // Audit 2026-11-09: a reader heard « Audf BotBot », the badge in the name
   it('names the heading by the name alone, and says « Bot » once beside it', async () => {
     renderPanel({
       userId: '@bot_other:localhost',
@@ -734,8 +692,6 @@ describe('Profile of an author in a group', () => {
   })
 })
 
-// Clément, 2026-11-25: a bot is told apart from a person on its profile, and
-// offers neither a call nor a direct message
 describe('Profile of a bot that is not the assistant of the user', () => {
   const helper = (): Setup => ({
     userId: '@cguyon-bot:localhost',
@@ -783,7 +739,6 @@ describe('Profile of a bot that is not the assistant of the user', () => {
 
     const panel = await shown('IA de Clément')
     await within(panel).findByRole('button', { name: 'info.search' })
-    // Long enough for the assistant of the user to be read
     await act(() => new Promise(resolve => setTimeout(resolve, 50)))
     expect(
       within(panel).queryByRole('button', { name: 'info.message' })
@@ -875,10 +830,6 @@ describe('Own profile', () => {
   })
 })
 
-// Issue #1448: « Verified by Twake » followed the user id alone. It is
-// shown only once the encryption of this device verified the device the
-// harness attests (D212; AGENTS.md: never a « verified » state the
-// encryption did not confirm)
 describe('Profile of the assistant of the user', () => {
   it('is marked verified by Twake once its device is verified', async () => {
     renderPanel({
@@ -892,14 +843,11 @@ describe('Profile of the assistant of the user', () => {
     expect(await within(panel).findByTestId('verified-by-twake')).toBeTruthy()
     expect(saidTimes(panel, 'profile.bot')).toBe(1)
     expect(saidTimes(panel, 'assistant.verifiedByTwake')).toBe(1)
-    // The badges are said beside the name, never as a part of it
     expect(
       within(panel).getByRole('heading', { name: 'Assistant' })
     ).toBeTruthy()
   })
 
-  // Clément, 2026-11-25: no call with a bot; the user does write to their own
-  // assistant, so its Message tile stays
   it('offers Message and Search, never Video', async () => {
     renderPanel({
       userId: BOT,
@@ -936,7 +884,6 @@ describe('Profile of the assistant of the user', () => {
       await waitFor(() => {
         expect(saidTimes(panel, 'profile.bot')).toBe(1)
       })
-      // Long enough for an answer of the encryption to show the badge
       await act(() => new Promise(resolve => setTimeout(resolve, 50)))
       expect(within(panel).queryByTestId('verified-by-twake')).toBeNull()
       expect(saidTimes(panel, 'assistant.verifiedByTwake')).toBe(0)
@@ -957,10 +904,6 @@ describe('Profile of the assistant of the user', () => {
   })
 })
 
-/**
- * Whether a word too long for its line is broken: `overflow-wrap` or
- * `word-break` on the text or what holds it (both are inherited).
- */
 function breaksAnywhere(element: HTMLElement): boolean {
   for (let at: HTMLElement | null = element; at; at = at.parentElement) {
     const style = getComputedStyle(at)
@@ -974,9 +917,7 @@ function breaksAnywhere(element: HTMLElement): boolean {
   return false
 }
 
-// The address book (D351), a row of the card above « Share contact » (D646)
 describe('Profile: the address book', () => {
-  /** The row of the card, once the address book is read, by what it says. */
   async function contactRow(label: string): Promise<HTMLElement> {
     return within(screen.getByTestId('profile-panel')).findByRole('button', {
       name: label
@@ -1014,7 +955,6 @@ describe('Profile: the address book', () => {
     )
     const book = await directory.fetchOwnContacts()
     expect(book.map(contact => contact.userId)).toEqual([BOB])
-    // The same row, still just above « Share contact »
     const remove = await contactRow('profile.removeContact')
     expect(remove.nextElementSibling).toBe(screen.getByTestId('share-contact'))
   })
@@ -1093,10 +1033,7 @@ describe('Profile: the card and the picture', () => {
   })
 })
 
-// Audit 2026-11-09, keyboard: Enter opened the picture but the focus fell to
-// the page, Escape did nothing, and closing it lost the focus
 describe('Profile: the enlarged picture from the keyboard', () => {
-  /** Opens the picture from its avatar button, as Enter or a press does. */
   async function enlarge(): Promise<{
     avatar: HTMLElement
     photo: HTMLElement
@@ -1112,7 +1049,6 @@ describe('Profile: the enlarged picture from the keyboard', () => {
     return { avatar, photo }
   }
 
-  /** The avatar button once the picture is small again. */
   async function avatarBack(): Promise<HTMLElement> {
     await waitFor(() => {
       expect(
@@ -1155,8 +1091,6 @@ describe('Profile: the enlarged picture from the keyboard', () => {
   })
 })
 
-// The toast of a contact added from a profile (D333, D636): it says so, and
-// goes after the one duration of a toast without action (from main, #1130)
 describe('the toast of a contact added from a profile', () => {
   async function wait(ms: number): Promise<void> {
     await act(async () => {
@@ -1170,7 +1104,6 @@ describe('the toast of a contact added from a profile', () => {
   async function addBob(): Promise<void> {
     renderPanel({ directory: new InMemoryDirectory({}) })
     const item = await screen.findByTestId('profile-contact')
-    // The time of the toast is counted from here
     jest.useFakeTimers()
     fireEvent.click(item)
     await wait(300)
@@ -1195,7 +1128,6 @@ describe('the toast of a contact added from a profile', () => {
 })
 
 describe('Contact info hero avatar', () => {
-  // Feedback 2026-11-19: same size as the avatar of Group info.
   it('is drawn at the size shared with the group info', async () => {
     renderProfile()
     await shown()

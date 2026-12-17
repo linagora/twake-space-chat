@@ -24,11 +24,6 @@ import { usePreCallDevices } from './usePreCallDevices'
 import { usePreCallJoin } from './usePreCallJoin'
 import { usePreCallPreview } from './usePreCallPreview'
 
-/**
- * What the dark tile says: nothing while the camera is wanted and not there
- * yet (opening, changing camera, handed to the call), since it is not off;
- * « Camera off » otherwise (switch off, refused, no call controls).
- */
 function offLabelOf(
   isWanted: boolean,
   attach: unknown,
@@ -37,32 +32,10 @@ function offLabelOf(
   return isWanted && !attach ? null : label
 }
 
-/**
- * The title of the screen: the name of the room, the generic title while the
- * room is not known and for a room named ''.
- */
 function titleOf(name: string | undefined, fallback: string): string {
   return (name ?? '') || fallback
 }
 
-/**
- * The screen before a call, laid out as the pre-join of Meet: the room as its
- * title, who is in the call, whether it is encrypted (D430, the room
- * decides), a large 16:9 camera tile (ds/CameraPreview) with the switches of
- * the microphone and the camera over its bottom centre and the background
- * button over its bottom right, the pickers of the devices in one row under
- * it, « Cancel » and « Start a call » / « Join the call ». A wide dialog
- * (`large` of twake-mui, full screen on a phone) so the tile is large. What
- * the switches say is what `join` gets; the camera switch opens as the last
- * call joined from here left it (preCallCameraChoice); the devices picked are
- * applied once the call is joined. The camera is the one of the media of calls
- * (usePreCallPreview), so the tile shows the blur picked; it lights up only
- * while it is turned on here, once the devices are listed (the camera shown
- * is the one of the picker, opened once), and goes out before the call opens
- * its own. A failure is a toast, the screen stays.
- * Used by: usePreCall (CallEntry); a frame of Meet may one day replace the
- * whole of it.
- */
 export function PreCallDialog({
   roomId,
   isDirect,
@@ -84,11 +57,9 @@ export function PreCallDialog({
     select: rooms => rooms.find(item => item.room.id === roomId)?.room
   })
   const [isMicrophoneOn, setIsMicrophoneOn] = useState(true)
-  // Read once, at opening: the switch as the previous meeting left it
   const [isCameraOn, setIsCameraOn] = useState(readCameraChoice)
   const devices = usePreCallDevices()
   const preview = usePreCallPreview(
-    // Not before the lists: the camera in use would come after a first one
     isCameraOn && devices.isListed,
     devices.selected('videoinput')
   )
@@ -164,7 +135,6 @@ export function PreCallDialog({
           onJoin={() => {
             joinCall.mutate()
           }}
-          // A call that goes on never rings again; a voice room never rings (D61)
           onStartQuiet={
             isOngoing || room?.isVoice
               ? undefined

@@ -14,11 +14,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { FolderPage } from './FolderPage'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Emil audit, 2026-12-03 (layout-shift): the line under the name of a folder
- * is reserved, so that « A folder has this name already » never pushes the
- * emoji, the kinds and the chats down while the user types.
- */
 const app = createChatApp({
   ...chatPorts(new InMemoryChatRepository({})),
   roomManagement: new InMemoryRoomManagement(),
@@ -45,7 +40,6 @@ describe('FolderPage, the name of the folder', () => {
     const field = screen.getByTestId('folder-name')
     const placeId = field.getAttribute('aria-describedby')
 
-    // Reserved: there before any error, empty of words
     expect(placeId).not.toBeNull()
     const place = document.getElementById(placeId ?? '')
     expect(place).not.toBeNull()

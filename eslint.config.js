@@ -10,8 +10,6 @@ import tseslint from 'typescript-eslint'
 
 import ratchets from './scripts/eslint-ratchets.js'
 
-// Hexagonal boundaries (twake-react-app §4): dependencies point inwards.
-// Local imports go through the `@/` alias so that the layer is visible.
 const PARENT_RELATIVE = {
   regex: '^\\.\\./',
   message: 'Import through the @/ alias, not a parent-relative path.'
@@ -115,7 +113,6 @@ const BASE_SYNTAX = [
     message: 'Named exports only (twake-javascript-conventions).'
   },
   {
-    // The assistant is drawn by its animation everywhere (Clément, 2026-12-15)
     selector:
       'ImportDeclaration[source.value="@linagora/twake-icons"] > ImportSpecifier[imported.name="Assistant"]',
     message:
@@ -132,8 +129,6 @@ const BASE_SYNTAX = [
   }
 ]
 
-// Apart so that ds/skipOffScreen.ts and the specs, which write the value, keep
-// the rest
 const SKIP_OFF_SCREEN = {
   selector:
     'Property:matches([key.name="contentVisibility"], [key.value=/^content-?visibility$/i])',
@@ -143,11 +138,6 @@ const SKIP_OFF_SCREEN = {
 
 const FORBIDDEN_SYNTAX = [...BASE_SYNTAX, SKIP_OFF_SCREEN]
 
-// A touch screen has no hover: the browser fakes one on the first tap and
-// leaves it there (D634). A hover of `src/ds/` is under `[CAN_HOVER]`, or
-// resets itself under `[CANNOT_HOVER]` (a MUI button). Apart, and only for
-// ds/, which has its own block below (after FORBIDDEN_SYNTAX, since
-// `no-restricted-syntax` of a later block replaces the whole list).
 const BARE_HOVER = {
   selector:
     'Property[key.value=/:hover/]:not(Property[computed=true][key.name="CAN_HOVER"] Property):not(:has(Property[computed=true][key.name="CANNOT_HOVER"]))',
@@ -155,10 +145,7 @@ const BARE_HOVER = {
     "A bare ':hover' stays on after a tap on a touch screen: put it under [CAN_HOVER] of src/ds/hover.ts, or reset it under [CANNOT_HOVER] (a MUI button). Deliberate: eslint-disable-next-line with the reason."
 }
 
-// A failure that vanishes leaves nothing to read in the field (issue 738):
-// use the error (report it, map it to a code with its cause) or say why it
 // is expected. The sites older than the rule are in eslint-suppressions.json,
-// which can only shrink.
 const SILENT_CATCH = [
   {
     selector: 'CatchClause[param=null]',
@@ -189,12 +176,9 @@ export default defineConfig(
 
   ...query.configs['flat/recommended'],
 
-  // import/order: the alias is local code, ordered before sibling files
   { settings: { 'import/internal-regex': '^@/' } },
 
   {
-    // Safari before 15.4 and pages outside a secure context have no
-    // crypto.randomUUID: the app broke there (Sentry, staging-b2c, 2026-12-11)
     files: ['src/**/*.{ts,tsx}', 'public/**/*.js'],
     rules: {
       'no-restricted-properties': [
@@ -211,11 +195,8 @@ export default defineConfig(
 
   {
     files: ['**/*.{ts,tsx}'],
-    // The type-aware rules run in Oxlint (.oxlintrc.json): ESLint parses
-    // without the types, which took it four minutes in the CI
     extends: [...tseslint.configs.strict, ...tseslint.configs.stylistic],
     rules: {
-      // The TypeScript rule replaces the core one
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
@@ -241,7 +222,6 @@ export default defineConfig(
   },
 
   {
-    // Hooks rules (#742). Today's exhaustive-deps violations are frozen in
     // eslint-suppressions.json, which may only shrink (scripts/check-suppressions.mjs).
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
@@ -252,15 +232,7 @@ export default defineConfig(
   },
 
   {
-    // Quality gates (D582), a ratchet: today's sites are frozen in
     // eslint-suppressions.json, which may only shrink (scripts/check-suppressions.mjs).
-    // complexity 10: CRAP is never below the cyclomatic complexity, so a function
-    // above 10 cannot pass ub-mode's crapper limit (CRAP < 10) whatever its
-    // coverage; ESLint's default is 20.
-    // max-lines 300 code lines: ESLint's default, which the Airbnb base also
-    // uses (but keeps off). Known ceiling: max-lines reports once per file, so
-    // a frozen file can still grow; a new file is held at 300.
-    // Production code only: specs, test utils and port contract suites are out.
     files: ['src/**/*.{ts,tsx}'],
     ignores: [
       'src/test/**',
@@ -277,10 +249,7 @@ export default defineConfig(
   },
 
   {
-    // Ratchets of issues 737, 739 and 743: today's sites are frozen in
     // eslint-suppressions.json, which may only shrink. Production code only.
-    // A module-level `let`; web storage outside the browser adapters; a
-    // literal query key outside src/ui/queries.ts; `as never` in an adapter.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test/**', '**/*.spec.{ts,tsx}'],
     plugins: { ratchets },
@@ -320,7 +289,6 @@ export default defineConfig(
   },
 
   {
-    // The rest of src/; the blocks below repeat the pattern with their own
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test/**', '**/*.spec.{ts,tsx}'],
     rules: {
@@ -329,7 +297,6 @@ export default defineConfig(
   },
 
   {
-    // No inline style, no sx, no raw MUI outside the design system (section 5)
     files: ['src/ui/**/*.tsx', 'src/app/**/*.tsx'],
     plugins: { 'jsx-a11y-x': jsxA11y },
     rules: {
@@ -373,7 +340,6 @@ export default defineConfig(
     }
   },
   {
-    // The screens call the use cases of ChatApp; their specs may wire adapters
     files: ['src/ui/**/*.{ts,tsx}'],
     ignores: ['**/*.spec.tsx'],
     rules: {
@@ -450,13 +416,10 @@ export default defineConfig(
   },
 
   {
-    // Queries are typed by queryOptions: that is their contract
     files: ['src/ui/queries.ts'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   },
   {
-    // Hover only with a mouse (D634). Before the block of skipOffScreen,
-    // which keeps BASE_SYNTAX alone for its own files
     files: ['src/ds/**/*.{ts,tsx}'],
     ignores: ['**/*.spec.{ts,tsx}'],
     rules: {
@@ -464,8 +427,6 @@ export default defineConfig(
     }
   },
   {
-    // The one place that writes `contentVisibility`, and the specs that expect
-    // it with their helper
     files: [
       'src/ds/skipOffScreen.ts',
       'src/ds/**/*.skipOffScreen.spec.tsx',
@@ -474,7 +435,6 @@ export default defineConfig(
     rules: { 'no-restricted-syntax': ['error', ...BASE_SYNTAX] }
   },
   {
-    // Tool configuration files: their tools expect a default export
     files: ['rsbuild.config.ts', 'jest*.config.js'],
     rules: { 'no-restricted-syntax': 'off' }
   },
@@ -491,13 +451,10 @@ export default defineConfig(
           toMatchInlineSnapshot: 'No snapshot tests (twake-frontend-testing).'
         }
       ],
-      // Specs wire in-memory adapters into the code under test
       'no-restricted-imports': 'off'
     }
   },
   {
-    // ds/ is presentation only (twake-react-app §5): labels, values and
-    // functions arrive as props
     files: ['src/ds/**/*.{ts,tsx}'],
     ignores: ['**/*.spec.tsx'],
     rules: {
@@ -508,25 +465,18 @@ export default defineConfig(
     }
   },
   {
-    // The specs of ds/ render through src/test/
     files: ['src/ds/**/*.spec.tsx'],
     rules: { 'no-restricted-imports': ['error', { patterns: [DS_LAYERS] }] }
   },
   {
-    // The specs of the screens wire the adapters of src/test/fakes/
     files: ['src/ui/**/*.spec.tsx'],
     rules: { 'no-restricted-imports': 'off' }
   },
   {
-    // Helpers of the integration specs start the whole app, as specs do
     files: ['src/adapters/**/integration/*.ts'],
     rules: { 'no-restricted-imports': 'off' }
   },
 
-  // Oxlint runs first (npm run lint) and owns every rule it implements;
-  // ESLint keeps the rest: no-restricted-syntax, no-restricted-imports by
-  // folder, react-hooks/exhaustive-deps and its baseline, import order
   ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json'),
-  // A disable comment may serve Oxlint alone
   { linterOptions: { reportUnusedDisableDirectives: 'off' } }
 )

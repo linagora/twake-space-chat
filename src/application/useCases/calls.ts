@@ -38,98 +38,47 @@ import { type CallState, type CallView } from './callState'
 export type { CallView, MeetView }
 
 export interface CallControls {
-  /**
-   * Joins the call of the room: the media first, then the announcement, so
-   * that a failure never shows the user in a call they are not in.
-   */
   join: (
     roomId: string,
     choice: CallChoice,
     isDirect: boolean,
     input: InputMethod,
-    /**
-     * The text of the message that opens the thread of the call, sent when
-     * the user starts a call in a channel (D105).
-     */
     threadRoot?: string,
-    /**
-     * Asked to be drawn by the page of Meet in a frame (D657): honoured only
-     * with a frame, in a room that is neither encrypted nor a voice room.
-     */
     inFrame?: boolean
   ) => Promise<CallJoinResult>
   leave: (input: InputMethod) => Promise<void>
-  /**
-   * False when the browser refused the change: a microphone or a camera it
-   * could not open, a screen share cancelled.
-   */
   toggle: (
     kind: CallMediaKind,
     isOn: boolean,
     input: InputMethod
   ) => Promise<boolean>
-  /** False when the browser refused the device, or outside a call. */
   switchDevice: (
     kind: CallDeviceKind,
     deviceId: string,
     input: InputMethod
   ) => Promise<boolean>
-  /**
-   * The background of the camera, in a call or on the screen before it; kept
-   * by the browser for the next calls. False when the browser refused it.
-   */
   setBackgroundEffect: (
     effect: CallBackgroundEffect,
     input: InputMethod
   ) => Promise<boolean>
   fetchCall: (roomId: string) => Promise<CallView>
-  /** The direct conversations where someone calls the user. */
   fetchIncomingCalls: (ownUserId: string) => Promise<readonly string[]>
-  /** The rings of others that still last. */
   fetchRings: () => Promise<readonly CallRing[]>
-  /** Declines the ring of the room: the one who rang is told. */
   decline: (roomId: string, input: InputMethod) => Promise<void>
-  /** How many direct calls of this user the other declined so far. */
   declinedCalls: () => number
-  /** The rooms where a call goes on, joined or not. */
   fetchActiveCalls: () => Promise<readonly string[]>
-  /** The room of the call the user is in, null when in none. */
   currentRoomId: () => string | null
-  /**
-   * The call is drawn in a frame, not by the media of Chat: `opening` from the
-   * moment the frame is asked for until the user is in it.
-   */
   frameState: () => FrameState
-  /** The room of the frame while it is `opening` or `in`, else null. */
   frameRoomId: () => string | null
-  /** The media of the current call is encrypted end to end (D25). */
   isEncrypted: () => boolean
-  /**
-   * What Meet offers in the current call (D30): null without Meet; in an
-   * encrypted call, whose media Meet cannot read (D-c), the hand only.
-   */
   meet: () => MeetView | null
-  /** Records the call, or stops: the state shown is the one the call server says. */
   toggleRecording: (input: InputMethod) => Promise<Result<MeetActionError>>
-  /**
-   * Shows the live captions, started on Meet the first time; hides them
-   * again (Meet goes on captioning for the others).
-   */
   toggleSubtitles: (input: InputMethod) => Promise<Result<MeetActionError>>
   toggleTranscription: (input: InputMethod) => Promise<Result<MeetActionError>>
   toggleHand: (input: InputMethod) => Promise<Result<MeetActionError>>
   media: CallMedia
-  /** Every change: members, tracks, speakers, captions. */
   subscribe: (listener: () => void) => () => void
-  /**
-   * Who is in which call, and the own join and leave: what the lists of
-   * calls depend on, without the many changes of the media.
-   */
   subscribeMembers: (listener: () => void) => () => void
-  /**
-   * Told once for each try in the frame of Meet that fails (the screen that
-   * asked is gone by then); never for a try someone ended, nor a native call.
-   */
   subscribeFrameFailures: (listener: (error: CallError) => void) => () => void
 }
 
@@ -138,16 +87,11 @@ export function makeCallControls(deps: {
   callMedia: CallMedia
   roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
-  /** Absent without Meet behind the calls. */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
-  /** Absent where the call cannot be drawn in a frame. */
   callFrame?: CallFrame
-  /** The Meet of the well-known (D30); absent or empty: no frame. */
   meetUrl?: string | null
-  /** How long the frame has to say the user is in; 30 s when absent. */
   frameJoinTimeoutMs?: number
-  /** `side_service.user_id` of the well-known: invited when a call starts. */
   sideServiceUserId?: string | null
   roomManagement?: Pick<RoomManagement, 'fetchMembers' | 'saveMemberInvite'>
 }): CallControls {

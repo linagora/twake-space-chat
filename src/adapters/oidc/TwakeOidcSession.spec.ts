@@ -4,7 +4,6 @@ import * as oidc from '@linagora/twake-oidc'
 
 import { createTwakeOidcSession } from './TwakeOidcSession'
 
-// The package talks to the SSO and to `window`: it is the boundary
 jest.mock('@linagora/twake-oidc', () => ({
   configureAuth: jest.fn(),
   startLogin: jest.fn(),
@@ -14,7 +13,6 @@ jest.mock('@linagora/twake-oidc', () => ({
   onSessionEndedElsewhere: jest.fn()
 }))
 
-// The discovery of the SSO is a request: the rest of the client is real
 jest.mock('openid-client', () => ({
   ...jest.requireActual<object>('openid-client'),
   discovery: jest.fn()
@@ -31,9 +29,7 @@ const CONFIG = {
   apiUrl: 'https://tom.twake.app'
 }
 
-// The popup of the SSO: the specs here never finish its sign-in
 const popup = jest.fn<Promise<URL>, [unknown]>()
-// The hidden frame of the SSO
 const frame = jest.fn<Promise<URL>, [(state: string) => Promise<string>]>()
 
 const makeLoginResult = (
@@ -45,7 +41,6 @@ const makeLoginResult = (
   returnTo
 })
 
-// An unsigned JWT: the session reads its `exp` only
 const makeIdToken = (exp: number): string =>
   `h.${btoa(JSON.stringify({ exp })).replace(/=+$/, '')}.s`
 
@@ -63,7 +58,6 @@ describe('createTwakeOidcSession', () => {
 
     spy.mockReturnValue(now)
     expect(session.getIdToken()).toBe(idToken)
-    // The stack answers `invalid token` to an expired one (chat-ng, 400)
     spy.mockReturnValue(now + 3600_000)
     expect(session.getIdToken()).toBe(null)
     spy.mockRestore()
@@ -159,7 +153,6 @@ describe('createTwakeOidcSession', () => {
     expect(mocked.startLogin).toHaveBeenCalledTimes(1)
     expect(popup).not.toHaveBeenCalled()
 
-    // The popup closed before the SSO answered: refused, the page stays
     popup.mockRejectedValueOnce(new Error('popup_blocked'))
     await expect(session.startLoginInPopup()).rejects.toThrow('popup_blocked')
     expect(popup).toHaveBeenCalledTimes(1)
@@ -178,7 +171,6 @@ describe('createTwakeOidcSession', () => {
     )
     const session = createTwakeOidcSession(CONFIG, popup, frame)
     const asked: URL[] = []
-    // The identity provider wants the user: no answer in the frame
     frame.mockImplementationOnce(async authorize => {
       asked.push(new URL(await authorize('embed-1')))
       throw new Error('no answer from the SSO')

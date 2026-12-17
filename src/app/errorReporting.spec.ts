@@ -14,8 +14,6 @@ const config = {
   tunnel: null
 }
 
-// Not written yet: read by its name, so that the older cases still compile.
-// Once it exists, a plain import replaces this.
 const flushErrorReporting = (timeoutMs: number): Promise<void> => {
   const flush: unknown = Reflect.get(errorReporting, 'flushErrorReporting')
   return (flush as (timeoutMs: number) => Promise<void>)(timeoutMs)
@@ -51,7 +49,6 @@ describe('error reporting', () => {
     }
     expect(started.release).toBe(`${APP_VERSION}+${BUILD_ID}`)
     expect(started.isFeedbackEnabled).toBe(true)
-    // Errors leave with no consent at all, before and after sign-in (D40)
     expect(started).not.toHaveProperty('isConsented')
   })
 
@@ -162,10 +159,6 @@ describe('error reporting', () => {
     )
   })
 
-  // chat-ng, 2026-11-21: the page reloads by itself when the browser closed
-  // the keys store (D781), and the report of that closure is the only thing
-  // that will say what closes it. Sentry sends on its own time: the page
-  // asks it to send what it holds, and waits, before it reloads.
   describe('asked to send what it holds before the page goes', () => {
     const sentryWithFlush = (flush: jest.Mock): { startSentry: jest.Mock } => ({
       startSentry: jest.fn(() => ({
@@ -176,7 +169,6 @@ describe('error reporting', () => {
         flush
       }))
     })
-    /** Whether the promise settled, once what was ready has run. */
     const isSettled = (promise: Promise<void>): Promise<boolean> =>
       Promise.race([
         promise.then(() => true),

@@ -6,19 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallSurface } from './CallSurface'
 
-/*
- * Need of 2026-11-12 (retest in Chromium, D657, D664, D571): in the window the
- * call is detached to, the body lets every click through to the frame of Meet
- * laid over it (`clearBody`), but the bar of Chat (Leave, Detach) is Chat's:
- * it must take the clicks, or Leave is seen and cannot be pressed (the
- * element under its centre was the timeline behind). The frame area keeps
- * letting the clicks through.
- *
- * jsdom has no hit testing (`elementFromPoint`): the effective value of
- * `pointer-events` is read as CSS gives it, from the element up to the
- * first ancestor that sets one.
- */
-
 jest.mock('@/app/twakeSpace', () => ({ claimPage: () => undefined }))
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
@@ -44,7 +31,6 @@ jest.mock('../chatAppContext', () => ({
   })
 }))
 
-/** What the browser would apply: own value, else the nearest ancestor's. */
 function effectivePointerEvents(element: HTMLElement): string {
   for (
     let current: HTMLElement | null = element;

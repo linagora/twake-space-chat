@@ -1,5 +1,3 @@
-// A sign-in link is accepted only by the tab that asked for it (D4, login
-// CSRF): a loginToken of another account in /callback must not sign in.
 import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
@@ -12,7 +10,6 @@ afterEach(async ({ browser }) => {
 
 const APP = process.env.E2E_APP_URL ?? 'http://127.0.0.1:3100'
 
-/** A login token of alice from the SSO of Synapse, as an attacker holds one. */
 async function aliceLoginToken({
   browser,
   screen
@@ -36,7 +33,6 @@ test('a callback this tab did not ask for signs nobody in', async ({
 }) => {
   const token = await aliceLoginToken({ browser, screen })
 
-  // No state, then a state of the attacker: both refused, token unused
   for (const query of [`loginToken=${token}`, `state=x&loginToken=${token}`]) {
     await app.open(`/callback?${query}`)
     await expect(screen.getByRole('alert')).toContainText(
@@ -46,7 +42,6 @@ test('a callback this tab did not ask for signs nobody in', async ({
     await expect(screen.getByTestId('room-list')).toHaveCount(0)
   }
 
-  // The button still works: its own state comes back
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 })

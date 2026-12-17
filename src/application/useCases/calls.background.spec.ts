@@ -7,12 +7,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/*
- * Need (#1115, Clément 2026-11-16): blur the camera background in video
- * calls, from the arrow of the camera and from the screen before the call; the
- * choice (none, light blur, strong blur: the strengths of Meet) is kept by
- * this browser for the next calls. The event names the effect only.
- */
 const setup = (): {
   callMedia: InMemoryCallMedia
   analytics: InMemoryAnalytics

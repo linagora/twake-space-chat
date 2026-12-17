@@ -13,11 +13,6 @@ import { formatListTime } from '../format'
 import { useI18n } from '../useI18n'
 import { PostChips } from './ForumChips'
 
-/**
- * One post of the list: its vote, then a row that opens it (kind, status,
- * title, excerpt, author · replies · date).
- * Used by: ForumList.
- */
 export function ForumPostRow({
   post,
   isOpen,

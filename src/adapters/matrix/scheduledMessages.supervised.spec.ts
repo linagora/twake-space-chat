@@ -5,8 +5,6 @@ import {
   type DelayedHomeserver
 } from '@/test/delayedHomeserver'
 
-// D946: what the owner writes as a supervised bot account carries
-// `app.twake.bot.sent_by_owner: true`, a scheduled message too.
 const MARK = 'app.twake.bot.sent_by_owner'
 const HOUR = 3_600_000
 

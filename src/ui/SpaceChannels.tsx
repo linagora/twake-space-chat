@@ -7,10 +7,6 @@ import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The channels of a space, as the chats in common of a profile: the whole
- * row opens one, joining it first when the user is not in it.
- */
 export function SpaceChannels({
   spaceId
 }: {

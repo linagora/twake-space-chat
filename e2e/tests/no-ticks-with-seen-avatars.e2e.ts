@@ -5,11 +5,6 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { aliceSays, bobReadsUpToLast, createRoom } from './rooms'
 
-// Need (Clément, 2026-12-10): with « Read receipts under messages » set to
-// Avatars (Settings › Appearance), no own message shows a read tick, neither
-// the sent one nor the read one: the avatars say who read.
-
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })

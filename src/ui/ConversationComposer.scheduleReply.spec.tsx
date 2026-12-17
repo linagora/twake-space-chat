@@ -23,7 +23,6 @@ const confirm = (dialog: HTMLElement): void => {
     within(dialog).getByRole('button', { name: 'chat.scheduleConfirm' })
   )
 }
-/** Schedules the draft for 1 December and waits for the picker to close. */
 const schedule = async (): Promise<void> => {
   const dialog = await openPicker(DRAFT)
   pickMoment(PICKED)
@@ -40,9 +39,6 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-// Issue #1185: a scheduled message is the message a send would have made
-// (D « Schedule message »: formatting, mentions, reply). Scheduled while
-// answering, it stays an answer, and the composer is left as after a send.
 describe('scheduling while answering a message (#1185)', () => {
   it('schedules the message as an answer to the message quoted', async () => {
     const { server } = renderScheduleComposer({ replyTo: QUESTION })
@@ -109,9 +105,6 @@ describe('scheduling while answering a message (#1185)', () => {
   })
 })
 
-// As after a send: the user goes on writing without a click. The composer
-// takes the caret only with a mouse (a touch screen would raise its
-// keyboard), which jsdom has to be told.
 describe('the caret after a schedule (#1185)', () => {
   const original = window.matchMedia
   beforeEach(() => {

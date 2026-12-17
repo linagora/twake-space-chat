@@ -8,7 +8,6 @@ export type RoomSummary = Pick<RoomListEntry, 'room' | 'unread'>
 
 export interface SpaceRoomSummaries {
   rooms: readonly RoomSummary[]
-  /** What the space itself shows: the sum of its rooms. */
   unread: UnreadCount
 }
 

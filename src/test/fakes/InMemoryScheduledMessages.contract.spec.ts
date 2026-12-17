@@ -4,7 +4,6 @@ import { InMemoryScheduledMessages } from './InMemoryScheduledMessages'
 
 describe('InMemoryScheduledMessages as ScheduledMessages', () => {
   describeScheduledMessagesContract(() => {
-    // One server, read by both devices of the account
     const server = new InMemoryScheduledMessages({
       encryptedRoomIds: ['!secret:test']
     })
@@ -14,7 +13,6 @@ describe('InMemoryScheduledMessages as ScheduledMessages', () => {
       roomId: '!room:test',
       otherRoomId: '!other:test',
       encryptedRoomId: '!secret:test',
-      // The fake answers at once: nothing to wait for
       settle: async read => {
         const value = await read()
         if (!value) throw new Error('Not settled')

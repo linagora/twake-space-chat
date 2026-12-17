@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-15: the status of a person is more visible. The members of
-// a room show it under their name, with its emoji; only for the rows near the
-// viewport, as ContactRow reads the presence (D466 refused it for all).
 import { act, screen } from '@testing-library/react'
 
 import { type RoomMemberDetail } from '@/domain/roomManagement'
@@ -59,7 +56,6 @@ class FakeObserver {
   }
 }
 
-/** The viewport reaches the row of that member. */
 function scrollTo(name: string): void {
   const row = screen
     .getAllByTestId('member')

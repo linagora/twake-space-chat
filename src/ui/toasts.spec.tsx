@@ -14,16 +14,10 @@ import { DeletedChatNotice, announceDeletedChat } from './DeletedChatNotice'
 import { ToastHost, showActionFailed, showToast } from './toasts'
 import { type Translate } from './useI18n'
 
-// A toast of information goes on a click elsewhere, as MUI does; one that
-// stays until closed (an error, or one with an action) ignores that click,
-// so that its message or its Undo is not lost, and Escape closes it
-// (WCAG 2.2.1, D636)
-
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-// The path of the router, which DeletedChatNotice follows
 let mockPathname = '/rooms'
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: mockPathname })
@@ -37,7 +31,6 @@ async function showAndSettle(
     showToast(toast)
   })
   await screen.findByText(toast.message)
-  // MUI listens for a click elsewhere only once the toast has mounted
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
   })
@@ -87,8 +80,6 @@ describe('a toast and a click elsewhere', () => {
   })
 })
 
-// « Chat deleted » belongs to the list it was said in: opening a room closes
-// it, a toast of another kind stays (D374, D636)
 describe('« Chat deleted » and opening a room', () => {
   const t = ((key: string) =>
     key === 'header.deleted' ? 'Chat deleted' : key) as Translate
@@ -102,7 +93,6 @@ describe('« Chat deleted » and opening a room', () => {
 
   it('opening a room closes « Chat deleted » and keeps a toast of another kind', async () => {
     mockPathname = '/rooms'
-    // A new element each time, so that React renders it again
     const ui = (): ReactElement => (
       <>
         <DeletedChatNotice />
@@ -115,7 +105,6 @@ describe('« Chat deleted » and opening a room', () => {
       showToast({ message: 'Link copied' })
     })
     expect(await screen.findByText('Chat deleted')).not.toBe(null)
-    // The user opens a room
     mockPathname = '/rooms/!a:x'
     rerender(themed(ui()))
     expect(await screen.findByText('Link copied')).not.toBe(null)
@@ -123,8 +112,6 @@ describe('« Chat deleted » and opening a room', () => {
   })
 })
 
-// Toasts show one at a time, in the order they were asked for: a toast that
-// stays until closed keeps its place (D636)
 describe('two toasts in a row', () => {
   it('the second waits, and closing the first shows it', async () => {
     renderWithTheme(<ToastHost />)
@@ -140,8 +127,6 @@ describe('two toasts in a row', () => {
   })
 })
 
-// « The action failed: <reason> » for an action with no place of its own to
-// say it: an error, which stays until closed (D636)
 describe('an action that failed', () => {
   const t = ((key: string, options?: Record<string, unknown>) => {
     if (key === 'chat.actionFailed')
@@ -159,7 +144,6 @@ describe('an action that failed', () => {
     expect(toast.textContent).toContain(
       'The action failed: you are not allowed'
     )
-    // MUI listens for a click elsewhere only once the toast has mounted
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0))
     })

@@ -159,7 +159,6 @@ describe('Composer, files waiting to be sent', () => {
     expect(tile.textContent).toContain('notes.txt')
     expect(tile.querySelector('svg')).toBeTruthy()
     expect(within(tile).queryByTestId('composer-attachment-open')).toBeNull()
-    // Only the cross is a button
     expect(within(tile).getAllByRole('button')).toHaveLength(1)
   })
 
@@ -224,11 +223,6 @@ describe('Composer, files waiting to be sent', () => {
   })
 })
 
-// D632: a file name is cut in its middle, its end kept in view (the extension
-// tells files apart). In the 72 px tile that end is the last 5 characters
-// (8 left 5 px to the start: no ellipsis fitted and `IMG_0042.HEIC` read
-// « I042.HEIC »); the chip of a message, the outgoing attachment and the
-// Files tab keep 8. Worst data: a name of 200 characters.
 describe('Composer, a long name of a file waiting', () => {
   const LONG = `${'quarterly-report-'.repeat(11)}final-2025.pdf`
   const KEPT = '5.pdf'
@@ -250,7 +244,6 @@ describe('Composer, a long name of a file waiting', () => {
   })
 
   it('keeps the last 5 characters of a 13-character name in a part that never shrinks, its start in the other', () => {
-    // The start needs room for its ellipsis: IMG_0042.HEIC is not « I042.HEIC »
     const tile = drawn({
       id: 's',
       name: 'IMG_0042.HEIC',
@@ -310,9 +303,6 @@ describe('Composer, a long name of a file waiting', () => {
   })
 })
 
-// A picture the browser cannot decode (a HEIC outside Safari) would show a
-// broken image, and open an empty viewer. It falls back to the tile of any
-// other file: its icon and its name (useStagedFiles stages every image/*).
 describe('Composer, a picture the browser cannot decode', () => {
   const heic = {
     id: 'h',

@@ -14,18 +14,10 @@ import {
   setUpChatPaneSpec
 } from '@/test/chatPaneSpec'
 
-/*
- * D946. In a room of a supervised bot account the composer is replaced by a
- * bar « Reading as <bot name> (read only) » with « Take over »; once taken
- * over the composer shows. For a person, a room with a bot account of an
- * owner says in its header that the owner can read the conversation.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
 )
-// The real English of the app: the spec names no key
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) => {
@@ -137,7 +129,6 @@ describe('the header of a room with a bot account', () => {
     ['the assistant of twake-harness (@bot_)', [ME, '@bot_alice:test']],
     ['a bridge bot (_bot)', [ME, '@cs_bridge_bot:test']],
     ['a person whose server is named bot', [ME, '@alice:bot.org']],
-    // Only the bots of this server are bot accounts of an owner (D946)
     ['a @bot. account of another server', [ME, '@bot.alice.hermes:other.org']]
   ])('says nothing with %s', async (_name, memberIds) => {
     renderPane({ room: channel(), info: anInfo(), memberIds })

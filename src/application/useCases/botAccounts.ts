@@ -23,7 +23,6 @@ type Action = Extract<AnalyticsEvent, { name: 'bot_failed' }>['action']
 
 const INVALID = { ok: false, error: 'invalid' } as const
 
-/** Tracks the success, or the failure with its reason (never a name nor a token). */
 async function tracking<R extends BotOutcome>(
   analytics: Analytics,
   action: Action,
@@ -48,11 +47,6 @@ export function makeListBots({
   return () => botAccounts.fetchBots()
 }
 
-/**
- * Creates a bot, after the same checks the side service makes (D946). The
- * owner gives a name only: the identifier comes from it, and takes -2, -3…
- * while the side service says it is taken (BOT_SLUG_ATTEMPTS calls at most).
- */
 export function makeCreateBot({ botAccounts, analytics }: Deps) {
   return (
     input: { name: string },

@@ -1,5 +1,3 @@
-// Saved messages (DECISION.md D59): a message saved from its menu shows in the
-// activity view, a click opens it, and it can be removed.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -45,8 +43,6 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
   await expect(row).toHaveCount(0)
 })
 
-// Nobody found the saved messages (Bob, 2026-11-09): the toast of a save
-// leads there, « Saved » already chosen
 test('a user saves a message and its toast « View » lists it under Saved', async ({
   app,
   browser,
@@ -73,6 +69,5 @@ test('a user saves a message and its toast « View » lists it under Saved', asy
   const row = screen.getByTestId('saved-message').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText(`Find ${stamp}`)
-  // The room stays open beside the Activity (D285)
   await expect(screen.getByTestId('timeline')).toContainText(`Find ${stamp}`)
 })

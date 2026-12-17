@@ -7,7 +7,6 @@ type Handler = (event: object) => void
 
 const source = readFileSync(join(__dirname, '../../public/push-sw.js'), 'utf8')
 
-/** What the worker reads from its global scope: the shared helpers and the events. */
 interface FakeWorkerScope {
   importScripts: () => void
   addEventListener: (type: string, handler: Handler) => void
@@ -25,7 +24,6 @@ interface Answer {
   body?: string
 }
 
-/** A helper `media-auth.js` put on the global scope, by name. */
 const shared = (name: string): unknown => Reflect.get(globalThis, name)
 
 class FakeResponse {
@@ -47,7 +45,6 @@ class FakeResponse {
 const THUMBNAIL =
   'https://matrix.test/_matrix/client/v1/media/thumbnail/matrix.test/abc'
 
-/** The worker as it is, the browser around it standing in; returns what a thumbnail request resolves to. */
 function request(
   fetchImpl: () => Promise<unknown>,
   cached?: unknown
@@ -84,7 +81,6 @@ function request(
     source
   ) as (...args: unknown[]) => void
   run(self, caches, fetchImpl, FakeResponse, Headers)
-  // A tab told the worker whose token this is, so the thumbnail store is open
   handlers.get('message')?.({
     data: {
       type: 'twake-chat.media-token',

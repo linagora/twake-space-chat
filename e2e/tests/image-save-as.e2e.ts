@@ -1,11 +1,3 @@
-// Saving the image of a message (#1254, D759). « Save image as… » of the
-// browser fetches the address of the image again, outside the service worker
-// that holds the token: on a media URL of the homeserver it saves the JSON
-// error. So wherever the menu of the browser shows on an image of a message,
-// the image is a blob; elsewhere the app shows its own menu, whose « Download »
-// saves the file under the name its sender gave it. The dialog of the browser
-// cannot be driven: the source of the <img>, whether the page took the right
-// click, and the link the app clicks say what would be saved. Nightly (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -19,7 +11,6 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-/** A room with photo.png sent in it, shown in its bubble. */
 async function roomWithPhoto(fixtures: Fixtures, name: string): Promise<void> {
   const { screen } = fixtures
   await createRoom(name, 'Save image')
@@ -35,7 +26,6 @@ async function roomWithPhoto(fixtures: Fixtures, name: string): Promise<void> {
   ).toBeVisible({ timeout: 30_000 })
 }
 
-/** Notes the name of every file the app saves: its link is never in the page. */
 async function watchDownloads({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -57,7 +47,6 @@ const seenDownloads = ({
     () => (window as unknown as { seenDownloads: string[] }).seenDownloads
   )
 
-/** Notes, last on the document, whether the page took each right click. */
 async function watchContextMenu({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -70,10 +59,6 @@ async function watchContextMenu({
   })
 }
 
-/**
- * After a right click on the image `selector` finds: false when the menu of
- * the browser showed on a media URL of the homeserver (what saved a .json).
- */
 const savesAnImage = (
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string
@@ -124,7 +109,6 @@ test('the viewer gives the browser a picture to save, and its « Download » sav
   await watchContextMenu({ browser })
   await watchDownloads({ browser })
 
-  // First: a menu of the browser left open would take the next click
   await screen.getByTestId('image-viewer-download').click()
   await expect.poll(() => seenDownloads({ browser })).toEqual(['photo.png'])
 

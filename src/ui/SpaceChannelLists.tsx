@@ -23,7 +23,6 @@ import { describeTime } from './roomRowText'
 import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 
-/** The channel names of a row: one line cut by an ellipsis, as the room list. */
 const nameSlot = (name: string): object => ({
   className: capitalisedName(name),
   noWrap: true,
@@ -31,15 +30,6 @@ const nameSlot = (name: string): object => ({
   sx: { fontSize: rem(14), fontWeight: 500 }
 })
 
-/**
- * The channels of a space as two lists: the ones the user is in, drawn as the
- * rows of the room list (last message, time, unread), and the ones to join,
- * with their topic and a « Join » button. A joined channel the room list does
- * not know yet is a name and an avatar.
- *
- * The room data is the one `roomListQuery` already holds: no fetch per row.
- * Used by: SpaceLanding (the info panel keeps SpaceChannels).
- */
 export function SpaceChannelLists({
   spaceId,
   channels,
@@ -62,7 +52,6 @@ export function SpaceChannelLists({
   const open = (roomId: string): void => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   }
-  // Only « open » has a place here: the rows have no menu, no selection
   const actions: RoomListRowActions = {
     open: entry => {
       open(entry.room.id)
@@ -165,7 +154,6 @@ export function SpaceChannelLists({
   )
 }
 
-/** A channel the user may join: its button joins it, the row does not. */
 function JoinableRow({
   child,
   isDense,
@@ -176,7 +164,6 @@ function JoinableRow({
   onJoin: (roomId: string) => Promise<void>
 }): ReactElement {
   const { t } = useI18n()
-  // One join at a time per row: a second click would join twice
   const [isJoining, setIsJoining] = useState(false)
   const members = t('info.members', { smart_count: child.memberCount })
   return (

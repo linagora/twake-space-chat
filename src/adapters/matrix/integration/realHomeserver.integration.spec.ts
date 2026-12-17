@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient, Direction, type MatrixClient } from 'matrix-js-sdk'
 
 import { type MatrixChatRepository } from '@/adapters/matrix/MatrixChatRepository'
@@ -37,7 +36,6 @@ describe('a real Synapse', () => {
   let rootId: string
 
   beforeAll(async () => {
-    // Alice signs in through the SSO, as a user of Twake does
     const loginToken = await signInThroughSso(
       HOMESERVER,
       'alice@twake.test',
@@ -52,7 +50,6 @@ describe('a real Synapse', () => {
       accessToken: credentials.accessToken
     })
 
-    // Bob is the user whose chat the repository reads
     const bobLogin = await createClient({ baseUrl: HOMESERVER }).loginRequest({
       type: 'm.login.password',
       identifier: { type: 'm.id.user', user: 'bob' },
@@ -65,7 +62,6 @@ describe('a real Synapse', () => {
       accessToken: bobLogin.access_token
     })
 
-    // A space that is also a channel, with a channel inside it
     spaceId = (
       await alice.createRoom({
         name: 'Integration space',
@@ -88,7 +84,6 @@ describe('a real Synapse', () => {
     await bob.joinRoom(spaceId)
     await bob.joinRoom(roomId)
 
-    // Bob starts a thread, Alice replies twice, then writes in the channel
     rootId = (await bob.sendTextMessage(roomId, 'azdazdzad')).event_id
     await alice.sendMessage(roomId, rootId, {
       msgtype: 'm.text',
@@ -160,7 +155,6 @@ describe('a real Synapse', () => {
 
     const view = await waitFor(async () => {
       const current = await fetchChatView(roomId)
-      // The count comes from the server before the replies are loaded
       return current?.messages.some(
         m => m.thread?.replyCount === 2 && m.thread.lastReply !== null
       )
@@ -202,8 +196,6 @@ describe('a real Synapse', () => {
       return summaries.rooms[0]?.unread.unreadCount === 0 && summaries
     })
 
-    // Two thread replies, followed because Bob started the thread, and one
-    // message of the channel
     expect(before.unread.unreadCount).toBe(3)
     expect(result).toEqual({ ok: true })
     expect(after.unread).toEqual({ unreadCount: 0, mentionCount: 0 })
@@ -218,7 +210,6 @@ describe('a real Synapse', () => {
     const result = await sendMessage(roomId, '  from Bob  ', {
       input: 'keyboard'
     })
-    // Alice reads the history from the server, not from a sync
     const history = await alice.createMessagesRequest(
       roomId,
       null,
@@ -258,7 +249,6 @@ describe('a real Synapse', () => {
     for (let index = 0; index < 60; index += 1) {
       await alice.sendTextMessage(manyId, `m${String(index)}`)
     }
-    // Bob arrives after: sliding sync gives him the last messages only
     await bob.joinRoom(manyId)
 
     const first = await waitFor(async () => {
@@ -299,7 +289,6 @@ describe('a real Synapse', () => {
       return view?.messages.length ? view : false
     })
 
-    // The index holds what this device has read: read the history back
     while ((await app.messages.fetchChatView(searchRoomId))?.hasOlderMessages) {
       await app.messages.loadOlderMessages(searchRoomId, 'pointer')
     }

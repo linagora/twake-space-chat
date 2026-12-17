@@ -2,15 +2,6 @@ import { type MatrixClient, MatrixEvent } from 'matrix-js-sdk'
 
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 
-/*
- * Need of 2026-12-10 (Clément): the others of a call started without ringing
- * get a notification with the normal sound (a push, no ring). Synapse has no
- * rule for the notification of MSC4075 either: besides the two ring rules,
- * two underride rules, one for each name of it (`notification_type` of
- * `rtc.notification`, `notify_type` of the legacy `call.notify`), notify
- * with the default sound, never `ring`. Rule ids under `app.twake.chat.`
- * as the ring rules; the test does not fix them.
- */
 interface Rule {
   actions: unknown[]
   conditions: { key: string; pattern: string }[]

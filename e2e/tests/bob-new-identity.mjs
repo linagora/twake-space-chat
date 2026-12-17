@@ -1,7 +1,3 @@
-// Bob signs in on a new device and resets his cross-signing: his identity is
-// a new one, as after a new sign-in. Prints DONE once the homeserver
-// publishes the new master key, FAILED and the reason otherwise.
-// Usage: node tests/bob-new-identity.mjs
 import { createClient } from '../../node_modules/matrix-js-sdk/lib/index.js'
 
 const homeserverUrl = 'http://127.0.0.1:8008'

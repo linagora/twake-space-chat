@@ -21,12 +21,6 @@ import { ForumReplies } from './ForumReplies'
 import { forumPostsQuery } from './queries'
 import { useForumReply } from './useForumReply'
 
-/**
- * Another post opens on its top: the box that scrolls the pane is the one of
- * the shell, which outlives the pane, so it is brought back by hand. The title
- * has just taken the focus (PaneHeader, a child, runs first): its ancestors
- * are the boxes of the pane.
- */
 function useScrolledToTop(postId: string): void {
   useEffect(() => {
     for (
@@ -39,18 +33,6 @@ function useScrolledToTop(postId: string): void {
   }, [postId])
 }
 
-/**
- * A post of the forum, opened in the side pane (D3: a post is the root of a
- * thread): the post itself with its vote and status, then the replies of its
- * thread and the field that replies in it, never in the room.
- *
- * How it works: the post is found in the posts of the room (the query the
- * list reads, one cache); its replies are read from its thread, the status
- * notices the server adds among them, and the field under them replies in
- * that thread (`useForumReply`).
- *
- * Used by: RoomsScreen, in the side pane of a room whose `isForum` is true.
- */
 export function ForumPostPane({
   roomId,
   postId,
@@ -123,7 +105,6 @@ export function ForumPostPane({
   )
 }
 
-/** The post is being read, could not be, or is gone. */
 function Missing({
   isLoading,
   isFailed,

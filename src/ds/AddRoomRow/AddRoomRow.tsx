@@ -1,5 +1,3 @@
-// Local design system: the « Add a room » line that ends an open space of
-// the room list, as the design of twake-on-matrix#3855. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Icon, Plus } from '@linagora/twake-icons'
@@ -8,15 +6,6 @@ import { Box, ListItemButton, useTheme } from '@linagora/twake-mui'
 import { LEVEL_INDENT, ROW_PILL, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { rem } from '@/ds/rem'
 
-/**
- * « Add a room », the last line of an open space: a dashed circle with a
- * « + » and the label, both in primary, indented as the rooms of the space.
- * A list item holding one button, named by `name` (« Add a room to
- * Projet ») so that each line of the list has its own accessible name,
- * while it reads `label`.
- *
- * Used by: RoomList (the end of an open space the user may add a room to).
- */
 export function AddRoomRow({
   label,
   name,
@@ -25,9 +14,7 @@ export function AddRoomRow({
   onClick
 }: {
   label: string
-  /** The accessible name: the label with the name of its space. */
   name: string
-  /** The depth of the rooms of the space: the line lines up with them. */
   depth: number
   isDense: boolean
   onClick: () => void

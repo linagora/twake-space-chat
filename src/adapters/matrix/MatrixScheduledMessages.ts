@@ -26,10 +26,6 @@ import { markedSentByOwner } from './sentByOwner'
 const MSC4140 = DELAYED_EVENTS_FLAG
 const TOO_LARGE = ['M_DELAY_TOO_LARGE', 'ORG.MATRIX.MSC4140_DELAY_TOO_LARGE']
 
-/**
- * A delayed event as Synapse lists it (`delay_ms`, `delayed_since_ts`) or as
- * the SDK types and the former MSC name it (`delay`, `running_since`).
- */
 interface DelayedEvent {
   delay_id: string
   room_id: string
@@ -42,7 +38,6 @@ interface DelayedEvent {
   content: IContent
 }
 
-/** The delayed events the SDK listed, under either name of the list. */
 function listed(response: unknown): DelayedEvent[] {
   const { delayed_events, scheduled } = response as {
     delayed_events?: DelayedEvent[]
@@ -51,7 +46,6 @@ function listed(response: unknown): DelayedEvent[] {
   return delayed_events ?? scheduled ?? []
 }
 
-/** Only a text message without a state key: MatrixRTC delays state events. */
 function isScheduledMessage(event: DelayedEvent): boolean {
   const { msgtype, body } = event.content
   return (
@@ -62,7 +56,6 @@ function isScheduledMessage(event: DelayedEvent): boolean {
   )
 }
 
-/** The people the content names: by link with their name, else by `m.mentions`. */
 function mentionsRead(content: IContent): Mention[] {
   const mentions = mentionsOfContent(content)
   const ids = content['m.mentions']?.user_ids
@@ -74,7 +67,6 @@ function mentionsRead(content: IContent): Mention[] {
   return mentions
 }
 
-/** When the server sends it: the moment its delay started plus the delay. */
 const sendAtOf = (event: DelayedEvent): number =>
   (event.delayed_since_ts ?? event.running_since ?? 0) +
   (event.delay_ms ?? event.delay ?? 0)
@@ -85,7 +77,6 @@ function toScheduled(event: DelayedEvent): ScheduledMessage {
   return {
     id: event.delay_id,
     roomId: event.room_id,
-    // « /me » goes back through the same preparation when it is scheduled again
     text: isEmote ? `/me ${body}` : body,
     sendAt: sendAtOf(event),
     replyToId:
@@ -118,7 +109,6 @@ function failureOf(error: unknown): ScheduleMessageResult & { ok: false } {
   return { ok: false, error: 'request_failed' }
 }
 
-/** The messages the user scheduled: delayed events of the homeserver (MSC4140, #1185). */
 export class MatrixScheduledMessages implements ScheduledMessages {
   readonly #client: MatrixClient
 
@@ -144,7 +134,6 @@ export class MatrixScheduledMessages implements ScheduledMessages {
     }
     const room = this.#client.getRoom(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
-    // The SDK does not encrypt a delayed event: it would go out in the clear
     if (await isRoomEncrypted(this.#client, roomId)) {
       return { ok: false, error: 'encrypted_room' }
     }

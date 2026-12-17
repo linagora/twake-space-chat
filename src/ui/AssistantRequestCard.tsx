@@ -18,11 +18,6 @@ import { describeError } from './describeError'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The request of an assistant, in the conversation below its messages
- * (D132): « Yes » / « No » for a member whose answer it waits for, and to its
- * owner what it waits for.
- */
 export function AssistantRequestCard({
   roomId,
   consent,
@@ -32,7 +27,6 @@ export function AssistantRequestCard({
   roomId: string
   consent: AssistantConsent
   members: readonly RoomMemberDetail[]
-  /** The assistant of the user, null without one. */
   myBotId: string | null
 }): ReactElement | null {
   const { t } = useI18n()

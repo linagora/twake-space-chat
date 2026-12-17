@@ -8,13 +8,6 @@ import { discoverTwakeServices } from './discoverTwakeServices'
 import { parseContact } from './tomContacts'
 import { tomRequest } from './tomRequest'
 
-/**
- * The card of a person of another server, from the ToM of their server: it
- * alone knows their e-mail and the visibility they chose. The client signs in
- * there with a token of the identity service got from a Matrix OpenID token
- * (Identity Service API v2, `/account/register`), never its access token
- * (DECISION.md D953). The token is kept per server.
- */
 export class RemoteTomPeople implements RemotePeople {
   readonly #getOpenIdToken: () => Promise<OpenIdToken>
   readonly #tokens = new Map<string, string>()

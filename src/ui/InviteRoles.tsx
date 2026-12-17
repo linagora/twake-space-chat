@@ -8,17 +8,10 @@ import { Stack } from '@/ds/Stack/Stack'
 import { type PickedPeople } from './PeopleSelect'
 import { useI18n } from './useI18n'
 
-/** What a person invited to a feed can be: Reader writes no level. */
 export type InviteRole = 'reader' | 'moderator' | 'admin'
 
 const ROLES: readonly InviteRole[] = ['reader', 'moderator', 'admin']
 
-/**
- * One role choice per person checked in « Invite readers »: a controlled
- * Select each, Reader first (the default level, nothing to save).
- *
- * Used by: AddMembersDialog, in a feed, for who may change levels.
- */
 export function InviteRoles({
   picked,
   roles,
@@ -26,14 +19,11 @@ export function InviteRoles({
   onChange
 }: {
   picked: PickedPeople
-  /** A person absent from the map is a Reader. */
   roles: ReadonlyMap<string, InviteRole>
-  /** Only the roles up to this level are offered; Read-only always is. */
   ownPowerLevel?: number
   onChange: (userId: string, role: InviteRole) => void
 }): ReactElement {
   const { t } = useI18n()
-  // Same rule as RoomPermissions: nobody gives a level above their own
   const offered = ROLES.filter(
     role => levelOfRole(role === 'reader' ? 'member' : role) <= ownPowerLevel
   )

@@ -18,7 +18,6 @@ import { ChatAppProvider } from './chatAppContext'
 let mockLang = 'en'
 
 beforeEach(() => {
-  // The marks of the answers given, shared by the tabs
   localStorage.clear()
 })
 jest.mock('./useI18n', () => ({
@@ -35,7 +34,6 @@ const QUESTION: OpenQuestion = {
   sentAt: 1
 }
 
-/** The question of the room, that its assistant may ask anew. */
 function Asked({ first }: { first: OpenQuestion }): ReactElement {
   const [question, setQuestion] = useState(first)
   return (
@@ -83,7 +81,6 @@ function renderAnswers(question: OpenQuestion = QUESTION): {
 const button = (name: string): HTMLElement =>
   screen.getByRole('button', { name })
 
-/** Yes, then No: whether each waits and takes no press. */
 const waiting = (): boolean[] =>
   ['assistant.answerYes', 'assistant.answerNo'].map(
     name => button(name).getAttribute('aria-disabled') === 'true'
@@ -104,7 +101,6 @@ describe('QuestionAnswers', () => {
         { roomId: ROOM, text: 'yes', replyToId: null }
       ])
     })
-    // Sent first as the message the user would type, with the pointer
     expect(analytics.events[0]).toEqual({
       name: 'message_sent',
       roomId: ROOM,
@@ -148,7 +144,6 @@ describe('QuestionAnswers', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'assistant.answerNotSent'
     )
-    // Only the retry: another answer would go as well
     expect(waiting()).toEqual([true, true])
     chatRepository.failSendingWith(null)
     fireEvent.click(button('common.retry'))
@@ -184,7 +179,6 @@ describe('QuestionAnswers', () => {
     chatRepository.failSendingWith('request_failed', '~unsent')
     fireEvent.click(button('assistant.answerYes'))
     await screen.findByRole('alert')
-    // Dropped, or sent again, from its own line in the timeline
     chatRepository.failSendingWith('room_not_found')
 
     fireEvent.click(button('common.retry'))
@@ -207,11 +201,6 @@ describe('QuestionAnswers', () => {
     expect(waiting()).toEqual([false, false])
   })
 
-  /*
-   * Need of 2026-12-03 (docs/assistant-analytics-plan.md, gap 1 and C2): an
-   * answer by the buttons under the message counts as an answer, as the one of
-   * the card does: once, and only when it really went out.
-   */
   describe('the answer as an event', () => {
     const answered = (analytics: InMemoryAnalytics): object[] =>
       analytics.events.filter(

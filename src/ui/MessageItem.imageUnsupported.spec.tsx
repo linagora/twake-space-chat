@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1164: a .tiff image is sent as an image, but Chrome cannot draw it,
-// so its tile stayed a broken picture. As for a video the browser cannot
-// play, the tile says « This image couldn't be displayed here. Download it
-// to view. » instead.
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -18,7 +14,6 @@ jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
   useNavigate: () => () => undefined
 }))
-// The real English strings: the notice is the sentence of the issue
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) => {
@@ -73,7 +68,6 @@ function renderPicture(message: Message): void {
   )
 }
 
-/** The <img> of the tile, once the picture was handed to it. */
 const tileImage = (): Promise<HTMLImageElement> =>
   waitFor(() => {
     const image = document.querySelector('img[src]')

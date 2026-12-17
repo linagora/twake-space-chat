@@ -23,7 +23,6 @@ jest.mock('./useI18n', () => ({
 }))
 
 const DRAFT = 'see you at nine'
-/** Tuesday 1 December 2026, 14:30 on the device (UTC under jest). */
 const PICKED = '2026-12-01T14:30'
 const PICKED_AT = Date.UTC(2026, 11, 1, 14, 30)
 
@@ -41,16 +40,12 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-// Issue #1185: « Schedule message » opens a date and time picker; the
-// message is scheduled only after confirmation, the draft kept until then
-// and whenever the schedule fails.
 describe('the picker of « Schedule message » (#1185)', () => {
   it('asks for a date and a time in a native field, and schedules nothing yet', async () => {
     const { server, onSend } = renderScheduleComposer()
 
     const dialog = await openPicker(DRAFT)
 
-    // The id is on the root of the dialog (dialogRootIds.spec), around it
     expect(screen.getByTestId('schedule-dialog').contains(dialog)).toBe(true)
     expect(whenField().type).toBe('datetime-local')
     expect(server.scheduled).toEqual([])
@@ -62,7 +57,6 @@ describe('the picker of « Schedule message » (#1185)', () => {
 
     const dialog = await openPicker(DRAFT)
 
-    // jest runs in UTC: the zone of the device
     expect(dialog.textContent).toContain('UTC')
   })
 
@@ -133,7 +127,6 @@ describe('the picker of « Schedule message » (#1185)', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
     expect(field().textContent).toBe('')
-    // Scheduled, not sent
     expect(onSend).not.toHaveBeenCalled()
     expect(server.delivered).toEqual([])
   })
@@ -149,7 +142,6 @@ describe('the picker of « Schedule message » (#1185)', () => {
     expect(done.textContent).toContain('chat.scheduleDone')
     expect(done.textContent).toMatch(/2:30\s?PM|14:30/)
     expect(done.textContent).toMatch(/Dec|\b12\b/)
-    // Information, not an error: it goes by itself
     expect(within(done).queryByTestId('toast-close')).toBeNull()
   })
 
@@ -177,8 +169,6 @@ describe('the picker of « Schedule message » (#1185)', () => {
     confirm(dialog)
 
     const failed = await toast('schedule-failed-toast')
-    // The sentence with the limit (`%{max}`), given as a duration to read:
-    // 24 hours however the language words them, never milliseconds
     const max = /chat\.scheduleTooLongMax \{"max":"([^"]*)"\}/.exec(
       failed.textContent
     )?.[1]
@@ -197,7 +187,6 @@ describe('the picker of « Schedule message » (#1185)', () => {
     confirm(dialog)
 
     const failed = await toast('schedule-failed-toast')
-    // The sentence without a limit: none is invented
     expect(failed.textContent).toContain('chat.scheduleTooLong')
     expect(failed.textContent).not.toContain('chat.scheduleTooLongMax')
     expect(draft()).toBe(DRAFT)
@@ -217,7 +206,6 @@ describe('the picker of « Schedule message » (#1185)', () => {
       confirm(dialog)
 
       const failed = await toast('schedule-failed-toast')
-      // An error stays until closed
       expect(within(failed).getByTestId('toast-close')).toBeTruthy()
       expect(server.scheduled).toEqual([])
       expect(draft()).toBe(DRAFT)
@@ -231,7 +219,6 @@ describe('the picker of « Schedule message » (#1185)', () => {
   it('can be confirmed again after a failure, with the same draft', async () => {
     const { server } = renderScheduleComposer()
     server.failSchedulingWith('request_failed')
-    // The first try fails, the second goes through
     let dialog = await openPicker(DRAFT)
     pickMoment(PICKED)
     confirm(dialog)

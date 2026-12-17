@@ -107,7 +107,6 @@ describe('transition: end of a session', () => {
       ended('signed-out'),
       [{ kind: 'forget-account', keepDevice: false }]
     ],
-    // After the forgetting: another account stays
     [
       'soft, others stay: dropped as ended',
       forgotten('soft', { othersStay: true }),
@@ -123,7 +122,6 @@ describe('transition: end of a session', () => {
       forgotten('signed-out', { othersStay: true }),
       [{ kind: 'drop-account', reason: 'signed-out' }]
     ],
-    // The last account
     [
       'soft, last, standalone, configured server: SSO again',
       forgotten('soft'),
@@ -346,8 +344,6 @@ describe('transition: bootstrap without an account', () => {
   })
 })
 
-// Slice B1 of #737: sign-in and account switching, as data. The events below
-// are the proposed vocabulary; `session.tsx` follows once they hold.
 const send = (
   state: SessionState,
   event: object
@@ -546,13 +542,8 @@ describe('transition: unknown event', () => {
   })
 })
 
-// chat-ng, 2026-11-21, evening: the browser closed the keys store under the
-// running client and every send failed until the user reloaded. Decided on
-// 2026-11-22: the page reloads by itself, after the call of the tab if one is
-// going on, and never twice in a short time (no reload loop).
 describe('transition: the browser closed the keys store', () => {
   const state = ready(['@a:hs.test', '@b:hs.test'], '@a:hs.test')
-  // The reason and its two facts are not in the types of the machine yet
   const closed = (facts: {
     isInCall: boolean
     hasReloaded: boolean

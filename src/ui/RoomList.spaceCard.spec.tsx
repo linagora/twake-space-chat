@@ -12,18 +12,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
 
-/*
- * Need of 2026-11-28 (Clément, the design of twake-on-matrix#3855): a space
- * and its open rooms sit together in one card. The space line has its name,
- * a pin when pinned, and a summary under the name: « 4 rooms » when open,
- * « 4 rooms · 2 unread » when folded (the unread part in primary, counting
- * messages); no date, no unread badge, no « + »; a chevron folds it. Its
- * rooms show their date. When open, an « Add a room » line closes the card,
- * only for whoever may add a room to the space, and opens Create in that
- * space (`?parent=`, D822). Reverses D777: the space row shows no time.
- * The card itself is reversed on 2026-11-29 (see below).
- */
-
 const mockRoute = {
   path: '/rooms/!room0',
   listeners: new Set<() => void>(),
@@ -107,8 +95,6 @@ jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
 }))
 
 const MINUTE = 60_000
-// Midday of a fixed local day: « minutes ago » stays today whatever the real
-// clock and zone (at 00:00 the rooms of 2 minutes ago were « Thu »).
 const now = new Date(2026, 5, 15, 12, 0).getTime()
 let nextIndex = 0
 
@@ -144,7 +130,6 @@ const aChannel = (
 ): RoomListEntry =>
   listed(name, sentAt, { parentSpaceIds: [`!${space}`] }, unreadCount)
 
-/** A space « Projet » with four channels, two of them with 3 and 2 unread. */
 const projet = (): RoomListEntry[] => [
   aSpace('Projet', now - 60 * MINUTE),
   aChannel('Annonces', now - 5 * MINUTE, 'Projet', 3),
@@ -176,7 +161,6 @@ async function renderRooms(
   await screen.findAllByTestId('room-name')
 }
 
-/** The row of that name: the smallest box that holds this name alone. */
 const rowOf = (name: string): HTMLElement => {
   const element = screen
     .getAllByTestId('room-name')
@@ -194,12 +178,10 @@ const rowOf = (name: string): HTMLElement => {
 const summaryOf = (name: string): HTMLElement =>
   within(rowOf(name)).getByTestId('space-summary')
 
-/** The « Add a room » line of a space, whatever it is drawn as. */
 const addRoomIn = (where: HTMLElement, label: RegExp): HTMLElement | null =>
   within(where).queryByRole('button', { name: label }) ??
   within(where).queryByRole('link', { name: label })
 
-/** The « Add a room » line of a space, once the permissions are read. */
 const findAddRoom = (where: HTMLElement): Promise<HTMLElement> =>
   waitFor(() => {
     const found = addRoomIn(where, /Add a room/)
@@ -229,20 +211,13 @@ afterEach(() => {
   localStorage.clear()
 })
 
-/*
- * Need of 2026-11-29 (Clément, reverses the card of D852): a space and its
- * rooms no longer sit in a card with its own background; the row of a space
- * looks like any other row. The summary and « Add a room » stay.
- */
 describe('the row of a space, a row like the others (no card)', () => {
-  /** The list item of the row of that name. */
   const itemOf = (name: string): HTMLElement => {
     const item = rowOf(name).closest('li')
     if (!item) throw new Error(`no list item for ${name}`)
     return item
   }
 
-  /** The boxes from the row of that name up to the room list, the row's own included. */
   const boxesAbove = (name: string): HTMLElement[] => {
     const boxes: HTMLElement[] = []
     let box: HTMLElement | null = itemOf(name)
@@ -259,7 +234,6 @@ describe('the row of a space, a row like the others (no card)', () => {
     )
   }
 
-  /** A box as a failure shows it: its tag, its test id, its background. */
   const describeBox = (box: HTMLElement): string =>
     `${box.tagName}${box.dataset.testid ? `#${box.dataset.testid}` : ''} ${getComputedStyle(box).backgroundColor}`
 
@@ -377,7 +351,6 @@ describe('the summary under the name of a space', () => {
     expect(within(summaryOf('Projet')).getByText('5 unread')).toBeTruthy()
   })
 
-  /** Projet, with a mention waiting in Annonces. */
   const mentioned = (): RoomListEntry[] =>
     projet().map(entry =>
       entry.room.name === 'Annonces'
@@ -441,7 +414,6 @@ describe('the summary under the name of a space', () => {
     expect(summaryOf('Projet').textContent).toBe('4 rooms')
   })
 
-  /** A space with one room and one unread message in it. */
   const oneUnread = (): RoomListEntry[] => [
     aSpace('Projet', now - 60 * MINUTE),
     aChannel('Dev', now - MINUTE, 'Projet', 1)
@@ -500,7 +472,6 @@ describe('what the row of a space no longer shows (reverses D777)', () => {
 
   it('no « + » on the row, even for whoever may add a room', async () => {
     await renderRooms(projet())
-    // The permissions are read: give them the time to come
     await new Promise(resolve => setTimeout(resolve, 50))
 
     const row = rowOf('Projet')
@@ -577,7 +548,6 @@ describe('the rooms of a space', () => {
 })
 
 describe('« Add a room » after the rooms of a space', () => {
-  /** Where the last navigation went: its path and the parent it names. */
   const lastNavigation = (): { path: string; parent: string | null } => {
     const target = (mockNavigate.mock.calls as unknown[][]).at(-1)?.[0]
     if (typeof target !== 'string') throw new Error('no navigation')
@@ -589,7 +559,6 @@ describe('« Add a room » after the rooms of a space', () => {
     await renderRooms(projet())
 
     const line = await findAddRoom(document.body)
-    // After every room of the space
     for (const name of ['Annonces', 'Dev', 'Design', 'Random']) {
       expect(
         rowOf(name).compareDocumentPosition(line) &
@@ -606,8 +575,6 @@ describe('« Add a room » after the rooms of a space', () => {
     })
   })
 
-  // ui-auditor, 2026-11-28: every line had the same accessible name. Its
-  // name names the space, its visible text stays « Add a room ».
   it('is named « Add a room to <space> », and still reads « Add a room »', async () => {
     await renderRooms(projet())
 
@@ -657,7 +624,6 @@ describe('« Add a room » after the rooms of a space', () => {
   it('is not there for a member who may not add a room', async () => {
     mockPermissions.canAddChildren = false
     await renderRooms(projet())
-    // The permissions are read: give them the time to come
     await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(addRoomIn(document.body, /Add a room/)).toBeNull()

@@ -1,9 +1,3 @@
-// A link to a public share of Twake Drive in a message
-// (`https://<label>-drive.<domain>/public?sharecode=<code>`, or `/preview`):
-// the text is written by anyone, so only a link on the domain of the
-// configured Drive (`TWAKE_DRIVE_URL`, a template: its domain is its host
-// without the first label) counts; the stack that is asked is the same host
-// without `-drive`.
 import { driveShareLinksOf, fileFamilyOf, fileTypeLabel } from './driveShare'
 
 const TEMPLATE = 'https://{workplaceFqdn.localpart}.twake.linagora.com'

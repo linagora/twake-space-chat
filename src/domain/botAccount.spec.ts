@@ -9,9 +9,6 @@ import {
   isValidBotSlug
 } from './botAccount'
 
-// D946: the id of a bot account is `@bot.<owner localpart>.<slug>`, the slug
-// `[a-z0-9-]{2,32}` (no dot, so that the id reads from the right); the name
-// is chosen by the owner, 1 to 48 characters; 5 bots at most per owner.
 describe('the slug a bot account takes from its name', () => {
   it.each([
     ['Hermes', 'hermes'],
@@ -100,9 +97,6 @@ describe('a bot suspended by the side service (D946)', () => {
   })
 })
 
-// 2026-12-17: the owner never types the identifier. It comes from the name; a
-// name that leaves fewer than 2 characters gets « bot »; a slug taken takes
-// -2, -3, … without ever passing 32 characters.
 describe('the identifier given to a bot whatever its name', () => {
   it.each([
     ['Hermes Agent', 'hermes-agent'],

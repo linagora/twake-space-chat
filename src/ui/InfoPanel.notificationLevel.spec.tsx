@@ -13,16 +13,6 @@ import { withToasts } from '@/test/withToasts'
 import { InfoPanel } from './InfoPanel'
 import { LiveUpdates } from './LiveUpdates'
 
-// The notification level of a room, room info › More (bench of 2026-11-21: on
-// a saturated server the old level stayed on screen, and a refused change
-// said nothing):
-// - the level chosen shows at once, before the server answers;
-// - a refusal puts the old one back and says so in a toast (errors are
-//   toasts);
-// - after a success the level shown is the new one, also while the push
-//   rules have not come back with the sync;
-// - rules changed elsewhere show when the sync brings them.
-
 const ROOM = '!info:localhost'
 
 jest.mock('react-router', () => ({
@@ -32,7 +22,6 @@ jest.mock('react-router', () => ({
   useParams: () => ({}),
   useMatch: () => null
 }))
-// The real English strings: the words the user reads
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) => {
@@ -64,10 +53,6 @@ const LABELS: Record<NotificationLevel, RegExp> = {
 
 type Answer = Result<RoomRequestError>
 
-/**
- * The info of a room at « Every message ». `server`: what the homeserver
- * does with a new level, in place of the fake that saves and shows at once.
- */
 function setup(server?: () => Promise<Answer>): {
   repository: InMemoryChatRepository
   saved: jest.SpyInstance | null
@@ -89,12 +74,10 @@ function setup(server?: () => Promise<Answer>): {
     messages: { [ROOM]: [] }
   })
   repository.syncState = 'ready'
-  // Before the app is built: it must be the server the screen talks to
   const saved = server
     ? jest.spyOn(repository, 'saveNotificationLevel').mockImplementation(server)
     : null
   renderInChatApp(
-    // As the app: the changes of the account reach the screens
     withToasts(
       <>
         <LiveUpdates />
@@ -112,7 +95,6 @@ async function openMore(): Promise<void> {
   await screen.findByRole('menu')
 }
 
-/** The level the menu of « More » says is chosen. */
 async function checkedLevel(): Promise<string[]> {
   await openMore()
   return screen
@@ -126,16 +108,11 @@ async function choose(level: NotificationLevel): Promise<void> {
   fireEvent.click(screen.getByRole('menuitemradio', { name: LABELS[level] }))
 }
 
-/** The time for an answer to be handled, and for a refetch after it. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 400))
   })
 
-/**
- * The push rules as the sync brings them: the adapter tells them as a change
- * of everything, so that the view of the open room is read again.
- */
 async function syncBringsRules(
   repository: InMemoryChatRepository,
   level: NotificationLevel
@@ -201,13 +178,11 @@ describe('the notification level of a room, in « More » of its info', () => {
 
     const toast = await screen.findByRole('alert')
     expect(toast.textContent).toMatch(/The action failed/)
-    // Never an alert inside the menu
     expect(screen.queryByRole('menu')?.contains(toast) ?? false).toBe(false)
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })
 
   it('keeps the new level after a success, while the push rules have not come back', async () => {
-    // As the homeserver: the write is accepted, the rules come with the sync
     const { repository, saved } = setup(() => Promise.resolve({ ok: true }))
     await checkedLevel()
 
@@ -238,7 +213,6 @@ describe('the notification level of a room, in « More » of its info', () => {
   })
 
   it('goes back to an accepted level the view has not read yet when the next change is refused', async () => {
-    // « Mentions » is accepted, its rules not back yet; « Nothing » is refused
     const answers: Answer[] = [
       { ok: true },
       { ok: false, error: 'request_failed' }
@@ -255,7 +229,6 @@ describe('the notification level of a room, in « More » of its info', () => {
 
     await choose('none')
 
-    // Read before the menu opens again: an open menu hides the rest
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /The action failed/
     )
@@ -263,7 +236,6 @@ describe('the notification level of a room, in « More » of its info', () => {
     expect(await checkedLevel()).toEqual([
       expect.stringMatching(LABELS.mentions)
     ])
-    // The toast stays until closed, behind the menu too
     expect(screen.getByRole('alert', { hidden: true })).toBeTruthy()
   })
 

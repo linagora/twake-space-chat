@@ -36,8 +36,6 @@ import { useMediaUrl } from './useMediaUrl'
 
 export type SharedTab = 'media' | 'links' | 'files'
 
-/** Shown at most: each tile and each link asks the homeserver once. */
-// ponytail: a « show more » when rooms share hundreds of links or pictures
 const SHOWN = 60
 
 function MediaCell({
@@ -51,9 +49,6 @@ function MediaCell({
   onOpen: (item: SharedItem) => void
   onMenu: (menu: TileMenu) => void
 }): ReactElement {
-  // An image shows its thumbnail (D429), as the timeline. A video shows its
-  // first frame under the play mark, from its file: the thumbnail sent with
-  // it (D429) is not used here
   const isImage = item.attachment.kind === 'image'
   const src = useSmallPreview(roomId, item.messageId, item.attachment)
   return (
@@ -72,26 +67,12 @@ function MediaCell({
   )
 }
 
-/** The tile a right click landed on, and where (viewport coordinates). */
 interface TileMenu {
   item: SharedItem
   top: number
   left: number
 }
 
-/**
- * The Media tab: the grid of pictures and videos, the viewer of the one
- * opened and the menu of a right click.
- *
- * How it works: a tile shows the address of the picture on the homeserver,
- * which only the service worker can fetch (D536). « Save image as » of the
- * browser would fetch it without the token and save the JSON error, so the
- * tile takes the right click and one menu for the whole grid, placed at the
- * pointer, offers what the app can do: open in the viewer, download (D759).
- * The state lives here (`useState`), not in the room info above.
- *
- * Used by: SharedContent.
- */
 function SharedMedia({
   roomId,
   media
@@ -133,7 +114,6 @@ function SharedMedia({
           onClose={closeMenu}
           anchorReference="anchorPosition"
           anchorPosition={menu}
-          // A right click: the menu is just there (D633)
           transitionDuration={0}
           data-testid="shared-media-menu"
           slotProps={{ list: { 'aria-label': menu.item.attachment.name } }}
@@ -185,7 +165,6 @@ function SharedLinkRow({
 }): ReactElement {
   const { app } = useChatApp()
   const { data } = useLinkPreview(roomId, link.url)
-  // Sharp at 2x, the request the timeline shares (D508)
   const imageSrc = useMediaUrl(data?.imageMxc ?? null, 112)
   return (
     <LinkRow
@@ -198,10 +177,6 @@ function SharedLinkRow({
   )
 }
 
-/**
- * The media (a grid), links (with their preview) and files of a room, in its
- * info. A picture or a video opens in the viewer, where a video plays (D587).
- */
 export function SharedContent({
   roomId,
   tab
@@ -213,7 +188,6 @@ export function SharedContent({
   const { app, accountKey } = useChatApp()
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
   const gifsOff = useGifsOff(roomId)
-  // The GIFs of a room that has them off (D146) are not shown here either
   const media = (data?.media ?? []).filter(
     item => !gifsOff || !isGif(item.attachment)
   )
@@ -252,7 +226,6 @@ export function SharedContent({
           <ListItem
             key={item.messageId}
             disablePadding
-            // The date above, the download button under it (D-files)
             secondaryAction={
               <Stack align="end">
                 <Typography variant="caption" color="text.secondary">
@@ -269,7 +242,6 @@ export function SharedContent({
               </Stack>
             }
           >
-            {/* A press saves the file, as its chip in the conversation does */}
             <ListItemButton data-testid="shared-file" onClick={save}>
               <ListItemIcon>
                 <Icon icon={File} size={16} />

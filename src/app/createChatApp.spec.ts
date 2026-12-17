@@ -77,7 +77,6 @@ describe('createChatApp', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
-  // Clément, 2026-11-20: « Move to thread » of the menu of a message
   it('moves a reply of the user into the thread of the message it quotes', async () => {
     const chatRepository = new InMemoryChatRepository({
       messages: {

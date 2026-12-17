@@ -29,7 +29,6 @@ import { useThemeMode, type ThemeMode } from './useThemeMode'
 
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
-/** The room list steps: the two cards of the layout (density) or of the order. */
 function ListStep({ id }: { id: 'density' | 'order' }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -86,14 +85,12 @@ function ListStep({ id }: { id: 'density' | 'order' }): ReactElement {
   )
 }
 
-/** The theme step: the three modes beside the room list in that theme. */
 function ThemeStep(): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const themeMode = useThemeMode()
   return (
     <TwoColumns>
-      {/* The theme of the common settings wins (D38) */}
       <RadioGroup
         aria-label={t('personalize.theme')}
         value={themeMode.mode}
@@ -131,13 +128,11 @@ function ThemeStep(): ReactElement {
   )
 }
 
-/** The style picked on the message field step, held by the dialog until the step is left (D950). */
 export interface ComposerChoice {
   value: ComposerStyle
   onChange: (style: ComposerStyle) => void
 }
 
-/** What each step asks: its title, its help line and its choices. */
 const STEPS: Record<
   PersonalizeStep,
   {
@@ -184,13 +179,6 @@ const STEPS: Record<
   }
 }
 
-/**
- * The body of one step of the first-run dialog: its help line, its title and
- * its choices, each saved at once. A step is picked by its id, which the
- * browser and the account remember as seen (`PERSONALIZE_STEPS`).
- *
- * Used by: PersonalizeDialog.
- */
 export function PersonalizeStepBody({
   id,
   composer

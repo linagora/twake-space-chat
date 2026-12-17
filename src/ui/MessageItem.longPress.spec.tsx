@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// A touch screen has no hover and iOS sends no contextmenu on a long press:
-// a finger held on a message opens the menu of its « … » where the finger
-// is, as a right click does (D171, D234; Emil skills audit, D634), as the
-// rows of the room list already do (D478).
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
@@ -16,7 +12,6 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 jest.mock('./useI18n', () => ({
-  // The labels are their keys, with their values: each reaction its own
   useI18n: () => ({
     t: (key: string, params?: object) =>
       params ? `${key} ${JSON.stringify(params)}` : key,
@@ -27,7 +22,6 @@ jest.mock('./useI18n', () => ({
 const ROOM = '!r'
 const TEXT = 'Held under the finger'
 
-/** A pointer event of `pointerType` (jsdom has no PointerEvent). */
 function pointer(
   target: Element,
   type: string,
@@ -43,7 +37,6 @@ function pointer(
   fireEvent(target, event)
 }
 
-/** Holds the pointer on `target` for `ms`, then lifts it. */
 function hold(
   target: Element,
   ms: number,

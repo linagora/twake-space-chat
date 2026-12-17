@@ -2,12 +2,6 @@ import { type MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 
-// « Follow every thread » of a room (Clément, 2026-11-20), kept in the global
-// account data `app.twake.chat.room_notification_prefs`. The menu of a thread
-// offers « Unfollow the thread » only to a followed thread: in such a room a
-// thread the user never wrote in reads as followed, so that the user can
-// unfollow it, and that choice wins (D60).
-
 const ROOM = '!room:twake.app'
 
 const prefsWith = (accountData: Record<string, unknown>): MatrixAccountPrefs =>

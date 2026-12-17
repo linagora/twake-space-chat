@@ -1,5 +1,3 @@
-// Local design system: what the call server says of a call, above its grid:
-// the recording badge, the live captions, an error of the call service.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Alert, Box, Typography, useTheme } from '@linagora/twake-mui'
@@ -8,7 +6,6 @@ import { rem } from '@/ds/rem'
 
 export interface CallBannerCaption {
   id: string
-  /** « Pierre: hello ». */
   text: string
 }
 
@@ -18,9 +15,7 @@ export function CallBanner({
   captions,
   error
 }: {
-  /** « Recording in progress », shown only while the call server records. */
   recordingLabel: string | null
-  /** Names the captions region. */
   captionsLabel: string
   captions: readonly CallBannerCaption[]
   error: ReactNode
@@ -64,8 +59,6 @@ export function CallBanner({
         </Box>
       ) : null}
       {error ? (
-        // Filled: the stage is dark in both themes, a standard alert took its
-        // text colour from the page and could not be read
         <Alert
           severity="error"
           variant="filled"

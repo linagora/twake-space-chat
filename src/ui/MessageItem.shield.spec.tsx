@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1448: in an encrypted room, a message that arrived in the clear, or
-// was sent by a device its owner did not sign, looked like any other: a
-// homeserver could forge one unseen. The adapter gives such a message a
-// `shield` (absent otherwise); its bubble says it in words, read by a screen
-// reader too:
-// - `not_encrypted`: « Not encrypted » (chat.shield.not_encrypted);
-// - `unverified_device`: « Sent from an unverified device »
-//   (chat.shield.unverified_device).
-// `t` answers its key.
 import { screen } from '@testing-library/react'
 
 import { type Message } from '@/domain/message'

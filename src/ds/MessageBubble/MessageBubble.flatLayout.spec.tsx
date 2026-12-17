@@ -1,22 +1,4 @@
 /** @jest-environment jsdom */
-// « All on the left », the layout of a flat row (Clément, 2026-12-04), after
-// the screenshots of the real components:
-// 1. the row stretches over the whole width whatever the length of the text,
-//    its content column up to 900 px (2026-12-07, readability); the time of
-//    the first message stands right after the name, a following message has
-//    none;
-// 2. on hover ONE strip floats ABOVE the row at its top right (Slack): it
-//    never covers the time or the text, and the quick reactions of the hover
-//    do not sit on the toolbar;
-// 3. the hover box of a flat row has no vertical margin (the tint is the row).
-//
-// jsdom lays nothing out: the spec reads the rules of the page and the DOM.
-// What only a browser can say (the real boxes) is in
-// `e2e/tests/all-left-flat-rows.e2e.ts`.
-//
-// Hooks the implementation owes: those of `MessageBubble.flat.spec.tsx`
-// (`data-flat`, `message-header`, `message-time`), the toolbar slot being the
-// ancestor of `[data-message-toolbar]` that is `position: absolute`.
 import { screen, within } from '@testing-library/react'
 
 import { MessageHoverReactions } from '@/ds/MessageToolbar/MessageToolbar'
@@ -44,7 +26,6 @@ const row = (): HTMLElement => {
   if (!found) throw new Error('no row')
   return found
 }
-/** From a node up to the row, both included. */
 const upToRow = (from: HTMLElement): HTMLElement[] => {
   const list: HTMLElement[] = []
   for (let n: HTMLElement | null = from; n; n = n.parentElement) {
@@ -54,11 +35,9 @@ const upToRow = (from: HTMLElement): HTMLElement[] => {
   return list
 }
 const px = (value: string): number => parseFloat(value) || 0
-/** A length that is below zero, `calc(-0.5 * var(--twake-spacing))` included. */
 const isNegative = (value: string): boolean => /^-|calc\(\s*-/.test(value)
 const isZero = (value: string): boolean => ['', '0', '0px'].includes(value)
 const isAuto = (value: string): boolean => value === 'auto'
-/** `margin-inline-start: auto` may not be parsed by jsdom: read the rule too. */
 const pushesToEnd = (node: HTMLElement): boolean => {
   const style = getComputedStyle(node)
   return (
@@ -98,11 +77,9 @@ describe('flat row: the whole width', () => {
       if (node === row()) continue
       const parent = node.parentElement
       const style = getComputedStyle(node)
-      // A block child, or a flex item that grows, or a column child stretched
       expect(style.width).not.toMatch(/^(fit-content|max-content|min-content)$/)
       expect(style.display).not.toBe('inline-flex')
       if (isRowFlex(parent)) {
-        // The avatar column and the toolbar slot keep their size
         const isSide =
           node.contains(document.querySelector('[data-message-toolbar]')) ||
           style.flexShrink === '0'
@@ -124,7 +101,6 @@ describe('flat row: the whole width', () => {
     const head = screen.getByTestId('message-header')
     const name = within(head).getByText('Alice Martin')
     const time = within(head).getByText(/10:31/)
-    // The items of the header that hold the name and the time
     const item = (node: HTMLElement): HTMLElement => {
       const found = upToRow(node).find(n => n.parentElement === head)
       if (!found) throw new Error('not in the header')
@@ -132,9 +108,7 @@ describe('flat row: the whole width', () => {
     }
     const nameItem = item(name)
     const timeItem = item(time)
-    // Side by side, the time next to the name
     expect(nameItem.nextElementSibling).toBe(timeItem)
-    // Nothing spreads the two ends or pushes the time to the edge
     expect(getComputedStyle(head).justifyContent).not.toBe('space-between')
     expect(pushesToEnd(timeItem)).toBe(false)
     expect(grows(timeItem)).toBe(false)
@@ -200,9 +174,6 @@ describe('flat row: the strip above the row on hover', () => {
     render({ toolbar: <button type="button">More</button> })
     const style = getComputedStyle(toolbarSlot())
     expect(style.right).toMatch(/^-?\d/)
-    // Its bottom at or just under the top edge: `bottom: 100%`-like (or any
-    // set bottom that is not negative), or a negative `top`; a top of 0 or
-    // more would sit on the time.
     const hasBottom = /^-?\d|^calc/.test(style.bottom)
     const isAbove = hasBottom
       ? !isNegative(style.bottom)
@@ -242,9 +213,6 @@ describe('flat row: the strip above the row on hover', () => {
       '[data-message-hover-reactions]'
     )
     if (!quick) throw new Error('no quick reactions')
-    // Same strip: drawn inside the slot of the toolbar, side by side, or
-    // anchored elsewhere than the toolbar (not both on the same right edge
-    // at the same height)
     const slot = toolbarSlot()
     const sameStrip = slot.contains(quick)
     const q = getComputedStyle(quick)

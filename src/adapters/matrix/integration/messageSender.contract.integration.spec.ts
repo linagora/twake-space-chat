@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { describeMessageSenderContract } from '@/application/ports/contracts/MessageSender.contract'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'

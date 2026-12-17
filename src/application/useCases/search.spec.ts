@@ -49,7 +49,6 @@ describe('searchMessages', () => {
 
   it('finds what this device read before, and what it holds now, newest first', async () => {
     const { search, searchIndex } = setup()
-    // Read in an earlier session, out of the timeline held now
     await searchIndex.saveEntries([
       {
         roomId: '!a',
@@ -113,10 +112,7 @@ describe('searchMessages', () => {
   })
 })
 
-// Issue #881: a room in the clear is searched on the server too, as the
-// Flutter client does; an encrypted one never leaves the device (D21)
 describe('searchMessages, with the search of the server', () => {
-  /** A message the server finds in `!a`, sent at its number. */
   const onServer = (
     messageId: string,
     text: string,
@@ -138,7 +134,6 @@ describe('searchMessages, with the search of the server', () => {
     hasServerSearch = true
   }: {
     isEncrypted?: boolean
-    /** The room is in the room list: its encryption is known. */
     isListed?: boolean
     hasServerSearch?: boolean
   } = {}): {
@@ -148,7 +143,6 @@ describe('searchMessages, with the search of the server', () => {
   } => {
     const chatRepository = new InMemoryChatRepository({
       rooms: isListed ? [aRoom({ id: '!a', isEncrypted })] : [],
-      // Only this message is held: the older ones were never read here
       messages: { '!a': [makeMessage('$5', 'the owner of the room')] },
       olderPages: { '!a': [[makeMessage('$1', 'lunch')]] }
     })
@@ -174,7 +168,6 @@ describe('searchMessages, with the search of the server', () => {
     const { search, server } = setup()
     server.entries.push(
       onServer('$7', 'owner again'),
-      // Also held on the device: shown once
       onServer('$5', 'the owner of the room', { senderId: '@a:t' }),
       onServer('$3', 'an owner, long ago')
     )
@@ -280,7 +273,6 @@ describe('searchOlderMessages', () => {
   } => {
     const chatRepository = new InMemoryChatRepository({
       messages: { '!a': [makeMessage('$900', 'recent')] },
-      // The last page is the nearest one
       olderPages: { '!a': olderPages }
     })
     const analytics = new InMemoryAnalytics()
@@ -362,7 +354,6 @@ describe('searchOlderMessages', () => {
       new AbortController().signal
     )
 
-    // $500 is found one page in; the page of $1 is never needed
     expect(
       result.ok && result.messages.map(message => message.messageId)
     ).toEqual(['$500'])
@@ -371,7 +362,6 @@ describe('searchOlderMessages', () => {
       query('before'),
       new AbortController().signal
     )
-    // Reading on reaches $1, hidden: the history counts as read to its start
     expect(rest).toMatchObject({ ok: true, stop: 'start', messages: [] })
   })
 
@@ -415,7 +405,6 @@ describe('searchAllMessages', () => {
       entry('!b', '$2', 'the Quantum plan'),
       entry('!b', '$3', 'lunch')
     ])
-    // Held now, never indexed: the first sync does not feed the index
     const chatRepository = new InMemoryChatRepository({
       messages: { '!c': [makeMessage('$9', 'quantum leap')] }
     })
@@ -431,8 +420,6 @@ describe('searchAllMessages', () => {
   })
 })
 
-// Need of 2026-11-09 (« every action tracked »): a search of every room is an
-// event with how much it found, never what was searched, not even its length
 describe('searchAllMessages tracking', () => {
   const setup = (): {
     search: ReturnType<typeof makeSearchAllMessages>

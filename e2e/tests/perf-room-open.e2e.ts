@@ -6,14 +6,6 @@ import { signIn, type Fixtures } from './flows'
 import { openRoomMedian, recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
-/**
- * Time from the click on a room to its first message (docs/performance.md):
- * the first paint waits for neither the probe of older history nor the
- * reading back of a sync window of state events. On the `perf` account of
- * `scripts/seed-large.mjs`; the second room comes from
- * `scripts/seed-empty-window.mjs` and its test skips without it. Run with
- * `npx e2e run perf-room-open` (tag `perf`). The ceilings are generous.
- */
 const NORMAL_ROOM = 'Perf 5000'
 const EMPTY_WINDOW_ROOM = 'Perf empty window'
 const NORMAL_OPEN_MS = 1500
@@ -26,7 +18,6 @@ afterEach(async ({ browser }) => {
   if (isSeeded) await expectNoAxeViolations(browser)
 })
 
-/** Measured in the page (perfRecord.ts), not through the driver. */
 async function openedInMs(
   fixtures: Fixtures,
   name: string

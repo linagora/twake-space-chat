@@ -6,11 +6,6 @@ import {
 } from '@/application/ports/Encryption'
 import { type Result } from '@/domain/result'
 
-/**
- * « /discardsession »: the next message of this device to the room goes out
- * with a new encryption session. The assistant asks for it when it no longer
- * accepts the keys of a message. Nothing is sent to the room.
- */
 export type DiscardRoomSession = (
   roomId: string,
   input: InputMethod

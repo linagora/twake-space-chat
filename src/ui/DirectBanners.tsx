@@ -14,27 +14,18 @@ import { addressBookQuery, refreshAccount } from './queries'
 import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/**
- * The press that adds the person to the address book of ToM, and what came
- * of it: a toast once done, an error toast, kept until closed, when it
- * failed (a menu item has no room for an error). A TanStack Query mutation;
- * the book is read again after a success.
- * Used by useAddContactMenuItem.
- */
 function useAddContact(userId: string, name: string): () => void {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const add = useMutation({
     mutationFn: () =>
-      // Their Matrix name may be longer than a name typed here (D351)
       app.contacts.addContact?.(
         { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
         'pointer'
       ) ?? Promise.resolve(null),
     onSuccess: result => {
       if (result?.ok === false) {
-        // A toast says it, until closed (WCAG 2.2.1)
         showActionFailed(t, result.error, 'add-contact-problem')
       } else {
         if (result)
@@ -53,31 +44,19 @@ function useAddContact(userId: string, name: string): () => void {
   }
 }
 
-/**
- * « Add to contacts », an item of the « … » of the header of a direct
- * message with someone who is not in the contacts of the user (ToM), on a
- * phone only (D586); a larger screen has the row of their Contact info
- * (`ContactBookAction`). The toast that says it is done, or failed, goes to
- * the queue of toasts (`showToast`).
- * Used by useAddContact of ChatPaneTop, which ChatPane hands to
- * RoomHeaderMenu.
- */
 export function useAddContactMenuItem({
   isOn,
   userId,
   name
 }: {
-  /** False but on a phone, in a direct message that offers it. */
   isOn: boolean
   userId: string
   name: string
 }): { label: string; onClick: () => void } | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  // Read on a phone only: nothing else offers the person to the contacts
   const book = useQuery({ ...addressBookQuery(app, accountKey), enabled: isOn })
   const addNow = useAddContact(userId, name)
-  // Offered once the book is read without them (no item flashing for a contact)
   const isOffered =
     isOn &&
     app.contacts.addContact !== null &&
@@ -86,7 +65,6 @@ export function useAddContactMenuItem({
   return isOffered ? { label: t('header.addContact'), onClick: addNow } : null
 }
 
-/** In place of the composer: the other person is blocked (D186). */
 export function UnblockBar({
   userId,
   name
@@ -146,10 +124,6 @@ export function UnblockBar({
   )
 }
 
-/**
- * In place of the composer: the other person left the direct message, as
- * Synapse makes a deactivated account do (D186).
- */
 export function UnavailableNotice(): ReactElement {
   const { t } = useI18n()
   return (

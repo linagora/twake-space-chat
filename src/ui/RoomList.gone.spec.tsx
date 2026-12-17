@@ -68,7 +68,6 @@ jest.mock('./VoiceRooms', () => ({
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
-// Its search field needs the i18n of twake-mui: a bare input stands in
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
   SidebarHeader: ({
     search

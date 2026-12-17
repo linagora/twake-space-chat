@@ -6,10 +6,6 @@ import itLocale from '@/locales/it.json'
 import ru from '@/locales/ru.json'
 import vi from '@/locales/vi.json'
 
-/*
- * Need of 2026-12-10 (Clément): the words of a call started without ringing
- * exist in the seven languages, as `call.start` does.
- */
 const read = (dictionary: unknown, path: string): unknown =>
   path
     .split('.')

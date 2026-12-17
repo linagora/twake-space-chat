@@ -6,7 +6,6 @@ import { toIndexedMessage, type IndexedMessage } from '@/domain/search'
 import { isShownMessage } from './isShownMessage'
 import { toMessage } from './readMessages'
 
-/** `POST /search` of the homeserver, for one room (issue #881). */
 export class MatrixServerSearch implements ServerSearch {
   readonly #client: MatrixClient
 
@@ -32,7 +31,6 @@ export class MatrixServerSearch implements ServerSearch {
         }
       }
     })
-    // ponytail: one page; next_batch is not followed
     const results = response.search_categories.room_events.results ?? []
     const mapper = this.#client.getEventMapper()
     return results

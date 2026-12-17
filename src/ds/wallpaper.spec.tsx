@@ -11,7 +11,6 @@ function backgroundOf(scheme: 'light' | 'dark'): string {
   renderWithTheme(
     <Box data-testid="wallpaper" sx={theme => wallpaper(theme)} />
   )
-  // The provider writes the scheme of its theme on the root as it mounts
   document.documentElement.dataset.theme = scheme
   return getComputedStyle(screen.getByTestId('wallpaper')).backgroundColor
 }

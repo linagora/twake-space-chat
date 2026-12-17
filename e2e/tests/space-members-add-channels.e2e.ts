@@ -1,6 +1,3 @@
-// D952: the owner of a space lets its members add their channels
-// (m.space.child at users_default in the power levels of the space); a member
-// who administers their own channel then moves it into the space.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -119,14 +116,12 @@ test('a member who administers their channel moves it into a space whose members
   await showRoomInfo({ screen })
   await openRoomEdit({ screen })
 
-  // Off: the space is not offered to a member
   await screen.getByRole('button', { name: 'Move to a Space' }).click()
   const closed = screen.getByRole('dialog', { name: 'Move to a Space' })
   await expect(closed.getByRole('treeitem', { name: 'No space' })).toBeVisible()
   await expect(closed.getByRole('treeitem', { name: space })).toHaveCount(0)
   await browser.keyboard.press('Escape')
 
-  // The owner turns it on (as the switch does)
   const levels = await powerLevels(spaceId, alice)
   await api('PUT', stateUrl(spaceId, 'm.room.power_levels'), alice, {
     ...levels,

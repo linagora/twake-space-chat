@@ -1,28 +1,16 @@
-// Worst-case data shaped as Matrix gives it (break-ui audit, report E, Emil
-// skills audit asked by Clément, 2026-11-09): people with no display name
-// (the app shows their Matrix id), with a 200-character name, in Arabic, a
-// bot; and the checks of what the screen does with them. Each test makes its
-// own people and rooms: the demo data stays as seeded.
 import { type Browser } from '@e2e-dev/web'
 
 import { login, registerStranger } from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 
-/**
- * A localpart with no break opportunity (no hyphen, no space): a bridged or
- * federated account that shows as `@a_very_long…:localhost`, 80+ characters,
- * wider than a bubble or a line of a 360 px phone.
- */
 export const LONG_LOCALPART =
   'a_very_long_localpart_of_a_bridged_user_on_a_federated_homeserver_'
 
-/** A display name of 200 characters, with spaces, as people write them. */
 export const LONG_NAME = 'Aleksandra Wiśniewska-Kowalczyk (Linagora — Product) '
   .repeat(4)
   .slice(0, 200)
 
-/** A name with no break opportunity at all: one word of 120 characters. */
 export const UNBREAKABLE = 'Benachrichtigungseinstellungen'.repeat(4)
 
 async function call(
@@ -49,10 +37,6 @@ export interface Person {
   token: string
 }
 
-/**
- * A new account named `displayName`; with null, none at all (Synapse clears
- * the name given at registration on an empty one): the app shows its id.
- */
 export async function registerPerson(
   prefix: string,
   displayName: string | null
@@ -67,10 +51,6 @@ export async function registerPerson(
   return { userId: strangerId, token: stranger }
 }
 
-/**
- * A room of alice where `people` joined after her invitation; named `name`,
- * or, with null, unnamed: then it goes by the name of the others.
- */
 export async function aliceRoomWith(
   name: string | null,
   people: readonly Person[]
@@ -94,7 +74,6 @@ export async function aliceRoomWith(
 
 let sequence = 0
 
-/** `person` sends an event of `type` to the room; its id. */
 export async function sends(
   person: Person,
   roomId: string,
@@ -111,7 +90,6 @@ export async function sends(
   return json.event_id as string
 }
 
-/** `person` writes `text`, in the thread of `threadId` when given; its id. */
 export function says(
   person: Person,
   roomId: string,
@@ -127,7 +105,6 @@ export function says(
   })
 }
 
-/** `person` rings the room (MSC4075), as bobRings does for bob. */
 export function rings(person: Person, roomId: string): Promise<string> {
   return sends(person, roomId, 'org.matrix.msc4075.rtc.notification', {
     notification_type: 'ring',
@@ -137,11 +114,6 @@ export function rings(person: Person, roomId: string): Promise<string> {
   })
 }
 
-/**
- * The elements `selector` matches that are wider inside than their box
- * (scrollWidth > clientWidth + 1): text that pushes out of a line, a
- * bubble, a dialog. Each as its test id and the two widths.
- */
 export function overflowingAcross(
   browser: Browser,
   selector: string
@@ -156,13 +128,6 @@ export function overflowingAcross(
   }, selector)
 }
 
-/**
- * Whether `text`, inside the first element of `rootSelector` that holds it,
- * is drawn whole where the user sees it: its glyphs inside every box above
- * it that clips (an ellipsis, a bubble), not cut away. False when absent.
- * `holding`: the root must also hold that text (one row among others that
- * hold `text` too).
- */
 export function isTextInView(
   browser: Browser,
   rootSelector: string,
@@ -205,11 +170,6 @@ export function isTextInView(
   )
 }
 
-/**
- * The `text-transform` of the first letter of the elements of `selector`
- * whose text starts with `start`: « uppercase » for a name given its
- * capital (D209), « none » for an id left as it is (D383).
- */
 export function firstLetterTransforms(
   browser: Browser,
   selector: string,
@@ -226,11 +186,6 @@ export function firstLetterTransforms(
   )
 }
 
-/**
- * The computed `direction` of the deepest element of `selector` whose text
- * is `text`, or that holds it: « rtl » for Arabic or Hebrew set apart by
- * `dir="auto"` or `<bdi>`; '' when none.
- */
 export function directionOf(
   browser: Browser,
   selector: string,

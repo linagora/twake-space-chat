@@ -18,7 +18,6 @@ import { isNameTooLong } from '@/domain/text'
 
 import { tracked } from './tracked'
 
-/** `signal` cancels a search the user typed past (#1363). */
 export type SearchContacts = (
   query: string,
   input: InputMethod,
@@ -27,14 +26,12 @@ export type SearchContacts = (
 
 export type FetchAddressBook = () => Promise<readonly Contact[]>
 
-/** The contacts screen: the address book of the user, by name. */
 export function makeFetchAddressBook(deps: {
   directory: Directory
 }): FetchAddressBook {
   return () => deps.directory.fetchAddressBook()
 }
 
-/** The search of people. The query is not tracked: only that a search ran. */
 export function makeSearchContacts(deps: {
   directory: Directory
   analytics: Analytics
@@ -62,7 +59,6 @@ export type InviteContact = (
   input: InputMethod
 ) => Promise<Result<InviteContactError>>
 
-/** Invites somebody who has no account yet, by e-mail or phone number. */
 export function makeInviteContact(deps: {
   directory: Directory
   analytics: Analytics
@@ -71,7 +67,6 @@ export function makeInviteContact(deps: {
 
   return async (contact, input) => {
     const target = parseInvitationTarget(contact)
-    // The address is personal data: only the medium is tracked
     analytics.track({
       name: 'invitation_sent',
       medium: target?.medium ?? 'unknown',
@@ -97,10 +92,6 @@ export type FetchPerson = (userId: string) => Promise<Contact | null>
 const serverOf = (userId: string): string =>
   userId.slice(userId.indexOf(':') + 1)
 
-/**
- * What ToM knows of a person (e-mail, phone), for their card: the own ToM for
- * the own server, the ToM of their server for another (D953).
- */
 export function makeFetchPerson(deps: {
   directory: Directory
   remotePeople: RemotePeople
@@ -116,14 +107,9 @@ export function makeFetchPerson(deps: {
 export type FetchMeetingAttendees = (
   roomId: string,
   ownUserId: string,
-  /** The address book the caller already holds; absent: read from ToM. */
   addressBook?: readonly Contact[]
 ) => Promise<MeetingAttendees>
 
-/**
- * Who a meeting of a room invites. The address book gives the addresses of the
- * organisation, where `/user_info` hides those a person keeps private (D672).
- */
 export function makeFetchMeetingAttendees(deps: {
   roomManagement: Pick<RoomManagement, 'fetchMembers'>
   directory: Directory | null
@@ -137,7 +123,6 @@ export function makeFetchMeetingAttendees(deps: {
   }
 }
 
-/** `name_too_long`: past `MAX_NAME_LENGTH` (D351). */
 export type ContactNameError = SaveContactError | 'name_too_long'
 
 export type AddContact = (
@@ -145,7 +130,6 @@ export type AddContact = (
   input: InputMethod
 ) => Promise<Result<ContactNameError>>
 
-/** Adds a person to the address book of the user. */
 export function makeAddContact(deps: {
   directory: Directory
   analytics: Analytics
@@ -170,7 +154,6 @@ export type UpdateContact = (
   input: InputMethod
 ) => Promise<Result<ContactNameError>>
 
-/** Renames a person of the address book of the user (the only field ToM keeps). */
 export function makeUpdateContact(deps: {
   directory: Directory
   analytics: Analytics
@@ -194,7 +177,6 @@ export type RemoveContact = (
   input: InputMethod
 ) => Promise<Result<SaveContactError>>
 
-/** Takes a person out of the address book of the user. */
 export function makeRemoveContact(deps: {
   directory: Directory
   analytics: Analytics
@@ -212,7 +194,6 @@ export function makeRemoveContact(deps: {
 
 export type FetchSentInvitations = () => Promise<readonly SentInvitation[]>
 
-/** The invitations the user sent, with what became of them. */
 export function makeFetchSentInvitations(deps: {
   directory: Directory
 }): FetchSentInvitations {

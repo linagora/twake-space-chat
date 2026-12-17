@@ -11,10 +11,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { ChatAppProvider } from '@/ui/chatAppContext'
 
-/**
- * Renders `ui` as @me:localhost in a ChatApp whose presence reads `statuses`
- * (user id to status_msg). Used by the specs of the status emoji (2026-12-15).
- */
 export function renderWithStatuses(
   ui: ReactElement,
   statuses: Record<string, string>,

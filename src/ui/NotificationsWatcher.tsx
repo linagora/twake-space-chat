@@ -15,10 +15,6 @@ import { useSyncWebPush } from './useSyncWebPush'
 
 const FAVICON_SIZE = 32
 
-/**
- * A blue round icon, with a red dot when something waits: drawn, so that
- * there is no file to host and the badge needs no second image.
- */
 function drawFavicon(hasUnread: boolean): string {
   const canvas = document.createElement('canvas')
   canvas.width = FAVICON_SIZE
@@ -51,12 +47,6 @@ function setFavicon(href: string): void {
   link.href = href
 }
 
-/**
- * Notifications of the browser for what arrives elsewhere, the count of
- * unread rooms in the title of the tab, and a dot on its icon. For an account
- * not on screen (D373), `onOpenRoom` puts it on screen at the room clicked,
- * and the title stays the one of the account on screen.
- */
 export function NotificationsWatcher({
   onOpenRoom
 }: {
@@ -73,16 +63,13 @@ export function NotificationsWatcher({
   const pathname = useRef(location.pathname)
   pathname.current = location.pathname
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  // A broken escape in the address names no room (#1446)
   const openSegment = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
   const openRoomId = openSegment ? safeDecode(openSegment) : null
-  // A chat deleted by the user is out of the list, not out of the tab title
   const { data: openView } = useQuery({
     ...chatViewQuery(app, accountKey, openRoomId ?? ''),
     enabled: openRoomId !== null
   })
 
-  // A supervised bot account never notifies (D946)
   useEffect(
     () =>
       isSupervised
@@ -103,14 +90,11 @@ export function NotificationsWatcher({
     [app, navigate, t, isBackground, userId, isSupervised]
   )
 
-  // Notifications with the tab closed follow this device; kept in line at
-  // start. The permission itself is asked by NotificationPrompt, on a click
   const syncWebPush = useSyncWebPush()
   useEffect(() => {
     if (!isSupervised) void syncWebPush()
   }, [syncWebPush, isSupervised])
 
-  // The same total as the Chat badge (D182), with the other accounts (D373)
   let { unreadCount } = computeTotalUnread(
     (rooms ?? []).map(entry => entry.unread)
   )
@@ -120,7 +104,6 @@ export function NotificationsWatcher({
     unreadCount += waiting.unreadCount
     hasUnread ||= waiting.hasUnread
   }
-  // The title names the view (RGAA 8.6), after the count of unread messages
   const view =
     routeTitle(location.pathname, t) ??
     (openRoomId

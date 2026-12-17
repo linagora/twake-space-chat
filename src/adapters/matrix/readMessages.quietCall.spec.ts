@@ -1,15 +1,3 @@
-// A call started without ringing (Clément, 2026-12-10): MSC4075
-// `notification_type: "notification"`. The conversation shows it as a call
-// card, so the others join when they want: who started it (incoming for the
-// others, outgoing for the caller, the video or audio intent), `ongoing`
-// while someone is in the call, `ended` after (new outcome, « Call ended »).
-// Never « Missed call »: nobody was rung. In a channel the call thread root
-// (D105) already is the card of the call (D806): no second card for the
-// notification.
-//
-// Shape assumed: `Message.call` of the notification event, `CallLine.outcome`
-// gains 'ended', and `CallLine.isQuiet: true` marks the card of a call started
-// without ringing (the card then names who started it).
 import { EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { readMessages } from './readMessages'

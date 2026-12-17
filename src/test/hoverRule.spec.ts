@@ -1,10 +1,3 @@
-// Need of 2026-12-03 (Emil audit, touch, D634): a touch screen has no hover,
-// so the browser fakes one that a tap leaves until the next tap elsewhere.
-// Every hover of `src/ds/` goes through `src/ds/hover.ts`: under
-// `[CAN_HOVER]`, or as the hover of a MUI button that resets itself under
-// `[CANNOT_HOVER]`. A bare `'&:hover'` is refused by the linter, which is
-// what this spec tries on small samples (the real tree is `npm run lint`).
-// The deliberate exceptions of the tree (PollCard, D634; AttachmentStrip)
 // carry their own `eslint-disable` with the reason.
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -38,7 +31,6 @@ interface Reported {
   hover: string[]
 }
 
-/** What ESLint of the repo says about each sample, as a file of `src/ds/`. */
 function lintSamples(): Record<string, Reported> {
   const script = `
     import { ESLint } from 'eslint'

@@ -21,7 +21,6 @@ import { type Result } from '@/domain/result'
 export class InMemoryEncryption implements Encryption, Verification {
   readonly submittedKeys: string[] = []
   restoreCount = 0
-  /** Backups made for an account whose setup was cut short. */
   createdBackups = 0
   #security: DeviceSecurity
   readonly #validKey: string
@@ -36,11 +35,8 @@ export class InMemoryEncryption implements Encryption, Verification {
     validKey: string
     security?: DeviceSecurity
     restoreError?: RestoreHistoryError
-    /** The key a setup makes; the valid one unless the tests say otherwise. */
     setUpKey?: string
-    /** Makes every setup fail so, as a refused upload would. */
     setUpError?: SetUpRecoveryError
-    /** The first verifications find no backup yet, as during a start race. */
     backupReadyAfter?: number
   }) {
     this.#backupReadyAfter = options.backupReadyAfter ?? 0
@@ -64,7 +60,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve(this.#security)
   }
 
-  /** Read only, as the adapter: no key kept, the device never verified. */
   fetchKeyOpensStorage(recoveryKey: string): Promise<boolean | null> {
     return Promise.resolve(recoveryKey === this.#validKey)
   }
@@ -118,7 +113,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     )
   }
 
-  /** Set by the tests: the verification the other device shows. */
   verification: DeviceVerification | null = null
   readonly verificationRequests: (string | null)[] = []
   readonly comparisons: boolean[] = []
@@ -139,7 +133,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve({ ok: true })
   }
 
-  /** Set by the tests: what the user may do with each person. */
   readonly userTrust = new Map<string, UserTrust>()
   readonly personRequests: [string, string][] = []
 
@@ -194,7 +187,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve({ ok: true })
   }
 
-  /** The codes this device scanned, for the tests. */
   readonly scannedCodes: Uint8Array[] = []
 
   saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>> {
@@ -222,7 +214,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve({ ok: true })
   }
 
-  /** The devices of the user: set by the tests, this one first. */
   devices: Device[] = []
   readonly removedDevices: string[] = []
   resetCount = 0
@@ -272,7 +263,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     })
   }
 
-  /** Users whose new identity waits for an approval: set by the tests. */
   readonly changedIdentities = new Set<string>()
 
   fetchIdentityNeedsApproval(userId: string): Promise<boolean> {
@@ -296,7 +286,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     }
   }
 
-  /** For the tests: the identity or the devices of that user changed. */
   changeIdentity(userId: string): void {
     for (const entry of this.#identityListeners) {
       if (entry.userId === userId) entry.listener()
@@ -308,10 +297,8 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve()
   }
 
-  /** The master keys the other users publish, as set by the tests. */
   readonly masterKeys = new Map<string, string>()
   readonly trustedDevices: { userId: string; deviceId: string }[] = []
-  /** The devices (`userId/deviceId`) their owner did not sign. */
   readonly unsignedDevices = new Set<string>()
 
   fetchDeviceVerified(userId: string, deviceId: string): Promise<boolean> {
@@ -341,7 +328,6 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve({ ok: true })
   }
 
-  /** The encrypted rooms, as set by the tests, and the sessions dropped. */
   readonly encryptedRooms = new Set<string>()
   readonly discardedSessions: string[] = []
 

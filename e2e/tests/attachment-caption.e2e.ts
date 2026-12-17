@@ -12,7 +12,6 @@ import {
   registerStranger
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -34,16 +33,13 @@ test('the text typed before attaching a photo stays, and becomes its caption, in
   await screen.getByTestId('composer-input').fill(typed)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
 
-  // No dialog: the photo waits above the field, which keeps its text
   await expect(screen.getByTestId('composer-attachment')).toBeVisible()
   await expect(screen.getByTestId('attachment-dialog')).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toHaveText(typed)
-  // Nothing left before Send
   expect((await bobReadsLastContent(roomId)).body).toBe('Show me')
 
   await screen.getByTestId('composer-send').click()
 
-  // One message: the image with that text; the composer is empty again
   await expect(
     screen.getByTestId('image-preview').getByRole('img')
   ).toBeVisible({ timeout: 30_000 })
@@ -71,7 +67,6 @@ test('a photo waits as a square above the field: it opens alone in the viewer, a
   const tile = screen.getByTestId('composer-attachment')
   await expect(tile.getByRole('img')).toBeVisible()
 
-  // The square opens the picture, alone: no way through the room's images
   await tile.getByRole('button', { name: 'Open photo.png' }).click()
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer).toBeVisible()
@@ -82,7 +77,6 @@ test('a photo waits as a square above the field: it opens alone in the viewer, a
   await expect(viewer).toHaveCount(0)
   await expect(tile).toBeVisible()
 
-  // The cross takes it off; the field has the focus again; nothing is sent
   await tile.getByRole('button', { name: 'Remove photo.png' }).click()
   await expect(tile).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeFocused()
@@ -103,7 +97,6 @@ test('several files make several squares, and the text goes with the last one as
   await screen.getByTestId('composer-file').setInputFiles([PHOTO, PHOTO])
   await expect(screen.getByTestId('composer-attachment')).toHaveCount(2)
   await screen.getByTestId('composer-input').fill(`Two photos ${stamp}`)
-  // Taking one off leaves the other
   await screen
     .getByTestId('composer-attachment')
     .first()
@@ -141,7 +134,6 @@ test('a file that is not a picture waits as a square with an icon and its name, 
     tile.getByRole('button', { name: 'Open notes.txt' })
   ).toHaveCount(0)
 
-  // A file goes without a caption
   await screen.getByTestId('composer-send').click()
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
@@ -164,12 +156,10 @@ test('a user mentions someone in the caption of a photo', async ({
   await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
   await caption.press('Enter')
   await expect(caption).toHaveValue('bob ')
-  // Enter picked the person: the photo still waits
   await expect(screen.getByTestId('composer-attachment')).toBeVisible()
   await caption.pressSequentially(`look ${stamp}`)
   await screen.getByTestId('composer-send').click()
 
-  // Sent as a real mention: m.mentions and a link to the person
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
     .toMatchObject({
@@ -181,7 +171,6 @@ test('a user mentions someone in the caption of a photo', async ({
       ) as string
     })
 
-  // Drawn as a link to the person, as in a text message
   await expect(
     screen
       .getByTestId('message')
@@ -236,7 +225,6 @@ test('a long caption grows on several lines, and Enter sends it', async ({
   const caption = screen.getByTestId('composer-input')
   await caption.pressSequentially(`First line ${stamp}`)
   const oneLine = (await caption.boundingBox())?.height ?? 0
-  // Shift+Enter goes to a new line: the field grows, the whole text shows
   await caption.press('Shift+Enter')
   await caption.pressSequentially('Second line')
   await expect
@@ -244,7 +232,6 @@ test('a long caption grows on several lines, and Enter sends it', async ({
     .toBeGreaterThan(oneLine)
   await expect(screen.getByTestId('composer-attachment')).toBeVisible()
 
-  // Enter sends, as in the composer
   await caption.press('Enter')
   await expect(screen.getByTestId('composer-attachment')).toHaveCount(0)
   await expect
@@ -272,7 +259,6 @@ test('an SVG shows as an image drawn from a PNG, its script never runs', async (
 
   const preview = screen.getByTestId('image-preview')
   await expect(preview).toBeVisible({ timeout: 30_000 })
-  // Drawn from a PNG: the script of the SVG never runs
   await expect(screen.getByTestId('timeline')).not.toContainText('pwned')
   expect(await browser.evaluate(() => document.title)).not.toBe('pwned')
 })

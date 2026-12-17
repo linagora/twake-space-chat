@@ -1,10 +1,6 @@
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type IndexedMessage, type SearchFilter } from '@/domain/search'
 
-/**
- * The search index behind a message port: the indexing and the search run in
- * a worker, off the main thread. One request, one answer, by id.
- */
 type SearchIndexRequest =
   | { id: number; method: 'saveEntries'; entries: readonly IndexedMessage[] }
   | { id: number; method: 'deleteEntry'; messageId: string }
@@ -16,7 +12,6 @@ type SearchIndexRequest =
     }
   | { id: number; method: 'close' }
 
-/** A request before it gets its id. */
 type SearchIndexCall = SearchIndexRequest extends infer R
   ? R extends SearchIndexRequest
     ? Omit<R, 'id'>
@@ -26,15 +21,12 @@ type SearchIndexCall = SearchIndexRequest extends infer R
 type SearchIndexAnswer =
   { id: number; result: unknown } | { id: number; error: string }
 
-/** The first message of the port: the database the worker opens. */
 export interface SearchIndexInit {
   method: 'init'
   name: string
-  /** The key that seals the entries, 32 bytes. */
   key: Uint8Array
 }
 
-/** What a `Worker`, a `MessagePort` and a worker's `self` have in common. */
 export interface MessagePortLike {
   postMessage(message: unknown): void
   addEventListener(
@@ -43,7 +35,6 @@ export interface MessagePortLike {
   ): void
 }
 
-/** Answers the requests of a port with the index given. Runs in the worker. */
 export function serveSearchIndex(
   port: MessagePortLike,
   index: SearchIndex & { close?: () => Promise<void> }
@@ -76,7 +67,6 @@ export function serveSearchIndex(
   })
 }
 
-/** The index as the application sees it: a proxy to the worker. */
 export class WorkerSearchIndex implements SearchIndex {
   readonly #port: MessagePortLike
   readonly #pending = new Map<
@@ -126,7 +116,6 @@ export class WorkerSearchIndex implements SearchIndex {
     })) as readonly IndexedMessage[]
   }
 
-  /** Lets the worker release the database, so that it can be deleted. */
   async close(): Promise<void> {
     await this.#send({ method: 'close' })
   }

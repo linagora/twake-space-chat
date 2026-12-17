@@ -1,7 +1,3 @@
-// In a meeting the band of the pinned messages is not needed (Clément,
-// 2026-11-25): it shows above the conversation, goes while the user is in
-// the call of the room, and comes back once the user left it. Written for
-// the nightly run (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

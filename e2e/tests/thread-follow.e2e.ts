@@ -1,6 +1,3 @@
-// Follow, mute and unfollow a thread (DECISION.md D60): a thread of someone
-// else, followed explicitly, shows in the activity view; muted, it writes a
-// push rule; unfollowed, it leaves the activity view.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -30,7 +27,6 @@ test('a user follows a thread of others, mutes it, then unfollows it', async ({
     .getByTestId('thread-card')
     .click({ timeout: 30_000 })
   const panel = screen.getByTestId('thread-panel')
-  // Follow and mute live in the « … » menu of the thread window
   const menu = async (): Promise<void> => {
     await panel.getByTestId('thread-menu').click()
   }
@@ -38,7 +34,6 @@ test('a user follows a thread of others, mutes it, then unfollows it', async ({
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
   await expect(card).toHaveCount(0)
 
-  // The activity view takes the place of the room list: back to the rooms
   await screen.getByTestId('nav-chat').click()
   await openRoom({ screen }, room)
   await screen
@@ -53,8 +48,6 @@ test('a user follows a thread of others, mutes it, then unfollows it', async ({
     screen.getByRole('menuitem', { name: 'Unfollow the thread' })
   ).toBeVisible()
   await browser.keyboard.press('Escape')
-  // The window of the thread sits over the right of the cards: closed, as a
-  // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
   await screen.getByTestId('nav-chat').click()
   await screen.getByTestId('nav-activity').click()

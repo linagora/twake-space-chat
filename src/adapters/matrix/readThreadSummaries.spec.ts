@@ -66,7 +66,6 @@ describe('readThreadSummaries', () => {
       ],
       false
     )
-    // Sliding sync does not send the root again: its count stays at 1
     jest.spyOn(thread, 'length', 'get').mockReturnValue(1)
 
     expect(readThreadSummaries(room, ME)[0]).toMatchObject({
@@ -182,9 +181,6 @@ describe('readThreadSummaries', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #14), asked by Clément, 2026-11-09:
-// the last author of a thread with U+202E in their name would turn around
-// the text after it on the thread card (D632).
 describe('readThreadSummaries, a name that would turn the text around it', () => {
   it('shows the last author without the reversing character', () => {
     const room = makeRoom()
@@ -209,7 +205,6 @@ describe('readThreadSummaries, a name that would turn the text around it', () =>
     )
     thread.addEvents([makeEvent('$r1', CLEMENT, 'answer', '$root', 10)], false)
 
-    // The name read in order; the SDK may add the Matrix id after it
     const name = readThreadSummaries(room, ME)[0]?.lastReply?.senderName
     expect(name).toContain('Alicetxt.exe')
     expect(name).not.toContain('\u202E')

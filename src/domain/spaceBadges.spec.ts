@@ -23,7 +23,6 @@ const space = (
 describe('roomBadgeCount', () => {
   it('counts the unread messages, or the mentions of a muted room', () => {
     expect(roomBadgeCount({ unreadCount: 4, mentionCount: 1 })).toBe(4)
-    // computeRoomUnread leaves only the mentions of a muted room
     expect(roomBadgeCount({ unreadCount: 0, mentionCount: 2 })).toBe(2)
     expect(roomBadgeCount({ unreadCount: 0, mentionCount: 0 })).toBe(0)
   })

@@ -1,36 +1,11 @@
 #!/usr/bin/env node
 /* eslint-disable no-console -- a command line tool: its output is the report */
-// Migrates the old rooms of two people to real direct messages: the room goes
-// into the `m.direct` account data of each LOCAL member (Matrix client-server
-// spec, "Direct Messaging"; DECISION.md D418). History is never touched. Dry
-// run by default.
-//
-//   SYNAPSE_URL=https://matrix.example.com ADMIN_TOKEN=… SERVER_NAME=example.com \
-//   LISTENER=@twake-assistant:example.com \
-//   node migrate-direct.mjs [--apply --backup-dir DIR] [--only-a] [--users REGEX] [--csv] [--forget-empty]
-//
-// Class A: the invitation that made the room carried `is_direct: true` (read
-// in the history: the join replaced it in the state). Class B: a heuristic,
-// a room of exactly two people with no name, topic, avatar, space link,
-// app.twake.chat.* marker, bot or listener, and an invite-only join rule.
-// `--only-a` keeps class A alone. Everything else is skipped with a reason.
-//
-// A pair with several candidate rooms (or one already in m.direct) keeps the
-// room with the MOST messages as its direct message (tie: the most recent).
-// The others stay as an archive: out of m.direct, never deleted. An empty one
-// is left and forgotten only with `--forget-empty`.
-//
-// m.direct is merged (union), saved to `--backup-dir` before the write and
-// read again to verify. A user of another server is reported, not touched.
-// Tokens are short, from the admin API, and logged out at the end.
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const BOT = /^@(bot|hermes)_/
-// What counts as a message: a room with only a sticker, a poll or a call event
-// is not empty
 const MESSAGE_TYPES = [
   'm.room.message',
   'm.room.encrypted',
@@ -41,7 +16,6 @@ const MESSAGE_TYPES = [
   'm.rtc.notification',
   'org.matrix.msc4075.rtc.notification'
 ]
-// A room whose state holds anything else is never left, even with no message
 const PLAIN_STATE = new Set([
   'm.room.create',
   'm.room.member',
@@ -52,11 +26,6 @@ const PLAIN_STATE = new Set([
   'm.room.encryption'
 ])
 
-/**
- * Class of a room from its current `state` (events) and a `history` summary:
- * { everHadThirdMember, originalInviteIsDirect, alreadyDirect, messageCount }.
- * Returns { kind: 'A' | 'B', users: [two ids], reason } or { kind: 'skip', reason }.
- */
 export function classify(
   state,
   history = {},
@@ -102,11 +71,6 @@ export function classify(
   return { kind: 'B', users, reason: 'two people, no group marks' }
 }
 
-/**
- * The room that stays the direct message of a pair: the most messages, then
- * the most recent (`lastTs`), then the id (stable). Rooms are
- * { roomId, messageCount, lastTs }. Returns { canonical, others }.
- */
 export function pickCanonical(rooms) {
   const sorted = [...rooms].sort(
     (a, b) =>
@@ -117,11 +81,6 @@ export function pickCanonical(rooms) {
   return { canonical: sorted[0] ?? null, others: sorted.slice(1) }
 }
 
-/**
- * m.direct content after adding the rooms `add` and removing the rooms
- * `remove` under `otherUserId`. Union only: every other key and room stays.
- * Does not change `current`.
- */
 export function mergeDirect(current, otherUserId, add = [], remove = []) {
   const rooms = (current?.[otherUserId] ?? []).filter(
     id => !remove.includes(id)
@@ -130,8 +89,6 @@ export function mergeDirect(current, otherUserId, add = [], remove = []) {
   const { [otherUserId]: _old, ...rest } = current ?? {}
   return rooms.length ? { ...rest, [otherUserId]: rooms } : rest
 }
-
-// --- Synapse ---------------------------------------------------------------
 
 function makeApi(base, adminToken) {
   async function call(path, { token = adminToken, method = 'GET', body } = {}) {
@@ -176,7 +133,6 @@ const enc = encodeURIComponent
 const directPath = user =>
   `/_matrix/client/v3/user/${enc(user)}/account_data/m.direct`
 
-/** Events of the given types, newest first, from the admin messages API. */
 async function events(api, roomId, types) {
   const found = []
   let from
@@ -223,14 +179,11 @@ async function readDirect(api, user, viaToken) {
   )
 }
 
-// --- plan ------------------------------------------------------------------
-
 async function isPlain(api, roomId) {
   const { state } = await api.call(
     `/_synapse/admin/v1/rooms/${enc(roomId)}/state`
   )
   if (!state.every(e => PLAIN_STATE.has(e.type))) return false
-  // Any event that is not state (hangup, reaction, custom…) makes it not empty
   const all = await events(api, roomId)
   return all.every(e => e.state_key !== undefined)
 }
@@ -250,7 +203,6 @@ async function plan(api, { serverName, listener, onlyA, users }) {
     const { state } = await api.call(
       `/_synapse/admin/v1/rooms/${enc(roomId)}/state`
     )
-    // --users REGEX: a pilot on some accounts; the other rooms are not even listed
     const ids = state
       .filter(e => e.type === 'm.room.member')
       .map(e => e.state_key)
@@ -263,8 +215,6 @@ async function plan(api, { serverName, listener, onlyA, users }) {
           ['join', 'invite'].includes(e.content?.membership)
       )
       .map(e => e.state_key)
-    // Already a direct message only when EVERY local member lists it under
-    // the other one; a room listed on one side still needs its other side
     const locals = pair.filter(u => u.endsWith(`:${serverName}`))
     let alreadyDirect = locals.length > 0
     for (const user of locals) {
@@ -294,12 +244,10 @@ async function plan(api, { serverName, listener, onlyA, users }) {
   }
   for (const { users, rooms } of pairs.values()) {
     const locals = users.filter(u => u.endsWith(`:${serverName}`))
-    // A direct message that already exists for the pair competes too
     for (const user of locals) {
       const other = users.find(u => u !== user)
       for (const roomId of (await direct(user))[other] ?? []) {
         if (rooms.some(r => r.roomId === roomId)) continue
-        // A room one of them left is stale: it does not compete
         const { state } = await api
           .call(`/_synapse/admin/v1/rooms/${enc(roomId)}/state`)
           .catch(() => ({ state: [] }))
@@ -365,8 +313,6 @@ function print(rows, csv) {
   const cell = csv ? v => `"${String(v).replaceAll('"', '""')}"` : String
   for (const line of [head, ...lines]) console.info(line.map(cell).join(sep))
 }
-
-// --- apply -----------------------------------------------------------------
 
 async function applyDirect(api, user, ops, backupDir) {
   const before = await readDirect(api, user, true)
@@ -478,7 +424,6 @@ async function main() {
         ? new RegExp(args[args.indexOf('--users') + 1])
         : undefined
     })
-    // A skipped room that is a direct message already shows in its pair
     const shown = rows.filter(
       r =>
         r.action !== 'skip:already_direct' ||

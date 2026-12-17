@@ -22,12 +22,10 @@ const MESSAGE: Message = aMessage({
   isReadByOthers: true
 })
 
-/** A room whose message `$far` lies pages above the latest one. */
 const farHistory = (): InMemoryChatRepository =>
   new InMemoryChatRepository({
     infos: [INFO],
     messages: { '!a': [aMessage({ id: '$latest', sentAt: 100 })] },
-    // Popped from the end: `$far` is three pages above, one page below the first
     olderPages: {
       '!a': [
         [aMessage({ id: '$first', sentAt: 1 })],
@@ -56,8 +54,6 @@ describe('fetchChatView', () => {
     })
   })
 
-  // A pin or a link far back is shown by a jump to it, never by paging the
-  // latest messages back to it (Clément, 2026-11-06)
   it('shows the messages around a message far back, the latest below them', async () => {
     const view = await makeFetchChatView({
       ...chatPorts(farHistory())
@@ -85,13 +81,10 @@ describe('fetchChatView', () => {
     expect(view?.hasNewerMessages).toBe(false)
   })
 
-  // #583: the sync window of a channel holds member joins only, while the
-  // room list shows its last message, asked to the server
   it('reads the history back to a message when the sync window has none', async () => {
     const chatRepository = new InMemoryChatRepository({
       infos: [INFO],
       messages: { '!a': [] },
-      // Popped from the end: two pages of state events, then the message
       olderPages: { '!a': [[MESSAGE], [], []] }
     })
 
@@ -142,9 +135,6 @@ describe('fetchChatView', () => {
     expect(view?.deletedBefore).toBe(20)
   })
 
-  // The account of the side service is invited to a room when a call starts
-  // there (2026-12-10): no person, so no line « X invited it » in the history,
-  // as for the listener of the suggestions (D102)
   it('draws no line for the account of the side service, as for the listener', async () => {
     const side = '@twake-chat-side:t'
     const chatRepository = new InMemoryChatRepository({

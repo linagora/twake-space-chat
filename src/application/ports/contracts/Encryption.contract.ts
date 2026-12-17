@@ -1,29 +1,14 @@
-// One suite of behaviours for `Encryption`, run against the in-memory fake
-// (`npm test`) and against the Matrix adapter on Synapse (`npm run
-// test:integration`). A bug from a gap between the two adds a case here.
-//
-// The subject is a new account on its first device: no recovery key, no key
-// backup yet. Verification flows are `Verification`, not covered here.
 import { type Encryption } from '@/application/ports/Encryption'
 
 export interface EncryptionSubject {
   port: Encryption
-  /** The device the port runs on. */
   currentDeviceId: string
-  /** A room of the user without encryption. */
   plainRoomId: string
-  /** A room of the user with encryption on. */
   encryptedRoomId: string
-  /** Polls `read` until it gives a value: the fake is instant. */
   settle: <T>(read: () => Promise<T | null | false | undefined>) => Promise<T>
-  /** Another member of both rooms, on one device this one never verified. */
   otherMember: {
     userId: string
     deviceId: string
-    /**
-     * The member sets their cross-signing identity up, which signs their
-     * device; gives the master key they publish (unpadded base64).
-     */
     publishIdentity: () => Promise<string>
   }
 }
@@ -69,7 +54,6 @@ export function describeEncryptionContract(
     expect(again).toEqual({ ok: false, error: 'already_set_up' })
   })
 
-  // Issue #1571: Settings tells a stale key kept by ToM from a good one
   it('says the key of its own setup opens the secret storage', async () => {
     const key = await port.createRecoveryKey()
     await port.saveRecoverySetup(key)
@@ -128,8 +112,6 @@ export function describeEncryptionContract(
     })
   })
 
-  // Issue #1448: the « Verified by Twake » badge reads what this device's
-  // encryption says of a device, never who the user is (D212)
   it('says a device of another member it never verified is not verified', async () => {
     const { userId, deviceId } = subject.otherMember
 

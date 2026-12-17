@@ -61,8 +61,6 @@ describe('computeRoomUnread with the flags of the user', () => {
     ).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
 
-  // Clément, 2026-11-09: a room marked unread with nothing new shows a dot,
-  // no number: its count stays the real one and it says it is marked
   it('keeps a room marked unread with nothing new at no count, marked', () => {
     const marked = computeRoomUnread(makeState(), {
       notificationLevel: 'all',
@@ -314,7 +312,6 @@ describe('shownUnreadCount: the count the row of a room shows', () => {
     ['a muted room: its grey count', { unread: unread(0), silentCount: 2 }, 2],
     ['a muted room with nothing new', { unread: unread(0), silentCount: 0 }, 0],
     ['a room read', { unread: unread(0) }, 0],
-    // A dot, no count: no « new messages » line either
     [
       'a room marked unread with nothing new',
       { unread: { ...unread(0), isMarkedUnread: true } },
@@ -333,8 +330,6 @@ describe('emptyReadState', () => {
   })
 })
 
-// « When someone tags me, I need to scroll all messages to find it »: the
-// unread mentions of a room, the oldest first, wherever they are
 describe('listUnreadMentions', () => {
   const state = (): RoomReadState =>
     makeState({

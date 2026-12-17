@@ -5,10 +5,8 @@ import {
   type ReactionSender
 } from './message'
 
-/** The id of a reaction of the user the server has not given one yet. */
 export const PENDING_REACTION_ID = '~pending'
 
-/** The reaction without the user: one less, not theirs any more. */
 const withoutUser = (reaction: Reaction, userId?: string): Reaction => ({
   ...reaction,
   count: reaction.count - 1,
@@ -16,7 +14,6 @@ const withoutUser = (reaction: Reaction, userId?: string): Reaction => ({
   senders: reaction.senders.filter(sender => sender.userId !== userId)
 })
 
-/** The reaction with the user: one more, theirs until the server names it. */
 const withUser = (reaction: Reaction, user: ReactionSender): Reaction => ({
   ...reaction,
   count: reaction.count + 1,
@@ -24,13 +21,6 @@ const withUser = (reaction: Reaction, user: ReactionSender): Reaction => ({
   senders: [...reaction.senders, user]
 })
 
-/**
- * The reactions of a message once the user toggled `key`, as
- * `makeToggleReaction` decides it: the entry of that emoji, whichever way it
- * is spelled (U+FE0F), the user's own first; taken back when it is the
- * user's, else given. An entry nobody gives any more goes; a new emoji comes
- * last. What the screen shows before the server answers.
- */
 export function toggledReactions(
   reactions: readonly Reaction[],
   key: string,
@@ -54,7 +44,6 @@ export function toggledReactions(
     : reactions.filter(reaction => reaction !== same)
 }
 
-/** The messages with `toggledReactions` applied to the one of `messageId`. */
 export function withToggledReaction(
   messages: readonly Message[],
   messageId: string,

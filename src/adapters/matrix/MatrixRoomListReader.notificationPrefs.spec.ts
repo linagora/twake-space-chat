@@ -10,17 +10,10 @@ import { emptyReadState } from '@/domain/readState'
 
 import { MatrixRoomListReader } from './MatrixRoomListReader'
 
-// « Advanced settings » of a room (Clément, 2026-11-20), kept in the global
-// account data `app.twake.chat.room_notification_prefs`:
-// `{ rooms: { "<roomId>": { follow_all_threads?: true, badge_every_message?: true } } }`,
-// a room with both off removed from the map. A change made by another client
-// or tab applies live.
-
 const TYPE = 'app.twake.chat.room_notification_prefs'
 const ROOM = '!room:twake.app'
 const OTHER = '!other:twake.app'
 
-/** A client whose global account data the test holds, as the sync would. */
 function setUp(
   initial?: unknown,
   room: Room | null = null
@@ -70,7 +63,6 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
       followAllThreads: true,
       badgeEveryMessage: true
     })
-    // Off unless the push rule is there (D920): absent counts as off
     expect(flags.suppressRoomMention ?? false).toBe(false)
   })
 
@@ -143,11 +135,9 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
       desktop: true,
       mobile: true
     })
-    // The sync echoes the save
     accountData.set(TYPE, { rooms: { [ROOM]: { badge_every_message: true } } })
     await reader.fetchRoomFlags(ROOM)
 
-    // Another tab switches it off, then on for the threads
     accountData.set(TYPE, { rooms: { [ROOM]: { follow_all_threads: true } } })
     const flags = await reader.fetchRoomFlags(ROOM)
 
@@ -225,7 +215,6 @@ const reply = (eventId: string, threadRootId?: string): MatrixEvent =>
     }
   })
 
-/** A room with a thread of Alice the user never wrote in, two replies. */
 const roomWithAliensThread = (): Room => {
   const client = createClient({
     baseUrl: 'https://matrix.twake.app',

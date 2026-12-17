@@ -109,20 +109,12 @@ const LEVEL_ICONS = {
   none: NotificationsOff
 } as const satisfies Record<NotificationLevel, unknown>
 
-/** After the panel closes, the focus goes back to the conversation. */
 function focusLater(selector: string): void {
   requestAnimationFrame(() => {
     document.querySelector<HTMLElement>(selector)?.focus()
   })
 }
 
-/**
- * The info of a room, beside its conversation (D192), on the « Contact info »
- * template (D188): its avatar and name, the tiles Message / Video / Search /
- * More, a card (the person, or the description and switches of the room),
- * then its members and what was shared in it. Inside Twake Space, beside the
- * conversation's frame (`isSide`, D103): a cross closes it, no title.
- */
 export function InfoPanel({
   roomId,
   isSide = false,
@@ -133,17 +125,13 @@ export function InfoPanel({
 }: {
   roomId: string
   isSide?: boolean
-  /** Opened by the search of the header: the search is already shown. */
   startsSearching?: boolean
-  /** Opened by the pinned bar of several pins: their full view (D587). */
   startsWithPins?: boolean
-  /** The tab shown first (« Medias » of the header); `members` falls back to `media` in a direct message. */
   initialTab?: InfoTab
   onClose: () => void
 }): ReactElement | null {
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
-  // Below 769 px the pane shows alone, the conversation behind it (D220)
   const isPaneAlone = useMediaQuery(useTheme().breakpoints.down('md'))
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const [, setSearchParams] = useSearchParams()
@@ -167,9 +155,6 @@ export function InfoPanel({
     permissionsQuery(app, accountKey, roomId)
   )
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
-  // Same rule as the call button of the header (CallButton): starting a call
-  // sends a message, so it needs the right to post; a call going on can
-  // always be joined. Spaces show no tile at all, hence isLanding false.
   const call = useCall(roomId)
   const hasCalls = useHasCalls()
   const mayCall =
@@ -183,21 +168,15 @@ export function InfoPanel({
   const isDirect = listedRoom
     ? listedRoom.kind === 'direct'
     : view?.info.directUserId !== undefined
-  // Between two people, the other one is the contact of the page
   const contact = isDirect
     ? members.find(member => member.userId !== ownUserId)
     : undefined
-  // The e-mail ToM knows of that contact: a tile writes to it (D65). Read
-  // again at each opening: the contact may have shared it since (#449)
   const { data: person } = useQuery({
     ...personQuery(app, accountKey, contact?.userId ?? ''),
     enabled: contact !== undefined,
     staleTime: 0
   })
   const contactEmail = person?.emails[0]
-  // A person of the address book of the user is renamed there (ToM keeps
-  // the name only: the e-mail and phone are theirs). Read for a direct room
-  // only: the whole book is the slowest request of ToM (#1362)
   const bookQuery = addressBookQuery(app, accountKey)
   const { data: addressBook = [] } = useQuery({
     ...bookQuery,
@@ -207,7 +186,6 @@ export function InfoPanel({
     entry => entry.userId === contact?.userId
   )
   const contactId = contactEntry?.contactId
-  // A supervised bot account edits nothing before « Take over » (D946)
   const isReadOnly = useIsReadOnly(roomId)
   const canEditContact =
     contact !== undefined &&
@@ -215,9 +193,6 @@ export function InfoPanel({
       ? app.contacts.updateContact !== null
       : app.contacts.addContact !== null)
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
-  // The owner of a group in the clear invites their assistant (D27, D367),
-  // as from the header; elsewhere the header asks first (D128, D203)
-  // Encryption goes on for good, from the card of the contact (D203, D299)
   const encryptRoom = useMutation({
     mutationFn: async () => {
       const result = await app.rooms.encryptRoom(roomId, 'pointer')
@@ -233,7 +208,6 @@ export function InfoPanel({
     roomId,
     view?.info.notificationLevel
   )
-  /** Back to the conversation; a message opened from here shows in it. */
   const showConversation = (): void => {
     onClose()
     focusLater(
@@ -243,15 +217,12 @@ export function InfoPanel({
     )
   }
 
-  // The name the user gave a contact of their address book in « Edit »
   const info =
     view?.info && contactId !== undefined && contactEntry?.displayName
       ? { ...view.info, name: contactEntry.displayName }
       : view?.info
-  // Every room but a direct one: by its alias, else by its id (D749)
   const shareLink =
     info && !isDirect ? shareLinkOf(window.location.origin, info) : null
-  // A press on the picture shows it across the pane (Telegram mockup)
   const largePhoto = useMediaUrl(
     isPhotoLarge ? (info?.avatarUrl ?? null) : null,
     640
@@ -276,10 +247,6 @@ export function InfoPanel({
       }
       actions={
         <>
-          {/* Who may change the room finds it at once, not under its tabs */}
-          {/* A direct conversation has one « Edit »: the name of the person
-              when they are in the address book (its encryption is a switch
-              of the card, D299) */}
           {view?.info &&
           !isReadOnly &&
           (isDirect ? canEditContact : permissions?.canEditSettings) ? (
@@ -306,12 +273,9 @@ export function InfoPanel({
       }
     />
   )
-  // The panel is there at once, even while the room loads: it must not
-  // show an empty pane
   if (!info) {
     return (
       <DetailPage data-testid="info-panel" header={header} isInScroller>
-        {/* No room: the user is not in it, or no longer (D166) */}
         {view === null ? (
           <CenteredState text={t('chat.unavailable')} />
         ) : (
@@ -323,7 +287,6 @@ export function InfoPanel({
       </DetailPage>
     )
   }
-  // « Edit » takes the place of the info in the panel (D236)
   if (isEditing) {
     return (
       <RoomEditPanel
@@ -342,14 +305,11 @@ export function InfoPanel({
       />
     )
   }
-  // The pinned bar of several pins opens them all, each in full (D587)
   if (isShowingPins) {
     return (
       <PinnedView
         roomId={roomId}
         onShown={isPaneAlone ? onClose : () => undefined}
-        // Opened by « See all » of the banner, the user never saw the
-        // Group info: back closes the pane, back to the conversation
         onBack={
           startsWithPins
             ? onClose
@@ -360,7 +320,6 @@ export function InfoPanel({
       />
     )
   }
-  // « See all » of the meetings: a view of the pane, as the pins
   if (isShowingMeetings) {
     return (
       <RoomMeetingsView
@@ -371,8 +330,6 @@ export function InfoPanel({
       />
     )
   }
-  // The Search tile turns the panel into the search of the room (D-search):
-  // arrow back, field, results
   if (isSearching) {
     return (
       <DetailPage data-testid="info-panel" header={null} isInScroller>
@@ -386,7 +343,6 @@ export function InfoPanel({
       </DetailPage>
     )
   }
-  // Between two people, no list of the two (D161)
   const tabs = isDirect
     ? INFO_TABS.filter(each => each !== 'members')
     : INFO_TABS
@@ -401,10 +357,7 @@ export function InfoPanel({
 
   return (
     <DetailPage data-testid="info-panel" header={header} isInScroller>
-      {/* The grey of the frame behind the white tiles (Flutter mockup) */}
       <DetailHero>
-        {/* Between two people, the card of the other one (one person
-            card, Clément, 2026-11-09); else the room and its member count */}
         {isDirect ? (
           <PersonHero
             userId={contact?.userId ?? null}
@@ -465,11 +418,6 @@ export function InfoPanel({
             </Stack>
           </Stack>
         )}
-        {/* Beside the conversation (D103, D220: from 769 px), « Message »
-            has nothing to open; only a pane shown alone offers it. A space
-            is no conversation (D170): no Message, no Video. The assistant
-            takes no call; the header of the room opens the screen before
-            it, `?call=start` asks for it (D91) */}
         <ContactTiles
           idPrefix={isDirect ? 'profile' : 'info'}
           onMessage={
@@ -562,15 +510,12 @@ export function InfoPanel({
                 title: t('info.description'),
                 content: (
                   <ClampedText
-                    // An empty topic says so, as an absent one
                     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
                     text={info.description || t('info.noDescription')}
                     readMoreLabel={t('info.readMore')}
                   />
                 )
               },
-              // A link that opens the room in Chat by its address or its id,
-              // or its preview to join it; never the bare #address (D517, D749)
               ...(shareLink
                 ? [
                     {
@@ -578,7 +523,6 @@ export function InfoPanel({
                       content: (
                         <>
                           <LinkLine testId="share-link" address={shareLink} />
-                          {/* The link alone lets nobody in (D749) */}
                           {info.isInviteOnly ? (
                             <InviteOnlyNote
                               label={t('info.shareLinkInviteOnly')}
@@ -598,7 +542,6 @@ export function InfoPanel({
                     }
                   ]
                 : []),
-              // Beside the description, as Telegram (D350; D112, D178)
               ...(publicLink.link
                 ? [
                     {
@@ -635,7 +578,6 @@ export function InfoPanel({
         )}
         {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       </DetailHero>
-      {/* Tabs and their content on the paper, apart from the info above (D-Swann #19) */}
       <DetailSurface data-testid="info-tabs-surface">
         <Tabs
           value={shownTab}
@@ -662,7 +604,6 @@ export function InfoPanel({
             />
           ))}
         </Tabs>
-        {/* What the chosen tab shows, named by it (WAI-ARIA tabs) */}
         <div
           role="tabpanel"
           id="info-tab-panel"
@@ -680,7 +621,6 @@ export function InfoPanel({
         </div>
       </DetailSurface>
       <PageSettings roomId={roomId} />
-      {/* « Copied », said: the name of the button changes unheard */}
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
       <Menu
         anchorEl={moreMenu}
@@ -699,7 +639,6 @@ export function InfoPanel({
             key={level}
             data-testid={`level-${level}`}
             disabled={notifications.isSaving}
-            // One choice of three: said checked, not only drawn selected
             role="menuitemradio"
             aria-checked={level === notifications.level}
             selected={level === notifications.level}
@@ -717,7 +656,6 @@ export function InfoPanel({
             />
           </MenuItem>
         ))}
-        {/* Beside the levels, as Slack: follow every thread, badge every message */}
         <MenuItem
           data-testid="room-advanced-settings"
           onClick={() => {
@@ -743,7 +681,6 @@ export function InfoPanel({
           </ListItemIcon>
           <ListItemText primary={t('info.jumpToDate')} />
         </MenuItem>
-        {/* The link of the room in Twake Chat, as the mockup (D172) */}
         <MenuItem
           data-testid="share-room-link"
           onClick={() => {
@@ -768,7 +705,6 @@ export function InfoPanel({
           </ListItemIcon>
           <ListItemText primary={t('info.shareLink')} />
         </MenuItem>
-        {/* The page of the room for people without an account (D112) */}
         {publicLink.link ? (
           <MenuItem
             data-testid="info-public-link"
@@ -854,14 +790,12 @@ export function InfoPanel({
   )
 }
 
-/** The copy button of a link of the card; its icon pops in at each change, never when the card is drawn (D34). */
 function CopyAction({
   isCopied,
   testId,
   onCopy
 }: {
   isCopied: boolean
-  /** `<testId>-copy`, then `<testId>-copied`; the button `<testId>-copy-button`. */
   testId: 'link' | 'page-link'
   onCopy: () => void
 }): ReactElement {

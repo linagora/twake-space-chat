@@ -24,21 +24,6 @@ import { useI18n } from './useI18n'
 import { useThreadEscape } from './useThreadEscape'
 import { useThreadMenu } from './useThreadMenu'
 
-/**
- * A thread in a window over the room (DECISION.md D3): it folds down to its
- * header, or closes. Expanded, it leaves the window for the middle column,
- * in place of the conversation (D406).
- *
- * A reply the user has not read opens it folded (`isFolded`) with the
- * count in its title (`unreadCount`, D575): the window is then the tell, on
- * every screen. The folded state is the caller's (`onToggleFolded`), so that
- * it survives the window being drawn again, in the middle column and back.
- *
- * Escape pressed anywhere inside leaves it without closing it (D762,
- * `useThreadEscape`, one `onKeyDown` at its root).
- *
- * Used by: RoomsScreen (the windows, and the middle column of a room).
- */
 export function ThreadPanel({
   roomId,
   threadId,
@@ -60,12 +45,9 @@ export function ThreadPanel({
   isExpanded?: boolean
   onToggleExpanded: () => void
   onToggleFolded: () => void
-  /** Escape in the expanded thread: back to its window, folded. */
   onLeaveExpanded?: () => void
   onClose: () => void
-  /** Opens the room of the thread at its root; the window stays open. */
   onOpenRoom: () => void
-  /** A reply quote in the window: the room of the thread at that message. */
   onOpenQuote?: (messageId: string) => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
@@ -87,10 +69,6 @@ export function ThreadPanel({
       openRoom('menu')
     },
     onSummarise: () => {
-      // The window lies over the pane: on a phone it goes, elsewhere it folds
-      // (the expanded one also gives the middle column back, which navigates
-      // to the room on screen). Our navigation comes last, so it wins: the
-      // address asks for the pane (`?assistant=`), and drops `?thread=`
       if (isPhone) onClose()
       else (isExpanded ? onLeaveExpanded : onToggleFolded)?.()
       void navigate(
@@ -98,7 +76,6 @@ export function ThreadPanel({
       )
     }
   })
-  // The same query as the conversation: its first message names the thread
   const { data: messages } = useQuery({
     queryKey: chatKeys.thread(accountKey, roomId, threadId),
     queryFn: () => app.threads.fetchThreadMessages(roomId, threadId),
@@ -125,14 +102,11 @@ export function ThreadPanel({
   }
   const leave = isExpanded ? onLeaveExpanded : onToggleFolded
   const onEscape = useThreadEscape({ roomId, isFolded, isExpanded, leave })
-  // An empty text (a picture alone) leaves the title to « Thread »
   const rootText = toPlainText(messages?.[0]?.text ?? '') || undefined
 
   const header = (
     <PaneHeader
-      // A folded window takes no focus: it folds under the keyboard (D762)
       focusKey={isMinimized ? undefined : threadId}
-      // Titled like a chat, by what it is about; « Thread » small under it
       title={rootText ?? t('chat.thread')}
       titleMark={
         <>
@@ -160,13 +134,11 @@ export function ThreadPanel({
           />
         ) : undefined
       }
-      // A folded window opens from a press anywhere on its title
       onTitleClick={isMinimized ? toggleFolded : undefined}
       isBarClickable={isMinimized}
       titleActionLabel={isMinimized ? t('chat.restoreThread') : undefined}
       actions={
         <>
-          {/* Resolve, follow and mute: rarer, in the menu */}
           {!isMinimized ? (
             <IconAction
               label={t('chat.moreActions')}
@@ -237,12 +209,10 @@ export function ThreadPanel({
         onProblem={setProblem}
         onOpenProfile={onOpenProfile}
         onOpenQuote={onOpenQuote}
-        // Opened with a mouse, the window takes the typing (D509)
         focusKey={isMinimized ? undefined : threadId}
       />
     </>
   )
-  // In the middle column, in place of the conversation: the column frames it
   if (isExpanded)
     return (
       <KeyScope onKeyDown={onEscape} data-thread-id={threadId}>

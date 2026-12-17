@@ -11,14 +11,9 @@ import {
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { makeRoom, ME, ROOM_ID } from './testing'
 
-// saveRoomSpace(roomId, spaceId | null): the room joins the space (Matrix
-// spaces: m.space.child in the space, m.space.parent in the room), its former
-// link goes, and a restricted join rule that named a former space follows
-
 const NEW = '!new:twake.app'
 const OLD = '!old:twake.app'
 
-/** The room, with these parents already set (an empty content = removed). */
 function roomWithParents(
   parents: Record<string, object>,
   joinRules?: JoinRulesSetup
@@ -57,22 +52,16 @@ function roomWithParents(
 }
 
 interface JoinRulesSetup {
-  /** The live m.room.join_rules content of the room. */
   content: object
-  /** The user may send m.room.join_rules there (default yes). */
   mayEdit?: boolean
 }
 
 interface SpaceSetup {
-  /** The space lists the room in its m.space.child (what Element writes). */
   lists?: boolean
-  /** The user may send m.space.child there (default yes). */
   mayAdd?: boolean
-  /** The membership of the user in the space (default 'join'). */
   membership?: 'join' | 'leave'
 }
 
-/** A real space of the client, as the sync gives it. */
 function makeSpace(
   client: MatrixClient,
   id: string,
@@ -181,9 +170,6 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
     ])
   })
 
-  // order: the parent clear goes before the best-effort child clear of a space
-  // the client does not know (an order, not a need: it lets the convergence
-  // not depend on the errcode of the child clear)
   it('removes the former parent and child links, after the new ones are set', async () => {
     const { send, rooms } = setup({
       [OLD]: { via: ['twake.app'], canonical: true }
@@ -535,7 +521,6 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
       const cleared = first.send.mock.calls.some(
         c => c[0] === ROOM_ID && c[1] === EventType.SpaceParent && c[3] === OLD
       )
-      // the second try reads the state the first one left
       const second = setup(
         {
           [NEW]: { via: ['twake.app'], canonical: true },
@@ -651,7 +636,6 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
   })
 
   describe('rooms the client knows without state', () => {
-    /** A room of the client whose live timeline has no state yet. */
     const stateless = (id: string): Room => {
       const room = new Room(id, createClient({ baseUrl: 'https://x' }), ME)
       jest.spyOn(room.getLiveTimeline(), 'getState').mockReturnValue(undefined)

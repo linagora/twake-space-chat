@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
@@ -25,7 +24,6 @@ describe('a changed identity, on a real Synapse', () => {
 
   it('warns once the identity of a member changes, until the user accepts it', async () => {
     const bobId = bob.chat.client.getUserId() ?? ''
-    // Alice has seen the first identity of Bob: she trusts it on first use
     await alice.chat.client.getCrypto()?.getUserDeviceInfo([bobId], true)
     expect(await alice.app.encryption.fetchIdentityWarnings(roomId)).toEqual([])
 

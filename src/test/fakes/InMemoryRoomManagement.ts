@@ -28,15 +28,12 @@ import {
   type SpaceChild
 } from '@/domain/roomManagement'
 
-/** Records what the use cases ask, for their tests. */
 export class InMemoryRoomManagement implements RoomManagement {
   readonly created: NewRoom[] = []
   readonly directWith: string[] = []
-  /** The rooms opened from the list that were made the conversation. */
   readonly adopted: string[] = []
   readonly answers: { roomId: string; accept: boolean }[] = []
   readonly joined: string[] = []
-  /** The servers each join of `joined` went through. */
   readonly joinedVia: (readonly string[])[] = []
   readonly left: string[] = []
   readonly forgotten: string[] = []
@@ -56,9 +53,7 @@ export class InMemoryRoomManagement implements RoomManagement {
   followRequests = new Map<string, FollowRequest[]>()
   readonly pageStyles = new Map<string, PageStyle>()
   #error: RoomManagementError | null = null
-  /** The accounts nobody holds: a direct room or an invitation is refused. */
   readonly unknownUsers = new Set<string>()
-  /** The people whose server does not answer: refused as well, for now. */
   readonly unreachableUsers = new Set<string>()
 
   constructor(private readonly userId = '@me:test') {}
@@ -89,7 +84,6 @@ export class InMemoryRoomManagement implements RoomManagement {
     )
   }
 
-  /** A member of the room, invited or not, keeping the order by level. */
   #upsert(roomId: string, member: RoomMemberDetail): void {
     this.#setMembers(roomId, [
       ...(this.members.get(roomId) ?? []).filter(
@@ -99,16 +93,13 @@ export class InMemoryRoomManagement implements RoomManagement {
     ])
   }
 
-  /** Members with no entry in `users`: they follow the room's default level. */
   readonly #followsDefault = new Set<string>()
 
-  /** The invited user accepts: the other party of a test, never the user. */
   memberJoins(roomId: string, userId: string): void {
     this.#followsDefault.add(`${roomId} ${userId}`)
     this.#upsert(roomId, this.#member(userId, 0))
   }
 
-  /** Makes every following write fail with this error. */
   failWith(error: RoomManagementError): void {
     this.#error = error
   }
@@ -125,7 +116,6 @@ export class InMemoryRoomManagement implements RoomManagement {
     const roomId = `!new${String(this.created.length)}`
     this.#setMembers(roomId, [this.#member(this.userId, ADMIN_LEVEL)])
     if (room.parentSpaceId) {
-      // In the clear and not public: restricted to the space, as the adapter does
       if (!room.isPublic) {
         this.access.set(roomId, { joinRule: 'other', isListed: false })
       }
@@ -149,11 +139,9 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve({ ok: true, roomId })
   }
 
-  /** What each call to `saveNotesRoom` asked for, in order. */
   readonly notesRequests: { name: string; avatarUrl: string | null }[] = []
   #notesRoomId: string | null = null
 
-  /** One notes room, made once: the next calls give the same room. */
   saveNotesRoom(options: {
     name: string
     avatarUrl: string | null
@@ -185,7 +173,6 @@ export class InMemoryRoomManagement implements RoomManagement {
 
   readonly encryptedDirects: string[] = []
   readonly #names = new Map<string, { name: string; isDirect: boolean }>()
-  /** The rooms the user created or joined, until they leave. */
   readonly #inRooms = new Set<string>()
 
   saveDirectRoom(
@@ -204,7 +191,6 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve({ ok: true, roomId: `!dm-${userId}` })
   }
 
-  /** The other member of a direct room leaves it: it is theirs no longer. */
   directMemberLeaves(userId: string): void {
     const index = this.directWith.indexOf(userId)
     if (index !== -1) this.directWith.splice(index, 1)
@@ -465,14 +451,12 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.transfers.push({ roomId, userId }))
   }
 
-  /** Rooms whose full member list cannot be read (/members fails, #1361). */
   readonly membersUnreadable = new Set<string>()
 
   fetchMembers(
     roomId: string,
     options?: MembersOptions
   ): Promise<readonly RoomMemberDetail[]> {
-    // As the adapter: the known ones, unless `strict` asks for a rejection
     if (this.membersUnreadable.has(roomId) && options?.strict)
       return Promise.reject(new Error('members unavailable'))
     const defaultLevel = this.permissions.get(roomId)?.defaultLevel ?? 0
@@ -514,7 +498,6 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => {
       this.moves.push({ roomId, spaceId })
       const before = this.access.get(roomId)
-      // Out of any space a restricted room falls back to invite-only
       if (spaceId === null && before?.joinRule === 'other') {
         this.access.set(roomId, { ...before, joinRule: 'invite' })
       }
@@ -585,11 +568,9 @@ export class InMemoryRoomManagement implements RoomManagement {
         ? {
             ...room,
             avatarUrl: room.avatarUrl ?? null,
-            // Joined by its id or by its address, as the adapter knows both
             isJoined:
               this.#inRooms.has(room.roomId) ||
               (room.alias !== null && this.#inRooms.has(room.alias)),
-            // Asked to join (knock), as the summary of the server says
             ...(this.knocked.includes(room.roomId) && { hasAsked: true })
           }
         : null

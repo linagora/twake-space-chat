@@ -7,15 +7,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 
 import { AddAccountDialog } from './AddAccountDialog'
 
-/*
- * Need of 2026-12-03 (Emil audit, mobile-native §4): a phone keyboard
- * capitalises the first letter, corrects words and underlines what it does
- * not know. The name of a server (« matrix.example.org ») and a user name
- * are neither sentences nor words: « Matrix.example.org » is a wrong server.
- * Both fields turn that off, and the server field offers the keyboard of
- * addresses.
- */
-
 const CHOICES: LoginChoices = {
   homeserverUrl: 'https://zorghs.test',
   serverName: 'zorghs.test',

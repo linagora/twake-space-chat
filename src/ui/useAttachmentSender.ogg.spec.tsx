@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1163: an .ogg file is audio or video, the extension does not say
-// which. Chrome on Windows types both `audio/ogg`; what tells them apart is
-// a video track. A video .ogg must go out as a video, an audio one as audio.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useRef, type ReactElement } from 'react'
@@ -63,7 +60,6 @@ function Host(): ReactElement {
   )
 }
 
-/** A browser that decodes the file as `probe` says (jsdom loads no media). */
 function stubBrowserMedia(): void {
   jest
     .spyOn(HTMLMediaElement.prototype, 'duration', 'get')

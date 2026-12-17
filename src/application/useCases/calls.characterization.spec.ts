@@ -8,11 +8,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/**
- * What join and leave do today, whatever way the call is drawn: every call
- * goes through them. Pinned before the announcement of the membership is
- * moved (D657), so that nothing changes when the Meet frame is off.
- */
 const CHOICE = DEFAULT_CALL_CHOICE
 
 class LoggedCalls extends InMemoryCalls {
@@ -346,12 +341,6 @@ describe('callControls.leave, as every call lives it', () => {
   })
 })
 
-/**
- * D25 and the cost of the frame (D657): a call that is not drawn in a frame
- * reaches the media as fast as before the frame existed. The turns of the
- * microtask queue that pass before `connect` are counted, so that a new
- * `await` before it shows.
- */
 const TURNS_BEFORE_CONNECT = 4
 
 const turnsBeforeConnect = async (

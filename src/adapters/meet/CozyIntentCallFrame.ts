@@ -25,22 +25,11 @@ interface Live {
   unwatch: () => void
 }
 
-/**
- * The call of a room drawn by the Meet service of the workplace, a Cozy
- * intent (OPEN io.cozy.visio.rooms) as the composer of Twake Mail: the stack
- * creates the intent, the LiveKit token goes in its data, never in a URL.
- * Data: `{ room, token, audio, video, displayName? }`, `room` being the Meet
- * room of the token (`meetRoomOf`), which
- * the service page needs; `displayName` is left out when unknown.
- * Closing asks the service to leave (`{ leave: true }`), then removes the
- * frame at once; the page also leaves on pagehide.
- */
 export class CozyIntentCallFrame implements CallFrame {
   readonly #stack: WorkplaceStack
   #container: HTMLElement | null = null
   #wake: (() => void) | null = null
   #live: Live | null = null
-  /** Each open, and each loss of the element, starts a new run */
   #run = 0
 
   constructor(stack: WorkplaceStack) {
@@ -63,7 +52,6 @@ export class CozyIntentCallFrame implements CallFrame {
     this.#wake?.()
   }
 
-  /** Asks the service to leave, then removes the frame in the same tick. */
   #leave(live: Live): void {
     if (!live.isDone) {
       try {
@@ -85,7 +73,6 @@ export class CozyIntentCallFrame implements CallFrame {
     this.#live = null
   }
 
-  /** Ends the call on the word of the service: said once, then silent. */
   #finish(live: Live, say: () => void): void {
     if (live.isDone) return
     this.#teardown(live)
@@ -116,7 +103,6 @@ export class CozyIntentCallFrame implements CallFrame {
     if (this.#live) this.#teardown(this.#live)
     this.#run += 1
     const run = this.#run
-    // No await when the element is there: a loss of it is seen by `run`
     const container = this.#container ?? (await this.#waitForContainer())
     if (!container) return UNAVAILABLE
     let sdk: Sdk
@@ -126,7 +112,6 @@ export class CozyIntentCallFrame implements CallFrame {
       ignoreExpected(error, 'no sign-in to the stack means no frame')
       return UNAVAILABLE
     }
-    // Left or closed during the sign-in: no frame
     if (run !== this.#run) return UNAVAILABLE
     const creation = intentsOf(sdk).create('OPEN', 'io.cozy.visio.rooms', {
       room,
@@ -157,8 +142,6 @@ export class CozyIntentCallFrame implements CallFrame {
       unwatch
     }
     this.#live = live
-    // cozy-interapp makes the frame once the stack answered the intent, and
-    // its stop does nothing before: closed meanwhile, it goes as soon as made
     void Promise.allSettled([creation]).then(() => {
       if (live.isDone) live.started.stop()
       return null
@@ -178,7 +161,6 @@ export class CozyIntentCallFrame implements CallFrame {
     }
   }
 
-  /** `{ event: 'joined' | 'left' | 'error', code }` of the service of Meet. */
   #hear(live: Live, result: unknown): void {
     if (live.isDone || typeof result !== 'object' || result === null) return
     const { onJoined, onLeft, onError } = live.handlers

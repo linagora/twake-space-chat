@@ -48,7 +48,6 @@ describe('sendGif', () => {
           data,
           dimensions: { width: 200, height: 100 }
         },
-        // The progress bar of the composer follows the upload
         { input: 'pointer', threadId: '$thread', onProgress }
       ]
     ])

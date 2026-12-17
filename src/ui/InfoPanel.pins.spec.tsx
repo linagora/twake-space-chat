@@ -16,12 +16,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { InfoPanel } from './InfoPanel'
 import { ChatAppProvider } from './chatAppContext'
 
-// The pane of every pin, opened by « See all » of the pinned banner
-// (ui-auditor, 2026-11-28): the user never opened « Group info », so its
-// back arrow closes the pane and gives back the conversation, it does not
-// land on a Group info they never asked for.
-
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -96,7 +90,6 @@ describe('InfoPanel opened on the pins', () => {
     await screen.findByTestId('pinned-view')
     fireEvent.click(screen.getByRole('button', { name: 'common.back' }))
 
-    // The tiles of the Group info (Search) never show
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(screen.queryByTestId('info-search')).toBeNull()
   })

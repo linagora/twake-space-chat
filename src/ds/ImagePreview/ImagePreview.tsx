@@ -1,6 +1,3 @@
-// Local design system: an image inside a message, at its size shrunk to fit,
-// with its place kept while it loads so that the timeline does not jump.
-// Candidate for twake-ui.
 import { useState, type ReactElement } from 'react'
 
 import {
@@ -12,20 +9,14 @@ import {
 } from '@linagora/twake-mui'
 
 export interface ImagePreviewProps {
-  /** Null while loading. */
   src: string | null
   alt: string
   width: number
   height: number
-  /** « Open photo.png ». */
   label: string
   onClick: () => void
-  /** Said in place of the picture when the browser cannot draw it (a TIFF). */
   failedLabel?: string
-  /** No margin above: a tile of an album, whose grid spaces them. */
   isFlush?: boolean
-  /** Its name below it, never flipped on top: an album tile, whose quick
-   * reactions float above it. */
   isTipBelow?: boolean
 }
 
@@ -41,16 +32,12 @@ export function ImagePreview({
   isTipBelow = false
 }: ImagePreviewProps): ReactElement {
   const [isLoaded, setIsLoaded] = useState(false)
-  // The source the <img> failed on, not a flag: a new source (the file,
-  // after its thumbnail failed) is tried, with no Effect to reset it
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const isFailed = failedSrc !== null && failedSrc === src
   return (
     <Tooltip
       title={label}
       describeChild
-      // Undefined keeps the theme's: on top, flipped below where it has no
-      // room. Below, it stays there even without room
       placement={isTipBelow ? 'bottom' : undefined}
       slotProps={{
         popper: { modifiers: [{ name: 'flip', enabled: !isTipBelow }] }

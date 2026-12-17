@@ -15,11 +15,6 @@ import { SuspendedNote } from './BotAlerts'
 import type { useBotList } from './useBots'
 import { useI18n } from './useI18n'
 
-/**
- * The loading, the failure with « Retry », the empty list, or the bots.
- *
- * Used by: BotsSetting.
- */
 export function BotList({
   state,
   onSignIn,
@@ -30,7 +25,6 @@ export function BotList({
   onDelete
 }: {
   state: ReturnType<typeof useBotList>
-  /** « Sign in »: the Twake SSO has no session for the bots. */
   onSignIn: () => Promise<void>
   isIssuing: boolean
   onIssue: (bot: BotAccount) => void
@@ -59,7 +53,6 @@ export function BotList({
             size="small"
             data-testid="bots-signin-button"
             onClick={() => {
-              // A closed popup leaves the message and its button as they are
               void onSignIn()
                 .then(() => state.refetch())
                 .catch(expected('the popup was closed: nothing to read again'))

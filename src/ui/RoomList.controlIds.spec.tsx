@@ -17,13 +17,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomList } from './RoomList'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-09 (Clément): « every feature, button and action is
- * tracked ». Each control of the room list (its header, its filters and
- * folder chips, its rows, the menu of a row) has its own static test id,
- * shared by the repeated rows, and none names a person or a room.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useMatch: () => null,
@@ -39,7 +32,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// Lowercase letters only: an id built from them would pass as a static one
 const ME = '@quillon:zorghs'
 const PRIVATE = [
   'quillon',
@@ -53,7 +45,6 @@ const PRIVATE = [
 
 async function renderList(): Promise<void> {
   stubMediaBrowser()
-  // What jsdom lacks of the User Timing the list measures itself with
   Object.assign(performance, {
     getEntriesByName: () => [],
     mark: () => undefined,
@@ -72,7 +63,6 @@ async function renderList(): Promise<void> {
     ]
   })
   repository.syncState = 'ready'
-  // A folder of the user: its chip shows among the filters
   repository.folderList = [{ name: 'zorgfolder', include: [], exclude: [] }]
   const app = createChatApp({
     ...chatPorts(repository),
@@ -107,7 +97,6 @@ describe('the controls of the room list', () => {
   it('every control of the list, its filters and its rows has its own static test id', async () => {
     await renderList()
 
-    // The rows and the folder are on screen, or the check below would prove nothing
     expect(screen.getAllByTestId('room-row')).toHaveLength(2)
     expect(screen.getByText('zorgfolder')).toBeTruthy()
     expect(controlsWithoutOwnId(document.body)).toEqual([])

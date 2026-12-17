@@ -8,14 +8,7 @@ interface ShareRef {
   sharecode: string
 }
 
-/**
- * Twake Drive as the port shows it: the shares a test gives, by
- * `<stackUrl> <sharecode>`; any other is not there. `fails` makes every read
- * reject, as a stack down does (the port itself never does: the screen must
- * hold either way).
- */
 export class InMemoryDriveShareReader implements DriveShareReader {
-  /** Every read asked for, in order. */
   readonly asked: ShareRef[] = []
   fails = false
   readonly #shares: Map<string, DriveShareSummary>

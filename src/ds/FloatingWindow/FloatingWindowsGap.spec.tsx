@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// The folded tabs of the thread windows (D692) sit over the bottom of every
-// screen: the reactions and the « seen by » of the last message hid under
-// them. Whatever scrolls under the windows gets, at the end of its scroll,
-// the room between its bottom and the top of the tabs, only while a window is
-// there (Clément, 2026-11-23, option C). Not a scroller of an overlay, of a
-// thread window, or one beside the windows.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createRef, type ReactElement } from 'react'
 
@@ -20,8 +14,6 @@ import { DetailPage } from '../DetailPage/DetailPage'
 import { Stack } from '../Stack/Stack'
 import { Timeline, type TimelineProps } from '../Timeline/Timeline'
 
-// ---- A screen of 1280 × 800, laid out by hand: jsdom lays nothing out ----
-
 interface Box {
   top: number
   bottom: number
@@ -29,19 +21,13 @@ interface Box {
   right: number
 }
 
-/** The conversation: from under the app bar to the bottom, right of the list. */
 const CONVERSATION: Box = { top: 64, bottom: 760, left: 360, right: 1280 }
-/** A folded tab bottom right: 52 px high, its header. */
 const FOLDED: Box = { top: 696, bottom: 748, left: 1040, right: 1264 }
-/** An open window to its left, its header 64 px high. */
 const OPEN: Box = { top: 108, bottom: 748, left: 680, right: 1032 }
 const OPEN_HEADER: Box = { top: 108, bottom: 172, left: 680, right: 1032 }
-/** The conversation keeps 760 − 696 px under the folded tab. */
 const UNDER_FOLDED = 64
-/** With the open window, its foot is the highest: 748 − 64 = 684. */
 const UNDER_OPEN = 760 - 684
 
-/** The tab while it arrives: 16 px lower than where it stays. */
 const lower = (box: Box): Box => ({
   ...box,
   top: box.top + 16,
@@ -61,7 +47,6 @@ let boxes: [string, Box][] = []
 function rectOf(element: Element): Box | undefined {
   const found = boxes.find(([selector]) => element.matches(selector))
   if (found) return found[1]
-  // The stack of the windows covers what its windows cover
   const windows = [...element.children]
     .filter(child => child.matches(WINDOW))
     .map(rectOf)
@@ -75,7 +60,6 @@ function rectOf(element: Element): Box | undefined {
   }
 }
 
-/** Where each element is on screen, by selector; elsewhere a box of 0. */
 function layOut(layout: [string, Box][]): void {
   boxes = layout
 }
@@ -110,8 +94,6 @@ function threadWindow(
 
 const foldedWindow = (): ReactElement => threadWindow('a', true)
 
-// ---- What the user sees at the end of a scroller ----
-
 const GAP = 'floating-windows-gap'
 
 function isDisplayed(element: Element): boolean {
@@ -121,12 +103,10 @@ function isDisplayed(element: Element): boolean {
   return true
 }
 
-/** The spacers shown at the end of what scrolls in `container`. */
 function shownGaps(container: HTMLElement): HTMLElement[] {
   return within(container).queryAllByTestId(GAP).filter(isDisplayed)
 }
 
-/** The room added at the end of the scroll of `container`, in px. */
 function roomAtEnd(container: HTMLElement): number {
   return shownGaps(container).reduce(
     (sum, gap) => sum + resolvePx(gap, getComputedStyle(gap).height),
@@ -134,7 +114,6 @@ function roomAtEnd(container: HTMLElement): number {
   )
 }
 
-/** How far the button stands from the bottom of the box it is placed in. */
 function bottomOf(button: HTMLElement): number {
   for (let node: HTMLElement | null = button; node; node = node.parentElement) {
     const style = getComputedStyle(node)
@@ -145,7 +124,6 @@ function bottomOf(button: HTMLElement): number {
   throw new Error('the button is not placed')
 }
 
-/** The mutations and effects of the page settle. */
 async function settle(): Promise<void> {
   await act(async () => {
     await Promise.resolve()
@@ -169,7 +147,6 @@ beforeAll(() => {
     configurable: true,
     value: 800
   })
-  // jsdom has none; the Timeline observes its content
   globalThis.ResizeObserver = class {
     observe = jest.fn()
     unobserve = jest.fn()
@@ -273,7 +250,6 @@ describe('the room under the thread windows, with a window', () => {
   })
   it('lowers the room once the open window is folded into a tab', async () => {
     layOut([
-      // Folded, the window shrinks to its header, a tab at the same foot
       [
         '[data-thread-id="b"][data-minimized="true"]',
         { ...OPEN_HEADER, top: FOLDED.top, bottom: FOLDED.bottom }
@@ -326,7 +302,6 @@ describe('the room under the thread windows, with a window', () => {
   })
 
   it('measures the tab where it ends up once the window has finished arriving', async () => {
-    // While it arrives, the tab is drawn 16 px too low
     layOut([
       ...windowBoxes('a', lower(FOLDED), lower(FOLDED)),
       ['[data-testid="conversation"]', CONVERSATION]
@@ -352,7 +327,6 @@ describe('the room under the thread windows, without a window', () => {
     layOut([...folded(), ['[data-testid="conversation"]', CONVERSATION]])
     renderWithTheme(
       <>
-        {/* A gap between the rows: an empty box shown last would add one */}
         <Stack scroll gap={2} data-testid="conversation">
           <p>First row</p>
           <p>Last row</p>
@@ -613,7 +587,6 @@ describe('the room under the thread windows, not for what is not under them', ()
       ...folded(),
       ...open(),
       ['[data-testid="conversation"]', CONVERSATION],
-      // The replies end under the foot of their own window
       ['[data-testid="timeline"]', { ...OPEN_HEADER, top: 172, bottom: 740 }]
     ])
     renderWithTheme(
@@ -730,16 +703,10 @@ describe('the room under the thread windows, not for what is not under them', ()
   })
 })
 
-// An open thread window covered the « @ » and « Jump to latest » buttons: a
-// button that has the keyboard must not be hidden (WCAG 2.4.11)
 describe('the round buttons of the conversation and the open windows', () => {
-  /** An open window over the right end of the conversation. */
   const COVERING: Box = { top: 300, bottom: 748, left: 912, right: 1264 }
-  /** A second one, left of it. */
   const SECOND: Box = { top: 300, bottom: 748, left: 544, right: 896 }
-  /** Windows that leave no room left of them in the conversation. */
   const ACROSS: Box = { top: 300, bottom: 748, left: 380, right: 1264 }
-  /** A round button, and its place with no window: 16 px from the edges. */
   const BUTTON = 48
   const AT_REST = {
     right: CONVERSATION.right - 16,
@@ -772,7 +739,6 @@ describe('the round buttons of the conversation and the open windows', () => {
     </>
   )
 
-  /** Where the two buttons stand on screen: their box, and how they stack. */
   function buttons(): { right: number; bottom: number; direction: string } {
     const latest = screen.getByRole('button', { name: 'Jump to latest' })
     const mention = screen.getByRole('button', { name: /^Jump to mention/ })
@@ -837,7 +803,6 @@ describe('the round buttons of the conversation and the open windows', () => {
 
     expect(direction).toBe('row')
     expect(bottom).toBeLessThanOrEqual(ACROSS.top)
-    // Still inside the conversation, at its right end
     expect(bottom - BUTTON).toBeGreaterThanOrEqual(CONVERSATION.top)
     expect(right).toBe(AT_REST.right)
   })
@@ -880,7 +845,6 @@ describe('the round buttons of the conversation and the open windows', () => {
   it.each(['docked', 'phone'] as const)(
     'never moves them aside for a window fixed over the screen (%s)',
     async viewport => {
-      // Below 769 px a window takes the screen: nothing changes for them
       setShellViewport(viewport)
       const style = document.createElement('style')
       style.textContent = '[data-thread-id] { position: fixed !important; }'
@@ -897,20 +861,12 @@ describe('the round buttons of the conversation and the open windows', () => {
   )
 })
 
-// D930: the composer floats over the conversation and the scroller runs to the
-// bottom of the page. The gap is measured from the bottom of the page to the
-// top of the tabs, so it already holds the composer: the composer height must
-// not be reserved a second time, under the last message or for the round
-// buttons (D785: the conversation ends just above the tabs, no higher).
 describe('the room under the thread windows, with a composer that floats over the conversation', () => {
   const COMPOSER = 96
   const USUAL = 8
   const BUTTON_MARGIN = 16
-  /** The tabs stand above the composer: 760 − 96 = 664 is the top of the composer. */
   const TAB: Box = { top: 600, bottom: 652, left: 1040, right: 1264 }
-  /** From the bottom of the page to the top of the tab. */
   const TAB_FROM_BOTTOM = CONVERSATION.bottom - TAB.top
-  /** An open window, its foot of 64 px standing above the composer. */
   const WIDE: Box = { top: 108, bottom: 652, left: 680, right: 1032 }
   const WIDE_HEADER: Box = { top: 108, bottom: 172, left: 680, right: 1032 }
   const WIDE_FROM_BOTTOM = CONVERSATION.bottom - (WIDE.bottom - 64)
@@ -945,7 +901,6 @@ describe('the room under the thread windows, with a composer that floats over th
     </div>
   )
 
-  /** Under the last message: the padding of the content and the shown gap. */
   function underLastMessage(): number {
     const log = screen.getByRole('log', { name: 'Messages' })
     const content = screen.getByText(
@@ -1011,7 +966,6 @@ describe('the room under the thread windows, with a composer that floats over th
   it('stands at the higher of the tabs and the composer when the composer grows, with no observer to tell it', async () => {
     const { rerender } = await show(tab(), foldedWindow())
 
-    // Nothing is laid out again: only the height of the composer changes
     rerender(themed(page(foldedWindow(), { height: 200 })))
     await settle()
 
@@ -1037,7 +991,6 @@ describe('the room under the thread windows, with a composer that floats over th
       threadWindow('b', false)
     )
 
-    // Where the lowest edge of the buttons stands on screen
     const edge = CONVERSATION.bottom - buttonBottom()
     expect(edge).toBeLessThanOrEqual(across.top)
     expect(edge).toBeGreaterThanOrEqual(across.top - 16)

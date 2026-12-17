@@ -22,7 +22,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: translate, lang: 'en' })
 }))
 
-/** Lets the answers of the fakes reach the screen. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
@@ -37,9 +36,6 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-// Issue #1185: « Schedule message » sits under « Send without sound » (D714),
-// in the same conditions, where the homeserver has delayed events (MSC4140)
-// and the room is in the clear.
 describe('the menu of Send, « Schedule message » (#1185)', () => {
   it('offers it under « Send without sound » in the room composer', async () => {
     renderScheduleComposer()
@@ -118,8 +114,6 @@ describe('the menu of Send, « Schedule message » (#1185)', () => {
   })
 })
 
-// The button shows only while the sender has a message scheduled in this
-// room; the server says so, nothing kept on the device.
 describe('the « Scheduled messages » button of the composer (#1185)', () => {
   const button = (): HTMLElement | null =>
     screen.queryByRole('button', { name: SCHEDULED })
@@ -163,7 +157,6 @@ describe('the « Scheduled messages » button of the composer (#1185)', () => {
     const { repository } = renderScheduleComposer({ server })
     await screen.findByRole('button', { name: SCHEDULED })
 
-    // At its time the server sends it: the own message reaches the timeline
     server.deliver(id)
     act(() => {
       repository.notifyChange([{ kind: 'timeline', roomId: ROOM }])
@@ -193,8 +186,6 @@ describe('the « Scheduled messages » button of the composer (#1185)', () => {
     expect(button()).not.toBeNull()
   })
 
-  // Encryption turned on after a schedule: the message would go out in the
-  // clear, and the button is the only way to the view where it is cancelled
   it('is still there in a room encrypted since, where scheduling another is refused', async () => {
     const server = new InMemoryScheduledMessages({ encryptedRoomIds: [ROOM] })
     server.seed(aScheduled())

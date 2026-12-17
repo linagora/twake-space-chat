@@ -17,7 +17,6 @@ import {
   useOpenMyAssistant
 } from './useMyBot'
 
-/** Whether the settings have anything to offer for the assistant itself. */
 export function useHasMyAssistantAction(): boolean {
   const { app } = useChatApp()
   const answer = useMyBotAnswer()
@@ -29,11 +28,6 @@ export function useHasMyAssistantAction(): boolean {
   )
 }
 
-/**
- * Settings › Assistant: opens, activates (D98) or recovers the assistant of
- * the user. Once there is a conversation it sits at the top of the room list;
- * the room list has no button for it (design review V2 of Swann).
- */
 export function MyAssistantSetting(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -95,7 +89,6 @@ export function MyAssistantSetting(): ReactElement | null {
           {t(recover.isError ? 'assistant.recoverFailed' : 'assistant.recover')}
         </Button>
       ) : null}
-      {/* ToM takes about 20 s to make a new assistant */}
       {activate.isPending ? (
         <Alert
           severity="info"

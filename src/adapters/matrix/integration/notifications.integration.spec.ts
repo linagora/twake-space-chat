@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { createChatApp } from '@/app/createChatApp'
@@ -87,9 +86,6 @@ describe('notifications on a real Synapse', () => {
     expect(notifier.shown[0]?.body).toBe(`${name} please look`)
   })
 
-  // « Do not disturb » is the master push rule (Clément, 2026-11-10): the
-  // server pushes nothing while it is on, the app tells nothing, and its
-  // own counts stay as they were: the mention still counts
   it('with « Do not disturb » on, a mention tells nothing but still counts, in the room and the Activity', async () => {
     const notifier = new InMemoryNotifier()
     const watching = createChatApp({
@@ -116,7 +112,6 @@ describe('notifications on a real Synapse', () => {
         laptop.chat.client.getRoom(roomId)?.getMember(laptopId)?.name ??
         laptopId
       const text = `${name} quiet please ${RUN}`
-      // The case before left a mention unread here: the new one adds to it
       const mentionsBefore =
         (await laptop.app.rooms.fetchRoomList()).find(
           found => found.room.id === roomId

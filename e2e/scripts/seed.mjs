@@ -1,5 +1,3 @@
-// Demo data of the e2e tests: a space that is also a channel, a channel with a
-// thread, and a direct room. Does nothing when the data is already there.
 const HOMESERVER = 'http://127.0.0.1:8008'
 const SPACE = 'B2B Admin Panel'
 
@@ -48,8 +46,6 @@ async function roomName(token, roomId) {
 const alice = await login('alice')
 const bob = await login('bob')
 
-// No analytics in the e2e tests: both answered no (the consent bar would
-// cover the screens); tests/analytics.e2e.ts clears it for itself
 for (const [user, token] of [
   ['alice', alice],
   ['bob', bob]
@@ -126,7 +122,6 @@ const direct = (
 ).room_id
 await call('POST', `/_matrix/client/v3/join/${room(direct)}`, alice, {})
 await send(bob, direct, 'Hi Alice, do you have a minute?')
-// The invitee marks the room as direct on their side
 await call(
   'PUT',
   '/_matrix/client/v3/user/%40alice%3Alocalhost/account_data/m.direct',

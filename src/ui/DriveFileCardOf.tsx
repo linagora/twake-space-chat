@@ -13,21 +13,8 @@ import { formatFileSize } from './format'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/** A share is read when its message is shown; a minute later it is read again. */
 const STALE_MS = 60_000
 
-/**
- * The card of one Twake Drive share: read from Drive by the reader's own
- * browser, with the sharecode alone; nothing while it is read, and nothing
- * when Drive says nothing of it.
- *
- * How it works: a TanStack query keyed by account, stack and sharecode, so two
- * messages that link the same share ask Drive once. A failure is no card
- * (the reader says null): never retried, the link stays a link.
- *
- * Loaded on demand by lazyPanels (a message with a Drive link); used by:
- * DriveFileCards.
- */
 export function DriveFileCardOf({
   link
 }: {

@@ -1,12 +1,5 @@
 import { createRageDetector } from './analyticsCapture'
 
-/*
- * Need of 2026-11-25 (Clément, docs/analytics-plan.md « What confuses
- * people? »): rage clicks, the same control clicked again and again because
- * it seems to do nothing. A burst is the clicks on one control within 1 s of
- * its first click; it is told once, when it ends, from 3 clicks up.
- */
-
 const VIEW = '/rooms/:roomId'
 
 describe('rage clicks', () => {
@@ -47,7 +40,6 @@ describe('rage clicks', () => {
     rage.click('send', VIEW, 0)
     rage.click('send', VIEW, 500)
 
-    // Past 1 s of the first click: the burst of two ends, untold
     expect(rage.click('send', VIEW, 1001)).toBeNull()
     rage.click('send', VIEW, 1100)
     rage.click('send', VIEW, 1200)
@@ -56,7 +48,6 @@ describe('rage clicks', () => {
   })
 
   it('keeps a click at exactly 1 s after the first one in the burst', () => {
-    // Decision of 2026-11-25: within 1 s means up to 1000 ms included
     const rage = createRageDetector()
     rage.click('send', VIEW, 0)
     rage.click('send', VIEW, 500)
@@ -69,7 +60,6 @@ describe('rage clicks', () => {
     const rage = createRageDetector()
     rage.click('send', VIEW, 0)
     rage.click('send', VIEW, 600)
-    // 1150 is within 1 s of the click at 600, not of the first one
     rage.click('send', VIEW, 1150)
 
     expect(rage.flush()).toBeNull()

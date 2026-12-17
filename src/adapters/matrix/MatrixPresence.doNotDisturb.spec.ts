@@ -2,13 +2,6 @@ import { MatrixError, type MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixPresence } from './MatrixPresence'
 
-// Clément, 2026-12-04: « Synchronise le status Matrix avec Ne pas déranger :
-// les pastilles de présence, quand c'est activé il faut la lune. » Do not
-// disturb is the master push rule (D652), which others cannot see: it is
-// published as presence `unavailable` plus the profile field
-// `app.twake.chat.do_not_disturb` (MSC4133), read by the others only for a
-// person whose presence is `unavailable`.
-
 const FIELD = 'app.twake.chat.do_not_disturb'
 const OWN = '@me:x'
 const BOB = '@bob:localhost'
@@ -20,11 +13,8 @@ interface Sent {
 
 interface Server {
   presence: MatrixPresence
-  /** The presence of each person, as the server says it. */
   presences: Map<string, string>
-  /** The profile field of each person; absent = M_NOT_FOUND. */
   fields: Map<string, unknown>
-  /** Make every profile request fail with that error. */
   profileFails: (error: Error) => void
   sent: Sent[]
   fieldReads: string[]
@@ -93,7 +83,6 @@ function server(): Server {
   }
 }
 
-/** Reads through the port, with the field type the need adds to the state. */
 async function dndOf(s: Server, userId: string): Promise<unknown> {
   const state = await s.presence.fetchPresence(userId)
   return (state as { isDoNotDisturb?: boolean } | null)?.isDoNotDisturb
@@ -165,7 +154,6 @@ describe('MatrixPresence, the poll and Do not disturb', () => {
     })
     const blur = s.presence.subscribeFocus()
     const unshow = s.presence.subscribeShown(BOB, { priority: true })
-    // First read of the person: no moon
     await s.presence.fetchPresence(BOB)
     heard.length = 0
 
@@ -232,8 +220,6 @@ describe('MatrixPresence.syncDoNotDisturb', () => {
   })
 })
 
-// The reload bug: the preset lived in memory only, so after a reload the
-// keep-online sent `online` while Do not disturb was on.
 describe('MatrixPresence, keeping online while Do not disturb is on', () => {
   beforeEach(() => {
     jest.useFakeTimers()

@@ -9,9 +9,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// #1185 (PR A), D714: a right click, a long press or Shift+F10 on Send opens
-// a menu with « Send without sound »; the message goes out marked
-// `app.twake.chat.silent: true`.
 test('alice sends a message without sound from the menu of Send', async ({
   app,
   browser,
@@ -25,7 +22,6 @@ test('alice sends a message without sound from the menu of Send', async ({
   await openRoom({ screen }, name)
 
   const send = screen.getByTestId('composer-send')
-  // Nothing to send: no menu
   await send.click({ button: 'right', force: true })
   await expect(screen.getByTestId('composer-send-silently')).toHaveCount(0)
 
@@ -94,7 +90,6 @@ test('the menu of Send opens from the keyboard, and Escape closes it without sen
     screen.getByTestId('message').filter({ hasText: text })
   ).toHaveCount(0)
 
-  // The menu key does the same
   await screen.getByTestId('composer-send').focus()
   await browser.keyboard.press('ContextMenu')
   await expect(entry).toBeVisible()

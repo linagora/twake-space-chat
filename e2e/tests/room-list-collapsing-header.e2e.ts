@@ -1,6 +1,3 @@
-// On a phone the title, the search and the chips of the room list hide when
-// the list scrolls down and come back when it scrolls up (Clément,
-// 2026-11-16). Above 769 px they never hide.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,7 +11,6 @@ afterEach(async ({ browser }) => {
 
 const ROOMS = 25
 
-// Enough rooms for the list to scroll on a phone, whatever the demo data
 async function seedRooms(stamp: string): Promise<void> {
   for (let index = 0; index < ROOMS; index += 1) {
     await createRoom(`Fold ${String(index)} ${stamp}`, `Hello ${stamp}`)
@@ -80,8 +76,6 @@ test('on a phone, the header stays hidden at the bottom of the list, without fli
   await expect(header).toHaveAttribute('data-collapsed', 'true', {
     timeout: 5000
   })
-  // Hiding the header changes the height of the list: it must not bring the
-  // header back by itself. Bounded wait, ~500 ms, checked every 50 ms.
   const deadline = Date.now() + 500
   while (Date.now() < deadline) {
     expect(

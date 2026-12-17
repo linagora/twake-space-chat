@@ -1,16 +1,3 @@
-// The meetings associated with a room (lot 3 of « Meetings in Chat », Clément,
-// 2026-11-20 and 2026-11-25): a section « Meetings » in the info pane of the
-// room, fed by one state event `app.twake.chat.meeting` per meeting, its state
-// key an opaque random id. In a room in the clear the state holds the meeting
-// as the card reads it; in an encrypted room it only points to the encrypted
-// card (`{ event_id }`), so that the server never reads the meeting.
-//
-// The stack has no Twake Calendar: a card is seeded as « Schedule a meeting »
-// sends it (bob, through the API) and associated from its « … »; « Associate
-// a meeting » of the section, « New meeting » and « Pick from my calendar »
-// (Clément, 2026-12-03), go through a stub of the CREATE and the PICK intent,
-// as schedule-meeting.e2e.ts does (`routeTwakeServices`).
-// Written, never run on a pull request: the suite runs every night (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -28,12 +15,9 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// TWAKE_CALENDAR_URL: the `.env.js` of `routeTwakeServices` takes the place
-// of the one of e2e.config.ts, so it is given again there
 const CALENDAR = 'https://calendar.twake.test'
 const ENV = [`window.TWAKE_CALENDAR_URL = '${CALENDAR}'`]
 
-/** A meeting of tomorrow, as the key of a card carries it (D769). */
 function meetingKey(stamp: string, title: string): Record<string, unknown> {
   const start = new Date(Date.now() + 24 * 60 * 60 * 1000)
   start.setUTCMinutes(0, 0, 0)
@@ -51,7 +35,6 @@ function meetingKey(stamp: string, title: string): Record<string, unknown> {
   }
 }
 
-/** « Associate with the room », from the « … » of the card of `title`. */
 async function associateCard(
   { screen }: Pick<Fixtures, 'screen'>,
   title: string
@@ -67,7 +50,6 @@ async function associateCard(
     .click()
 }
 
-/** The section « Meetings » of the info pane. */
 const meetingsSection = ({ screen }: Pick<Fixtures, 'screen'>) =>
   screen.getByTestId('room-meetings')
 
@@ -91,8 +73,6 @@ test('a moderator associates a meeting card of the room, sees it in the room inf
 
   await associateCard({ screen }, title)
 
-  // The meeting itself in the state of the room in the clear, under a key
-  // that is neither the uid of Calendar nor the id of the card
   await expect
     .poll(() => bobReadsRoomMeetings(roomId), { timeout: 15_000 })
     .toHaveLength(1)
@@ -101,7 +81,6 @@ test('a moderator associates a meeting card of the room, sees it in the room inf
   expect(association?.content).not.toHaveProperty('event_id')
   expect(association?.stateKey).not.toBe(`uid-${stamp}`)
   expect(association?.stateKey).not.toBe(cardId)
-  // Nothing new in the conversation: the card was already there
   expect(await bobReads(roomId)).toHaveLength(messagesBefore)
 
   await showRoomInfo({ screen })
@@ -144,7 +123,6 @@ test('in an encrypted room the state only points to the card, and the section st
     .poll(() => bobReadsRoomMeetings(roomId), { timeout: 15_000 })
     .toHaveLength(1)
   const [association] = await bobReadsRoomMeetings(roomId)
-  // Nothing of the meeting for the server to read
   expect(association?.content).toEqual({ event_id: cardId })
   expect(association?.stateKey).not.toBe(cardId)
 
@@ -154,10 +132,6 @@ test('in an encrypted room the state only points to the card, and the section st
   })
 })
 
-/**
- * The form of Calendar served for the CREATE intent: « Save » gives back
- * `event`, as twake-calendar-frontend does (README, « Cozy-stack intents »).
- */
 const calendarForm = (event: Record<string, unknown>): string =>
   `<!doctype html><html lang="en"><title>Twake Calendar</title><body><main><script>
 let started = false
@@ -215,7 +189,6 @@ test('a moderator associates a new meeting from the room info: its card goes to 
   await expect(meetingsSection({ screen })).toContainText(title, {
     timeout: 15_000
   })
-  // The room is told of it by its card, once
   await expect
     .poll(
       async () => (await bobReads(roomId)).filter(text => text.includes(title)),
@@ -231,11 +204,6 @@ test('a moderator associates a new meeting from the room info: its card goes to 
   await expect(screen.getByTestId('timeline')).toContainText(title)
 })
 
-/**
- * The list of events served for the PICK intent: « Choose » gives back
- * `event`, as twake-calendar-frontend does for `PICK io.cozy.calendar.events`
- * (data `{}`), a series with its `recurrence`.
- */
 const calendarList = (event: Record<string, unknown>): string =>
   `<!doctype html><html lang="en"><title>Twake Calendar</title><body><main><script>
 let started = false
@@ -252,7 +220,6 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-/** « Associate a meeting », then one of the two choices of its menu. */
 async function chooseToAssociate(
   fixtures: Fixtures,
   choice: 'Pick from my calendar' | 'New meeting'
@@ -314,12 +281,9 @@ test('a moderator picks a meeting already in their calendar from the room info: 
     .toHaveLength(1)
   const [association] = await bobReadsRoomMeetings(roomId)
   expect(association?.content).toMatchObject({ title })
-  // By Matrix id, never by address: every member reads the key
   expect(JSON.stringify(association?.content)).not.toContain('alice@twake.test')
   await expect(screen.getByTestId('timeline')).toContainText(title)
 
-  // The same event again (D901, « Duplicate »): a toast says it is there,
-  // and nothing is sent or kept twice
   await chooseToAssociate({ app, browser, screen }, 'Pick from my calendar')
   await browser
     .frameLocator('[data-testid="meeting-picker"] iframe')
@@ -352,7 +316,6 @@ test('a moderator picks a series: the room keeps its recurrence, and the section
   const name = `Pick a series ${stamp}`
   const title = `Daily ${stamp}`
   const key = meetingKey(stamp, title)
-  // A daily whose master is a month old
   const month = 30 * 24 * 60 * 60 * 1000
   const master = {
     start: new Date(Date.parse(String(key.start)) - month).toISOString(),
@@ -384,7 +347,6 @@ test('a moderator picks a series: the room keeps its recurrence, and the section
     .getByRole('button', { name: 'Choose' })
     .click({ timeout: 30_000 })
 
-  // Listed as upcoming, though its master is a month old
   await expect(meetingsSection({ screen })).toContainText(title, {
     timeout: 15_000
   })
@@ -406,7 +368,6 @@ test('a stack without the PICK intent says so, sends nothing, and « New meeting
   const stamp = String(Date.now())
   const name = `No pick ${stamp}`
   await routeTwakeServices(browser, calendarForm({}), ENV)
-  // No service for PICK: the stack refuses it, answers the others
   await browser.route(`${DRIVE}/intents`, async route => {
     const isPick = (route.request().postData ?? '').includes('PICK')
     await route.fulfill({

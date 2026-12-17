@@ -1,5 +1,3 @@
-// A message being edited takes no file (D737, completes D93): the attach
-// menu keeps no file entry, and saving sends an edit, never a second message.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -35,7 +33,6 @@ test('editing a message offers no file entry and the save keeps one message (D73
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
-  // The « + » stays for the poll; no file entry in it
   await screen.getByTestId('composer-attach').click()
   await expect(screen.getByTestId('composer-poll')).toBeVisible()
   await expect(screen.getByTestId('composer-computer')).toHaveCount(0)
@@ -50,7 +47,6 @@ test('editing a message offers no file entry and the save keeps one message (D73
   await expect(
     screen.getByTestId('message').filter({ hasText: original })
   ).toHaveCount(0)
-  // The edit ended: the computer entry is back
   await screen.getByTestId('composer-attach').click()
   await expect(screen.getByTestId('composer-computer')).toBeVisible()
   await browser.keyboard.press('Escape')

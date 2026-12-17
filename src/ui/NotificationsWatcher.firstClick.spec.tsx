@@ -15,12 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need (ng, 2026-12-09): the browser permission is no longer asked at the
- * first click or key anywhere on the page: the arrival dialog
- * (NotificationPrompt) asks, with an explanation. Push is still set up at
- * start.
- */
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useLocation: () => ({ pathname: '/rooms', search: '' })
@@ -29,7 +23,6 @@ jest.mock('react-router', () => ({
 jest.mock('./accounts', () => ({ useAccountsUnread: () => new Map() }))
 
 beforeAll(() => {
-  // jsdom draws nothing: no favicon
   HTMLCanvasElement.prototype.getContext = () => null
 })
 

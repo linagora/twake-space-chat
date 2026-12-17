@@ -13,13 +13,6 @@ import { ForumPostPane } from './ForumPostPane'
 
 jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 
-/*
- * Need (D949, Clément 2026-12-16): a click on a post opens it in the side
- * pane: title, body, « Me too · N » vote, the status, the replies of its
- * thread (the post is a thread root, D3) and a composer that replies in that
- * thread. The status menu shows to whoever may give a status only.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => jest.fn(),
   useLocation: () => ({ pathname: '/rooms/!forum:test', search: '', key: 'k' }),
@@ -36,7 +29,6 @@ beforeEach(() => {
 
 const POST = '$post1'
 
-/** The forum of one post, « Crash on start », with two replies in its thread. */
 async function open(
   options: {
     isModerator?: boolean
@@ -346,8 +338,6 @@ describe('replying', () => {
 })
 
 describe('the composer of the post', () => {
-  // Clément, 2026-12-17: the field touched the edges of the pane. It is
-  // spaced as the composer of a room (at least 1 unit around).
   it('stands off the edges of the pane, as the composer of a room does', async () => {
     await open()
     const composer = await screen.findByTestId('composer')
@@ -376,8 +366,6 @@ const member = (userId: string, name: string): RoomMemberDetail => ({
 })
 
 describe('mentions in the thread of a post', () => {
-  // Clément, 2026-12-17: « @ » opens the people to mention as in a room, and
-  // the reply carries the mention.
   async function openWithPeople(): Promise<
     Awaited<ReturnType<typeof open>>['renderedAs']
   > {
@@ -460,9 +448,6 @@ describe('mentions in the thread of a post', () => {
 })
 
 describe('marking a post as done', () => {
-  // Clément, 2026-12-17: the creator of the forum marks a post done (Terminé)
-  // from the post. The room creator has power 100, above the 50 the status
-  // asks (D949), so the moderator of the fake stands for them.
   it('shows the creator of the forum a button that marks the post done, at once', async () => {
     const { forum } = await open({ isModerator: true })
     await screen.findByText('Same on my laptop')

@@ -2,13 +2,6 @@ import { EventEmitter } from 'node:events'
 
 import { MatrixCalls } from './MatrixCalls'
 
-/*
- * Need of 2026-12-10 (Clément): a call started without ringing sends the
- * notification of MSC4075 with `notification_type: "notification"` through
- * the SDK, never `ring`; a call started with « Call » rings as before; a
- * call joined (or a voice room) sends neither. Port option assumed:
- * `isQuiet: true` next to `isRinging: false`.
- */
 const ROOM_ID = '!room:server'
 const BASE = { isVideo: true, isRinging: false, isEncrypted: false }
 

@@ -20,9 +20,6 @@ import { eventsOf, mainEventsOf } from './mainTimeline'
 import { resetOnGap } from './resetOnGap'
 import { TimelineChains } from './timelineChain'
 
-// The sync of a client that lost its connection for a while: the server
-// answers `limited` with its latest events only, and the ones in between
-// are never sent. The timeline must show what the server has, in its order.
 const ME = '@me:twake.app'
 const OTHER = '@other:twake.app'
 const ROOM_ID = '!gap:twake.app'
@@ -89,11 +86,9 @@ interface Setup {
   room: Room
   fetchFn: jest.Mock
   createMessagesRequest: jest.Mock
-  /** One room data of the sliding sync, as the server sends it. */
   receive: (data: Partial<MSC3575RoomData>, roomId?: string) => Promise<void>
 }
 
-/** A room the first sync brought: events 21 to 40, as `limited` window. */
 async function syncedRoom(first: Raw[] = range(21, 40)): Promise<Setup> {
   const fetchFn = jest.fn(() => Promise.reject(new Error('no network')))
   const client = createClient({
@@ -102,7 +97,6 @@ async function syncedRoom(first: Raw[] = range(21, 40)): Promise<Setup> {
     timelineSupport: true,
     fetchFn
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const createMessagesRequest = jest.fn()
   client.createMessagesRequest = createMessagesRequest as never
@@ -113,7 +107,6 @@ async function syncedRoom(first: Raw[] = range(21, 40)): Promise<Setup> {
     client,
     30_000
   )
-  // Before the SDK listens, as the app does
   resetOnGap(client, slidingSync)
   new SlidingSyncSdk(slidingSync, client, {}, { logger: quiet })
   const receive = (
@@ -141,7 +134,6 @@ async function syncedRoom(first: Raw[] = range(21, 40)): Promise<Setup> {
   return { client, room, fetchFn, createMessagesRequest, receive }
 }
 
-/** A message the user sent, as the client holds it while it goes out. */
 function localEcho(
   room: Room,
   txnId: string,
@@ -172,7 +164,6 @@ const echoOf = (txnId: string, eventId: string, ts: number): Raw => ({
   unsigned: { transaction_id: txnId }
 })
 
-/** What the server answers to a page back: the newest event first. */
 const olderPage = (
   from: number,
   to: number,
@@ -259,7 +250,6 @@ describe('a gap left by the server in the main timeline', () => {
     })
 
     expect(bodiesOf(room)).toEqual(numbers(46, 65))
-    // The SDK and the app read the state of the room by `currentState`
     // oxlint-disable-next-line typescript/no-deprecated -- the identity with the state of the live timeline is the point
     const current = room.currentState
     const live = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
@@ -305,7 +295,6 @@ describe('a limited answer that leaves no gap', () => {
   })
 
   it('keeps the history when the only event it repeats is held in a thread', async () => {
-    // The last thing the client saw was a reply of a thread
     const { room, receive } = await syncedRoom([
       ...range(21, 40),
       reply('$t1', 41)
@@ -458,7 +447,6 @@ describe('a page asked before the gap and answered after it', () => {
     end?: string
     chunk: Raw[]
   }
-  /** A page of /messages: the newest first going back, the oldest first going down. */
   const pageOf = (
     from: number,
     to: number,
@@ -469,7 +457,6 @@ describe('a page asked before the gap and answered after it', () => {
     ...(end && { end }),
     chunk: backwards ? range(from, to).reverse() : range(from, to)
   })
-  /** The server, by token: the answer to a page, held back when `gate` says so. */
   function serve(
     createMessagesRequest: jest.Mock,
     pages: Record<string, Page>,
@@ -498,11 +485,6 @@ describe('a page asked before the gap and answered after it', () => {
     p20: pageOf(11, 20, 'p10'),
     p10: pageOf(1, 10, undefined)
   }
-  /**
-   * The server as it pages, by token and size: `p<n>` goes back from the
-   * event n, `f<n>` goes down from it, the latest being 65. The answer to
-   * `gated` waits for `until`.
-   */
   function serveBySize(
     createMessagesRequest: jest.Mock,
     gated: { token: string; until: Promise<void> }
@@ -526,7 +508,6 @@ describe('a page asked before the gap and answered after it', () => {
       }
     )
   }
-  /** The messages in order, once each, from the first to the last one shown. */
   const expectNothingMissing = (bodies: string[], last: number): void => {
     expect(bodies).toEqual(numbers(Number(bodies[0]), last))
   }
@@ -555,7 +536,6 @@ describe('a page asked before the gap and answered after it', () => {
   })
 
   describe('in a timeline reached by a jump', () => {
-    /** A message far back: one /context brings 8 to 12, as in the app. */
     async function jumped(): Promise<
       Setup & { chains: TimelineChains; jump: EventTimeline }
     > {
@@ -588,7 +568,6 @@ describe('a page asked before the gap and answered after it', () => {
     it('shows every message once, in order, when the jump is already joined to the latest messages and a page back is in flight', async () => {
       const { client, room, receive, createMessagesRequest, chains, jump } =
         await jumped()
-      // The reader came down from the jump to the latest messages: joined
       createMessagesRequest.mockResolvedValueOnce(pageOf(13, 21, 'f21', false))
       await client.paginateEventTimeline(jump, { backwards: false, limit: 10 })
       expect(
@@ -677,7 +656,6 @@ describe('a page asked before the gap and answered after it', () => {
       await receive(GAP)
       release()
       await inFlight
-      // The reader opens a message of that page: $5, a jump of the server if need be
       Object.assign(client.http, {
         authedRequest: jest.fn(() =>
           Promise.resolve({
@@ -730,7 +708,6 @@ describe('a message not sent yet that comes back after the gap', () => {
     })
 
     expect(bodiesOf(room)).toEqual([...numbers(46, 65), 'sending'])
-    // It came back, and quietly: it neither notifies nor counts as incoming
     expect(announced).toEqual([false])
   })
 })

@@ -23,25 +23,6 @@ import { ChatPane } from './ChatPane'
 import { ThreadPanel } from './ThreadPanel'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Old groups of two become the person's direct message; their history is
- * never moved (Clément, 2026-11-20, completes D758 and D760). Two links,
- * shown only, nothing sent and the room untouched:
- * - in an old group of two that is not the conversation with the person, a
- *   banner says the conversation continues in the direct message, « Open »
- *   goes there, and the composer stays usable;
- * - in the conversation itself, a discreet line at its top lists the earlier
- *   conversations, one link each, named as the room list names them.
- * Opening a room asks the use case to adopt it, once, without ever waiting
- * for it nor showing its failure. Nothing shows for any other room, nor
- * while the answer is not there.
- *
- * The screen reads `app.rooms.fetchConversationOf(roomId)` and calls
- * `app.rooms.adoptConversation(roomId)`; their logic is specified with the
- * use cases (src/application), so this spec answers them itself.
- */
-
-// react-router ships as ES modules only
 const mockNavigations: string[] = []
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
@@ -53,8 +34,6 @@ jest.mock('react-router', () => ({
   useParams: () => ({}),
   useNavigationType: () => 'POP',
   NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' },
-  // A link of the router: an anchor to its address that navigates in the
-  // app, never by loading the page again
   Link: ({
     to,
     children,
@@ -82,14 +61,10 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
 const ME = '@me:test'
 const PEER = '@peer:test'
-/** An unnamed group of two of the user and Peer, made before the DM. */
 const OLD_GROUP = '!old-group:test'
-/** The conversation with Peer: the room « Message » opens. */
 const CONVERSATION = '!conversation:test'
-/** Earlier rooms of two with Peer, named here as the room list names them. */
 const FORMER_A = '!former-a:test'
 const FORMER_B = '!former-b:test'
-/** A channel of several people, no conversation with anyone. */
 const CHANNEL = '!channel:test'
 
 const ROOMS: readonly Room[] = [
@@ -152,33 +127,25 @@ const member = (userId: string, name: string): RoomMemberDetail => ({
   isOwner: false
 })
 
-/** What `app.rooms.fetchConversationOf` answers, as the need states it. */
 interface ConversationOf {
   peerId: string
   conversationRoomId: string
   formerRoomIds: readonly string[]
 }
 
-/** The two use cases this screen calls (assumed surface). */
 interface ConversationUseCases {
   fetchConversationOf: (roomId: string) => Promise<ConversationOf | null>
   adoptConversation: (roomId: string) => Promise<unknown>
 }
 
 interface Seed {
-  /** What the use case answers for each room; a room absent: null. */
   conversations?: Readonly<Record<string, ConversationOf>>
-  /** The answer never comes. */
   isConversationPending?: boolean
-  /** The read fails. */
   isConversationFailing?: boolean
-  /** The read fails that many times, then answers. */
   conversationFailures?: number
-  /** How the adoption ends. */
   adoption?: 'done' | 'failed' | 'pending'
   lang?: SupportedLanguage
   isEmbedded?: boolean
-  /** The window of the thread of this message, in place of the pane. */
   threadId?: string
 }
 
@@ -186,11 +153,8 @@ interface Pane {
   app: ChatApp
   analytics: InMemoryAnalytics
   adoptions: jest.Mock
-  /** The pane now shows that room, as a click in the room list does. */
   open: (roomId: string) => void
-  /** The messages of a room are now these, as a sync would bring them. */
   receive: (roomId: string, messages: readonly Message[]) => Promise<void>
-  /** Every read answered, and what they started given time to run. */
   settled: () => Promise<void>
 }
 
@@ -213,7 +177,6 @@ function renderPane(roomId: string, seed: Seed = {}): Pane {
     ])
   }
   const roomManagement = new InMemoryRoomManagement(ME)
-  // Peer goes by « Peer » wherever the screen reads a name
   for (const id of [OLD_GROUP, CONVERSATION, FORMER_A, FORMER_B]) {
     roomManagement.members.set(id, [member(ME, 'Me'), member(PEER, 'Peer')])
   }
@@ -230,7 +193,6 @@ function renderPane(roomId: string, seed: Seed = {}): Pane {
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics
   })
-  // Built here: `resetMocks` of the Jest config empties them between specs
   const adoptions = jest.fn((_roomId: string): Promise<unknown> => {
     if (seed.adoption === 'failed') return Promise.reject(new Error('503'))
     if (seed.adoption === 'pending') return never()
@@ -269,7 +231,6 @@ function renderPane(roomId: string, seed: Seed = {}): Pane {
                 onOpenRoom={() => undefined}
               />
             ) : (
-              // RoomsScreen keys the pane by its room
               <ChatPane
                 key={shown}
                 roomId={shown}
@@ -317,13 +278,11 @@ function renderPane(roomId: string, seed: Seed = {}): Pane {
   }
 }
 
-/** The old group of two, whose conversation with Peer is now elsewhere. */
 const OLD_GROUP_ANSWER: ConversationOf = {
   peerId: PEER,
   conversationRoomId: CONVERSATION,
   formerRoomIds: [OLD_GROUP, FORMER_A]
 }
-/** The conversation with Peer, with the rooms of two that came before it. */
 const CONVERSATION_ANSWER: ConversationOf = {
   peerId: PEER,
   conversationRoomId: CONVERSATION,
@@ -339,14 +298,12 @@ const BANNER_FR =
   'Votre conversation avec Peer continue dans votre message direct'
 const LINE_EN = 'Earlier conversations with Peer'
 
-/** Where the screen asked to go, ids written back as they are. */
 const navigations = (): string[] =>
   mockNavigations.map(to => decodeURIComponent(to))
 
 const composer = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Message' })
 
-/** The user can write in it: a disabled field is no longer editable. */
 const isWritable = (field: HTMLElement): boolean =>
   field.getAttribute('contenteditable') !== 'false' &&
   field.getAttribute('aria-disabled') !== 'true'
@@ -449,8 +406,6 @@ describe('the conversation with a person that has earlier rooms of two', () => {
     const link = await screen.findByRole('link', { name: 'Coffee chat' })
     fireEvent.click(link)
 
-    // Its address, for a new tab, and a navigation of the app on a click:
-    // a bare anchor would load the page again (or the frame of Twake Space)
     expect(decodeURIComponent(link.getAttribute('href') ?? '')).toBe(
       `/rooms/${FORMER_B}`
     )
@@ -486,7 +441,6 @@ describe('the conversation with a person that has earlier rooms of two', () => {
 })
 
 describe('where nothing shows', () => {
-  /** Neither the banner nor the line, the room itself shown. */
   const expectNothing = (text: string): void => {
     expect(screen.getByText(text)).toBeTruthy()
     expect(screen.queryByText(BANNER_EN)).toBeNull()
@@ -554,10 +508,6 @@ describe('where nothing shows', () => {
   })
 })
 
-// The read fails rather than answering null when the room list is not
-// brought in time (PR #1379); the lead, 2026-11-21, point 2b: nothing shown,
-// and it is tried again, so that the banner and the line appear once it
-// answers
 describe('a read of the conversation that failed', () => {
   it('is tried again: the banner shows once it answers, at the latest on the next open', async () => {
     const pane = renderPane(OLD_GROUP, {

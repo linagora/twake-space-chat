@@ -15,7 +15,6 @@ test('the assistant shows what it does, sends a first request, and keeps its car
   browser,
   screen
 }) => {
-  // A new user plays the assistant of alice: its conversation is new, empty
   const { roomId, strangerId } = await aliceDirectRoomWithStranger()
   await answerAsAssistant(
     { browser },
@@ -40,13 +39,11 @@ test('the assistant shows what it does, sends a first request, and keeps its car
   await expect(prompts.getByRole('button')).toHaveCount(5)
   await expectNoAxeViolations(browser)
 
-  // A press sends the request as the user would type it
   await prompts.getByRole('button', { name: 'What it can access' }).click()
   await expect(screen.getByTestId('timeline')).toContainText(
     'What can you access?',
     { timeout: 30_000 }
   )
-  // The card stays at the top, the message under it
   await expect(card).toBeVisible()
   await expect(prompts.getByRole('button')).toHaveCount(5)
   await expectNoAxeViolations(browser)

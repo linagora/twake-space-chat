@@ -15,7 +15,6 @@ const STATUS_COLOR = {
   done: 'success'
 } as const satisfies Record<ForumStatus, string>
 
-/** The kind of a post, « Bug » or « Idea »; nothing for a root another client wrote. */
 export function KindChip({
   kind
 }: {
@@ -34,7 +33,6 @@ export function KindChip({
   )
 }
 
-/** The status of a post; nothing while it has none. */
 export function StatusChip({
   status
 }: {
@@ -52,7 +50,6 @@ export function StatusChip({
   )
 }
 
-/** Kind and status side by side, above the title of a post. */
 export function PostChips({
   kind,
   status

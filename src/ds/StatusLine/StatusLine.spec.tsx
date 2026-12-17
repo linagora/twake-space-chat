@@ -47,9 +47,6 @@ describe('StatusLine', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
-// a status written in Arabic, cut by the ellipsis, loses its end, never its
-// start (D632).
 describe('StatusLine, a status written right to left', () => {
   it('takes its direction from its words', () => {
     renderWithTheme(
@@ -60,8 +57,6 @@ describe('StatusLine, a status written right to left', () => {
   })
 })
 
-// « In a meeting until 15:00 » (Twake Calendar): the text comes ready from
-// the screen, the line only draws it
 describe('StatusLine, the busy line', () => {
   it('draws the meeting the person is in', () => {
     renderWithTheme(
@@ -105,7 +100,6 @@ describe('StatusLine, its swap', () => {
     const { rerender } = renderWithTheme(
       <StatusLine typing="Ana is typing…" presence="Online" />
     )
-    // Drawn with the header: nothing moves
     expect(entranceOf(screen.getByTestId('status-line'))).toBeNull()
 
     rerender(themed(<StatusLine presence="Online" />))

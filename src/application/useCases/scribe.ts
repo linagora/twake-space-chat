@@ -2,11 +2,6 @@ import { type RoomList } from '@/application/ports/RoomList'
 import { type Scribe } from '@/application/ports/Scribe'
 import { offersScribe } from '@/domain/room'
 
-/**
- * The Scribe, refusing a room that does not offer it (D215): a text of an
- * encrypted room (a draft, a message to translate) leaves the encryption
- * only when its owner turned that on, whatever the screen asks.
- */
 export function makeGuardedScribe(scribe: Scribe, roomList: RoomList): Scribe {
   return {
     host: () => scribe.host(),

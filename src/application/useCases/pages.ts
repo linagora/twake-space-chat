@@ -15,15 +15,11 @@ import {
 
 import { tracked } from './tracked'
 
-// The Broadcasts (DECISION.md D90): pages people follow, apart from the
-// discussions
-
 interface Deps {
   roomManagement: RoomManagement
   analytics: Analytics
 }
 
-/** The Broadcasts of the directory anyone may follow or ask to follow. */
 export type FetchPublicPages = (term: string) => Promise<readonly PublicPage[]>
 
 export function makeFetchPublicPages({
@@ -37,7 +33,6 @@ export type FollowPage = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** Follows an open Broadcast (join), or asks to follow one on approval (knock). */
 export function makeFollowPage({
   roomManagement,
   analytics
@@ -71,7 +66,6 @@ export type AnswerFollowRequest = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** Approved: an invitation lets them in; refused: their request is kicked. */
 export function makeAnswerFollowRequest({
   roomManagement,
   analytics
@@ -120,7 +114,6 @@ export function makeSavePageStyle({
           ? { field: 'cover' as const }
           : {
               field: 'accent_color' as const,
-              // Sent before the save: a colour refused is not sent
               ...(isValidColor(change.accentColor) && {
                 color: change.accentColor
               })

@@ -57,7 +57,6 @@ describe('chooseStoreKey', () => {
 
     expect(choice).toEqual({ kind: 'rekeyed' })
     expect(moveToNewDevice).toHaveBeenCalledTimes(1)
-    // No key was made for the old device
     expect(
       await chooseStoreKey(sourceOf(vault), {
         storeExists: () => Promise.resolve(false),

@@ -1,17 +1,4 @@
 /** @jest-environment jsdom */
-// The « … » menu of a message, Clément, 2026-12-09:
-// - « Copy link » puts the web link of the text on the clipboard and says
-//   « Link copied »;
-// - « Download › To Twake Drive » opens the file (decrypted), signs in to the
-//   Twake SSO within the click when the user is not, saves it in Drive and
-//   says « Saved to Drive » (a popup, see useMessageActions.organize.spec), or
-//   « Could not save to Twake Drive ».
-//   Without Twake Drive in the app, or without a file, there is no such action;
-// - See in Drive (Clément, 2026-12-10): an attachment saved to Drive and found
-//   again there offers « See in Drive » in place of « To Twake Drive », which
-//   opens it in the viewer of Drive in a dialog of Chat. Chat marks what it
-//   saves in the room account data and asks Drive (LOOKUP) only for the marked
-//   messages, once per opening of the room.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -53,7 +40,6 @@ const openFile = jest.fn()
 const fetchDriveSaves = jest.fn()
 const markSavedToDrive = jest.fn()
 const trackUiAction = jest.fn()
-// Plain functions: `resetMocks` of the Jest config empties every jest.fn
 const mockApp: Record<string, unknown> = {
   scribe: null,
   tracking: {
@@ -109,7 +95,6 @@ const withLink = aMessage({ id: '$l', text: `see ${URL_ONE} now` })
 const withPhoto = aMessage({ id: '$p', text: '', attachment: photo })
 const plain = aMessage({ id: '$t', text: 'just words' })
 
-/** What the menu would offer for the message, as buttons. */
 function Menu({ message }: { message: typeof plain }): ReactElement {
   const { actionsFor, dialog } = useMessageActions(
     ROOM,
@@ -192,7 +177,6 @@ beforeEach(() => {
   saveFile.mockImplementation((file: { name: string }) =>
     Promise.resolve({ name: file.name, fileId: null })
   )
-  // A room that saved nothing: Drive is not asked
   fetchDriveSaves.mockResolvedValue([])
   markSavedToDrive.mockResolvedValue(undefined)
   lookupFiles.mockResolvedValue(new Map())
@@ -435,7 +419,6 @@ describe('« Download › See in Drive »', () => {
     marked(['$p'], { $p: 'file-1' })
     render(withPhoto)
     await screen.findByRole('button', { name: 'see in drive' })
-    // the port resolves when the viewer closes: keep it open
     openFile.mockReturnValue(new Promise<void>(() => undefined))
 
     await click('see in drive')

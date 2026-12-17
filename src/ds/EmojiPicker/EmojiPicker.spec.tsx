@@ -66,7 +66,6 @@ describe('EmojiPicker', () => {
     )
   })
 
-  // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the grid
   it.each([
     ['Alt+→', { key: 'ArrowRight', altKey: true }],
     ['Alt+↓', { key: 'ArrowDown', altKey: true }],

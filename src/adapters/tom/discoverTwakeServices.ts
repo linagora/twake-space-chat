@@ -18,13 +18,6 @@ async function readWellKnown(origin: string): Promise<unknown> {
 
 const NO_SERVICE = JSON.stringify(parseTwakeServices(null))
 
-/**
- * Asks which Twake services surround the homeserver. The spec serves the
- * well-known on the server name, the part of the user id after « : »; a
- * deployment that names no Twake service there (only `m.homeserver`, the
- * rest added by Synapse) is read on the homeserver host. Matrix must keep
- * working without them: no answer gives no service.
- */
 export async function discoverTwakeServices(
   homeserverUrl: string,
   userId: string | null = null

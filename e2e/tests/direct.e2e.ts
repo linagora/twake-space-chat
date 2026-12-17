@@ -10,7 +10,6 @@ import {
   createRoom
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -23,11 +22,8 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The page of a person to pick stays at its address; the Create page
-  // lists the contacts instead (D187)
   await app.open('/new/direct')
   await expect(screen.getByTestId('create-submit')).toBeDisabled()
-  // The contacts are listed before anything is typed
   await expect(screen.getByTestId('create-person-option').first()).toBeVisible({
     timeout: 30_000
   })
@@ -36,11 +32,9 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
     .getByTestId('create-person-option')
     .filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
-  // The letters typed show in bold in each result
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/^bo$/i)
   await bob.first().click()
 
-  // Picking is not creating: the page waits for « Create »
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   await expect(screen.getByTestId('create-submit')).toBeEnabled()
   await screen.getByTestId('create-submit').click()
@@ -48,7 +42,6 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
-  // A direct conversation has no badge on the avatar: it is the person
   await expect
     .poll(() =>
       browser.evaluate(() => {
@@ -106,7 +99,6 @@ test('a direct message is deleted, not left, from its row only, never from its i
   await row.click({ timeout: 30_000 })
   await showRoomInfo({ screen })
 
-  // Beside the conversation, no « Message »; neither « Delete chat » nor « Leave »
   await expect(
     screen.getByTestId('info-panel').getByTestId('profile-video')
   ).toBeVisible()
@@ -119,7 +111,6 @@ test('a direct message is deleted, not left, from its row only, never from its i
   await expect(screen.getByTestId('menu-delete-chat')).toHaveCount(0)
   await browser.keyboard.press('Escape')
 
-  // The menu of its row says the same
   await row.hover()
   await screen
     .getByRole('listitem')
@@ -182,7 +173,6 @@ test('a deleted direct chat reopens as a direct chat, with its person menu (#753
   await screen.getByTestId('confirm').click()
   await expect(row).toHaveCount(0, { timeout: 30_000 })
 
-  // Out of the list, the room still opens as a conversation with a person
   await app.open(new URL(url).pathname)
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
@@ -225,7 +215,6 @@ test('a new direct chat shows its room lines, and its empty card under them, nev
   browser,
   screen
 }) => {
-  // « Alice created the conversation », « … joined »: no message yet
   const { roomId } = await aliceDirectRoomWithStranger()
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -243,7 +232,6 @@ test('a new direct chat shows its room lines, and its empty card under them, nev
     if (!card || lines.length === 0) return null
     const box = card.getBoundingClientRect()
     return {
-      // Read first, the card after them
       isAfterLines: lines.every(
         line =>
           (line.compareDocumentPosition(card) &

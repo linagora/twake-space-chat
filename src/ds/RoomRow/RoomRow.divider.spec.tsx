@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-19 (normal view; the dense view keeps no line): « le séparateur entre deux salons ne va pas de bord à
-// bord : il commence à l'alignement du début du texte du nom (juste après
-// l'avatar) et finit à la fin de l'heure », vue normale et vue dense.
 import { cleanup, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -10,9 +7,8 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomRow, type RoomRowProps } from './RoomRow'
 
-const GAP = 8 // the gap between the avatar and the text
+const GAP = 8
 const AVATAR = 48
-// The row sits 8 px in from both edges of the list; its button pads 16
 const INSET = 8
 const PADDING_LEFT = INSET + 16
 const PADDING_RIGHT = INSET + 16
@@ -32,7 +28,6 @@ const rowOf = (props: Partial<RoomRowProps> = {}): ReactElement => (
   </ul>
 )
 
-/** The rules of the page that draw a top border on the item (or inside it). */
 const dividerRules = (item: HTMLElement): CSSStyleRule[] => {
   const classes = [...item.classList]
   const rules: CSSStyleRule[] = []
@@ -49,7 +44,6 @@ const dividerRules = (item: HTMLElement): CSSStyleRule[] => {
   return rules
 }
 
-/** Where the line starts and ends, from the left and right edge of the row. */
 const lineMargins = (): { left: number; right: number } | undefined => {
   const item = screen.getByTestId('room-avatar').closest('li')
   if (!item) throw new Error('the row is no list item')

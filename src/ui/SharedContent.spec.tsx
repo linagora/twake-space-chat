@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// The Media tab of the room info opens a video in the viewer of Chat, as a
-// picture, instead of jumping to its message (Clément, 2026-11-06).
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -55,8 +53,6 @@ it('opens a video of the Media tab in the viewer, where it plays, and stays in t
   expect(mockSetSearchParams).not.toHaveBeenCalled()
 })
 
-// D632: in the Files tab a name is cut in its middle, its last 8 characters
-// (extension, version) kept in view.
 it('keeps the last 8 characters of a long file name in the Files tab', async () => {
   const name = `${'quarterly-report-'.repeat(11)}final-2025.pdf`
   const file: Attachment = {
@@ -81,10 +77,6 @@ it('keeps the last 8 characters of a long file name in the Files tab', async () 
   expect(getComputedStyle(start).textOverflow).toBe('ellipsis')
 })
 
-// Measured in Chromium, the two drawn pieces of a name are blocks: the row
-// was named « n otes.txt », and its innerText read « n\notes.txt ». jsdom
-// makes no block of a flex item: what a person gets is judged by the DOM, the
-// whole name one text open to assistive technology, the pieces hidden.
 it('reads a file name of the Files tab whole, its two drawn pieces hidden from assistive technology', async () => {
   const file: Attachment = {
     kind: 'file',
@@ -109,10 +101,7 @@ it('reads a file name of the Files tab whole, its two drawn pieces hidden from a
   expect(exposedText(row)).toContain('notes.txt')
 })
 
-// The menu of a right click on a tile is just there at the pointer, as a
-// context menu: no motion (D633).
 it('opens the menu of a right click on a tile at once', async () => {
-  // jsdom lays nothing out: a menu as tall as a real one
   jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
   const repository = new InMemoryChatRepository({
     messages: { '!r': [aMessage({ id: '$v', text: '', attachment: clip })] }

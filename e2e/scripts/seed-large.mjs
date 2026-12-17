@@ -1,9 +1,3 @@
-// The large account of the perf tests (tests/perf-large.e2e.ts): for the
-// user `perf`, a space with 300 channels and, in one of them, 5 000 messages.
-// Takes a few minutes; does nothing when the space is already there. Run it
-// by hand (`node scripts/seed-large.mjs`) or with `SEED_LARGE=1 scripts/start.sh`.
-// The big room is in clear: the search and the pages of history cost the
-// same either way. The encrypted one is made by seed-large-encrypted.mjs.
 const HOMESERVER = 'http://127.0.0.1:8008'
 export const PERF_SPACE = 'Perf space'
 export const PERF_ROOM = 'Perf 5000'
@@ -27,7 +21,6 @@ async function call(method, path, token, body) {
 
 const room = id => encodeURIComponent(id)
 
-/** Runs `make(i)` for i in [0, count) with at most PARALLEL in flight. */
 async function inBatches(count, make) {
   let next = 0
   const workers = Array.from({ length: PARALLEL }, async () => {
@@ -109,7 +102,6 @@ console.log(
   `Large account: ${String(ROOM_COUNT)} rooms in ${String(Math.round((Date.now() - started) / 1000))} s`
 )
 
-// Every 100th message carries the word the search test looks for
 await inBatches(MESSAGE_COUNT, i =>
   call(
     'PUT',

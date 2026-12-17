@@ -22,49 +22,34 @@ import { InMemoryScheduledMessages } from './fakes/InMemoryScheduledMessages'
 import { chatPorts } from './fakes/chatPorts'
 import { renderWithTheme } from './renderWithTheme'
 
-/** Renders a screen in a ChatApp served by the in-memory fakes. */
 export function renderInChatApp(
   ui: ReactElement,
   repository: InMemoryChatRepository,
-  /** The members, roles and settings of the rooms. */
   roomManagement = new InMemoryRoomManagement(),
-  /** The services of the deployment the screen links to; absent: none. */
   services: {
     meetUrl?: string | null
     twakeCalendarUrl?: string | null
-    /** Twake Tasks: where the cards of tasks read; absent: none. */
     twakeTasksUrl?: string | null
-    /** Twake Drive (the template of TWAKE_DRIVE_URL): where the cards of shares read; absent: none. */
     twakeDriveUrl?: string | null
     releaseNotesRoom?: string | null
     twakeMailUrl?: string | null
     publicPagesUrl?: string
   } = {},
-  /**
-   * ToM and the stack of the workplace (Calendar's intents, the composer of
-   * Twake Mail), absent: none; the analytics, absent: one nobody reads.
-   */
   ports: {
     directory?: Directory
     meetingScheduler?: MeetingScheduler
     mailComposer?: MailComposer
-    /** Twake Assistant beside a room; absent: no button, no pane. */
     assistantPanel?: AssistantPanel
-    /** Twake Tasks, read for the cards of tasks; absent: none. */
     taskReader?: TaskReader
-    /** Twake Tasks, written by the cards of tasks; absent: none. */
     taskEditor?: TaskEditor
-    /** Twake Drive, read for the cards of public shares; absent: none. */
     driveShareReader?: DriveShareReader
     analytics?: Analytics
-    /** The calls and their media; absent: no call. */
     calls?: Calls
     callMedia?: CallMedia
   } = {}
 ): ChatApp {
   const app = createChatApp({
     ...chatPorts(repository),
-    // A homeserver with delayed events, nothing scheduled (#1185)
     scheduledMessages: new InMemoryScheduledMessages(),
     roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
@@ -97,11 +82,6 @@ export function renderInChatApp(
   return app
 }
 
-/**
- * What jsdom lacks to show media: blob URLs (named after their type, so a
- * spec tells the file from its still), matchMedia, the observers and
- * `play()`. Returns the spies of `play()` and of the link a download clicks.
- */
 export function stubMediaBrowser(): {
   play: jest.SpyInstance
   downloads: jest.SpyInstance

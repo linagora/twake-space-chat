@@ -1,11 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
 
-/**
- * Puts a setting of the common settings over the one of this device. The
- * choice of the device is set aside in the local storage under `stashKey`,
- * and comes back (`restore`) once the shared one is removed. `shared` is
- * undefined while ToM has not answered: the setting in place stays.
- */
 export function useSharedOverride<T extends string>({
   shared,
   stashKey,

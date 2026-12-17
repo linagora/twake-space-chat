@@ -1,15 +1,8 @@
-// Local design system: the two small parts of the share link of the info panel,
-// its address on one line and the note of a room the link alone does not open
-// (D864, D749).
 import type { ReactElement } from 'react'
 
 import { Icon, Lock } from '@linagora/twake-icons'
 import { Typography } from '@linagora/twake-mui'
 
-/**
- * An address on one line cut by an ellipsis, the whole of it kept as text
- * and as title. Used by: InfoPanel (share link, public link).
- */
 export function LinkLine({
   testId,
   address
@@ -24,11 +17,6 @@ export function LinkLine({
   )
 }
 
-/**
- * The note of a room the link alone does not open (D749): a lock, then a
- * few words. On MUI 9 `color="text.secondary"` sets no colour, hence `sx`.
- * Used by: InfoPanel.
- */
 export function InviteOnlyNote({ label }: { label: string }): ReactElement {
   return (
     <Typography

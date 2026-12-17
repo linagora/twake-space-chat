@@ -47,11 +47,6 @@ import { historyRestorer } from './restoreHistoryWhenKeyArrives'
 import { DEVICE_KEYS_DIVERGED } from './storeKey'
 import { type SyncStop, watchSync } from './syncWatch'
 
-/**
- * The state of every room the client asks for. `m.room.encryption` and the
- * members are not optional: without them the client believes an encrypted
- * room is not, and sends in clear text.
- */
 const REQUIRED_STATE = [
   ['m.room.create', ''],
   ['m.room.encryption', ''],
@@ -65,52 +60,31 @@ const REQUIRED_STATE = [
   ['m.room.canonical_alias', ''],
   ['m.room.avatar', ''],
   ['m.room.power_levels', ''],
-  // The messages pinned in the room (banner and info panel)
   ['m.room.pinned_events', ''],
   ['m.space.child', '*'],
-  // The space a room names as its parent: a new channel shows under it at
-  // once, before the space lists it
   ['m.space.parent', '*'],
-  // How the page of a Broadcast looks (D90): its settings read it
   [PAGE_STYLE_TYPE, ''],
-  // The GIFs of the room turned off by its owner (D146)
   [GIFS_STATE_TYPE, ''],
-  // Whether its owner turned the Scribe on in an encrypted room (D215)
   [SCRIBE_STATE_TYPE, ''],
-  // Whether its owner turned its public web page on (D178)
   [PUBLIC_PAGE_STATE_TYPE, ''],
-  // The commands the bots of the room announce (MSC4332, phase bots)
   [BOT_COMMANDS_TYPE, '*'],
   ['m.bot.commands', '*'],
-  // Who is in the call of the room (MatrixRTC, phase 7)
   [CALL_MEMBER_TYPE, '*'],
-  // The threads marked resolved (D56)
   [THREAD_RESOLVED, '*'],
-  // A request to bring an assistant in, and the answers to it (D132)
   [ASSISTANT_REQUEST_TYPE, '*'],
   [ASSISTANT_CONSENT_TYPE, '*'],
-  // The meetings of the room (lot 3 of Meetings in Chat), one per state key
   [MEETING_KEY, '*'],
-  // The status of each post of a forum, keyed by the post (D949)
   [FORUM_STATUS_TYPE, '*']
 ]
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000
 
-/** The IndexedDB name of the keys of a device. */
 export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
   return `twake-chat:${credentials.homeserverUrl}:${credentials.userId}:${credentials.deviceId}`
 }
 
-/**
- * Thrown by `startMatrixChat`: the keys store is not the one the server knows
- * for this device (a fresh store under a kept device id, D282). Its one-time
- * keys are refused for good, and every upload of keys after: the device is
- * abandoned for a new one.
- */
 export { DEVICE_KEYS_DIVERGED }
 
-/** Whether the server holds other keys for this device than the store. */
 async function hasDivergedKeys(
   client: MatrixClient,
   diagnostics?: Diagnostics
@@ -152,49 +126,23 @@ export interface MatrixChat {
   accountPrefs: MatrixAccountPrefs
   roomList: MatrixRoomListReader
   client: MatrixClient
-  /** Stops the sync; the session stays valid. */
   stop: () => void
-  /**
-   * Called once when the server ends the session (its token is dead): soft
-   * when the device and its keys stay.
-   */
   onceLoggedOut: (listener: (isSoft: boolean) => void) => void
-  /** Called once when the sync stops for good by itself (`watchSync`). */
   subscribeSyncStopped: (listener: (cause: SyncStop) => void) => () => void
 }
 
-/**
- * The first response of the sync decides when the first message shows: 100
- * rooms cost as much again to read as to fetch (D559). The list widens by
- * itself after it.
- */
 const FIRST_WINDOW_END = 29
 
-/**
- * Starts the Matrix client of a signed-in user with Simplified Sliding Sync
- * and thread support, and the repository that serves what it syncs.
- */
 export async function startMatrixChat(
   credentials: MatrixCredentials,
   options: {
-    /** The keys live in the IndexedDB of the browser; false only in tests. */
     useIndexedDB?: boolean
-    /**
-     * Opens the keys store with this key (D218); zeroed once it is open.
-     * None: the store is not encrypted (tests, old stores kept as they are).
-     */
     storageKey?: Uint8Array
-    /** Asked when the server wants the user to prove who they are again. */
     reauthenticate?: UIAuthCallback<void>
-    /** Fed with every message read here, for the search of encrypted rooms. */
     searchIndex?: SearchIndex
-    /** The room on screen: in the first request of the sync (D559). */
     openRoomId?: string
-    /** `suggestions_user_id` of the well-known: no person of a direct room. */
     suggestionsUserId?: string | null
-    /** The side service account, from the well-known. */
     sideServiceUserId?: string | null
-    /** Where an unexpected failure of the key backup is reported. */
     diagnostics?: Diagnostics
   } = {}
 ): Promise<MatrixChat> {
@@ -205,9 +153,7 @@ export async function startMatrixChat(
     userId: credentials.userId,
     deviceId: credentials.deviceId,
     accessToken: credentials.accessToken,
-    // A message far back is reached by one /context: its own timeline
     timelineSupport: true,
-    // The SDK logs at debug by default; only warnings in production builds
     ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
   const slidingSync = new SlidingSync(
@@ -226,14 +172,9 @@ export async function startMatrixChat(
     client,
     SYNC_TIMEOUT_MS
   )
-  // A room without a name is named after its people, never its assistant;
-  // before the SDK listens to the sliding sync, to read the heroes first
   nameRoomsAfterPeople(client, slidingSync)
-  // The history before the join of a room of another server
   catchUpRemoteJoin(client, slidingSync)
-  // The messages missed while offline stay in the order of the server
   resetOnGap(client, slidingSync)
-  // The first list does not wait for the parents of its relations one by one
   prefetchRelationParents(client, slidingSync)
   const repository = new MatrixChatRepository(
     client,
@@ -241,7 +182,6 @@ export async function startMatrixChat(
     options.searchIndex,
     { isSupervised: credentials.isSupervised === true }
   )
-  // Before the first request: the first message does not wait for a second
   if (options.openRoomId) void repository.saveOpenRoom(options.openRoomId)
   const roomManagement = new MatrixRoomManagement(client, {
     suggestionsUserId: options.suggestionsUserId ?? null,
@@ -252,8 +192,6 @@ export async function startMatrixChat(
   try {
     await client.initRustCrypto({
       useIndexedDB,
-      // One store per account and device: a store holds the keys of one device
-      // only, and the SDK refuses to open the store of another account
       cryptoDatabasePrefix: cryptoDatabasePrefix(credentials),
       ...(useIndexedDB &&
         options.storageKey && { storageKey: options.storageKey })
@@ -261,18 +199,11 @@ export async function startMatrixChat(
   } finally {
     options.storageKey?.fill(0)
   }
-  // Before the first upload of keys, which the server would refuse; the
-  // store closed, so that the caller can delete it
   if (await hasDivergedKeys(client, options.diagnostics)) {
     client.stopClient()
     throw new Error(DEVICE_KEYS_DIVERGED)
   }
-  // Without threadSupport the SDK keeps no thread: every reply would land in
-  // the main timeline. Sliding sync sends only the members of the events it
-  // sends ($LAZY): without lazyLoadMembers the SDK takes them for all and
-  // never loads the rest (loadMembersIfNeeded, encryption targets)
   const syncStopListeners = new Set<(cause: SyncStop) => void>()
-  // Before the start: the watch wraps the loop the SDK starts
   const unwatchSync = watchSync(slidingSync, cause => {
     for (const listener of syncStopListeners) listener(cause)
   })
@@ -301,7 +232,6 @@ export async function startMatrixChat(
       options.reauthenticate
     ),
     verification: new MatrixVerification(client, async () => {
-      // Verified by another device: it sends the secrets; then the history
       const crypto = client.getCrypto()
       await crypto?.checkKeyBackupAndEnable().catch((error: unknown) => {
         options.diagnostics?.report(error, {

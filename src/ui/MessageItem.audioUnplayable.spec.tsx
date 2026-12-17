@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Sentry 407: the browser cannot play a sound (play() rejects with a
-// NotSupportedError). Nothing told the user, and the button could stay on
-// « pause ». The user is told by a toast, « chat.audioUnplayable »; a play
-// interrupted by a pause says nothing.
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -72,7 +68,6 @@ function renderSound(
   return play
 }
 
-/** The play button, once the sound is loaded and it can be pressed. */
 async function playButton(name: string): Promise<HTMLElement> {
   const button = await screen.findByRole('button', { name })
   await waitFor(() => {

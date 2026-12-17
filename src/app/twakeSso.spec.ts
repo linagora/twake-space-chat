@@ -34,13 +34,10 @@ describe('the sign-in of the Twake SSO for the platform bar (D64)', () => {
     sso.startLoginSilently.mockClear()
   })
 
-  // #933: leaving for the SSO loaded the page, config.json, the splash
-  // animation and the discovery of the SSO twice
   it('stays on the page while the session of the identity provider lasts', async () => {
     sso.startLoginSilently.mockResolvedValue()
 
     const leave = signInTwakeSso(CONFIG)
-    // The frame starts at once, beside the Matrix accounts
     expect(sso.startLoginSilently).toHaveBeenCalledTimes(1)
     expect(await leave()).toBe(false)
     expect(sso.startLogin).not.toHaveBeenCalled()
@@ -76,10 +73,8 @@ describe('the sign-in of the Twake SSO for the platform bar (D64)', () => {
     expect(isAsked).toBe(true)
   })
 
-  // A blackholed SSO host: the discovery alone would wait 30 s
   it('leaves after 3 s when the SSO does not answer at all', async () => {
     jest.useFakeTimers()
-    // Never settles
     sso.startLoginSilently.mockReturnValue(new Promise<void>(jest.fn()))
 
     const left = signInTwakeSso(CONFIG)()

@@ -2,28 +2,10 @@ import { SlidingSync, SlidingSyncEvent } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { SYNC_STALL_MS, watchSync } from './syncWatch'
 
-// A tab came back after a while and showed no new message, while the phone
-// had notified them (Dia, v0.17.2, 2026-11-25). The sliding sync of the SDK
-// can stop for good without a word: whatever throws while it reads a
-// response is outside its try (sliding-sync.js, `start`), and its loop ends.
-// A loop can also hang on an await and never finish another response.
-// Either way the screens stop updating while the sends still work.
-//
-// The watch tells both, once: the loop ended (`loop-ended`), or no response
-// was complete for longer than the long poll of 30 s, the 10 s buffer of the
-// SDK and a margin (`no-response`, SYNC_STALL_MS).
-//
-// Driven on the real SlidingSync of the SDK, its network a double: the
-// server answers each long poll after POLL_MS, or never.
-
 const POLL_MS = 20_000
 const ROOM = '!room:hs.test'
 
 interface Server {
-  /**
-   * Each request answers after POLL_MS, rooms in it when asked; or never;
-   * or fails at once with no HTTP status, as fetch does offline.
-   */
   answers: 'in-time' | 'never' | 'offline'
   withRoom: boolean
   requests: number
@@ -68,7 +50,6 @@ function slidingSyncOn(server: Server): SlidingSync {
   )
 }
 
-/** As SlidingSyncSdk runs it: started once, its end caught by the client. */
 function runLoop(sync: SlidingSync): void {
   sync.start().catch(() => undefined)
 }
@@ -77,7 +58,6 @@ const later = async (ms: number): Promise<void> => {
   await jest.advanceTimersByTimeAsync(ms)
 }
 
-/** The tab or worker sleeps: the clock moves on, no timer runs meanwhile. */
 const frozenFor = (ms: number): void => {
   jest.setSystemTime(Date.now() + ms)
 }
@@ -101,8 +81,6 @@ describe('the watch of the sliding sync', () => {
   it('tells that the loop ended when reading a response threw', async () => {
     server.withRoom = true
     const sync = slidingSyncOn(server)
-    // What the SDK does with the room data, throwing on this response (a
-    // listener that throws at once: emitPromised settles the async ones)
     sync.on(SlidingSyncEvent.RoomData, () => {
       throw new TypeError('cannot read')
     })
@@ -151,7 +129,6 @@ describe('the watch of the sliding sync', () => {
     runLoop(sync)
     await later(3 * 3600_000)
 
-    // The server was asked all along: the case proves something
     expect(server.requests).toBeGreaterThan(100)
     expect(stopped).not.toHaveBeenCalled()
   })
@@ -187,7 +164,6 @@ describe('the watch of the sliding sync', () => {
     const sync = slidingSyncOn(server)
     const stopped = jest.fn()
     watchSync(sync, stopped)
-    // The SDK logs each failed request; not the subject here
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
 
     runLoop(sync)
@@ -236,7 +212,6 @@ describe('the watch of the sliding sync', () => {
     await later(SYNC_STALL_MS - 10_000)
     expect(stopped).not.toHaveBeenCalled()
 
-    // The next check comes 10 s past its time: late, not asleep
     frozenFor(10_000)
     await later(10_000)
 

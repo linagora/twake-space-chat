@@ -18,9 +18,6 @@ import { withToasts } from '@/test/withToasts'
 import { BotsSetting } from './BotsSetting'
 import { ChatAppProvider } from './chatAppContext'
 
-// Need of 2026-12-15 (D946): Settings › Bots lists the bot accounts of the
-// user, creates them (the supervision credentials go to `onSupervise`), gives
-// the agent its token once, regenerates it, suspends, renames and deletes.
 const HOMESERVER = 'https://matrix.test'
 const HERMES: BotAccount = {
   userId: '@bot.alice.hermes:localhost',
@@ -36,15 +33,10 @@ function setup(
   options: {
     bots?: BotAccount[]
     lang?: 'en' | 'fr'
-    /** The list never answers. */
     isPending?: boolean
-    /** The first reading of the list fails. */
     failsToList?: boolean
-    /** The first reading says the Twake SSO has no session. */
     needsSignIn?: boolean
-    /** What « Sign in » does: it resolves once the popup signed in. */
     signIn?: () => Promise<void>
-    /** What Chat answers once it added the bot and set its identity up. */
     supervise?: () => Promise<{ ok: true } | { ok: false; error: string }>
   } = {}
 ): {
@@ -344,9 +336,6 @@ describe('Settings › Bots, creating a bot', () => {
   })
 })
 
-// 2026-12-17: without a session of the Twake SSO (no TWAKE_DRIVE_URL, a
-// hidden frame that got nothing) the page said « could not be loaded », and no
-// request was made. It now says what to do.
 describe('Settings › Bots, without a sign-in at the Twake SSO', () => {
   it('asks to sign in, not « could not be loaded », and offers « Sign in »', async () => {
     setup({ needsSignIn: true })
@@ -465,7 +454,6 @@ describe('Settings › Bots, the token of the agent', () => {
       expect(screen.queryByText(/agent-token-1/)).toBeNull()
     })
     expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
-    // Another action reads the list again: the token stays gone
     const row = await rowOf('Atlas')
     fireEvent.click(within(row).getByRole('button', { name: 'Rename' }))
     fireEvent.click(
@@ -780,9 +768,6 @@ describe('Settings › Bots, suspend, rename, delete', () => {
   })
 })
 
-// D946: the AGENT token is asked of the side service only once Chat answered
-// that the supervision of the new bot is ready (its identity is set up on the
-// SUPERVISION device): `onSupervise` answers `{ ok: true }` or a failure.
 describe('Settings › Bots, the identity of a new bot', () => {
   const create = async (): Promise<void> => {
     const dialog = await openCreate()
@@ -866,9 +851,6 @@ describe('Settings › Bots, the identity of a new bot', () => {
   })
 })
 
-// The bot already exists: its account may not be in this browser yet (another
-// device made it), so « Give the agent its token » supervises first, as a
-// creation does (an account already added is unlocked, not refused).
 describe('Settings › Bots, the token of a bot that already exists', () => {
   const give = async (): Promise<void> => {
     const row = await rowOf('Hermes')
@@ -1085,7 +1067,6 @@ describe('Settings › Bots, when the call itself goes wrong', () => {
       )
     ).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Agent token' })).toBeNull()
-    // The suspension is the answer, not a failure to try again
     expect(screen.queryByText('Not done. Try again.')).toBeNull()
   })
 

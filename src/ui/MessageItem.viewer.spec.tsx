@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// A right click on the image of the full-screen viewer keeps the menu of the
-// browser, so that « Copy image » is offered (Clément, 2026-11-09). The
-// viewer is opened from a message: the menu of that message (D171, D234)
-// stays on a right click on the bubble, never on the viewer over it.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -96,9 +92,7 @@ function renderAlbum(): void {
   )
 }
 
-/** Opens the first image of the screen in the viewer; its <img>. */
 async function openViewer(): Promise<HTMLElement> {
-  // The image opens once its preview is shown
   await waitFor(() => {
     expect(document.querySelector('img[src="blob:image/png"]')).not.toBeNull()
   })
@@ -118,7 +112,6 @@ describe('the image viewer opened from a message', () => {
     renderImageMessage()
     const image = await openViewer()
 
-    // fireEvent answers false when a handler called preventDefault
     expect(fireEvent.contextMenu(image)).toBe(true)
     expect(screen.queryByRole('menu')).toBeNull()
     expect(screen.getByTestId('image-viewer')).toBeTruthy()

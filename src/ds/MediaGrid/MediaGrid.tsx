@@ -1,6 +1,3 @@
-// Local design system: the media of a room, square tiles edge to edge, three
-// a row (Contact info mockup, D188). A press opens the message of the media.
-// Candidate for twake-ui.
 import {
   type MouseEventHandler,
   type ReactElement,
@@ -42,17 +39,10 @@ export function MediaTile({
   onClick,
   onContextMenu
 }: {
-  /** The name of the file: what a screen reader says of the tile. */
   label: string
-  /** Null while loading, or for what has no picture. */
   src: string | null
   isVideo?: boolean
   onClick: () => void
-  /**
-   * A right click on the tile. The caller takes it (`preventDefault`) to show
-   * its own menu: the menu of the browser would save the address of the
-   * picture, which it cannot fetch (D759).
-   */
   onContextMenu?: MouseEventHandler<HTMLElement>
 }): ReactElement {
   return (
@@ -74,7 +64,6 @@ export function MediaTile({
         {isVideo ? (
           <>
             {src ? (
-              // Its first frame, muted and never played in the tile
               <Box
                 component="video"
                 src={src}

@@ -1,8 +1,6 @@
-/** A computed length as pixels: « 1rem » is 16 px, « 12px » is 12 px. */
 export const px = (length: string): number =>
   length.endsWith('rem') ? parseFloat(length) * 16 : parseFloat(length)
 
-/** The var() of a length, read on `element` and its ancestors. */
 function withVars(element: Element, value: string): string {
   return value.replace(
     /var\((--[\w-]+)\s*(?:,\s*([^)]+))?\)/g,
@@ -15,14 +13,12 @@ function withVars(element: Element, value: string): string {
         const found = getComputedStyle(node).getPropertyValue(name).trim()
         if (found) return found
       }
-      // The unit of the theme is set on the page by the real app only
       if (name === '--twake-spacing') return '8px'
       return fallback ?? '0px'
     }
   )
 }
 
-/** Evaluates calc(), max(), min(), + - * / and px / rem; whatever the nesting. */
 function evaluate(expression: string): number {
   const tokens = expression.match(/-?\d*\.?\d+(?:px|rem)?|[a-z]+\(|[()+\-*/,]/g)
   if (!tokens) return 0
@@ -70,7 +66,6 @@ function evaluate(expression: string): number {
   return sum()
 }
 
-/** A CSS length (`var()`, `calc`, `max`, `min`, nested), read on `element`, in px. */
 export function resolvePx(element: Element, value: string): number {
   return evaluate(withVars(element, value))
 }

@@ -1,4 +1,3 @@
-// An e-mail of Twake Mail shared in Chat (cozy intent SHARE, contract C4).
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Directory } from '@/application/ports/Directory'
 import { type Contact } from '@/domain/contact'

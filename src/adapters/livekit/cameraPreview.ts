@@ -11,19 +11,9 @@ import {
 import { type BackgroundProcessorInterface } from './background/backgroundConfig'
 import type * as BackgroundProcessors from './background/backgroundProcessors'
 
-/**
- * The processing of the camera (MediaPipe, @livekit/track-processors) is a
- * chunk of its own, loaded by the first blur and never for a call without it.
- */
 export const loadProcessors = (): Promise<typeof BackgroundProcessors> =>
   import('./background/backgroundProcessors')
 
-/**
- * Puts an effect on a camera track, the one of the room or of the screen
- * before a call, as Meet does when the camera turns on (useJoinTracks,
- * EffectsConfiguration.toggleEffect): none stops the processor, a blur changes
- * the one in place or sets a new one. Throws when the browser cannot start it.
- */
 export async function applyBackgroundEffect(
   track: LocalVideoTrack,
   effect: CallBackgroundEffect
@@ -43,7 +33,6 @@ export async function applyBackgroundEffect(
   if (created) await track.setProcessor(created)
 }
 
-/** The camera of the screen before a call: outside any room, its own track. */
 export class CameraPreview implements CameraPreviewHandle {
   isClosed = false
 
@@ -56,7 +45,6 @@ export class CameraPreview implements CameraPreviewHandle {
     }
   }
 
-  /** The processor goes with the camera: MediaPipe and its worker would leak. */
   close(): void {
     if (this.isClosed) return
     this.isClosed = true
@@ -69,10 +57,6 @@ export class CameraPreview implements CameraPreviewHandle {
   }
 }
 
-/**
- * Opens the camera and shows the effect kept. null: the browser refused the
- * camera. A blur that cannot start leaves the picture clear.
- */
 export async function openCameraPreview(
   deviceId?: string
 ): Promise<CameraPreview | null> {

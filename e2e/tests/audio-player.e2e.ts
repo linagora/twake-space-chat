@@ -1,5 +1,3 @@
-// An audio file that is not a voice message gets a player: play, seek, time,
-// speed, download; one sound at a time (DECISION.md audio player).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -48,8 +46,6 @@ test('an audio file is played in the timeline, with its speed and download', asy
     .toMatchObject({ msgtype: 'm.audio', body: 'tone.wav' })
 })
 
-// Sentry 407: a file named like a sound whose bytes are no sound. The browser
-// cannot play it: a toast says so, and the button is « Play » again.
 const NOT_AUDIO = new URL('../fixtures/not-audio.wav', import.meta.url).pathname
 
 test('an audio file the browser cannot play says so in a toast', async ({

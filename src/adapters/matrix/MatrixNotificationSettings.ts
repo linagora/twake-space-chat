@@ -43,11 +43,6 @@ import {
 
 const PUSH_RULES_TYPE: string = EventType.PushRules
 
-/**
- * Mobile off: the push-off rule of the room, written and enabled. Written
- * again over a rule another client disabled, the server keeps it disabled:
- * it is enabled every time, the local copy of the rules may be stale.
- */
 async function addPushOffRule(
   client: MatrixClient,
   ruleId: string,
@@ -63,7 +58,6 @@ async function addPushOffRule(
   await client.setPushRuleEnabled('global', PushRuleKind.Override, ruleId, true)
 }
 
-/** The push rules of the user: the level of a room, the account settings. */
 export class MatrixNotificationSettings implements NotificationRules {
   readonly #client: MatrixClient
 
@@ -71,16 +65,10 @@ export class MatrixNotificationSettings implements NotificationRules {
     this.#client = client
   }
 
-  /** The push rules of the user, as sliding sync brings them. */
   pushRules(): unknown {
     return this.#client.getAccountData(EventType.PushRules)?.getContent()
   }
 
-  /**
-   * Writes the rules of the level through the push rules API: the client
-   * never loads them (loaded at start, they broke device verification,
-   * DECISION.md); the new rules come back with the sync.
-   */
   async saveNotificationLevel(
     roomId: string,
     level: NotificationLevel
@@ -91,7 +79,6 @@ export class MatrixNotificationSettings implements NotificationRules {
     const remove = (kind: PushRuleKind): Promise<unknown> =>
       this.#client.deletePushRule('global', kind, roomId).catch(unlessNotFound)
     try {
-      // Both deletes in parallel; a write only after them
       await Promise.all([
         remove(PushRuleKind.Override),
         remove(PushRuleKind.RoomSpecific)
@@ -133,10 +120,6 @@ export class MatrixNotificationSettings implements NotificationRules {
     return { ok: true }
   }
 
-  /**
-   * « Suppress @room » of a room: its rule, following the level of the room;
-   * off: the rule deleted.
-   */
   async saveSuppressRoomMention(
     roomId: string,
     isOn: boolean
@@ -155,13 +138,6 @@ export class MatrixNotificationSettings implements NotificationRules {
     return { ok: true }
   }
 
-  /**
-   * « Mobile notifications » of a room. Off: an override rule with no action
-   * on the messages of the room (`m.room.*`: the ring of a call still
-   * pushes), `app.twake.chat.push_off.<roomId>`, so that the server pushes
-   * nothing for them; on: that rule deleted. It is never the rule of the
-   * level (named by the room id), which stays as it is.
-   */
   async saveMobilePush(
     roomId: string,
     isOn: boolean
@@ -169,7 +145,6 @@ export class MatrixNotificationSettings implements NotificationRules {
     const ruleId = `${PUSH_OFF_RULE_PREFIX}${roomId}`
     try {
       if (isOn) {
-        // Already gone (another device): on, as asked
         await this.#client
           .deletePushRule('global', PushRuleKind.Override, ruleId)
           .catch(unlessNotFound)
@@ -251,7 +226,6 @@ export class MatrixNotificationSettings implements NotificationRules {
           actionsFor(settings.groups)
         )
       }
-      // Only the switches that changed; a rule the server lacks is skipped
       const before = readNotificationSettings(this.pushRules())
       for (const key of Object.keys(EVENT_RULES) as EventSwitch[]) {
         if (settings[key] === before[key]) continue
@@ -281,17 +255,10 @@ export class MatrixNotificationSettings implements NotificationRules {
     return { ok: true }
   }
 
-  /** The underride rules of the calls of MSC4075 (`callPushRules.ts`). */
   saveCallRingRule(): Promise<void> {
     return saveCallPushRules(this.#client, this.pushRules())
   }
 
-  /**
-   * A request to bring an assistant in is a state event: no default rule
-   * tells it (`.m.rule.message` wants `m.room.message`). An underride rule
-   * pushes it to the other members, after the rules of the rooms, so that a
-   * muted room stays silent; Synapse never pushes a user their own event.
-   */
   async saveAssistantRequestRule(): Promise<void> {
     const rules = this.pushRules() as
       { global?: { underride?: { rule_id: string }[] } } | undefined

@@ -17,20 +17,13 @@ import { permissionsQuery, refreshAccount, roomListQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/** Stands for « No space » in the tree: no real room id looks like this */
 const NO_SPACE = '\u0000none'
 
-/** What the dialog needs to draw: its rows */
 interface MoveChoices {
   items: SpaceTreeItem[]
-  /** Name of the space the room is in now, if any */
   parentName: string | undefined
 }
 
-/**
- * The ids of the spaces where the user may add a room, from one permissions
- * query per space (TanStack Query). Used by: useMoveChoices.
- */
 function useAddableSpaceIds(spaceIds: string[]): Set<string> {
   const { app, accountKey } = useChatApp()
   const results = useQueries({
@@ -39,11 +32,6 @@ function useAddableSpaceIds(spaceIds: string[]): Set<string> {
   return new Set(spaceIds.filter((_, i) => results[i]?.data?.canAddChildren))
 }
 
-/**
- * The rows of the tree for the room, or null where it cannot move or has
- * nowhere to go. Reads the room list and the permissions with TanStack Query.
- * Used by: MoveToSpaceAction.
- */
 function useMoveChoices(roomId: string): MoveChoices | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -90,11 +78,6 @@ function useMoveChoices(roomId: string): MoveChoices | null {
   }
 }
 
-/**
- * Moves the room on a pick (or out of its space with « No space »), then
- * refreshes the account and calls `onDone`; a failure shows a toast.
- * Used by: MoveToSpaceAction.
- */
 function useMoveRoom(
   roomId: string,
   onDone: () => void
@@ -126,10 +109,6 @@ function useMoveRoom(
   return { isMoving, move }
 }
 
-/**
- * The dialog with the tree of spaces; one click on a row moves the room.
- * Used by: MoveToSpaceAction.
- */
 function MoveToSpaceDialog({
   roomId,
   items,
@@ -168,13 +147,6 @@ function MoveToSpaceDialog({
   )
 }
 
-/**
- * « Move to a Space » in « Edit » of a group or channel: a row that opens a
- * tree of the spaces and sub-spaces where the user may add a room; one click
- * moves the room there at once (or out of its space with « No space ») and
- * closes the tree. Shows nothing where the room cannot move, or has nowhere
- * to go. Used by: RoomEditPanel.
- */
 export function MoveToSpaceAction({
   roomId
 }: {

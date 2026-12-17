@@ -6,23 +6,9 @@ import { openRoom, signIn } from './flows'
 import { recordPerf } from './perfRecord'
 import { createRoomWithOldMessage } from './rooms'
 
-/**
- * « Jump to the beginning » then « Jump to latest », three round trips
- * (issue #1357: 8.4 s a trip, the DOM and the listeners growing). Per trip
- * the page keeps the time, the most messages mounted at once, the DOM nodes
- * and the live listeners; the heap is read at the end after a rest. Nothing
- * may grow from one trip to the next. Run with
- * `npx e2e run perf-jump-beginning` (tag `perf`).
- *
- * ponytail: the runner has no CDP: listeners are counted by wrapping
- * addEventListener / removeEventListener from the start of the page, the
- * heap is the one of `performance.memory` after a rest (no forced GC).
- */
 const FILLERS = 300
 const TRIPS = 3
-/** Mounted messages: one page of 50 and the view around the first message. */
 const MAX_MOUNTED = 120
-/** Growth allowed between the first trip and the last. */
 const GROWTH = 1.1
 const HEAP_AT_REST_MB = 190
 
@@ -57,7 +43,6 @@ test(
     const trips: { ms: number; nodes: number; listeners: number }[] = []
     let mostMounted = 0
     for (let trip = 0; trip < TRIPS; trip++) {
-      // The most messages mounted at once, watched from the page
       await browser.evaluate(() => {
         const w = window as unknown as { __peak: number }
         w.__peak = 0

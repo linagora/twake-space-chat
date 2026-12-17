@@ -16,13 +16,6 @@ import { withToasts } from '@/test/withToasts'
 import { NotificationSettings } from './NotificationSettings'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Settings › Notifications › On this device (ng, 2026-12-09): with the
- * permission denied, the steps of the detected browser replace the generic
- * line; with browser notifications on and granted, « Send a test
- * notification » shows a system notification at once, with a help line when
- * nothing shows. Test id: notification-test.
- */
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],

@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { Method } from 'matrix-js-sdk'
 import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
 
@@ -68,7 +67,6 @@ describe('devices and identity reset on a real Synapse', () => {
 
     expect(result).toEqual({ ok: false, error: 'reauthentication_failed' })
     expect((await crypto?.getKeyBackupInfo())?.version).toBe(backup?.version)
-    // The secret storage set aside, then put back, reaches it by the sync
     expect(await waitFor(async () => crypto?.isSecretStorageReady())).toBe(true)
   })
 
@@ -109,8 +107,6 @@ describe('devices and identity reset on a real Synapse', () => {
 
   it('hands back the key of the secret storage when the backup fails after it', async () => {
     const cut = await startUser(`devices${RUN}`, { isNewDevice: true })
-    // The server refuses the new backup, once: the key is the default of
-    // the secret storage by then
     const http = cut.chat.client.http
     const request = http.authedRequest.bind(http)
     let refused = false

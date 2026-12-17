@@ -34,7 +34,6 @@ import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
-/** The colour of each presence: green, orange, red, a beach, grey (D781). */
 const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
   available: 'success',
   away: 'warning',
@@ -43,25 +42,14 @@ const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
   offline: 'disabled'
 }
 
-/** The preset the dialog starts on: the master rule, else the one kept. */
 function shownPreset(
   isDoNotDisturb: boolean,
   kept: StatusPreset
 ): StatusPreset {
   if (isDoNotDisturb) return 'dnd'
-  // A `dnd` kept by an earlier version means nothing: the rule says it
   return kept === 'dnd' ? 'available' : kept
 }
 
-/**
- * Saves the status with its preset, as a TanStack mutation. The master rule
- * goes first when the preset changes it (D652): refused, it says so in a
- * toast (`useSaveDoNotDisturb`) and nothing else is saved. Then the status
- * is shown at once (optimistic `setQueryData`), the preset is kept on the
- * device and the dialog closes: the server may ask to wait (rate limit), and
- * nobody waits for it (#1255). A status the server finally refuses shows an
- * error toast and the previous status comes back. Used by StatusDialog.
- */
 function useSaveStatus(
   preset: StatusPreset,
   isDoNotDisturb: boolean,
@@ -86,7 +74,6 @@ function useSaveStatus(
       queryClient.setQueryData(key, next?.trim() ? next.trim() : null)
       saveStatusPreset(preset)
       on.saved()
-      // Not awaited: the dialog is gone when the answer comes
       void (async () => {
         const result = await app.profile.setStatus?.(next, 'pointer', preset)
         if (!result || result.ok) return
@@ -97,17 +84,6 @@ function useSaveStatus(
   })
 }
 
-/**
- * The user picks a preset and writes their status, or clears it (D54, D439).
- *
- * « Do not disturb » is the master push rule of the account (D652): the
- * preset shows it, read with `useDoNotDisturb`, whatever the device kept;
- * the other presets are kept on the device. Saving (`useSaveStatus`) writes
- * the rule first when the preset changes it; a refused rule shows an error
- * toast, saves nothing and shows the preset as before.
- *
- * Used by: AppFrame (the account menu) and ProfileSettings.
- */
 export function StatusDialog({
   onClose
 }: {
@@ -116,10 +92,7 @@ export function StatusDialog({
   const { t } = useI18n()
   const { userId } = useChatApp()
   const current = useStatus(userId)
-  // The field starts from the saved status once it is read
   const [text, setText] = useState<string | null>(null)
-  // The emoji is the first grapheme of the status (`🏖️ Off`); undefined: the
-  // saved one, null: removed
   const saved = splitStatusEmoji(current ?? '')
   const [pickedEmoji, setPickedEmoji] = useState<string | null | undefined>()
   const emoji = pickedEmoji === undefined ? saved.emoji : pickedEmoji
@@ -129,7 +102,6 @@ export function StatusDialog({
   const [picked, setPicked] = useState<StatusPreset | null>(null)
   const preset = picked ?? shownPreset(isDoNotDisturb, display.statusPreset)
   const value = text ?? saved.text
-  // The 60 characters hold for the whole string, emoji and space included
   const maxLength = MAX_STATUS_LENGTH - (emoji ? emoji.length + 1 : 0)
   const whole = emoji ? `${emoji} ${value}` : value
 
@@ -175,8 +147,6 @@ export function StatusDialog({
             label={t('status.field')}
             placeholder={t('status.placeholder')}
             value={value}
-            // The counter of the poll fields (D344); a longer status pasted
-            // in is still cut by setStatus
             helperText={lengthHint(value, maxLength)}
             slotProps={{
               htmlInput: {

@@ -1,6 +1,3 @@
-// The conversation with a person: every « write to X » button of the app ends
-// in saveDirectRoom / fetchDirectRoomId, and must never make a second room
-// when one with X already exists (bug seen on a real account, 2026-11-20).
 import {
   createClient,
   Direction,
@@ -24,71 +21,35 @@ const NOW = Date.UTC(2026, 10, 20, 12)
 
 type Membership = 'join' | 'invite' | 'leave'
 
-/** A room as the sync gives it: real SDK room, state, then live timeline. */
 interface Shape {
   id: string
   creator?: string
-  /** Besides the user, joined. Default: Bob joined. */
   members?: Record<string, Membership>
   name?: string
   topic?: string
-  /** The url of `m.room.avatar`. */
   avatar?: string
-  /** The space of its `m.space.parent` link. */
   parent?: string
-  /** The space of a removed link: `m.space.parent` with an empty content. */
   unlinkedFrom?: string
-  /** A space: its `m.space.child` links, child room id to content (`{}`: removed). */
   children?: Record<string, object>
-  /** `m.room.join_rules`. Default: `invite`; null: no such event (the spec reads invite). */
   joinRule?: string | null
-  /** The `type` of `m.room.create` (space, voice room, broadcast). */
   type?: string
-  /**
-   * `m.room.history_visibility`. Default: none in the sync, `shared` in the
-   * history; null: no such event (the spec reads shared).
-   */
   historyVisibility?: string | null
-  /**
-   * `room_version` of `m.room.create`. Default `10`: its content names the
-   * `creator`; from `11` on only its sender says who made the room.
-   */
   roomVersion?: string
-  /** When the room was made: its state events stand in the timeline then. */
   createdAt?: number
-  /** Times of its `m.room.message`. */
   messages?: number[]
-  /** Times of its `m.room.encrypted`. */
   encrypted?: number[]
-  /** Sliding sync with lazy members: the other one known by the summary. */
   summary?: { heroes: string[]; joined: number }
-  /** The membership of the user (the sync sets it). Default: joined. */
   mine?: Membership
-  /** Who invited the user with `is_direct`, read on her join (its unsigned). */
   invitedBy?: string
-  /**
-   * The invitation of the other one, among the first events of its history,
-   * carried `is_direct` (the server keeps it; the state of the sync no longer
-   * shows it once a member renamed: case 10p).
-   */
   isDirectInHistory?: boolean
-  /** Events only the server holds: past the window of the sync, before it. */
   older?: { type: string; content: object; stateKey?: string }[]
-  /** `/messages` of this room is refused. */
   historyFails?: boolean
 }
 
-/** The account data that keeps what the app changed, to undo it (rule 3). */
 const RECORD = 'app.twake.chat.direct_migrated'
 
 type Raw = Record<string, unknown> & { type: string }
 
-/**
- * The history the server answers on `/messages`, oldest first: the events
- * Synapse writes for a new room (create, creator join, power levels, join
- * rules, history visibility, guest access, the marks, the invitation, the
- * join), then the events past the sync window, then those of the sync.
- */
 function historyOf(shape: Shape): Raw[] {
   const {
     id,
@@ -197,7 +158,6 @@ function historyOf(shape: Shape): Raw[] {
   ]
 }
 
-/** The content of `m.room.create`: `creator` only before room version 11. */
 function createContent(shape: Shape, creator: string): object {
   const version = shape.roomVersion ?? '10'
   return {
@@ -207,17 +167,11 @@ function createContent(shape: Shape, creator: string): object {
   }
 }
 
-/** A type of a filter: an exact type, or a prefix ending with `*` (spec). */
 const matchesType = (pattern: string, type: string): boolean =>
   pattern.endsWith('*')
     ? type.startsWith(pattern.slice(0, -1))
     : pattern === type
 
-/**
- * `/messages` as the server answers it: from the first event (`dir=f`) or
- * the last (`dir=b`) without `from`, `limit` events of the room filtered by
- * the `types` / `not_types` of the timeline filter, `end` while more remain.
- */
 function serveMessages(
   shapes: Shape[],
   roomId: string,
@@ -241,9 +195,6 @@ function serveMessages(
   const start = from ? Number(from.slice(1)) : 0
   const chunk = ordered.slice(start, start + limit)
   const next = start + chunk.length
-  // Synapse says more remain when it fetched twice the limit: always for a
-  // limit of 0, which answers its own token back (synapse/storage/databases/
-  // main/stream.py, `limited = len(fetched_rows) >= requested_limit`)
   return {
     start: `t${String(start)}`,
     ...((next < ordered.length || limit === 0) && { end: `t${String(next)}` }),
@@ -282,7 +233,6 @@ async function makeRoom(
       origin_server_ts: ts,
       content
     })
-  // The marks of a group (D679, class B), each set only when the shape has it
   const marks: [string, object | undefined, string?][] = [
     [
       EventType.RoomName,
@@ -318,8 +268,6 @@ async function makeRoom(
       ]
     )
   ]
-  // Synapse gives no prev_content / prev_sender on these joins: no is_direct
-  // can be read from them
   const state = [
     event(
       EventType.RoomCreate,
@@ -370,7 +318,6 @@ async function makeRoom(
   ].sort((a, b) => a.getTs() - b.getTs())
   await room.addLiveEvents(talk, { addToState: false })
   if (shape.summary) {
-    // What the sliding sync of the SDK calls with heroes and counts
     room.setMSC4186SummaryData(
       shape.summary.heroes.map(userId => ({ user_id: userId })),
       shape.summary.joined,
@@ -382,10 +329,6 @@ async function makeRoom(
   return room
 }
 
-/**
- * The adapter as the session starts it, given the listener of the well-known
- * when there is one (the review of PR #1379: the listener is no person).
- */
 const RoomManagement = MatrixRoomManagement as new (
   client: MatrixClient,
   options?: {
@@ -394,41 +337,30 @@ const RoomManagement = MatrixRoomManagement as new (
   }
 ) => MatrixRoomManagement
 
-/**
- * The account of Alice: these rooms loaded by the sync, `direct` her local
- * `m.direct`, `server` what the homeserver answers when asked.
- */
 async function account(
   shapes: Shape[],
   direct?: Record<string, string[]>,
   server: {
     direct?: Record<string, string[]>
     joined?: string[]
-    /** The question that fails: the server copy of m.direct, or the joined rooms. */
     fails?: 'direct' | 'joined'
-    /** The record of rule 3 already there, on the server and synced. */
     migrated?: object
-    /** `suggestions_user_id` of the well-known: the listener (D74). */
     listener?: string
-    /** `side_service.user_id` of the well-known (invited when a call starts). */
     sideService?: string
   } = {}
 ): Promise<{
   rooms: MatrixRoomManagement
-  /** `/messages` asked of the server. */
   history: jest.SpyInstance
   create: jest.SpyInstance
   save: jest.SpyInstance
   invite: jest.SpyInstance
   leave: jest.SpyInstance
   forget: jest.SpyInstance
-  /** The account data the server holds now, by type. */
   stored: (type: string) => unknown
 }> {
   const fake = createClient({
     baseUrl: 'https://matrix.twake.app',
     userId: ME,
-    // Any request the spec does not fake fails at once
     fetchFn: () => Promise.reject(new Error('not faked'))
   })
   const loaded = await Promise.all(shapes.map(shape => makeRoom(fake, shape)))
@@ -437,7 +369,6 @@ async function account(
   jest
     .spyOn(fake, 'getRoom')
     .mockImplementation(roomId => byId.get(roomId ?? '') ?? null)
-  // What the sync brought: stays as it was until the next sync
   const synced = new Map<string, object | undefined>([
     [EventType.Direct, direct],
     [RECORD, server.migrated]
@@ -447,14 +378,10 @@ async function account(
     return content ? new MatrixEvent({ type, content }) : undefined
   })
   const down = new MatrixError({ errcode: 'M_UNKNOWN' }, 502)
-  // What the server holds: every write lands there
   const onServer = new Map<string, unknown>([
     [EventType.Direct, server.direct ?? direct ?? null],
     [RECORD, server.migrated ?? null]
   ])
-  // One account data request at a time, each answered at a later turn of
-  // the event loop, as a server does: two flows started together both read
-  // before either writes
   let turn: Promise<unknown> = Promise.resolve()
   const serve = <T>(answer: () => Promise<T>): Promise<T> => {
     const served = turn
@@ -472,7 +399,6 @@ async function account(
           : Promise.resolve((onServer.get(type) ?? null) as never)
       )
     )
-  // A room the user is only invited to is not joined, on the server either
   const joined = new Set(
     server.joined ??
       shapes
@@ -525,18 +451,12 @@ async function account(
   }
 }
 
-/** The contents of every write of this account data, in order. */
 function writesOf(save: jest.SpyInstance, type: string): unknown[] {
   return save.mock.calls
     .filter(([written]) => written === type)
     .map(([, content]) => content as unknown)
 }
 
-/**
- * No room left nor forgotten: an empty duplicate stays joined, hidden from
- * the list while empty, since the person may still write there from a
- * client that has not moved (Clément, 2026-11-20, evening).
- */
 function expectNothingLeft(
   leave: jest.SpyInstance,
   forget: jest.SpyInstance
@@ -545,7 +465,6 @@ function expectNothingLeft(
   expect(forget).not.toHaveBeenCalled()
 }
 
-/** A space the user is in, of her and Carol, that lists this room as its child. */
 function spaceListing(childId: string, content: object): Shape {
   return {
     id: '!space:t',
@@ -556,7 +475,6 @@ function spaceListing(childId: string, content: object): Shape {
   }
 }
 
-/** Every room the user's writes of m.direct listed, whoever under. */
 function listedInDirect(save: jest.SpyInstance): string[] {
   return save.mock.calls
     .filter(([type]) => type === EventType.Direct)
@@ -565,7 +483,6 @@ function listedInDirect(save: jest.SpyInstance): string[] {
     )
 }
 
-/** The rooms of the real account, 2026-11-20 (see the notes of the bug). */
 const ROOM_A: Shape = { id: '!rooma:t', createdAt: NOW - 7 * DAY }
 const ROOM_B: Shape = {
   id: '!roomb:t',
@@ -651,15 +568,10 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
         roomId: '!latest:t'
       })
       await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!latest:t')
-      // The empty one stays, joined and in m.direct: nothing to write, nor
-      // to record (rule 3)
       expect(writesOf(save, EventType.Direct)).toEqual([])
       expect(writesOf(save, RECORD)).toEqual([])
     }
   })
-
-  // Flagged first (D679 migrated m.direct to the canonical room; an archived
-  // pair stays a group of two and must not take over with a later message)
 
   it('opens the room of m.direct that has a message before a newer unnamed room of two', async () => {
     const flagged: Shape = {
@@ -817,7 +729,6 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       {
         id: '!lazy:t',
         members: {},
-        // No message of Bob: his member event would come with it
         summary: { heroes: [BOB], joined: 2 }
       }
     ])
@@ -859,15 +770,11 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     expect(create).not.toHaveBeenCalled()
   })
 
-  // The click writes what it opens (Clément, 2026-11-20): little by little the
-  // old rooms of two become the conversations every client reads
-
   it('lists the room of two it opens in m.direct under them, after their other rooms, the server copy kept', async () => {
     const { rooms, save } = await account(
       [ROOM_A, ROOM_C],
       { [CAROL]: ['!carolroom:t'], [BOB]: ['!rooma:t'] },
       {
-        // A conversation another device listed, not synced here yet
         direct: {
           [CAROL]: ['!carolroom:t'],
           '@dave:t': ['!daveroom:t'],
@@ -880,7 +787,6 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       ok: true,
       roomId: '!roomc:t'
     })
-    // One write of m.direct; rule 3 writes its record beside it
     expect(writesOf(save, EventType.Direct)).toEqual([
       {
         [CAROL]: ['!carolroom:t'],
@@ -915,7 +821,6 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       ok: true,
       roomId: '!roomc:t'
     })
-    // The empty room A stays, joined and in m.direct, hidden by the list
     expect(writesOf(save, EventType.Direct)).toEqual([])
   })
 
@@ -1049,8 +954,6 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     expect(create).not.toHaveBeenCalled()
   })
 
-  // Guards against a rule wider than the need: green before the fix too
-
   it('never opens a named room of two: with only those, a new room is made', async () => {
     const { rooms, create } = await account([ROOM_D, ROOM_E])
 
@@ -1079,7 +982,6 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     expect(create).toHaveBeenCalled()
   })
 
-  // The other marks of a group (D679, class B): red until the rule checks them
   it.each<[string, Partial<Shape>]>([
     ['a topic', { topic: 'Plans for Q1' }],
     ['an avatar', { avatar: 'mxc://t/picture' }],
@@ -1106,8 +1008,6 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     }
   )
 
-  // A channel of a space, listed by the space alone (no m.space.parent in the
-  // room, as older clients made them): Clément, 2026-11-20, case 13d
   it('never opens an unnamed room of two that a space lists as its child: a new room is made, and m.direct never lists the channel', async () => {
     const { rooms, create, save } = await account([
       { id: '!childonly:t', messages: [NOW - DAY] },
@@ -1184,7 +1084,6 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
 })
 
 describe('a new conversation with a person (saveDirectRoom)', () => {
-  /** What the room was asked to be made with. */
   function madeWith(create: jest.SpyInstance): {
     is_direct?: boolean
     invite?: string[]
@@ -1272,11 +1171,6 @@ describe('a new conversation with a person (saveDirectRoom)', () => {
   )
 })
 
-// Old groups of two become the conversation little by little, never losing
-// a message, and the list ends with one direct room per person (Clément,
-// 2026-11-20, PR #1379: rules 1 to 5)
-
-/** The case of the real account (case 5): an empty DM of m.direct, the old group beside it. */
 const GROUP: Shape = {
   id: '!grp:t',
   createdAt: NOW - 200 * DAY,
@@ -1289,7 +1183,6 @@ const EMPTY_DM: Shape = {
 }
 const EMPTY_IN_DIRECT = { [BOB]: ['!emptydm:t'] }
 
-/** The record of rule 3 the server holds now. */
 function recordOf(stored: (type: string) => unknown): {
   added?: Record<string, string>
   left?: Record<string, string>
@@ -1312,7 +1205,6 @@ describe('the original invitation read in the history (rule 1, case 10p)', () =>
         messages: [NOW - 90 * DAY]
       }
       const group: Shape = { id: '!grp:t', messages: [NOW - DAY] }
-      // m.direct lost the room on this side, and the renames hid the invitation
       const { rooms, create, save } = await account([group, dm], {
         [CAROL]: ['!carolroom:t']
       })
@@ -1384,9 +1276,6 @@ describe('the original invitation read in the history (rule 1, case 10p)', () =>
   })
 })
 
-// Clément, 2026-11-20 (evening), reverses the leave of D772: an empty
-// duplicate is hidden by the list while empty, never left, for the person may
-// still write there from a client that has not moved
 describe('the empty duplicates of the conversation, kept (rule 2)', () => {
   it('keeps the empty room m.direct lists for them, joined and in m.direct beside the room opened, which holds messages (case 5)', async () => {
     const { rooms, leave, forget, stored } = await account(
@@ -1419,7 +1308,6 @@ describe('the empty duplicates of the conversation, kept (rule 2)', () => {
     expectNothingLeft(leave, forget)
   })
 
-  // The sync holds 20 events: a room empty there may hold a message further back
   it.each<[string, { type: string; content: object; stateKey?: string }]>([
     [
       'a message',
@@ -1513,7 +1401,6 @@ describe('the empty duplicates of the conversation, kept (rule 2)', () => {
     expect(leave).not.toHaveBeenCalled()
   })
 
-  /** Events of its history where only the two show: Bob renamed, again and again. */
   const renames = (count: number): Shape['older'] =>
     Array.from({ length: count }, (_, i) => ({
       type: 'm.room.member',
@@ -1563,8 +1450,6 @@ describe('the empty duplicates of the conversation, kept (rule 2)', () => {
     expect(leave).not.toHaveBeenCalled()
   })
 
-  // Never left on a guess: a history the app gives up reading before its
-  // start is not proved empty, and the person keeps two rows
   it('keeps an empty room m.direct lists for them whose history is too long to read to its start', async () => {
     const { rooms, leave } = await account(
       [{ ...EMPTY_DM, older: renames(5000) }, GROUP],
@@ -1650,8 +1535,6 @@ describe('the empty duplicates of the conversation, kept (rule 2)', () => {
     expect(leave).not.toHaveBeenCalled()
   })
 
-  // Case 5 seen from the second side, once the first left the empty DM (an
-  // older build of PR #1379): the user stays in it all the same
   it('keeps the empty room m.direct lists for them that they already left, nobody else ever in it', async () => {
     const { rooms, leave, forget } = await account(
       [{ ...EMPTY_DM, creator: BOB, members: { [BOB]: 'leave' } }, GROUP],
@@ -1927,7 +1810,6 @@ describe('a room of two opened from the list becomes the conversation (saveConve
 })
 
 describe('the links between the rooms of a person (fetchConversationOf, rule 5)', () => {
-  /** A DM with an older DM and old groups of two beside it, and rooms that are no conversation. */
   const ROOMS: Shape[] = [
     { id: '!dm:t', createdAt: NOW - 60 * DAY, messages: [NOW - DAY] },
     { id: '!dmold:t', createdAt: NOW - 300 * DAY, messages: [NOW - 200 * DAY] },
@@ -2042,15 +1924,8 @@ describe('the links between the rooms of a person (fetchConversationOf, rule 5)'
   })
 })
 
-// Review of PR #1379 (2026-11-20): a bot or the listener of the suggestions
-// is no person to write to (AGENTS.md « Bots »: an account whose id starts
-// with @bot_ / @hermes_, the listener of `suggestions_user_id`, invited by
-// Synapse to every room made in the clear); the first events of a room are
-// read once; two writes of m.direct or of the record at once lose nothing
-
 const LISTENER = '@twake-assistant:t'
 
-/** An unnamed room of the user and this account alone, with messages. */
 function pairWith(peer: string, membership: Membership = 'join'): Shape {
   return {
     id: '!botpair:t',
@@ -2060,7 +1935,6 @@ function pairWith(peer: string, membership: Membership = 'join'): Shape {
   }
 }
 
-/** The empty direct room m.direct lists for this account. */
 function emptyDirectWith(peer: string): Shape {
   return {
     id: '!botdm:t',
@@ -2194,9 +2068,6 @@ describe('a bot or the listener is never the person of a room of two (review of 
   })
 })
 
-// The account of the side service is invited to the room of a call that
-// starts, direct rooms included: it must never turn a room of two into a room
-// of three that is not the conversation, nor be the person of one (2026-12-10)
 const SIDE_SERVICE = '@twake-chat-side:t'
 
 describe('the account of the side service is no person of a room of two', () => {
@@ -2224,7 +2095,6 @@ describe('the account of the side service is no person of a room of two', () => 
   })
 })
 
-/** How many `/messages` were asked for each room. */
 function readsByRoom(history: jest.SpyInstance): Record<string, number> {
   const reads: Record<string, number> = {}
   for (const [roomId] of history.mock.calls as [string][]) {
@@ -2233,7 +2103,6 @@ function readsByRoom(history: jest.SpyInstance): Record<string, number> {
   return reads
 }
 
-/** Case 10p: no room of m.direct has a message, so both rooms of two are read. */
 const NEVER_LISTED: Shape[] = [
   {
     id: '!dm:t',
@@ -2375,13 +2244,8 @@ describe('m.direct and the record written by two at once lose nothing (review of
   })
 })
 
-// Issue #1445: someone of the same server makes a room of two the user did
-// not ask for, readable by anyone, and leaves; the user joins it at once
-// (D248). Only one of the two may have made it, and its history must stay
-// among its members: shared, invited or joined (absent reads shared, spec).
 const MALLORY = '@mallory:t'
 
-/** The room Mallory made for Alice and Bob, then left. */
 const TRAP: Shape = {
   id: '!trap:t',
   creator: MALLORY,

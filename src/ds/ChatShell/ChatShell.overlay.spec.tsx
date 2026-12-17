@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1033, inside Twake Space (/embed/): `position: fixed` is relative to
-// the frame of Chat, which sits under the top bar of Space. On a phone the
-// side panel is therefore drawn on the overlay page of Chat, which Space
-// makes full while a modal is open (OverlayPortal, D111). Without an overlay
-// (standalone) or above 769 px nothing changes.
 import { fireEvent, render, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -34,7 +29,6 @@ function setViewport(kind: 'phone' | 'desktop'): void {
   }))
 }
 
-// jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -44,7 +38,6 @@ beforeAll(() => {
   })
 })
 
-/** The overlay page of Chat: the body of another document, connected. */
 function connectedOverlay(): {
   body: HTMLElement
   overlay: {
@@ -54,7 +47,7 @@ function connectedOverlay(): {
   }
 } {
   const body = document.implementation.createHTMLDocument('overlay').body
-  document.body.appendChild(body.ownerDocument.documentElement) // keeps it reachable
+  document.body.appendChild(body.ownerDocument.documentElement)
   return {
     body,
     overlay: {
@@ -103,7 +96,6 @@ function renderInSpace(onEndClose = jest.fn()): {
   return { body, onEndClose, shellRoot: container }
 }
 
-/** The declarations of the phone rules that reach an element. */
 function phoneDeclarations(root: Element): Map<string, string> {
   const declared = new Map<string, string>()
   const visit = (rules: CSSRuleList): void => {

@@ -17,14 +17,6 @@ import { withToasts } from '@/test/withToasts'
 import { ContactsList } from './ContactsScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need (refines D365): a contact pressed whose conversation cannot open says
- * why in an error toast: nobody holds the id, or the server of the person does
- * not answer (a wrong domain reads the same). Both offer « Delete » for a
- * contact the user added, where contacts can be removed, and only there; the
- * text of an unknown account proposes the deletion only with that button.
- */
-
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
@@ -47,7 +39,6 @@ const COLLEAGUE: Contact = {
   phones: [],
   avatarUrl: null
 }
-/** Added by the user: what their address book can remove. */
 const OWN: Contact = { ...COLLEAGUE, contactId: 'c1' }
 
 async function press(
@@ -83,7 +74,6 @@ async function press(
     </I18nProvider>
   )
   fireEvent.click(await screen.findByRole('button', { name: /Vexmira Quill/ }))
-  // An error toast stays until closed: it has a Close button
   await screen.findByRole('button', { name: 'Close' })
 }
 

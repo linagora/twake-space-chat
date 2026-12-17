@@ -1,9 +1,5 @@
 import { botAuthorization } from './botAuthorization'
 
-// 2026-12-17: the side service knows the owner of the bots by the token of
-// the Twake SSO, which lives in memory. A deployment without TWAKE_DRIVE_URL
-// never signs in at load, so the bots ask for it themselves: once, in the
-// hidden frame (prompt=none). No session of the identity provider: no token.
 function fakeSso(options: { silentGives?: boolean } = {}): {
   getAuthorizationHeader: jest.Mock<Promise<string | null>, []>
   startLoginSilently: jest.Mock<Promise<void>, []>

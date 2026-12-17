@@ -10,11 +10,6 @@ import { ContactRow } from './ContactRow'
 import { useIsDirectorySearching } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-/**
- * The contacts of the Create flow A to Z (D187): a letter over each group,
- * each person the row of the Contacts tab. What a row does is
- * the caller's: open a direct room, or pick the person for a group.
- */
 export function ContactSections({
   contacts,
   query,
@@ -32,27 +27,18 @@ export function ContactSections({
   rowProps: (contact: Contact) => ListItemButtonProps & {
     'data-testid'?: string
   }
-  /** Before a row: the checkbox of a picked person. */
   start?: (contact: Contact) => ReactNode
   end?: (contact: Contact) => ReactNode
-  /** Rows with the id and the e-mail under the name (the people picker). */
   isDetailed?: boolean
-  /** Air around the line between two rows (the picker of several people). */
   isSpaced?: boolean
-  /** The user: a person of the same server shows `@localpart` (the picker). */
   ownUserId?: string
-  /** Under « No contact matches »: how to find who the search does not. */
   noMatchHint?: string
-  /** « People you talk to » (UX-2), over the letters; only before a search. */
   recent?: readonly Contact[]
 }): ReactElement {
   const { t } = useI18n()
   const text = query.trim()
-  // « No match » only once the directory was asked: from 2 letters, as
-  // `useContactChoices`, and after its answer
   const isSearching = useIsDirectorySearching(text)
   const isNoMatch = text.length >= 2 && !isSearching && contacts.length === 0
-  // One person is one row: those of « People you talk to » leave the A to Z
   const isRecentShown = text === '' && recent.length > 0
   const recentIds = new Set(isRecentShown ? recent.map(c => c.userId) : [])
   const alphabetical = contacts.filter(c => !recentIds.has(c.userId))
@@ -67,7 +53,6 @@ export function ContactSections({
           {title}
         </Typography>
       </Stack>
-      {/* A checkbox before the avatar moves the name: the line goes across */}
       <ListRows hasAvatars={!start} isSpaced={isSpaced}>
         {people.map(contact => (
           <ContactRow

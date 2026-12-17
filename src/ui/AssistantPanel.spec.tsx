@@ -20,13 +20,6 @@ import { AssistantPanel } from './AssistantPanel'
 import { ChatAppProvider } from './chatAppContext'
 import { draftKey, readDraft, saveDraft, setDraftAccount } from './drafts'
 
-/*
- * The pane of Twake Assistant beside a room: it shows the assistant on the
- * messages of the room (or of a thread), says so when it cannot, and puts an
- * answer in the draft of the composer on « Insert ». Props assumed:
- * `roomId`, `threadId` (absent for the room), `onClose`.
- */
-
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -36,10 +29,6 @@ const ROOM = '!room:twake.app'
 const said = (id: string, text: string, who = 'Alice'): Message =>
   aMessage({ id, text, senderName: who })
 
-/**
- * The screen (RoomsScreen) takes the pane away when it asks to close: this
- * parent does the same, so that closing removes the assistant as it does there.
- */
 function PaneOnScreen({
   onClose,
   ...props
@@ -126,7 +115,6 @@ function setup(
   }
 }
 
-/** The assistant has been given the messages. */
 const shown = async (assistant: InMemoryAssistantPanel): Promise<void> => {
   await waitFor(() => {
     expect(assistant.shown.length).toBeGreaterThan(0)
@@ -153,7 +141,6 @@ describe('the pane of the assistant', () => {
       expect(screen.queryByTestId('assistant-panel-loading')).toBeNull()
     })
     expect(screen.queryByTestId('assistant-panel-failed')).toBeNull()
-    // The assistant lives inside the pane
     expect(
       screen
         .getByTestId('assistant-panel')
@@ -176,8 +163,6 @@ describe('the pane of the assistant', () => {
     }
     expect(content).toContain('Lunch at noon?')
     expect(content).toContain('Bob')
-    // Summarise the conversation, decisions and tasks: in the words of the
-    // user, never an empty chip
     expect(suggestions.length).toBeGreaterThanOrEqual(2)
     for (const chip of suggestions) expect(chip.message.trim()).not.toBe('')
     expect(new Set(suggestions.map(chip => chip.message)).size).toBe(
@@ -301,7 +286,6 @@ describe('when the assistant cannot show', () => {
     expect(await screen.findByTestId('assistant-panel-failed')).not.toBeNull()
     expect(screen.queryByTestId('assistant-panel-loading')).toBeNull()
     expect(screen.getByTestId('assistant-panel-retry')).not.toBeNull()
-    // The user may still leave
     expect(screen.getByTestId('assistant-panel-close')).not.toBeNull()
   })
 
@@ -366,7 +350,6 @@ describe('closing the pane', () => {
 
   it('sends nothing and shows no error when closed while it loads', async () => {
     const { assistant, analytics, onClose, unmount } = setup()
-    // Closed before the messages were read
     fireEvent.click(screen.getByTestId('assistant-panel-close'))
     expect(onClose).toHaveBeenCalledTimes(1)
 
@@ -399,9 +382,6 @@ describe('closing the pane', () => {
     ).toEqual([])
   })
 
-  // The screen shows one pane per room and thread, and takes it away when
-  // the room changes (e2e: the assistant closes when the user goes to another
-  // room): what the assistant was given stops with it
   it('removes the assistant, and what it was given, when the pane goes away', async () => {
     const { assistant, unmount } = setup()
     await shown(assistant)

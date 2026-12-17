@@ -1,7 +1,6 @@
 import { extractLinks } from '@/domain/sharedContent'
 import { splitLinks } from '@/ds/RichText/linkify'
 
-// The Links tab and the timeline draw the same addresses
 describe('web links', () => {
   it.each([
     'see https://twake.app/docs, and (http://a.b/c?d=1). Bye',
@@ -16,8 +15,6 @@ describe('web links', () => {
     expect(extractLinks(text)).toEqual(drawn)
   })
 
-  // An e-mail is clickable in the timeline, but no web link: no preview, not
-  // in the Links tab (Clément, 2026-11-25)
   it('leave the e-mails out of the Links tab', () => {
     expect(
       extractLinks(

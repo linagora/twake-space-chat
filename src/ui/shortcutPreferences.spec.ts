@@ -3,13 +3,6 @@ import type * as Library from '@testing-library/react/pure'
 
 import type * as Preferences from './shortcutPreferences'
 
-/*
- * The keys the user chose are kept on this device (Clément, 2026-11-20), in
- * the storage of the browser under `twake-chat.shortcuts`, as the display
- * choices are. A storage the browser blocks or that holds junk gives the
- * default keys, never a broken screen.
- */
-
 const KEY = 'twake-chat.shortcuts'
 const ALT_N = { code: 'KeyN', mod: false, alt: true, shift: false }
 const ALT_DOWN = { code: 'ArrowDown', mod: false, alt: true, shift: false }
@@ -18,15 +11,9 @@ const MOD_K = { code: 'KeyK', mod: true, alt: false, shift: false }
 type Page = typeof Preferences & Pick<typeof Library, 'act' | 'renderHook'>
 const unmounts: (() => void)[] = []
 
-/**
- * The store as a page that just loaded finds it, with the React of that
- * page: a fresh store module brings a fresh React, which the hooks rendered
- * with the React of another load could not use.
- */
 async function load(): Promise<Page> {
   jest.resetModules()
   const store = await import('./shortcutPreferences')
-  // `pure`: no afterEach registered from inside a test
   const library = await import('@testing-library/react/pure')
   unmounts.push(library.cleanup)
   return { ...store, act: library.act, renderHook: library.renderHook }
@@ -140,12 +127,6 @@ describe('the shortcuts of this device', () => {
   })
 })
 
-/*
- * Keys changed in one tab apply in the other tabs, without a reload
- * (Clément, 2026-11-20). The browser tells the other tabs with a `storage`
- * event, never the tab that wrote: here « another tab » writes the storage,
- * then the event comes.
- */
 describe('the shortcuts changed in another tab', () => {
   const writeFromAnotherTab = (key: string, value: string): void => {
     localStorage.setItem(key, value)
@@ -189,7 +170,6 @@ describe('the shortcuts changed in another tab', () => {
     const before = result.current
 
     act(() => {
-      // The shortcuts changed under the key too: only its own event counts
       localStorage.setItem(KEY, JSON.stringify({ nextRoom: ALT_N }))
       writeFromAnotherTab('twake-chat.display', '{"compact":true}')
     })

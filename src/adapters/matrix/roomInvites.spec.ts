@@ -17,7 +17,6 @@ const clientWith = (...rooms: Room[]): MatrixClient => {
   return client
 }
 
-/** A room the user is invited to by `inviter`. */
 const invitedBy = (
   inviter: string | null,
   extra: { name?: string; isDirect?: boolean; isSpace?: boolean } = {}

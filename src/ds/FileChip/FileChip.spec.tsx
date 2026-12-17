@@ -29,9 +29,6 @@ describe('FileChip', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #8, #25), asked by Clément,
-// 2026-11-09: a file shows its whole name, then its size; a long name is cut
-// in its middle on screen, never in what it says (D632).
 describe('FileChip, its name and its size', () => {
   const LONG = 'IMG_20250914_183022_HDR_portrait_edited_final_v12.HEIC'
 
@@ -70,7 +67,6 @@ describe('FileChip, its name and its size', () => {
   })
 
   it('keeps the last 8 characters of a 13-character name in a part that never shrinks', () => {
-    // D632: whatever its length; a name this short must not lose its extension
     const button = chip('IMG_0042.HEIC', '4.2 MB')
 
     const end = within(button).getByText(/^042\.HEIC/)
@@ -91,13 +87,10 @@ describe('FileChip, its name and its size', () => {
   })
 
   it('never splits an emoji of the name in two', () => {
-    // Emojis near the end, where the cut falls: cut by UTF-16 unit, one of
-    // them would be parted in two (8 units from the end, today's cut)
     const name = 'Holiday 😀😀😀😀😀.webp'
     const button = chip(name, '1 MB')
 
     expect(exposedText(button)).toBe(`${name} · 1 MB`)
-    // No lone half of a surrogate pair in any piece of the chip
     for (const node of Array.from(button.querySelectorAll('span')))
       expect(node.textContent).toBe(node.textContent.toWellFormed())
   })

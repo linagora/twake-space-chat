@@ -140,8 +140,6 @@ describe('savePageStyle', () => {
     })
   })
 
-  // Need of 2026-11-09 (« every choice of personalisation tracked »): the save
-  // of the colour says the colour chosen, not only that it was saved
   it('tracks the colour chosen for the page', async () => {
     const deps = setup()
 
@@ -157,7 +155,6 @@ describe('savePageStyle', () => {
     )
   })
 
-  // A save that fails or hangs still counts as a choice made
   it('tracks the choice before the page is saved', async () => {
     const deps = setup()
     let seenAtSave: readonly unknown[] = []
@@ -173,7 +170,6 @@ describe('savePageStyle', () => {
     ])
   })
 
-  // Only a colour of the page goes out: what was typed in its place, never
   it('tracks a colour refused without it, then the refusal', async () => {
     const deps = setup()
 

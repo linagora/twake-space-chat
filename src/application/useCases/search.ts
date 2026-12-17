@@ -15,7 +15,6 @@ import {
   type SearchFilter
 } from '@/domain/search'
 
-/** Adds the messages the repository holds now for these rooms to the index. */
 async function indexHeldMessages(
   timelines: Pick<Timelines, 'fetchRoomMessages'>,
   searchIndex: SearchIndex,
@@ -34,12 +33,7 @@ async function indexHeldMessages(
 export type SearchMessagesResult =
   | {
       ok: true
-      /** Newest first. */
       messages: readonly IndexedMessage[]
-      /**
-       * This device has read the history to its start: no match is missing.
-       * Otherwise the matches cover what it has read (index, D12).
-       */
       isComplete: boolean
     }
   | { ok: false; error: 'empty_query' }
@@ -59,7 +53,6 @@ interface SearchDeps {
   searchIndex: SearchIndex
 }
 
-/** What a search keeps: no local echo, nothing hidden, nobody ignored. */
 const keeps =
   (
     deleted: Awaited<ReturnType<AccountPrefs['fetchDeletedChats']>>,
@@ -71,11 +64,6 @@ const keeps =
     isAfterDeletion(deleted, roomId, message.sentAt) &&
     !ignored.includes(message.senderId)
 
-/**
- * Adds what the room holds now, but the messages in `seen`, to the index.
- * The history is read to its start when the room has no more, or when some
- * of what it holds is hidden by Delete chat: what lies above is too (D186).
- */
 async function readHeld(
   { timelines, searchIndex }: SearchDeps,
   roomId: string,
@@ -95,7 +83,6 @@ async function readHeld(
   return { fresh, isComplete }
 }
 
-/** The matches in the index, after adding what the room holds now. */
 async function findInRoom(
   deps: SearchDeps,
   roomId: string,
@@ -119,11 +106,6 @@ async function findInRoom(
   return { messages, isComplete, seen, keep }
 }
 
-/**
- * What the server finds in a room in the clear (#881): it holds history this
- * device has not read. An encrypted or unknown room never leaves the device
- * (D21), nor does a search with no words. A failure finds nothing.
- */
 async function askServer(
   { serverSearch, roomList }: ServerSearchDeps,
   roomId: string,
@@ -145,19 +127,12 @@ interface ServerSearchDeps {
   roomList?: Pick<RoomList, 'fetchRoomList'>
 }
 
-/**
- * Searches the messages of a room, encrypted ones included: only the client
- * can read them, so it searches the local index of what this device has
- * read (fed by the repository), after adding what it holds now. A room in
- * the clear is also asked of the server, at the same time (#881).
- */
 export function makeSearchMessages(
   deps: SearchDeps & ServerSearchDeps & { analytics: Analytics }
 ): SearchMessages {
   const { analytics } = deps
 
   return async (roomId, filter, input) => {
-    // The query is not tracked: it is what the user is looking for
     analytics.track({
       name: 'room_search_submitted',
       roomId,
@@ -201,10 +176,6 @@ export function makeSearchMessages(
   }
 }
 
-/**
- * Pages after which « Search older » gives up: 40 pages of 30 messages, 1200
- * messages, a minute or so on a slow link. Asking again goes on from there.
- */
 export const SEARCH_OLDER_PAGE_CAP = 40
 
 type SearchOlderStop = 'found' | 'start' | 'cap' | 'stopped' | 'failed'
@@ -218,17 +189,11 @@ export type SearchOlderMessages = (
       ok: true
       messages: readonly IndexedMessage[]
       isComplete: boolean
-      /** Why it ended: a new match, the room's start, the cap, the user, an error. */
       stop: SearchOlderStop
     }
   | { ok: false; error: 'empty_query' }
 >
 
-/**
- * Pages the room history back, 30 messages at a time, searching again after
- * each page, until a match more than before shows up, the start of the room
- * is reached, the cap is hit or the user stops it.
- */
 export function makeSearchOlderMessages(
   deps: SearchDeps & {
     timelines: Pick<Timelines, 'saveOlderMessages'>
@@ -240,7 +205,6 @@ export function makeSearchOlderMessages(
   return async (roomId, filter, signal) => {
     if (isEmptyFilter(filter)) return { ok: false, error: 'empty_query' }
     analytics.track({ name: 'room_search_older_requested', roomId })
-    // The index is read once; then only the messages a page adds are searched
     const first = await findInRoom(deps, roomId, filter)
     const { seen, keep } = first
     const deleted = await deps.accountPrefs.fetchDeletedChats()
@@ -284,7 +248,6 @@ export function makeSearchOlderMessages(
   }
 }
 
-/** At most this many messages in Spotchat: past it, search the room. */
 const SPOTCHAT_MESSAGE_LIMIT = 20
 
 export type SearchAllMessages = (
@@ -292,11 +255,6 @@ export type SearchAllMessages = (
   roomIds: readonly string[]
 ) => Promise<readonly IndexedMessage[]>
 
-/**
- * The messages of every room that match the words typed in Spotchat, newest
- * first: only what this device has read (the local index, D21), after adding
- * what the rooms given hold now (the first sync does not feed the index).
- */
 export function makeSearchAllMessages(deps: {
   timelines: Pick<Timelines, 'fetchRoomMessages'>
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
@@ -307,8 +265,6 @@ export function makeSearchAllMessages(deps: {
   return async (query, roomIds) => {
     const filter = { query, senderId: null, since: null, hasFile: false }
     if (isEmptyFilter(filter)) return []
-    // ponytail: reads every held timeline at each search; a "seen" set per
-    // room if accounts of thousands of rooms make it slow
     await indexHeldMessages(timelines, searchIndex, roomIds)
     const deleted = await accountPrefs.fetchDeletedChats()
     const found = (await searchIndex.fetchMatches(null, filter)).filter(
@@ -317,7 +273,6 @@ export function makeSearchAllMessages(deps: {
         isAfterDeletion(deleted, message.roomId, message.sentAt)
     )
     const shown = found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
-    // How much it found, never what was searched
     analytics.track({ name: 'messages_searched', resultCount: shown.length })
     return shown
   }

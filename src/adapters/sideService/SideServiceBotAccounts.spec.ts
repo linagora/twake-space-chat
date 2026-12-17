@@ -2,8 +2,6 @@ import { answer } from '@/test/http'
 
 import { SideServiceBotAccounts } from './SideServiceBotAccounts'
 
-// D946: the bot accounts of the user at the side service, always with the
-// Authorization header of the Twake SSO (never the OpenID token of Matrix).
 const BOT = '@bot.alice.hermes:localhost'
 const ENCODED = encodeURIComponent(BOT)
 
@@ -26,7 +24,6 @@ describe('SideServiceBotAccounts', () => {
     global.fetch = realFetch
   })
 
-  /** The request number `index`, as the server sees it. */
   function sent(index = 0): {
     url: string
     method: string
@@ -319,9 +316,6 @@ describe('SideServiceBotAccounts', () => {
     })
   })
 
-  // 2026-12-17: on a deployment without TWAKE_DRIVE_URL the page showed « could
-  // not be loaded » for a missing sign-in: that is a different outcome, which
-  // the page answers with a « Sign in » button
   it('sends nothing without a session of the Twake SSO, and says the sign-in is missing', async () => {
     authorization = null
 

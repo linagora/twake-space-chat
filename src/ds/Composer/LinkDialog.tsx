@@ -1,4 +1,3 @@
-// Local design system: the « Add a link » dialog of the composer (D97).
 import { useId, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -20,7 +19,6 @@ export interface LinkDialogLabels {
   title: string
   textLabel: string
   urlLabel: string
-  /** Under the address when it is not a web one. */
   invalidLabel: string
   confirmLabel: string
   cancelLabel: string
@@ -87,7 +85,6 @@ export function LinkDialog({
             margin="dense"
             autoFocus={target.text !== ''}
             error={isInvalid}
-            // A space when fine: the line is reserved, the buttons do not jump
             helperText={isInvalid ? labels.invalidLabel : ' '}
             slotProps={{ htmlInput: { 'data-testid': 'link-url' } }}
             onChange={event => {

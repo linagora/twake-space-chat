@@ -30,10 +30,6 @@ export function aPerson(userId: string, displayName: string): Contact {
   }
 }
 
-/**
- * Renders the Create form of a screen in the app of the in-memory fakes:
- * « Alpha », a space the user may add to, and the contacts given.
- */
 export function renderCreateRoom(
   ui: ReactElement,
   options: { contacts?: Contact[]; management?: InMemoryRoomManagement } = {}
@@ -53,7 +49,6 @@ export function renderCreateRoom(
       new InMemoryChatRepository({
         rooms: [
           aRoom({ id: ALPHA, name: 'Alpha', isSpace: true }),
-          // A space the user may not add to
           aRoom({ id: '!beta:localhost', name: 'Beta', isSpace: true })
         ],
         messages: {}

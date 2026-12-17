@@ -11,7 +11,6 @@ import {
   strangerReacts
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -26,31 +25,26 @@ test('a user picks a 24-hour clock and a compact layout', async ({
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // Settings, Appearance (D32): the clock and the reduced view
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-24h').click()
   const settingsRow = screen.getByTestId('open-appearance')
   const comfortable = (await settingsRow.boundingBox())?.height ?? 0
   await screen.getByTestId('density-compact').click()
-  // Compact tightens the settings too (D328), never under a 24 px target
   await expect
     .poll(async () => (await settingsRow.boundingBox())?.height ?? 0)
     .toBeLessThan(comfortable)
   expect((await settingsRow.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
     24
   )
-  // The order of the room list lives here too, not above the list
   await screen.getByTestId('order-sections').click()
   await expect(screen.getByTestId('clock-24h')).toBeChecked()
 
   await screen.getByTestId('nav-chat').click()
-  // Grouped by kind, under titles (D190)
   await expect(
     screen.getByTestId('room-list').getByText('Groups', { exact: true })
   ).toBeVisible({ timeout: 30_000 })
   await openRoom({ screen }, name)
-  // The menu of a message follows Compact: items 24 px high, the WCAG 2.2 AA floor
   const first = screen.getByTestId('message').first()
   await first.getByTestId('message-hover').hover()
   await first.getByTestId('message-more').click()
@@ -65,19 +59,15 @@ test('a user picks a 24-hour clock and a compact layout', async ({
   expect(itemHeights.length).toBeGreaterThan(0)
   expect(Math.max(...itemHeights)).toBe(24)
   await browser.keyboard.press('Escape')
-  // Compact keeps the badge of the kind, 14 px on the 32 px avatar, once
-  // the room is read: an unread count takes its place (2026-11-06)
   const roomBadge = screen
     .getByTestId('room-row')
     .filter({ hasText: name })
     .getByTestId('room-kind-badge')
   await expect(roomBadge).toBeVisible({ timeout: 30_000 })
   expect((await roomBadge.boundingBox())?.width).toBe(14)
-  // « bob, 14:32 »: two digits for the hour, no AM or PM
   await expect(
     screen.getByTestId('message').filter({ hasText: 'what time is it' })
   ).toHaveAttribute('aria-label', /, \d{2}:\d{2}$/)
-  // Its info beside it: both headers end on the same line, in compact too
   await showRoomInfo({ screen })
   const headerBottom = async (
     pane: ReturnType<typeof screen.getByTestId>
@@ -90,7 +80,6 @@ test('a user picks a 24-hour clock and a compact layout', async ({
     await headerBottom(screen.getByRole('main'))
   )
 
-  // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-auto').click()
@@ -107,8 +96,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await createRoom(name, 'something new')
   await signIn({ app, browser, screen }, 'alice', { isFirstVisit: true })
 
-  // Once per browser (D261): layout, order of the list, theme, step by step,
-  // with a live preview of the room list
   const dialog = screen.getByTestId('personalize-dialog')
   await expect(dialog).toBeVisible({ timeout: 30_000 })
   const previews = screen.getByTestId('personalize-preview')
@@ -122,12 +109,10 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
     )
   await expect(screen.getByTestId('personalize-step')).toHaveText('Step 1 of 6')
   await expect(screen.getByTestId('personalize-back')).toHaveCount(0)
-  // One card per choice, each with its own preview: airy rows taller
   await expect(previews).toHaveCount(2)
   expect(await rowHeight('compact')).toBeLessThan(
     await rowHeight('comfortable')
   )
-  // A click on the preview of a card chooses the card
   await browser
     // The card, a label, holds the preview and takes its clicks
     .locator(
@@ -154,7 +139,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await screen.getByTestId('personalize-next').click()
   await expect(screen.getByTestId('personalize-step')).toHaveText('Step 3 of 6')
   await expectNoAxeViolations(browser)
-  // Read receipts, message field and messages: each a step with its previews
   for (const [step, id] of [
     ['4', 'personalize-seen-ticks'],
     ['5', 'personalize-composer-new'],
@@ -171,7 +155,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await screen.getByTestId('personalize-done').click()
   await expect(dialog).toHaveCount(0)
 
-  // By category, the rooms with new messages first
   const list = screen.getByTestId('room-list')
   await expect(list.getByText('New messages', { exact: true })).toBeVisible({
     timeout: 30_000
@@ -181,8 +164,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await expect(list).toBeVisible({ timeout: 30_000 })
   await expect(dialog).toHaveCount(0)
 
-  // Settings, Personalization: background, greys; « Do not disturb » is no
-  // longer there, it is the bell of the room list (D646, D792)
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('wallpaper-none').click()
@@ -197,7 +178,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
     )
   await expect.poll(root).toBe('none true')
 
-  // The text size scales the whole app, not only the bubbles, at once
   const headingHeight = (): Promise<number> =>
     browser.evaluate(
       () =>
@@ -205,7 +185,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
           .find(h => h.textContent === 'Text size')
           ?.getBoundingClientRect().height ?? 0
     )
-  // and the labels of the bottom bar, sized by the app itself
   const navSize = (): Promise<number> =>
     browser.evaluate(() => {
       const label = document.querySelector('[data-testid="nav-chat"]')
@@ -220,7 +199,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await screen.getByTestId('text-size-normal').click()
   await expect.poll(headingHeight).toBe(normal)
 
-  // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('wallpaper-default').click()
   await screen.getByTestId('toggle-grayscale').click()
   await screen.getByTestId('density-comfortable').click()
@@ -228,14 +206,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await expect.poll(root).toBe('default false')
 })
 
-// Clément, 2026-11-09 (D646): the Language first, the autoplay of animated
-// images out of the layout, and « Do not disturb » a button of the room list
-// (a moon until D792, now a bell). Since 2026-11-10 (Clément) it is the
-// master push rule of the account: off for alice, never switched here (it
-// would silence every session of hers); do-not-disturb.e2e.ts switches it,
-// as erin (D652).
-// Since D654 the Activity bell is a tab of the bottom bar: the Do not
-// disturb bell sits left of the create pen.
 test('the appearance starts with the language, and « Do not disturb » is a bell of the room list', async ({
   app,
   browser,
@@ -244,7 +214,6 @@ test('the appearance starts with the language, and « Do not disturb » is a bel
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The rule is off: the bell says so, left of the create pen
   const dndBell = screen.getByTestId('nav-dnd')
   await expect(dndBell).toHaveAccessibleName('Do not disturb')
   await expect(dndBell).toHaveAttribute('aria-pressed', 'false', {
@@ -283,7 +252,6 @@ test('the text of a message can stay out of the notifications', async ({
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
 
-  // Shown by default; it only applies once browser notifications are on
   await expect(screen.getByTestId('notification-text')).toBeChecked()
 })
 
@@ -343,7 +311,6 @@ test('a user picks a large text and every message on the left', async ({
   const right = await centre('message')
   expect(right.x).toBeGreaterThan(right.width)
 
-  // A right click on the row of the room: where its menu opens from the pointer
   const menuOffset = async (): Promise<{ x: number; y: number }> => {
     const point = await browser.evaluate((room: string) => {
       const row = Array.from(document.querySelectorAll('li')).find(li =>
@@ -379,19 +346,15 @@ test('a user picks a large text and every message on the left', async ({
   await expect(own).toBeVisible()
   const left = await centre('message')
   expect(left.x).toBeLessThan(left.width)
-  // The size of the whole app, not of the bubbles alone
   await expect
     .poll(() =>
       browser.evaluate(() => document.documentElement.dataset.textSize)
     )
     .toBe('large')
-  // A menu still opens at the pointer with the large text (a CSS zoom put
-  // it up to 90 px away)
   const atLarge = await menuOffset()
   expect(Math.abs(atLarge.x - atNormal.x)).toBeLessThan(12)
   expect(Math.abs(atLarge.y - atNormal.y)).toBeLessThan(12)
 
-  // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('text-size-normal').click()
@@ -417,7 +380,6 @@ test('a banner tells the user the browser is offline, then goes away', async ({
     }, isOnline)
   await setOnline(false)
   await expect(screen.getByTestId('offline-banner')).toBeVisible()
-  // It pushes the frame down: it slides in rather than jolts (D34)
   expect(
     await browser.evaluate(() => {
       const banner = document.querySelector(
@@ -445,19 +407,16 @@ test('the 24-hour clock is the one of the times in the room list', async ({
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-24h').click()
   await screen.getByTestId('nav-chat').click()
-  // Read: an unread row hides its time while its count shows (2026-11-06)
   await openRoom({ screen }, name)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
 
-  // Two digits for the hour, no AM or PM, whatever the language
   await expect(row.getByTestId('room-time')).toHaveText(/^\d{2}:\d{2}$/, {
     timeout: 30_000
   })
 
-  // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-auto').click()
@@ -518,7 +477,6 @@ test('a message sent while the browser is offline shows in the timeline at once'
   await expect(
     screen.getByTestId('message').filter({ hasText: 'before the cut' })
   ).toBeVisible({ timeout: 30_000 })
-  // The data of the screen is the client's, in the worker: no network needed
   await browser.evaluate(() => {
     Object.defineProperty(navigator, 'onLine', {
       configurable: true,
@@ -553,11 +511,9 @@ test('high contrast is switched on in the settings and kept', async ({
   await expect.poll(contrast).toBe('more')
   await expectNoAxeViolations(browser)
 
-  // The choice survives a reload
   await browser.reload()
   await expect.poll(contrast).toBe('more')
 
-  // Back to the default for the tests that follow in this browser
   await screen.getByTestId('toggle-high_contrast').click()
   await expect.poll(contrast).toBe('off')
 })

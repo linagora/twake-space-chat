@@ -21,8 +21,6 @@ test('a message that could not go is told « Not sent », sent once by Retry, dr
   const kept = `to send again ${stamp}`
   const dropped = `to drop ${stamp}`
   const roomId = await createRoom(name, 'Hello')
-  // The client in the page, as where there is no shared worker (D19): the
-  // routes of the page see its requests
   await browser.addInitScript('delete window.SharedWorker')
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
@@ -50,7 +48,6 @@ test('a message that could not go is told « Not sent », sent once by Retry, dr
     failed(droppedMessage).getByRole('button', { name: 'Discard' })
   ).toBeVisible()
 
-  // Back online: Retry sends the first once, Discard drops the second
   await browser.unroute(SEND)
   await failed(keptMessage).getByRole('button', { name: 'Retry' }).click()
   await expect(failed(keptMessage)).toHaveCount(0, { timeout: 30_000 })

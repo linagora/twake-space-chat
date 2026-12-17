@@ -6,28 +6,19 @@ import { PromptButtons } from '@/ds/PromptButtons/PromptButtons'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/** What the assistant does, one first request each (D153). */
 const PROMPTS = ['agenda', 'mails', 'files', 'tasks', 'access'] as const
 
-/**
- * The empty conversation with the assistant of the user: what it does, and
- * a first request a press sends as the user would type it. Its first access
- * to an application asks the agreement of the user, « Yes » / « No » (D96):
- * the harness asks, not this card.
- */
 export function AssistantOnboarding({
   roomId,
   isInline = false
 }: {
   roomId: string
-  /** Above the messages of a conversation that has some. */
   isInline?: boolean
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const [isSending, setIsSending] = useState(false)
 
-  // A failed send stays in the timeline with its retry, as any message
   const send = async (text: string): Promise<void> => {
     setIsSending(true)
     await app.messages.sendMessage(roomId, text, { input: 'pointer' })

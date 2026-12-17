@@ -16,11 +16,8 @@ import { withToasts } from '@/test/withToasts'
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS. The
-// path is a store: a navigation renders what reads it, as the router does
 const mockRoute = {
   path: '/rooms/!room0',
-  // The state of the navigation that came back to the list
   state: null as unknown,
   listeners: new Set<() => void>(),
   go: (path: string): void => {
@@ -49,10 +46,8 @@ jest.mock('react-router', () => {
     useNavigate: () => mockNavigate
   }
 })
-// Where the list sends the user: the last path it navigated to
 const mockNavigate = jest.fn()
 
-// Every draw of a row, by its name: what a change costs the list
 const mockDrawn: string[] = []
 jest.mock('@/ds/RoomRow/RoomRow', () => {
   const actual = jest.requireActual<typeof RoomRowModule>(
@@ -74,7 +69,6 @@ jest.mock('./useI18n', () => ({
 const mockLoadMore = jest.fn(() => Promise.resolve())
 const mockApp = {
   tracking: { trackUiAction: () => undefined },
-  // « Do not disturb », the master push rule of the account: off here
   notifications: {
     fetchDoNotDisturb: () => Promise.resolve(false),
     saveDoNotDisturb: () => Promise.resolve({ ok: true }),
@@ -96,7 +90,6 @@ const mockApp = {
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'account' })
 }))
-// The room of « My assistant »: none unless a spec gives it
 const mockAssistant = { roomId: null as string | null }
 jest.mock('./useMyBot', () => ({
   useMyAssistantRoomId: () => mockAssistant.roomId
@@ -107,7 +100,6 @@ const mockFolders = {
 }
 jest.mock('./useFolders', () => ({
   useFolders: () => mockFolders,
-  // A user folder reads as its name, as on screen
   folderLabel: (folder: { name: string }) => folder.name,
   folderEditPath: () => ''
 }))
@@ -119,7 +111,6 @@ const mockDisplay = {
 jest.mock('./displayPreferences', () => ({
   useDisplayPreferences: () => mockDisplay
 }))
-// The drafts saved per room, by the key of the room (its id here)
 const mockDrafts = new Map<string, string>()
 jest.mock('./drafts', () => ({
   draftKey: (roomId: string) => roomId,
@@ -136,7 +127,6 @@ jest.mock('./VoiceRooms', () => ({
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
-// Its search field needs the i18n of twake-mui; the rows are under test
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
   SidebarHeader: () => null
 }))
@@ -156,7 +146,6 @@ const entry = (index: number, sentAt: number): RoomListEntry => ({
   notificationLevel: 'all'
 })
 
-/** What the worker sends: a copy of every entry, never the same objects. */
 const copied = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 const rooms = Array.from({ length: 20 }, (_, index) =>
@@ -185,8 +174,6 @@ describe('RoomList', () => {
     mockDrafts.clear()
   })
 
-  // Clément, 2026-11-28: a draft reads « Draft: half written » in its row, the
-  // label in the red of errors, the text after it upright.
   it('a room with a saved draft shows its label in red and its text upright', async () => {
     mockDrafts.set('!room3', 'half written')
     await renderList()
@@ -207,7 +194,6 @@ describe('RoomList', () => {
       return ''
     }
     expect(styleOf(text, 'fontStyle')).not.toBe('italic')
-    // The label: a part of the same line, before the text, in red
     const line = text.parentElement
     if (!line) throw new Error('the draft has no line')
     const label = [...line.children].find(part => part !== text)
@@ -217,8 +203,6 @@ describe('RoomList', () => {
     expect(line.textContent.endsWith('half written')).toBe(true)
   })
 
-  // Clément, 2026-11-19: the selected row is as far from the left edge as from
-  // the right one, where the scrollbar sits: the gutter is kept on both sides
   it('keeps the scrollbar gutter on both edges of the list', async () => {
     await renderList()
     const list = screen.getByTestId('room-list')
@@ -234,8 +218,6 @@ describe('RoomList', () => {
     expect(gutters.join(' ')).toMatch(/scrollbar-gutter:\s*stable both-edges/)
   })
 
-  // Clément, 2026-11-19: the list no longer shows its bar all the time, it
-  // shows it while it scrolls, as the conversation does
   itShowsItsBarWhileScrolling(async () => {
     await renderList()
     return screen.getByTestId('room-list')
@@ -257,8 +239,6 @@ describe('RoomList', () => {
     expect(mockDrawn).toEqual([])
   })
 
-  // Issue #1446: the address of a link with a broken escape names no room;
-  // the list still shows every room
   it('shows its rooms at /rooms/%E0, an address with a broken escape', async () => {
     mockRoute.path = '/rooms/%E0'
     try {
@@ -272,7 +252,6 @@ describe('RoomList', () => {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }
     })
-    // What the use case answers until the first sync is read
     client.setQueryData(chatKeys.rooms('account'), [])
     client.setQueryData(chatKeys.sync('account'), 'initial')
     renderWithTheme(
@@ -350,7 +329,6 @@ describe('RoomList', () => {
     expect(footer.textContent).toContain('rooms.loadingMore')
     expect(footer.querySelector('button')).toBeNull()
 
-    // A view too short to scroll: the line in view loads the next rooms
     act(() => {
       observed.forEach(callback => {
         callback(
@@ -364,12 +342,10 @@ describe('RoomList', () => {
   })
 
   beforeEach(() => {
-    // jsdom has no User Timing: the mark of the time to the room list
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
     mockDrawn.length = 0
-    // The chip pressed is kept per tab: none from the test before
     sessionStorage.clear()
   })
 
@@ -410,7 +386,6 @@ describe('RoomList', () => {
     )
 
     expect((await screen.findAllByText('Annonces')).length).toBeGreaterThan(0)
-    // The space row says its name once; a label under a channel would be a second
     expect(screen.getAllByText('Projet Alpha')).toHaveLength(1)
     expect(screen.queryByTestId('room-row-detail')).toBeNull()
   })
@@ -444,8 +419,6 @@ describe('RoomList', () => {
     expect(mockDrawn).toEqual(['Room 7'])
   })
 
-  // Clément, 2026-11-09: « Mark as unread » on a room read shows a dot, no
-  // number
   it('draws again the row of a room marked unread, with a dot and no count', async () => {
     const client = await renderList()
     const marked = { unreadCount: 0, mentionCount: 0, isMarkedUnread: true }
@@ -469,8 +442,6 @@ describe('RoomList', () => {
   })
 })
 
-// The toasts of the list (D313, D374, D488, D636): a plain message goes
-// after the one duration of a toast, and not while the pointer is on it
 describe('the toasts of the room list', () => {
   const work = { name: 'Work', include: [], exclude: [] }
 
@@ -490,7 +461,6 @@ describe('the toasts of the room list', () => {
     })
   }
 
-  // The time goes by, then what it closed leaves the screen
   async function wait(ms: number): Promise<void> {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(ms)
@@ -512,7 +482,6 @@ describe('the toasts of the room list', () => {
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
-    // The chip pressed is kept per tab: none from the test before
     sessionStorage.clear()
     mockFolders.folders.push(work)
   })
@@ -555,9 +524,6 @@ describe('the toasts of the room list', () => {
   })
 })
 
-// The menu of a folder (D633): opened by a right click it is just there, as a
-// context menu; opened by the « ⋮ » of the chosen chip, a click, it keeps its
-// motion. Nothing waits for its exit either way.
 describe('the menu of a folder, its motion', () => {
   const work = { name: 'Work', include: [], exclude: [] }
 
@@ -582,10 +548,8 @@ describe('the menu of a folder, its motion', () => {
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
-    // The chip pressed is kept per tab: none from the test before
     sessionStorage.clear()
     mockFolders.folders.push(work)
-    // jsdom lays nothing out: a menu as tall as a real one
     jest
       .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
       .mockReturnValue(300)
@@ -613,10 +577,6 @@ describe('the menu of a folder, its motion', () => {
   })
 })
 
-// Clément, 2026-11-21: « a space behaves like any conversation »: it sinks
-// when nothing new happens in its channels, and a message in one of them
-// lifts the whole space, its channels under it (D190). Its row says when
-// that message was sent, never an older time of its own.
 describe('a space in the room list, by its most recent room', () => {
   const MINUTE = 60_000
   const DAY = 24 * 60 * MINUTE
@@ -645,7 +605,6 @@ describe('a space in the room list, by its most recent room', () => {
     space: string
   ): RoomListEntry => listed(name, sentAt, { parentSpaceIds: [`!${space}`] })
 
-  /** As `fetchRoomList` hands the rooms to the list: the last to move first. */
   const fetched = (entries: RoomListEntry[]): RoomListEntry[] =>
     copied(entries).sort((a, b) => b.lastActivityAt - a.lastActivityAt)
 
@@ -664,16 +623,13 @@ describe('a space in the room list, by its most recent room', () => {
     return client
   }
 
-  /** The names of the rows, from the top of the list down. */
   const namesShown = (): (string | null)[] =>
     screen.getAllByTestId('room-name').map(name => name.textContent)
 
   beforeEach(() => {
-    // jsdom has no User Timing: the mark of the time to the room list
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
-    // The chip pressed is kept per tab: none from the test before
     sessionStorage.clear()
   })
   afterEach(() => {
@@ -789,9 +745,6 @@ describe('a space in the room list, by its most recent room', () => {
   })
 })
 
-// The conversation opened from anywhere (the quick switcher, a link, back) is
-// selected in the list AND brought into view; a click on a row already on
-// screen moves nothing, hence « nearest ».
 describe('the room opened, in view in the room list', () => {
   const scrollIntoView = jest.fn()
   const original = Object.getOwnPropertyDescriptor(
@@ -821,7 +774,6 @@ describe('the room opened, in view in the room list', () => {
     return client
   }
 
-  /** What was brought into view in the rows (the filter chips scroll too). */
   const scrolled = (): { element: Element; options: unknown }[] => {
     const list = screen.queryByTestId('room-list')
     return scrollIntoView.mock.calls
@@ -832,7 +784,6 @@ describe('the room opened, in view in the room list', () => {
       .filter(({ element }) => list?.contains(element) ?? false)
   }
 
-  /** Was the row of `name` (or what holds it, or what it holds) scrolled to? */
   const wasScrolledTo = (name: string): boolean => {
     const row = screen
       .getAllByTestId('room-row')
@@ -921,7 +872,6 @@ describe('the room opened, in view in the room list', () => {
     })
     scrollIntoView.mockClear()
 
-    // A new message lifts Room 5 to the top; Room 12 is still the one open
     act(() => {
       client.setQueryData(
         chatKeys.rooms('account'),
@@ -972,7 +922,6 @@ describe('the room opened, in view in the room list', () => {
 
   describe('a room the chosen chip hides', () => {
     const direct: RoomListEntry = {
-      // The most recent of the list: it is the first the chip shows
       ...entry(300, 3_000_000),
       room: aRoom({ id: '!dm', name: 'Dana', kind: 'direct' })
     }
@@ -991,8 +940,6 @@ describe('the room opened, in view in the room list', () => {
     })
 
     it('goes back to « All » when a navigation opens a room the chip hides, and shows its row, scrolled to', async () => {
-      // The first room of the list that is not the one opened (« Dana »)
-      // is shown by the chip: only the room opened decides.
       await renderAt('/rooms/!dm', [direct, group, ...rooms])
       fireEvent.click(screen.getByTestId('room-view-directs'))
       expect(pressed('directs')).toBe('true')
@@ -1054,7 +1001,6 @@ describe('the room opened, in view in the room list', () => {
       fireEvent.click(screen.getByTestId('room-view-directs'))
 
       expect(pressed('directs')).toBe('true')
-      // Settled: the chip did not give way after the effects ran
       await act(async () => {
         await Promise.resolve()
       })

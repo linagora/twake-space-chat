@@ -1,5 +1,3 @@
-// Runs against the stack of e2e/docker with a bot: `e2e/scripts/start.sh`
-// with OPENROUTER_API_KEY (in e2e/.env). Without the bot, skips itself.
 import { Method } from 'matrix-js-sdk'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -18,11 +16,6 @@ async function botIsThere(): Promise<boolean> {
   return response.ok
 }
 
-/**
- * The round trip of a bot (DECISION.md D27): invited by a user, the demo bot joins,
- * announces its commands (through e2e/scripts/hermes-commands.mjs), the
- * composer offers them, and « !help » gets an answer from the bot.
- */
 describe('the demo bot on the real stack', () => {
   let alice: ChatUser
   let roomId: string
@@ -32,8 +25,6 @@ describe('the demo bot on the real stack', () => {
     hasBot = await botIsThere()
     if (!hasBot) return
     alice = await startUser(`botuser${RUN}`)
-    // A room of the app: a member may announce commands (D17). Not
-    // encrypted: the demo bot runs without E2EE for now (D27)
     const bob = await startUser(`botwitness${RUN}`)
     roomId = await makeSharedRoom(alice, bob, false)
     bob.chat.stop()
@@ -77,11 +68,6 @@ describe('the demo bot on the real stack', () => {
   }, 180_000)
 })
 
-/**
- * The assistant of a user (DECISION.md D27): a bot account with an identity,
- * attested by ToM (here, told to the use case directly). The direct room
- * with it is encrypted, and the bot reads what the user writes.
- */
 describe('the assistant of a user on the real stack', () => {
   let owner: ChatUser
   let bot: ChatUser
@@ -90,7 +76,6 @@ describe('the assistant of a user on the real stack', () => {
   beforeAll(async () => {
     owner = await startUser(`assistowner${RUN}`)
     bot = await startUser(`assistbot${RUN}`)
-    // The identity of the bot, as ToM makes it on the shared agent
     const setUp = await bot.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(`bot setup ${setUp.error}`)
     const keys = await bot.chat.client.http.authedRequest<{
@@ -125,7 +110,6 @@ describe('the assistant of a user on the real stack', () => {
     const opened = await open(masterKey)('pointer')
     if (!opened.ok) throw new Error(opened.error)
     const roomId = opened.roomId
-    // The invitation reaches the bot with its sync
     await waitFor(() =>
       Promise.resolve(
         bot.chat.client.getRoom(roomId)?.getMyMembership() === 'invite'
@@ -154,7 +138,6 @@ describe('the assistant of a user on the real stack', () => {
       return view?.messages.find(message => message.text === 'hello assistant')
     })
     expect(read.undecryptable).toBe(null)
-    // The same room again: nothing new is created
     expect(await open(masterKey)('pointer')).toEqual({ ok: true, roomId })
   }, 120_000)
 

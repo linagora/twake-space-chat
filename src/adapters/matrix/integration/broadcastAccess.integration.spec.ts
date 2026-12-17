@@ -1,6 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// Feedback 2026-11-19: a Broadcast just created, then its type (who follows
-// it) changed from its settings, ended in an error.
 import { startUser, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())

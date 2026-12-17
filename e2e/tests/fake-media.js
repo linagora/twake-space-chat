@@ -1,10 +1,6 @@
-// The e2e browser has no microphone nor camera, and its engine takes no
-// flag of the browser: a tone and a drawn picture instead, so that a call
-// asks for them as with real devices. A test replaces it to see a refusal.
 ;(() => {
   const devices = navigator.mediaDevices
   if (!devices) return
-  // Two microphones, an output and a camera, already allowed: they have names
   const device = (kind, deviceId, label) => ({
     kind,
     deviceId,
@@ -18,7 +14,6 @@
       device('audiooutput', 'default', 'Fake speaker'),
       device('videoinput', 'fake-camera', 'Fake camera')
     ])
-  /** Says the device asked for, as a real track does. */
   const answerDevice = (track, constraint, fallback) => {
     const asked = constraint && constraint.deviceId
     const deviceId = (asked && asked.exact) || asked || fallback
@@ -60,7 +55,6 @@
     }
     return Promise.resolve(stream)
   }
-  // A shared screen: a wide drawn picture, as if the user picked a screen
   devices.getDisplayMedia = () => {
     const canvas = document.createElement('canvas')
     canvas.width = 1280

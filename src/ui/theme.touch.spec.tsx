@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-03 (Emil audit, mobile-native §3, gestures): on iOS and
-// Android a tap on a button, a link or anything that says `role="button"`
-// flashes a grey box (the tap highlight of the browser) over the look the app
-// draws, and a double tap on it waits 300 ms to know whether it is a zoom.
-// The theme of the app takes both away from every control: no highlight,
-// `touch-action: manipulation` (a pan and a pinch stay).
 import { screen } from '@testing-library/react'
 
 import { CssBaseline, Button } from '@linagora/twake-mui'

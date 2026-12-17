@@ -1,7 +1,3 @@
-// A mention, or a reaction on a message of the user, whose message is a reply
-// in a thread: its row of the Activity opens that thread at the message,
-// highlighted (report of Clément on ng, 2026-11-25: the room opened, no
-// thread, the message nowhere to be seen).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -13,7 +9,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Bob names alice in a reply of the thread of `rootId` (m.mentions). */
 async function bobMentionsAliceInThread(
   roomId: string,
   rootId: string,
@@ -70,7 +65,6 @@ test('a mention in a thread reply opens the thread, the reply highlighted', asyn
   await expect(message).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
-  // The room beside it still reaches its latest message
   await expect(screen.getByTestId('timeline')).toContainText(
     `In the room after ${stamp}`,
     { timeout: 30_000 }

@@ -1,14 +1,4 @@
 /** @jest-environment jsdom */
-// A right click anywhere on a message opens the menu of its « … » under the
-// pointer (D171, D234; Clément, 2026-11-10). On macOS the browser selects the
-// word under the pointer between the press of the right button and the
-// contextmenu event: that selection is the browser's, not the reader's, and
-// must not give the menu back to the browser. Only a right click on a text
-// selected before the button went down keeps the menu of the browser (Copy):
-// a selection elsewhere, in the same bubble or in the page, does not
-// (Clément, 2026-11-19). An album is one
-// bubble whose caption goes with its last image (D89): a right click on the
-// caption or the name opens the menu of that last image.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -38,7 +28,6 @@ const TEXT = 'Lunch is ready downstairs'
 const CAPTION = 'Our holiday by the sea'
 const AUTHOR = 'Alice'
 const POINT = { clientX: 120, clientY: 200 }
-/** A text of the page outside the message. */
 const ELSEWHERE_ID = 'text-elsewhere'
 
 interface Box {
@@ -47,16 +36,9 @@ interface Box {
   width: number
   height: number
 }
-/** A selected word drawn under the pointer. */
 const UNDER_POINTER: Box = { left: 100, top: 190, width: 50, height: 20 }
-/** A selected word drawn far from the pointer. */
 const AWAY: Box = { left: 400, top: 500, width: 50, height: 20 }
 
-/**
- * jsdom has no layout and no `Range.getClientRects`: the boxes the browser
- * would draw the selection in, one per line, as `getClientRects` of each
- * range of the selection answers them.
- */
 let selectionBoxes: Box[] = []
 
 function clientRectsOfSelection(): DOMRectList {
@@ -122,7 +104,6 @@ function renderTextMessage(): void {
   )
 }
 
-/** Two images of Alice, the caption on the last one. */
 function renderAlbum(): void {
   const messages = [anImage(1), anImage(2, CAPTION)]
   renderInChatApp(
@@ -142,7 +123,6 @@ interface Point {
   clientY: number
 }
 
-/** A press of the mouse on `target`: its pointerdown, then its mousedown. */
 function pressMouse(target: Element, init: MouseEventInit): void {
   const all = { bubbles: true, cancelable: true, ...init }
   const down = new MouseEvent('pointerdown', all)
@@ -151,16 +131,13 @@ function pressMouse(target: Element, init: MouseEventInit): void {
   fireEvent.mouseDown(target, all)
 }
 
-/** The right button goes down on `target`, as a mouse does it. */
 function pressRightButton(target: Element, point: Point = POINT): void {
   pressMouse(target, { button: 2, buttons: 2, ...point })
 }
 
-/** The contextmenu of the right click; false when the page took it. */
 const openContextMenu = (target: Element, point: Point = POINT): boolean =>
   fireEvent.contextMenu(target, { button: 2, ...point })
 
-/** Ctrl with the one button of a Mac mouse: its right click. */
 const CTRL_CLICK = { button: 0, ctrlKey: true, ...POINT }
 
 function pressWithCtrl(target: Element): void {
@@ -170,12 +147,6 @@ function pressWithCtrl(target: Element): void {
 const openContextMenuWithCtrl = (target: Element): boolean =>
   fireEvent.contextMenu(target, CTRL_CLICK)
 
-/**
- * Four lines of one selected paragraph, as Chrome 157 answers them for a
- * wrapped text at 14px/1.5: [top, bottom] = [10, 27], [31, 48], [52, 69],
- * [73, 90]. The lines are 17 px high and 4 px apart, while the browser
- * paints the highlight with no gap between them.
- */
 const LINE_HEIGHT = 17
 const LINE_TOPS = [10, 31, 52, 73]
 const PARAGRAPH: Box[] = LINE_TOPS.map(top => ({
@@ -184,13 +155,8 @@ const PARAGRAPH: Box[] = LINE_TOPS.map(top => ({
   width: 300,
   height: LINE_HEIGHT
 }))
-/** Over the selected lines, left to right. */
 const IN_LINES = 120
 
-/**
- * Selects `word` in the text of `element`, as the browser does, drawn in
- * `boxes` (under the pointer unless told).
- */
 function selectWord(
   element: Element,
   word: string,
@@ -208,7 +174,6 @@ function selectWord(
     selection?.addRange(range)
     expect(selection?.toString()).toBe(word)
     selectionBoxes = boxes
-    // The selection is drawn where the test says
     const [drawn] = selection?.getRangeAt(0).getClientRects() ?? []
     expect(drawn).toMatchObject({
       left: boxes[0]?.left,
@@ -222,18 +187,12 @@ function selectWord(
 const actionsMenu = (): HTMLElement | null =>
   screen.queryByRole('menu', { name: 'chat.actions' })
 
-/** The « … » of the image of the album sent as `messageId`. */
 function moreOfImage(messageId: string): HTMLElement {
   const tile = document.getElementById(`message-${messageId}`)
   if (!tile) throw new Error(`no image ${messageId} in the album`)
   return within(tile).getByRole('button', { name: 'chat.actions' })
 }
 
-/**
- * Waits for the images of the album, then holds the « … » of each image
- * (an open menu hides the rest of the page from the queries) and the button
- * that opens the first one.
- */
 async function albumShown(): Promise<{
   firstMenu: HTMLElement
   lastMenu: HTMLElement
@@ -270,7 +229,6 @@ it('a right click on the text of a message opens its menu even when the browser 
   const text = screen.getByText(TEXT)
 
   pressRightButton(text)
-  // macOS selects the word under the pointer before the contextmenu
   selectWord(text, 'ready')
 
   expect(openContextMenu(text)).toBe(false)
@@ -292,7 +250,6 @@ it('a right click on the second line of a selected text keeps the menu of the br
   renderTextMessage()
   const text = screen.getByText(TEXT)
 
-  // Two lines: the end of the first, the start of the second under the pointer
   selectWord(text, 'ready downstairs', [
     { left: 300, top: 175, width: 200, height: 20 },
     { left: 20, top: 195, width: 150, height: 20 }
@@ -339,12 +296,10 @@ it('a right click on a message opens its menu when the browser moves a selection
 
   selectWord(elsewhere, 'draft', [AWAY])
   pressRightButton(text)
-  // macOS replaces the selection by the word under the pointer
   selectWord(text, 'ready', [UNDER_POINTER])
 
   expect(openContextMenu(text)).toBe(false)
   expect(actionsMenu()).not.toBeNull()
-  // No word stays highlighted under the menu
   expect(document.getSelection()?.toString()).toBe('')
 })
 
@@ -352,8 +307,6 @@ it('a right click beside the lines of a selected text, in none of them, opens th
   renderTextMessage()
   const text = screen.getByText(TEXT)
 
-  // The pointer is left of the end of the first line and above the second:
-  // inside the box around the two lines, on no selected text
   selectWord(text, 'ready downstairs', [
     { left: 300, top: 190, width: 200, height: 20 },
     { left: 20, top: 210, width: 150, height: 20 }
@@ -367,7 +320,6 @@ it('a right click beside the lines of a selected text, in none of them, opens th
 it('a right click between two lines of a selected paragraph keeps the menu of the browser', () => {
   renderTextMessage()
   const text = screen.getByText(TEXT)
-  // In the 4 px between the first line (bottom 27) and the second (top 31)
   const point = { clientX: IN_LINES, clientY: 29 }
 
   selectWord(text, TEXT, PARAGRAPH)
@@ -375,12 +327,9 @@ it('a right click between two lines of a selected paragraph keeps the menu of th
 
   expect(openContextMenu(text, point)).toBe(true)
   expect(actionsMenu()).toBeNull()
-  // The paragraph stays selected
   expect(document.getSelection()?.toString()).toBe(TEXT)
 })
 
-// The selection starts at the end of the first line (x 200 to 320) and ends
-// early on the second (x 20 to 250): the two share x 200 to 250 only
 it.each([
   ['under the second line only', 100],
   ['over the first line only', 280]
@@ -405,7 +354,6 @@ it.each([
 it('a right click just above the first line of a selected paragraph opens the menu of the message', () => {
   renderTextMessage()
   const text = screen.getByText(TEXT)
-  // 2 px above the first line (top 10): closer than the lines are apart
   const point = { clientX: IN_LINES, clientY: 8 }
 
   selectWord(text, TEXT, PARAGRAPH)
@@ -418,7 +366,6 @@ it('a right click just above the first line of a selected paragraph opens the me
 it('a right click just below the last line of a selected paragraph opens the menu of the message', () => {
   renderTextMessage()
   const text = screen.getByText(TEXT)
-  // 2 px below the last line (bottom 90)
   const point = { clientX: IN_LINES, clientY: 92 }
 
   selectWord(text, TEXT, PARAGRAPH)
@@ -431,9 +378,6 @@ it('a right click just below the last line of a selected paragraph opens the men
 it('a right click between two selected lines a line apart or more opens the menu of the message', () => {
   renderTextMessage()
   const text = screen.getByText(TEXT)
-  // Lines are consecutive when the gap is smaller than the height of the
-  // line above. Here a line is skipped between the two (bottom 27, top 52):
-  // 25 px apart for a line of 17 px, the press in the middle is on no text
   const point = { clientX: IN_LINES, clientY: 40 }
 
   selectWord(text, TEXT, [
@@ -474,7 +418,6 @@ it('the menu key of the keyboard keeps the menu of the browser while a text is s
   renderTextMessage()
   const text = screen.getByText(TEXT)
 
-  // No press of a button: nothing says where the pointer is
   selectWord(text, 'ready', [AWAY])
 
   expect(openContextMenu(text)).toBe(true)
@@ -522,7 +465,6 @@ it('a right click on the name of the author of an album opens the menu of its la
 it('a right click on the time of an album opens the menu of its last image', async () => {
   renderAlbum()
   const { firstMenu, lastMenu } = await albumShown()
-  // The bubble is named « author, time »
   const name = screen
     .getByLabelText(new RegExp(`^${AUTHOR}, `))
     .getAttribute('aria-label')

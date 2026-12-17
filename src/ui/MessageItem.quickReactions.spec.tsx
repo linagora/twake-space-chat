@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// The quick reactions of a message open on the purple heart 💜, in place of
-// the red one (Clément, 2026-11-09); the others keep their order.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
@@ -17,7 +15,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    // A reaction is named after its emoji, as in English; the other labels are their keys
     t: (key: string, params?: { emoji?: string }) =>
       key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
     lang: 'en'
@@ -25,7 +22,6 @@ jest.mock('./useI18n', () => ({
 }))
 
 const ROOM = '!r'
-// jsdom has no matchMedia
 beforeEach(() => {
   stubMediaBrowser()
 })
@@ -59,11 +55,9 @@ function renderMessage(): void {
     />,
     repository
   )
-  // The toolbar is mounted for the message the pointer is on
   hoverOn(screen.getByRole('article'))
 }
 
-/** The names of the reactions a row offers, the chevron of the picker left out. */
 const reactionsOf = (row: HTMLElement): string[] =>
   within(row)
     .getAllByRole('button', { name: /^React with / })
@@ -79,7 +73,6 @@ describe('MessageItem, the quick reactions open on the purple heart', () => {
   it('the « … » menu of the message offers the same row', () => {
     renderMessage()
     fireEvent.click(screen.getByRole('button', { name: 'chat.actions' }))
-    // The row heads the menu, as a toolbar of the same name
     const row = screen.getByRole('toolbar', { name: 'chat.actions' })
     const names = reactionsOf(row)
     expect(names).toEqual(EXPECTED)

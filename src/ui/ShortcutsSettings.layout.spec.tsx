@@ -3,19 +3,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import type { ShortcutAction } from '@/domain/shortcuts'
 
-/*
- * Keys as printed on the user's keyboard (Clément, 2026-11-20): where the
- * browser gives the layout of the keyboard (`navigator.keyboard
- * .getLayoutMap()`, Chromium), every key reads as the character the layout
- * puts on it, in Settings › Shortcuts and in Help › Keyboard shortcuts. The
- * layout is read once and kept. A key the browser takes is refused after the
- * character it prints, not its position.
- *
- * The layout is there before the app loads, as in the browser: the modules
- * are imported after it. jsdom reports no Mac: Ctrl is the modifier here.
- */
-
-// An AZERTY: A and Q, Z and W swap places; the arrows are not listed
 const AZERTY = new Map([
   ['KeyQ', 'a'],
   ['KeyA', 'q'],
@@ -27,7 +14,6 @@ const AZERTY = new Map([
   ['Semicolon', 'm']
 ])
 let layoutReads = 0
-// A plain function: the config resets jest.fn mocks before each test
 Object.defineProperty(navigator, 'keyboard', {
   configurable: true,
   value: {
@@ -38,7 +24,6 @@ Object.defineProperty(navigator, 'keyboard', {
   }
 })
 
-// Imported once the layout is there (static imports would run before it)
 const loading = Promise.all([
   import('./ShortcutsSettings'),
   import('./ShortcutsDialog'),
@@ -90,7 +75,6 @@ const keysOfHelp = (): string[] =>
     kbd => kbd.textContent
   )
 
-/** Spotchat on the key under the US Q, « open thread » under the US A. */
 const chooseKeysUnderAAndQ = (): void => {
   act(() => {
     loaded[2].saveShortcut('openSpotchat', {
@@ -108,7 +92,6 @@ const chooseKeysUnderAAndQ = (): void => {
   })
 }
 
-// What the layout prints: A under the US Q, Q under the US A
 const ON_AZERTY = [
   'Alt + A',
   'Alt + ↑',
@@ -147,7 +130,6 @@ describe('the keys on the layout of the keyboard', () => {
     })
   })
 
-  // Select all is the browser's too (review of PR #1392)
   it('refuses the key that prints Q (the ⌘Q of the browser) and the key that prints A (select all)', async () => {
     chooseKeysUnderAAndQ()
     renderSettings()
@@ -170,7 +152,6 @@ describe('the keys on the layout of the keyboard', () => {
     })
     expect(screen.getByTestId('shortcut-error').textContent).toBe(refusedQ)
 
-    // A free key goes through, shown as the layout prints it
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'm',
       code: 'Semicolon',

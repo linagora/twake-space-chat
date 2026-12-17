@@ -19,19 +19,6 @@ import {
 } from './scheduleMoment'
 import { useI18n } from './useI18n'
 
-/**
- * The picker of « Schedule message » and of « Change time » (#1185): one
- * date-and-time field, the time zone of the device under it, Schedule and
- * Cancel. Only a moment after now is confirmed; another one keeps the dialog
- * open and says why under the field.
- *
- * How it works: the field is the browser's own `datetime-local` (no picker
- * library), which writes the wall clock of the device; `futureMomentOf`
- * turns it into an absolute moment. `min` only guides the native picker: the
- * check is done here, on Schedule.
- *
- * Used by: useScheduleMessage (the composer), ScheduledMessagesView.
- */
 export function ScheduleDialog({
   title,
   initialAt,
@@ -40,9 +27,7 @@ export function ScheduleDialog({
   onCancel
 }: {
   title: string
-  /** The moment the field starts on (a message already scheduled). */
   initialAt?: number
-  /** The request is on its way: no second one. */
   isBusy?: boolean
   onConfirm: (sendAt: number, input: InputMethod) => void
   onCancel: () => void
@@ -60,10 +45,8 @@ export function ScheduleDialog({
       onClose={onCancel}
       size="small"
       aria-labelledby={titleId}
-      // On the root, the element `dialog_left` reads its id from
       data-testid="schedule-dialog"
     >
-      {/* A form: Enter in the field presses Schedule */}
       <form>
         <DialogTitle id={titleId}>{title}</DialogTitle>
         <DialogContent>
@@ -74,14 +57,12 @@ export function ScheduleDialog({
             fullWidth
             margin="dense"
             error={isRefused}
-            // The zone the moment is read in, always; the refusal before it
             helperText={
               isRefused
                 ? `${t('chat.scheduleNotInFuture')} · ${timeZone}`
                 : timeZone
             }
             slotProps={{
-              // The native field always shows its pattern: the label above it
               inputLabel: { shrink: true },
               htmlInput: {
                 min: earliestFieldValue(Date.now()),
@@ -103,8 +84,6 @@ export function ScheduleDialog({
             variant="contained"
             disabled={isBusy}
             data-testid="schedule-confirm"
-            // The click, or the one the browser makes of Enter in the field
-            // (`detail` 0): it says how the user confirmed, the form does not
             onClick={event => {
               event.preventDefault()
               const sendAt = futureMomentOf(value, Date.now())

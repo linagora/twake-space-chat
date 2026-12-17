@@ -65,13 +65,11 @@ describe('PinnedMessages', () => {
     const card = list.parentElement
     if (!row || !card) throw new Error('no row')
 
-    // Nothing between the row and the edge of the card
     expect(getComputedStyle(card).paddingLeft).toBe('0px')
     expect(getComputedStyle(card).paddingRight).toBe('0px')
     expect(getComputedStyle(card).paddingBottom).toBe('0px')
     expect(getComputedStyle(card).overflow).toBe('hidden')
     expect(getComputedStyle(list).paddingBottom).toBe('0px')
-    // The text keeps its margin, inside the row
     expect(getComputedStyle(row).paddingLeft).toBe('16px')
     expect(getComputedStyle(row).paddingRight).toBe('16px')
   })

@@ -13,17 +13,6 @@ import { formatTime } from '../format'
 import { chatKeys, LOCAL_READ } from '../queries'
 import { useI18n } from '../useI18n'
 
-/**
- * What was said under a post: the replies of its thread, oldest first, with
- * the notices the server adds when a status changes. Nothing while there is
- * none.
- *
- * How it works: reads the thread with the query of the thread window, so the
- * sync that refreshes one refreshes this; the root is the post itself and is
- * left out.
- *
- * Used by: ForumPostPane.
- */
 export function ForumReplies({
   roomId,
   postId

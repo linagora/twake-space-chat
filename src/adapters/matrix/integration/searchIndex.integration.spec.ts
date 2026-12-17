@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
@@ -31,7 +30,6 @@ describe('the search index of an encrypted room, on a real Synapse', () => {
         )
       )
     )
-    // The server holds ciphertext only: the reader found it decrypted
     const byAuthor = await reader.app.messages.searchMessages(
       roomId,
       { ...ANY, query: 'budget', senderId: author.chat.client.getUserId() },

@@ -1,6 +1,3 @@
-// Local design system: a file or a folder shared from Twake Drive, under the
-// message that links it: its icon, name, a line of what it is, and « Twake
-// Drive » with « Open » at the foot. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import {
@@ -33,17 +30,12 @@ export type DriveFileFamily =
   | 'other'
 
 export interface DriveFileCardProps {
-  /** The public share, which opens in Twake Drive. */
   href: string
   name: string
   isFolder: boolean
-  /** « ZIP · 5.9 MB » or « Folder », in the language of the reader; empty: none. */
   detail: string
-  /** « Twake Drive ». */
   siteLabel: string
-  /** « Open », in the language of the reader. */
   openLabel: string
-  /** What a file is, for its icon; absent: a plain file. */
   family?: DriveFileFamily
 }
 
@@ -62,7 +54,6 @@ const FILE_ICONS = {
   other: FileTypeFiles
 } as const
 
-/** The tile of the icon: the folder, or the file tinted by its family. */
 function Tile({
   isFolder,
   family
@@ -89,16 +80,6 @@ function Tile({
   )
 }
 
-/**
- * A Twake Drive share as a card: the whole card is one link to the share, in
- * a new tab.
- *
- * How it works: pure props, already in the language of the reader. The
- * colours come from `theme.vars` so that the card follows the dark scheme.
- * The click is counted by its static test id (`ui/analyticsCapture.ts`).
- *
- * Used by: ui/DriveFileCardOf.
- */
 export function DriveFileCard({
   href,
   name,
@@ -132,7 +113,6 @@ export function DriveFileCard({
           display: 'grid',
           gap: 1.25,
           p: 1.5,
-          // `&&`: out-ranks the blue `& a` of the message bubble
           '&&': { color: theme.vars.palette.text.primary },
           textDecoration: 'none',
           [CAN_HOVER]: {

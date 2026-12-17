@@ -24,7 +24,6 @@ interface Fake {
   keeper: MatrixRoomManagement
 }
 
-/** A client whose account data holds `archive` and `direct`, saved on a spy. */
 function fakeClient(
   room: Room | null,
   accountData: Record<string, unknown> = {}

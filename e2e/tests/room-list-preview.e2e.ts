@@ -13,7 +13,6 @@ import {
   createRoom
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -34,10 +33,8 @@ test('a row of the list shows who wrote last, what, when, and the ticks of the u
     timeout: 30_000
   })
   await expect(row).toContainText(/bob/i)
-  // A message of someone else carries no tick
   await expect(row.getByTestId('read-ticks')).toHaveCount(0)
 
-  // The time shows once the count is gone (Clément, 2026-11-06)
   await openRoom({ screen }, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
@@ -49,7 +46,6 @@ test('a row of the list shows who wrote last, what, when, and the ticks of the u
 
   await expect(row.getByTestId('room-preview')).toHaveText(mine)
   await expect(row).toContainText('You')
-  // One tick once the server has it, two once bob read it
   await expect(row.getByRole('img', { name: 'Sent' })).toBeVisible({
     timeout: 30_000
   })
@@ -74,7 +70,6 @@ test('a row says who is typing, then a reaction to a message of the user (Figma 
     timeout: 30_000
   })
 
-  // A short notice: the line comes back once it ends
   await bobTypes(roomId, 5_000)
   await expect(row.getByTestId('room-row-detail')).toHaveText(
     /bob is typing…/i,
@@ -128,7 +123,6 @@ test('the compact view keeps the last message beside a smaller avatar', async ({
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toBeVisible({ timeout: 30_000 })
 
-  /** The height of the row, the weight of its name, the size of its last message. */
   const measure = (): Promise<{
     height: number
     weight: string
@@ -150,7 +144,6 @@ test('the compact view keeps the last message beside a smaller avatar', async ({
       }
     }, name)
   const full = await measure()
-  // Never bold, unread or not (D190): the count says it
   expect(full.weight).toBe('500')
 
   await screen.getByTestId('open-settings').click()
@@ -159,19 +152,14 @@ test('the compact view keeps the last message beside a smaller avatar', async ({
   await expect(screen.getByTestId('density-compact')).toBeChecked()
   await screen.getByTestId('nav-chat').click()
 
-  // In between (D261): a 32 px avatar, the last message still shown
   await expect(row.getByTestId('unread-badge')).toBeVisible()
   await expect(row.getByTestId('room-preview')).toBeVisible()
-  // No time while the badge shows, compact too (2026-11-06)
   await expect(row.getByTestId('room-time')).not.toBeVisible()
   const reduced = await measure()
   expect(reduced.height).toBeLessThan(full.height)
   expect(reduced.weight).toBe('500')
-  // The last message 2 px smaller than in the comfortable view: the name
-  // stands out (Clément, 2026-11-06)
   expect(full.previewSize - reduced.previewSize).toBe(2)
 
-  // The choice is kept on this device
   await openRoom({ screen }, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
@@ -199,13 +187,11 @@ test('the preview of a row is one line: the author, then the start of the first 
   await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
-  // The first line only, its signs taken off
   await expect(row.getByTestId('room-preview')).toHaveText(
     `📖 Hermes Commands /start ${stamp}`,
     { timeout: 30_000 }
   )
   await expect(row).not.toContainText('not this line')
-  // After its author, on the same line, in bold and in the font of code
   expect(
     await browser.evaluate((room: string) => {
       const found = [

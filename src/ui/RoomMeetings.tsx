@@ -18,24 +18,8 @@ import { useChatApp } from './chatAppContext'
 import { roomMeetingsQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/** The meetings the section shows; « See all » shows the rest. */
 const SHOWN = 3
 
-/**
- * The section « Meetings » of the info pane of a room (lot 3 of Meetings in
- * Chat): its next three meetings not yet ended, the soonest first, « See
- * all » when it has more, and « Associate a meeting » for who may change
- * them. A series is listed at its next occurrence (`upcomingMeetings`).
- * None when there is nothing to show nor to do.
- *
- * How it works: reads the meetings with TanStack Query (`roomMeetingsQuery`,
- * read again with the room's state); « Associate a meeting » is a menu, pick
- * an event of Twake Calendar or make a new one (`useAssociateMeeting`),
- * whose event goes to the room as its card and is associated. Only where
- * Calendar can show in Chat (`meetingScheduler`).
- *
- * Used by: InfoPanel.
- */
 export function RoomMeetings({
   roomId,
   onSeeAll
@@ -86,7 +70,6 @@ export function RoomMeetings({
   )
 }
 
-/** « See all » and « Associate a meeting » under the rows; an absent one is hidden. */
 function SectionButtons({
   onSeeAll,
   associate
@@ -113,13 +96,6 @@ function SectionButtons({
   )
 }
 
-/**
- * « See all »: every meeting of the room in the side pane, the upcoming ones
- * soonest first, then those already ended, the most recently ended first,
- * then those whose details cannot be read (`allMeetings`), as Media is a
- * view of the pane;
- * « Back » goes back to the info. Used by: InfoPanel.
- */
 export function RoomMeetingsView({
   roomId,
   onBack

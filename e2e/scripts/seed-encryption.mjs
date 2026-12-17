@@ -1,12 +1,3 @@
-// Sets the encryption of the demo users up, as the first device of the app
-// does (DECISION.md D14): the recovery key reserved at ToM first, then
-// cross-signing, secret storage and a key backup, from a device of its own
-// that is logged out at the end. Every browser device of the suite is then a
-// later device, which unlocks itself with the key ToM keeps. The very first
-// device of an account is covered by the integration tests of the vault and
-// by the unlock test run alone; two browsers racing to be that first device
-// is not what a user does, and left half-built accounts behind in the suite.
-// Does nothing for a user whose key is at ToM already.
 import {
   ClientEvent,
   createClient
@@ -80,7 +71,6 @@ async function setUp(user) {
   if (!reserved.ok) throw new Error(`ToM refused the key: ${reserved.status}`)
   await crypto.bootstrapCrossSigning({
     setupNewCrossSigning: true,
-    // A first upload needs no proof of identity (MSC3967)
     authUploadDeviceSigningKeys: makeRequest => makeRequest(null)
   })
   await crypto.bootstrapSecretStorage({

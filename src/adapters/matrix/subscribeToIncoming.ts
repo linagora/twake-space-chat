@@ -25,19 +25,10 @@ import { isMention, isShownMessage } from './isShownMessage'
 import { readBody } from './readBody'
 import { isTakingPart } from './readThreadStates'
 
-/** How old a live message may be and still be news (clock skew). */
 const INCOMING_GRACE_MS = 10_000
 
-/** How long a new thread may take to read its root. */
 const THREAD_ROOT_WAIT_MS = 5_000
 
-/**
- * Runs `then` once the follow of the thread of a reply can be read. The SDK
- * tells the first reply of a thread it does not hold before it fetches the
- * root, which says whether the user took part (`current_user_participated`):
- * until then a thread the user replied in before a reload reads as
- * unfollowed. Past the cap, what is known decides.
- */
 function whenThreadKnown(
   room: ClientRoom,
   event: MatrixEvent,
@@ -56,8 +47,6 @@ function whenThreadKnown(
     then()
     return
   }
-  // ponytail: a wait still running when the subscription stops still tells
-  // its notice, 5 s at most
   const done = (): void => {
     clearTimeout(timer)
     thread.off(ThreadEvent.Update, onUpdate)
@@ -70,7 +59,6 @@ function whenThreadKnown(
   thread.on(ThreadEvent.Update, onUpdate)
 }
 
-/** A reply in a thread: whether the user follows it, as its unread count. */
 function threadOf(
   room: ClientRoom,
   event: MatrixEvent,
@@ -81,7 +69,6 @@ function threadOf(
   if (!event.isRelation(THREAD_RELATION_TYPE.name)) return {}
   const rootId = event.getRelation()?.event_id ?? ''
   const thread = room.getThread(rootId)
-  // The first reply may come before the SDK knows the root of its thread
   const isOwnRoot = room.findEventById(rootId)?.getSender() === userId
   return {
     thread: resolveThreadFollow(
@@ -92,19 +79,14 @@ function threadOf(
   }
 }
 
-/** Calls the listener for each new message of the other people. */
 export function subscribeToIncoming(
   client: MatrixClient,
   directRoomIds: () => Set<string>,
   listener: (notice: IncomingNotice) => void,
-  /** By thread id: what the user chose for the threads of a room (D60). */
   threadPrefs: (roomId: string) => ReadonlyMap<string, ThreadPref>,
-  /** « Follow every thread » of a room: its threads ring as followed ones. */
   followsAllThreads: (roomId: string) => boolean = () => false
 ): () => void {
   const userId = client.getUserId() ?? ''
-  // The first sync brings history as live events: older than the start
-  // (with a margin for clocks), a message is not news
   const startedAt = Date.now() - INCOMING_GRACE_MS
   const onTimeline = (
     event: MatrixEvent,
@@ -112,8 +94,6 @@ export function subscribeToIncoming(
     toStartOfTimeline: boolean | undefined
   ): void => {
     if (!room || toStartOfTimeline || event.getTs() < startedAt) return
-    // A state event no push rule of Synapse tells: it asks the other members
-    // for a yes (D132), so it reaches them as a mention, with no text
     const content = event.getContent()
     if (
       event.getType() === ASSISTANT_REQUEST_TYPE &&

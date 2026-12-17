@@ -3,10 +3,6 @@ import { ServerSideSecretStorageImpl } from 'matrix-js-sdk/lib/secret-storage'
 
 import { RecoveryKeyHolder } from './MatrixEncryption'
 
-// Need of 2026-11-19 (a user of chat-ng): a secret stored under several keys
-// of the secret storage is read with the key the user typed, the one of the
-// entry that key opens, never the first entry of the secret. Real secret
-// storage of the SDK, account data in memory.
 const AES = 'm.secret_storage.v1.aes-hmac-sha2'
 const SECRET = 'the master key of cross-signing'
 const KEY_A = new Uint8Array(32).fill(7)
@@ -25,7 +21,6 @@ async function storageWithTwoKeys(
       return Promise.resolve({})
     }
   } as unknown as AccountDataClient
-  // The writer knows both keys, by id
   const privateKeys: Record<string, Uint8Array> = { A: KEY_A, B: KEY_B }
   const writer = new ServerSideSecretStorageImpl(adapter, {
     getSecretStorageKey: ({ keys }) => {
@@ -35,7 +30,6 @@ async function storageWithTwoKeys(
   })
   await writer.addKey(AES, { key: KEY_A }, 'A')
   await writer.addKey(AES, { key: KEY_B }, 'B')
-  // The first entry of the secret is the key the user does not type
   await writer.store('m.cross_signing.master', SECRET, ['A', 'B'])
   return new ServerSideSecretStorageImpl(adapter, {
     getSecretStorageKey: holder.getSecretStorageKey
@@ -70,10 +64,6 @@ describe('RecoveryKeyHolder, a secret stored under several keys', () => {
   })
 })
 
-// Need: an account whose default key D holds no secret, the secrets being
-// encrypted under key Q alone, and the user's key opens Q. Writing without a
-// key list targets the default key D: it must never encrypt under D with the
-// key typed for Q, nor replace the `encrypted` map of the secret.
 describe('RecoveryKeyHolder, default key D without secret, secrets under Q', () => {
   const KEY_D = new Uint8Array(32).fill(3)
   const KEY_Q = new Uint8Array(32).fill(5)

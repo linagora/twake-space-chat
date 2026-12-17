@@ -4,7 +4,6 @@ import { InMemoryEncryption } from './InMemoryEncryption'
 
 describe('InMemoryEncryption', () => {
   describeEncryptionContract(() => {
-    // A new account: no recovery key, no backup
     const fake = new InMemoryEncryption({
       validKey: 'key',
       security: {
@@ -38,7 +37,6 @@ describe('InMemoryEncryption', () => {
           return Promise.resolve('b3RoZXIgbWFzdGVy')
         }
       },
-      // The fake answers at once: nothing to wait for
       settle: async read => {
         const value = await read()
         if (!value) throw new Error('Not settled')

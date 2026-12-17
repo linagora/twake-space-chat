@@ -156,7 +156,6 @@ describe('buildEditContent', () => {
     expect(
       (edit['m.new_content'] as { formatted_body: string }).formatted_body
     ).toContain('<a href="https://matrix.to/#/%40jean%3At">Jean</a> &amp;')
-    // Nobody is newly named: nobody is told again
     expect(edit['m.mentions']).toEqual({})
   })
 

@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient, Direction } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
@@ -14,7 +13,6 @@ import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
 import { waitFor } from './chatUsers'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
-// A new user on every run: the account starts without any encryption set up
 const USER = `carol${String(Date.now())}`
 const PASSWORD = 'password'
 async function signIn(): Promise<MatrixCredentials> {
@@ -45,10 +43,8 @@ describe('end-to-end encryption on a real Synapse', () => {
   beforeAll(async () => {
     await registerUser(HOMESERVER, USER, PASSWORD)
 
-    // First device: the account has no encryption yet, the app sets it up
     firstDevice = await startMatrixChat(await signIn(), {
       useIndexedDB: false,
-      // As the app asks for the password again when Synapse wants it
       reauthenticate: async makeRequest => {
         await makeRequest({
           type: 'm.login.password',
@@ -67,11 +63,9 @@ describe('end-to-end encryption on a real Synapse', () => {
     const setUp = await firstApp.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(`Recovery setup failed: ${setUp.error}`)
     recoveryKey = setUp.recoveryKey
-    // Seen before this device stops, as the later tests do not touch it
     securityAfterSetUp = await firstApp.encryption.fetchDeviceSecurity()
     secondSetUp = await firstApp.encryption.setUpRecovery('pointer')
 
-    // An encrypted room, and a message written before the second device exists
     roomId = (
       await firstDevice.client.createRoom({
         name: 'Secret',
@@ -84,14 +78,11 @@ describe('end-to-end encryption on a real Synapse', () => {
         ]
       })
     ).room_id
-    // The room appears before its state: wait for the encryption event
     await waitFor(() =>
       Promise.resolve(
         firstDevice.client.getRoom(roomId)?.hasEncryptionStateEvent()
       )
     )
-    // The keys of the message must be in the backup, and the first device must
-    // not be there to hand them over: the second one only has the backup
     const backedUp = new Promise<void>(resolve => {
       firstDevice.client.on(
         CryptoEvent.KeyBackupSessionsRemaining,
@@ -104,7 +95,6 @@ describe('end-to-end encryption on a real Synapse', () => {
     await backedUp
     firstDevice.stop()
 
-    // Second device: a new sign-in of the same user, as after a logout
     secondDevice = await startMatrixChat(await signIn(), {
       useIndexedDB: false
     })
@@ -118,8 +108,6 @@ describe('end-to-end encryption on a real Synapse', () => {
   }, 120_000)
 
   afterAll(async () => {
-    // The verification restores the whole backup in the background, which
-    // nothing awaits: let it end before the client stops
     await new Promise(resolve => setTimeout(resolve, 2000))
     secondDevice.stop()
   })
@@ -195,7 +183,6 @@ describe('end-to-end encryption on a real Synapse', () => {
     })
 
     expect(result).toEqual({ ok: true })
-    // The signature of this device comes back from the server with the sync
     const security = await waitFor(async () => {
       const current = await app.encryption.fetchDeviceSecurity()
       return current.isDeviceVerified && current

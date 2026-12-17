@@ -10,14 +10,7 @@ import { type TimelineReadState } from '@/domain/readState'
 import { isPollStart } from './polls'
 import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
 
-/**
- * A message the user sees: not a reaction, not the edit of another one (the
- * SDK applies it to the message it replaces), not deleted. Counted as unread
- * and shown as the last reply of a thread. A poll is one (D54); its votes and
- * its end are references to it, never messages, even still encrypted.
- */
 export function isShownMessage(event: MatrixEvent): boolean {
-  // An event not decrypted (yet) is still the message of somebody
   const type = event.getType()
   return (
     (type === 'm.room.message' ||
@@ -29,10 +22,6 @@ export function isShownMessage(event: MatrixEvent): boolean {
   )
 }
 
-// A thread reply belongs to its thread, not to the main timeline; the root of
-// a thread stays in it (the SDK gives it its own id as root). A plain reply,
-// without the `m.thread` relation, is in the main timeline (spec, threading)
-// even when the SDK also files it under the thread of the event it quotes.
 export const isInMainTimeline = (event: MatrixEvent): boolean =>
   event.threadRootId === undefined ||
   event.threadRootId === event.getId() ||
@@ -43,19 +32,11 @@ export function isMessage(event: MatrixEvent): boolean {
   return isShownMessage(event) && isInMainTimeline(event)
 }
 
-/**
- * The message highlights the user: the `highlight` tweak of the push rules
- * (spec, push rules), as every Matrix client reads it. It covers the
- * intentional mentions (`m.mentions`), `@room` from whoever the power levels
- * allow, keywords and the mentions of clients and bridges without
- * `m.mentions`; a room set to nothing tells none (D22).
- */
 export function isMention(
   room: Room,
   event: MatrixEvent,
   userId: string
 ): boolean {
-  // The rules come with the first sync: until then, the intentional mentions
   if (!room.client.pushRules) return mentionsUser(event, userId)
   return pushActionsWithoutMaster(room.client, event).tweaks.highlight === true
 }
@@ -70,7 +51,6 @@ function mentionsUser(event: MatrixEvent, userId: string): boolean {
   return room === true || (Array.isArray(userIds) && userIds.includes(userId))
 }
 
-/** The unread mentions of a read state, in timeline order; no field for none. */
 export function listedMentions(
   events: readonly MatrixEvent[]
 ): Pick<TimelineReadState, 'mentions'> {

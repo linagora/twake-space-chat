@@ -28,9 +28,6 @@ function clientFailingToStart(failure: Error): unknown {
   }
 }
 
-// Issue 738: a failure of the move to a new device left no trace. The caller
-// still gets `false` (the old store stays in use), but the cause goes to the
-// diagnostics, with no id, token or key.
 describe('rekeyDevice failures', () => {
   it('reports the cause once and still answers false when the crypto cannot start', async () => {
     const failure = new Error('IndexedDB blocked')

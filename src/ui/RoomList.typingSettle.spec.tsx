@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// #1363: the people of the directory of ToM are asked once the typing rests
-// (about 250 ms, as the search of messages waits): typing « marketing » key
-// by key sends one POST lookup/match, not one per key. Each one is taken
-// from the rate limit of the user at ToM (100 a minute).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
 
@@ -101,7 +97,6 @@ const martin: Contact = {
   avatarUrl: null
 }
 
-/** The time between two keys of someone typing at a normal pace. */
 const BETWEEN_KEYS_MS = 100
 
 const advance = (ms: number): Promise<void> =>
@@ -124,7 +119,6 @@ function renderList(): void {
   )
 }
 
-/** Types `text` one key after the other, as a person does. */
 async function typeKeyByKey(text: string): Promise<void> {
   const field = screen.getByRole('textbox', { name: 'Search' })
   for (let end = 1; end <= text.length; end += 1) {

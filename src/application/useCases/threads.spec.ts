@@ -63,7 +63,6 @@ describe('threads', () => {
     ])
   })
 
-  // Clément, 2026-11-25 (reverses D88 « replies there have no quote »)
   it('sends a reply of the thread that answers another one with what it quotes', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const options: SendMessageOptions = {

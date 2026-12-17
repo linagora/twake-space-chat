@@ -1,7 +1,3 @@
-// Clément, 2026-11-19: a forwarded message arrived as if the forwarder had
-// written it. Every reader is told it is a forward: by the mark the app
-// writes (`app.twake.chat.forwarded`) and by the two names of MSC2723 other
-// clients write (`m.forwarded`, `com.famedly.app.forwarded`).
 import { EventType, MatrixEvent } from 'matrix-js-sdk'
 
 import { type Message } from '@/domain/message'
@@ -31,7 +27,6 @@ const aMessageEvent = (
     unsigned: extra.unsigned
   })
 
-/** The messages `ME` reads in a room that holds these events. */
 async function read(events: MatrixEvent[]): Promise<readonly Message[]> {
   const room = makeRoom()
   await room.addLiveEvents(events, { addToState: false })

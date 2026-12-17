@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Two regressions of the lazy hover toolbar, found by a visual audit
-// (2026-12-04): a message with no action reserved the box of a toolbar, and
-// the toolbars piled up after right clicks.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
@@ -71,9 +68,6 @@ const rows = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>('[data-message]'))
 
 describe('a message that takes no action keeps the slot it had before the lazy toolbar', () => {
-  // Only the geometry (375 px: the time wrapped on a deleted message) proves
-  // the symptom; jsdom has no layout, so the structural cause is tested: the
-  // slot holds nothing, no idle box of the width of three buttons.
   const cases: [string, () => void][] = [
     [
       'deleted',
@@ -113,7 +107,6 @@ describe('a message that takes no action keeps the slot it had before the lazy t
     draw()
 
     const slot = document.querySelector('[data-message-toolbar]')
-    // A slot, as on main, or none at all: never one filled with an idle box
     expect(slot?.childElementCount ?? 0).toBe(0)
   })
 })
@@ -168,7 +161,6 @@ describe('a menu that closes with its focus inside leaves no toolbar behind', ()
       key: 'Escape'
     })
   }
-  // The backdrop of the menu: a click outside it
   const closeByClickOutside = (): void => {
     const backdrop = document.querySelector('.MuiBackdrop-root')
     fireEvent.click(present(backdrop))
@@ -194,7 +186,6 @@ describe('a menu that closes with its focus inside leaves no toolbar behind', ()
         for (const index of [0, 1, 2]) {
           open(present(rows()[index]))
           await screen.findByRole('menu')
-          // The focus really went into the menu (its quick reaction), as in a browser
           const popover = present(document.querySelector('.MuiPopover-root'))
           await waitFor(() => {
             expect(popover.contains(document.activeElement)).toBe(true)
@@ -247,12 +238,6 @@ describe('a finger on a message finds its toolbar without any hover before', () 
   })
 })
 
-// What Chromium sends (measured, prod build): the lazy mount puts the real
-// toolbar under the pointer; moving to another message then gives `pointerover`
-// (bubbling) on the new target whose relatedTarget is a button of the old
-// toolbar, the non-bubbling `pointerenter` on the new row, the non-bubbling
-// `pointerleave` on the old row, and NO `pointerout` at all. Same for the
-// mouse twins. Raw events only: nothing here adds a pointerout.
 describe('the pointer moves from a message to another, the browser sends no pointerout', () => {
   const hoverTarget = (row: HTMLElement): HTMLElement =>
     present(row.querySelector<HTMLElement>('[data-message-hover]'))
@@ -264,7 +249,6 @@ describe('the pointer moves from a message to another, the browser sends no poin
           hidden: true
         }).length > 0
     )
-  // The element under the pointer: the toolbar button when there is one
   const toolbarButtonOf = (row: HTMLElement): HTMLElement =>
     within(row).queryAllByRole('button', {
       name: 'chat.reply',
@@ -282,7 +266,6 @@ describe('the pointer moves from a message to another, the browser sends no poin
       )
     })
   }
-  // A -> B, as Chromium: over (bubbles) + enter on B, leave on A, no out
   const moveTo = (
     from: HTMLElement,
     destination: HTMLElement,
@@ -308,7 +291,6 @@ describe('the pointer moves from a message to another, the browser sends no poin
     expect(holders()).toHaveLength(1)
 
     moveTo(present(a), hoverTarget(present(b)), present(b))
-    // B's own mount, as the browser's over/enter on it asks
     expect(
       within(present(a)).queryAllByRole('button', {
         name: 'chat.reply',
@@ -335,7 +317,6 @@ describe('the pointer moves from a message to another, the browser sends no poin
         hoverTarget(present(all[index])),
         present(all[index])
       )
-      // B holds it, A no longer: one holder, the message under the pointer
       expect(holders()).toEqual([all[index]])
     }
   })
@@ -345,7 +326,6 @@ describe('the pointer moves from a message to another, the browser sends no poin
     const all = rows()
     hoverOn(hoverTarget(present(all[0])))
     moveTo(present(all[0]), hoverTarget(present(all[1])), present(all[1]))
-    // Out onto an element outside the messages: no row to enter
     moveTo(
       present(all[1]),
       screen.getByRole('button', { name: 'Elsewhere' }),

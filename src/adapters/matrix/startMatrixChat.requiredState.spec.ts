@@ -6,15 +6,6 @@ import { InMemoryDiagnostics } from '@/adapters/memory/InMemoryDiagnostics'
 import { type MatrixCredentials } from './matrixLogin'
 import { startMatrixChat } from './startMatrixChat'
 
-/*
- * The meetings associated with a room (lot 3 of « Meetings in Chat », plan
- * of 2026-11-20) are state events `app.twake.chat.meeting`, one per meeting,
- * each under a state key of its own: the sliding sync asks for every one of
- * them, for every room and for the room open on screen, or the info pane of
- * a room would not know its meetings.
- */
-
-/** The state each sliding sync of the client asks for: lists, then rooms. */
 const mockRequiredStates: unknown[] = []
 
 jest.mock('matrix-js-sdk/lib/sliding-sync', () => {
@@ -90,10 +81,6 @@ describe('the state the sliding sync asks for', () => {
     }
   })
 
-  // Clément, 2026-12-17: « Mark as done » never showed on dev, even after a
-  // reload: the status of each post of a forum is a state event keyed by the
-  // post (D949), which the client reads from the room state, so the sliding
-  // sync must send every one of them, for every room.
   it('holds the status of every post of a forum, whatever its state key', async () => {
     await start()
 

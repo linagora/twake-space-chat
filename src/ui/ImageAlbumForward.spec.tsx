@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Bug: « Forward » on a tile of an album forwarded that image alone. An album
-// is one message to the person who sent it, so forwarding any of its tiles
-// forwards all its images, in order, through one dialog.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -91,7 +88,6 @@ describe('ImageAlbum, forwarding', () => {
       expect(set.onForwardMany).toHaveBeenCalledTimes(id === '$i2' ? 1 : 0)
     }
     expect(actions.get('$i2')?.onForwardMany).toHaveBeenCalledWith(messages)
-    // Not the image alone
     for (const set of actions.values()) {
       expect(set.onForward).not.toHaveBeenCalled()
     }

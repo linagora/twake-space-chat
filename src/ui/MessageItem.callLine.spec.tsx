@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// A call is one bubble of the conversation (Clément, 2026-11-13): the title
-// and status of its six variants, the duration of an answered one, the time,
-// and nothing to act on. `t` answers its key; keys to provide in the
-// locales: chat.call.incoming, chat.call.incomingVideo, chat.call.outgoing,
-// chat.call.outgoingVideo, chat.call.missed, chat.call.canceled.
 import { screen } from '@testing-library/react'
 
 import { type Message } from '@/domain/message'
@@ -120,8 +115,6 @@ describe('MessageItem, a call', () => {
     expect(screen.queryAllByRole('button')).toEqual([])
   })
 
-  // The timeline finds a message by `message-<id>`: the read receipt (what
-  // is on screen), `?event=` (a jump to it), the arrows of the keyboard
   describe('as a place of the timeline', () => {
     const missed = {
       direction: 'incoming',

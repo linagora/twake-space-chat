@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// « Add from Twake Drive » that fails tells the user to try again, and the
-// failure reaches error reporting with its cause, so that a Drive that did not
-// load can be told from a download that failed (#1073). A cancel is no error.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -30,7 +27,6 @@ const reported = jest.fn()
 
 beforeEach(() => {
   reported.mockClear()
-  // The path to Sentry of the ui, with the consent of the user (D40)
   globalThis.reportError = reported
 })
 
@@ -70,10 +66,7 @@ function renderComposer(drivePicker: DrivePicker): void {
     analytics: new InMemoryAnalytics(),
     drivePicker
   })
-  // With the toasts of the app: a failure is told in one (#1257, D760)
   renderWithTheme(
-    // The toasts inside the i18n of the app, as `App` mounts them: the Close
-    // button of an error toast is translated
     <I18n
       lang="en"
       defaultLang="en"
@@ -98,7 +91,6 @@ const openDrive = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Add from Twake Drive' }))
 }
 
-// Each way the picker fails says why in its error: the report keeps it whole
 test.each([
   ['Drive was not signed in', new Error('not_signed_in')],
   ['no Drive app serves the picker', new Error('Unable to find a service')],
@@ -114,8 +106,6 @@ test.each([
   })
 })
 
-// The user is told to try again, wherever the app says it (a toast since
-// #1257, D760; `useDrivePicker.failures.spec.tsx` pins where)
 test('a pick that fails still tells the user to try again', async () => {
   renderComposer(aPicker(() => Promise.reject(new Error('download_500'))))
 
@@ -140,12 +130,6 @@ test('closing the picker without a file reports nothing', async () => {
   expect(reported).not.toHaveBeenCalled()
 })
 
-/*
- * Production Sentry: « Maximum update depth exceeded » from a `ref` callback
- * under IntentDialog, whose box hands the owner its node through `setContainer`.
- * Whatever the picker says while it is open (ready, close button, a failure),
- * the owner re-renders and the picker is shown once, in one box.
- */
 describe('the box of the picker while the owner re-renders', () => {
   it('shows the picker once in one box, whatever it says while open', async () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {
@@ -188,8 +172,6 @@ describe('the box of the picker while the owner re-renders', () => {
     openDrive()
 
     await screen.findByText(FAILED)
-    // Asked once: no loop. The dialog closes on a failure since #1257
-    // (D760), which stops the picker: `stop` is no longer pinned here
     expect(picker.pick).toHaveBeenCalledTimes(1)
   })
 })

@@ -4,7 +4,6 @@ import {
   type WebPushSubscription
 } from '@/domain/webPush'
 
-/** The pusher of this device at the homeserver, which calls the gateway. */
 export interface PushPusher {
   save(
     subscription: WebPushSubscription,

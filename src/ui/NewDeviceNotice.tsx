@@ -9,11 +9,6 @@ import { useChatApp } from './chatAppContext'
 import { seenDevicesOf } from './seenDevices'
 import { useI18n } from './useI18n'
 
-/**
- * « New device signed in. Was it you? » (DECISION.md D14): a device of the
- * account this browser has not seen. « No » goes to the devices, where it is
- * signed out.
- */
 export function NewDeviceNotice(): ReactElement | null {
   const { t } = useI18n()
   const { app, userId } = useChatApp()

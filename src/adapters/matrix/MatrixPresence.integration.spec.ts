@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient } from 'matrix-js-sdk'
 
 import { MatrixPresence } from './MatrixPresence'
@@ -33,13 +32,11 @@ describe('MatrixPresence on a real Synapse', () => {
     const stop = bob.presence.subscribe((userId, text) => {
       if (userId === '@alice:localhost') heard.push(text)
     })
-    // Alice is on the screen of bob: her status is read again from now on
     const unfocus = bob.presence.subscribeFocus()
     const unshow = bob.presence.subscribeShown('@alice:localhost')
     await bob.presence.fetchStatus('@alice:localhost')
 
     try {
-      // Synapse limits presence updates per user unless the stack lifts it
       await pause(12_000)
       expect(await alice.presence.saveStatus(status)).toEqual({ ok: true })
       await waitFor(() => heard.at(-1) === status)

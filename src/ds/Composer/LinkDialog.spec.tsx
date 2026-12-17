@@ -5,10 +5,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { LinkDialog } from './LinkDialog'
 
-/*
- * Emil audit, 2026-12-03 (layout-shift): the line under the address is
- * reserved, so that « not a web address » never pushes the buttons down.
- */
 const labels = {
   title: 'Add a link',
   textLabel: 'Text',
@@ -31,7 +27,6 @@ describe('LinkDialog, the address of the link', () => {
     const field = screen.getByRole('textbox', { name: 'Address' })
     const placeId = field.getAttribute('aria-describedby')
 
-    // The place is there before any error, and empty of words
     expect(placeId).not.toBeNull()
     const place = document.getElementById(placeId ?? '')
     expect(place).not.toBeNull()
@@ -39,7 +34,6 @@ describe('LinkDialog, the address of the link', () => {
 
     fireEvent.change(field, { target: { value: 'not a web address' } })
 
-    // The same place says it: nothing was inserted
     expect(field.getAttribute('aria-describedby')).toBe(placeId)
     expect(place?.textContent).toBe('Enter a web address.')
   })

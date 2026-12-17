@@ -1,9 +1,3 @@
-// Bob receiving the media of an encrypted room (encrypted-attachments.e2e.ts),
-// in a process of his own: prints OPEN <device id>; once alice has sent a
-// photo and a file, prints one line per step: LOG <console error or failed
-// request>, STEP <name> <json>. Steps: preview, viewer, download-photo,
-// download-file. Usage: node tests/bob-media.mjs <app url> <room id> <photo>
-// <file> [user]
 import { readFileSync } from 'node:fs'
 
 import { chromium } from 'playwright-core'
@@ -35,9 +29,6 @@ const step = (name, value) =>
   console.log(`STEP ${name} ${JSON.stringify(value)}`)
 
 try {
-  // Bob's session, opened through the API and handed to the page as the app
-  // keeps it (sealed in IndexedDB, D72): quicker than the SSO, which has its
-  // own tests
   const homeserverUrl = 'http://127.0.0.1:8008'
   const login = await (
     await fetch(`${homeserverUrl}/_matrix/client/v3/login`, {
@@ -56,10 +47,8 @@ try {
     deviceId: login.device_id,
     accessToken: login.access_token
   }
-  // A static page of the origin of the app, to write in its storage
   await page.goto(new URL('/embed/overlay.html', baseUrl).href)
   await page.evaluate(async session => {
-    // As if the dialog of the first visit (D261) had been closed already
     localStorage.setItem('twake-chat.personalized', '1')
     const db = await new Promise((resolve, reject) => {
       const open = indexedDB.open('twake-chat-session', 1)
@@ -90,13 +79,10 @@ try {
   }, credentials)
   await page.goto(new URL(`/rooms/${encodeURIComponent(roomId)}`, baseUrl).href)
   await page.getByTestId('timeline').waitFor({ timeout: 60_000 })
-  // His keys go up once the device has unlocked itself: a message sent
-  // before would not be shared with it
   await page
     .getByTestId('device-unlocked')
     .waitFor({ state: 'attached', timeout: 90_000 })
   console.log(`OPEN ${login.device_id}`)
-  // Alice sends now: the photo, then the file
   const preview = page.getByTestId('image-preview').first()
   await preview.waitFor({ timeout: 90_000 })
   await page

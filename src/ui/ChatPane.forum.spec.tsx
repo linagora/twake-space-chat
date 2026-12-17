@@ -12,13 +12,6 @@ import {
 } from '@/test/chatPaneSpec'
 import { InMemoryForum } from '@/test/fakes/InMemoryForum'
 
-/*
- * Need (D949, Clément 2026-12-16): a room whose `isForum` is true shows the
- * forum in place of the conversation: its posts, a search, « New post », and
- * no message list nor composer. A post opens in the side pane, as a thread
- * root (D3). Any other room is unchanged.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock

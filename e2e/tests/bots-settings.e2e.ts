@@ -1,9 +1,3 @@
-// Settings › Bots (DECISION.md D946): the user creates bot accounts for their
-// agents, gives an agent its token once, suspends, renames and deletes. The
-// side service is answered here as it specifies it (GET /bots, POST /bots,
-// PUT /bots/:id/name, POST and DELETE /bots/:id/agent, DELETE /bots/:id), with
-// the Authorization header of the Twake SSO, which the stack lacks and
-// `routeTwakeServices` answers. Written, not run: nightly (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -29,7 +23,6 @@ interface Bot {
   name: string
 }
 
-/** The bots of `alice` at the side service; `calls` lists what it received. */
 async function serveBots(
   browser: Parameters<typeof signIn>[0]['browser'],
   bots: Bot[] = []
@@ -103,7 +96,6 @@ async function openBots({
   browser,
   screen
 }: Parameters<typeof signIn>[0]): Promise<void> {
-  // « Bots » needs the Twake SSO (app.bots is built with it): answered here
   await routeTwakeServices(browser)
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
@@ -123,7 +115,6 @@ test('a user creates a bot, gives its agent the token once, then deletes the bot
   await screen.getByRole('button', { name: 'Create a bot' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes Agent')
-  // The identifier is never typed: only the name is asked, and the id shows
   await expect(dialog.getByRole('textbox', { name: 'Identifier' })).toHaveCount(
     0
   )

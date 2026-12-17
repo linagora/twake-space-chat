@@ -10,7 +10,6 @@ import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { type PlacedMessage } from './scrollMemory'
 import { useTimelinePlace } from './useTimelinePlace'
 
-/** The list of a room as ChatPane mounts it: the owner and its Timeline. */
 function Room({ messages }: { messages: readonly Message[] }): ReactElement {
   const scroller = useRef<HTMLDivElement>(null)
   const atBottomRef = useRef(true)
@@ -36,12 +35,6 @@ function Room({ messages }: { messages: readonly Message[] }): ReactElement {
 }
 
 describe('useTimelinePlace', () => {
-  // Bug of 2026-11-25 (Clément, ng 0.17.2), measured on the e2e stack: the
-  // list pins itself down (848), a message arrives and the owner goes down
-  // to it (909), the « New messages » separator and the author's name add
-  // 61 px before the one scroll event. The move is the owner's, not the
-  // reader's: it goes through the Timeline (moveToBottom), which keeps the
-  // reader at the bottom and the unread message on screen
   it('keeps the reader at the bottom when a message arrives and grows before the scroll event of the move down to it', () => {
     let resized = (): void => undefined
     const stub = globalThis.ResizeObserver

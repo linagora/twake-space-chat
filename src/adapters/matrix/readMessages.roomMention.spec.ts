@@ -1,6 +1,3 @@
-// Clément, 2026-12-02: a message without `m.mentions` (an older client) whose
-// body has an « @room » the push rules see is `mentionsRoom` too; the same
-// boundaries as the pill of the bubble. With `m.mentions`, it alone decides.
 import { EventType, MatrixEvent } from 'matrix-js-sdk'
 
 import { readMessages } from './readMessages'

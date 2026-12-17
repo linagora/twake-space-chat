@@ -1,5 +1,3 @@
-// Threads: « Perf thread root » of « Perf media » (30 replies, read only) and
-// the threads started in « Perf write C », the only room that is written.
 import { APP } from '../lib.mjs'
 import { call, login, room, roomsByName } from '../matrix.mjs'
 
@@ -7,7 +5,6 @@ const GROUP = 'Threads'
 const MEDIA = 'Perf media'
 const WRITE = 'Perf write C'
 
-/** The ids of the room and of the root of the thread (read through the API once). */
 let ids
 async function threadIds() {
   if (ids) return ids
@@ -18,7 +15,6 @@ async function threadIds() {
     `/_matrix/client/v3/rooms/${room(roomId)}/messages?dir=b&limit=100`,
     token
   )
-  // The thread is further back than the photos: page until its root
   let events = chunk
   let from
   for (
@@ -43,7 +39,6 @@ const panel = ctx => ctx.page.getByTestId('thread-panel')
 const windowOf = ctx =>
   ctx.page.locator('[role="dialog"][data-testid="thread-panel"]')
 
-/** The thread window of « Perf media » closed again, its card on screen. */
 async function toCard(ctx) {
   const { roomId, rootId } = await threadIds()
   await ctx.page.goto(
@@ -69,7 +64,6 @@ async function closeWindow(ctx) {
   })
 }
 
-/** Sends `text` in the room composer (unmeasured), waits for the bubble. */
 async function say(ctx, text) {
   await ctx.page.getByTestId('composer-input').first().fill(text)
   await ctx.page.getByTestId('composer-send').first().click()
@@ -88,7 +82,6 @@ async function say(ctx, text) {
   )
 }
 
-/** A thread of « Perf write C » started on a new message, its window open. */
 async function ownThread(ctx) {
   const stamp = `Perf thread ${Date.now()}`
   await ctx.openRoom(WRITE)
@@ -103,7 +96,6 @@ async function ownThread(ctx) {
   return stamp
 }
 
-/** A thread window of a thread that has a reply, to fold, expand and close. */
 const withOwnThread = scenario => ({
   group: GROUP,
   async prepare(ctx) {
@@ -141,7 +133,6 @@ export const scenarios = [
     async prepare(ctx) {
       await toCard(ctx)
     },
-    // One evaluate: the clock and the route change are in the page, no round trip
     run: async ctx => {
       const { roomId, rootId } = await threadIds()
       const ms = await ctx.page.evaluate(
@@ -179,8 +170,6 @@ export const scenarios = [
     async prepare(ctx) {
       await ownThread(ctx)
     },
-    // The thread composer sets no twake-chat:send-* measure (only the room one
-    // does): the clock and the bubble are read in the page, from the click
     run: async ctx => {
       const text = `Reply ${Date.now()}`
       await panel(ctx).getByTestId('composer-input').fill(text)
@@ -212,7 +201,6 @@ export const scenarios = [
             requestAnimationFrame(tick)
           }
           addEventListener('pointerdown', onEvent, true)
-          // No pointerdown (the click went elsewhere): never wait for ever
           setTimeout(() => resolve({ shown: -1, sent: -1 }), 30_000)
         })
       }, text)
@@ -283,7 +271,6 @@ export const scenarios = [
         gone: '[data-testid="thread-panel"]'
       }),
     async reset(ctx) {
-      // Its card opens it again
       await ctx.page.getByTestId('thread-card').last().click()
       await panel(ctx).waitFor()
     }

@@ -1,6 +1,3 @@
-// Clément, 2026-12-03: the first link of a message that points at a room
-// without an event draws the card of the room. A link with an event is the
-// card of a message (D827), which wins.
 import { parsePermalink } from '@/domain/permalink'
 
 import { findRoomLink } from './LinkedRoom'

@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-15 (Bob, designer): images and videos picked together are
-// grouped into one gallery. A video tile shows its poster with a play mark
-// and opens the viewer, as a video message does (D525, D587).
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'

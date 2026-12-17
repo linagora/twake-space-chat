@@ -21,7 +21,6 @@ const MINUTE = 60_000
 const ROOM = '!assistant:localhost'
 const CREATOR = '@creator:localhost'
 
-/** A yes/no question of the creator, sent now, open for a minute. */
 const asked = aMessage({
   id: '$question',
   senderId: CREATOR,
@@ -30,7 +29,6 @@ const asked = aMessage({
   sentAt: NOW
 })
 
-/** Says which message the buttons go under, or « none ». */
 function QuestionProbe({
   messages
 }: {
@@ -83,7 +81,6 @@ function renderRoom(
 
 const open = (): string | null => screen.getByTestId('open').textContent
 
-/** Lets the queries of the hook answer: their results come on a timer. */
 const settle = (): Promise<void> =>
   act(async () => {
     await jest.advanceTimersByTimeAsync(0)

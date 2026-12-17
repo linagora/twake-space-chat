@@ -27,7 +27,6 @@ const opened = (ids: string[], unread: number): Shown => ({
 
 let isHidden = false
 let isFocused = true
-// Where the fake layout puts each message; on screen unless said
 const bottoms = new Map<string, number>()
 let now = Date.now()
 let covering: Element | null = null
@@ -71,7 +70,6 @@ const leaveWith = (pointerType: string): void => {
   settle()
 }
 
-/** The timeline: an element of the height given, its messages inside. */
 function aScroller(height = VIEW_BOTTOM): RefObject<HTMLDivElement> {
   const element = document.createElement('div')
   element.dataset.scroller = 'yes'
@@ -126,7 +124,6 @@ beforeEach(() => {
   bottoms.clear()
   document.body.innerHTML = ''
   window.history.pushState(null, '', ALONE)
-  // The last use outlives a mounted room: each test comes long after the last
   now += 3_600_000
   jest.useFakeTimers({ now })
   jest
@@ -418,7 +415,6 @@ describe('what is on screen', () => {
 
   it('does not read the messages a call window hides, its top half free', () => {
     const { read, scroller, rerender } = setup(opened(['a'], 1))
-    // On the element itself: the fake layout of the messages stays
     scroller.current.getBoundingClientRect = () =>
       ({
         left: 0,
@@ -721,7 +717,6 @@ describe('a read that failed', () => {
     rerender(opened(['a', 'b', 'c'], 2))
     refuse({ ok: false })
     await flush()
-    // A reaction: the messages change, nothing new to read
     rerender(opened(['a', 'b', 'c'], 2))
     expect(read).toHaveBeenCalledTimes(2)
   })
@@ -759,7 +754,6 @@ describe('the « New messages » separator', () => {
     rerender(opened(['a', 'b'], 0))
     rerender(opened(['a', 'b', 'c'], 1))
     rerender(opened(['a', 'b', 'c'], 0))
-    // « Mark as unread » counts one, on the message already read
     rerender(opened(['a', 'b', 'c'], 1))
     setPage({ focused: false })
     expect(result.current).toBe('a')
@@ -779,7 +773,6 @@ describe('the « New messages » separator', () => {
     setPage({ focused: false })
     rerender(opened(['a', 'b'], 1))
     const before = renders
-    // A reaction on it: other messages, unread and separator the same
     rerender(opened(['a', 'b'], 1))
     expect(renders - before).toBe(1)
   })
@@ -798,8 +791,6 @@ describe('the « New messages » separator', () => {
   })
 })
 
-// The focus of the frame of Twake Space is often in the page of Space, which
-// a frame cannot see (D474): there, using the frame counts as being there
 describe('in the frame of Twake Space', () => {
   beforeEach(() => {
     window.history.pushState(null, '', IN_FRAME)
@@ -845,7 +836,6 @@ describe('in the frame of Twake Space', () => {
     const { read, rerender } = setup(opened(['a'], 0))
     use(moveTo(10))
     settle(30_000)
-    // The new message moves the page: the browser reports the same place
     use(moveTo(10))
     read.mockClear()
     rerender(opened(['a', 'b'], 1))

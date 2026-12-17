@@ -27,16 +27,10 @@ async function shieldOf(
       error,
       'a crypto that cannot tell gives no mark, the message is still listed'
     )
-    // The crypto cannot tell: no mark, the message is still listed
     return undefined
   }
 }
 
-/**
- * Marks the messages the encryption did not vouch for, in an encrypted room
- * only. A message on its way, a deleted one, a call line and a row built
- * from a state event are left alone.
- */
 export async function withShields(
   client: MatrixClient,
   roomId: string,

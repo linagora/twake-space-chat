@@ -57,7 +57,6 @@ describe('SpaceNotifier', () => {
       })
     )
     const browser = new InMemoryNotifier()
-    // Refused to Chat's origin: Space asks with its own permission
     browser.preferences = { ...browser.preferences, browser: false }
     const notifier = new SpaceNotifier(browser)
 
@@ -76,7 +75,6 @@ describe('SpaceNotifier', () => {
       },
       SPACE
     )
-    // With the space it is about: one frame of Chat serves every space
     expect(post).toHaveBeenCalledWith(
       {
         type: 'twake-embed:notification',

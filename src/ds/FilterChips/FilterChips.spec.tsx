@@ -6,7 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { FilterChips } from './FilterChips'
 
-// jsdom has no PointerEvent: its fallback drops the pointer type and id
 class TestPointerEvent extends MouseEvent {
   pointerId: number
   pointerType: string
@@ -57,9 +56,6 @@ describe('FilterChips', () => {
     expect(screen.getByLabelText('Previous filters')).toBeTruthy()
   })
 
-  // An arrow scrolls the row smoothly, but not for whoever asks the system to
-  // reduce motion: a smooth scroll asked from script ignores the CSS of the
-  // theme (Emil skills audit, D633; RGAA 13.8)
   describe('its arrows', () => {
     const scrollBy = jest.fn()
     beforeEach(() => {
@@ -131,8 +127,6 @@ describe('FilterChips', () => {
     it('no longer scrolls once the button was let go outside the row', () => {
       const row = aRow()
       fireEvent.pointerDown(row, { button: 0, buttons: 1, clientX: 100 })
-      // The release happened elsewhere, before any capture: the row never
-      // heard of it. The pointer comes back over it, no button pressed
       fireEvent.pointerMove(row, { buttons: 0, clientX: 40 })
       fireEvent.pointerMove(row, { buttons: 0, clientX: 20 })
       expect(row.scrollLeft).toBe(100)
@@ -170,7 +164,6 @@ describe('FilterChips', () => {
       fireEvent.pointerMove(chip, { buttons: 1, clientX: 80 })
       fireEvent.pointerUp(chip, { button: 0, buttons: 0, clientX: 80 })
       fireEvent.click(chip)
-      // Enter on the chip: a click with no press of the pointer before
       fireEvent.click(chip)
       expect(onChange).toHaveBeenCalledTimes(1)
       expect(onChange).toHaveBeenCalledWith('b')

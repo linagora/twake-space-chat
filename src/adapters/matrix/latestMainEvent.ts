@@ -13,10 +13,6 @@ function isThreadReply(event: { content: Record<string, unknown> }): boolean {
   return isRecord(relation) && relation.rel_type === THREAD_RELATION_TYPE.name
 }
 
-/**
- * A receipt on a thread reply only reads its thread: the main timeline needs
- * its own latest event.
- */
 export function latestMainEvent(
   timeline: Partial<MSC3575RoomData>['timeline']
 ): { event_id?: string } | undefined {

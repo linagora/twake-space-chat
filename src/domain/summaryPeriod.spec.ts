@@ -4,8 +4,6 @@ import {
   type SummaryPeriod
 } from './summaryPeriod'
 
-// Bounds of a period to summarise, in the time zone of the user: built here
-// with local Date constructors so the spec holds in any zone.
 const NOW = new Date(2026, 11, 15, 14, 30, 0).getTime()
 const DAY = 24 * 60 * 60 * 1000
 

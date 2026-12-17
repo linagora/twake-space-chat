@@ -8,9 +8,7 @@ import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
 import { readDirectRooms } from './roomFlags'
 
 export interface MissedCall {
-  /** The last ring of the call. */
   event: MatrixEvent
-  /** A press calls: a direct room, or a call others are still in. */
   canCallBack: boolean
 }
 
@@ -19,13 +17,11 @@ interface Ring {
   until: number
 }
 
-/** The rings of one call: the user may have acted since the first. */
 interface RungCall {
   startedAt: number
   last: Ring
 }
 
-/** MSC4075: a ring is for the people it names, or the whole room. */
 function isAimedAt(event: MatrixEvent, userId: string): boolean {
   const mentions: unknown = event.getContent()['m.mentions']
   if (!isRecord(mentions)) return false
@@ -35,7 +31,6 @@ function isAimedAt(event: MatrixEvent, userId: string): boolean {
   )
 }
 
-/** A room rings as its push does: never when muted (spec, push rules). */
 function isNotified(room: Room, event: MatrixEvent): boolean {
   if (!room.client.pushRules) return true
   return pushActionsWithoutMaster(room.client, event).notify
@@ -56,13 +51,11 @@ function readRings(room: Room, userId: string): Ring[] {
     })
 }
 
-/** The rings of one call, each two within a lifetime (MSC4075: coalesce). */
 function groupByCall(rings: readonly Ring[], declinedAt: number): RungCall[] {
   const calls: RungCall[] = []
   for (const ring of rings) {
     const at = ring.event.getTs()
     const call = calls.at(-1)
-    // Ringing again after a decline is asking again: another call
     const isDeclinedSince =
       call !== undefined &&
       call.last.event.getTs() <= declinedAt &&
@@ -73,7 +66,6 @@ function groupByCall(rings: readonly Ring[], declinedAt: number): RungCall[] {
   return calls
 }
 
-/** The last time the user was seen in the call of the room, on any device. */
 function readOwnCallAt(room: Room, userId: string): number {
   const events =
     liveState(room)?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
@@ -85,10 +77,6 @@ function readOwnCallAt(room: Room, userId: string): number {
   )
 }
 
-/**
- * The last time the user declined in the room, on any device or from the
- * notification (MSC4075). Newer than its ring: held whenever the ring is.
- */
 function readOwnDeclineAt(room: Room, userId: string): number {
   return Math.max(
     0,
@@ -103,11 +91,6 @@ function readOwnDeclineAt(room: Room, userId: string): number {
   )
 }
 
-/**
- * The calls of a room the user did not answer: no event says so (MSC4075), so
- * the client infers it from the rings, the memberships of the call and the
- * declines of the user (D577). Only the rings the client holds count.
- */
 export function readMissedCalls(
   room: Room,
   userId: string,
@@ -121,8 +104,6 @@ export function readMissedCalls(
   const isDirect = Object.values(readDirectRooms(room.client))
     .flat()
     .includes(room.roomId)
-  // A direct room rings for its lifetime (D579); a channel, until its call is
-  // over or a later call starts (call card, 2026-11-25)
   const isOver = (
     { last }: RungCall,
     index: number,

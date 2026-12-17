@@ -13,7 +13,6 @@ const labels = {
   bottomBar: 'Sections'
 }
 
-// jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -68,8 +67,6 @@ describe('ChatShell', () => {
     }
   })
 
-  // Clément, 2026-11-19: the side pane shows its scroll bar as the
-  // conversation and the room list do, while it scrolls
   itShowsItsBarWhileScrolling(() => {
     renderWithTheme(
       <ChatShell
@@ -82,8 +79,6 @@ describe('ChatShell', () => {
     return screen.getByRole('complementary', { name: 'Details' })
   })
 
-  // The room list has a scroller of its own inside the start pane: the pane
-  // around it is not one of the three
   it('does not mark the pane of the list as scrolling', () => {
     renderWithTheme(
       <ChatShell

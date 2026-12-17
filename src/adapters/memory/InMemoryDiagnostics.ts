@@ -3,7 +3,6 @@ import {
   type Diagnostics
 } from '@/application/ports/Diagnostics'
 
-/** Keeps the reports in memory: for tests. */
 export class InMemoryDiagnostics implements Diagnostics {
   readonly reports: { error: unknown; context: DiagnosticContext }[] = []
 

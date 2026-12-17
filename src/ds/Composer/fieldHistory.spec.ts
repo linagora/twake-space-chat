@@ -54,7 +54,7 @@ describe('redo', () => {
 describe('typing grouping', () => {
   it('joins keys typed under 1000 ms into the newest step', () => {
     const h = createHistory('')
-    h.push(snap('a'), undefined, true) // index 0 -> new step
+    h.push(snap('a'), undefined, true)
     jest.advanceTimersByTime(999)
     h.push(snap('ab'), undefined, true)
     expect(h.move(-1)?.text).toBe('')
@@ -70,7 +70,6 @@ describe('typing grouping', () => {
   })
 
   it('never joins the initial step (index 0)', () => {
-    // A clock near 0 makes the initial typing clock (0) look recent
     jest.setSystemTime(500)
     const h = createHistory('x')
     h.push(snap('xa'), undefined, true)
@@ -81,7 +80,7 @@ describe('typing grouping', () => {
     const h = createHistory('')
     h.push(snap('a'), undefined, false)
     h.push(snap('ab'), undefined, false)
-    h.move(-1) // at 'a', not newest
+    h.move(-1)
     h.push(snap('aX'), undefined, true)
     expect(h.move(-1)?.text).toBe('a')
   })

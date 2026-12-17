@@ -1,5 +1,3 @@
-// Local design system: the vote of a post of a forum: the arrow over the
-// count in a small square, a toggle. Candidate for twake-ui.
 import { useId, type ReactElement } from 'react'
 
 import { Icon, Up } from '@linagora/twake-icons'
@@ -7,16 +5,6 @@ import { ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
 import { tabularNums } from '@/ds/text'
 
-/**
- * A toggle: pressed once the user voted, in the primary colour.
- *
- * How it works: `label` names the button (the post it votes for) and the
- * count is its description (`aria-describedby`), so that a screen reader
- * says both while the name stays the post's. Colours come from `theme.vars`
- * so that they follow the dark scheme.
- *
- * Used by: ForumPostRow.
- */
 export function VoteButton({
   count,
   isVoted,

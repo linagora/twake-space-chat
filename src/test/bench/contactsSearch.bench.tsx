@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Bench of #1356: the time of one key typed in the search of Contacts, with
-// 800 people. Not a spec (no `.spec`): the normal run skips it. Run:
-//   npx jest --testMatch '**/*.bench.tsx' src/test/bench
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 
 import { addressBook, renderContactsBook } from '../renderContactsBook'

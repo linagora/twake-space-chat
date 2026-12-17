@@ -9,14 +9,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { CallButton } from './CallEntry'
 
-/*
- * Need of 2026-11-12 (retest in Chromium, D657, D664): starting a call in the
- * frame of Meet, the screen « Before the call » stayed open over the Leave bar
- * while the frame opened, with « Start a call » greyed. In the frame, as soon
- * as the opening starts (`frameState` is `opening`) the screen closes and the
- * bar of Chat is in reach. The native call keeps its way: the screen closes
- * when the join answers ok, and stays, with the error, when it fails.
- */
 const mockFrame: { state: FrameState; listeners: Set<() => void> } = {
   state: 'none',
   listeners: new Set()
@@ -40,15 +32,12 @@ jest.mock('./useCall', () => ({
   describeCallError: () => 'the error'
 }))
 jest.mock('../chatAppContext', () => {
-  // One app for the whole file, as the real one is stable: a new object at
-  // each render would look like another app to the screen
   const make = (): unknown => ({
     app: {
       calls: {
         callControls: {
           join: mockJoin,
           media: {
-            // No camera here: the frame of Meet opens its own
             openCameraPreview: () => Promise.resolve(null),
             tiles: () => [],
             fetchDevices: () =>
@@ -93,7 +82,6 @@ async function pressStart(): Promise<void> {
 }
 
 beforeEach(() => {
-  // The camera choice a test keeps at Join (2026-11-22) stays in that test
   localStorage.clear()
   mockFrame.state = 'none'
   mockFrame.listeners.clear()
@@ -102,7 +90,6 @@ beforeEach(() => {
 
 describe('the screen before a call, once the call is started', () => {
   it('in the frame, closes as soon as the frame starts opening, so Leave is in reach', async () => {
-    // The join answers only once the user is in: it is pending while opening
     mockJoin.mockReturnValue(new Promise(() => undefined))
     await pressStart()
     expect(screen.getByTestId('pre-call-dialog')).not.toBeNull()

@@ -10,10 +10,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 
 import { CreateRoomView } from './CreateRoomScreen'
 
-// The « In the space » picker of the form looks like the « Move to a Space »
-// dialog: the logo of each space or its initials, « No space » without logo
-// but with the room of one, so that the names line up (Clément, 2026-11-16).
-
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
@@ -63,7 +59,6 @@ function render(search = ''): InMemoryRoomManagement {
 async function openPicker(): Promise<HTMLElement> {
   fireEvent.mouseDown(await screen.findByTestId('create-parent-select'))
   const list = await screen.findByRole('listbox')
-  // the spaces come after the first render
   await within(list).findByRole('option', { name: /Alpha/ })
   return list
 }

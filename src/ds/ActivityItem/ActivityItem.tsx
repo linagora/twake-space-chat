@@ -1,7 +1,3 @@
-// Local design system: the body of a line of the Activity (D179), as the
-// « activity » mockup of Twake Matrix: avatar, who and what they did, time,
-// room, and the message quoted under them behind a thin line. Candidate for
-// twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
@@ -10,11 +6,8 @@ import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
 
 export interface ActivityItemProps {
-  /** 48 px, as the mockup. */
   avatar: ReactNode
-  /** The author, in the primary colour; what they did in the secondary. */
   actor?: string | null
-  /** What they did. */
   action: ReactNode
   time: string
   room: string
@@ -38,8 +31,6 @@ export function ActivityItem({
             <Typography
               variant="body2"
               noWrap
-              // A capital first (D209), the author's Matrix id as it is
-              // (D383); with no author, the action starts the line
               className={capitalisedName(actor ?? '')}
               sx={{
                 flex: 1,
@@ -65,7 +56,6 @@ export function ActivityItem({
             </Typography>
             <Typography
               variant="caption"
-              // The action of the row shows here on hover
               data-gives-way
               sx={{
                 color: 'text.secondary',
@@ -92,7 +82,6 @@ export function ActivityItem({
         </Box>
       </Box>
       {quote ? (
-        // Under the avatar's right half, as far from the right edge
         <Box sx={{ py: '5px', px: '36px' }}>
           <Typography
             variant="caption"
@@ -119,7 +108,6 @@ export function ActivityItem({
   )
 }
 
-/** The day above a group of rows, in the secondary text colour. */
 export function ActivityDay({
   children
 }: {

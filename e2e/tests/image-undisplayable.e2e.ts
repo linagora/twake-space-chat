@@ -1,5 +1,3 @@
-// A .tiff goes as an image but the browser cannot draw it: its tile says so
-// and offers the download, instead of staying blank (#1164).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

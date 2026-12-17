@@ -4,7 +4,6 @@ import { answerOnce } from './answerGuard'
 const USER = '@a:hs.test'
 const QUESTION = { questionId: 'q1', closesAt: Date.now() + 60_000 }
 
-/** Web Locks as the browser gives them: one holder at a time per name. */
 function stubLocks(): void {
   const tails = new Map<string, Promise<unknown>>()
   Object.defineProperty(navigator, 'locks', {
@@ -67,7 +66,6 @@ describe('answerOnce', () => {
   })
 
   it('holds a short mark while the send goes, which expires', async () => {
-    // Without Web Locks the second call is not queued behind the first
     Reflect.deleteProperty(navigator, 'locks')
     const LONG = { questionId: 'q1', closesAt: Date.now() + 3_600_000 }
     let mark: string | null = null
@@ -84,7 +82,6 @@ describe('answerOnce', () => {
 
     expect(Number(mark)).toBeLessThanOrEqual(Date.now() + 60_000)
     expect(Number(mark)).toBeLessThan(LONG.closesAt)
-    // The tab died: a minute later the mark is stale and is pruned
     localStorage.setItem(
       `twake-chat.answered:${USER}|q1`,
       String(Date.now() - 1)

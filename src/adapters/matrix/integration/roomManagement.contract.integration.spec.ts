@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { EventTimeline } from 'matrix-js-sdk'
 
 import { describeRoomManagementContract } from '@/application/ports/contracts/RoomManagement.contract'

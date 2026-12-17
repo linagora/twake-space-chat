@@ -8,12 +8,6 @@ import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
-/**
- * Gives a status to a post. The new status is read back with the posts, and
- * the thread is read again for the notice the server adds; a refusal is told
- * in a toast.
- * Used by: StatusMenu, ForumPostCard (« Mark as done »).
- */
 export function useForumStatus(
   roomId: string,
   postId: string

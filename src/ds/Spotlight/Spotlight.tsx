@@ -1,6 +1,3 @@
-// Local design system: a large dialog with a big search field on top, the
-// results below in sections and the keys at the bottom, as Spotlight on a
-// Mac. Candidate for twake-ui.
 import {
   useId,
   type InputHTMLAttributes,
@@ -35,34 +32,26 @@ export function Spotlight({
   onClose,
   children
 }: {
-  /** Static, on the root of the dialog: what `dialog_left` names it after. */
   'data-testid': string
-  /** The name of the dialog and of its field. */
   label: string
-  /** Before the title: the ginger cat of Spotchat by default. */
   emoji?: string
   placeholder: string
   value: string
   onChange: (value: string) => void
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
   inputRef: Ref<HTMLInputElement>
-  /** The combobox attributes of the field (`aria-controls`…). */
   inputProps: InputHTMLAttributes<HTMLInputElement> & Record<string, unknown>
-  /** The keys at the bottom: « ↑↓ », « Move »… */
   hints: readonly { keys: string; label: string }[]
   onClose: () => void
   children: ReactNode
 }): ReactElement {
   const theme = useTheme()
-  // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const titleId = useId()
   return (
     <Dialog
       open
       size="medium"
-      // Opened from the keyboard many times a day: no fade of the card or
-      // of the page behind it (D633)
       transitionDuration={0}
       aria-labelledby={titleId}
       data-testid={testId}
@@ -70,8 +59,6 @@ export function Spotlight({
       slotProps={{
         paper: {
           sx: {
-            // Same height whatever the number of results: the field never
-            // jumps; high on the screen, as Spotlight
             height: 'min(70vh, 640px)',
             alignSelf: 'flex-start',
             mt: '12vh',
@@ -89,7 +76,6 @@ export function Spotlight({
         variant="h6"
         sx={{ px: 2.5, pt: 2, display: 'flex', alignItems: 'center', gap: 1 }}
       >
-        {/* The ginger cat of Apple: the mascot of Spotchat */}
         <span aria-hidden>{emoji}</span>
         {label}
       </Typography>
@@ -150,7 +136,6 @@ export function Spotlight({
   )
 }
 
-/** A group of results under a small title (« Your conversations »). */
 export function SpotlightSection({
   title,
   'data-testid': testId,

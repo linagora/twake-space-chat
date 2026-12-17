@@ -8,11 +8,6 @@ import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
-/**
- * Replies in the thread of a post, never in the room. Both the thread and
- * the posts (their count of replies) are read again once it is sent.
- * Used by: ForumPostPane.
- */
 export function useForumReply(
   roomId: string,
   postId: string

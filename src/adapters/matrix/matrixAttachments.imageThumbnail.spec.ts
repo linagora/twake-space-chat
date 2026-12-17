@@ -1,9 +1,3 @@
-// An image says it has a thumbnail only when its event states one large
-// enough for the timeline (`info.thumbnail_info`: the longer side at least
-// 600 px); a smaller one, or one of unknown size, would show blurred: the
-// file shows. A video keeps any thumbnail as its poster. An unencrypted image
-// gives the media URL of that thumbnail: the file the sender uploaded
-// (`info.thumbnail_url`), never a thumbnail asked from the server.
 import { createClient, MatrixEvent, type MatrixClient } from 'matrix-js-sdk'
 
 import { attachmentStreamUrl, readAttachment } from './matrixAttachments'
@@ -29,15 +23,11 @@ const image = (
     content
   )
 
-/** The size the event states for its thumbnail (`info.thumbnail_info`). */
 const sized = (w: number, h: number): Record<string, unknown> => ({
   thumbnail_info: { mimetype: 'image/jpeg', size: 40_000, w, h }
 })
-// What Chat sends for a large image (D429): 800×600 at most, ratio kept
 const LARGE = sized(800, 600)
 
-// In an unencrypted room the thumbnail is `thumbnail_url`, in an encrypted
-// one `thumbnail_file`, beside the `file` of the image
 const ROOMS = [
   [
     'an unencrypted',
@@ -57,8 +47,6 @@ describe.each(ROOMS)(
     const hasThumbnail = (size: Record<string, unknown>): boolean | undefined =>
       readAttachment(image({ ...thumbnail, ...size }, file))?.hasThumbnail
 
-    // Sharp in the box of the timeline (about 320 CSS px, twice that on a 2x
-    // screen): the longer side reaches 600 px
     it.each([
       ['800×600, what Chat sends', 800, 600],
       ['450×600, a portrait', 450, 600],
@@ -67,7 +55,6 @@ describe.each(ROOMS)(
       expect(hasThumbnail(sized(w, h))).toBe(true)
     })
 
-    // Another client or a bridge: it would show blurred, the file shows instead
     it.each([
       ['320×240', 320, 240],
       ['96×96', 96, 96],
@@ -106,7 +93,6 @@ describe.each(ROOMS)(
 
 describe('attachmentStreamUrl, the thumbnail', () => {
   const client = createClient({ baseUrl: 'https://hs.test' })
-  // As `downloadAttachment`: a third argument asks for the thumbnail
   const streamUrl: (
     client: MatrixClient,
     event: MatrixEvent,

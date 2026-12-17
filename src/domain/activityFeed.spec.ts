@@ -120,8 +120,6 @@ describe('activity feed', () => {
   })
 })
 
-// A mention, or a reaction on a message of the user, whose message is a reply
-// in a thread opens that thread at the message; elsewhere, the message alone
 describe('activity feed, a message in a thread', () => {
   const reaction = (id: string): ActivityReaction => ({
     roomId: '!a',
@@ -165,8 +163,6 @@ describe('activity feed, a message in a thread', () => {
   })
 })
 
-// Unread rooms, reactions and followed threads show the picture of the person,
-// as mentions do (the initials are only for someone with no picture)
 describe('activity feed, the picture of the person', () => {
   const PHOTO = 'mxc://twake.app/eve-photo'
   const preview = (senderAvatarUrl?: string | null): RoomPreview => ({

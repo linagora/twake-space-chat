@@ -19,32 +19,18 @@ import { chatPorts } from './fakes/chatPorts'
 import { stubMediaBrowser } from './renderInChatApp'
 import { renderWithTheme, themed } from './renderWithTheme'
 
-/*
- * The conversation pane of the automatic translation specs (2026-11-09):
- * the real pane on the in-memory fakes, a Scribe that records what it is
- * asked, a layout where the spec says which bubbles are on screen, and a
- * user who is there or not.
- */
-
 export const ME = '@me:test'
 export const PEER = '@peer:test'
 
 export interface FakeScribe extends Scribe {
   asked: { roomId: string; prompt: ScribePrompt; text: string }[]
   signIns: number
-  /** Answers the oldest request still held (with `isHeld`). */
   release: () => void
-  /** Requests asked and not answered yet (with `isHeld`). */
   held: () => number
 }
 
-/** What the Scribe of the stack answers for a text. */
 export const englishOf = (text: string): string => `In English: ${text}`
 
-/**
- * The Scribe of the workplace: answers `englishOf` the text, signed in unless
- * said; `isHeld` keeps each answer until `release`, `fails` rejects them all.
- */
 export const aScribe = (
   options: { isSignedIn?: boolean; isHeld?: boolean; fails?: boolean } = {}
 ): FakeScribe => {
@@ -78,16 +64,9 @@ export const aScribe = (
   return scribe
 }
 
-/*
- * The layout: jsdom lays nothing out. An IntersectionObserver that says a
- * bubble intersects the view only once the spec put it on screen, as the
- * browser does: at once for a bubble observed while on screen, then on
- * every change.
- */
 const onScreen = new Set<string>()
 const observers = new Set<FakeIntersectionObserver>()
 
-/** The event a target draws, if it draws one message only. */
 const belongsTo = (target: Element, eventId: string): boolean => {
   const anchor = document.getElementById(`message-${eventId}`)
   if (!anchor) return false
@@ -144,7 +123,6 @@ class FakeIntersectionObserver implements IntersectionObserver {
     this.targets.add(target)
     const isOn = [...onScreen].some(id => belongsTo(target, id))
     if (!isOn) return
-    // As a browser: the first answer comes after the call, not within it
     setTimeout(() => {
       if (this.targets.has(target)) this.fire([entryOf(target, true)])
     }, 0)
@@ -181,19 +159,16 @@ const move = (eventId: string, isOn: boolean): void => {
   })
 }
 
-/** The bubble of the event comes on screen (scrolled to, or drawn there). */
 export const show = (eventId: string): void => {
   move(eventId, true)
 }
 
-/** The bubble of the event leaves the screen. */
 export const hide = (eventId: string): void => {
   move(eventId, false)
 }
 
 let isFocused = true
 
-/** The user uses the page: focus, visible, a key pressed now. */
 export const userIsThere = (): void => {
   isFocused = true
   act(() => {
@@ -202,7 +177,6 @@ export const userIsThere = (): void => {
   })
 }
 
-/** The user went to another window: the page lost the focus. */
 export const userIsAway = (): void => {
   isFocused = false
   act(() => {
@@ -210,12 +184,6 @@ export const userIsAway = (): void => {
   })
 }
 
-/**
- * Before each spec: a layout with nothing on screen, a page with the focus,
- * and a clock one hour after the last spec, so that the minute of the rate
- * of the previous spec is long gone. Only the date is faked: the timers of
- * the page run as they do.
- */
 export function setUpPage(): void {
   stubMediaBrowser()
   onScreen.clear()
@@ -249,13 +217,11 @@ export function tearDownPage(): void {
   jest.useRealTimers()
 }
 
-/** The clock moves on, timers aside. */
 export const later = (ms: number): void => {
   jest.setSystemTime(Date.now() + ms)
 }
 
 let counter = 0
-/** An event id no other spec of the run used: the cache outlives a spec. */
 export const anEventId = (): string => {
   counter += 1
   return `$auto-${String(counter)}`
@@ -275,18 +241,11 @@ export interface AutoTranslatePane {
   scribe: FakeScribe | null
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
-  /** The messages of `roomId` are now these, as a sync would bring them. */
   receive: (roomId: string, messages: readonly Message[]) => Promise<void>
-  /** The pane now shows that room, as a click in the room list does. */
   open: (roomId: string) => void
-  /** Every read answered, and what they started given time to run. */
   settled: () => Promise<void>
 }
 
-/**
- * The pane on the first room of `rooms`, with the automatic translation into
- * `autoTranslate` (null: off, the default of an account).
- */
 export function renderAutoTranslatePane(seed: {
   rooms: readonly { room: Room; messages: readonly Message[] }[]
   autoTranslate: ScribePrompt | null
@@ -355,7 +314,6 @@ export function renderAutoTranslatePane(seed: {
       await waitFor(() => {
         expect(client.isFetching()).toBe(0)
       })
-      // What the reads started (a queue, a request): given time to run
       await act(
         () =>
           new Promise<void>(resolve => {

@@ -1,11 +1,3 @@
-// Issue #1361 (twake-frontperf, 2026-11-20): while `/members` failed or hung,
-// the Members tab of the room info drew an empty list (or only the members
-// known from the timeline), with no error and no way to try again, until a
-// reload. The tab now says the members could not be loaded, offers
-// « Retry », and lists them once the server answers again.
-//
-// The stack never fails `/members`: it is answered here as an overloaded
-// server does (503), then let through.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -26,12 +18,9 @@ test('the Members tab says the members could not be loaded and recovers on « Re
 }) => {
   const name = `Members down ${String(Date.now())}`
   await createRoom(name, 'Who is here?')
-  // The page runs the client, as without a shared worker: the routes of the
-  // page do not see the requests of a shared worker
   await browser.addInitScript(() => {
     Reflect.deleteProperty(window, 'SharedWorker')
   })
-  // From the start: the members of the room may be asked before its info opens
   await browser.route(MEMBERS, route => {
     if (route.request().method() === 'OPTIONS') {
       return route.fulfill({
@@ -64,7 +53,6 @@ test('the Members tab says the members could not be loaded and recovers on « Re
   await expect(panel.getByText(/could not be loaded/i)).toBeVisible()
   await expectNoAxeViolations(browser)
 
-  // The server answers again
   await browser.unroute(MEMBERS)
   await retry.click()
 

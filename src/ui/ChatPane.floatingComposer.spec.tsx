@@ -16,12 +16,6 @@ import {
 import { emittedCss } from '@/test/emittedCss'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
-/*
- * The composer of a room on a phone (need of Clément, 2026-12-09, Figma
- * « mobile modern composer »): the conversation runs behind it. From 769 px up
- * it sits under the conversation as before.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -67,7 +61,6 @@ describe('ChatPane, the composer over the conversation', () => {
       jest.restoreAllMocks()
     })
 
-    /** A GIF goes out and never finishes: its bar stays on screen. */
     async function sendingAGif(style: 'new' | 'compact'): Promise<HTMLElement> {
       jest
         .spyOn(InMemoryChatRepository.prototype, 'fetchComposerStyle')
@@ -76,7 +69,6 @@ describe('ChatPane, the composer over the conversation', () => {
       await opened()
       return screen.findByTestId('upload-progress')
     }
-    /** The bar or one of its ancestors is above the timeline: positioned, z-index 1. */
     const isAboveTimeline = (bar: HTMLElement): boolean => {
       for (
         let node: HTMLElement | null = bar;
@@ -120,7 +112,6 @@ describe('ChatPane, the composer over the conversation', () => {
       )
     }
     beforeEach(() => {
-      // A browser tells the height of what is observed at once
       globalThis.ResizeObserver = class implements ResizeObserver {
         constructor(private readonly callback: ResizeObserverCallback) {}
         observe(): void {

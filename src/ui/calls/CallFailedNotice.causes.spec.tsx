@@ -11,13 +11,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { CallFailedNotice } from './CallFailedNotice'
 
-/*
- * Issue #1245 (D703, then D757): when the call server cannot give the call,
- * the toast says which cause it is: it refused (HTTP error), it cannot be
- * reached, it did not answer in time, or the app cannot use its answer. Real
- * English words, not keys. The failures of the frame carry no HTTP status:
- * a refusal is then told without one, never with a hole in the sentence.
- */
 const lookup = (dictionary: unknown, key: string): string | undefined => {
   let node: unknown = dictionary
   for (const part of key.split('.')) {
@@ -27,7 +20,6 @@ const lookup = (dictionary: unknown, key: string): string | undefined => {
 }
 const english = (key: string): string | undefined => lookup(en, key)
 
-/** English as the app writes it: the real provider, Polyglot fills `%{…}`. */
 const inEnglish = (ui: ReactElement): ReactElement => (
   <I18n
     lang="en"

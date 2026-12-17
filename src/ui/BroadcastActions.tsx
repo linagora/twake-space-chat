@@ -7,25 +7,12 @@ import { Stack } from '@/ds/Stack/Stack'
 import { useI18n } from './useI18n'
 import { usePublicLink } from './usePublicLink'
 
-/**
- * The buttons under an empty broadcast channel, framed or not: invite its
- * followers, copy the link of its public page.
- *
- * How it works: reads the public link of the room (`usePublicLink`) and
- * returns the row of buttons, or `undefined` when there is none to show. It
- * is a hook, not a component, because the empty card is laid out wider when
- * it has an action (`EmptyConversation` tests `action !== undefined`): an
- * element that renders nothing would still widen it.
- *
- * Used by: ChatPane (the empty broadcast channel).
- */
 export function useBroadcastActions({
   roomId,
   canInvite,
   onInvite
 }: {
   roomId: string
-  /** The user may invite (`permissions.canInvite`). */
   canInvite: boolean
   onInvite: () => void
 }): ReactElement | undefined {
@@ -43,7 +30,6 @@ export function useBroadcastActions({
           {t('chat.inviteFollowers')}
         </Button>
       ) : null}
-      {/* The page of the channel for people without an account (D112) */}
       {publicLink.link ? (
         <Button
           variant="outlined"

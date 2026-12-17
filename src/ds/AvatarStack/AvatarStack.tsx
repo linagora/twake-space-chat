@@ -1,25 +1,9 @@
-// Local design system: avatars side by side, each overlapping the last.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
-/** Also the `radius` of the faces the caller gives to `NameAvatar`. */
 const SQUARE_RADIUS = '6px'
 
-/**
- * Faces side by side, each over the one before it; decoration, hidden from
- * screen readers (the label beside them says who).
- *
- * Used by: SeenBy, MeetingCard, the Seen submenu of MessageItem, ThreadCard.
- *
- * @param isFlush - no margin at the start, to line up with what is above.
- * @param overlap - pixels each face covers of the one before (6 by default).
- * @param ringColor - a 2 px ring around each face, of the colour behind the
- *   stack: the overlap reads as a cut (Figma, the row of a thread).
- * @param slotTestId - test id of the place of each face.
- * @param isSquare - the ring is a rounded square, not a disc (the faces must
- *   be rounded by their caller: `PersonAvatar` `radius` of 6).
- */
 export function AvatarStack({
   children,
   isFlush = false,

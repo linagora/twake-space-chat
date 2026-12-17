@@ -1,10 +1,3 @@
-/**
- * The formats of the composer toolbar, as in Slack. The Markdown stays in
- * the text (DECISION.md D35): a format writes its syntax around the
- * selection, and takes it off when it is already there.
- */
-
-/** A format of the toolbar (the same names as the domain, which the ds may not import). */
 export type TextFormat =
   | 'bold'
   | 'italic'
@@ -17,7 +10,6 @@ export type TextFormat =
   | 'code'
   | 'code_block'
 
-/** A key pressed with ⌘ or Ctrl on a Mac (Ctrl off a Mac); `code` as `KeyboardEvent.code`. */
 export interface FormatShortcut {
   code: string
   shift: boolean
@@ -30,7 +22,6 @@ const key = (code: string, shift = false, alt = false): FormatShortcut => ({
   alt
 })
 
-/** The buttons of the toolbar in their order; `group` separates them. */
 export const FORMATS: readonly {
   format: TextFormat
   group: number
@@ -48,7 +39,6 @@ export const FORMATS: readonly {
   { format: 'code_block', group: 2, shortcut: key('KeyC', true, true) }
 ]
 
-/** The format of a shortcut, null for any other key. */
 export function formatOfKey(
   event: {
     code: string
@@ -59,8 +49,6 @@ export function formatOfKey(
   },
   isMac: boolean
 ): TextFormat | null {
-  // On a Mac ⌘ or Ctrl, either one, as the keys of Settings › Shortcuts
-  // (shortcutOf of domain/shortcuts.ts; ds may not import domain)
   const hasModifier = isMac
     ? event.metaKey || event.ctrlKey
     : event.ctrlKey && !event.metaKey
@@ -75,7 +63,6 @@ export function formatOfKey(
   )
 }
 
-/** Replace `from`–`to` of the text by `insert`, then select `selection`. */
 export interface FormatChange {
   from: number
   to: number
@@ -85,7 +72,6 @@ export interface FormatChange {
 
 type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'code'
 
-// What markdownToHtml reads back (domain/markdown.ts)
 const MARKS: Record<Mark, readonly [string, string]> = {
   bold: ['**', '**'],
   italic: ['_', '_'],
@@ -95,7 +81,6 @@ const MARKS: Record<Mark, readonly [string, string]> = {
 }
 
 interface LinePrefix {
-  /** What the format puts at the start of a line; group 1 is the indentation kept */
   pattern: RegExp
   isList?: boolean
   prefix: (index: number) => string
@@ -126,7 +111,6 @@ function wrap(
   end: number,
   [open, close]: readonly [string, string]
 ): FormatChange {
-  // Spaces stay outside the marks: « **bold **» would not be bold
   const selected = text.slice(start, end)
   const isBlank = selected.trim() === ''
   const from = start + selected.length - selected.trimStart().length
@@ -163,7 +147,6 @@ function wrap(
 
 const keepIndent = (_marker: string, indent?: string): string => indent ?? ''
 
-// The other list button swaps the marker of an item, keeps its indentation
 function addPrefix(
   line: string,
   bare: string,
@@ -176,14 +159,12 @@ function addPrefix(
     : prefix + bare
 }
 
-/** The whole lines the selection touches. */
 function lineRange(
   text: string,
   start: number,
   end: number
 ): { from: number; to: number } {
   const from = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1
-  // A selection that ends at the start of a line leaves that line alone
   const last = end > start && text[end - 1] === '\n' ? end - 1 : end
   const lineEnd = text.indexOf('\n', last)
   return { from, to: lineEnd === -1 ? text.length : lineEnd }
@@ -197,7 +178,6 @@ function prefixLines(
 ): FormatChange {
   const { from, to } = lineRange(text, start, end)
   const lines = text.slice(from, to).split('\n')
-  // Blank lines between the selected ones stay blank
   const isSkipped = (line: string): boolean =>
     lines.length > 1 && line.trim() === ''
   const isOn = lines.every(line => isSkipped(line) || pattern.test(line))
@@ -238,7 +218,6 @@ function codeBlock(text: string, start: number, end: number): FormatChange {
       selection: [at, at + selected.length]
     }
   }
-  // The fences sit on lines of their own
   const before = start > 0 && text[start - 1] !== '\n' ? '\n' : ''
   const after = end < text.length && text[end] !== '\n' ? '\n' : ''
   const codeStart = start + before.length + open.length
@@ -250,7 +229,6 @@ function codeBlock(text: string, start: number, end: number): FormatChange {
   }
 }
 
-/** What the « Add a link » dialog starts from, and the range it replaces. */
 export interface LinkTarget {
   from: number
   to: number
@@ -258,10 +236,6 @@ export interface LinkTarget {
   url: string
 }
 
-/**
- * The dialog of a link: the Markdown link `[t](u)` the selection touches (it
- * is replaced), else the selection itself as text.
- */
 export function linkTarget(
   text: string,
   start: number,
@@ -277,7 +251,6 @@ export function linkTarget(
   return { from: start, to: end, text: text.slice(start, end), url: '' }
 }
 
-/** The address to link to (`www.` gets https://), null when not a web one. */
 export function normalizeUrl(input: string): string | null {
   const typed = input.trim()
   const url = /^www\./i.test(typed) ? `https://${typed}` : typed
@@ -292,7 +265,6 @@ export function normalizeUrl(input: string): string | null {
   }
 }
 
-/** The link written over `target`, the caret after it. */
 export function linkChange(
   target: Pick<LinkTarget, 'from' | 'to'>,
   label: string,
@@ -303,10 +275,6 @@ export function linkChange(
   return { ...target, insert, selection: [end, end] }
 }
 
-/**
- * A single web address pasted over a selection makes it a link, as in Slack;
- * null for any other paste, which stays a plain one.
- */
 export function pasteLink(
   text: string,
   start: number,
@@ -324,7 +292,6 @@ export function pasteLink(
   }
 }
 
-/** What the format does to the text selected from `start` to `end`. */
 export function applyFormat(
   text: string,
   start: number,

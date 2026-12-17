@@ -15,10 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * D946: a supervised bot account never notifies: no browser notification of
- * its messages, no web push registered for it. A person's account does.
- */
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useLocation: () => ({ pathname: '/rooms', search: '' })

@@ -48,7 +48,6 @@ const setup = (rootSender = ME): Room => {
     baseUrl: 'https://matrix.twake.app',
     userId: ME
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const room = new Room(ROOM_ID, client, ME)
   const root = makeEvent('$root', rootSender)
@@ -66,11 +65,6 @@ const addReplies = (room: Room, senders: string[]): void => {
   )
 }
 
-/**
- * Alice's `$root` in the timeline, her one reply in its thread, then a plain
- * reply to `$root` (`m.in_reply_to`, no m.thread) by `sender`, synced later:
- * a message of the main timeline (spec), never a reply of the thread.
- */
 const withPlainReplyToRoot = async (sender: string): Promise<Room> => {
   const room = setup(ALICE)
   const root = room.getThread('$root')?.rootEvent
@@ -162,10 +156,6 @@ describe('readThreadStates', () => {
   })
 
   it('reads up to the receipt that came while the SDK reloaded the thread', () => {
-    // After a reload the SDK fetches each thread again: it empties the
-    // timeline of the thread, and the receipt the sliding sync brings in
-    // the meantime cannot be ordered against the receipt it made up on the
-    // reply of the user. It keeps that one, which is older (#710)
     const room = setup(ALICE)
     addReplies(room, [ME, ALICE, ALICE])
     const thread = room.getThread('$root')
@@ -179,8 +169,6 @@ describe('readThreadStates', () => {
       thread.liveTimeline
     )
 
-    // The receipt the SDK made up on the reply of the user shadows the one
-    // of the server
     expect(thread?.getReadReceiptForUserId(ME)?.eventId).toBe('$r0')
     expect(readThreadStates(room, ME)[0]?.unreadCount).toBe(0)
   })
@@ -254,7 +242,6 @@ describe('readThreadStates', () => {
   it('follows a new thread the user replied to, once the SDK forgot it', () => {
     const room = setup(ALICE)
     addReplies(room, [ME])
-    // What the SDK does when it has loaded the start of a new thread
     Object.assign(room.getThread('$root') ?? {}, {
       _currentUserParticipated: false
     })

@@ -23,20 +23,14 @@ jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
-// Inside Twake Space (the /embed/ routes) or Chat on its own
 const mockIsEmbedded = jest.fn(() => false)
 jest.mock('@/app/embedSignIn', () => ({
   isEmbedded: () => mockIsEmbedded()
 }))
 
 const MAIL = 'https://mail.twake.test'
-/**
- * How the sign-in to the workplace stack ends, as the Drive picker's does:
- * signed in, refused (popup closed or blocked), or done but still signed out
- */
 type SignIn = 'succeeds' | 'fails' | 'staysSignedOut'
 
-/** The composer of Twake Mail, as the port shows it: settled by the test. */
 function makeComposer(
   isSignedInAtFirst = true,
   signIn: SignIn = 'succeeds'
@@ -85,7 +79,6 @@ function makeComposer(
   }
 }
 
-/** « Send an e-mail » on a profile, as its card offers it */
 function SendEmail(): ReactElement {
   const composeMail = useComposeMail()
   return (
@@ -176,7 +169,6 @@ describe('Send an e-mail', () => {
     })
   })
 
-  // Reverses « inside Twake Space, the button keeps opening a new tab » (D65)
   it('inside Twake Space, signed in to the workplace, writes in the composer of Twake Mail in the dialog, not in a tab', async () => {
     mockIsEmbedded.mockReturnValue(true)
     const composer = makeComposer()
@@ -205,16 +197,12 @@ describe('Send an e-mail', () => {
     })
   })
 
-  /** The one « opened » event of the click */
   function openedEvents(analytics: InMemoryAnalytics): unknown[] {
     return analytics.events.filter(
       event => event.name === 'profile_email_opened'
     )
   }
 
-  // Not signed in to the stack (inside Twake Space before Drive or the
-  // Scribe signed the frame in): the button signs in as Drive does, then
-  // writes in the dialog (Clément, 2026-11-11)
   it.each([
     ['on its own', false],
     ['inside Twake Space', true]
@@ -247,10 +235,6 @@ describe('Send an e-mail', () => {
     }
   )
 
-  // The sign-in refused, or over without a session: a tab opened then is out
-  // of the click, the browser blocks it and Chat cannot tell (window.open
-  // with « noopener » answers null anyway). A link to Twake Mail instead,
-  // one click away, which no browser blocks (orchestrator, 2026-11-11)
   it.each([
     ['on its own', 'is refused', false, 'fails'],
     ['inside Twake Space', 'is refused', true, 'fails'],
@@ -283,7 +267,6 @@ describe('Send an e-mail', () => {
     }
   )
 
-  // No sign-in to wait for: the tab opens inside the click, unchanged
   it('with Twake Mail but no composer, opens Twake Mail in a tab inside the click', () => {
     const analytics = renderHost(undefined)
 
@@ -383,7 +366,6 @@ describe('MailComposeHost', () => {
     fireEvent.keyDown(screen.getByTestId('mail-compose-dialog'), {
       key: 'Escape'
     })
-    // A click beside the dialog, on its backdrop
     const beside = screen
       .getByTestId('mail-compose-dialog')
       .querySelector('.MuiDialog-container')
@@ -437,8 +419,6 @@ describe('MailComposeHost', () => {
     expect(composer.compose).toHaveBeenCalledTimes(1)
   })
 
-  // Closed by the user, the composer is gone: what it answers late is not
-  // told (no « sent », no link to Twake Mail)
   it.each([
     ['sent', 'mail-compose-outcome'],
     ['fails', 'mail-compose-fallback']
@@ -492,9 +472,6 @@ describe('MailComposeHost', () => {
   })
 })
 
-// The toasts of the e-mail (D374, D636): « sent » goes after the one duration
-// of a toast without action; the offer to open Twake Mail carries a link,
-// so it stays until closed
 describe('the toasts of the e-mail', () => {
   async function wait(ms: number): Promise<void> {
     await act(async () => {
@@ -547,8 +524,6 @@ describe('the toasts of the e-mail', () => {
   })
 })
 
-// Twake Mail takes a while to show: the dialog says what is loading instead
-// of opening blank (Clément, 2026-12-14, as Drive does)
 describe('the skeleton of the composer of Twake Mail', () => {
   beforeEach(() => {
     window.matchMedia = ((query: string) => ({
@@ -561,7 +536,6 @@ describe('the skeleton of the composer of Twake Mail', () => {
     })) as never
   })
 
-  // A failed spec must not leave the composer open for the next one
   let composer: ReturnType<typeof makeComposer>
   beforeEach(() => {
     composer = makeComposer()

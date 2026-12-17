@@ -1,5 +1,3 @@
-// Local design system: what the full-screen viewer shows in its middle,
-// and the loader while it comes. Split from ImageViewer for its size.
 import { useState, type ReactElement, type RefObject } from 'react'
 
 import { Box, CircularProgress, Typography } from '@linagora/twake-mui'
@@ -17,17 +15,6 @@ const FIT = {
   objectFit: 'contain'
 } as const
 
-/**
- * What the viewer shows: the video, the PDF, the image, why a video cannot
- * play, a loader while the file downloads (`src` undefined), or nothing
- * when it cannot be shown (`src` null).
- *
- * How it works: a pure choice on the props. A video goes to `ViewerVideo`,
- * keyed by its `src`: React gives a new video a fresh « first frame not
- * there yet » state, with no Effect to reset it.
- *
- * Used by: ImageViewer.
- */
 export function ViewerMedia({
   src,
   alt,
@@ -50,7 +37,6 @@ export function ViewerMedia({
       </Typography>
     )
   }
-  // A failed file: no endless loader (a video says why above)
   if (src === null) return null
   if (video) {
     return (
@@ -66,7 +52,6 @@ export function ViewerMedia({
   }
   if (src === undefined) return <Loading label={loadingLabel} />
   if (isDocument) {
-    // No sandbox: the browser shows no PDF in a sandboxed frame
     return (
       <Box
         component="iframe"
@@ -80,7 +65,6 @@ export function ViewerMedia({
   return <ViewerImage key={src} src={src} alt={alt} failedLabel={failedLabel} />
 }
 
-/** A picture; its notice instead when the browser cannot draw it. */
 function ViewerImage({
   src,
   alt,
@@ -107,11 +91,6 @@ function ViewerImage({
   )
 }
 
-/**
- * A video and its still: the still (`poster`) while the file downloads and
- * until the first frame, a loader over it until `loadeddata` fires.
- * Keyed by `src` in ViewerMedia, so the ready state is that video's alone.
- */
 function ViewerVideo({
   src,
   alt,
@@ -119,7 +98,6 @@ function ViewerVideo({
   loadingLabel,
   player
 }: {
-  /** Undefined while the file downloads. */
   src: string | undefined
   alt: string
   video: Video
@@ -128,9 +106,6 @@ function ViewerVideo({
 }): ReactElement {
   const [isReady, setIsReady] = useState(false)
   return (
-    // The whole middle area, so the video keeps its fit (FIT resolves its
-    // percentages against it) and the loader, centred in it, sits on the
-    // centre of the video
     <Box
       sx={{
         position: 'relative',
@@ -160,7 +135,6 @@ function ViewerVideo({
           sx={FIT}
         />
       ) : video.poster ? (
-        // Decorative: the name of the video is the title of the dialog
         <Box component="img" src={video.poster} alt="" sx={FIT} />
       ) : null}
       {isReady ? null : (
@@ -171,7 +145,6 @@ function ViewerVideo({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            // The controls of the video stay usable under it
             pointerEvents: 'none'
           }}
         >

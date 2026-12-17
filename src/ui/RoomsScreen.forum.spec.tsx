@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-/*
- * Need (D949, D3): in a forum room, `?thread=<post>` opens the post in the
- * side pane, never in a floating thread window; closing the pane removes
- * `?thread=`; another room still opens the thread window; a thread the
- * unread-replies logic would open takes no window slot in a forum room; and
- * another post opened scrolls the pane back to its top.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import {
@@ -37,16 +30,10 @@ import { withToasts } from '@/test/withToasts'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
-// run as CommonJS. This stands in for it: a path is matched against the
-// patterns of the <Route> elements, the paths of RoomsScreen being the ones
-// under test.
 let mockPath = '/'
 let mockSearch = new URLSearchParams()
-// What a screen left in its navigation (the caret of D509), and its entry
 let mockLocationState: unknown = null
 let mockLocationKey = 0
-/** `navigate`, as far as the screens use it: an address, with a state. */
 function mockNavigate(
   to: string | number | { pathname?: string; search?: string },
   options?: { state?: unknown }
@@ -131,8 +118,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// The frame around the room and its threads is not what is tested: the
-// conversation, the thread, their composers and their menus are the real ones
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
 }))
@@ -188,7 +173,6 @@ jest.mock('./lazyPanels', () => ({
   CreatePage: () => null,
   CreateRoomView: () => null,
   CreateRoomScreen: () => null,
-  // The popover around the picker is the composer's; its grid is not tested
   EmojiPickerPanel: ({ label }: { label: string }) => (
     <div role="group" aria-label={label} />
   )
@@ -204,12 +188,10 @@ jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null
 }))
 jest.mock('./ProfilePanel', () => ({ ProfilePanel: () => null }))
-// jsdom has no User Timing: the time a room takes to open
 jest.mock('./roomOpenTiming', () => ({
   markRoomOpenStart: () => undefined,
   markRoomOpenShown: () => undefined
 }))
-// The room list: one row, where the keyboard can be outside any thread
 jest.mock('./RoomList', () => ({
   RoomList: () => (
     <nav aria-label="Rooms">
@@ -218,8 +200,6 @@ jest.mock('./RoomList', () => ({
   )
 }))
 
-// Whole screens on real use cases: the first test also pays for the modules,
-// and a timeout there would leave its screen to the tests after it
 jest.setTimeout(120_000)
 
 const ME = '@me:test'
@@ -244,10 +224,6 @@ interface Shown {
   app: ReturnType<typeof createChatApp>
 }
 
-/**
- * The room on screen at `address`, with two posts (or two threads, in a room
- * that is no forum): `$post1` « Crash on start » and `$post2` « Dark mode ».
- */
 async function renderAt(
   address: string,
   options: { isForum: boolean; unreadThreadId?: string } = { isForum: true }
@@ -334,7 +310,6 @@ async function renderAt(
     </QueryClientProvider>
   )
   const { rerender } = renderWithTheme(tree())
-  // The address the screens wrote is read again, as the router does
   mockRerender = () => {
     rerender(themed(tree()))
   }
@@ -344,7 +319,6 @@ async function renderAt(
 
 let mockRerender = (): void => undefined
 
-/** Every read of the screen answered. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
@@ -353,7 +327,6 @@ const settle = (): Promise<void> =>
   })
 
 beforeAll(() => {
-  // jsdom lays nothing out: every element counts as shown
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
     get(this: HTMLElement) {
@@ -378,11 +351,9 @@ beforeAll(() => {
   globalThis.IntersectionObserver = NoObserver as never
   Element.prototype.scrollIntoView = () => undefined
   Element.prototype.scrollTo = () => undefined
-  // jsdom has no pointer events: a mouse event stands in
   globalThis.PointerEvent = MouseEvent as never
 })
 beforeEach(() => {
-  // A desktop: the list, the conversation and the windows side by side
   window.matchMedia = ((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
     const max = /max-width:\s*([\d.]+)px/.exec(query)
@@ -404,7 +375,6 @@ const threadWindows = (): HTMLElement[] =>
   screen.queryAllByRole('dialog', { name: 'chat.thread' })
 const postPane = (): HTMLElement | null => screen.queryByTestId('forum-me-too')
 
-/** The boxes of the side pane, from the vote up to the one that also holds the list. */
 const paneNodes = (): HTMLElement[] => {
   const list = screen.getByTestId('forum-search')
   const nodes: HTMLElement[] = []
@@ -425,7 +395,6 @@ describe('a post of a forum room', () => {
     expect(await screen.findByTestId('forum-me-too')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Crash on start' })).toBeTruthy()
     expect(threadWindows()).toHaveLength(0)
-    // The list stays in the centre, with the post marked open
     expect(screen.getByTestId('forum-search')).toBeTruthy()
   })
 
@@ -454,7 +423,6 @@ describe('a post of a forum room', () => {
   it('another post opened brings the pane back to its top, on its title', async () => {
     await renderAt(`/rooms/${ROOM}?thread=${POST}`)
     await screen.findByTestId('forum-me-too')
-    // The reader had scrolled down the first post
     for (const node of paneNodes()) node.scrollTop = 120
 
     mockSearch = new URLSearchParams({ thread: OTHER_POST })

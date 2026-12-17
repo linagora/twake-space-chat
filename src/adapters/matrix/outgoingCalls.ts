@@ -7,11 +7,6 @@ interface Outgoing {
   answeredAt?: number
 }
 
-/**
- * The calls this user rings, one per room: what the call event they write at
- * the end says (`app.twake.chat.call`). Written by the caller's leave only: a
- * caller who closes the tab writes nothing (no line for that call).
- */
 export class OutgoingCalls {
   readonly #calls = new Map<string, Outgoing>()
 
@@ -19,18 +14,15 @@ export class OutgoingCalls {
     this.#calls.set(roomId, call)
   }
 
-  /** This user rings a call in the room now. */
   has(roomId: string): boolean {
     return this.#calls.has(roomId)
   }
 
-  /** Someone else is in the call: the first time counts. */
   answer(roomId: string, at: number): void {
     const call = this.#calls.get(roomId)
     if (call && call.answeredAt === undefined) call.answeredAt = at
   }
 
-  /** The call ends once: its event, null when none is rung or already ended. */
   end(
     roomId: string,
     at: number

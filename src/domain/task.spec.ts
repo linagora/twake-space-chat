@@ -1,8 +1,3 @@
-// « Create a task » from a message (ToM-Private#13): what the form of Twake
-// Tasks opens with. The title is the first line of the message; the
-// description, markdown, quotes the message, names its author and its room,
-// and links back to it. The text of a message is written by anyone: whatever
-// it holds stays inside the quote.
 import { taskDraftOf, taskLinksOf } from './task'
 
 const LINK = 'https://chat.twake.test/rooms/!r%3At?event=%24m'
@@ -18,22 +13,16 @@ const draftOf = (
     ...overrides
   })
 
-/** The lines as a markdown reader cuts them: LF, CR LF or a lone CR. */
 const linesOf = (markdown: string): string[] => markdown.split(/\r\n|\r|\n/)
 
 const isQuoted = (line: string): boolean => /^ {0,3}>/.test(line)
 
-/** Every line holding `fragment` is a line of the quote, and one exists. */
 function expectQuoted(description: string, fragment: string): void {
   const holding = linesOf(description).filter(line => line.includes(fragment))
   expect(holding).not.toHaveLength(0)
   expect(holding.filter(line => !isQuoted(line))).toEqual([])
 }
 
-/**
- * No line right after the quote continues it: a markdown reader takes a
- * plain line there into the quoted paragraph.
- */
 function expectQuoteClosed(description: string): void {
   const lines = linesOf(description)
   const swallowed = lines.filter(
@@ -72,7 +61,6 @@ describe('the title of a task made from a message', () => {
 
     expect(title.length).toBeLessThanOrEqual(100)
     expect(title.startsWith('Fix the login page again')).toBe(true)
-    // The whole message is still in the description
     expect(description).toContain(line.trim())
   })
 
@@ -86,7 +74,6 @@ describe('the title of a task made from a message', () => {
     expect(draftOf({ text: 'a'.repeat(101) }).title).toBe(`${'a'.repeat(99)}…`)
   })
 
-  // An emoji is two code units: whichever parity the cut falls on
   it.each(['', 'a'])(
     'never cuts an emoji in two when shortened (after « %s »)',
     start => {
@@ -94,7 +81,6 @@ describe('the title of a task made from a message', () => {
 
       expect(title.length).toBeLessThanOrEqual(100)
       expect(title.endsWith('😀…')).toBe(true)
-      // A lone half of a surrogate pair
       expect(title).not.toMatch(/\p{Surrogate}/u)
     }
   )
@@ -141,7 +127,6 @@ describe('the description of a task made from a message', () => {
 
     expectQuoted(description, fragment)
     expectQuoteClosed(description)
-    // The link back stays out of reach of an open code fence
     expect(description).toContain(LINK)
   })
 
@@ -160,20 +145,16 @@ describe('the description of a task made from a message', () => {
   })
 })
 
-// Twake Tasks caps a description at 50 000 characters and truncates the
-// prefill beyond: the author, the room and the link back are at its end.
 describe('the description of a task made from a huge message', () => {
   const CAP = 50_000
   const ENDING = `\n\nBob · General\n\n<${LINK}>`
 
-  /** What stands above the author line: the quote of the message. */
   const quoteOf = (description: string): string =>
     description.slice(0, -ENDING.length)
 
   function expectCutToFit(description: string): void {
     expect(description.length).toBeLessThanOrEqual(CAP)
     expect(description.endsWith(ENDING)).toBe(true)
-    // Cut to fit, not thrown away
     expect(description.length).toBeGreaterThan(CAP - 1_000)
     const quote = quoteOf(description)
     expect(quote).toContain('…')
@@ -186,7 +167,6 @@ describe('the description of a task made from a huge message', () => {
     ['very many lines', '# Owned heading\n'.repeat(10_000)],
     ['very many empty lines', `start${'\n'.repeat(60_000)}end`],
     ['very many lone carriage returns', 'Outside now\r'.repeat(10_000)],
-    // Under the cap by itself, over it once every line is quoted
     ['short lines that overflow once quoted', 'a\n'.repeat(20_000)]
   ])('fits the cap and keeps who, where and the link, with %s', (_c, text) => {
     expect(text.length).toBeGreaterThan(0)
@@ -230,7 +210,6 @@ describe('the description of a task made from a huge message', () => {
     )
   })
 
-  // Whatever code unit of the emoji the cut falls on
   it.each(
     ['😀', '👨‍👩‍👧'].flatMap(emoji =>
       Array.from({ length: emoji.length }, (_, shift) => ({ emoji, shift }))
@@ -247,15 +226,10 @@ describe('the description of a task made from a huge message', () => {
       .replace(/^> /, '')
       .replace(/[>\s…]+$/, '')
     expect(kept.startsWith(`${start}${emoji}`)).toBe(true)
-    // Nothing but whole emojis after the start
     expect(kept.slice(shift).split(emoji).join('')).toBe('')
   })
 })
 
-// A card under a message for each link to a task of Twake Tasks: the board and
-// the key are in the link, `<TWAKE_TASKS_URL>/boards/<boardId>?task=<key>`.
-// A message is written by anyone: only a link on the origin of Tasks counts,
-// and no more than three cards go under one message.
 describe('the tasks a text links to', () => {
   const TASKS = 'https://tasks.twake.test'
   const link = (boardId: string, key: string): string =>

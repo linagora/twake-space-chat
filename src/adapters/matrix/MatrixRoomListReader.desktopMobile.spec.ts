@@ -5,21 +5,6 @@ import { emptyReadState } from '@/domain/readState'
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { MatrixRoomListReader } from './MatrixRoomListReader'
 
-// « Desktop notifications » and « Mobile notifications » of a room (Clément,
-// 2026-11-20, after Slack's « Advanced settings »), both on by default:
-// - Desktop off: `desktop: false` in the room's entry of the global account
-//   data `app.twake.chat.room_notification_prefs` (absent = on; the other
-//   keys of the entry are kept, D767).
-// - Mobile off: a user override push rule `app.twake.chat.push_off.<roomId>`
-//   (conditions: `event_match` `room_id` = the room and `event_match` `type`
-//   = `m.room.*`, so that it silences the messages, never the ring of a call
-//   (decision of the coordinator, 2026-11-20: Mobile concerns messages only);
-//   actions `[]`), so the
-//   server pushes nothing for the room. The switch reads the presence of
-//   that rule: the server is the truth, another device's change shows live.
-//   The rule must NOT change the level read for the room.
-// Turning a switch back on removes `desktop: false` / deletes the rule.
-
 const TYPE = 'app.twake.chat.room_notification_prefs'
 const PUSH_RULES = 'm.push_rules'
 const ROOM = '!room:twake.app'
@@ -34,7 +19,6 @@ const ALL_ON = {
   mobile: true
 }
 
-/** The rule as the server sends it back in `m.push_rules`. */
 const pushOffRule = (roomId: string, enabled = true): object => ({
   rule_id: `app.twake.chat.push_off.${roomId}`,
   default: false,
@@ -50,7 +34,6 @@ const withOverrides = (...override: object[]): object => ({
   global: { override, room: [], underride: [], content: [], sender: [] }
 })
 
-/** A client whose account data the test holds, as the sync would bring it. */
 function setUp(initial: { prefs?: unknown; pushRules?: unknown } = {}): {
   reader: MatrixRoomListReader
   notifications: MatrixNotificationSettings
@@ -203,7 +186,6 @@ describe('MatrixRoomListReader, « Mobile notifications » of a room', () => {
     expect((await reader.fetchRoomFlags(OTHER)).mobile ?? true).toBe(true)
   })
 
-  // The server is the truth: a rule another client disabled pushes again
   it('reads Mobile on when another client disabled the rule', async () => {
     const { reader } = setUp({
       pushRules: withOverrides(pushOffRule(ROOM, false))
@@ -247,7 +229,6 @@ describe('MatrixRoomListReader, « Mobile notifications » of a room', () => {
 
     expect(result).toEqual({ ok: true })
     expect(deletePushRule).toHaveBeenCalledWith('global', 'override', RULE_ID)
-    // The rules of the level of the room are its id: never touched here
     expect(deletePushRule).not.toHaveBeenCalledWith(
       'global',
       expect.anything(),
@@ -296,11 +277,9 @@ describe('MatrixRoomListReader, « Mobile notifications » of a room', () => {
   it('follows another device that deletes the rule after the save came back', async () => {
     const { reader, accountData } = setUp()
     await reader.saveRoomNotificationPrefs(ROOM, { ...ALL_ON, mobile: false })
-    // The sync echoes the rule
     accountData.set(PUSH_RULES, withOverrides(pushOffRule(ROOM)))
     await reader.fetchRoomFlags(ROOM)
 
-    // Another device turns Mobile back on
     accountData.set(PUSH_RULES, withOverrides())
 
     expect((await reader.fetchRoomFlags(ROOM)).mobile ?? true).toBe(true)
@@ -345,8 +324,6 @@ describe('MatrixRoomListReader, the level of a room whose phone is silent', () =
     expect((await reader.fetchRoomFlags(ROOM)).notificationLevel).toBe('all')
   })
 
-  // The level is written by MatrixNotificationSettings: its rules are the
-  // room id, never the rule of Mobile off
   it('changing the level leaves the rule of Mobile off in place', async () => {
     const { notifications, deletePushRule } = setUp({
       pushRules: withOverrides(pushOffRule(ROOM))
@@ -364,8 +341,6 @@ describe('MatrixRoomListReader, the level of a room whose phone is silent', () =
   })
 })
 
-// Gaps found by react-dev (coordinator, 2026-11-20): what the server or
-// another client leaves behind, and what is written when only Mobile changes
 describe('MatrixRoomListReader, « Mobile notifications » against what the server holds', () => {
   it('turns off a rule another client disabled: written again and enabled', async () => {
     const { reader, accountData, addPushRule, setPushRuleEnabled } = setUp({
@@ -390,7 +365,6 @@ describe('MatrixRoomListReader, « Mobile notifications » against what the serv
       RULE_ID,
       true
     )
-    // The sync brings the rule back enabled: the switch reads off
     accountData.set(PUSH_RULES, withOverrides(pushOffRule(ROOM)))
     expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({ mobile: false })
   })

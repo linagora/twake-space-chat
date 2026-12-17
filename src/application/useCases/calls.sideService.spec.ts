@@ -8,20 +8,6 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import { makeCallControls } from './calls'
 
-/*
- * Need of 2026-12-10 (Clément): Meet announces finished recordings,
- * transcripts and summaries to the twake-chat-side-service, which posts the
- * link as an m.notice in the call thread, as its own appservice account. It
- * posts only in rooms where that account is a member. So when the user
- * STARTS a call in a room, Chat invites that account (`side_service.user_id`
- * of the well-known) unless it is already there (joined or invited).
- *
- * Shape assumed: `makeCallControls` deps gain `sideServiceUserId?: string |
- * null` and `roomManagement?: Pick<RoomManagement, 'fetchMembers' |
- * 'saveMemberInvite'>`. The invite is made for a start, never a join of a
- * call that goes on, never in a voice room (D61), never in an encrypted room
- * (the service posts nothing there), and it never blocks nor delays the call.
- */
 const SIDE = '@twake-chat-side:test'
 
 const room = (id: string, kind: Room['kind'], isVoice = false): Room => ({
@@ -57,7 +43,6 @@ function setup(sideServiceUserId: string | null = SIDE): {
   }
 }
 
-/** The invitation is not waited for: let what the call left running settle. */
 const settle = (): Promise<void> =>
   new Promise(resolve => {
     setTimeout(resolve, 0)

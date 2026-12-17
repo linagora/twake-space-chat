@@ -1,11 +1,6 @@
 import { type MeetingContent } from './extensions'
 import { isRecord } from './meetingFields'
 
-/**
- * A series of Twake Calendar: the rule (RFC 5545 text), the occurrences left
- * out and those changed. The hours of an exception are local times
- * `YYYY-MM-DDTHH:mm:ss` of the zone of the event, `YYYY-MM-DD` when all-day.
- */
 export interface MeetingRecurrence {
   rrule: string
   exdates: readonly string[]
@@ -19,22 +14,11 @@ export interface MeetingOverride {
   cancelled: boolean
 }
 
-// Any member can send a key; an event holds 65 536 bytes in all. At these
-// caps the recurrence is about 30 kB at most, the rest of a card 10 kB.
-/** Past this, the rule is dropped: a cut rule would be another rule. */
 export const MAX_RULE_LENGTH = 1000
-/** A year of exceptions; past it the latest are kept. */
 export const MAX_EXDATES = 365
-/** Past it the latest are kept. */
 export const MAX_OVERRIDES = 100
-/** A local time is 19 characters; longer is no date. */
 const MAX_DATE_LENGTH = 32
 
-/**
- * The recurrence of an event of Calendar (`recurrenceId`) or of the key of a
- * message (`recurrence_id`), read as untrusted; undefined for a one-off or
- * anything malformed: the event is kept, as a one-off.
- */
 export function readRecurrence(value: unknown): MeetingRecurrence | undefined {
   if (!isRecord(value) || Array.isArray(value)) return undefined
   const { rrule, exdates, overrides } = value
@@ -52,7 +36,6 @@ export function readRecurrence(value: unknown): MeetingRecurrence | undefined {
     : undefined
 }
 
-/** The last `max` by date: the past ones no longer matter (local times sort as text). */
 function latest<T>(list: T[], dateOf: (item: T) => string, max: number): T[] {
   return list.length <= max
     ? list
@@ -81,7 +64,6 @@ function isDateText(value: unknown): value is string {
   return typeof value === 'string' && value.length <= MAX_DATE_LENGTH
 }
 
-/** The recurrence as the key of a message writes it. */
 export function toRecurrenceContent(
   recurrence: MeetingRecurrence | null | undefined
 ): Pick<MeetingContent, 'recurrence'> {

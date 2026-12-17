@@ -1,6 +1,5 @@
 import { type Message } from './message'
 
-/** Lower case, without accents: « Réunion » matches « reunion ». */
 export function normalizeForSearch(text: string): string {
   return text
     .normalize('NFD')
@@ -8,13 +7,8 @@ export function normalizeForSearch(text: string): string {
     .toLowerCase()
 }
 
-/** A query the user closed with a space: its last word is a whole word (D392). */
 export const isClosedQuery = (query: string): boolean => /\s$/.test(query)
 
-/**
- * Whether the folded `haystack` holds the folded `word`; `whole`: only as a
- * whole word, not inside a longer one (« ann » is not in « anna »).
- */
 export function holdsWord(
   haystack: string,
   word: string,
@@ -28,23 +22,19 @@ export function holdsWord(
   ).test(haystack)
 }
 
-/** What the local search index keeps of a message: never sent anywhere. */
 export interface IndexedMessage {
   roomId: string
   messageId: string
   senderId: string
   senderName: string
-  /** The text, or the caption and the name of the file. */
   text: string
   sentAt: number
   hasFile: boolean
 }
 
 export interface SearchFilter {
-  /** Words that must all be in the text; empty: any text. */
   query: string
   senderId: string | null
-  /** Epoch milliseconds; null: no bound. */
   since: number | null
   hasFile: boolean
 }
@@ -53,10 +43,7 @@ export function toIndexedMessage(
   roomId: string,
   message: Message
 ): IndexedMessage | null {
-  // Nothing to find in what cannot be read
   if (message.undecryptable) return null
-  // A message not on the server yet is indexed under its temporary id, then
-  // again under the real one: wait for the real one
   if (message.sendStatus !== 'sent') return null
   return {
     roomId,
@@ -69,12 +56,10 @@ export function toIndexedMessage(
   }
 }
 
-/** The temporary id of a local echo; entries sealed before the fix keep it. */
 export function isLocalEchoId(messageId: string): boolean {
   return messageId.startsWith('~')
 }
 
-/** A filter that asks for nothing finds nothing: it would list the room. */
 export function isEmptyFilter(filter: SearchFilter): boolean {
   return (
     filter.query.trim() === '' &&

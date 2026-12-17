@@ -10,22 +10,11 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/*
- * Need of 2026-11-22 (perf bench: the first join of a call of a page takes
- * 763 ms): the code of the media is a lazy chunk, asked for only once the
- * call server gave its token. It must start loading as soon as the join
- * starts, beside the token request. A failure of that early load breaks
- * nothing more than before, and the media is still connected before the
- * user is announced (D25).
- */
-
-/** Lets the promises already settled run. */
 const settle = (): Promise<void> =>
   new Promise(resolve => {
     setTimeout(resolve, 0)
   })
 
-/** A promise settled by hand. */
 function held<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   const settled: { resolve: (value: T) => void } = { resolve: () => undefined }
   const promise = new Promise<T>(resolve => {
@@ -52,8 +41,6 @@ const setup = (
   const lazy = lazyCallMedia(load)
   const controls = makeCallControls({
     calls,
-    // As the app wires it (`oneCallPerDevice` of wireChatApp): a copy of the
-    // lazy media whose connection waits for the calls of the other accounts
     callMedia: {
       ...lazy,
       connect: async (...args) => {
@@ -89,7 +76,6 @@ it('starts loading the code of the media while the call server is still asked fo
   expect(load).toHaveBeenCalledTimes(1)
 })
 
-// Guards: what the early load must leave as it is (green before the change)
 describe('with the code of the media asked for early', () => {
   it('a call server that refuses is still the error of the join when the code fails to load too', async () => {
     const load = jest.fn(() =>

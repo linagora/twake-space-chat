@@ -11,17 +11,6 @@ import { withToasts } from '@/test/withToasts'
 import { InfoPanel } from './InfoPanel'
 import { LiveUpdates } from './LiveUpdates'
 
-// « Advanced settings » of a room, lot D (Clément, 2026-11-20, after Slack):
-// two more switches above the two existing ones, both ON by default:
-// 1. « Desktop notifications », « You'll see a banner when new messages come
-//    in. » Off: the web app shows no notification and plays no sound for
-//    this room.
-// 2. « Mobile notifications », « Your phone is told about new messages. »
-//    Off: the server pushes nothing for this room. The switch reads the
-//    push rule of the server: another device's change shows live.
-// Order: Desktop, Mobile, Follow every thread, Badge every new message. Each
-// switch saves alone. Errors: toast, switch back.
-
 const ROOM = '!info:localhost'
 const OTHER = '!other:localhost'
 
@@ -32,7 +21,6 @@ jest.mock('react-router', () => ({
   useParams: () => ({}),
   useMatch: () => null
 }))
-// The real English strings: the words of the need
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) => {
@@ -60,7 +48,6 @@ const DESKTOP = 'Desktop notifications'
 const MOBILE = 'Mobile notifications'
 const FOLLOW = 'Follow every thread'
 const BADGE = 'Badge every new message'
-// The apostrophe may be typographic in the strings
 const DESKTOP_HELP = /^You.ll see a banner when new messages come in\.$/
 const MOBILE_HELP = /^Your phone is told about new messages\.$/
 
@@ -94,7 +81,6 @@ function setup(): InMemoryChatRepository {
   })
   repository.syncState = 'ready'
   renderInChatApp(
-    // As the app: the changes of the account reach the screens
     withToasts(
       <>
         <LiveUpdates />
@@ -122,7 +108,6 @@ const flagsOf = (
   roomId = ROOM
 ): Promise<RoomFlags> => repository.fetchRoomFlags(roomId)
 
-/** The switch reads `checked`, once the query has settled. */
 const expectChecked = async (name: string, checked: boolean): Promise<void> => {
   await waitFor(async () => {
     expect((await switchNamed(name)).checked).toBe(checked)

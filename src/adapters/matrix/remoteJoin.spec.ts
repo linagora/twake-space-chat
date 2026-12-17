@@ -36,7 +36,6 @@ const event = (
 
 type Members = jest.Mock<Promise<{ joined: Record<string, object> }>>
 
-/** The room the SDK makes of one room data of the sliding sync. */
 async function roomAfter(
   data: Partial<MSC3575RoomData>,
   members: Members = jest.fn(() => Promise.resolve({ joined: {} }))
@@ -72,8 +71,6 @@ async function historyAfter(
 }
 
 const join = event('m.room.member', { membership: 'join' }, ME)
-// What Synapse answers right after the join of a room of another server
-// (two federated Synapse, 2026-11-05): the join alone, not limited
 const REMOTE_JOIN = { limited: false, prev_batch: 't1', timeline: [join] }
 
 describe('catchUpRemoteJoin, the history', () => {
@@ -100,8 +97,6 @@ describe('catchUpRemoteJoin, the members', () => {
   const three = { joined: { [ME]: {}, '@a:b': {}, '@c:d': {} } }
 
   it('counts the members once the server has them all', async () => {
-    // Synapse counts the user alone while it fetches the members (faster
-    // joins), and never sends the room again once it has them
     const members: Members = jest.fn(() => Promise.resolve(three))
     const room = await roomAfter(REMOTE_JOIN, members)
 

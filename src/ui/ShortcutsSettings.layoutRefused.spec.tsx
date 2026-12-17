@@ -1,14 +1,6 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, screen } from '@testing-library/react'
 
-/*
- * Keys as printed on the user's keyboard (Clément, 2026-11-20), where the
- * browser refuses the layout: Chromium rejects `getLayoutMap()` in a frame
- * without the `keyboard-map` permission, and Chat runs framed in Twake
- * Space. The keys then read as without a layout: the character recorded at
- * « Change », else the US print, and the screen stays usable.
- */
-
 Object.defineProperty(navigator, 'keyboard', {
   configurable: true,
   value: {
@@ -17,7 +9,6 @@ Object.defineProperty(navigator, 'keyboard', {
   }
 })
 
-// Imported once the browser is set (static imports would run before it)
 const loading = Promise.all([
   import('./ShortcutsSettings'),
   import('@/app/i18n'),
@@ -43,7 +34,6 @@ it('reads the keys as recorded, else as on a US keyboard, when the browser refus
     </I18nProvider>,
     new fakes.InMemoryChatRepository({})
   )
-  // The refusal comes in
   await act(async () => {
     await Promise.resolve()
   })

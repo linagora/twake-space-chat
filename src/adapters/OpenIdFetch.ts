@@ -1,15 +1,8 @@
 import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 import { type OpenIdToken } from '@/application/ports/OpenId'
 
-// A new token a minute before the homeserver says this one expires
 const TOKEN_MARGIN_MS = 60_000
 
-/**
- * Requests to a Twake service that takes a Matrix OpenID token, never the
- * access token, and the name of the homeserver that issued it. The token is
- * asked once and kept until it is about to expire; a 401 asks a new one and
- * tries once more.
- */
 export class OpenIdFetch {
   readonly #requestOpenIdToken: () => Promise<OpenIdToken>
   #token: { promise: Promise<OpenIdToken>; expiresAt: number } | null = null
@@ -18,7 +11,6 @@ export class OpenIdFetch {
     this.#requestOpenIdToken = requestOpenIdToken
   }
 
-  /** A JSON body is sent with its content type. Throws as `fetch` does. */
   async fetch(
     url: string,
     {
@@ -30,7 +22,6 @@ export class OpenIdFetch {
       method?: 'GET' | 'POST' | 'PUT'
       body?: unknown
       timeoutMs?: number
-      /** The page may close: the browser finishes the request alone (64 kB). */
       keepalive?: boolean
     } = {}
   ): Promise<Response> {
@@ -50,7 +41,6 @@ export class OpenIdFetch {
         signal: AbortSignal.timeout(timeoutMs)
       })
       if (attempt > 0 || response.status !== 401) return response
-      // Another request may have asked a new token already
       if (this.#token === entry) this.#token = null
     }
   }

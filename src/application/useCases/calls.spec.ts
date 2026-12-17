@@ -12,7 +12,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/** A call started in the clear, and one encrypted end to end. */
 const CHOICE = DEFAULT_CALL_CHOICE
 
 const ownTile = (hasHandRaised: boolean): CallTile => ({
@@ -333,7 +332,6 @@ describe('callControls with Meet behind the call (D30)', () => {
 
     await controls.toggleTranscription('pointer')
     expect(meetingActions.actions).toEqual(['transcription:start@t-!team'])
-    // Asked is not running: never said before the call server says it
     expect(controls.meet()?.isTranscribing).toBe(false)
 
     callMedia.recording = 'transcript'
@@ -558,7 +556,6 @@ describe('callControls.leave and incoming calls', () => {
 
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
 
-    // The call ends, then Bob calls again: it rings
     calls.members.set('!dm', [])
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
     calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
@@ -568,7 +565,6 @@ describe('callControls.leave and incoming calls', () => {
   it('does not ring for the call the user started when a poll came before its members did (Bob, 2026-10-22)', async () => {
     const { calls, controls } = setup()
     await controls.join('!dm', CHOICE, true, 'pointer')
-    // The poll runs before the membership events reached the room
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
     calls.members.set('!dm', [
       { userId: '@me:t', deviceId: 'A' },
@@ -587,7 +583,6 @@ describe('callControls.leave and incoming calls', () => {
     it('leaves a direct call once the other left it, a group call never (Bob, 2026-10-22)', async () => {
       const { calls, analytics, controls } = setup()
       await controls.join('!dm', CHOICE, true, 'pointer')
-      // Alone, waiting for the other to answer: stays
       calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
       calls.notify()
       await jest.advanceTimersByTimeAsync(60_000)
@@ -705,7 +700,6 @@ describe('callControls.leave and incoming calls', () => {
 
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
 
-    // Bob calls again after: a new call, it rings
     calls.members.set('!dm', [
       { userId: '@bob:t', deviceId: 'B', joinedAt: now - 3_000 }
     ])

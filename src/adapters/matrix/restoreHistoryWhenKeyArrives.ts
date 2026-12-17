@@ -3,16 +3,8 @@ import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type Diagnostics } from '@/application/ports/Diagnostics'
 
-// A device that sends the backup key does so a little after the verification
-// is done; one that never does is not waited for longer than this (D756).
 const KEY_WAIT_MS = 10 * 60 * 1000
 
-/**
- * Restores the history from the key backup once its key is in the store:
- * at once when it is, else when the SDK says it cached it (issue 1333: the
- * SDK throws « No decryption key found » without it). One wait at a time;
- * `cancel` ends it.
- */
 export function historyRestorer(
   client: MatrixClient,
   diagnostics: Diagnostics | undefined
@@ -20,7 +12,6 @@ export function historyRestorer(
   let cancel = (): void => undefined
   const wait = { on: false }
 
-  // A function, not the flag: cancel may flip it during the await
   const isWaiting = (): boolean => wait.on
 
   const run = (): void => {
@@ -50,9 +41,7 @@ export function historyRestorer(
     }
     const timer = setTimeout(stop, KEY_WAIT_MS)
     cancel = stop
-    // Listening first: a key cached while we ask is not missed
     client.on(CryptoEvent.KeyBackupDecryptionKeyCached, onKey)
-    // A store that cannot be read is no key yet: the wait goes on
     const key = await client
       .getCrypto()
       ?.getSessionBackupPrivateKey()

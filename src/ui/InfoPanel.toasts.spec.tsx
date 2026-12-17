@@ -8,10 +8,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { InfoPanel } from './InfoPanel'
 
-// The toasts of the info of a room (D172, D374, D636): « Link copied » goes
-// after the one duration of a toast without action; a refused copy is an
-// error, which stays until closed and can be closed
-
 const ROOM = '!info:localhost'
 
 jest.mock('react-router', () => ({
@@ -29,7 +25,6 @@ jest.mock('./useI18n', () => ({
 
 const writeText = jest.fn()
 
-// The time goes by, then what it closed leaves the screen
 async function wait(ms: number): Promise<void> {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms)
@@ -70,7 +65,6 @@ async function shareLink(): Promise<void> {
   )
   fireEvent.click(await screen.findByTestId('info-more'))
   const item = await screen.findByTestId('share-room-link')
-  // The time of the toast is counted from here
   jest.useFakeTimers()
   fireEvent.click(item)
   await wait(300)

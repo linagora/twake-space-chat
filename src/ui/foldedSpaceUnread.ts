@@ -17,12 +17,6 @@ interface Counted extends ThreadUnread {
   silentCount?: number
 }
 
-/**
- * What a folded space row shows: its own unread and that of the rooms under
- * it, subspaces included. A favourite channel shows in Favourites with its
- * own badge: it is not counted twice. A room marked unread under it, nothing
- * counted, gives the folded row the dot (D615).
- */
 export function foldedSpaceEntry<T extends Counted>(node: Node<T>): T {
   const all = (n: Node<T>): T[] => [n.item, ...n.children.flatMap(all)]
   const counted = all(node).filter(

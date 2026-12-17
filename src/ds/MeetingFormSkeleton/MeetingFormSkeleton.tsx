@@ -1,10 +1,7 @@
-// Local design system: the form of Twake Calendar for a new event while it
-// loads, in grey shapes only. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Skeleton } from '@linagora/twake-mui'
 
-/** Icon and text bar of each row under the participants (widths in px). */
 const ROWS = [
   { bar: 150 },
   { bar: 110 },
@@ -13,7 +10,6 @@ const ROWS = [
   { bar: 170 }
 ]
 
-/** The two lines of the date row: the width and height of each shape. */
 const DATE_LINES = [
   {
     id: 'date',
@@ -31,22 +27,6 @@ const DATE_LINES = [
   }
 ]
 
-/**
- * The form of Twake Calendar that creates an event, as grey shapes: header,
- * title, date, participants, rows of the other fields and the actions. No
- * text, icon or control, so that nothing reads as a real form before
- * Calendar's page takes over.
- *
- * How it works: fills its box (hidden from assistive technologies, the host
- * says the form is loading) and keeps the geometry of the real form (header
- * 58 px, fields 48 / 39 px, rows 40 px, actions at the bottom) so nothing
- * jumps when Calendar replaces it. The top-right corner of the header is left
- * free for the close button of the dialog; the shape of the expand button sits
- * beside it on a desktop screen only. The shimmer stops under
- * `prefers-reduced-motion` by the global rule of the theme.
- *
- * Used by: MeetingDialog (« Schedule a meeting »).
- */
 export function MeetingFormSkeleton({
   isMobile = false,
   'data-testid': testId
@@ -78,7 +58,6 @@ export function MeetingFormSkeleton({
         }}
       >
         <Skeleton variant="rounded" width={96} height={24} />
-        {/* Left of the close button (34 px, 8 px of air) of the dialog */}
         {!isMobile && (
           <Skeleton
             variant="rounded"

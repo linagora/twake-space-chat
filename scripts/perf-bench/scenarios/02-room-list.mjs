@@ -1,31 +1,11 @@
-// The room list, its search and quick switcher, and the moves between the
-// screens of the frame (bottom bar, help, account). Also the helpers shared
-// with 03-room-open.mjs and 04-timeline.mjs (this file is the one they import).
 const ROWS = '[data-testid="room-row"]'
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-/**
- * Runs inside the page: `arm` of lib.mjs with more kinds of "done", and a
- * second clock. The clock starts at the first trusted pointer or key event
- * (startNow: now) and stops at the first frame where `done` holds:
- *   { appear: css }           a new drawn element (as lib.mjs)
- *   { image: css }            a new decoded <img> or <video> (as lib.mjs)
- *   { measure: name }         a performance measure newer than the start (as lib.mjs)
- *   { gone: css }             no drawn element matching any more (as lib.mjs)
- *   { more: css }             more elements matching than when armed (as lib.mjs)
- *   { changed: css }          what the matching elements show differs from when armed
- *   { count: css, atLeast }   at least that many drawn matching elements
- *   { inView: css, has }      an element matching, with that text, inside the window
- *   { appear: css, none: css } a new drawn element and no drawn element of `none`
- * `done.first` (a css) is a second clock: when a new drawn element of it
- * appears, `firstMs` comes back with the result (-1 if it never did).
- */
 function armCustom({ done, timeout, startNow }) {
   const drawn = css =>
     [...document.querySelectorAll(css)].filter(
       el => el.getClientRects().length > 0
     )
-  // The count and the first 25 of them: a filter, a query, a page of history
   const signature = css => {
     const els = [...document.querySelectorAll(css)]
     return `${els.length}|${els
@@ -112,10 +92,6 @@ function armCustom({ done, timeout, startNow }) {
   })
 }
 
-/**
- * Times `act` (a real click or key) until `done` shows (see armCustom);
- * `{ ms, firstMs, longTasksMs, timedOut }`. What `lib.mjs` measures, and more.
- */
 export async function timed(
   ctx,
   act,
@@ -127,7 +103,6 @@ export async function timed(
   return ctx.page.evaluate(() => window.__bench)
 }
 
-/** The room is in the list of the account (the list fills in for seconds after a load). */
 export async function needRoom(ctx, name) {
   const row = ctx.page
     .locator(ROWS)
@@ -140,10 +115,6 @@ export async function needRoom(ctx, name) {
     })
 }
 
-/**
- * Frame times while the driver wheels over `selector` for `ms`: the slowest
- * frame is the result, the dropped frames (> 33 ms) and the rate come with it.
- */
 export async function scrollFrames(
   page,
   selector,
@@ -164,7 +135,6 @@ export async function scrollFrames(
           gaps.push(now - last)
           last = now
           if (now - startedAt < ms) return requestAnimationFrame(tick)
-          // the long tasks arrive a moment after they end
           setTimeout(() => {
             observer.disconnect()
             resolve({ gaps, longTasksMs, seconds: (now - startedAt) / 1000 })
@@ -184,7 +154,6 @@ export async function scrollFrames(
   const { gaps, longTasksMs, seconds } = await page.evaluate(
     () => window.__frames
   )
-  // the first gap holds the start of the monitor, not a frame
   const frames = gaps.slice(1)
   return {
     ms: Math.max(...frames),
@@ -244,13 +213,11 @@ const closeMenu = async ctx => {
   await ctx.settle(300)
 }
 
-/** A button of the frame opens a dialog or a menu: the click, to what appears. */
 const opens = (group, name, { open, click, appear, close = closeMenu }) => ({
   group,
   name,
   async prepare(ctx) {
     await open?.(ctx)
-    // warm: the first open loads the chunk of the dialog
     await click(ctx).click()
     await ctx.page.waitForSelector(appear)
     await close(ctx)
@@ -262,7 +229,6 @@ const opens = (group, name, { open, click, appear, close = closeMenu }) => ({
   reset: close
 })
 
-/** A dialog behind the help menu: the menu is opened before every run, the click on its item is measured. */
 const helpDialog = (name, item, dialog) => ({
   group: 'App navigation',
   name,
@@ -390,7 +356,6 @@ export const scenarios = [
     group: 'Room list',
     name: 'Search the list: words of a message (rows of messages, local index)',
     async prepare(ctx) {
-      // The index holds what this device has read: the last messages of a room
       await ctx.openRoom('Perf 5000')
       await search(ctx).click()
       await ctx.page.keyboard.type('Message 499')
@@ -466,7 +431,6 @@ export const scenarios = [
       return out
     },
     async reset(ctx) {
-      // another room, so that the next run draws its messages again
       await ctx.openRoom('Channel 150')
     }
   },
@@ -480,7 +444,6 @@ export const scenarios = [
     async prepare(ctx) {
       await ctx.page.getByTestId('browse-public-rooms').click()
       await ctx.page.waitForSelector('[data-testid="public-rooms-dialog"]')
-      // a directory with nothing public is a skipped row, not a failure of the app
       const found = await ctx.page
         .waitForSelector('[data-testid="public-room-row"]', { timeout: 10_000 })
         .catch(() => null)
@@ -645,7 +608,6 @@ export const scenarios = [
     runs: 5,
     async run(ctx) {
       await ctx.page.goto(`${ctx.app}/`)
-      // performance.now() counts from the navigation: no driver delay in it
       const ms = await ctx.page.evaluate(async () => {
         const startedAt = performance.now()
         while (performance.now() - startedAt < 60_000) {
@@ -677,7 +639,6 @@ export const scenarios = [
     group: 'Room list',
     name: 'Scroll the list to the last room (jump to the end, last row drawn with its name)',
     async prepare(ctx) {
-      // the list fills in for seconds after a load: its last row is the last once it is whole
       await ctx.page.waitForFunction(
         () =>
           document.querySelectorAll('[data-testid="room-row"]').length >= 318,

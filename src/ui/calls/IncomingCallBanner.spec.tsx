@@ -18,22 +18,16 @@ const mockTell = jest.fn<() => void, unknown[]>()
 const mockStopRing = jest.fn()
 const mockFullPage = jest.fn()
 let mockRinging: string[] = []
-// The calls going on; null: the same as the ringing ones
 let mockActive: string[] | null = null
 let mockRings: object[] = []
 let mockRooms: { room: object }[] = []
 let mockMembers: object[] = []
 let mockSyncState = 'ready'
-// The room of the call the user is in
 let mockCurrentRoom: string | null = null
 let mockHasCalls = true
-// « Do not disturb »: the master push rule of the account (Clément,
-// 2026-11-10), read and followed through the app, never kept on the device
 let mockDoNotDisturb = false
 const mockDoNotDisturbListeners = new Set<(isOn: boolean) => void>()
-// The address a crafted link would open: it must answer nothing
 let mockSearch = ''
-// How many times the rooms that ring were asked for
 let mockReads = 0
 
 const mockControls = {
@@ -80,7 +74,6 @@ jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
   useSearchParams: () => [new URLSearchParams(mockSearch), jest.fn()]
 }))
-// As the real `useI18n`: the same `t` from one render to the next
 const mockT = (key: string): string => key
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: mockT })
@@ -105,7 +98,6 @@ const direct = (id: string): { room: object } => ({
   room: { id, name: id, kind: 'direct', isSpace: false, parentSpaceIds: [] }
 })
 
-// « General » of a space, where Pierre calls
 const GROUP = {
   room: {
     id: '!g',
@@ -139,7 +131,6 @@ const show = (
 }
 
 const settle = async (): Promise<void> => {
-  // React Query tells its observers on a timer: wait for timers, not promises
   for (let turn = 0; turn < 5; turn += 1) {
     await act(
       () =>
@@ -159,7 +150,6 @@ const tolds = (): Record<string, unknown>[] =>
 const answerButton = (): Promise<HTMLElement> =>
   screen.findByRole('button', { name: 'call.answer' })
 
-// What the rest of the tab reads (the card of the assistant hides on it)
 function RingingProbe(): ReactElement {
   return <p>{useIsRinging() ? 'tab: ringing' : 'tab: quiet'}</p>
 }
@@ -175,7 +165,6 @@ const showWithTheTab = (): void => {
 
 const ringShown = (): Promise<HTMLElement> => screen.findByTestId('answer-call')
 
-// Under fake timers: lets the clock run, and React Query tell its observers
 const advance = (ms: number): Promise<void> =>
   act(async () => {
     await jest.advanceTimersByTimeAsync(ms)
@@ -204,7 +193,6 @@ describe('the ring of a call', () => {
 
   afterEach(() => {
     mockDoNotDisturbListeners.clear()
-    // The version of D650 kept the choice on the device: back to off
     saveDisplayPreferences({ ...({ doNotDisturb: false } as object) })
     cancelAnswerRequest()
     jest.restoreAllMocks()
@@ -234,7 +222,6 @@ describe('the ring of a call', () => {
   })
 
   it('declined here, the call stops ringing for the rest of this tab at once', async () => {
-    // A direct call without a ring event: the calls still say it rings
     showWithTheTab()
     expect(await screen.findByText('tab: ringing')).not.toBeNull()
 
@@ -356,12 +343,10 @@ describe('the ring of a call', () => {
     expect(mockStopRing).toHaveBeenCalled()
   })
 
-  // D652: if the rule cannot be read, the app rings
   it('rings when « Do not disturb » cannot be read', async () => {
     const read = jest
       .spyOn(mockApp.notifications, 'fetchDoNotDisturb')
       .mockRejectedValue(new Error('offline'))
-    // As the app builds it (main.tsx): a failed read is not tried again
     show(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
 
     expect(await ringShown()).not.toBeNull()
@@ -614,8 +599,6 @@ describe('the ring of a call', () => {
     expect(mockTell).not.toHaveBeenCalled()
   })
 
-  // Bug of 2026-11-26 (Clément): « when another person joined the call, I
-  // got two rings ». A call rings once, whoever joins it meanwhile.
   describe('someone else joins the call that rings', () => {
     const MARIE = '@marie:t'
     const ALICE = '@alice:t'
@@ -638,8 +621,6 @@ describe('the ring of a call', () => {
       })
     }
 
-    // As the app on a change of the people in a call (LiveUpdates): every
-    // query of the calls is read again
     const joins = async (
       client: QueryClient,
       people: string[]
@@ -1117,13 +1098,6 @@ describe('the ring of a call', () => {
   })
 })
 
-/*
- * Need of 2026-11-11 (Clément, D657, D658): answering a ring joins through
- * the one decision of `useJoinCall`: in the frame of Meet only with the
- * switch `meetIframe` on, never under `/embed/`; the click on the system
- * notification (no click on the page) is the same answer, so the same
- * decision.
- */
 describe('answering a ring and the frame of Meet', () => {
   const FLAG = 'twake-chat.dev.meetIframe'
   const inFrameOfTheAnswer = (): unknown => mockJoin.mock.calls[0]?.[5]

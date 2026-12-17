@@ -9,14 +9,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 import { AddAccountDialog } from './AddAccountDialog'
 import { resolveClickTarget } from './analyticsCapture'
 
-/*
- * Need of 2026-11-09 (Clément): « every button is tracked », by a static id
- * that never names a person, a room or anything a server chose. The sign-in
- * providers of a homeserver are its own (`/login`): a click on one is told
- * by one id for all of them, never by the id the server gave its provider.
- */
-
-// Lowercase letters and a dash: an id built from them would pass as static
 const PROVIDERS = [
   { id: 'oidc-zorgidp', name: 'Zorg' },
   { id: 'oidc-quillonidp', name: 'Quillon' }
@@ -46,7 +38,6 @@ jest.mock('@/app/session', () => ({
   })
 }))
 
-/** The buttons of the providers, once the server is named. */
 async function providerButtons(): Promise<HTMLElement[]> {
   renderInChatApp(
     <AddAccountDialog onClose={() => undefined} initialServer="zorghs.test" />,
@@ -63,7 +54,6 @@ describe('the sign-in providers of an added account', () => {
 
     const targets = buttons.map(button => resolveClickTarget(button)?.target)
 
-    // Its own, not the one of the dialog around it
     for (const button of buttons) {
       expect(button.closest('[data-testid]')).toBe(button)
     }

@@ -1,4 +1,3 @@
-// Users of the stack of e2e/docker, signed in by password, each with the app.
 import { createClient } from 'matrix-js-sdk'
 
 import { wait } from '@/adapters/http'
@@ -18,11 +17,9 @@ const POLL_TIMEOUT_MS = 40_000
 export interface ChatUser {
   chat: MatrixChat
   app: ChatApp
-  /** What this device has read, as the browser keeps it in IndexedDB. */
   searchIndex: InMemorySearchIndex
 }
 
-/** Polls until `read` gives a value: the sync brings events with a delay. */
 export async function waitFor<T>(
   read: () => Promise<T | null | false | undefined>
 ): Promise<T> {
@@ -35,19 +32,12 @@ export async function waitFor<T>(
   }
 }
 
-/**
- * A new user signed in on a first device; `options.isNewDevice` signs an
- * existing user in on one more device instead.
- */
 export async function startUser(
   username: string,
   options: {
     isNewDevice?: boolean
-    /** The user does not prove who they are again (a popup closed). */
     refusesReauthentication?: boolean
-    /** How long the user takes to prove who they are (an SSO popup). */
     proofDelayMs?: number
-    /** The room on screen when the page starts. */
     openRoomId?: string
   } = {}
 ): Promise<ChatUser> {
@@ -69,7 +59,6 @@ export async function startUser(
       useIndexedDB: false,
       searchIndex,
       ...(options.openRoomId && { openRoomId: options.openRoomId }),
-      // The test users have a password: it proves who they are again
       reauthenticate: async makeRequest => {
         try {
           await makeRequest(null)
@@ -104,7 +93,6 @@ export async function startUser(
   return { chat, app, searchIndex }
 }
 
-/** A room of `owner` that `member` joined, encrypted or not, ready to send. */
 export async function makeSharedRoom(
   owner: ChatUser,
   member: ChatUser,
@@ -112,8 +100,6 @@ export async function makeSharedRoom(
 ): Promise<string> {
   const roomId = (
     await owner.chat.client.createRoom({
-      // As the app creates rooms (D17): any member may announce a call or
-      // the commands of a bot
       ...buildCreateRoomOptions({
         name: isEncrypted ? 'Encrypted' : 'Plain',
         topic: '',
@@ -133,7 +119,6 @@ export async function makeSharedRoom(
     })
   ).room_id
   await member.chat.client.joinRoom(roomId)
-  // A room appears before its state: wait for what sending depends on
   for (const user of [owner, member]) {
     await waitFor(() =>
       Promise.resolve(

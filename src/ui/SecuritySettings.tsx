@@ -47,21 +47,17 @@ import {
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
-/** The devices of the user, their trust, and the reset of the identity. */
 export function SecuritySettings(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
-  // The same space above the line of a section as under it
   const gap = useSettingsGap()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  // One device, or all the others at once (as the Flutter client offers)
   const [removing, setRemoving] = useState<{
     ids: string[]
     title: string
   } | null>(null)
   const [renaming, setRenaming] = useState<Device | null>(null)
-  // The device to block, or to unblock (`isBlocked`: it is blocked now)
   const [blocking, setBlocking] = useState<Device | null>(null)
   const [isResetting, setIsResetting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -69,7 +65,6 @@ export function SecuritySettings(): ReactElement {
   const [isReset, setIsReset] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const { data: security } = useQuery(deviceSecurityQuery(app, accountKey))
-  // The same rule as the banner, which can be closed: this is the way back
   const canVerify =
     security !== undefined &&
     !security.isDeviceVerified &&
@@ -132,10 +127,7 @@ export function SecuritySettings(): ReactElement {
         )
     }
   })
-  // The notification services leave the list: no verification can reach them
   const listed = devices.filter(device => !isNotificationService(device))
-  // « Sign out all others » spares them: it could cut the notifications of
-  // the phone (they stay removable one by one, in their group)
   const others = listed.filter(device => !device.isCurrent)
   const reset = useMutation({
     mutationFn: () =>
@@ -154,7 +146,6 @@ export function SecuritySettings(): ReactElement {
   })
 
   const label = (device: Device): string => device.name ?? t('devices.unnamed')
-  // The dialog of the verification takes over once the request is sent
   const askVerification = async (deviceId: string | null): Promise<void> => {
     const result = await app.encryption.verification.request(
       deviceId,
@@ -209,7 +200,6 @@ export function SecuritySettings(): ReactElement {
       />
       <SettingHelper>{t('settings.privateReceiptsHelp')}</SettingHelper>
       <SettingHelper>{t('devices.help')}</SettingHelper>
-      {/* The button acts on the devices: it sits right under them */}
       {canVerify ? (
         <Stack direction="row">
           <Button
@@ -358,14 +348,6 @@ export function SecuritySettings(): ReactElement {
   )
 }
 
-/**
- * The recovery key ToM keeps (D14), as in the Flutter client: masked, copied
- * after a warning. Only whether there is one is kept in memory; the key
- * itself is fetched again for the copy and dropped at once. A key that no
- * longer opens the secret storage is not offered: the row says so (#1571);
- * while the check runs, or when it cannot tell, the copy stays.
- * Used by: SecuritySettings.
- */
 function RecoveryKeyRow({
   onProblem
 }: {
@@ -383,9 +365,6 @@ function RecoveryKeyRow({
       fetchRecoveryKey ? (await fetchRecoveryKey()) !== null : false,
     enabled: fetchRecoveryKey !== null
   })
-  // Whether that key still opens the secret storage (#1571): a reset by
-  // another client leaves ToM a key that opens nothing. Under the key above,
-  // so that it follows the sync too and a reset elsewhere shows up
   const checkKeptKey = app.encryption.checkKeptKey
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- checkKeptKey comes from app, which accountKey already names
   const { data: match } = useQuery({
@@ -395,8 +374,6 @@ function RecoveryKeyRow({
   })
   if (!fetchRecoveryKey || !hasKey) return null
   if (match === 'stale') {
-    // Neither the key nor its copy: pasted in « Verify this device », it
-    // would only be refused
     return (
       <SettingsSection
         title={t('recoveryKey.title')}
@@ -427,7 +404,6 @@ function RecoveryKeyRow({
     <SettingsSection title={t('recoveryKey.title')} data-testid="recovery-key">
       <SettingHelper>{t('recoveryKey.explain')}</SettingHelper>
       <Stack direction="row" gap={2} align="center">
-        {/* Groups of four bullets, so that the row wraps and Copy stays on screen at 360 px */}
         <Typography aria-hidden="true">
           {Array.from({ length: 8 }, () => '\u2022'.repeat(4)).join(' ')}
         </Typography>
@@ -462,7 +438,6 @@ function RecoveryKeyRow({
   )
 }
 
-/** The name of a device, seen by the user only, as Flutter lets them set. */
 function RenameDialog({
   device,
   onClose,
@@ -520,11 +495,9 @@ function RenameDialog({
   )
 }
 
-/** A blocked person as a row of the contact list: avatar, name, Matrix id. */
 function IgnoredPerson({ userId }: { userId: string }): ReactElement {
   const { app, accountKey } = useChatApp()
   const { data: person } = useQuery(personQuery(app, accountKey, userId))
-  // The directory may not know them: the Matrix id stands for the name
   const name = person?.displayName ?? userId
   return (
     <Stack direction="row" align="center" grow gap={2}>
@@ -532,7 +505,6 @@ function IgnoredPerson({ userId }: { userId: string }): ReactElement {
       <ListItemText
         primary={name}
         secondary={name === userId ? undefined : userId}
-        // A long id wraps instead of being cut
         slotProps={{
           primary: { sx: { overflowWrap: 'anywhere' } },
           secondary: { sx: { overflowWrap: 'anywhere' } }
@@ -542,7 +514,6 @@ function IgnoredPerson({ userId }: { userId: string }): ReactElement {
   )
 }
 
-/** The people whose messages the user hides, as Flutter lists them. */
 function IgnoredPeople({
   onProblem
 }: {
@@ -597,14 +568,9 @@ function IgnoredPeople({
   )
 }
 
-/**
- * The public key of this device, as Flutter shows it, in groups of four
- * (as Element does) to compare it by eye with another client.
- */
 function OwnDeviceKey(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  // Refused clipboard: the key is on the screen to copy by hand
   const { isCopied, copy } = useCopy()
   const { data: key = null } = useQuery({
     queryKey: chatKeys.ownDeviceKey(accountKey),

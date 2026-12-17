@@ -9,15 +9,8 @@ import { formatFileSize } from './format'
 import { type OutgoingFile } from './outgoingFiles'
 import { useI18n } from './useI18n'
 
-// The size of a picture in a message (MessageItem): the bubble keeps it
 const PREVIEW_SIDE = 320
 
-/**
- * The files going up, as bubbles in the timeline, each with its progress, a
- * button to stop it, and, once failed, to send it again or drop it.
- *
- * Used by: useAttachmentSender (its `outgoing`).
- */
 export function OutgoingList({
   entries,
   currentId,

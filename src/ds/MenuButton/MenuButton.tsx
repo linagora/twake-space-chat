@@ -1,6 +1,3 @@
-// Local design system: the small text button that opens a menu of choices,
-// its current value and a chevron (the role of a member). Candidate for
-// twake-ui.
 import { type ComponentProps, type ReactElement } from 'react'
 
 import { Icon } from '@linagora/twake-icons'

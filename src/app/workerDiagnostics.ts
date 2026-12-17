@@ -9,32 +9,16 @@ import { ACCOUNT_NOT_RUNNING } from './rpc'
 
 const MAX_WAITING = 100
 
-/** What a served method met that is no bug, or null. */
 function expectedFailure(error: unknown): string | null {
   if (!(error instanceof Error)) return null
-  // By name: the SDK writes it as a literal, which the build keeps
   if (error.name === 'ConnectionError') return 'connection lost'
   if (isKeysStoreTaken(error)) return 'keys store taken'
   if (error.message === ACCOUNT_NOT_RUNNING) return 'account not running'
   return null
 }
 
-/**
- * The diagnostics of the shared worker: it reports through a tab, which
- * holds the error reporting. While no tab is attached the reports wait, the
- * newest 100, and go to the next one. A report crosses the port as a plain
- * error of name and message, which clones whatever the failure was.
- */
 export function createWorkerDiagnostics(): Diagnostics & {
   attach(tab: Diagnostics): () => void
-  /**
-   * A method the worker serves threw: the page reports it too, though its
-   * caller may swallow the rejection. The method name alone, never the
-   * account or the arguments (D40). A lost connection, or the keys store taken by
-   * another build (D124, the page reloads), or a call on an account the worker
-   * does not run (a worker WebKit relaunched, Sentry 432), is no bug: it leaves a breadcrumb
-   * (operation `warn`), the trail of a later error.
-   */
   reportServed(error: unknown, target: string, method: string): void
 } {
   const tabs = new Set<Diagnostics>()
@@ -76,10 +60,6 @@ export function createWorkerDiagnostics(): Diagnostics & {
   }
 }
 
-/**
- * The SDK's errors go to the page as reports, its warnings as breadcrumbs
- * (operation `warn`): the trail of the error that follows, no issue of their own.
- */
 export function wireSdkSinks(diagnostics: Diagnostics): void {
   setSdkErrorSink((message, cause) => {
     diagnostics.report(new Error(message), {

@@ -27,10 +27,6 @@ import { chatKeys, membersQuery } from './queries'
 import { roleKey } from './roleKey'
 import { useI18n } from './useI18n'
 
-/**
- * « Transfer ownership » (D95) or « Add an owner » (room v12) from « Edit »
- * (D346): one member picked among those who may take it, then confirmed.
- */
 export function RoomOwnershipDialog({
   roomId,
   action,
@@ -61,7 +57,6 @@ export function RoomOwnershipDialog({
         member.name.toLowerCase().includes(needle) ||
         member.userId.toLowerCase().includes(needle))
   )
-  // Nobody else in the room: say so rather than show an empty area
   const isAlone = candidates.length === 0 && needle === ''
   const people: Contact[] = candidates.map(member => ({
     userId: member.userId,
@@ -72,7 +67,6 @@ export function RoomOwnershipDialog({
     phones: [],
     avatarUrl: member.avatarUrl
   }))
-  // Those who cannot take it (already owners) show their role, greyed
   const locked = new Map(
     candidates
       .filter(member => !canTakeOwnership(member, permissions, false))
@@ -88,7 +82,6 @@ export function RoomOwnershipDialog({
   )
   const confirm = async (): Promise<void> => {
     if (!targetId) return
-    // The confirmation closes first: the picker waits, its button off
     setIsSaving(true)
     const result =
       action === 'transfer'

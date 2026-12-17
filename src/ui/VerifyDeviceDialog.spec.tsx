@@ -6,13 +6,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 
 import { VerifyDeviceDialog } from './VerifyDeviceDialog'
 
-/*
- * Need of 2026-12-03 (Emil audit, mobile-native §4): the recovery key is a
- * string of letters and digits in groups, not words. A phone keyboard that
- * capitalises it, corrects it or underlines it turns a right key into a
- * wrong one.
- */
-
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))

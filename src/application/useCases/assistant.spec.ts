@@ -22,10 +22,8 @@ const BOT = {
   deviceId: 'BOTDEVICE',
   masterKey: 'master-key-of-the-bot'
 }
-/** The same bot after its agent made it a new device and identity. */
 const ROTATED = { ...BOT, deviceId: 'NEWDEVICE', masterKey: 'new-master-key' }
 
-/** ToM, giving `answer()` at each request; `calls` in order. */
 function tomGiving(
   answer: () => Promise<MyBotAnswer>
 ): BotProvisioning & { calls: string[] } {
@@ -48,14 +46,12 @@ function tomGiving(
   }
 }
 
-/** Lets the passes in progress end: they only wait on promises. */
 function settle(): Promise<void> {
   return new Promise(resolve => {
     setTimeout(resolve, 0)
   })
 }
 
-/** `created`: the bot ToM makes when the user activates their assistant. */
 function setup(
   bot: MyBotAnswer = BOT,
   created: MyBot | null = null
@@ -98,7 +94,6 @@ function setup(
 }
 
 describe('my assistant', () => {
-  /** « My assistant », ToM giving `tom`'s answers, the bot as it attests. */
   function openingWith(tom: BotProvisioning): {
     analytics: InMemoryAnalytics
     encryption: InMemoryEncryption
@@ -132,9 +127,7 @@ describe('my assistant', () => {
       { userId: BOT.userId, deviceId: BOT.deviceId }
     ])
     expect(roomManagement.directWith).toEqual([BOT.userId])
-    // Encrypted from its creation, as a direct conversation no longer is (D203)
     expect(roomManagement.encryptedDirects).toEqual([BOT.userId])
-    // Its home channel from the first opening (no /sethome to type)
     expect(botProvisioning.homeRooms).toEqual([`!dm-${BOT.userId}`])
     expect(analytics.events.map(event => event.name)).toEqual([
       'assistant_opened'
@@ -145,7 +138,6 @@ describe('my assistant', () => {
     const { encryption, roomManagement, analytics } = setup()
     encryption.masterKeys.set(BOT.userId, BOT.masterKey)
     const open = makeOpenMyAssistant({
-      // ToM records the home once the bot has joined: here, never
       botProvisioning: {
         fetchMyBot: () => Promise.resolve(BOT),
         ensureMyBot: () => Promise.resolve(BOT),
@@ -173,7 +165,6 @@ describe('my assistant', () => {
 
     expect(result).toEqual({ ok: false, error: 'bot_identity_mismatch' })
     expect(botProvisioning.homeRooms).toEqual([])
-    // The room made to read its keys is left at once
     expect(roomManagement.left).toEqual([`!dm-${BOT.userId}`])
     expect(analytics.events.at(-1)).toEqual({
       name: 'assistant_open_failed',
@@ -207,13 +198,11 @@ describe('my assistant', () => {
       ok: true,
       roomId: `!dm-${BOT.userId}`
     })
-    // What ToM gave before is forgotten: the bot may be deleted since
     expect(tom.calls).toEqual(['fetch', 'forget', 'fetch'])
     expect(roomManagement.directWith).toEqual([BOT.userId])
   })
 
   it('makes no room with an assistant ToM no longer has', async () => {
-    // ToM gave the bot before its owner deleted it (/delete)
     const answers: MyBotAnswer[] = [BOT, 'not_activated']
     const tom = tomGiving(() => Promise.resolve(answers.shift() ?? null))
     const { open, roomManagement, encryption, analytics } = openingWith(tom)
@@ -289,8 +278,6 @@ describe('activate my assistant', () => {
       { userId: BOT.userId, deviceId: BOT.deviceId }
     ])
     expect(botProvisioning.homeRooms).toEqual([`!dm-${BOT.userId}`])
-    // Whether the opening counts is the need of the app assembly, see
-    // createChatApp.assistantAnalytics.spec.ts: not here
     expect(analytics.events.map(event => event.name)).toContain(
       'assistant_activated'
     )
@@ -344,10 +331,6 @@ describe('activate my assistant', () => {
 })
 
 describe('my assistant, once it left its room', () => {
-  /**
-   * Asks ToM again, ToM giving `answers` in turn, the last one again and
-   * again. What it gave in the end, its requests and the waits between.
-   */
   async function askingAgain(...answers: MyBotAnswer[]): Promise<{
     answer: MyBotAnswer
     calls: string[]
@@ -377,7 +360,6 @@ describe('my assistant, once it left its room', () => {
     )
 
     expect(answer).toBe('not_activated')
-    // What ToM gave before is forgotten at each request
     expect(calls).toEqual([
       'forget',
       'fetch',
@@ -424,7 +406,6 @@ describe('the keys of my assistant', () => {
     encryption.changeIdentity(BOT.userId)
     await settle()
 
-    // The answer ToM gave before is forgotten first
     expect(tom.calls).toEqual(['forget', 'fetch'])
     expect(encryption.trustedDevices).toEqual([
       { userId: BOT.userId, deviceId: ROTATED.deviceId }
@@ -442,7 +423,6 @@ describe('the keys of my assistant', () => {
     await settle()
 
     expect(encryption.trustedDevices).toEqual([])
-    // The change stays for the user to see
     expect(encryption.changedIdentities.has(BOT.userId)).toBe(true)
   })
 
@@ -482,7 +462,6 @@ describe('the keys of my assistant', () => {
     const { encryption, onChange } = watching(tom)
     encryption.masterKeys.set(BOT.userId, ROTATED.masterKey)
 
-    // A new device and a new identity: several events while ToM answers
     encryption.changeIdentity(BOT.userId)
     encryption.changeIdentity(BOT.userId)
     encryption.changeIdentity(BOT.userId)

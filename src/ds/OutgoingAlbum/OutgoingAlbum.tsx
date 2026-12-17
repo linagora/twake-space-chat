@@ -1,8 +1,3 @@
-// Local design system: the images and videos the user is sending together,
-// shown at once at the end of the timeline as the one album they become (D89):
-// a grid of tiles drawn from the files themselves, each under the ring of its
-// own upload with a button to stop it, and the caption under the grid. A tile
-// that failed offers to try again or to drop it (D322). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -21,25 +16,19 @@ import { PlayArrow } from '../icons'
 export interface OutgoingAlbumTile {
   id: string
   kind: 'image' | 'video'
-  /** An object URL of the file. */
   src: string | null
   name: string
-  /** 0 to 100 of the file going up, null before the first byte. */
   progress: number | null
-  /** Up already: no ring. */
   isUploaded: boolean
   isFailed: boolean
 }
 
 export interface OutgoingAlbumProps {
   tiles: readonly OutgoingAlbumTile[]
-  /** The text under the grid; empty for none. */
   caption: string
   labels: {
-    /** « Sending the file… ». */
     sending: string
     cancel: string
-    /** « Not sent. ». */
     failed: string
     retry: string
     discard: string
@@ -47,7 +36,6 @@ export interface OutgoingAlbumProps {
   onCancel: (id: string) => void
   onRetry: (id: string) => void
   onDiscard: (id: string) => void
-  /** « All on the left »: stands at the left edge of a flat row's content. */
   isStart?: boolean
 }
 
@@ -83,7 +71,6 @@ function Tile({
         <Box
           component={tile.kind === 'video' ? 'video' : 'img'}
           src={tile.src}
-          // The first frame of a video, muted and never played here
           {...(tile.kind === 'video'
             ? { muted: true, playsInline: true, preload: 'metadata' }
             : { alt: tile.name })}
@@ -206,7 +193,6 @@ export function OutgoingAlbum({
         display: 'flex',
         flexDirection: 'column',
         alignItems: isStart ? 'flex-start' : 'flex-end',
-        // px, not spacing units: the spec reads a computed length
         px: `${String(ROW_PADDING_PX)}px`,
         ...(isStart ? { pl: `${String(flatContentEdge(AVATAR_SIZE))}px` } : {}),
         py: 0.5

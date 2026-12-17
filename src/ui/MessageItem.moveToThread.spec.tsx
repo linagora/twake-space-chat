@@ -1,19 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-20: a user replied to a message in the main timeline but a
-// thread would have been better. The « … » menu of the message offers « Move
-// to thread » (`chat.moveToThread`, in the section of « Start a thread » and
-// « Edit ») on a reply of the user whose quoted message still stands, in the
-// conversation (not inside a thread), where the user may post and delete it.
-// Anywhere else it is absent, not disabled. Once moved, the window of the
-// thread opens; a move that fails says so in a toast. `t` answers its key,
-// followed by the values it was given.
-//
-// Widened by Clément, 2026-11-25 (« Oui je pense » to « any of your
-// messages, choosing the thread »): offered on any message of the user. A
-// reply whose quoted message still stands moves at once, as before; any
-// other message opens the dialog « Move to thread » listing the threads of
-// the room, most recently active first, the one rooted on the message itself
-// left out; the thread chosen gets the message and opens.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type ChatApp } from '@/app/createChatApp'
@@ -53,7 +38,6 @@ const question = aMessage({
   sentAt: 1
 })
 
-/** A reply of the user to the question, sent, in the conversation. */
 const aReply = (overrides: Partial<Message> = {}): Message =>
   aMessage({
     id: '$m',
@@ -71,7 +55,6 @@ const aReply = (overrides: Partial<Message> = {}): Message =>
     ...overrides
   })
 
-/** What a member who may post and delete their message gets. */
 const actions = (overrides: Partial<MessageActions> = {}): MessageActions => ({
   onReply: jest.fn(),
   onDelete: jest.fn(),
@@ -99,17 +82,13 @@ function renderReply({
 }: {
   message?: Message
   given?: MessageActions
-  /** Inside the window of a thread: no `onOpenThread`. */
   inThread?: boolean
-  /** The threads of the room. */
   threads?: readonly ThreadSummary[]
-  /** Their root messages, in the conversation. */
   roots?: readonly Message[]
 } = {}): Shown {
   stubMediaBrowser()
   const repository = new InMemoryChatRepository({
     rooms: [aRoom({ id: ROOM })],
-    // A joined room always has its info: the view of the room reads it
     infos: [
       {
         roomId: ROOM,
@@ -141,9 +120,7 @@ function renderReply({
   return { repository, onOpenThread, app }
 }
 
-/** Opens the « … » menu of the message; its « Copy message link » shows it is open. */
 async function openMenu(): Promise<void> {
-  // The toolbar is mounted for the message the pointer is on
   hoverOn(await screen.findByRole('article'))
   await act(async () => {
     fireEvent.click(await screen.findByTestId('message-more'), { detail: 1 })
@@ -334,7 +311,6 @@ describe('« Move to thread » in the menu of a message', () => {
 
 describe('« Move to thread » of a message that answers nothing: the thread is chosen', () => {
   const TEXT = 'at noon, downstairs'
-  /** A message of the user, sent in the conversation, quoting nothing. */
   const plain = aReply({ replyTo: null })
   const tripRoot = aMessage({
     id: '$trip',
@@ -383,7 +359,6 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
       ...overrides
     })
 
-  /** Clicks « Move to thread » in the menu; the dialog it opens. */
   async function openDialog(): Promise<HTMLElement> {
     await openMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: MOVE }), {
@@ -462,13 +437,10 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
       name: name => name.includes(long)
     })
     expect(option).toBe(options(dialog)[0])
-    // One line with an ellipsis: the noWrap text of MUI
     const title = within(option).getByText(long)
     expect(title.closest('.MuiTypography-noWrap')).not.toBeNull()
   })
 
-  // D632: a name with no break (a bridged id, a long German word) never
-  // pushes the option wider than the dialog: it wraps anywhere or is cut.
   it('keeps the name of an author with no break inside its option', async () => {
     const author = 'Benachrichtigungseinstellungen'.repeat(4)
     renderPlain({
@@ -536,8 +508,6 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
 
     const dialog = await openDialog()
 
-    // The shared empty state of the app (ds/EmptyState, inline), as the
-    // design check of 2026-11-25 asks
     const empty = await within(dialog).findByTestId('move-to-thread-empty')
     expect(empty.textContent).toContain('chat.moveToThreadNoThreads')
     expect(within(empty).getByRole('presentation')).toBeTruthy()
@@ -582,8 +552,6 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
     )
   }, 30_000)
 
-  // Design check of 2026-11-25: closed as its sibling « Move to space », by
-  // the cross of its title (ClosableDialogTitle), with no footer
   it('moves nothing on the close cross of its title, and closes', async () => {
     const { repository, onOpenThread } = renderPlain()
     const dialog = await openDialog()

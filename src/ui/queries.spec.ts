@@ -89,7 +89,6 @@ describe('refreshAccount', () => {
 })
 
 describe('the registry of keys and the sync', () => {
-  // What the former denylist held: everything else was refreshed
   const NOT_FROM_SYNC = [
     'media',
     'mediaOrigin',
@@ -100,53 +99,26 @@ describe('the registry of keys and the sync', () => {
     'ownProfileEditable',
     'sharedSettings',
     'status',
-    // From Twake Calendar, not the sync (D925)
     'busy',
     'myBot',
-    // The bots of the owner, read on their screen (D946)
     'bots',
-    // Asks Drive, not the sync: fresh 60 s, a save updates it in place (D904)
     'drive-saves',
     'spaceChildren',
-    // The directory listing is not in the sync: Edit reads it, a save refreshes it (D516)
     'room-access',
-    // Set by the poll of LiveUpdates; a preview does not change (D531)
     'presence',
     'link-preview',
-    // The card of a message a link points at: a message the reader cannot
-    // read is asked to the server each time, one GET per card on screen at
-    // each sync otherwise; read once, as the preview of a web link (D531)
     'linked-message',
-    // A room the user is not in: read once, maybe from another server
     'roomPreview',
-    // Lives through subscribeDoNotDisturb: a refetch at each sync would
-    // flicker between the PUT and its echo (D652)
     'doNotDisturb',
-    // Read once per opening of « Schedule a meeting »: a refresh would reload
-    // the form of Calendar and count it opened twice
     'meeting-attendees',
-    // The options of a board for the menus of a task card: read when a menu
-    // opens, kept five minutes
     'task-options',
-    // Its read may send one uncached `/messages` per room of two with the
-    // person: read when a room opens, never at each sync (D774)
-    // The devices of the machine, no account: read when the pre-call opens
     'pre-call-devices',
     'conversation-of',
-    // The server's list of delayed events (#1185): a refresh at each sync
-    // would cost a GET each time. The list of a room is read again when a
-    // message reaches it (the specs of ScheduledMessagesView and of the
-    // composer), whether the server schedules does not change
     'canSchedule',
     'scheduled',
-    // The sender of a shared mail and the service of the intent: read once
-    // per opening of the screen, a sync does not change them
     'mail-sender',
     'intent-service',
-    // The card of a task a message links to: read once when shown, Tasks is
-    // not refetched at each sync
     'task',
-    // The card of a Drive share: read from Drive, never by the Matrix sync
     'drive-share'
   ]
   const keys = Object.values(chatKeys).map(make =>
@@ -227,7 +199,6 @@ describe('the unread thread windows', () => {
 describe('a change that comes during the first read of a query', () => {
   const CHANGE = { kind: 'timeline', roomId: '!r' } as const
 
-  /** A read of the app whose first answer is held, the next ones immediate. */
   function heldRead<T>(answer: T): {
     read: jest.Mock<Promise<T>, []>
     answerFirst: () => void
@@ -245,13 +216,11 @@ describe('a change that comes during the first read of a query', () => {
     return { read, answerFirst }
   }
 
-  /** An app that reads only what the case says. */
   const appReading = (reads: Partial<ChatApp['messages']>): ChatApp => ({
     ...({} as ChatApp),
     messages: { ...({} as ChatApp['messages']), ...reads }
   })
 
-  /** Every read on its way has answered, and nothing started one since. */
   const settled = async (queryClient: QueryClient): Promise<void> => {
     for (let turn = 0; turn < 5; turn += 1) {
       await new Promise(resolve => setTimeout(resolve, 0))
@@ -260,7 +229,6 @@ describe('a change that comes during the first read of a query', () => {
     }
   }
 
-  /** The view of the room `!r` on screen, its first read on its way. */
   function showView(): {
     queryClient: QueryClient
     read: jest.Mock
@@ -281,7 +249,6 @@ describe('a change that comes during the first read of a query', () => {
 
     void refreshChanges(queryClient, 'a', [CHANGE])
     await new Promise(resolve => setTimeout(resolve, 0))
-    // Nothing new is asked while the first read is on its way
     expect(read).toHaveBeenCalledTimes(1)
     answerFirst()
     await settled(queryClient)
@@ -329,7 +296,6 @@ describe('a change that comes during the first read of a query', () => {
   })
 })
 
-// A cancelled read still runs in the shared worker, and may ask the server
 describe('the reads in flight when the first sync is read', () => {
   const ROOM = '!r:x'
   const FIRST_SYNC = [
@@ -337,7 +303,6 @@ describe('the reads in flight when the first sync is read', () => {
     { kind: 'timeline', roomId: ROOM }
   ] as const
 
-  /** How many times each view on screen was read, the first read never over. */
   const readsAfterFirstSync = async (): Promise<Record<string, number>> => {
     const queryClient = new QueryClient()
     const views = {

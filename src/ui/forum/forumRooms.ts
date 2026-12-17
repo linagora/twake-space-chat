@@ -1,6 +1,5 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 
-/** Whether the room is a forum (D949), by the room list; false while it is not read. */
 export function isForumRoom(
   entries: readonly RoomListEntry[] | undefined,
   roomId: string

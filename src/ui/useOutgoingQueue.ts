@@ -16,14 +16,6 @@ import {
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The files confirmed and going up, one at a time: `outgoing` is what the
- * timeline shows until each message arrives, `progress` (0 to 100, null
- * before the first byte) is that of `currentId`. A failure goes to `report`.
- * It keeps the queue in a ref (a promise chain) and the entries in state.
- *
- * Used by: useAttachmentSender.
- */
 export function useOutgoingQueue(
   roomId: string,
   threadId: string | null,
@@ -48,13 +40,9 @@ export function useOutgoingQueue(
   const queryClient = useQueryClient()
   const [outgoing, setOutgoing] = useState<readonly OutgoingFile[]>([])
   const [progress, setProgress] = useState<number | null>(null)
-  // The file going up now: the others wait their turn
   const [currentId, setCurrentId] = useState<string | null>(null)
-  // Uploads go one at a time: they share the progress
   const lastUpload = useRef<Promise<void>>(Promise.resolve())
-  // Stopped before their turn came
   const stopped = useRef(new Set<string>())
-  // The previews still shown when the pane closes are released
   const shown = useRef(outgoing)
   shown.current = outgoing
   useEffect(
@@ -102,9 +90,6 @@ export function useOutgoingQueue(
         }
       }
     )
-    // Its message is in the timeline: the room's view is read again before
-    // the bubble goes, so that nothing (an empty-chat card) shows between
-    // them until the refresh of the whole account (LiveUpdates, D513)
     if (result.ok)
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
@@ -123,7 +108,6 @@ export function useOutgoingQueue(
     )
   }
 
-  /** Goes up after the files before it. */
   const upload = (entry: OutgoingFile): void => {
     lastUpload.current = lastUpload.current
       .then(() => {
@@ -168,7 +152,6 @@ export function useOutgoingQueue(
     })
   }
 
-  /** The user stops a file going up, or waiting its turn. */
   const stop = (entry: OutgoingFile): void => {
     stopped.current.add(entry.id)
     void app.attachments.cancelAttachment(entry.id)
@@ -183,7 +166,6 @@ export function useOutgoingQueue(
     upload(again)
   }
 
-  /** A failed file the user drops: nothing was sent. */
   const discard = (entry: OutgoingFile): void => {
     report(null)
     drop(entry)

@@ -1,13 +1,3 @@
-/**
- * Calls between the tabs and the shared worker that holds the Matrix client
- * (DECISION.md D19): each side serves objects and calls those of the other,
- * by name, over one message port. Every method answers a promise, except the
- * `subscribe…` ones, which answer their unsubscribe at once as the ports do.
- * A function given as an argument (a listener, `onProgress`) is called back
- * through the port. An error keeps its name, message and cloneable fields.
- */
-
-/** What a `MessagePort` and a worker's `self` have in common. */
 export interface RpcPort {
   postMessage(message: unknown, transfer?: Transferable[]): void
   addEventListener(
@@ -32,12 +22,7 @@ type RpcMessage =
   | { kind: 'release'; id: number }
 
 export interface Rpc<Remote> {
-  /** The object the other side serves under this name. */
   remote<Name extends keyof Remote & string>(target: Name): Remote[Name]
-  /**
-   * Unsubscribes what the other side subscribed, and fails the calls still
-   * waiting for its answer: it went away.
-   */
   dispose(): void
 }
 
@@ -59,12 +44,8 @@ function deserializeError(fields: Record<string, unknown>): Error {
   return Object.assign(new Error(String(message)), rest)
 }
 
-// The methods whose answer holds freshly downloaded bytes: handed over, not
-// copied (a copy doubles the peak of a video). ponytail: by name; never add a
-// method that keeps the bytes it answers.
 const BYTE_METHODS = new Set(['fetchAttachmentContent', 'fetchMedia'])
 
-/** The buffers of the typed arrays held by an answer, one level deep. */
 function byteBuffers(value: unknown): Transferable[] {
   if (typeof value !== 'object' || value === null) return []
   return Object.values(value).flatMap(field =>
@@ -74,18 +55,13 @@ function byteBuffers(value: unknown): Transferable[] {
   )
 }
 
-// ponytail: told apart by name; a port method that answers its unsubscribe
-// at once must be called subscribe…
 function isSubscription(method: string): boolean {
   return method.startsWith('subscribe')
 }
 
-/** `Remote`: the objects the other side serves, by name. */
 export function connectRpc<Remote>(
   port: RpcPort,
-  /** The object this side serves under a name, looked up at each call. */
   served: (target: string) => object | undefined,
-  /** A method this side serves threw: the caller gets the rejection anyway. */
   onServedError?: (error: unknown, target: string, method: string) => void
 ): Rpc<Remote> {
   let nextId = 1
@@ -93,10 +69,8 @@ export function connectRpc<Remote>(
     number,
     { resolve: (value: unknown) => void; reject: (error: Error) => void }
   >()
-  // The functions given to the other side, by id, and the calls they belong to
   const callbacks = new Map<number, (...args: unknown[]) => unknown>()
   const callbacksOfCall = new Map<number, number[]>()
-  // What the other side subscribed here, by the id of its call
   const unsubscribes = new Map<number, () => void>()
   const released = new Set<number>()
 
@@ -199,7 +173,6 @@ export function connectRpc<Remote>(
     remote: <Name extends keyof Remote & string>(target: Name): Remote[Name] =>
       new Proxy({} as Remote[Name] & object, {
         get: (_, method) => {
-          // Not a promise: `await` and `Promise.resolve` look for `then`
           if (typeof method !== 'string' || method === 'then') return undefined
           return (...args: unknown[]): unknown => {
             if (isSubscription(method)) {
@@ -218,7 +191,6 @@ export function connectRpc<Remote>(
     dispose: () => {
       for (const unsubscribe of unsubscribes.values()) unsubscribe()
       unsubscribes.clear()
-      // The other side is gone: what waits for its answer would wait forever
       for (const waiting of pending.values()) {
         waiting.reject(new Error('rpc_disposed'))
       }
@@ -227,13 +199,8 @@ export function connectRpc<Remote>(
   }
 }
 
-/** A call on the port of an account the worker does not run. */
 export const ACCOUNT_NOT_RUNNING = 'account_not_running'
 
-/**
- * The rpc target of a port of an account: the name of the port, a space,
- * the user id (a space is in no user id).
- */
 export function accountTarget(service: string, userId: string): string {
   return `${service} ${userId}`
 }

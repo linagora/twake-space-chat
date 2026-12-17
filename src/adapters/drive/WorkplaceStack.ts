@@ -6,26 +6,13 @@ import { expected } from '@/domain/expected'
 
 import { exchangeRenewing } from './tokenExchange'
 
-/** What the stack of the workplace needs of the Twake SSO session. */
 export interface DriveSso {
   getIdToken: () => string | null
   getEmail: () => string | null
   getWorkplaceFqdn: () => string | null
-  /**
-   * The SSO in a hidden frame (`prompt=none`); rejects when the user has no
-   * live session. Never a popup (D892).
-   */
   startLoginSilently: () => Promise<void>
 }
 
-/**
- * The Twake workplace of the user, whose stack serves the API of Drive (the
- * token exchange, the intents; the picker itself comes from the Drive app,
- * `<first label>-drive.<domain>`, which the intent names). A template as
- * Twake Calendar's (RFC 6570 style): `{workplaceFqdn}` is the host of the
- * `workplaceFqdn` claim, `{workplaceFqdn.localpart}` its first label,
- * `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ».
- */
 export function driveUrlOf(
   template: string,
   user: { email: string; workplaceFqdn: string | null }
@@ -38,44 +25,29 @@ export function driveUrlOf(
     .replace(/\{localpart\}/g, user.email.split('@')[0] ?? '')
 }
 
-/**
- * The stack of the workplace, shared by Drive (D36), the scribe (D53) and
- * Twake Mail (D65): it takes the ID token of the Twake SSO in exchange for
- * its own token, once per page, refreshed on a 401.
- */
 export class WorkplaceStack {
   readonly #template: string
   readonly #sso: DriveSso
   readonly #fallbackLocalpart: string
   #sdk: Sdk | null = null
   #login: Promise<void> | null = null
-  /** The ID token the stack refused: never sent again, renewed first. */
   #refused = { token: null as string | null }
 
-  constructor(
-    /** A template as `TWAKE_DRIVE_URL`. */
-    template: string,
-    sso: DriveSso,
-    /** The Matrix localpart, when the SSO gives no e-mail. */
-    fallbackLocalpart: string
-  ) {
+  constructor(template: string, sso: DriveSso, fallbackLocalpart: string) {
     this.#template = template
     this.#sso = sso
     this.#fallbackLocalpart = fallbackLocalpart
   }
 
   isSignedIn(): boolean {
-    // Once exchanged, the stack's token renews itself: no ID token needed
     return this.#sdk?.status === 'ready' || this.#sso.getIdToken() !== null
   }
 
-  /** A fresh ID token by the hidden frame, exchanged at once: no popup (D892). */
   async signIn(): Promise<void> {
     await this.#sso.startLoginSilently()
     await this.sdk()
   }
 
-  /** The URL of the stack; null while the workplace is unknown. */
   #stackUrl(): string | null {
     const workplaceFqdn = this.#sso.getWorkplaceFqdn()
     if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
@@ -87,7 +59,6 @@ export class WorkplaceStack {
     })
   }
 
-  /** The host of the stack, for what tells where data goes; null if unknown. */
   host(): string | null {
     const url = this.#stackUrl()
     try {
@@ -97,7 +68,6 @@ export class WorkplaceStack {
     }
   }
 
-  /** The client of the stack, signed in. */
   async sdk(): Promise<Sdk> {
     const stackUrl = this.#stackUrl()
     if (stackUrl === null) throw new Error('no_workplace')
@@ -107,7 +77,6 @@ export class WorkplaceStack {
     }
     const sdk = this.#sdk
     if (sdk.status !== 'ready') {
-      // Two adapters asking at once share one exchange
       const login =
         this.#login ?? exchangeRenewing(sdk, this.#sso, this.#refused)
       this.#login = login
@@ -121,7 +90,6 @@ export class WorkplaceStack {
   }
 }
 
-/** `fetchJSON` of the stack, as cozy-interapp asks for it. */
 export function fetchOf(sdk: Sdk): IntentFetch {
   return (method, path, body) =>
     sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
@@ -131,7 +99,6 @@ export function fetchOf(sdk: Sdk): IntentFetch {
     })
 }
 
-/** The hrefs of the services of an intent, each carrying the session code. */
 function withSessionCode(answer: unknown, code: string): unknown {
   const services = (
     answer as { data?: { attributes?: { services?: { href: string }[] } } }
@@ -144,12 +111,6 @@ function withSessionCode(answer: unknown, code: string): unknown {
   return answer
 }
 
-/**
- * The intents of cozy-interapp, created by the stack with its token. Each
- * service carries a one-time code: the stack turns it into the session
- * cookie of the app, so the frame never goes through the SSO login chain,
- * which cannot finish in a frame.
- */
 export function intentsOf(sdk: Sdk): Intents {
   const fetch = fetchOf(sdk)
   return new Intents({
@@ -170,25 +131,17 @@ export function intentsOf(sdk: Sdk): Intents {
   })
 }
 
-/** What the service of an intent shown in Chat says while it shows. */
 export interface ShownIntentEvents {
-  /** It draws its own close button: the dialog hides its own. */
   onHideCross: () => void
-  /** It shows (`readyToUse`): no time limit from then on. */
   onReady?: () => void
-  /** It asks for the close button of the dialog back (the picker of Drive). */
   onShowCross?: () => void
-  /** The client of the stack is signed in: the intent is asked next. */
   onSdk?: () => void
-  /** A result sent while it goes on showing (an answer of the assistant). */
   onResult?: (result: unknown) => void
 }
 
-/** The message of the rejection of a start that did not show in time. */
 export const NOT_READY = 'not_ready'
 
 interface Deadline {
-  /** Rejects with `not_ready` once the time is up. */
   expired: Promise<never>
   clear: () => void
 }
@@ -208,20 +161,6 @@ function deadline(ms: number): Deadline {
   }
 }
 
-/**
- * One intent of the stack of the workplace at a time (CREATE `doctype`),
- * shown with cozy-interapp in a dialog of Chat: the composer of Twake Mail
- * (D65), the form of Twake Calendar (D672), or the picker of Twake Drive
- * (PICK `io.cozy.files`, D36). The stack sends it to the app
- * that serves it, with the token the ID token of the Twake SSO is exchanged
- * for.
- *
- * How it works: each start, and each stop, begins a new run, so a stopped
- * one gives up. A start settles with what the service gives back, null once
- * stopped, and rejects when the service fails or does not show in
- * `readyTimeoutMs`; the frame is removed then, even when cozy-interapp
- * makes it later.
- */
 export class ShownIntent {
   readonly #stack: WorkplaceStack
   readonly #doctype: string
@@ -229,7 +168,6 @@ export class ShownIntent {
   readonly #verb: 'CREATE' | 'PICK' | 'OPEN'
   #started: StartedIntent | null = null
   #run = 0
-  /** Settles the intent shown with null */
   #cancel: (() => void) | null = null
 
   constructor(
@@ -256,7 +194,6 @@ export class ShownIntent {
   ): Promise<unknown> {
     this.#run += 1
     const run = this.#run
-    // Counted from the click: a stack that never answers the exchange is given up too
     const limit = deadline(this.#readyTimeoutMs)
     const sdk = await this.#sdkWithin(limit, events, run)
     if (sdk === null) return null
@@ -281,9 +218,6 @@ export class ShownIntent {
         events.onReady?.()
       }
     })
-    // cozy-interapp makes the frame once the stack answered the intent, and
-    // its stop does nothing before: stopped or given up meanwhile, the frame
-    // goes as soon as it is made (this runs after cozy-interapp's own step)
     creation
       .then(() => {
         if (isAbandoned || run !== this.#run) started.stop()
@@ -311,7 +245,6 @@ export class ShownIntent {
     }
   }
 
-  /** The client of the stack within the limit; null once stopped meanwhile. */
   async #sdkWithin(
     limit: Deadline,
     events: ShownIntentEvents,
@@ -320,7 +253,6 @@ export class ShownIntent {
     try {
       const sdk = await Promise.race([this.#stack.sdk(), limit.expired])
       events.onSdk?.()
-      // Stopped during the sign-in: no frame
       if (run === this.#run) return sdk
     } catch (error: unknown) {
       limit.clear()

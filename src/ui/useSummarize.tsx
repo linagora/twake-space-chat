@@ -13,22 +13,10 @@ import { ChevronRight } from '@/ds/icons'
 import { SummaryRangeDialog } from './SummaryRangeDialog'
 import { useI18n } from './useI18n'
 
-/** What the screen does with a period picked in the header menu. */
 export interface SummarizeAction {
   onPick: (period: SummaryPeriod | 'unread') => void
 }
 
-/**
- * « Summarize › » of the header « … » (extends D933): the line, the submenu
- * of its five periods (the one of the message menu, drawn inside the menu so
- * that it takes no pointer) and the dialog of « Custom range… ».
- *
- * How it works: the line opens the submenu on a press, anchored to itself;
- * the anchor is dropped while the menu is closed so that it opens again
- * without a submenu. A period closes the menu and goes to `summarize.onPick`.
- *
- * Used by: RoomHeaderMenu. `line` and `submenu` go in the menu, `dialog` beside it.
- */
 export function useSummarize(
   summarize: SummarizeAction | null | undefined,
   isMenuOpen: boolean,
@@ -42,7 +30,6 @@ export function useSummarize(
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [isRangeOpen, setIsRangeOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  // State adjusted during render when a prop changes (react.dev)
   if (!isMenuOpen && anchor) setAnchor(null)
   if (!summarize) return { line: null, submenu: null, dialog: null }
 
@@ -94,7 +81,6 @@ export function useSummarize(
         anchor={anchor}
         submenu={{ label: t('summary.menu'), rows }}
         isFocused
-        // Opened by a press: it stays until a pick, Escape or arrow left
         onEnter={() => undefined}
         onLeave={() => undefined}
         onBack={() => {

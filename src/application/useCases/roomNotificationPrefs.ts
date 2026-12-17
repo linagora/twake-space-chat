@@ -15,11 +15,6 @@ export type FetchRoomNotificationPrefs = (
   roomId: string
 ) => Promise<RoomNotificationPrefs>
 
-/**
- * « Advanced settings » of a room, read from its flags: for a room never set,
- * Desktop and Mobile on, the two others off. Used by:
- * RoomNotificationPrefsDialog.
- */
 export function makeFetchRoomNotificationPrefs(deps: {
   roomList: Pick<RoomList, 'fetchRoomFlags'>
 }): FetchRoomNotificationPrefs {
@@ -42,12 +37,6 @@ export type SetRoomNotificationPrefs = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/**
- * Saves the advanced settings of a room (Desktop, Mobile, « Follow every
- * thread », « Badge every new message »), tracked. The notification level of
- * the room is left as it is: Desktop and Mobile say where the room is told,
- * the badge counts messages. Used by: RoomNotificationPrefsDialog.
- */
 export function makeSetRoomNotificationPrefs(deps: {
   roomList: Pick<RoomList, 'saveRoomNotificationPrefs'>
   analytics: Analytics
@@ -76,11 +65,6 @@ export function makeSetRoomNotificationPrefs(deps: {
     )
 }
 
-/**
- * Sets back to « All messages » the rooms whose timed mute ended at `now` or
- * before, and drops the end; answers those rooms. Run by any open client
- * and at start (LiveUpdates); a room already set back is not listed again.
- */
 export function makeApplyExpiredMutes(deps: {
   roomList: Pick<
     RoomList,
@@ -103,17 +87,12 @@ export function makeApplyExpiredMutes(deps: {
   }
 }
 
-/**
- * The nearest end of a timed mute after `now`, epoch ms; null: none is
- * running. LiveUpdates sleeps until then.
- */
 export function makeNextMuteEnd(deps: {
   roomList: Pick<RoomList, 'fetchMuteEnds'>
 }): (now: number) => Promise<number | null> {
   return async now => nextEnd(await deps.roomList.fetchMuteEnds(), now)
 }
 
-/** The advanced settings of the room, without the end of a timed mute. */
 export async function dropMuteEnd(
   roomList: Pick<RoomList, 'fetchRoomFlags' | 'saveRoomNotificationPrefs'>,
   roomId: string

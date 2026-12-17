@@ -59,9 +59,6 @@ describe('undecryptableHelpKey', () => {
   })
 })
 
-// Need of 2026-11-14 (Clément): the session « NSE » of the iOS notification
-// service extension of the Twake mobile app can neither show nor answer a
-// verification; it is told by the name the device gave itself
 describe('isNotificationService', () => {
   it.each(['NSE', 'nse', 'Twake NSE', 'twake nse', 'Twake Chat NSE (iOS)'])(
     'tells « %s » is a notification service',
@@ -76,8 +73,6 @@ describe('isNotificationService', () => {
     ).toBe(true)
   })
 
-  // Need of 2026-11-15 (Clément): the phone's service names itself
-  // « Twake Chat notifications »
   it.each([
     'Twake Chat notifications',
     'twake chat NOTIFICATIONS',

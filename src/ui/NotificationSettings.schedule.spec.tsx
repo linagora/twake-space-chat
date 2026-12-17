@@ -16,26 +16,6 @@ import { LiveUpdates } from './LiveUpdates'
 import { NotificationSettings } from './NotificationSettings'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Settings › Notifications, « Notification schedule » (need of Clément,
- * 2026-11-20, as corrected by the orchestrator the same day): the user
- * chooses when they are told, on every device: a switch turns it on, then the
- * days of the week (Monday to Sunday), a start and an end time, and the time
- * zone, the one of the browser by default, shown. « Save » keeps it in the
- * account data `app.twake.chat.notification_schedule`; a module of Synapse
- * turns the master push rule on outside the hours (another change), the
- * client never does. An end before the start is a night (22:00–06:00), never
- * an error. With the switch on and no day chosen, « Save » is refused and
- * the help says to pick a day. Under the switch, the section says whether
- * schedule pauses or resumes notifications next, in the zone of the
- * schedule.
- *
- * Found by role and label: the switch is named after the schedule, each day
- * a checkbox by its full name, the times « Start » and « End » (native time
- * inputs), the button « Save ».
- * A refused save says so in a toast and keeps the account as it was.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -44,7 +24,6 @@ jest.mock('react-router', () => ({
 jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
 const ACCOUNT = '@me:twake.app'
-// The zone of the browser, not the one of Jest (UTC)
 const BROWSER_ZONE = 'America/Montreal'
 
 const OFFICE = {
@@ -66,7 +45,6 @@ const DAYS = [
 ]
 
 beforeAll(() => {
-  // jsdom has no media queries: none matches
   Object.assign(window, {
     matchMedia: (query: string) => ({
       matches: false,
@@ -96,7 +74,6 @@ afterEach(() => {
   localStorage.clear()
 })
 
-/** Freezes the clock of `Date` at that instant; every timer still runs. */
 const clockAt = (iso: string): void => {
   jest.useFakeTimers({
     now: new Date(iso),
@@ -125,13 +102,11 @@ const renderSettings = (
     isPending?: boolean
     isUnreadable?: boolean
     withLiveUpdates?: boolean
-    /** The well-known says `quiet_hours: true`: on unless said (D768). */
     quietHours?: boolean
   } = {}
 ): { repository: InMemoryChatRepository; analytics: InMemoryAnalytics } => {
   const repository = new InMemoryChatRepository({})
   if (options.saved) repository.notificationSchedule = options.saved
-  // The account data not read yet, or not readable
   if (options.isPending) {
     repository.fetchNotificationSchedule = () => new Promise(() => undefined)
   }
@@ -156,7 +131,6 @@ const renderSettings = (
         }
       >
         <ChatAppProvider value={{ app, accountKey: ACCOUNT, userId: ACCOUNT }}>
-          {/* What the app mounts once: the sync moves the queries */}
           {options.withLiveUpdates ? <LiveUpdates /> : null}
           {withToasts(<NotificationSettings />)}
         </ChatAppProvider>
@@ -166,11 +140,9 @@ const renderSettings = (
   return { repository, analytics }
 }
 
-/** The switch of the schedule, once the page is drawn. */
 const theSwitch = (): Promise<HTMLInputElement> =>
   screen.findByRole<HTMLInputElement>('switch', { name: /schedule/i })
 
-/** The switch, once the account answered. */
 const readySwitch = async (): Promise<HTMLInputElement> => {
   await waitFor(async () => {
     expect((await theSwitch()).disabled).toBe(false)
@@ -178,7 +150,6 @@ const readySwitch = async (): Promise<HTMLInputElement> => {
   return theSwitch()
 }
 
-/** A day: a box named by its full name (several may be chosen). */
 const day = (name: string): HTMLInputElement =>
   screen.getByRole<HTMLInputElement>('checkbox', { name })
 
@@ -191,7 +162,6 @@ const endTime = (): HTMLInputElement =>
 const saveButton = (): HTMLButtonElement =>
   screen.getByRole<HTMLButtonElement>('button', { name: /^save$/i })
 
-/** The zone shown: as text, or as the value of a field. */
 const zoneShown = (zone: string): HTMLElement | null =>
   screen.queryByDisplayValue(zone) ??
   screen.queryByText(new RegExp(zone.replace('/', '\\/')))
@@ -201,7 +171,6 @@ const scheduleEvents = (analytics: InMemoryAnalytics): readonly object[] =>
     event.name.startsWith('notification_schedule')
   )
 
-/** Renders the schedule the account holds, the switch on. */
 const renderOffice = async (): Promise<ReturnType<typeof renderSettings>> => {
   const rendered = renderSettings({ saved: OFFICE })
   await waitFor(async () => {
@@ -210,7 +179,6 @@ const renderOffice = async (): Promise<ReturnType<typeof renderSettings>> => {
   return rendered
 }
 
-/** Clicks « Save » once it can be clicked. */
 const save = async (): Promise<void> => {
   await waitFor(() => {
     expect(saveButton().disabled).toBe(false)
@@ -219,10 +187,8 @@ const save = async (): Promise<void> => {
 }
 
 describe('the notification schedule in Settings › Notifications', () => {
-  // Without the module of Synapse, nothing would apply it (Clément, D768)
   it('is not offered when the homeserver does not apply schedules', async () => {
     renderSettings({ quietHours: false })
-    // The page is drawn: the switches of this device are there
     await screen.findByRole('switch', { name: /sound/i })
 
     expect(
@@ -256,7 +222,6 @@ describe('the notification schedule in Settings › Notifications', () => {
 
   it('cannot be switched before the account answered', async () => {
     renderSettings({ isPending: true })
-    // The page is drawn: the switches of this device are there
     await screen.findByRole('switch', { name: /sound/i })
 
     const toggle = screen.queryByRole<HTMLInputElement>('switch', {
@@ -268,7 +233,6 @@ describe('the notification schedule in Settings › Notifications', () => {
   it('cannot be switched when the account could not be read: no default written over saved hours', async () => {
     const { repository } = renderSettings({ isUnreadable: true })
     await screen.findByRole('switch', { name: /sound/i })
-    // The read has failed by now
     await act(() => new Promise(resolve => setTimeout(resolve, 50)))
 
     const toggle = screen.queryByRole<HTMLInputElement>('switch', {
@@ -473,7 +437,6 @@ describe('the notification schedule in Settings › Notifications', () => {
     await act(() => new Promise(resolve => setTimeout(resolve, 50)))
     expect(repository.notificationSchedule).toEqual(OFFICE)
 
-    // One day back: it can be saved again
     fireEvent.click(day('Wednesday'))
     await save()
     await waitFor(() => {
@@ -569,10 +532,7 @@ describe('the notification schedule in Settings › Notifications', () => {
 })
 
 describe('what the section says under the switch, in the zone of the schedule', () => {
-  // It describes the schedule, never a state: the module or a bell set by
-  // hand may differ (D768)
   it('within the hours: the schedule pauses notifications at the end', async () => {
-    // Mon 16/11/2026 10:00 Paris (04:00 in Montreal, the browser)
     clockAt('2026-11-16T09:00:00Z')
     await renderOffice()
 
@@ -582,7 +542,6 @@ describe('what the section says under the switch, in the zone of the schedule', 
   })
 
   it('before the hours: the schedule resumes notifications at the start', async () => {
-    // Mon 16/11/2026 08:00 Paris (02:00 in Montreal)
     clockAt('2026-11-16T07:00:00Z')
     await renderOffice()
 
@@ -592,7 +551,6 @@ describe('what the section says under the switch, in the zone of the schedule', 
   })
 
   it('names the day when the hours begin another day: resumes Monday at 09:00', async () => {
-    // Fri 20/11/2026 20:00 Paris
     clockAt('2026-11-20T19:00:00Z')
     await renderOffice()
 
@@ -604,7 +562,6 @@ describe('what the section says under the switch, in the zone of the schedule', 
   })
 
   it('names the day when a night ends tomorrow: pauses Tuesday at 06:00', async () => {
-    // Mon 16/11/2026 23:00 Paris, within Monday 22:00–06:00
     clockAt('2026-11-16T22:00:00Z')
     renderSettings({
       saved: { ...OFFICE, days: [1], start: '22:00', end: '06:00' }
@@ -618,7 +575,6 @@ describe('what the section says under the switch, in the zone of the schedule', 
   })
 
   it('says no day when the change is today', async () => {
-    // Mon 16/11/2026 10:00 Paris
     clockAt('2026-11-16T09:00:00Z')
     await renderOffice()
 
@@ -627,7 +583,6 @@ describe('what the section says under the switch, in the zone of the schedule', 
   })
 
   it('two whole days in a row: on Monday it pauses Wednesday at 09:00', async () => {
-    // Mon 16/11/2026 10:00 Paris, Monday and Tuesday 09:00–09:00
     clockAt('2026-11-16T09:00:00Z')
     renderSettings({
       saved: { ...OFFICE, days: [1, 2], start: '09:00', end: '09:00' }

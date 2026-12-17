@@ -1,7 +1,3 @@
-// /discardsession, a command of the client: it drops the encryption session
-// the user sends with in the room, so that the next message goes out with a
-// new one. The assistant asks for it when it no longer accepts the keys of a
-// message. Nothing goes to the room.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -27,17 +23,14 @@ test('/discardsession sends the next message with a new session, and nothing to 
   const input = screen.getByTestId('composer-input')
   const sent = (text: string) =>
     screen.getByTestId('message').filter({ hasText: text })
-  /** Sends a text from the composer, then reads it as the server holds it. */
   const send = async (text: string): Promise<Record<string, unknown>> => {
     await input.fill(text)
     await screen.getByTestId('composer-send').click()
-    // Shown at once, then on the server: no « sending » left
     await expect(sent(text)).toHaveCount(1)
     await expect(sent(text).getByTestId('message-sending')).toHaveCount(0)
     return bobReadsLastContent(roomId)
   }
 
-  // Without the command, the messages go on with one session
   const first = await send('First')
   const second = await send('Second')
   expect(first.session_id).toEqual(expect.any(String))
@@ -50,7 +43,6 @@ test('/discardsession sends the next message with a new session, and nothing to 
   )
   await expect(input).toHaveText('')
   await expect(sent('/discardsession')).toHaveCount(0)
-  // The last event of the room is still the message before
   expect(await bobReadsLastContent(roomId)).toEqual(second)
 
   const third = await send('Third')

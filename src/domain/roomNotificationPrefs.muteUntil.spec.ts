@@ -4,14 +4,6 @@ import {
   withRoomNotificationPrefs
 } from './roomNotificationPrefs'
 
-// A room muted for a while (Clément, 2026-12-10, after Discord's « Notification
-// Settings » of a server): when the level of a room is not « All messages », the
-// user picks how long: 15 min, 1 h, 3 h, 8 h, 24 h, or until they turn it back
-// on. A timed choice stores its end as `mute_until` (epoch ms) in the room's
-// entry of `app.twake.chat.room_notification_prefs`; no `mute_until` = until
-// turned back on. When the end has passed any open client sets the room back to
-// « All messages » and removes the key (`expiredMutes` tells which rooms).
-
 const ROOM = '!room:twake.app'
 const OTHER = '!other:twake.app'
 const NOW = 1_800_000_000_000

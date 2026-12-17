@@ -15,9 +15,6 @@ const sizeOf = (
   return { width, height, padding }
 }
 
-// A popover is placed once, when it opens: while the chunk of the picker loads,
-// its content must already take the room of the picker, or the popover opens
-// past the edge of the screen. Layout itself is proved by the e2e test
 test('the emoji picker takes its full size while its chunk loads', async () => {
   const { container } = render(
     <I18n
@@ -53,15 +50,10 @@ const CHUNKS = [
   './EmojiPickerPanel'
 ]
 
-// The names of the emojis, one file per language of the app (emojibase)
 const EMOJI_DATA = ['en', 'fr', 'de', 'es', 'it', 'ru', 'vi'].map(
   lang => `emojibase-data/${lang}/compact.json`
 )
 
-/**
- * Each chunk tells when it is fetched; those of `failing` fail to load. The
- * emoji data of each language tells it too.
- */
 const prefetchWatching = async (
   failing: readonly string[] = []
 ): Promise<{ prefetch: (lang?: string) => () => void; fetched: string[] }> => {
@@ -82,7 +74,6 @@ const prefetchWatching = async (
   return { prefetch: prefetchPanels, fetched }
 }
 
-/** A browser with idle callbacks; `idle` says the browser has time now. */
 const withIdleCallbacks = (): {
   idle: () => void
   options: () => IdleRequestOptions | undefined
@@ -179,12 +170,6 @@ test('a chunk that fails to load leaves the others fetched', async () => {
   expect(fetched).not.toContain('./PollDialog')
 })
 
-/*
- * Need of 2026-11-22 (perf bench: the first opening of the emoji picker of a
- * page takes ~380 ms against ~30 ms afterwards): the names of the emojis are
- * fetched when the picker opens first. The idle prefetch of D534 fetches them
- * too, in the language of the app alone.
- */
 const emojiDataOf = (fetched: readonly string[]): string[] =>
   fetched.filter(file => EMOJI_DATA.includes(file))
 
@@ -236,7 +221,6 @@ test('leaving before the browser is idle fetches no emoji names', async () => {
   expect(fetched).toEqual([])
 })
 
-// RoomsScreen prefetches again when the language of the app changes
 test('a change of language fetches the emoji names of the new one, the chunks once', async () => {
   const browser = withIdleCallbacks()
   const { prefetch, fetched } = await prefetchWatching()
@@ -257,12 +241,6 @@ test('a change of language fetches the emoji names of the new one, the chunks on
     expect(fetched.filter(file => file === chunk)).toEqual([chunk])
 })
 
-/*
- * Need of 2026-11-22: a user who asked the browser to save data
- * (`navigator.connection.saveData`) downloads nothing ahead; each panel and
- * the emoji names then load at their first use, as before D534. Safari and
- * Firefox have no `navigator.connection`: the tests above run without one.
- */
 const withConnection = (connection: { saveData: boolean }): void => {
   Object.defineProperty(navigator, 'connection', {
     value: connection,
@@ -294,7 +272,6 @@ test('a browser that saves data, without idle callbacks, fetches nothing ahead',
   expect(fetched).toEqual([])
 })
 
-// Guard: green before the change
 test('a browser that does not save data still fetches the chunks ahead', async () => {
   withConnection({ saveData: false })
   const { prefetch, fetched } = await prefetchWatching()

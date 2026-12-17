@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// D927 (Clément, 2026-12-14): while the contextual menu of a message is open
-// (long press on a phone, or right click), the message shows a selected
-// state, so the user sees which message the menu is about. A text message
-// does it (MessageItem.menuHighlight.spec.tsx); an album of images must too:
-// whichever part of it opened the menu, a tile or its caption, its row
-// carries `data-menu-open="true"` while the menu is open, and not after.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -41,7 +35,6 @@ const photo: Attachment = {
   duration: null
 }
 
-/** Three images; the caption, when given, goes with the last one (D89). */
 const album = (caption: string): Message[] =>
   [1, 2, 3].map(index =>
     aMessage({
@@ -85,7 +78,6 @@ function renderAlbum(caption = ''): void {
   )
 }
 
-/** A pointer event of `pointerType` (jsdom has no PointerEvent). */
 function pointer(target: Element, type: string, x: number, y: number): void {
   const event = new MouseEvent(type, {
     bubbles: true,
@@ -97,7 +89,6 @@ function pointer(target: Element, type: string, x: number, y: number): void {
   fireEvent(target, event)
 }
 
-/** A finger held on `target` for `ms`, then lifted. */
 function hold(target: Element, ms: number): void {
   pointer(target, 'pointerdown', 120, 200)
   act(() => {
@@ -106,7 +97,6 @@ function hold(target: Element, ms: number): void {
   pointer(target, 'pointerup', 120, 200)
 }
 
-/** The image of the tile at `index`, where the finger goes. */
 function imageOf(index: number): HTMLElement {
   const tile = screen.getAllByTestId('album-tile')[index]
   if (!tile) throw new Error(`missing tile ${String(index)}`)
@@ -118,7 +108,6 @@ const menu = (): HTMLElement | null =>
 const isHighlighted = (): boolean =>
   screen.getByTestId('image-album').getAttribute('data-menu-open') === 'true'
 
-/** Closes the open menu with Escape and lets it leave. */
 function closeMenu(): void {
   const open = menu()
   if (!open) throw new Error('no actions menu to close')

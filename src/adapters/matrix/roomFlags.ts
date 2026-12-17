@@ -12,7 +12,6 @@ import {
 } from '@/domain/notifications'
 import { type RoomTag } from '@/domain/readState'
 
-/** Marked as unread (spec v1.12), and its unstable name still sent by some clients. */
 export const MARKED_UNREAD_TYPES = [
   'm.marked_unread',
   'com.famedly.marked_unread'
@@ -24,16 +23,11 @@ interface PushRule {
   actions?: unknown
 }
 
-/** The tags of the spec behind the places of the list (`m.tag`). */
 export const MATRIX_TAGS: Record<RoomTag, string> = {
   favourite: 'm.favourite',
   low_priority: 'm.lowpriority'
 }
 
-/**
- * Where the room is filed, from the content of its `m.tag` account data.
- * A room with both tags (another client) is a favourite.
- */
 export function readRoomTag(content: unknown): RoomTag | null {
   const tags = isRecord(content) && isRecord(content.tags) ? content.tags : {}
   if (MATRIX_TAGS.favourite in tags) return 'favourite'
@@ -41,7 +35,6 @@ export function readRoomTag(content: unknown): RoomTag | null {
   return null
 }
 
-/** A folder of the user is a user tag of the spec: `u.<name>` (D237). */
 export const FOLDER_TAG_PREFIX = 'u.'
 
 export function readRoomFolders(content: unknown): string[] {
@@ -52,17 +45,12 @@ export function readRoomFolders(content: unknown): string[] {
     .sort()
 }
 
-/**
- * The `m.direct` account data: the direct rooms by user. Another client may
- * have written anything there, so only lists of strings count.
- */
 export function readDirectRooms(
   client: MatrixClient
 ): Record<string, string[]> {
   return directFrom(client.getAccountData(EventType.Direct)?.getContent())
 }
 
-/** `m.direct` as the server copy gives it: same rule. */
 export function directFrom(content: unknown): Record<string, string[]> {
   if (!isRecord(content)) return {}
   return Object.fromEntries(
@@ -70,7 +58,6 @@ export function directFrom(content: unknown): Record<string, string[]> {
   )
 }
 
-/** The other person of each direct room, from `m.direct`. */
 export function directUserByRoom(
   direct: Record<string, string[]>
 ): Map<string, string> {
@@ -81,7 +68,6 @@ export function directUserByRoom(
   )
 }
 
-/** The other person of a direct room missing from `m.direct`: its members. */
 export function directPeerGuess(
   room: { guessDMUserId(): string } | null,
   userId: string
@@ -90,13 +76,6 @@ export function directPeerGuess(
   return guess && guess !== userId ? guess : undefined
 }
 
-/**
- * Writes `roomId` under `userId` in `m.direct`. The account data is a whole
- * map: it is written from the server copy, not only the local one, which is
- * empty until the sync brings it, and would wipe every other conversation
- * (they would then read as groups, and a second room be made with the person).
- * True when the room was added, false when the map already listed it.
- */
 export function putDirectRoom(
   client: MatrixClient,
   userId: string,
@@ -107,17 +86,11 @@ export function putDirectRoom(
 
 const queues = new WeakMap<MatrixClient, Promise<unknown>>()
 
-/**
- * One read-merge-write of an account data map at a time per client: two
- * started together both read before either writes, and the second erases the
- * first.
- */
 export function serialized<T>(
   client: MatrixClient,
   task: () => Promise<T>
 ): Promise<T> {
   const run = (queues.get(client) ?? Promise.resolve()).then(task)
-  // The next one waits for this one, whether it failed or not; its caller sees the error
   const settled = (): void => undefined
   queues.set(client, run.then(settled, settled))
   return run
@@ -156,7 +129,6 @@ export async function addDirectRoom(
   await putDirectRoom(client, userId, roomId)
 }
 
-/** A rule that notifies nothing: no action, or the old `dont_notify`. */
 function isSilent(rule: PushRule): boolean {
   return (
     rule.enabled !== false &&
@@ -181,18 +153,6 @@ function rulesOf(pushRules: unknown): {
   }
 }
 
-/**
- * The level of a room in the push rules of the user (`m.push_rules`
- * account data, which sliding sync brings): a silent override rule of the
- * room says nothing at all, a silent room rule only mentions (they come
- * from override rules, evaluated first), no rule every message.
- *
- * Both rules of a level are named by the room id, as `saveNotificationLevel`
- * writes them (D22) and other Matrix clients do. Other silent overrides that
- * match the room are not its level: a muted thread
- * (`app.twake.chat.thread.<root>`, D60), the phone kept silent
- * (`app.twake.chat.push_off.<room>`).
- */
 export function readNotificationLevel(
   pushRules: unknown,
   roomId: string
@@ -205,11 +165,6 @@ export function readNotificationLevel(
   return 'all'
 }
 
-/**
- * « Mobile notifications » of a room: on unless its push-off override rule
- * is there and enabled. The server is the truth: a rule another client
- * disabled pushes again, so it reads on.
- */
 export function readMobilePush(pushRules: unknown, roomId: string): boolean {
   const ruleId = `${PUSH_OFF_RULE_PREFIX}${roomId}`
   return !rulesOf(pushRules).overrides.some(
@@ -217,10 +172,6 @@ export function readMobilePush(pushRules: unknown, roomId: string): boolean {
   )
 }
 
-/**
- * « Suppress @room » of a room: on while its override rule is there and
- * enabled (the server is the truth).
- */
 export function readSuppressRoomMention(
   pushRules: unknown,
   roomId: string
@@ -231,7 +182,6 @@ export function readSuppressRoomMention(
   )
 }
 
-/** The default rules of every message, plain and encrypted, per kind of room. */
 export const DIRECT_RULES = [
   '.m.rule.room_one_to_one',
   '.m.rule.encrypted_room_one_to_one'
@@ -241,10 +191,6 @@ export const GROUP_RULES = ['.m.rule.message', '.m.rule.encrypted']
 export type EventSwitch =
   'mentionsOfMe' | 'invitations' | 'memberEvents' | 'notices'
 
-/**
- * The rules behind each switch of the settings. Mentions: the intentional
- * ones (MSC3952) and the legacy ones on the display name and the user name.
- */
 export const EVENT_RULES: Record<
   EventSwitch,
   readonly { kind: 'override' | 'content'; id: string }[]
@@ -259,7 +205,6 @@ export const EVENT_RULES: Record<
   notices: [{ kind: 'override', id: '.m.rule.suppress_notices' }]
 }
 
-/** A kind of room notifies every message when its default rules notify. */
 export function readNotificationSettings(
   pushRules: unknown
 ): NotificationSettings {
@@ -272,7 +217,6 @@ export function readNotificationSettings(
         rule => rule.rule_id === id
       )
     )
-    // A server without these rules keeps the default of the spec
     return rules.length === 0
       ? DEFAULT_SETTINGS[key]
       : rules.some(
@@ -286,7 +230,6 @@ export function readNotificationSettings(
     const rules = underrides.filter(
       rule => typeof rule.rule_id === 'string' && ruleIds.includes(rule.rule_id)
     )
-    // The server always has them; without them, Matrix notifies everything
     return rules.length === 0 ||
       rules.some(
         rule =>
@@ -307,15 +250,6 @@ export function readNotificationSettings(
   }
 }
 
-/**
- * The joined rooms made by an invitation to a direct conversation
- * (`is_direct`), by the other person: the user was invited, or invited them.
- * Another client may have accepted it without writing `m.direct`, or written
- * `m.direct` from a stale copy, and the room then read as a group of two.
- *
- * ponytail: only the members loaded ($LAZY) are read: a room the user made is
- * found once the person invited is loaded (a message of theirs, the members)
- */
 export function readDirectFromInvites(
   client: MatrixClient
 ): Map<string, string> {
@@ -343,7 +277,6 @@ export function readDirectFromInvites(
   return found
 }
 
-/** Who sent the `is_direct` invitation this membership comes from, if any. */
 function directInviter(event: MatrixEvent): string | undefined {
   const content = event.getContent()
   if (content.membership === 'invite') {

@@ -10,13 +10,6 @@ import {
 import { saveNotesRoom } from './notesRoom'
 import { ME } from './testing'
 
-/*
- * Need: « My notes (you) » is one encrypted room, alone, made once and found
- * again on every device through the account data `app.twake.chat.notes_room`
- * (`{ room_id }`). The room may be out of the sliding sync window, so it is
- * checked on the server (`m.room.create`), never in the rooms the client holds.
- */
-
 const NOTES_TYPE = 'app.twake.chat.notes'
 const ACCOUNT_DATA = 'app.twake.chat.notes_room'
 const OPTIONS = { name: 'My notes', avatarUrl: 'mxc://twake.app/me' }
@@ -25,9 +18,7 @@ function setup(
   options: {
     pointer?: unknown
     create?: { type?: string } | 'forbidden' | 'gone' | 'broken'
-    /** `membership` of the user in the pointed room, as the server shows it */
     membership?: string
-    /** the rooms the client holds, as `client.getRooms()` answers */
     rooms?: (client: ReturnType<typeof createClient>) => Room[]
   } = {}
 ): {
@@ -282,16 +273,13 @@ describe('saveNotesRoom, the server refuses', () => {
   })
 })
 
-/** A room the client holds, built as the sync builds it. */
 function heldRoom(
   client: ReturnType<typeof createClient>,
   roomId: string,
   options: {
     createdAt?: number
     type?: string
-    /** the live timeline starts at the creation of the room */
     reachesCreate?: boolean
-    /** event types in the live timeline, after the creation */
     events?: string[]
     membership?: string
   } = {}

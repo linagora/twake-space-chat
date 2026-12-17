@@ -40,7 +40,6 @@ const setup = (
   return { calls, callMedia, analytics, meetingActions, controls }
 }
 
-// The join itself opens the microphone the default choice asks for.
 const JOIN_TOGGLES = ['microphone:true']
 
 describe('call controls: camera and screen share', () => {
@@ -112,8 +111,6 @@ describe('call controls: camera and screen share', () => {
   })
 })
 
-// MSC4075: a call rings the room once, by whoever starts it. The voice room
-// that never rings is in calls.spec.ts.
 describe('call controls: who rings the room', () => {
   it('asks for a ring when the user starts the call', async () => {
     const { calls, controls } = setup()

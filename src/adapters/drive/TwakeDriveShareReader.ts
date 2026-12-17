@@ -12,14 +12,12 @@ const isFields = (value: unknown): value is Fields =>
 const textOrNull = (value: unknown): string | null =>
   typeof value === 'string' ? value : null
 
-/** `data.attributes` of a JSON:API answer, read as untrusted. */
 const attributesOf = (body: unknown): Fields | null => {
   const data = isFields(body) ? body.data : null
   const attributes = isFields(data) ? data.attributes : null
   return isFields(attributes) ? attributes : null
 }
 
-/** The first file the permissions of the sharecode name. */
 function fileIdOf(permissions: unknown): string | null {
   if (!isFields(permissions)) return null
   for (const permission of Object.values(permissions)) {
@@ -35,7 +33,6 @@ const sizeOf = (size: unknown): number | null => {
   return Number.isFinite(bytes) ? bytes : null
 }
 
-/** Twake Drive, read with the sharecode alone (`/permissions/self`, `/files/<id>`). */
 export class TwakeDriveShareReader implements DriveShareReader {
   readonly #fetch: typeof fetch
 

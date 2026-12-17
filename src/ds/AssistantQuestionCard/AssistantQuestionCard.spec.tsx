@@ -184,9 +184,6 @@ describe('AssistantQuestionStack', () => {
   })
 })
 
-// A question of the assistant comes from the system, over any screen: it
-// arrives from its edge in 200 ms on the curve of the app, and the cards
-// behind move back on the same curve (Emil skills audit, D633)
 describe('AssistantQuestionCard, its motion', () => {
   const card = (depth: number): ReactElement => (
     <AssistantQuestionCard
@@ -243,10 +240,6 @@ describe('AssistantQuestionCard, its motion', () => {
   })
 })
 
-// Need of 2026-12-03 (Emil audit, notch): the cards float 16 px from the top
-// and the right of a page drawn under the notch (`viewport-fit=cover`, D634):
-// in landscape the right edge of a card, and on a phone its top, went under
-// the notch. The stack keeps clear of the insets it is placed against.
 describe('AssistantQuestionStack, the notch', () => {
   it.each(['top', 'right'] as const)('keeps clear of the %s inset', side => {
     renderWithTheme(

@@ -1,5 +1,3 @@
-// Local design system: a text with the letters typed in a search marked in
-// bold, as in Slack (« Quen » in « Quentin »). Candidate for twake-ui.
 import { Fragment, type ReactElement } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
@@ -14,9 +12,7 @@ export function Highlight({
 }: {
   text: string
   query: string
-  /** The match in the accent colour, as the people picker (no tint). */
   isAccent?: boolean
-  /** Only the first match is marked (a line that repeats the word). */
   isFirstOnly?: boolean
 }): ReactElement {
   const theme = useTheme()
@@ -35,10 +31,7 @@ export function Highlight({
         component="mark"
         data-testid="highlight"
         sx={{
-          // Said outright: a mark with no display is read as a block by the
-          // accessible name (jsdom), « Po ll » for « Poll »
           display: 'inline',
-          // The text keeps its colour: only a light tint and bold (AA)
           ...(isAccent
             ? { color: theme.vars.palette.primary.main, background: 'none' }
             : {

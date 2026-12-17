@@ -81,11 +81,6 @@ import { useDriveSaves } from './useDriveSaves'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
-/**
- * What a bot account may not do before its owner takes the room over (D946):
- * react, correct, delete, pin and forward write (and the selection bar, which forwards, pins
- * and deletes) as the bot, so their handlers go.
- */
 function withoutWrites(actions: MessageActions): MessageActions {
   return {
     ...actions,
@@ -99,81 +94,40 @@ function withoutWrites(actions: MessageActions): MessageActions {
   }
 }
 
-/** What a message lets the user do; an absent handler hides its button. */
 export interface MessageActions {
   onReply?: () => void
   onEdit?: () => void
   onDelete?: () => void
-  /** Absent for a message without text. */
   onCopy?: () => void
   onCopyLink: () => void
-  /** The web addresses in the text; absent or empty: no « Copy link » item. */
   webLinks?: readonly string[]
-  /** Copies one of `webLinks` (« Copy link » of the menu). */
   onCopyWebLink?: (url: string) => void
-  /** Only for a message with a file, where the app has Twake Drive. */
   onSaveToDrive?: () => void
-  /** Only for an attachment saved to Drive and still there: opens it in Drive. */
   onSeeInDrive?: () => void
-  /** Only for a message with a file or media. */
   onDownload?: () => void
-  /** Absent while the room is read only (D946): no reaction can be sent. */
   onReact?: (key: string) => void
-  /** A message of the user that failed to go out. */
   onRetry: () => void
   onDiscard: () => void
-  /** Starts the selection mode with this message ticked. */
   onSelect?: () => void
-  /** Under « More actions ». */
   onForward?: () => void
-  /** Forwards several messages through one dialog: all the images of an album. */
   onForwardMany?: (messages: readonly Message[]) => void
-  /** Absent without an assistant, and in its own room (D74). */
   onAskAssistant?: (task?: AssistantTask) => void
-  /** The form of Twake Tasks, prefilled with the message (`useCreateTask`). */
   onCreateTask?: (event: MouseEvent) => void
   onReport?: () => void
-  /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
-  /**
-   * The text in the language of `prompt`, for the reader alone (nothing goes
-   * to the room); null when the sign-in did not happen or the Scribe failed,
-   * said through `report`. Absent where the Scribe cannot translate it: a
-   * message of the user, without text, or a room that does not offer the
-   * Scribe (D73, D215).
-   */
   translate?: (prompt: ScribePrompt) => Promise<string | null>
-  /**
-   * Set while the user turned the automatic translation on (D617) and this
-   * message qualifies: of someone else, in a room in the clear that offers
-   * the Scribe, clearly in another language. Its bubble then asks once on
-   * screen, through the brakes of autoTranslate.ts.
-   */
   autoTranslate?: AutoTranslateJob
-  /** The message is pinned in the room: its bubble shows a pin. */
   isPinned: boolean
-  /** Absent when the user may not pin in this room. */
   pin?: { isPinned: boolean; onToggle: () => void }
-  /** Saved for the user alone (D59). */
   save: { isSaved: boolean; onToggle: () => void }
-  /**
-   * A meeting card not yet associated with the room, for who may change its
-   * meetings (lot 3 of Meetings in Chat): « Associate with the room ».
-   */
   onAssociateMeeting?: () => void
 }
 
-/**
- * What a room lets the Scribe do with the messages of others: nothing, a
- * translation asked by hand, or also by itself, never in an encrypted room
- * (D617: no text goes to the AI without a click there).
- */
 function scribeUseOf(room: Room | undefined): 'none' | 'manual' | 'auto' {
   if (room === undefined || !offersScribe(room)) return 'none'
   return room.isEncrypted === true ? 'manual' : 'auto'
 }
 
-/** The automatic translation of a message; undefined: never by itself. */
 function autoJobOf(
   message: Message,
   prompt: ScribePrompt | null,
@@ -186,11 +140,6 @@ function autoJobOf(
     : { isReady, translate: () => translate(into, message.text) }
 }
 
-/**
- * « Message saved », on the toast host, with « View » to Activity › Saved
- * (`viewPath`, savedMessagesPath); without it inside Twake Space, which has
- * no Activity. The action makes it stay until closed (D636).
- */
 function notifySaved(
   t: Translate,
   viewPath: string | undefined,
@@ -218,14 +167,6 @@ function notifySaved(
   })
 }
 
-/**
- * Reply, edit, delete and react, for one list of messages (a room or a
- * thread) and its composer. `send` posts a new message, `replyToId` set when
- * it answers one; `canReply` false where the user may not post. `draft`:
- * where the composer keeps what the user started to write (`draftKey`).
- * `tellTask`: sends the title and link of a task saved from the « + » or « / »
- * of the room composer (`useCreateTask`); absent in a thread (D903).
- */
 export function useMessageActions(
   roomId: string,
   report: (problem: string) => void,
@@ -251,39 +192,25 @@ export function useMessageActions(
       picked: readonly ComposerSuggestion[],
       options?: { isSilent: true }
     ) => void
-    /** A correction is under way: it carries no « without sound » mark. */
     isEditing: boolean
     onTextChange: (text: string) => void
-    /** Forgets the draft and empties the field: its text went into a caption. */
     clearDraft: () => void
-    /** The message being answered, whose quote a file sent now takes along. */
     reply: { id: string | null; clear: () => void }
-    /** ↑ in an empty composer: corrects the last text of the user, if any. */
     editLatest: (messages: readonly Message[]) => boolean
   }
-  /** Selection mode: `ids` is null when it is off. */
   selection: {
     ids: ReadonlySet<string> | null
-    /** `ordered`: the ids that can be ticked, in timeline order. */
     toggle: (id: string, isRange: boolean, ordered: readonly string[]) => void
     stop: () => void
   }
   dialog: ReactElement
-  /**
-   * « Create a task with the assistant » from the composer (« / »): the text
-   * typed, with the user as its author; null where the assistant is not
-   * offered (none, its own room, Twake Space).
-   */
   askTask: ((text: string) => void) | null
-  /** « Create a task » from the composer: an empty form; undefined without Tasks. */
   onNewTask: ((event: MouseEvent) => void) | undefined
 } {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [draftEpoch, setDraftEpoch] = useState(0)
-  // Another tab changed the draft: the composer shows it, the last change
-  // wins (D512)
   useEffect(
     () =>
       onRemoteDraft(key => {
@@ -297,8 +224,6 @@ export function useMessageActions(
   const { data: meetings } = useQuery(
     roomMeetingsQuery(app, accountKey, roomId)
   )
-  // Kept by TanStack Query while the meetings are the same, so the memo below
-  // changes only when they do; null when the user may not associate one
   const associated = meetings?.canChange ? meetings.meetings : null
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
@@ -309,7 +234,6 @@ export function useMessageActions(
   const navigate = useNavigate()
   const hasAssistant = useMyBot() !== null
   const isAssistantRoom = useIsMyAssistant().isRoom(roomId)
-  // Never inside Twake Space, which has its own assistant panel (D164)
   const askAssistant =
     hasAssistant && !isAssistantRoom && !isEmbedded()
       ? app.assistant.askAssistant
@@ -320,27 +244,21 @@ export function useMessageActions(
     dialog: taskDialog
   } = useCreateTask(roomId, tellTask)
   const { data: saved } = useQuery(savedQuery(app, accountKey))
-  // A string: the memo below changes only when the room changes what it
-  // lets the Scribe do, not on every change of the room list
   const { data: scribeUse = 'none' } = useQuery({
     ...roomListQuery(app, accountKey),
     select: rooms =>
       scribeUseOf(rooms.find(entry => entry.room.id === roomId)?.room)
   })
   const scribe = scribeUse === 'none' ? undefined : app.scribe
-  // The automatic translation (D617): its setting read once for the pane,
-  // never per message; null while off, and then no message gets a job
   const { data: autoTranslatePref = null } = useQuery({
     ...autoTranslateQuery(app, accountKey),
     enabled: app.scribe !== null
   })
   const autoPrompt = scribeUse === 'auto' && scribe ? autoTranslatePref : null
-  // A string: the memo below changes only when the saved messages do
   const savedKey = (saved ?? [])
     .filter(entry => entry.roomId === roomId)
     .map(entry => entry.eventId)
     .join(' ')
-  // A string: the memo below changes only when the pins do
   const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
@@ -356,8 +274,6 @@ export function useMessageActions(
     },
     [report, t]
   )
-  // The request of a task (or an e-mail, a meeting) to the assistant, then
-  // the user goes to its room. Null where the assistant is not offered.
   const askAbout = useCallback(
     (message: AskedMessage, task?: AssistantTask): void => {
       if (!askAssistant) return
@@ -382,7 +298,6 @@ export function useMessageActions(
         messageId,
         'pointer'
       )
-      // Refused clipboard (no https, no permission): the link to copy by hand
       if (result.ok) notifyMessage(t('chat.linkCopied'))
       else notifyMessageFailed(t('chat.linkToCopy', { link: result.link }))
     },
@@ -414,8 +329,6 @@ export function useMessageActions(
     organize: organizeInDrive,
     dialog: driveDialog
   } = useDriveSaves(roomId)
-  // Within the click: the sign-in to the Twake SSO is silent, as the Scribe's
-  // A save in flight ignores further clicks: one file, not three
   const isSaving = useRef(false)
   const saveToDrive = useCallback(
     async (messageId: string, attachment: Attachment): Promise<void> => {
@@ -475,8 +388,6 @@ export function useMessageActions(
     [app, roomId, t]
   )
 
-  // As the Scribe of the composer (useScribe): the sign-in to the Twake SSO
-  // is silent, in a hidden frame, never a popup
   const translateText = useCallback(
     async (prompt: ScribePrompt, text: string): Promise<string | null> => {
       if (!scribe) return null
@@ -498,8 +409,6 @@ export function useMessageActions(
     [app, report, roomId, scribe, t]
   )
 
-  // By itself (D617): never the SSO, never a toast. Signed in only (isReady);
-  // autoTranslate.ts queues it, caps it and drops a failure in silence
   const isScribeReady = useCallback(
     () => scribe?.isSignedIn() === true,
     [scribe]
@@ -517,9 +426,6 @@ export function useMessageActions(
     [app, roomId, scribe]
   )
 
-  // Saved messages live in the Activity (D59, D318), where nobody found them
-  // (Bob, 2026-11-09): a save says so. Read at the click, not from the
-  // router: the hook re-renders on no navigation for it
   const toggleSaved = useCallback(
     async (messageId: string, isSaved: boolean): Promise<void> => {
       const result = await app.messages.setSaved(
@@ -538,7 +444,6 @@ export function useMessageActions(
     [accountKey, app, navigate, queryClient, reportFailure, roomId, t]
   )
 
-  // The card stays as it is: only the room's state changes
   const associateMeeting = useCallback(
     async (messageId: string): Promise<void> => {
       const result = await app.meetings.associateMeeting(
@@ -555,8 +460,6 @@ export function useMessageActions(
     [accountKey, app, queryClient, reportFailure, roomId, t]
   )
 
-  // One object per message, kept while the message is the same: the
-  // memoised `MessageItem` renders again only when its message changed
   const actionsFor = useMemo(() => {
     const cache = new WeakMap<Message, MessageActions>()
     return (message: Message): MessageActions => {
@@ -569,8 +472,6 @@ export function useMessageActions(
               setReplyTo(message)
             }
           : undefined,
-        // Only a text, or the caption of a file, of the user can be corrected
-        // A poll is corrected in its dialog, while nobody voted
         onEdit: message.poll?.canEdit
           ? () => {
               setMessageDialog({ kind: 'poll', message })
@@ -626,7 +527,6 @@ export function useMessageActions(
         onCopyWebLink: url => {
           void copyWebLink(url)
         },
-        // « See in Drive » takes the place of « To Twake Drive »
         onSaveToDrive:
           driveFiles && message.attachment && !driveFileIdOf(message.id)
             ? () => {
@@ -658,7 +558,6 @@ export function useMessageActions(
               setAnchorId(message.id)
             }
           : undefined,
-        // A poll forwarded would be a copy with its own votes: never (D413)
         onForward:
           message.undecryptable || message.notice || message.poll
             ? undefined
@@ -813,15 +712,12 @@ export function useMessageActions(
         )
       )
     } else if (findLocalCommand(text) === 'discardsession') {
-      // Run here, never sent: the room only stops seeing the user type
       app.messages.notifyTyping(roomId, false)
       const result = await app.encryption.discardRoomSession(roomId, 'keyboard')
       if (result.ok) notifyMessage(t('chat.sessionDiscarded'))
       else reportFailure(result)
     } else {
       const outcome = await send(text, answered?.id ?? null, mentions, isSilent)
-      // Refused before it left (an unknown « / »): the text comes back to be
-      // corrected
       if (outcome === 'refused') {
         saveDraft(draft, text)
         setDraftEpoch(epoch => epoch + 1)
@@ -833,7 +729,6 @@ export function useMessageActions(
     const target = deleting
     setDeleting(null)
     if (target) {
-      // The keyboard goes to the next message, not back to the top of the page
       const neighbour = neighbourOfMessage(target.id)
       reportFailure(
         await app.messages.deleteMessage(roomId, target.id, 'pointer', {
@@ -875,7 +770,6 @@ export function useMessageActions(
       }
     },
     composer: {
-      // A new key starts the composer from the text being corrected
       key: editing ? `edit:${editing.id}` : `new:${String(draftEpoch)}`,
       context,
       initialText: editing ? editing.text : readDraft(draft),
@@ -883,8 +777,6 @@ export function useMessageActions(
       onPickedChange: picked => {
         if (!editing) saveDraftPicked(draft, picked)
       },
-      // A suggestion of the composer is a member, its id the user id, or a
-      // room, its id the alias or room id
       onSend: (text, picked, options) => {
         if (!editing) saveDraft(draft, '')
         void submit(text, pickedMentions(picked), options?.isSilent)
@@ -900,12 +792,10 @@ export function useMessageActions(
           setReplyTo(null)
         }
       },
-      // A correction is not a draft: the draft comes back after it
       onTextChange: text => {
         if (!editing) saveDraft(draft, text)
       },
       editLatest: messages => {
-        // Still on its way counts: the edit waits for its id on the server
         const latest = messages.findLast(
           message => message.isOwn && message.sendStatus !== 'failed'
         )
@@ -979,11 +869,6 @@ export function useMessageActions(
   }
 }
 
-/**
- * Whether « Associate with the room » is offered on a message: a meeting
- * card, for who may change the meetings (`associated` not null), whose
- * meeting (by its uid of Calendar) is not associated yet.
- */
 function canAssociate(
   message: Message,
   associated: readonly RoomMeeting[] | null

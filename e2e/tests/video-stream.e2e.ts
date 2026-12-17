@@ -1,6 +1,3 @@
-// An unencrypted video streams: the <video> of the viewer points at the media URL of the
-// homeserver (a service worker adds the token), not at a blob. An encrypted
-// one is decrypted in the page and keeps the blob.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -33,7 +30,6 @@ test('a video of an unencrypted room streams from the homeserver', async ({
   await createRoom(name, 'Stream clip')
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
-  // The worker controls the page before the press, or the blob path is used
   await expect
     .poll(() =>
       browser.evaluate(() => navigator.serviceWorker.controller !== null)

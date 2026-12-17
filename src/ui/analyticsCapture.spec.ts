@@ -26,8 +26,6 @@ describe('resolveClickTarget', () => {
     )
   })
 
-  // Need of 2026-11-09: the ids the screens give from their enums (camelCase,
-  // underscore) are kept, while one shaped as a Matrix id still is not
   it('keeps a camelCase or underscored id, never a Matrix id', () => {
     document.body.innerHTML =
       '<button id="m" data-testid="rule-mentionsOfMe"></button>' +
@@ -88,7 +86,6 @@ describe('resolveClickTarget', () => {
     ).toBeNull()
   })
 
-  // D111: the dialogs render on the overlay of Twake Space, another window
   it('reads a button of another document', () => {
     const frame = document.createElement('iframe')
     document.body.replaceChildren(frame)
@@ -128,7 +125,6 @@ describe('inputOf', () => {
     expect(inputOf(click({ pointerType: '' }))).toBe('keyboard')
   })
 
-  // A browser that sends a bare MouseEvent: the click count tells them apart
   it('without a pointer type, tells keyboard from pointer by the click count', () => {
     expect(inputOf(new MouseEvent('click', { detail: 0 }))).toBe('keyboard')
     expect(inputOf(new MouseEvent('click', { detail: 1 }))).toBe('pointer')

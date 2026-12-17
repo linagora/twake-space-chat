@@ -1,8 +1,3 @@
-// A room the user comes back to opens on its latest page, as after a reload,
-// however many messages the tab holds for it: during a call, people write in
-// its channel while the user is elsewhere, and each return mounted every
-// message held since the page loaded, slower and slower (2026-11-09). Going up
-// shows the earlier ones again.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,7 +9,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Rounds of messages bob writes while alice is in the other room. */
 const ROUNDS = 12
 const PER_ROUND = 10
 
@@ -32,8 +26,6 @@ test('a room held long in memory opens on its latest page, earlier ones above', 
   const timeline = screen.getByTestId('timeline')
   await expect(timeline).toContainText(first, { timeout: 30_000 })
 
-  // Bob writes while alice is away; she comes back after each round: every
-  // message reaches the tab live, and stays held there
   const said = (round: number, line: number): string =>
     `round ${String(round)} line ${String(line)}`
   for (let round = 0; round < ROUNDS; round += 1) {
@@ -49,7 +41,6 @@ test('a room held long in memory opens on its latest page, earlier ones above', 
     ).toBeVisible({ timeout: 30_000 })
   }
 
-  // The latest message is there, the first one is not mounted
   await expect(
     screen
       .getByTestId('message')
@@ -62,8 +53,6 @@ test('a room held long in memory opens on its latest page, earlier ones above', 
     browser.evaluate(() => document.querySelectorAll('[data-message]').length)
   expect(await mounted()).toBeLessThan(ROUNDS * PER_ROUND)
 
-  // Going up shows the earlier messages again, the reader kept in place: the
-  // message on top before the turn is still on screen after it
   const topOffset = (id: string): Promise<number> =>
     browser.evaluate(messageId => {
       const list = document.querySelector('[data-testid="timeline"]')
@@ -99,7 +88,6 @@ test('a room held long in memory opens on its latest page, earlier ones above', 
     })
     .toBe(true)
 
-  // Further up, down to the first one
   const firstMessage = screen.getByTestId('message').filter({ hasText: first })
   for (
     let turn = 0;

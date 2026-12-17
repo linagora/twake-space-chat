@@ -4,8 +4,6 @@ import { type DiagnosticCause } from '@/application/ports/Diagnostics'
 
 import { quietLogger, setSdkErrorSink, setSdkWarnSink } from './quietLogger'
 
-// What a send that failed leaves in the log of the SDK: the message, the URL
-// and the data carry room ids and text, none of it may leave
 const SECRET = '!secretroom:hs.test'
 const forbidden = (): MatrixError =>
   new MatrixError(
@@ -36,8 +34,6 @@ describe('quietLogger', () => {
     jest.restoreAllMocks()
   })
 
-  // Issue #738: a warning is the trail of the error that follows. Its text
-  // goes to the page, never the ids and data of the other arguments.
   describe('warnings go to the warn sink (issue #738)', () => {
     let sink: jest.Mock<undefined, [string]>
     let warn: jest.SpyInstance
@@ -259,9 +255,6 @@ describe('quietLogger', () => {
     })
   })
 
-  // Sentry ng #363: « Error sending event », M_FORBIDDEN, 403, and nothing
-  // said which send was refused. The URL of the error says it: only the kind
-  // of event leaves, never the URL (D40).
   describe('says which kind of send the server refused (Sentry « Error sending event » #363)', () => {
     let sink: jest.Mock<undefined, [string, DiagnosticCause?]>
     beforeEach(() => {
@@ -285,7 +278,6 @@ describe('quietLogger', () => {
     const send = (eventType: string): string =>
       `${CLIENT}/v3/rooms/${ROOM}/send/${eventType}/txn1`
 
-    /** The cause the sink gets for a refusal of the request to `url`. */
     const causeFor = (url?: string): unknown => {
       sink.mockClear()
       quietLogger.error(
@@ -419,10 +411,6 @@ describe('quietLogger', () => {
     })
   })
 
-  // A tab came back after a while and showed no new message (Dia, v0.17.2,
-  // 2026-11-25): something threw while the SDK read a sliding sync response,
-  // the loop ended for good and the SDK said so at the info level only. The
-  // end of the sync is an error of the SDK: it reaches the sink as one.
   describe('the end of the sync, which the SDK logs as info (client.js startClient)', () => {
     const ABORTED = 'Sync startup aborted with an error:'
     let sink: jest.Mock<undefined, [string, DiagnosticCause?]>

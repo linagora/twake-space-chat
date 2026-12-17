@@ -1,21 +1,9 @@
-// A touch screen in the desktop Chromium of the runner, which has neither
-// `hasTouch` nor a media emulation of the pointer: every media query on
-// `hover` and `pointer` is read as a phone reads it. The page keeps its mouse
-// (the runner has no finger): a pointer resting on an element is the `:hover`
-// a tap leaves behind on a phone until the next tap elsewhere.
 import { type Fixtures } from './flows'
 
-/**
- * From now on the page answers as a touch screen: `matchMedia` (MUI
- * `useMediaQuery`) and the `@media` rules of every style sheet, those added
- * later too. To call before the page loads (before `signIn`).
- */
 export async function emulateTouchScreen({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.addInitScript(() => {
-    // `(hover: hover)` is true on the runner and false on a phone: swapped,
-    // the runner answers each query as the phone does
     const swap = (query: string): string =>
       query
         .replace(
@@ -48,14 +36,12 @@ export async function emulateTouchScreen({
         // A sheet of another origin cannot be read: it has no such rule
       }
     }
-    // Emotion in production inserts its rules one by one
     const insertRule = CSSStyleSheet.prototype.insertRule
     CSSStyleSheet.prototype.insertRule = function (rule, index) {
       const at = insertRule.call(this, rule, index)
       sweepSheet(this)
       return at
     }
-    // In development it adds a <style> per rule
     new MutationObserver(mutations => {
       for (const mutation of mutations) {
         const target = mutation.target
@@ -84,7 +70,6 @@ export async function emulateTouchScreen({
   })
 }
 
-/** What a hover may change: the look of `selector` and of what it holds. */
 export async function lookOf(
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string
@@ -92,7 +77,6 @@ export async function lookOf(
   return browser.evaluate(css => {
     const element = document.querySelector(css)
     if (!element) throw new Error(`nothing matches ${css}`)
-    // Done with every transition: the look it settles on
     document.getAnimations().forEach(animation => {
       try {
         animation.finish()
@@ -121,7 +105,6 @@ export async function lookOf(
   }, selector)
 }
 
-/** Moves the pointer onto the middle of `selector`: the hover a tap leaves. */
 export async function restOn(
   fixtures: Fixtures,
   selector: string
@@ -134,17 +117,12 @@ export async function restOn(
   )
 }
 
-/** Moves the pointer off every control: the top left corner of the page. */
 export async function restAway({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
   await browser.mouse.move(1, 1)
 }
 
-/**
- * The opacity `selector` is drawn with: its own times those of every element
- * around it (a hidden toolbar hides its buttons).
- */
 export function drawnOpacityOf(
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string
@@ -161,11 +139,6 @@ export function drawnOpacityOf(
   }, selector)
 }
 
-/**
- * A finger held on `selector` at (`x`, `y`) of the page for `ms`, then
- * lifted, with the click a phone sends after it: the events of a long
- * press, which the runner cannot make.
- */
 export async function longPress(
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string,
@@ -201,11 +174,6 @@ export async function longPress(
   )
 }
 
-/**
- * `selector`, an element around it or one in it asks for the safe area of
- * `side` (`env(safe-area-inset-<side>)`): it is 0 on the desktop, so what is
- * read is that the style asks for it.
- */
 export function asksForSafeArea(
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string,

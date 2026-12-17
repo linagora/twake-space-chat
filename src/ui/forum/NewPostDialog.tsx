@@ -20,28 +20,18 @@ import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
-// The field to fill first. A ref callback written inline is a new function at
-// each render, so React calls it again and the focus jumps back from
-// Description to Title; this one is the same function for ever.
 const focusOnMount = (input: HTMLInputElement | null): void => {
   input?.focus()
 }
 
 const KINDS: readonly ForumKind[] = ['bug', 'idea']
 
-/**
- * The form of a new post: a title, a kind, a text. Sends it through the
- * `createPost` use case; a refusal keeps the form and the words and says so.
- * An Idea is the kind it starts on.
- * Used by: ForumView (« New post »).
- */
 export function NewPostDialog({
   roomId,
   initialTitle,
   onClose
 }: {
   roomId: string
-  /** What was typed in the search when nothing close was found. */
   initialTitle: string
   onClose: () => void
 }): ReactElement {

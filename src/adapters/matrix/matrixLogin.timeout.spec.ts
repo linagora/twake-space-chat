@@ -1,7 +1,3 @@
-// #1360: back from the SSO, the exchange of the login token is the last
-// request of the boot without a time limit. A POST /login that never
-// answers must fail (the sign-in is offered again) instead of keeping the
-// splash forever, as every other request of the boot does (D676).
 import { loginWithToken } from './matrixLogin'
 
 describe('loginWithToken, a homeserver that never answers (#1360)', () => {

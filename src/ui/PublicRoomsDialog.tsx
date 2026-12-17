@@ -16,12 +16,6 @@ import { chatKeys, roomListQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/**
- * The public directory of the homeserver (D42), whole: the spaces,
- * sub-spaces, channels and Broadcasts the user has not joined yet, in the
- * frame of Spotchat. A press joins and opens one; one on approval sends the
- * request.
- */
 export function PublicRoomsDialog({
   joinedIds,
   onClose
@@ -48,7 +42,6 @@ export function PublicRoomsDialog({
       room: PublicRoom
       input: 'keyboard' | 'pointer'
     }) => {
-      // On approval (knock): a request, and no room to open until it is accepted
       const isOnApproval = room.access === 'approval'
       const result = isOnApproval
         ? await app.pages.followPage(room, input)
@@ -56,7 +49,6 @@ export function PublicRoomsDialog({
       if (!result.ok) throw new Error('join_failed')
       return isOnApproval ? null : room.roomId
     },
-    // Toasts, not an alert above the list: the row under the pointer stays
     onError: () => {
       showToast({
         message: t('switcher.joinFailed'),

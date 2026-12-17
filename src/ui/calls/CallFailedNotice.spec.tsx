@@ -8,14 +8,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { CallFailedNotice } from './CallFailedNotice'
 
-/*
- * Need of 2026-11-12 (Clément, « Erreurs en toast »): the screen before the
- * call is closed as soon as the frame of Meet starts opening, so an opening
- * that fails has no dialog to say it in. The failure is told by a toast, an
- * error one (it stays until closed), with the message of the cause
- * (`call.error.<code>`, « The call could not be opened… » for the frame
- * itself), exactly one per failure, mounted once for the app.
- */
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))

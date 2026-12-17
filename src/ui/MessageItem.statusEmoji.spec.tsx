@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-15: the status of a person is more visible. In a group or
-// a channel, the emoji their status starts with shows right after their name;
-// the full status is its name. Never in a direct room (as D468).
 import { screen } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
@@ -25,7 +22,6 @@ const BOB = '@bob:localhost'
 
 beforeAll(() => {
   stubMediaBrowser()
-  // Without it every row is near the viewport at once
   // @ts-expect-error -- jsdom has none; the stub of the media is removed
   delete globalThis.IntersectionObserver
 })

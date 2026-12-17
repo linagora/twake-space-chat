@@ -7,8 +7,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { createChatApp } from './createChatApp'
 
-// D946: `app.bots` exists only where a side service and a Twake SSO session
-// give the bot accounts; the Settings entry reads it.
 function build(
   botAccounts?: InMemoryBotAccounts
 ): ReturnType<typeof createChatApp> {

@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1033: on a phone the side panel (room info, its media tabs) covers
-// the whole viewport, edge to edge, instead of sitting in the frame under the
-// app bar. Above 769 px nothing changes (D192, D220).
 import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -15,7 +12,6 @@ const labels = {
   bottomBar: 'Sections'
 }
 
-/** A phone: only the `max-width` queries match. */
 function setViewport(kind: 'phone' | 'desktop'): void {
   window.matchMedia = jest.fn().mockImplementation((query: string) => ({
     matches:
@@ -30,7 +26,6 @@ function setViewport(kind: 'phone' | 'desktop'): void {
   }))
 }
 
-// jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -63,10 +58,6 @@ function renderShell(onEndClose = jest.fn()): jest.Mock {
   return onEndClose
 }
 
-/**
- * What the style sheets give an element, the rules of a phone included and
- * those of a wider screen left out, later rules over earlier ones.
- */
 function phoneStyle(root: Element): Map<string, string> {
   const declared = new Map<string, string>()
   const matches = (el: Element, selector: string): boolean => {

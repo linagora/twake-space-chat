@@ -1,16 +1,3 @@
-// A link to a task of Twake Tasks in a message (`<TWAKE_TASKS_URL>/boards/
-// <boardId>?task=<key>`) is drawn as a card under its text: title, status,
-// done state, assignees, due date, and a click opens the task in a new tab.
-// The card is live: the browser of the reader asks Tasks when the message is
-// shown (`GET /api/boards/{boardId}`, the regular API: the board, its sections,
-// members and tasks; Bearer = the access token of the Twake SSO of the
-// reader), never the homeserver (D211: no /preview_url). The SSO, the stack
-// of the workplace and Tasks are outside the stack: answered here
-// (`routeTwakeServices`), as the real ones answer. Where the reader is an
-// editor of the board, the card changes the section and the assignees in
-// place (the same board read, `POST .../tasks/{id}/move`,
-// `PUT .../tasks/{id}/assignees`), shown at once and put back, with an error
-// toast, when Tasks refuses.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -52,7 +39,6 @@ const SECTIONS = [
   { id: 's-review', name: 'Review', category: 'started' }
 ]
 
-/** The board of the regular API of Tasks, with the task CHAT-12 on it. */
 const BOARD = {
   id: 'b1',
   role: 'editor',
@@ -87,8 +73,6 @@ test('a link to a task shows its card, read live with the token of the reader', 
     body: `Please look at ${LINK} ${stamp}`
   })
   await routeTwakeServices(browser, undefined, ENV)
-  // The client in the page, as where there is no shared worker (D19): the
-  // routes of the page do not see the requests of a shared worker
   await browser.addInitScript('delete window.SharedWorker')
   const read: { url: string; authorization: string | undefined }[] = []
   await browser.route(`${TASKS}/api/boards/**`, route => {
@@ -100,7 +84,6 @@ test('a link to a task shows its card, read live with the token of the reader', 
     })
     return route.fulfill({ status: 200, headers: cors, json: BOARD })
   })
-  // The homeserver is asked for no preview of a link to a task
   const previewed: string[] = []
   await browser.route('**/preview_url?**', route => {
     previewed.push(route.request.url)
@@ -117,13 +100,10 @@ test('a link to a task shows its card, read live with the token of the reader', 
   await expect(card.getByText(/Alice Martin/)).toBeVisible()
   await expect(card.getByText(/Dec(ember)? 24/)).toBeVisible()
   await expect(card.getByText('Completed')).toHaveCount(0)
-  // The text stays, the card opens the task in another tab
   await expect(message).toContainText('Please look at')
   const open = card.getByRole('link', { name: /Fix the login/ })
   await expect(open).toHaveAttribute('href', LINK)
   await expect(open).toHaveAttribute('target', '_blank')
-  // Read live by the browser of the reader, with their token
-  // The regular route of the board, none of the routes made for Chat
   expect(read.length).toBeGreaterThan(0)
   for (const one of read)
     expect(one).toEqual({
@@ -172,11 +152,6 @@ interface Edit {
   body: unknown
 }
 
-/**
- * Tasks that edits: the board, and what the card sends. It keeps its state
- * per call, as Tasks does: the card reads the board again after each change
- * and when a menu opens, and shows what Tasks says.
- */
 async function routeEditableTasks(
   browser: Parameters<typeof routeTwakeServices>[0],
   { refuse }: { refuse: boolean }
@@ -243,7 +218,6 @@ test('the card changes the section and the assignees of a task in place', async 
   const section = card.getByRole('button', { name: /section/i })
   await expect(section).toContainText('In progress')
 
-  // The options are read when the menu opens, the choice is saved at once
   await section.click()
   await screen.getByRole('menuitemradio', { name: 'Review' }).click()
   await expect(section).toContainText('Review')
@@ -257,7 +231,6 @@ test('the card changes the section and the assignees of a task in place', async 
   const assignees = card.getByRole('button', { name: /assignees/i })
   await assignees.click()
   await screen.getByRole('menuitemcheckbox', { name: 'Bob Durand' }).click()
-  // The menu is modal: the page is aria-hidden while it is open
   await browser.keyboard.press('Escape')
   await expect(assignees).toContainText('Bob Durand')
   await expect(assignees).toContainText('Alice Martin')

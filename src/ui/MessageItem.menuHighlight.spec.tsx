@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// While the contextual menu of a message is open (long press on a phone, or
-// right click), the message shows a subtle highlight, so the user sees which
-// message the menu is about (designer feedback, 2026-12-11). Hook: the
-// `data-menu-open="true"` attribute of the message row.
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
@@ -16,7 +12,6 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 jest.mock('./useI18n', () => ({
-  // The labels are their keys, with their values: each reaction its own
   useI18n: () => ({
     t: (key: string, params?: object) =>
       params ? `${key} ${JSON.stringify(params)}` : key,
@@ -27,7 +22,6 @@ jest.mock('./useI18n', () => ({
 const ROOM = '!r'
 const TEXT = 'Held under the finger'
 
-/** A pointer event of `pointerType` (jsdom has no PointerEvent). */
 function pointer(
   target: Element,
   type: string,
@@ -43,7 +37,6 @@ function pointer(
   fireEvent(target, event)
 }
 
-/** Holds the pointer on `target` for `ms`, then lifts it. */
 function hold(
   target: Element,
   ms: number,

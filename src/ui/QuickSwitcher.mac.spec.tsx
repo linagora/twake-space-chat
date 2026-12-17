@@ -6,12 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { QuickSwitcher } from './QuickSwitcher'
 
-/*
- * On a Mac, Ctrl counts as ⌘ for every shortcut (Clément, 2026-11-20):
- * Ctrl+K and ⌘K both open Spotchat. jsdom reports no Mac: the platform is
- * set here.
- */
-
 jest.mock('@/ds/platform', () => ({ IS_MAC: true }))
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!other', search: '', state: null }),

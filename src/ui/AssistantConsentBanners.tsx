@@ -17,14 +17,6 @@ import { describeError } from './describeError'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * An assistant in an encrypted conversation, by the yes of the other
- * members only (D132; the request itself is `AssistantRequestCard`): the
- * refusal of another member, the assistant at work with « Remove » for
- * both, and the invitation its owner's client sends once the other member
- * accepted. As notices of the one bar under the header (D356): the
- * failure first, then the assistant at work, then the refusal.
- */
 export function useAssistantConsentBanners({
   isOn,
   roomId,
@@ -33,17 +25,11 @@ export function useAssistantConsentBanners({
   myBotId,
   onInviteOwn
 }: {
-  /** False where no one's yes is asked: no notice, no invitation. */
   isOn: boolean
   roomId: string
   consent: AssistantConsent
   members: readonly RoomMemberDetail[]
-  /** The assistant of the user, null without one. */
   myBotId: string | null
-  /**
-   * Opens the warning that brings the assistant of the user in (D128); absent
-   * when the user may not, or has asked already.
-   */
   onInviteOwn?: () => void
 }): BannerItem[] {
   const { t } = useI18n()
@@ -73,8 +59,6 @@ export function useAssistantConsentBanners({
     onSettled: refresh
   })
 
-  // The owner's client invites once the other member said yes, once per
-  // request: two tabs may both try, the second finds it invited
   const own =
     myBotId === null || !isOn
       ? null
@@ -90,7 +74,6 @@ export function useAssistantConsentBanners({
     void app.assistant.inviteMyAssistant?.(roomId, 'pointer').then(refresh)
   })
 
-  // An assistant at work here, brought in by a request of its owner
   const present = isOn ? presentRequest(consent, members) : null
   const failure = remove.error
   const items: BannerItem[] = []

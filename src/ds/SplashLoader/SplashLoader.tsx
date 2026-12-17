@@ -1,7 +1,3 @@
-// Local design system: the loading screen of the Flutter client (white page,
-// the Twake Chat animation 176 px in the middle played once, the Twake
-// Workplace logo 210 px wide 40 px from the bottom). The player loads
-// lazily; the box stays empty until it is there.
 import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'
@@ -9,7 +5,6 @@ import { Box } from '@linagora/twake-mui'
 import { visuallyHidden } from '../visuallyHidden'
 
 export interface SplashLoaderProps {
-  /** What a screen reader says; the screen shows no text, as Flutter's. */
   label: string
   'data-testid'?: string
 }
@@ -69,7 +64,6 @@ export function SplashLoader({
         bgcolor: 'background.paper'
       }}
     >
-      {/* A main landmark takes no other role: the status is its own box */}
       <Box role="status" aria-label={label} sx={visuallyHidden}>
         {label}
       </Box>

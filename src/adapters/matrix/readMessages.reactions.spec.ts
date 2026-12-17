@@ -1,7 +1,3 @@
-// Clément, 2026-11-23: an emoji spelled with or without U+FE0F (the
-// variation selector) is one reaction. Bob's « 👍 » and the user's « 👍️ »
-// were two entries; the toggle took Bob's and sent a new reaction instead of
-// taking the user's back: the user could never remove it.
 import { EventStatus, EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { readMessages } from './readMessages'
@@ -100,7 +96,6 @@ describe('readMessages, one emoji spelled two ways', () => {
 
   it('lists the senders of both spellings oldest first, whichever spelling arrived first', async () => {
     const room = makeRoom()
-    // Bob's « 👍 » (ts 2) arrives before the user's older « 👍️ » (ts 1)
     await room.addLiveEvents(
       [
         makeEvent('$1', BOB, 'hello'),
@@ -115,11 +110,6 @@ describe('readMessages, one emoji spelled two ways', () => {
   })
 })
 
-// Clément, 2026-11-23: a reaction taken back disappears as soon as the
-// removal is sent, not when the sync brings it back. matrix-js-sdk, in
-// « chronological » pending order, puts the local echo of the redaction in
-// the live timeline and never marks the reaction locally redacted: a refresh
-// on that echo brought the pill back right after it was removed.
 const pendingRedaction = (
   room: Room,
   txnId: string,
@@ -139,7 +129,6 @@ const pendingRedaction = (
   return redaction
 }
 
-/** A reaction of the user still on its way, the way the client sends one. */
 const pendingReaction = (
   room: Room,
   txnId: string,
@@ -230,8 +219,6 @@ describe('readMessages, a reaction the user is taking back', () => {
   })
 })
 
-// A reaction that failed to send has only its local `~` id: clicking it could
-// only fail, the server knows no such event to take back.
 describe('readMessages, a reaction of the user that failed to send', () => {
   it('is not shown when the user alone gave it', async () => {
     const room = await roomWith()

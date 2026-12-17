@@ -1,8 +1,3 @@
-// A reply shows the author and the text of the message it answers without any
-// click, even when that message is older than the history held here (Clément,
-// 2026-12-02: « Message non chargé » in the quote of replies sent from the
-// Flutter app). The real client and the real room; only the homeserver is
-// played here, so that every request counts.
 import {
   ConnectionError,
   createClient,
@@ -46,7 +41,6 @@ const message = (
   content: { msgtype: 'm.text', body: `text of ${id}`, ...content }
 })
 
-/** A reply of the room, as the app sends it. */
 const replyTo = (id: string, quotedId: string, ts: number): RawEvent =>
   message(
     id,
@@ -55,7 +49,6 @@ const replyTo = (id: string, quotedId: string, ts: number): RawEvent =>
     ME
   )
 
-/** A message of the thread: a quote, or the fallback of older clients. */
 const inThread = (
   id: string,
   ts: number,
@@ -98,15 +91,10 @@ const STATE: RawEvent[] = [
 ]
 
 interface Setup {
-  /** What the sync brought to the main timeline. */
   synced: RawEvent[]
-  /** What the sync brought to the thread of the root. */
   thread?: RawEvent[]
-  /** What the server alone holds, the oldest first. */
   onServer?: RawEvent[]
-  /** The names of the members the server alone knows; it refuses any other. */
   members?: Record<string, string>
-  /** Each event is answered a little after the one asked before it. */
   isStaggered?: boolean
 }
 
@@ -114,20 +102,12 @@ interface Homeserver {
   client: MatrixClient
   timelines: MatrixTimelines
   notify: jest.Mock
-  /** The ids of the single events asked, in order. */
   asked: string[]
-  /** The paths of every request, in order. */
   paths: string[]
-  /** The next requests fail with this error; null: they succeed again. */
   failWith: (error: Error | null) => void
-  /**
-   * The next requests (those of the paths given, or all) stay without an
-   * answer until the returned call.
-   */
   hold: (paths?: RegExp) => () => void
 }
 
-/** The member list of a room, or the state of one member. */
 const MEMBERS = /\/members$|\/state\/m\.room\.member\//
 
 async function setup({
@@ -142,7 +122,6 @@ async function setup({
     userId: ME,
     timelineSupport: true
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const asked: string[] = []
   let failure: Error | null = null
@@ -201,7 +180,6 @@ async function setup({
       return answer(path)
     })
 
-  // Members come lazily, as startMatrixChat asks
   const room = new Room(ROOM_ID, client, ME, {
     timelineSupport: true,
     lazyLoadMembers: true
@@ -219,7 +197,6 @@ async function setup({
       thread.map(event => new MatrixEvent(event)),
       false
     )
-    // The updates of a thread just made also notify: they end before the test
     await settle()
   }
 
@@ -251,14 +228,9 @@ async function setup({
   }
 }
 
-/** Lets what runs in the background end: the homeserver answers at once. */
 const settle = (): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, 20))
 
-/**
- * The room open on a screen: read once, then again at each signal of the
- * repository, as the screens do, and never without one.
- */
 async function openRoom(client: MatrixClient): Promise<{
   signals: (readonly Change[])[]
   messages: () => readonly Message[]
@@ -280,10 +252,6 @@ async function openRoom(client: MatrixClient): Promise<{
   return { signals, messages: () => messages }
 }
 
-/**
- * The crypto of the device: it decrypts the events it has the keys of, by id,
- * to the content given, and fails on any other as the Rust crypto does.
- */
 function withKeysOf(
   client: MatrixClient,
   clear: Record<string, Record<string, unknown>>
@@ -304,7 +272,6 @@ function withKeysOf(
   })
 }
 
-/** An event as the server holds it once encrypted. */
 const encrypted = (
   id: string,
   ts: number,
@@ -415,7 +382,6 @@ describe.each([
         failWith(error)
         await read(timelines)
         await settle()
-        // The server would answer now: the refusal was final
         failWith(null)
 
         await read(timelines)

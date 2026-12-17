@@ -1,10 +1,3 @@
-// « / » at the start of a line of the composer also offers the app actions
-// (Clément, 2026-12-09): « Schedule a meeting » and « Create a task » run the
-// same action as the « + » and the menu of a message (the forms of Twake
-// Calendar and Twake Tasks, cozy-stack intents played by `routeTwakeServices`),
-// « /query » taken out of the field. The e2e stack gives no assistant, so
-// « Create a task with the assistant » is asserted absent here; the menu of a
-// message offers the form alone (with an assistant it offers both: unit specs).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,8 +10,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// The `.env.js` of `routeTwakeServices` takes the place of the one of
-// e2e.config.ts: both services are given again here
 const CALENDAR = 'https://calendar.twake.test'
 const TASKS = 'https://tasks.twake.test'
 const ENV = [
@@ -26,7 +17,6 @@ const ENV = [
   `window.TWAKE_TASKS_URL = '${TASKS}'`
 ]
 
-/** A form that answers the intent of Calendar, then of Tasks, and cancels. */
 const FORM = `<!doctype html><html lang="en"><title>Twake</title><body><main><script>
 let started = false
 window.addEventListener('message', event => {

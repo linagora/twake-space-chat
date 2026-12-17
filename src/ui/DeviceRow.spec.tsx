@@ -20,9 +20,6 @@ const other: Device = {
   isBlocked: false
 }
 
-// D632: Verify, Block and Sign out (in German, « Verifizieren », « Blockieren »,
-// « Abmelden ») do not fit beside each other on a 320 px phone: they wrap
-// under one another rather than go past the edge.
 describe('DeviceRow, the actions of another device', () => {
   it('wraps its three actions when the row is too narrow for them', () => {
     renderWithTheme(

@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// #1256 (Taisiya, 2026-11-16): changing « Who can see my e-mail and phone »
-// made the list of Profile info jump. The three choices keep their place
-// while the choice is saved and read again.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
@@ -25,15 +22,11 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-/** A ToM whose answers the test holds back or fails. */
 class ControlledStore implements ContactsVisibilityStore {
   stored: ContactsVisibility = 'contacts'
-  /** The next reads answer null, as ToM does when it cannot answer. */
   failReads = false
-  /** The save waits for this to be called. */
   releaseSave: () => void = () => undefined
   holdSave = false
-  /** The save is refused (`ok: false`) or throws. */
   saveOutcome: 'ok' | 'refused' | 'throws' = 'ok'
 
   fetch(): Promise<ContactsVisibility | null> {
@@ -113,7 +106,6 @@ describe('ContactsVisibilitySetting, the list does not jump (#1256)', () => {
 
     store.failReads = true
     fireEvent.click(choice('contactsVisibility.private'))
-    // Let the save and the new reading settle
     await waitFor(() => {
       expect(store.stored).toBe('private')
     })

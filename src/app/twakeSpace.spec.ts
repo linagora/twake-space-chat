@@ -14,14 +14,12 @@ import {
 
 const SPACE = 'https://space.twake.test'
 
-// The overlay of Twake Space is told by twake-mui; a fake stands for it
 let mockOverlay: SpaceOverlay | null = null
 jest.mock('@linagora/twake-mui', () => ({
   ...jest.requireActual<Record<string, unknown>>('@linagora/twake-mui'),
   connectSpaceOverlay: (): SpaceOverlay | null => mockOverlay
 }))
 
-/** An overlay that connects on demand, whose body a previous frame filled */
 function staleOverlay(status: 'connecting' | 'connected' = 'connecting'): {
   body: HTMLElement
   overlay: SpaceOverlay
@@ -29,7 +27,7 @@ function staleOverlay(status: 'connecting' | 'connected' = 'connecting'): {
   notify: () => void
 } {
   const body = document.createElement('body')
-  body.append(document.createElement('div')) // the dialog a dead frame left
+  body.append(document.createElement('div'))
   let state = status
   const listeners = new Set<() => void>()
   const overlay: SpaceOverlay = {
@@ -59,7 +57,6 @@ function staleOverlay(status: 'connecting' | 'connected' = 'connecting'): {
   }
 }
 
-/** Twake Space greets the frame on each of its loads */
 function greet(parent: Window, origin: string = SPACE): void {
   window.dispatchEvent(
     new MessageEvent('message', {
@@ -70,7 +67,6 @@ function greet(parent: Window, origin: string = SPACE): void {
   )
 }
 
-/** Before the greeting the app only says it is ready, to any origin */
 function expectOnlyReady(post: jest.SpyInstance): void {
   expect(post).toHaveBeenCalledWith({ type: 'twake-embed:ready' }, '*')
   const others = (post.mock.calls as [{ type: string }, string][]).filter(
@@ -255,7 +251,6 @@ describe('the contract with Twake Space', () => {
       openCallInTwakeSpace('https://evil.test/x', 'https://meet.test')
     ).toBe(false)
     expect(openCallInTwakeSpace(room, null)).toBe(false)
-    // Meet itself, without a room, is a link as any other
     expect(
       openCallInTwakeSpace('https://meet.test/', 'https://meet.test')
     ).toBe(false)
@@ -307,7 +302,6 @@ describe('the contract with Twake Space', () => {
       })
       timeline.dispatchEvent(new Event('scroll'))
     }
-    // It opens at its bottom, older messages above
     scrollTo(480)
     const stop = watchConversationScroll(timeline)
 
@@ -375,8 +369,6 @@ describe('the contract with Twake Space', () => {
       expect(Array.from(fake.body.childNodes)).toEqual([portal])
     })
 
-    // The raw body is read: nothing is called on the returned wrapper, as
-    // Twake Space reads the region from the body by itself
     it('is emptied on return when already connected, whatever the app calls', () => {
       const fake = staleOverlay('connected')
       open(fake)

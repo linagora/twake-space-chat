@@ -1,10 +1,5 @@
 import { makeSuperviseBot } from './superviseBot'
 
-// D946: Settings › Bots hands Chat the SUPERVISION credentials of a new bot.
-// Chat adds the bot as an account (D373), sets its encryption up on that
-// device as a new account does (recovery key reserved in ToM, then saved),
-// and only then says « identity ready »: Settings may then ask for the
-// AGENT token. A bot whose identity is not ready must never be reported ready.
 const CREDENTIALS = {
   homeserverUrl: 'https://matrix.test',
   userId: '@bot.alice.hermes:test',

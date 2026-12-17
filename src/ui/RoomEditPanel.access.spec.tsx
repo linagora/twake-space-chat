@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// « Who can join » of the edit of a room stays for the one who may change the
-// join rule (D516), even when every member now reads the access line of the
-// info (Clément, 2026-11-17): non-regression.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -113,7 +110,6 @@ describe('RoomEditPanel: In directory', () => {
       (await screen.findAllByText(/server does not allow .*directory/i)).length
     ).toBeGreaterThan(0)
     expect(screen.queryByTestId('edit-room-listed')).toBeNull()
-    // The rest of the access stays
     expect(screen.getByText('Who can join')).toBeTruthy()
   })
 })

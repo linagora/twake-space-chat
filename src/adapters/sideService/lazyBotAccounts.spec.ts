@@ -1,8 +1,5 @@
 import { lazyBotAccounts } from './lazyBotAccounts'
 
-// D946: the adapter is fetched as a chunk at the first call. A chunk that
-// failed to load (offline, a deploy in between) must not be remembered as
-// failed: the next call loads it again.
 let mockLoads = 0
 let mockFailures = 0
 jest.mock('./SideServiceBotAccounts', () => {

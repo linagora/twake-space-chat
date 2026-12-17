@@ -1,5 +1,3 @@
-// A PDF of a message opens in the viewer, shown by the browser, with its
-// download and its close; never downloaded on a click alone.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -13,7 +11,6 @@ afterEach(async ({ browser }) => {
 
 const PDF = new URL('../fixtures/report.pdf', import.meta.url).pathname
 
-// Whether the browser shows PDFs: pinned, the headless one of the run may not
 const showsPdf = (shows: boolean): string =>
   `Object.defineProperty(navigator, 'pdfViewerEnabled', { get: () => ${String(shows)} })`
 
@@ -46,7 +43,6 @@ test('a user reads a PDF sent in a room without downloading it', async ({
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer).toContainText('report.pdf')
   await expect(viewer.getByTestId('pdf-viewer-frame')).toBeVisible()
-  // The viewer's own header names and downloads it: no browser toolbar (#698)
   await expect(viewer.getByTestId('pdf-viewer-frame')).toHaveAttribute(
     'src',
     /#toolbar=0$/

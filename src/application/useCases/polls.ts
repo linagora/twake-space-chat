@@ -6,17 +6,10 @@ import { type Result } from '@/domain/result'
 
 import { tracked } from './tracked'
 
-/**
- * `invalid_poll`: no question, fewer than two answers (or more than 20), or
- * a text past 150 characters.
- */
 export type CreatePollError = 'invalid_poll' | SavePollError
 
-/** How a new poll is answered. */
 export interface PollOptions {
-  /** One may pick several answers, up to all of them. */
   isMultiple: boolean
-  /** Twake Chat hides who voted (D781). */
   isAnonymous: boolean
 }
 
@@ -28,7 +21,6 @@ export type CreatePoll = (
   input: InputMethod
 ) => Promise<Result<CreatePollError>>
 
-/** Never tracks the question nor the answers: only how many. */
 export function makeCreatePoll(deps: {
   polls: Polls
   analytics: Analytics
@@ -63,7 +55,6 @@ export function makeCreatePoll(deps: {
 export type VotePoll = (
   roomId: string,
   pollId: string,
-  /** Empty: the vote is taken back. */
   answerIds: readonly string[],
   input: InputMethod
 ) => Promise<Result<SavePollError>>
@@ -113,7 +104,6 @@ export type EditPoll = (
   input: InputMethod
 ) => Promise<Result<CreatePollError>>
 
-/** As `makeCreatePoll`: never the question nor the answers. */
 export function makeEditPoll(deps: {
   polls: Polls
   analytics: Analytics

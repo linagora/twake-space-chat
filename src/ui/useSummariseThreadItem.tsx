@@ -8,20 +8,6 @@ import { useChatApp } from './chatAppContext'
 import { useAssistantPanelOffer } from './useAssistantPanelOffer'
 import { useI18n } from './useI18n'
 
-/**
- * The « Summarise the thread » row of the « AI » item of a message menu: opens
- * Twake Assistant beside the room on that thread alone (`?assistant=<thread>`),
- * as the same line of the thread window menu does.
- *
- * How it works: reads `useAssistantPanelOffer` (the room list through TanStack
- * Query) and returns no row where the panel is not offered or the message has
- * no thread. A click records the toggle, then navigates.
- *
- * Used by: MessageToolbarFor (the menu « … » of a message with a thread).
- *
- * @param roomId - the room of the message
- * @param threadId - the thread the message carries; undefined when it has none
- */
 export function useSummariseThreadItem(
   roomId: string,
   threadId: string | undefined

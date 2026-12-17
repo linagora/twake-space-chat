@@ -18,7 +18,6 @@ const room = (
   return { room: aRoom({ id, name: id, ...roomOptions }), tag }
 }
 
-/** `B2B[Child 1, Child 2[Task]]`: the ids of a tree, children in brackets. */
 const shape = (nodes: readonly SpaceNode<{ room: Room }>[]): string =>
   nodes
     .map(

@@ -12,14 +12,6 @@ import { ForumView } from './ForumView'
 
 jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 
-/*
- * Need (D949, Clément 2026-12-16, mockup 7xc4J7hXXZPDVJsHraCszs): the centre
- * of a forum room. Header (name and count of posts), a search « Describe the
- * bug or the idea… » that finds a duplicate before posting, « New post »,
- * filters All / Bug / Idea / Open, sorts Most voted / Most recent, and the
- * list: title, kind, status, excerpt, author · replies · date, and a vote.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => jest.fn(),
   useLocation: () => ({ pathname: '/rooms/!forum:test', search: '', key: 'k' }),
@@ -61,7 +53,6 @@ function mount(
   )
 }
 
-/** A forum seeded by `seed`, shown. */
 async function show(
   seed: (forum: InMemoryForum) => Promise<void> = () => Promise.resolve(),
   lang?: 'fr'
@@ -117,7 +108,6 @@ describe('the forum room: the list', () => {
         'bug',
         'The app closes right after the logo'
       )
-      // As the server does, the notice of the status is a reply (D949)
       await forum.saveStatus(FORUM_ROOM, id, 'planned')
     })
     await screen.findByText('Crash on start')
@@ -646,7 +636,6 @@ describe('the states of the screen', () => {
     forum.fetchPosts = () => new Promise(() => undefined)
     mount(forum)
 
-    // The skeleton of the design system says it loads to a screen reader only
     expect(screen.getByRole('status', { name: /Loading/ })).toBeTruthy()
     expect(screen.queryByText(/Loading/)).toBeNull()
     expect(screen.queryByRole('list', { name: 'Posts' })).toBeNull()
@@ -656,7 +645,6 @@ describe('the states of the screen', () => {
     await show()
 
     const empty = await screen.findByTestId('forum-empty')
-    // The shared empty state of the design system: its illustration, a title
     expect(empty.querySelector('img')?.getAttribute('src')).toBeTruthy()
     expect(empty.textContent).not.toBe('')
     expect(screen.getByRole('button', { name: 'New post' })).toBeTruthy()
@@ -695,8 +683,6 @@ describe('the states of the screen', () => {
 })
 
 describe('the bar of the search and « New post »', () => {
-  // Clément, 2026-12-17: the bar touched the edges of its pane. It is spaced
-  // as the header above it: 2 units on the sides, and clear of it on top.
   it('stands off the edges of the pane, as the header does', async () => {
     await show()
     const button = await screen.findByTestId('forum-new-post')

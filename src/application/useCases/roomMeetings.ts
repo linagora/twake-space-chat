@@ -23,11 +23,6 @@ type Repository = Pick<
   | 'saveMeetingLevel'
 >
 
-/**
- * The meetings associated with a room (lot 3 of Meetings in Chat), shown in
- * its info pane: a new one from the form of Twake Calendar, a card already in
- * the room, sent again, taken out.
- */
 export function makeRoomMeetings({
   chatRepository,
   analytics
@@ -36,12 +31,6 @@ export function makeRoomMeetings({
   analytics: Analytics
 }): {
   fetchRoomMeetings: (roomId: string) => Promise<RoomMeetings>
-  /**
-   * The meeting Calendar created, or the event the user picked there, goes to
-   * the room as its card, associated. A picked event whose uid is already
-   * that of a meeting of the room is refused (`already_associated`): nothing
-   * is sent, kept or tracked; a read of the meetings that fails is a failure.
-   */
   associateNewMeeting: (
     roomId: string,
     text: string,
@@ -49,7 +38,6 @@ export function makeRoomMeetings({
     input: InputMethod,
     source?: 'new' | 'picked'
   ) => Promise<Result<SendMessageError | 'already_associated'>>
-  /** The meeting of a card of the room, associated; nothing is sent. */
   associateMeeting: (
     roomId: string,
     messageId: string,
@@ -65,7 +53,6 @@ export function makeRoomMeetings({
     id: string,
     input: InputMethod
   ) => Promise<Result<RoomRequestError>>
-  /** Opens the meetings of the room to its admins; never fails. */
   openMeetingsToAdmins: (roomId: string) => Promise<void>
 } {
   const associateFailed = (roomId: string) => (errorCode: string) => ({
@@ -73,7 +60,6 @@ export function makeRoomMeetings({
     roomId,
     errorCode
   })
-  // A picked event already in the room: nothing is sent, kept or tracked
   const isInRoom = async (
     roomId: string,
     meeting: AnnouncedMeeting

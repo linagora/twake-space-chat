@@ -1,7 +1,3 @@
-// Local design system: the button of a row of people, light blue under the
-// pointer and once picked, as a conversation of the room list (RoomRow):
-// its grey last activity stays readable in the dark theme, where it is not
-// on the grey hover of MUI. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import {

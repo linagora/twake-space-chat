@@ -19,7 +19,6 @@ interface RingContext {
 
 const forgetEnded = (state: CallState, activeIds: readonly string[]): void => {
   for (const roomId of state.attended) {
-    // Not the call going on: its members may not have reached the room yet
     if (!activeIds.includes(roomId) && state.session?.roomId !== roomId) {
       state.attended.delete(roomId)
     }
@@ -60,7 +59,6 @@ const ringingRoom = async (
     : null
 }
 
-/** The direct conversations where someone calls the user. */
 export const fetchIncomingCalls = async (
   d: IncomingDeps,
   ownUserId: string
@@ -68,8 +66,6 @@ export const fetchIncomingCalls = async (
   const roomIds = await d.calls.fetchActiveCallRoomIds()
   forgetEnded(d.state, roomIds)
   if (roomIds.length === 0) return []
-  // A call rings while the ring of whoever started it lasts, unless the
-  // user declined it (ringAsks)
   const directIds = await fetchDirectIds(d.roomList)
   const rings = await d.calls.fetchRings()
   const context = { ownUserId, rings, directIds, now: Date.now() }

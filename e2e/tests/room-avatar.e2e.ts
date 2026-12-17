@@ -5,12 +5,10 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn, type Fixtures } from './flows'
 import { namelessRoomWithPicturedStranger } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Whether the first `selector` holding `text` draws a picture in its avatar. */
 async function showsPicture(
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string,
@@ -41,7 +39,6 @@ test('a conversation with one person shows their picture in the list and the hea
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The picture the members and the messages show, not the initials
   expect(
     await showsPicture({ browser }, '[data-testid="room-row"]', name)
   ).toBe(true)

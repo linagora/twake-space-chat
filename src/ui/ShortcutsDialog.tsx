@@ -12,7 +12,6 @@ import { useKeyboardLayout } from './keyboardLayout'
 import { useShortcuts } from './shortcutPreferences'
 import { useI18n } from './useI18n'
 
-/** A key no setting changes, with or without Shift, and what it does. */
 const fixed = (
   code: string,
   label: string,
@@ -22,16 +21,6 @@ const fixed = (
   label
 ]
 
-/**
- * The keys the app really handles (D379): first the five of Settings ›
- * Shortcuts, as the user set them (read from the store with
- * useSyncExternalStore) and printed as the user's keyboard prints them
- * (useKeyboardLayout), then the fixed ones: F6 and Shift+F6 in ChatShell,
- * Enter in the Composer, Escape. All are written by `formatShortcut`: the
- * words of the platform (⇧ on a Mac, Shift elsewhere), as in the Settings.
- *
- * Used by: the Help menu (AppFrame) and QuickSwitcher.
- */
 export function ShortcutsDialog({
   onClose
 }: {

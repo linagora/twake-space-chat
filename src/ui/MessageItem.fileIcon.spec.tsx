@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// A file sent in a message shows the icon of its type, the ones of Twake UI
-// (`FileType*` of @linagora/twake-icons), not a generic arrow or sheet (design
-// feedback room, Bob, 2026-12-15). The icon is read as the user sees it: the
-// drawing of the chip is the drawing of the expected icon.
 import { render, screen } from '@testing-library/react'
 
 import {
@@ -74,7 +70,6 @@ function renderFile(name: string, mimeType: string): HTMLElement {
   return screen.getByTestId('file-chip')
 }
 
-/** What the eye sees of an icon: the shapes it draws. */
 const drawing = (root: HTMLElement): string[] => {
   const svg = root.querySelector('svg')
   if (!svg) throw new Error('no icon in the chip')
