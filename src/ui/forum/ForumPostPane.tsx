@@ -4,14 +4,18 @@ import { useEffect, type ReactElement } from 'react'
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
+import { mentionPattern } from '@/domain/mention'
 import { Composer } from '@/ds/Composer/Composer'
+import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { RowsSkeleton } from '@/ds/RowsSkeleton/RowsSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from '../chatAppContext'
+import { pickedMentions } from '../pickedMentions'
 import { useI18n } from '../useI18n'
+import { useMemberSuggestions } from '../useMemberSuggestions'
 import { ForumPostCard } from './ForumPostCard'
 import { ForumReplies } from './ForumReplies'
 import { forumPostsQuery } from './queries'
@@ -61,6 +65,7 @@ export function ForumPostPane({
   const posts = useQuery(forumPostsQuery(app, accountKey, roomId))
   const post = posts.data?.find(each => each.id === postId)
   const { reply } = useForumReply(roomId, postId)
+  const suggestMembers = useMemberSuggestions(roomId)
   useScrolledToTop(postId)
   return (
     <Stack grow>
@@ -83,14 +88,27 @@ export function ForumPostPane({
             <ForumPostCard roomId={roomId} post={post} />
             <ForumReplies roomId={roomId} postId={postId} />
           </Stack>
-          <Composer
-            key={postId}
-            plain
-            placeholder={t('forum.reply')}
-            attachLabel={t('chat.attach')}
-            sendLabel={t('common.send')}
-            onSend={reply}
-          />
+          <Stack paddingX={1.5} paddingBottom={1}>
+            <Composer
+              key={postId}
+              plain
+              placeholder={t('forum.reply')}
+              attachLabel={t('chat.attach')}
+              sendLabel={t('common.send')}
+              triggers={[
+                {
+                  kind: 'mention',
+                  find: findMentionQuery,
+                  suggest: suggestMembers,
+                  label: t('chat.mentionSuggestions')
+                }
+              ]}
+              mentionPattern={mentionPattern}
+              onSend={(text, picked) => {
+                reply(text, pickedMentions(picked))
+              }}
+            />
+          </Stack>
         </>
       ) : (
         <Missing

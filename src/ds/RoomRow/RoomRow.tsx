@@ -7,7 +7,7 @@
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Icon, Image, Pin, Key, Videos } from '@linagora/twake-icons'
+import { Icon, Image, Pin, Key, Lightbulb, Videos } from '@linagora/twake-icons'
 import {
   Box,
   Checkbox,
@@ -42,7 +42,7 @@ import { tabularNums } from '@/ds/text'
 
 /** A direct conversation has none: its avatar is the person (Figma). */
 export type RoomKindBadge =
-  'space' | 'channel' | 'public' | 'broadcast' | 'voice'
+  'space' | 'channel' | 'public' | 'broadcast' | 'voice' | 'forum'
 
 // Twake UI library icon size for status marks (Swann V4: not predominant)
 const STATUS_ICON_SIZE = 12
@@ -52,7 +52,8 @@ const KIND_ICONS = {
   channel: GroupsFilled,
   public: PublicFilled,
   broadcast: Campaign,
-  voice: Mic
+  voice: Mic,
+  forum: Lightbulb
 } satisfies Record<RoomKindBadge, unknown>
 
 /** A flat layer of one colour, to lay a translucent tint over a fill. */

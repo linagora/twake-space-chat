@@ -26,7 +26,8 @@ const FILTERS = [
   'all',
   'bug',
   'idea',
-  'open'
+  'open',
+  'closed'
 ] as const satisfies readonly ForumFilter[]
 const SORTS = ['votes', 'recent'] as const satisfies readonly ForumSort[]
 
@@ -75,7 +76,14 @@ export function ForumList({
   const { shown, closeCount } = listForum(posts, { query, filter, sort })
   return (
     <>
-      <Stack direction="row" gap={1.5} paddingX={2} align="center" wrap>
+      <Stack
+        direction="row"
+        gap={1.5}
+        paddingX={2}
+        paddingY={1}
+        align="center"
+        wrap
+      >
         <Stack basis="14rem">
           <SearchField
             placeholder={t('forum.search')}

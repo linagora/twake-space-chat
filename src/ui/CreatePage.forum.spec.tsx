@@ -62,6 +62,17 @@ describe('the Create page', () => {
     }
   })
 
+  it('draws the forum with an icon of its own, not the one of the group chat', async () => {
+    await renderPage()
+
+    const iconOf = (kind: string): string =>
+      screen.getByTestId(`create-${kind}`).querySelector('svg')?.innerHTML ?? ''
+    expect(iconOf('forum')).not.toBe('')
+    for (const other of ['group', 'feed', 'space', 'page']) {
+      expect(iconOf('forum')).not.toBe(iconOf(other))
+    }
+  })
+
   it('a click opens the form of a forum', async () => {
     await renderPage()
 

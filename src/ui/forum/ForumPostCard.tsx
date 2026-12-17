@@ -16,6 +16,7 @@ import { useI18n } from '../useI18n'
 import { PostChips } from './ForumChips'
 import { StatusMenu } from './StatusMenu'
 import { canSetStatusQuery } from './queries'
+import { useForumStatus } from './useForumStatus'
 import { useForumVote } from './useForumVote'
 
 /**
@@ -36,6 +37,7 @@ export function ForumPostCard({
     canSetStatusQuery(app, accountKey, roomId)
   )
   const { vote } = useForumVote(roomId)
+  const { give } = useForumStatus(roomId, post.id)
   return (
     <PanelSurface>
       <Stack gap={1.25} paddingY={2}>
@@ -72,6 +74,17 @@ export function ForumPostCard({
           >
             {t('forum.meToo', { count: post.votes })}
           </Button>
+          {canSetStatus && post.status !== 'done' ? (
+            <Button
+              variant="outlined"
+              data-testid="forum-mark-done"
+              onClick={() => {
+                give('done')
+              }}
+            >
+              {t('forum.markDone')}
+            </Button>
+          ) : null}
           {canSetStatus ? (
             <StatusMenu roomId={roomId} postId={post.id} status={post.status} />
           ) : null}
