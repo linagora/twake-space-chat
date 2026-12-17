@@ -125,7 +125,7 @@ test('a user creates a bot, gives its agent the token once, then deletes the bot
 
   // The new bot gets its token at once, in a dialog, shown this once
   const panel = screen.getByRole('dialog', {
-    name: 'Connect « Hermes Agent » to your agent'
+    name: 'Connect “Hermes Agent” to your agent'
   })
   await expect(panel.getByRole('tab', { name: '.env file' })).toBeVisible()
   await expect(panel).toContainText(
@@ -248,7 +248,7 @@ test('a bot whose identifier is taken gets the next one, with no field to fill',
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await screen
-    .getByRole('dialog', { name: 'Connect « Hermes » to your agent' })
+    .getByRole('dialog', { name: 'Connect “Hermes” to your agent' })
     .getByRole('button', { name: "I've copied it" })
     .click()
 

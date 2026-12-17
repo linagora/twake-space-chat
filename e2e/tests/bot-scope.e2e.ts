@@ -3,13 +3,23 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { createRoom, login } from './rooms'
+import { createRoom, login, registerStranger } from './rooms'
 import { SIDE_SERVICE } from './sideService'
 import { routeTwakeServices } from './twakeServices'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const SCOPES = 'app.twake.bot.scopes'
-const BOT = '@bot.alice.scoped:localhost'
+
+async function membership(roomId: string, userId: string): Promise<unknown> {
+  const token = await login('alice')
+  const response = await fetch(
+    `${HOMESERVER}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.member/${encodeURIComponent(userId)}`,
+    { headers: { authorization: `Bearer ${token}` } }
+  )
+  return response.ok
+    ? ((await response.json()) as { membership: string }).membership
+    : null
+}
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers':
@@ -48,6 +58,8 @@ test('an owner limits a bot to one channel, sees its token without a second butt
   screen
 }) => {
   await routeTwakeServices(browser)
+  // A real account on the server, so that the invitation of the owner lands
+  const { strangerId: BOT } = await registerStranger('bot.alice.scoped')
   await browser.route(`${SIDE_SERVICE}/bots**`, route => {
     const { method, url } = route.request
     const path = new URL(url).pathname
@@ -74,7 +86,7 @@ test('an owner limits a bot to one channel, sees its token without a second butt
   const kept = `Bot scope kept ${stamp}`
   const other = `Bot scope other ${stamp}`
   const keptId = await createRoom(kept, 'The bot may come here')
-  await createRoom(other, 'The bot may not')
+  const otherId = await createRoom(other, 'The bot may not')
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-bots')).toBeVisible({ timeout: 30_000 })
@@ -85,7 +97,7 @@ test('an owner limits a bot to one channel, sees its token without a second butt
 
   await row.getByRole('button', { name: 'Connect an agent' }).click()
   const panel = screen.getByRole('dialog', {
-    name: 'Connect « Scoped » to your agent'
+    name: 'Connect “Scoped” to your agent'
   })
   await expect(panel.getByRole('tab', { name: '.env file' })).toBeVisible()
   await panel.getByRole('button', { name: "I've copied it" }).click()
@@ -93,7 +105,7 @@ test('an owner limits a bot to one channel, sees its token without a second butt
 
   await row.getByRole('button', { name: 'Channels' }).click()
   const dialog = screen.getByRole('dialog', {
-    name: 'Where may « Scoped » go?'
+    name: 'Where may “Scoped” go?'
   })
   await expect(
     dialog.getByRole('radio', { name: 'All my rooms' })
@@ -107,10 +119,13 @@ test('an owner limits a bot to one channel, sees its token without a second butt
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => aliceScopes()).toEqual({ [BOT]: { rooms: [keptId] } })
+  // Saving « Only these channels » invites the bot there, and nowhere else
+  await expect.poll(() => membership(keptId, BOT)).toBe('invite')
+  expect(await membership(otherId, BOT)).toBeNull()
   await expect(row).toContainText(`Only in #${kept}`)
 
   await row.getByRole('button', { name: 'Channels' }).click()
-  const again = screen.getByRole('dialog', { name: 'Where may « Scoped » go?' })
+  const again = screen.getByRole('dialog', { name: 'Where may “Scoped” go?' })
   await expect(again.getByRole('checkbox', { name: kept })).toBeChecked()
   await expect(again.getByRole('checkbox', { name: other })).not.toBeChecked()
   await again.getByRole('radio', { name: 'All my rooms' }).click()

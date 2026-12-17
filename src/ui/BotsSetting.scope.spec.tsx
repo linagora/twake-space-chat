@@ -8,6 +8,7 @@ import { I18nProvider } from '@/app/i18n'
 import { type BotAccount } from '@/domain/botAccount'
 import { type BotScopes } from '@/domain/botScopes'
 import { type Room } from '@/domain/room'
+import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryBotAccounts } from '@/test/fakes/InMemoryBotAccounts'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -38,6 +39,8 @@ const room = (id: string, name: string, more: Partial<Room> = {}): Room => ({
 })
 const DESIGN = room('!design:localhost', 'Design')
 const SALES = room('!sales:localhost', 'Sales')
+// The owner has no right to invite in this one (no permissions set)
+const LOCKED = room('!locked:localhost', 'Locked')
 const BOB = room('!bob:localhost', 'Bob', {
   kind: 'direct',
   directUserId: '@bob:localhost'
@@ -46,16 +49,23 @@ const BOB = room('!bob:localhost', 'Bob', {
 function setup(botScopes: BotScopes = {}): {
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
+  roomManagement: InMemoryRoomManagement
 } {
   Object.assign(navigator, {
     clipboard: { writeText: jest.fn().mockResolvedValue(undefined) }
   })
-  const repository = new InMemoryChatRepository({ rooms: [DESIGN, SALES, BOB] })
+  const repository = new InMemoryChatRepository({
+    rooms: [DESIGN, SALES, LOCKED, BOB]
+  })
   repository.botScopes = botScopes
   const analytics = new InMemoryAnalytics()
+  const roomManagement = new InMemoryRoomManagement('@alice:localhost')
+  for (const { id } of [DESIGN, SALES]) {
+    roomManagement.permissions.set(id, { ...NO_PERMISSIONS, canInvite: true })
+  }
   const app = createChatApp({
     ...chatPorts(repository),
-    roomManagement: new InMemoryRoomManagement(),
+    roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,
@@ -86,7 +96,7 @@ function setup(botScopes: BotScopes = {}): {
       </QueryClientProvider>
     </I18nProvider>
   )
-  return { repository, analytics }
+  return { repository, analytics, roomManagement }
 }
 
 const rowOf = async (name: string): Promise<HTMLElement> => {
@@ -101,7 +111,7 @@ async function openChannels(name = 'Hermes'): Promise<HTMLElement> {
   fireEvent.click(
     within(await rowOf(name)).getByRole('button', { name: 'Channels' })
   )
-  return screen.findByRole('dialog', { name: `Where may « ${name} » go?` })
+  return screen.findByRole('dialog', { name: `Where may “${name}” go?` })
 }
 
 const checkbox = (dialog: HTMLElement, name: string): HTMLInputElement =>
@@ -288,6 +298,21 @@ describe('Settings › Bots, the channels dialog', () => {
     expect(analytics.events).toEqual([])
   })
 
+  it('says in an alert that the limits could not be read, instead of offering to save over them', async () => {
+    const { repository } = setup()
+    jest
+      .spyOn(repository, 'fetchBotScopes')
+      .mockRejectedValue(new Error('boom'))
+
+    const dialog = await openChannels()
+
+    expect(await within(dialog).findByRole('alert')).toBeTruthy()
+    const saveButton = within(dialog).queryByRole('button', { name: 'Save' })
+    if (saveButton) {
+      expect((saveButton as HTMLButtonElement).disabled).toBe(true)
+    }
+  })
+
   it('says the save failed, stays open, and saves on a second try', async () => {
     const { repository, analytics } = setup()
     jest
@@ -328,6 +353,20 @@ describe('Settings › Bots, the analytics of the channels', () => {
     expect(JSON.stringify(analytics.events)).not.toContain(DESIGN.id)
   })
 
+  it('sends bot_scope_saved with rooms 0 for « Only these channels » with nothing checked', async () => {
+    const { analytics } = setup()
+    const dialog = await openChannels()
+    fireEvent.click(radio(dialog, 'Only these channels'))
+
+    save(dialog)
+
+    await waitFor(() => {
+      expect(analytics.events).toContainEqual(
+        expect.objectContaining({ name: 'bot_scope_saved', rooms: 0 })
+      )
+    })
+  })
+
   it('sends bot_scope_saved with rooms null when the bot may go anywhere', async () => {
     const { analytics } = setup({ [HERMES.userId]: { rooms: [DESIGN.id] } })
     const dialog = await openChannels()
@@ -339,6 +378,206 @@ describe('Settings › Bots, the analytics of the channels', () => {
       expect(analytics.events).toContainEqual(
         expect.objectContaining({ name: 'bot_scope_saved', rooms: null })
       )
+    })
+  })
+})
+
+const botMember = (userId: string, isInvited = false): RoomMemberDetail => ({
+  userId,
+  name: 'Hermes',
+  avatarUrl: null,
+  powerLevel: 0,
+  role: 'member',
+  isInvited,
+  isBot: true,
+  isReadOnly: false,
+  isCreator: false,
+  isOwner: false
+})
+
+describe('Settings › Bots, saving the channels invites the bot', () => {
+  it('invites the bot into each channel checked, after the scope is saved', async () => {
+    const { repository, roomManagement } = setup()
+    const order: string[] = []
+    const write = repository.saveBotScopes.bind(repository)
+    jest.spyOn(repository, 'saveBotScopes').mockImplementation(async scopes => {
+      order.push('scope')
+      return write(scopes)
+    })
+    const invite = roomManagement.saveMemberInvite.bind(roomManagement)
+    jest
+      .spyOn(roomManagement, 'saveMemberInvite')
+      .mockImplementation((roomId, userId) => {
+        order.push('invite')
+        return invite(roomId, userId)
+      })
+    const dialog = await openChannels()
+    fireEvent.click(checkbox(dialog, 'Design'))
+    fireEvent.click(checkbox(dialog, 'Sales'))
+
+    save(dialog)
+
+    await waitFor(() => {
+      expect(roomManagement.invited).toEqual([
+        { roomId: DESIGN.id, userId: HERMES.userId },
+        { roomId: SALES.id, userId: HERMES.userId }
+      ])
+    })
+    expect(order).toEqual(['scope', 'invite', 'invite'])
+    await closed()
+  })
+
+  it('does not invite the bot where it already is', async () => {
+    const { roomManagement } = setup({
+      [HERMES.userId]: { rooms: [DESIGN.id] }
+    })
+    roomManagement.members.set(DESIGN.id, [botMember(HERMES.userId)])
+    const dialog = await openChannels()
+    fireEvent.click(checkbox(dialog, 'Sales'))
+
+    save(dialog)
+
+    await waitFor(() => {
+      expect(roomManagement.invited).toEqual([
+        { roomId: SALES.id, userId: HERMES.userId }
+      ])
+    })
+  })
+
+  it('invites nowhere for « All my rooms »', async () => {
+    const { repository, roomManagement } = setup({
+      [HERMES.userId]: { rooms: [DESIGN.id] }
+    })
+    const dialog = await openChannels()
+    fireEvent.click(radio(dialog, 'All my rooms'))
+
+    save(dialog)
+
+    await waitFor(() => {
+      expect(repository.botScopes).toEqual({})
+    })
+    expect(roomManagement.invited).toEqual([])
+  })
+
+  it('invites nowhere for « Only these channels » with nothing checked', async () => {
+    const { repository, roomManagement } = setup()
+    const dialog = await openChannels()
+    fireEvent.click(radio(dialog, 'Only these channels'))
+
+    save(dialog)
+
+    await waitFor(() => {
+      expect(repository.botScopes).toEqual({ [HERMES.userId]: { rooms: [] } })
+    })
+    expect(roomManagement.invited).toEqual([])
+  })
+
+  it('keeps the scope saved, names the room not invited in an alert, and stays open when an invite fails', async () => {
+    const { repository, roomManagement } = setup()
+    const invite = roomManagement.saveMemberInvite.bind(roomManagement)
+    jest
+      .spyOn(roomManagement, 'saveMemberInvite')
+      .mockImplementation((roomId, userId) =>
+        roomId === SALES.id
+          ? Promise.resolve({ ok: false, error: 'forbidden' } as const)
+          : invite(roomId, userId)
+      )
+    const dialog = await openChannels()
+    fireEvent.click(checkbox(dialog, 'Design'))
+    fireEvent.click(checkbox(dialog, 'Sales'))
+
+    save(dialog)
+
+    const alert = await within(dialog).findByRole('alert')
+    expect(alert.textContent).toContain('Sales')
+    expect(alert.textContent).not.toContain('Design')
+    expect(repository.botScopes).toEqual({
+      [HERMES.userId]: { rooms: [DESIGN.id, SALES.id] }
+    })
+    expect(roomManagement.invited).toEqual([
+      { roomId: DESIGN.id, userId: HERMES.userId }
+    ])
+    expect(screen.getByRole('dialog', { name: /Where may/ })).toBeTruthy()
+  })
+
+  it('still sends bot_scope_saved with the number of channels when an invite fails', async () => {
+    const { analytics, roomManagement } = setup()
+    roomManagement.failWith('forbidden')
+    const dialog = await openChannels()
+    fireEvent.click(checkbox(dialog, 'Design'))
+
+    save(dialog)
+
+    await within(dialog).findByRole('alert')
+    expect(analytics.events).toContainEqual(
+      expect.objectContaining({ name: 'bot_scope_saved', rooms: 1 })
+    )
+  })
+})
+
+describe('Settings › Bots, a channel where the owner cannot invite', () => {
+  const hover = (box: HTMLElement): void => {
+    fireEvent.mouseOver(box.closest('label') ?? box.parentElement ?? box)
+    fireEvent.focus(box)
+  }
+
+  it('is listed, with its checkbox disabled', async () => {
+    setup()
+    const dialog = await openChannels()
+
+    expect(checkbox(dialog, 'Locked').disabled).toBe(true)
+    expect(checkbox(dialog, 'Design').disabled).toBe(false)
+  })
+
+  it('says why in a tooltip', async () => {
+    setup()
+    const dialog = await openChannels()
+
+    hover(checkbox(dialog, 'Locked'))
+
+    expect(
+      (await screen.findByRole('tooltip', { hidden: true })).textContent
+    ).toBe("You don't have the right to invite a bot to this room.")
+  })
+
+  it('shows no such tooltip on a channel the owner may invite to', async () => {
+    setup()
+    const dialog = await openChannels()
+
+    hover(checkbox(dialog, 'Design'))
+
+    await new Promise(resolve => setTimeout(resolve, 600))
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull()
+  })
+
+  it('stays checked and can be unchecked when the bot is already limited to it', async () => {
+    const { repository } = setup({ [HERMES.userId]: { rooms: [LOCKED.id] } })
+    const dialog = await openChannels()
+
+    expect(checkbox(dialog, 'Locked').checked).toBe(true)
+    expect(checkbox(dialog, 'Locked').disabled).toBe(false)
+    fireEvent.click(checkbox(dialog, 'Locked'))
+    expect(checkbox(dialog, 'Locked').checked).toBe(false)
+    save(dialog)
+
+    await waitFor(() => {
+      expect(repository.botScopes).toEqual({ [HERMES.userId]: { rooms: [] } })
+    })
+  })
+
+  it('is never invited when it is kept in the scope', async () => {
+    const { roomManagement } = setup({
+      [HERMES.userId]: { rooms: [LOCKED.id] }
+    })
+    const dialog = await openChannels()
+    fireEvent.click(checkbox(dialog, 'Design'))
+
+    save(dialog)
+
+    await waitFor(() => {
+      expect(roomManagement.invited).toEqual([
+        { roomId: DESIGN.id, userId: HERMES.userId }
+      ])
     })
   })
 })

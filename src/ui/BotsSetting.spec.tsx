@@ -132,7 +132,7 @@ async function pickFromMenu(botName: string, item: string): Promise<void> {
 }
 
 const tokenDialogName = (botName: string): string =>
-  `Connect « ${botName} » to your agent`
+  `Connect “${botName}” to your agent`
 
 async function connect(botName = 'Hermes'): Promise<HTMLElement> {
   fireEvent.click(
@@ -146,6 +146,18 @@ async function connect(botName = 'Hermes'): Promise<HTMLElement> {
 async function newTokenFromMenu(botName = 'Hermes'): Promise<HTMLElement> {
   await pickFromMenu(botName, 'New token')
   return screen.findByRole('dialog', { name: tokenDialogName(botName) })
+}
+
+async function closeTokenDialog(botName: string): Promise<void> {
+  const dialog = await screen.findByRole('dialog', {
+    name: tokenDialogName(botName)
+  })
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: "I've copied it" })
+  )
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 }
 
 const anyTokenDialog = (): HTMLElement | null =>
@@ -293,6 +305,7 @@ describe('Settings › Bots, creating a bot', () => {
         deviceId: 'SUPERVISION'
       })
     })
+    await closeTokenDialog('Hermes Agent')
     expect(await rowOf('Hermes Agent')).toBeTruthy()
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -358,6 +371,7 @@ describe('Settings › Bots, creating a bot', () => {
         expect.objectContaining({ userId: '@bot.alice.hermes-2:localhost' })
       )
     })
+    await closeTokenDialog('Hermes')
     expect(await rowOf('Hermes')).toBeTruthy()
   })
 
