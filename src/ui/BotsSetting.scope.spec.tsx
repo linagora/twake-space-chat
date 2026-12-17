@@ -115,9 +115,9 @@ async function openChannels(name = 'Hermes'): Promise<HTMLElement> {
 }
 
 const checkbox = (dialog: HTMLElement, name: string): HTMLInputElement =>
-  within(dialog).getByRole('checkbox', { name }) as HTMLInputElement
+  within(dialog).getByRole<HTMLInputElement>('checkbox', { name })
 const radio = (dialog: HTMLElement, name: string): HTMLInputElement =>
-  within(dialog).getByRole('radio', { name }) as HTMLInputElement
+  within(dialog).getByRole<HTMLInputElement>('radio', { name })
 const save = (dialog: HTMLElement): void => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 }
@@ -557,11 +557,9 @@ describe('Settings › Bots, saving the channels invites the bot', () => {
     await within(dialog).findByRole('alert')
     await waitFor(() => {
       expect(
-        (
-          within(dialog).getByRole('button', {
-            name: 'Save'
-          }) as HTMLButtonElement
-        ).disabled
+        within(dialog).getByRole<HTMLButtonElement>('button', {
+          name: 'Save'
+        }).disabled
       ).toBe(false)
     })
     isSalesDown = false
