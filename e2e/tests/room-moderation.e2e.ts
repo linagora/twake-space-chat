@@ -358,9 +358,10 @@ test('« Admin » asks first, and says what it does in the room', async ({
     .filter({ hasText: '@bob:localhost' })
   await bob.getByTestId('role-select').click()
   await screen.getByTestId('role-admin').click()
-  // Alice created the room (v12): she keeps the upper hand
   const dialog = screen.getByRole('dialog')
-  await expect(dialog).toContainText('you keep the upper hand')
+  await expect(dialog).toContainText(
+    'As the creator, you can change their role back at any time.'
+  )
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(bob).not.toContainText('Admin')
 
@@ -388,11 +389,11 @@ test('the owner of a room below v12 makes a member Admin at 80 after a confirmat
     .filter({ hasText: '@bob:localhost' })
   await bob.getByTestId('role-select').click()
   await screen.getByTestId('role-admin').click()
-  // Alice is the sole owner (below v12): the dialog says what the admin
-  // cannot do, and that she keeps the upper hand
   const dialog = screen.getByRole('dialog')
-  await expect(dialog).toContainText('but not its power levels or encryption')
-  await expect(dialog).toContainText('keep the upper hand')
+  await expect(dialog).toContainText('except for permissions and encryption')
+  await expect(dialog).toContainText(
+    'You can change their role back at any time.'
+  )
   await expect(dialog).not.toContainText('same rights as you')
   await screen.getByTestId('confirm').click()
   await expect(bob).toContainText('Admin', { timeout: 30_000 })
@@ -562,7 +563,9 @@ test('the creator of a room v12 adds an owner from « Edit », as ownership cann
 
   const row = screen.getByTestId('edit-ownership')
   await expect(row).toContainText('Add an owner')
-  await expect(row).toContainText('cannot be handed over')
+  await expect(row).toContainText(
+    'They can share ownership but can’t transfer it.'
+  )
   await row.click()
   const dialog = screen.getByTestId('ownership-dialog')
   await dialog
@@ -571,7 +574,7 @@ test('the creator of a room v12 adds an owner from « Edit », as ownership cann
     .click()
   await dialog.getByTestId('ownership-next').click()
   await expect(screen.getByRole('dialog')).toContainText(
-    'you keep the upper hand'
+    'As the creator, you can change their role back at any time.'
   )
   await screen.getByTestId('confirm').click()
 
