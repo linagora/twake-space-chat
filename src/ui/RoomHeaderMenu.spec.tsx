@@ -317,4 +317,33 @@ describe('the assistant entry of the header menu on a phone', () => {
       )
     ).toBeTruthy()
   })
+
+  it('shows the animated icon of the assistant on the panel entry', () => {
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        {withToasts(
+          <RoomHeaderMenu
+            roomId="!room:localhost"
+            isDirect={false}
+            peerId={null}
+            name="Team"
+            notificationLevel="all"
+            onOpenInfo={() => undefined}
+            onOpenProfile={() => undefined}
+            assistantPanel={{
+              label: 'Assistant panel',
+              onClick: () => undefined
+            }}
+          />
+        )}
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByTestId('header-more'))
+
+    expect(
+      within(screen.getByTestId('menu-assistant-panel')).getByTestId(
+        'assistant-icon'
+      )
+    ).toBeTruthy()
+  })
 })
