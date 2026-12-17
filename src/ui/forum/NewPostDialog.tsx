@@ -20,6 +20,13 @@ import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { forumKeys } from './queries'
 
+// The field to fill first. A ref callback written inline is a new function at
+// each render, so React calls it again and the focus jumps back from
+// Description to Title; this one is the same function for ever.
+const focusOnMount = (input: HTMLInputElement | null): void => {
+  input?.focus()
+}
+
 const KINDS: readonly ForumKind[] = ['bug', 'idea']
 
 /**
@@ -84,10 +91,7 @@ export function NewPostDialog({
           value={title}
           error={isTooLong}
           helperText={lengthHint(title, MAX_TITLE_LENGTH)}
-          // The field to fill first: focused as it mounts
-          inputRef={(input: HTMLInputElement | null) => {
-            input?.focus()
-          }}
+          inputRef={focusOnMount}
           slotProps={{ htmlInput: { 'data-testid': 'forum-form-title' } }}
           onChange={event => {
             setTitle(event.target.value)

@@ -1925,7 +1925,8 @@
       "all": "Tất cả",
       "bug": "Lỗi",
       "idea": "Ý tưởng",
-      "open": "Đang mở"
+      "open": "Đang mở",
+      "closed": "Đã đóng"
     },
     "sort": {
       "votes": "Nhiều phiếu nhất",
@@ -1961,6 +1962,7 @@
     },
     "meToo": "Tôi cũng vậy · %{count}",
     "setStatus": "Đặt trạng thái",
+    "markDone": "Đánh dấu là hoàn thành",
     "missing": "Bài viết này không còn tồn tại.",
     "reply": "Trả lời bài viết này…",
     "replyFailed": "Không thể gửi phản hồi của bạn."

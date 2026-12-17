@@ -1925,7 +1925,8 @@
       "all": "Todos",
       "bug": "Error",
       "idea": "Idea",
-      "open": "Abiertos"
+      "open": "Abiertos",
+      "closed": "Cerrados"
     },
     "sort": {
       "votes": "Más votados",
@@ -1961,6 +1962,7 @@
     },
     "meToo": "Yo también · %{count}",
     "setStatus": "Definir el estado",
+    "markDone": "Marcar como hecho",
     "missing": "Esta publicación ya no existe.",
     "reply": "Responder a esta publicación…",
     "replyFailed": "No se pudo enviar tu respuesta."

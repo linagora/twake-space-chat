@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type Forum } from '@/application/ports/Forum'
 import { type ForumKind } from '@/domain/forum'
 import { InMemoryForum } from '@/test/fakes/InMemoryForum'
+import { insetFromPane } from '@/test/insets'
 import { FORUM_ROOM, ME, renderForum } from '@/test/renderForum'
 
 import { showToast } from '../toasts'
@@ -195,6 +196,53 @@ describe('the forum room: the list', () => {
 
     fireEvent.click(within(group).getByRole('button', { name: 'All' }))
     expect(titles()).toHaveLength(3)
+  })
+
+  it('has a « Closed » filter that keeps the posts with the status done, and only them', async () => {
+    await show(async forum => {
+      await post(forum, 'A bug', 'bug')
+      await post(forum, 'An idea', 'idea')
+      const done = await post(forum, 'A shipped bug', 'bug')
+      await forum.saveStatus(FORUM_ROOM, done, 'done')
+      const planned = await post(forum, 'A planned idea', 'idea')
+      await forum.saveStatus(FORUM_ROOM, planned, 'planned')
+    })
+    await screen.findByText('A bug')
+    const group = screen.getByRole('group', { name: 'Filter the posts' })
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Closed' }))
+
+    expect(titles()).toEqual(['A shipped bug'])
+    expect(
+      within(group)
+        .getByRole('button', { name: 'Closed' })
+        .getAttribute('aria-pressed')
+    ).toBe('true')
+  })
+
+  it('keeps the posts done in the default list, marked Done, and out of « Open »', async () => {
+    await show(async forum => {
+      await post(forum, 'A bug', 'bug')
+      const done = await post(forum, 'A shipped bug', 'bug')
+      await forum.saveStatus(FORUM_ROOM, done, 'done')
+    })
+    await screen.findByText('A bug')
+
+    expect(titles().sort()).toEqual(['A bug', 'A shipped bug'])
+    expect(
+      screen.getAllByTestId('forum-post-status').map(chip => chip.textContent)
+    ).toEqual(['Done'])
+  })
+
+  it('says no post matches when nothing is closed yet', async () => {
+    await show(async forum => {
+      await post(forum, 'A bug', 'bug')
+    })
+    await screen.findByText('A bug')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Closed' }))
+
+    expect(screen.getByTestId('forum-no-match')).toBeTruthy()
   })
 
   it('opening a post tells which one', async () => {
@@ -646,6 +694,21 @@ describe('the states of the screen', () => {
   })
 })
 
+describe('the bar of the search and « New post »', () => {
+  // Clément, 2026-12-17: the bar touched the edges of its pane. It is spaced
+  // as the header above it: 2 units on the sides, and clear of it on top.
+  it('stands off the edges of the pane, as the header does', async () => {
+    await show()
+    const button = await screen.findByTestId('forum-new-post')
+    const stop = '[data-testid="pane-header"]'
+
+    expect(insetFromPane(button, 'Left', stop)).toBeGreaterThanOrEqual(2)
+    expect(insetFromPane(button, 'Right', stop)).toBeGreaterThanOrEqual(2)
+    expect(insetFromPane(button, 'Top', stop)).toBeGreaterThanOrEqual(1)
+    expect(insetFromPane(search(), 'Left', stop)).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('the controls are named for the analytics (D651)', () => {
   it('each control of the list has its static test id', async () => {
     await show(async forum => {
@@ -660,6 +723,7 @@ describe('the controls are named for the analytics (D651)', () => {
       'forum-filter-bug',
       'forum-filter-idea',
       'forum-filter-open',
+      'forum-filter-closed',
       'forum-sort-votes',
       'forum-sort-recent',
       'forum-post-open',

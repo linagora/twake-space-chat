@@ -39,7 +39,7 @@ export interface NewForumPost {
 }
 
 export type ForumSort = 'votes' | 'recent'
-export type ForumFilter = 'all' | ForumKind | 'open'
+export type ForumFilter = 'all' | ForumKind | 'open' | 'closed'
 
 /** What the room needs to say who may set a status: the power levels. */
 export type PowerLevels = Readonly<Record<string, unknown>>
@@ -111,6 +111,7 @@ export function filterForumPosts(
   return posts.filter(post => {
     if (filter === 'all') return true
     if (filter === 'open') return post.status !== 'done'
+    if (filter === 'closed') return post.status === 'done'
     return post.kind === filter
   })
 }

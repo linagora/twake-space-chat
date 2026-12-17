@@ -61,7 +61,7 @@ describe('the state the sliding sync asks for', () => {
     jest.restoreAllMocks()
   })
 
-  it('holds every meeting associated with a room, whatever its state key', async () => {
+  async function start(): Promise<void> {
     const proto = MatrixClient.prototype
     jest.spyOn(proto, 'initRustCrypto').mockResolvedValue(undefined)
     jest.spyOn(proto, 'startClient').mockResolvedValue(undefined)
@@ -79,10 +79,27 @@ describe('the state the sliding sync asks for', () => {
       useIndexedDB: false,
       diagnostics: new InMemoryDiagnostics()
     })
+  }
+
+  it('holds every meeting associated with a room, whatever its state key', async () => {
+    await start()
 
     expect(mockRequiredStates.length).toBeGreaterThan(0)
     for (const requiredState of mockRequiredStates) {
       expect(requiredState).toContainEqual(['app.twake.chat.meeting', '*'])
+    }
+  })
+
+  // Clément, 2026-12-17: « Mark as done » never showed on dev, even after a
+  // reload: the status of each post of a forum is a state event keyed by the
+  // post (D949), which the client reads from the room state, so the sliding
+  // sync must send every one of them, for every room.
+  it('holds the status of every post of a forum, whatever its state key', async () => {
+    await start()
+
+    expect(mockRequiredStates.length).toBeGreaterThan(0)
+    for (const requiredState of mockRequiredStates) {
+      expect(requiredState).toContainEqual(['app.twake.chat.forum_status', '*'])
     }
   })
 })

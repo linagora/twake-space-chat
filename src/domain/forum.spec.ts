@@ -268,6 +268,10 @@ describe('filterForumPosts', () => {
       '$plain'
     ])
   })
+
+  it('keeps the closed posts: the ones with the status done, and only them', () => {
+    expect(ids(filterForumPosts(posts, 'closed'))).toEqual(['$done'])
+  })
 })
 
 describe('findSimilarPosts, the search for a duplicate', () => {

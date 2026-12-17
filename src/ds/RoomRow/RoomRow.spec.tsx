@@ -21,6 +21,8 @@ import { isolatesText } from '@/test/isolatesText'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { Icon, Lightbulb } from '@linagora/twake-icons'
+
 import { GroupsFilled, PublicFilled, WorkspacesFilled } from '../icons'
 import { EASE_OUT } from '../motion'
 import { RoomRow, type RoomRowProps } from './RoomRow'
@@ -890,6 +892,34 @@ describe('RoomRow kind badge icons are filled', () => {
 
     expect(expected).toBeTruthy()
     expect(pathOf(screen.getByTestId('room-kind-badge'))).toBe(expected)
+  })
+})
+
+describe('RoomRow, the badge of a forum', () => {
+  // Clément, 2026-12-17: a forum wore the badge of a group. It draws the
+  // lightbulb, the icon of the forum on the Create page.
+  it('draws the lightbulb, not the icon of a group', () => {
+    renderRow({ kind: 'forum' as RoomRowProps['kind'] })
+    const drawn = screen
+      .getByTestId('room-kind-badge')
+      .querySelector('svg path')
+      ?.getAttribute('d')
+    const lightbulb = renderWithTheme(<Icon icon={Lightbulb} />)
+      .container.querySelector('svg path')
+      ?.getAttribute('d')
+    const group = renderWithTheme(<GroupsFilled />)
+      .container.querySelector('svg path')
+      ?.getAttribute('d')
+
+    expect(drawn).toBeTruthy()
+    expect(drawn).not.toBe(group)
+    expect(drawn).toBe(lightbulb)
+  })
+
+  it('is marked as a forum on the avatar', () => {
+    renderRow({ kind: 'forum' as RoomRowProps['kind'] })
+
+    expectKindOnAvatar('forum')
   })
 })
 

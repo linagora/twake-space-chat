@@ -54,6 +54,8 @@ export function renderForum(
   options: {
     forum?: Forum
     lang?: 'en' | 'fr'
+    /** The members and permissions of the forum room, for « @ ». */
+    roomManagement?: InMemoryRoomManagement
     /** The root events of the room: a post is the root of a thread. */
     roots?: readonly { id: string; text: string }[]
     /** Thread replies, by the id of the post. */
@@ -85,7 +87,7 @@ export function renderForum(
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
     ...chatPorts(repository),
-    roomManagement: new InMemoryRoomManagement(ME),
+    roomManagement: options.roomManagement ?? new InMemoryRoomManagement(ME),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,

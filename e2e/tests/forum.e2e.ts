@@ -140,3 +140,68 @@ test('a user makes a forum and posts a bug, a member finds it by searching and v
     screen.getByTestId('forum-post-open').filter({ hasText: title })
   ).toBeVisible()
 })
+
+test('the owner types a post without losing the focus, mentions a member in its thread, marks it done and finds it under Closed', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  const name = `Forum polish ${stamp}`
+  const title = `Export drops the last row ${stamp}`
+  const fixtures = { app, browser, screen }
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-forum').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+  const roomId = await findRoomId(name)
+  await inviteAs(await login('alice'), roomId, '@bob:localhost')
+  await joinAs(await login('bob'), roomId)
+
+  // The focus stays in Description while it is typed in
+  await screen.getByTestId('forum-new-post').click()
+  await screen.getByTestId('forum-form-title').fill(title)
+  const description = screen.getByTestId('forum-form-text')
+  await description.click()
+  await description.pressSequentially('The last line is missing')
+  await expect(description).toBeFocused()
+  await expect(description).toHaveValue('The last line is missing')
+  await screen.getByTestId('forum-form-submit').click()
+  await screen.getByTestId('forum-post-open').filter({ hasText: title }).click()
+
+  // « @ » offers the members of the room in the thread of the post
+  const reply = screen.getByRole('textbox', { name: /reply/i })
+  await reply.click()
+  await reply.pressSequentially('@bo')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+  await screen.getByTestId('mention-suggestion').click()
+  await screen.getByRole('button', { name: 'Send' }).click()
+  await expect(screen.getByText(/bob/i).last()).toBeVisible({
+    timeout: 30_000
+  })
+
+  // The owner marks it done; it stays in the list, and « Closed » keeps it
+  await screen.getByTestId('forum-mark-done').click()
+  await expect(screen.getByTestId('forum-post-status').first()).toHaveText(
+    'Done',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('forum-mark-done')).toHaveCount(0)
+  await screen.getByTestId('forum-filter-open').click()
+  await expect(
+    screen.getByTestId('forum-post-open').filter({ hasText: title })
+  ).toHaveCount(0)
+  await screen.getByTestId('forum-filter-closed').click()
+  await expect(
+    screen.getByTestId('forum-post-open').filter({ hasText: title })
+  ).toBeVisible()
+  await screen.getByTestId('forum-filter-all').click()
+  await expect(
+    screen.getByTestId('forum-post-open').filter({ hasText: title })
+  ).toBeVisible()
+})
