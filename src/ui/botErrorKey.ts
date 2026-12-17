@@ -5,6 +5,8 @@ export function botErrorKey(error: BotError): string {
   switch (error) {
     case 'slug_taken':
       return 'bots.slugTaken'
+    case 'signin_required':
+      return 'bots.signInRequired'
     case 'quota_reached':
       return 'bots.quota'
     case 'no_account_slot':

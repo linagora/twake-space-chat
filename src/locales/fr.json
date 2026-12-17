@@ -1586,10 +1586,8 @@
     "create": "Créer un bot",
     "quota": "Vous pouvez avoir %{max} bots au plus. Supprimez-en un pour en créer un autre.",
     "name": "Nom",
-    "identifier": "Identifiant",
-    "identifierHelp": "L'id du bot se termine par lui. 2 à 32 lettres (a à z), chiffres ou tirets.",
     "createAction": "Créer",
-    "slugTaken": "Cet identifiant est pris. Choisissez-en un autre.",
+    "slugTaken": "Ce nom est trop souvent pris. Choisissez-en un autre.",
     "failed": "Échec. Réessayez.",
     "rateLimited": "Trop de requêtes. Réessayez dans un instant.",
     "giveToken": "Donner son jeton à l'agent",
@@ -1616,7 +1614,11 @@
       "identity_changed": "Son identité a changé sans vous : son agent a été déconnecté.",
       "backup_changed": "Sa sauvegarde de clés a changé sans vous : son agent a été déconnecté."
     },
-    "identityNotReady": "Le chiffrement de ce bot n'est pas encore prêt. Réessayez dans un instant."
+    "identityNotReady": "Le chiffrement de ce bot n'est pas encore prêt. Réessayez dans un instant.",
+    "createHelp": "Un bot est un compte pour un de vos agents IA.",
+    "idLabel": "Son identifiant",
+    "signInRequired": "Connectez-vous pour gérer vos bots.",
+    "signIn": "Se connecter"
   },
   "assistantQuestionPopups": {
     "label": "Questions en fenêtre",

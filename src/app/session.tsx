@@ -175,6 +175,11 @@ export interface SessionApi {
    * account is never removed this way.
    */
   removeSupervisedAccount: (userId: string) => Promise<void>
+  /**
+   * Signs in at the Twake SSO in a popup, for the bot accounts (D946): their
+   * token lives in memory and a deployment without Drive never asked for it.
+   */
+  signInTwakeSso: () => Promise<void>
 }
 
 // What signs each account out, and its app, by user id
@@ -1276,6 +1281,9 @@ export function SessionProvider({
         if (!bot?.isSupervised) return
         await endAccount(bot)
         dropAccount(userId, 'signed-out')
+      },
+      signInTwakeSso: async () => {
+        await twakeSsoOf(config)?.startLoginInPopup()
       }
     }
   }, [state, config])

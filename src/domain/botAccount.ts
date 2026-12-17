@@ -46,6 +46,8 @@ export type BotError =
   | 'slug_taken'
   | 'quota_reached'
   | 'rate_limited'
+  /** No session of the Twake SSO: the owner has to sign in (D946). */
+  | 'signin_required'
   | 'request_failed'
   /** The encryption of the bot is not set up yet (409 on its token). */
   | 'identity_not_ready'
@@ -78,4 +80,20 @@ export function isValidBotSlug(slug: string): boolean {
 export function isValidBotName(name: string): boolean {
   const { length } = name.trim()
   return length >= 1 && length <= BOT_NAME_MAX
+}
+
+/** The most calls made to find a free identifier for one name. */
+export const BOT_SLUG_ATTEMPTS = 10
+
+/** The identifier of a name; « bot » when the name leaves fewer than 2 characters. */
+export function botSlugOf(name: string): string {
+  const slug = botSlugFromName(name)
+  return isValidBotSlug(slug) ? slug : 'bot'
+}
+
+/** The slug of try `attempt` (1, 2, 3…): the slug, then `-2`, `-3`, within 32 characters. */
+export function botSlugAttempt(slug: string, attempt: number): string {
+  if (attempt === 1) return slug
+  const suffix = `-${String(attempt)}`
+  return slug.slice(0, 32 - suffix.length).replace(/-+$/, '') + suffix
 }

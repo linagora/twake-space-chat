@@ -47,10 +47,7 @@ describe('creating a bot', () => {
   it('creates it, hands back its supervision credentials and tracks bot_created', async () => {
     const { deps, analytics, port } = setup([])
 
-    const created = await makeCreateBot(deps)(
-      { slug: 'hermes', name: 'Hermes' },
-      'pointer'
-    )
+    const created = await makeCreateBot(deps)({ name: 'Hermes' }, 'pointer')
 
     expect(created).toMatchObject({
       ok: true,
@@ -66,20 +63,14 @@ describe('creating a bot', () => {
   it('sends the name without the spaces around it', async () => {
     const { deps, port } = setup([])
 
-    await makeCreateBot(deps)(
-      { slug: 'hermes', name: '  Hermes  ' },
-      'keyboard'
-    )
+    await makeCreateBot(deps)({ name: '  Hermes  ' }, 'keyboard')
 
     expect(await port.fetchBots()).toMatchObject({ bots: [{ name: 'Hermes' }] })
   })
 
   it.each([
-    ['a slug of one character', { slug: 'a', name: 'Hermes' }],
-    ['a slug with a capital', { slug: 'Hermes', name: 'Hermes' }],
-    ['a slug with a dot', { slug: 'a.b', name: 'Hermes' }],
-    ['an empty name', { slug: 'hermes', name: '  ' }],
-    ['a name of 49 characters', { slug: 'hermes', name: 'x'.repeat(49) }]
+    ['an empty name', { name: '  ' }],
+    ['a name of 49 characters', { name: 'x'.repeat(49) }]
   ])('refuses %s without asking the server', async (_label, input) => {
     const { deps, analytics, port } = setup([])
     const spy = jest.spyOn(port, 'createBot')
@@ -99,13 +90,100 @@ describe('creating a bot', () => {
     const analytics = new InMemoryAnalytics()
     const create = makeCreateBot({ botAccounts: port, analytics })
 
-    expect(await create({ slug: 'other', name: 'Other' }, 'pointer')).toEqual({
+    expect(await create({ name: 'Other' }, 'pointer')).toEqual({
       ok: false,
       error: 'quota_reached'
     })
     expect(analytics.events).toEqual([
       { name: 'bot_failed', action: 'create', errorCode: 'quota_reached' }
     ])
+  })
+
+  // 2026-12-17: the owner never types the identifier; it comes from the name
+  it('derives the identifier from the name', async () => {
+    const { deps } = setup([])
+
+    expect(
+      await makeCreateBot(deps)({ name: 'Éloïse Agent' }, 'pointer')
+    ).toMatchObject({ ok: true, userId: '@bot.alice.eloise-agent:localhost' })
+  })
+
+  it('gives a name with no letter nor digit the identifier « bot »', async () => {
+    const { deps } = setup([])
+
+    expect(
+      await makeCreateBot(deps)({ name: '日本語' }, 'pointer')
+    ).toMatchObject({ ok: true, userId: '@bot.alice.bot:localhost' })
+  })
+
+  it('takes -2 when the identifier is taken, then -3', async () => {
+    const taken = ['hermes', 'hermes-2'].map(slug => ({
+      userId: `@bot.alice.${slug}:localhost`,
+      name: slug
+    }))
+    const { deps, analytics } = setup(taken)
+
+    expect(
+      await makeCreateBot(deps)({ name: 'Hermes' }, 'pointer')
+    ).toMatchObject({ ok: true, userId: '@bot.alice.hermes-3:localhost' })
+    // One success, no failure for the tries on the way
+    expect(analytics.events).toEqual([
+      { name: 'bot_created', input: 'pointer' }
+    ])
+  })
+
+  it('keeps the suffixed identifier within 32 characters', async () => {
+    const long = 'a'.repeat(32)
+    const { deps } = setup([
+      { userId: `@bot.alice.${long}:localhost`, name: 'Long' }
+    ])
+
+    const created = await makeCreateBot(deps)({ name: long }, 'pointer')
+
+    if (!created.ok) throw new Error('not created')
+    const slug = /^@bot\.alice\.(.+):localhost$/.exec(created.userId)?.[1] ?? ''
+    expect(slug.length).toBeLessThanOrEqual(32)
+    expect(slug.endsWith('-2')).toBe(true)
+  })
+
+  it('gives up with slug_taken after a few tries, and tracks one failure', async () => {
+    const taken = [
+      'hermes',
+      ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `hermes-${String(n)}`)
+    ]
+    const port = new InMemoryBotAccounts({
+      bots: taken.map(slug => ({
+        userId: `@bot.alice.${slug}:localhost`,
+        name: slug
+      })),
+      quota: 50
+    })
+    const analytics = new InMemoryAnalytics()
+    const spy = jest.spyOn(port, 'createBot')
+
+    expect(
+      await makeCreateBot({ botAccounts: port, analytics })(
+        { name: 'Hermes' },
+        'pointer'
+      )
+    ).toEqual({ ok: false, error: 'slug_taken' })
+    expect(spy.mock.calls.length).toBeGreaterThan(1)
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(10)
+    expect(analytics.events).toEqual([
+      { name: 'bot_failed', action: 'create', errorCode: 'slug_taken' }
+    ])
+  })
+
+  it('does not try again on an error that is not a slug taken', async () => {
+    const { deps, port } = setup([])
+    const spy = jest.spyOn(port, 'createBot')
+    port.failNext('rate_limited')
+
+    expect(await makeCreateBot(deps)({ name: 'Hermes' }, 'pointer')).toEqual({
+      ok: false,
+      error: 'rate_limited'
+    })
+    expect(spy).toHaveBeenCalledTimes(1)
   })
 })
 

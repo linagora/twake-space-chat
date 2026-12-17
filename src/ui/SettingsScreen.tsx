@@ -202,6 +202,7 @@ export function SettingsScreen(): ReactElement {
               <BotsSetting
                 homeserverUrl={homeserverUrl ?? ''}
                 onForget={session.removeSupervisedAccount}
+                onSignIn={session.signInTwakeSso}
                 hasFreeAccountSlot={() =>
                   session.state.status !== 'ready' ||
                   session.state.accounts.length < MAX_ACCOUNTS

@@ -39,11 +39,11 @@ describe('app.bots', () => {
       'rename',
       'suspend'
     ])
-    const created = await bots.create(
-      { slug: 'hermes', name: 'Hermes' },
-      'pointer'
-    )
-    expect(created.ok).toBe(true)
+    const created = await bots.create({ name: 'Hermes' }, 'pointer')
+    expect(created).toMatchObject({
+      ok: true,
+      userId: '@bot.alice.hermes:localhost'
+    })
     expect(await bots.list()).toMatchObject({
       ok: true,
       bots: [{ name: 'Hermes' }]

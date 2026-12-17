@@ -140,7 +140,7 @@ export class SideServiceBotAccounts implements BotAccounts {
   async #send(method: string, path: string, body?: unknown): Promise<Answer> {
     try {
       const authorization = await this.#getAuthorization()
-      if (!authorization) return FAILED
+      if (!authorization) return { ok: false, error: 'signin_required' }
       const response = await fetch(`${this.#url}${path}`, {
         method,
         headers: {

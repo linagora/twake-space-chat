@@ -40,6 +40,10 @@ function setup(
     isPending?: boolean
     /** The first reading of the list fails. */
     failsToList?: boolean
+    /** The first reading says the Twake SSO has no session. */
+    needsSignIn?: boolean
+    /** What « Sign in » does: it resolves once the popup signed in. */
+    signIn?: () => Promise<void>
     /** What Chat answers once it added the bot and set its identity up. */
     supervise?: () => Promise<{ ok: true } | { ok: false; error: string }>
   } = {}
@@ -47,6 +51,7 @@ function setup(
   port: InMemoryBotAccounts
   analytics: InMemoryAnalytics
   onSupervise: jest.Mock
+  onSignIn: jest.Mock
 } {
   Object.assign(navigator, { clipboard: { writeText } })
   writeText.mockResolvedValue(undefined)
@@ -55,6 +60,8 @@ function setup(
     jest.spyOn(port, 'fetchBots').mockReturnValue(new Promise(() => undefined))
   }
   if (options.failsToList) port.failNext('request_failed')
+  if (options.needsSignIn) port.failNext('signin_required')
+  const onSignIn = jest.fn(options.signIn ?? (() => Promise.resolve()))
   const analytics = new InMemoryAnalytics()
   const onSupervise = jest.fn(
     options.supervise ?? (() => Promise.resolve({ ok: true as const }))
@@ -82,13 +89,17 @@ function setup(
           }}
         >
           {withToasts(
-            <BotsSetting homeserverUrl={HOMESERVER} onSupervise={onSupervise} />
+            <BotsSetting
+              homeserverUrl={HOMESERVER}
+              onSupervise={onSupervise}
+              onSignIn={onSignIn}
+            />
           )}
         </ChatAppProvider>
       </QueryClientProvider>
     </I18nProvider>
   )
-  return { port, analytics, onSupervise }
+  return { port, analytics, onSupervise, onSignIn }
 }
 
 const rowOf = async (name: string): Promise<HTMLElement> => {
@@ -160,26 +171,42 @@ describe('Settings › Bots, the list', () => {
 })
 
 describe('Settings › Bots, creating a bot', () => {
-  it('fills the identifier from the name, in the shape of a slug', async () => {
+  it('asks for the name alone: the user never types the identifier', async () => {
+    setup()
+    const dialog = await openCreate()
+
+    expect(
+      within(dialog).queryByRole('textbox', { name: 'Identifier' })
+    ).toBeNull()
+    expect(within(dialog).getAllByRole('textbox')).toHaveLength(1)
+  })
+
+  it('says in one sentence what a bot is', async () => {
+    setup()
+    const dialog = await openCreate()
+
+    expect(within(dialog).getByText(/account for an AI agent/i)).toBeTruthy()
+  })
+
+  it('shows, read only under the name, the id the bot will get', async () => {
     setup()
     const dialog = await openCreate()
 
     type('Name', 'Éloïse Agent', within(dialog))
 
-    const slug = within(dialog).getByRole('textbox', { name: 'Identifier' })
-    expect((slug as HTMLInputElement).value).toBe('eloise-agent')
+    expect(
+      within(dialog).getByText('@bot.alice.eloise-agent:localhost')
+    ).toBeTruthy()
+    expect(within(dialog).getAllByRole('textbox')).toHaveLength(1)
   })
 
-  it('lets the owner edit the identifier, then follows the name no more', async () => {
+  it('shows the id with « bot » when the name has no letter nor digit', async () => {
     setup()
     const dialog = await openCreate()
-    type('Name', 'Hermes', within(dialog))
 
-    type('Identifier', 'my-hermes', within(dialog))
-    type('Name', 'Hermes Agent', within(dialog))
+    type('Name', '日本語', within(dialog))
 
-    const slug = within(dialog).getByRole('textbox', { name: 'Identifier' })
-    expect((slug as HTMLInputElement).value).toBe('my-hermes')
+    expect(within(dialog).getByText('@bot.alice.bot:localhost')).toBeTruthy()
   })
 
   it('creates the bot, hands its supervision credentials to onSupervise and lists it', async () => {
@@ -203,36 +230,15 @@ describe('Settings › Bots, creating a bot', () => {
   })
 
   it.each([
-    ['an empty name', 'x'.repeat(0), 'hermes'],
-    ['a name of 49 characters', 'x'.repeat(49), 'hermes'],
-    ['an identifier of one character', 'Hermes', 'a'],
-    ['an identifier with a capital', 'Hermes', 'Hermes'],
-    ['an identifier with a dot', 'Hermes', 'a.b'],
-    ['an identifier of 33 characters', 'Hermes', 'a'.repeat(33)]
-  ])('does not let « Create » go with %s', async (_label, name, slug) => {
+    ['an empty name', ''],
+    ['a name of 49 characters', 'x'.repeat(49)]
+  ])('does not let « Create » go with %s', async (_label, name) => {
     const { port } = setup()
     const create = jest.spyOn(port, 'createBot')
     const dialog = await openCreate()
 
     type('Name', name, within(dialog))
-    type('Identifier', slug, within(dialog))
 
-    const submit = within(dialog).getByRole('button', { name: 'Create' })
-    expect(isDisabled(submit)).toBe(true)
-    fireEvent.click(submit)
-    expect(create).not.toHaveBeenCalled()
-  })
-
-  it('does not fall back on the name when the identifier is cleared by hand', async () => {
-    const { port } = setup()
-    const create = jest.spyOn(port, 'createBot')
-    const dialog = await openCreate()
-    type('Name', 'Hermes', within(dialog))
-
-    type('Identifier', '', within(dialog))
-
-    const slug = within(dialog).getByRole('textbox', { name: 'Identifier' })
-    expect((slug as HTMLInputElement).value).toBe('')
     const submit = within(dialog).getByRole('button', { name: 'Create' })
     expect(isDisabled(submit)).toBe(true)
     fireEvent.click(submit)
@@ -270,23 +276,19 @@ describe('Settings › Bots, creating a bot', () => {
     expect(onSupervise).not.toHaveBeenCalled()
   })
 
-  it('says the identifier is taken, and stays open to choose another', async () => {
+  it('takes the next free identifier when the one of the name is taken', async () => {
     const { onSupervise } = setup({ bots: [HERMES] })
     const dialog = await openCreate()
     type('Name', 'Hermes', within(dialog))
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
 
-    const alert = await within(dialog).findByRole('alert')
-    expect(alert.textContent).toContain(
-      'This identifier is taken. Choose another.'
-    )
-    expect(onSupervise).not.toHaveBeenCalled()
-    type('Identifier', 'hermes-2', within(dialog))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     await waitFor(() => {
-      expect(onSupervise).toHaveBeenCalledTimes(1)
+      expect(onSupervise).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: '@bot.alice.hermes-2:localhost' })
+      )
     })
+    expect(await rowOf('Hermes')).toBeTruthy()
   })
 
   it('says a failed creation can be tried again', async () => {
@@ -339,6 +341,53 @@ describe('Settings › Bots, creating a bot', () => {
         isDisabled(screen.getByRole('button', { name: 'Create a bot' }))
       ).toBe(false)
     })
+  })
+})
+
+// 2026-12-17: without a session of the Twake SSO (no TWAKE_DRIVE_URL, a
+// hidden frame that got nothing) the page said « could not be loaded », and no
+// request was made. It now says what to do.
+describe('Settings › Bots, without a sign-in at the Twake SSO', () => {
+  it('asks to sign in, not « could not be loaded », and offers « Sign in »', async () => {
+    setup({ needsSignIn: true })
+
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toMatch(/sign in/i)
+    expect(screen.queryByText('Your bots could not be loaded.')).toBeNull()
+  })
+
+  it('runs the sign-in on « Sign in », then lists the bots', async () => {
+    const { onSignIn } = setup({ needsSignIn: true, bots: [HERMES] })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
+
+    expect(await rowOf('Hermes')).toBeTruthy()
+    expect(onSignIn).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
+  })
+
+  it('stays on the message, with the button, when the popup is closed', async () => {
+    const { onSignIn } = setup({
+      needsSignIn: true,
+      bots: [HERMES],
+      signIn: () => Promise.reject(new Error('popup_closed'))
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
+
+    await waitFor(() => {
+      expect(onSignIn).toHaveBeenCalledTimes(1)
+    })
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+    expect(screen.queryByText('Hermes')).toBeNull()
+  })
+
+  it('says it in French', async () => {
+    setup({ needsSignIn: true, lang: 'fr' })
+
+    expect(
+      await screen.findByRole('button', { name: 'Se connecter' })
+    ).toBeTruthy()
   })
 })
 

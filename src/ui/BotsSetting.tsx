@@ -59,6 +59,7 @@ export function BotsSetting({
   homeserverUrl,
   hasFreeAccountSlot = () => true,
   onForget,
+  onSignIn,
   onSupervise
 }: {
   homeserverUrl: string
@@ -66,6 +67,8 @@ export function BotsSetting({
   hasFreeAccountSlot?: () => boolean
   /** A bot was deleted: its account leaves this browser too (D946). */
   onForget?: (userId: string) => Promise<void>
+  /** Signs in at the Twake SSO in a popup; rejects when it is closed. */
+  onSignIn: () => Promise<void>
   onSupervise: Supervise
 }): ReactElement | null {
   const { app } = useChatApp()
@@ -75,6 +78,7 @@ export function BotsSetting({
       homeserverUrl={homeserverUrl}
       hasFreeAccountSlot={hasFreeAccountSlot}
       onForget={onForget}
+      onSignIn={onSignIn}
       onSupervise={onSupervise}
     />
   ) : null
@@ -85,12 +89,14 @@ function BotsPanel({
   homeserverUrl,
   hasFreeAccountSlot,
   onForget,
+  onSignIn,
   onSupervise
 }: {
   bots: NonNullable<ChatApp['bots']>
   homeserverUrl: string
   hasFreeAccountSlot: () => boolean
   onForget: ((userId: string) => Promise<void>) | undefined
+  onSignIn: () => Promise<void>
   onSupervise: Supervise
 }): ReactElement {
   const { t } = useI18n()
@@ -135,6 +141,7 @@ function BotsPanel({
       ) : null}
       <BotList
         state={list}
+        onSignIn={onSignIn}
         isIssuing={actions.isIssuing}
         onIssue={bot => {
           void supervise({ bot, supervision: { userId: bot.userId } })

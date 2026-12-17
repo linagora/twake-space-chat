@@ -1586,10 +1586,8 @@
     "create": "Create a bot",
     "quota": "You can have %{max} bots at most. Delete one to create another.",
     "name": "Name",
-    "identifier": "Identifier",
-    "identifierHelp": "The id of the bot ends with it. 2 to 32 letters (a to z), digits or dashes.",
     "createAction": "Create",
-    "slugTaken": "This identifier is taken. Choose another.",
+    "slugTaken": "This name is taken too often. Choose another name.",
     "failed": "Not done. Try again.",
     "rateLimited": "Too many requests. Try again in a moment.",
     "giveToken": "Give the agent its token",
@@ -1616,7 +1614,11 @@
       "identity_changed": "Its identity changed without you: its agent was disconnected.",
       "backup_changed": "Its key backup changed without you: its agent was disconnected."
     },
-    "identityNotReady": "The encryption of this bot is not ready yet. Try again in a moment."
+    "identityNotReady": "The encryption of this bot is not ready yet. Try again in a moment.",
+    "createHelp": "A bot is an account for an AI agent of yours.",
+    "idLabel": "Its id",
+    "signInRequired": "You need to sign in to manage your bots.",
+    "signIn": "Sign in"
   },
   "assistantQuestionPopups": {
     "label": "Questions in a pop-up",

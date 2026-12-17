@@ -8,7 +8,7 @@ import { type TwakeServices } from '@/domain/twakeServices'
 import { InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 
 import { type AppConfig } from './config'
-import { wireChatApp } from './wireChatApp'
+import { wireChatApp, type WireOptions } from './wireChatApp'
 
 // The Twake SSO (openid-client, ESM) is not what this spec exercises
 jest.mock('./twakeSso', () => ({ twakeSsoOf: () => null }))
@@ -48,7 +48,8 @@ function wire(
   appConfig: Partial<AppConfig>,
   twakeServices: Partial<TwakeServices> = {},
   workplace: WorkplaceStack | null = null,
-  isScribeOffered = true
+  isScribeOffered = true,
+  sso: WireOptions['sso'] = null
 ): ReturnType<typeof wireChatApp>['app'] {
   const { app } = wireChatApp(
     { ...config, ...appConfig } as AppConfig,
@@ -61,6 +62,7 @@ function wire(
     { ...services, ...twakeServices } as TwakeServices,
     {
       workplace,
+      sso,
       sideServiceOpenId: new OpenIdFetch(() =>
         Promise.resolve({
           access_token: 'o',
@@ -198,5 +200,80 @@ describe('the Scribe', () => {
 
     expect(app.scribe).toBeNull()
     expect(app.drivePicker).not.toBeNull()
+  })
+})
+
+// 2026-12-17: chat.dev has no TWAKE_DRIVE_URL, so nothing signed in at the
+// Twake SSO and « Your bots could not be loaded » hid it. The bots now try the
+// hidden frame once, and say the sign-in is missing when it gave nothing.
+describe('the bots without a session of the Twake SSO', () => {
+  const fetchMock = jest.fn<
+    ReturnType<typeof fetch>,
+    Parameters<typeof fetch>
+  >()
+  beforeEach(() => {
+    fetchMock.mockReset()
+    global.fetch = fetchMock
+  })
+
+  const signedOut = (): NonNullable<WireOptions['sso']> & {
+    startLoginSilently: jest.Mock
+  } => ({
+    getAuthorizationHeader: () => Promise.resolve(null),
+    startLoginSilently: jest.fn(() =>
+      Promise.reject(new Error('login_required'))
+    )
+  })
+
+  it('asks the hidden frame once, then answers signin_required without a request', async () => {
+    const sso = signedOut()
+    const app = wire(
+      {},
+      { sideServiceUrl: 'https://side.test' },
+      null,
+      true,
+      sso
+    )
+
+    expect(await app.bots?.list()).toEqual({
+      ok: false,
+      error: 'signin_required'
+    })
+    expect(await app.bots?.list()).toEqual({
+      ok: false,
+      error: 'signin_required'
+    })
+
+    expect(sso.startLoginSilently).toHaveBeenCalledTimes(1)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('calls the side service with the token the hidden frame gave', async () => {
+    let token: string | null = null
+    const sso = {
+      getAuthorizationHeader: () => Promise.resolve(token),
+      startLoginSilently: () => {
+        token = 'Bearer from-frame'
+        return Promise.resolve()
+      }
+    }
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve([])
+    } as Response)
+    const app = wire(
+      {},
+      { sideServiceUrl: 'https://side.test' },
+      null,
+      true,
+      sso
+    )
+
+    expect(await app.bots?.list()).toEqual({ ok: true, bots: [] })
+
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(url).toBe('https://side.test/bots')
+    expect(init?.headers).toMatchObject({ authorization: 'Bearer from-frame' })
   })
 })

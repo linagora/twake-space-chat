@@ -1586,8 +1586,6 @@
     "create": "Tạo bot",
     "quota": "Bạn có tối đa %{max} bot. Hãy xóa một bot để tạo bot khác.",
     "name": "Tên",
-    "identifier": "Mã định danh",
-    "identifierHelp": "ID của bot kết thúc bằng mã này. 2 đến 32 chữ cái (a đến z), chữ số hoặc dấu gạch ngang.",
     "createAction": "Tạo",
     "slugTaken": "Mã định danh này đã được dùng. Hãy chọn mã khác.",
     "failed": "Chưa thực hiện được. Hãy thử lại.",
@@ -1616,7 +1614,11 @@
       "identity_changed": "Danh tính của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối.",
       "backup_changed": "Bản sao lưu khóa của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối."
     },
-    "identityNotReady": "Mã hóa của bot này chưa sẵn sàng. Hãy thử lại sau giây lát."
+    "identityNotReady": "Mã hóa của bot này chưa sẵn sàng. Hãy thử lại sau giây lát.",
+    "createHelp": "Bot là một tài khoản cho tác nhân AI của bạn.",
+    "idLabel": "ID của nó",
+    "signInRequired": "Hãy đăng nhập để quản lý bot của bạn.",
+    "signIn": "Đăng nhập"
   },
   "assistantQuestionPopups": {
     "label": "Câu hỏi trong cửa sổ bật lên",

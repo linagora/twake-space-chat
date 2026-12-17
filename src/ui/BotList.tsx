@@ -21,6 +21,7 @@ import { useI18n } from './useI18n'
  */
 export function BotList({
   state,
+  onSignIn,
   isIssuing,
   onIssue,
   onSuspend,
@@ -28,6 +29,8 @@ export function BotList({
   onDelete
 }: {
   state: ReturnType<typeof useBotList>
+  /** « Sign in »: the Twake SSO has no session for the bots. */
+  onSignIn: () => Promise<void>
   isIssuing: boolean
   onIssue: (bot: BotAccount) => void
   onSuspend: (bot: BotAccount) => void
@@ -43,6 +46,30 @@ export function BotList({
         icon={<CircularProgress size={20} color="inherit" aria-hidden />}
       >
         {t('bots.loading')}
+      </Alert>
+    ) : state.data?.error === 'signin_required' ? (
+      <Alert
+        severity="warning"
+        role="alert"
+        data-testid="bots-signin"
+        action={
+          <Button
+            color="inherit"
+            size="small"
+            data-testid="bots-signin-button"
+            onClick={() => {
+              // A closed popup leaves the message and its button as they are
+              onSignIn().then(
+                () => state.refetch(),
+                () => undefined
+              )
+            }}
+          >
+            {t('bots.signIn')}
+          </Button>
+        }
+      >
+        {t('bots.signInRequired')}
       </Alert>
     ) : (
       <Alert

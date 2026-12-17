@@ -7,15 +7,15 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  TextField
+  TextField,
+  Typography
 } from '@linagora/twake-mui'
 
 import { MAX_ACCOUNTS } from '@/app/sessionAccounts'
 import {
   BOT_QUOTA,
-  botSlugFromName,
+  botSlugOf,
   isValidBotName,
-  isValidBotSlug,
   type BotAccount,
   type BotError,
   type BotOutcome
@@ -24,6 +24,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { botErrorKey } from './botErrorKey'
+import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 /**
@@ -130,37 +131,38 @@ function useAction(): {
 }
 
 /**
- * « Create a bot »: the name, and the identifier that ends the id of the bot,
- * which follows the name until the owner edits it (D946). The dialog closes
- * through `onCreate`, which keeps what the creation answered.
+ * « Create a bot »: the name alone. The owner never types the identifier: it
+ * comes from the name, and is shown read only (D946; the side service may add
+ * -2, -3… if it is taken). The dialog closes through `onCreate`, which keeps
+ * what the creation answered.
  */
 export function CreateBotDialog({
   onCreate,
   onClose
 }: {
-  onCreate: (input: { slug: string; name: string }) => Promise<BotOutcome>
+  onCreate: (input: { name: string }) => Promise<BotOutcome>
   onClose: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const { userId } = useChatApp()
   const [name, setName] = useState('')
-  // Null: the identifier follows the name
-  const [typedSlug, setTypedSlug] = useState<string | null>(null)
-  const slug = typedSlug ?? botSlugFromName(name)
   const action = useAction()
-  const isValid = isValidBotName(name) && isValidBotSlug(slug)
+  // `@bot.<owner localpart>.<slug>:<server>`, as the side service builds it
+  const [localpart = '', server = ''] = userId.slice(1).split(':')
   return (
     <BotDialog
       data-testid="bot-create-dialog"
       title={t('bots.create')}
       actionLabel={t('bots.createAction')}
-      isActionDisabled={!isValid}
+      isActionDisabled={!isValidBotName(name)}
       isBusy={action.isBusy}
       error={action.error}
       onSubmit={() => {
-        action.run(() => onCreate({ slug, name }), onClose)
+        action.run(() => onCreate({ name }), onClose)
       }}
       onClose={onClose}
     >
+      <DialogContentText>{t('bots.createHelp')}</DialogContentText>
       <TextField
         fullWidth
         margin="normal"
@@ -172,18 +174,14 @@ export function CreateBotDialog({
           action.clearError()
         }}
       />
-      <TextField
-        fullWidth
-        margin="normal"
-        label={t('bots.identifier')}
-        helperText={t('bots.identifierHelp')}
-        value={slug}
-        slotProps={{ htmlInput: { 'data-testid': 'bot-slug' } }}
-        onChange={event => {
-          setTypedSlug(event.target.value)
-          action.clearError()
-        }}
-      />
+      <Stack>
+        <Typography variant="caption" color="text.secondary">
+          {t('bots.idLabel')}
+        </Typography>
+        <Typography variant="body2" data-testid="bot-id-preview">
+          {`@bot.${localpart}.${botSlugOf(name)}:${server}`}
+        </Typography>
+      </Stack>
     </BotDialog>
   )
 }
