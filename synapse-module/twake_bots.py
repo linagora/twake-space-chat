@@ -13,8 +13,11 @@ twake-chat-side-service. This module keeps it to its owner:
 - its owner may limit it to chosen rooms, in their account data
   `app.twake.bot.scopes` (`{ "<bot id>": { "rooms": [room ids] } }`): a bot
   without an entry keeps all the rooms of its owner, `rooms: []` is nowhere.
-  When the owner changes it, the bot leaves the rooms now outside it. The bot
-  cannot write the owner's account data, which is why the limit lives there;
+  When the owner changes it, the module tells the side service
+  (`/_twake/bots/scope-changed`), which makes the bots leave through its
+  application service; until they have, `check_event_for_spam` refuses what a
+  bot sends outside its scope (its own leave passes). The bot cannot write the
+  owner's account data, which is why the limit lives there;
 - the side service hears of the deactivation of an owner, to delete their bots.
 
     modules:
@@ -184,6 +187,7 @@ class TwakeBots:
             user_may_create_room=self.user_may_create_room,
             user_may_join_room=self.user_may_join_room,
             user_may_invite=self.user_may_invite,
+            check_event_for_spam=self.check_event_for_spam,
         )
         api.register_account_data_callbacks(
             on_account_data_updated=self.on_account_data_updated
@@ -225,22 +229,7 @@ class TwakeBots:
     ) -> None:
         if room_id is not None or account_data_type != SCOPES or self._is_bot(user_id):
             return
-        scopes = await self._scopes(user_id)
-        if not isinstance(scopes, dict):
-            return
-        # ModuleApi has no public list of the rooms a user is in (Synapse develop, 2026-12)
-        store = self._api._hs.get_datastores().main
-        for bot in scopes:
-            parsed = parse_bot(bot, self._api.server_name) if isinstance(bot, str) else None
-            if parsed is None or f"@{parsed[0]}:{self._api.server_name}" != user_id:
-                continue
-            for room in await store.get_rooms_for_user(bot):
-                if in_scope(scopes, bot, room):
-                    continue
-                try:
-                    await self._api.update_room_membership(bot, bot, room, "leave")
-                except Exception:
-                    logger.warning("%s could not leave %s", bot, room)
+        await self._tell("scope-changed", {"owner": user_id, "scopes": content}, user_id)
 
     async def user_may_join_room(self, user_id: str, room_id: str, is_invited: bool) -> str:
         return await self._may_enter(user_id, room_id)
@@ -280,15 +269,34 @@ class TwakeBots:
     ) -> None:
         if not deactivated or self._is_bot(user_id):
             return
+        await self._tell("owner-deactivated", {"owner": user_id}, user_id)
+
+    async def _tell(self, path: str, body: dict, owner: str) -> None:
         for attempt in range(TRIES):
             try:
                 await self._api.http_client.post_json_get_json(
-                    f"{self._url}/_twake/bots/owner-deactivated",
-                    {"owner": user_id},
+                    f"{self._url}/_twake/bots/{path}",
+                    body,
                     {b"Authorization": [f"Bearer {self._hs_token}".encode()]},
                 )
                 return
             except Exception:
                 if attempt < TRIES - 1:
                     await asyncio.sleep(RETRY_WAIT * 2**attempt)
-        logger.error("the side service did not hear of the deactivation of %s", user_id)
+        logger.error("the side service did not hear of %s for %s", path, owner)
+
+    async def check_event_for_spam(self, event: Any) -> str:
+        """Until the side service made the bot leave, it writes nothing outside its scope."""
+        sender = event.sender
+        if not self._is_bot(sender):
+            return NOT_SPAM
+        content = event.content if isinstance(event.content, dict) else {}
+        if (
+            event.type == MEMBER
+            and getattr(event, "state_key", None) == sender
+            and content.get("membership") == "leave"
+        ):
+            return NOT_SPAM
+        owner = parse_bot(sender, self._api.server_name)[0]
+        scopes = await self._scopes(f"@{owner}:{self._api.server_name}")
+        return NOT_SPAM if in_scope(scopes, sender, event.room_id) else FORBIDDEN
