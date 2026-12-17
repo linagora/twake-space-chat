@@ -18,7 +18,11 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user sets a status with an emoji, and can take the emoji off', async ({ app, browser, screen }) => {
+test('a user sets a status with an emoji, and can take the emoji off', async ({
+  app,
+  browser,
+  screen
+}) => {
   const text = `Focus ${String(Date.now())}`
   await signIn({ app, browser, screen })
 
@@ -43,7 +47,11 @@ test('a user sets a status with an emoji, and can take the emoji off', async ({ 
   expect(await bobReadsStatusOf('@alice:localhost')).toBe(text)
 })
 
-test('in a group, the emoji of the status of an author shows beside their name', async ({ app, browser, screen }) => {
+test('in a group, the emoji of the status of an author shows beside their name', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Status emoji group ${stamp}`
   const roomId = await createRoom(name, 'Who is away?')
@@ -61,7 +69,11 @@ test('in a group, the emoji of the status of an author shows beside their name',
   await expect(emoji).toHaveAccessibleName(`🏖️ On holiday ${stamp}`)
 })
 
-test('the row of a direct room shows the emoji of the status of the other person', async ({ app, browser, screen }) => {
+test('the row of a direct room shows the emoji of the status of the other person', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Status emoji direct ${stamp}`
   const roomId = await createRoom(name, 'Are you there?')
