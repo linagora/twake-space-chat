@@ -15,6 +15,7 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { ScribeOptions, ScribeToggle } from './ScribeBar'
+import { COMPACT_FIELD } from './rowButton'
 import { type Formatting } from './useFormatting'
 
 /** How long « Write a message first » stays on screen. */
@@ -288,7 +289,7 @@ export function CompactLayout({
           display: 'flex',
           flexDirection: 'column',
           boxSizing: 'border-box',
-          minHeight: 46,
+          minHeight: COMPACT_FIELD,
           borderWidth: 1,
           borderStyle: 'solid',
           borderColor: theme.vars.palette.divider,

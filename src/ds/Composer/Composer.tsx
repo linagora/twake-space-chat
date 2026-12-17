@@ -953,8 +953,8 @@ export function Composer({
         ref={setRowBox}
         sx={{
           display: 'flex',
-          // Compact: the round buttons sit on the middle of a one-row field
-          // (48 px against 46) and stay at the bottom once it grows (D948)
+          // Compact: the round buttons are as tall as a one-row field, so
+          // they stay level with it, and at the bottom once it grows (D948)
           alignItems: isCompact && !isTall ? 'center' : 'flex-end',
           gap: 1
         }}

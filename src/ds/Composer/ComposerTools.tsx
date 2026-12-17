@@ -14,6 +14,7 @@ import { EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { RoundButton } from './RoundButton'
 import { SendButton, type ScheduleEntry } from './SendButton'
 import {
+  COMPACT_FIELD,
   ROW_BUTTON,
   ROW_ICON,
   rowButtonSx,
@@ -169,7 +170,7 @@ function MicButton({
     onClick: voice.onClick
   }
   return isCompact ? (
-    <RoundButton {...props}>
+    <RoundButton diameter={COMPACT_FIELD} {...props}>
       {swapped(<Icon icon={Mic} size={24} />)}
     </RoundButton>
   ) : (
@@ -234,7 +235,7 @@ export function Trailing({
   if (!hasContent && !isCompact) return null
   return (
     <SendButton
-      diameter={isCompact ? undefined : ROW_BUTTON}
+      diameter={isCompact ? COMPACT_FIELD : ROW_BUTTON}
       label={sendLabel}
       silentLabel={sendSilentLabel}
       schedule={schedule}
