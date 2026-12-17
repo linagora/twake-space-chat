@@ -9,7 +9,7 @@ export function readBotScopes(content: unknown): BotScopes {
       const rooms: unknown = (entry as { rooms?: unknown } | null)?.rooms
       return Array.isArray(rooms) &&
         rooms.every(room => typeof room === 'string')
-        ? [[bot, { rooms: rooms as string[] }]]
+        ? [[bot, { rooms }]]
         : []
     })
   )

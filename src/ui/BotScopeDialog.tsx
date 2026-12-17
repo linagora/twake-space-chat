@@ -19,7 +19,6 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { BotDialog, useAction } from './BotDialogs'
 import { useChatApp } from './chatAppContext'
-import { chatKeys } from './queries'
 import { saveBotScope } from './saveBotScope'
 import { useBotScopes, useInviteRights, useOwnChannels } from './useBotScopes'
 import { useI18n } from './useI18n'
