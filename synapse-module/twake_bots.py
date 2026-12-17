@@ -10,6 +10,11 @@ twake-chat-side-service. This module keeps it to its owner:
 - it creates no room, and enters or is invited into a room only where its
   owner is joined and that was created on this server;
 - it leaves a room when its owner leaves, is kicked or banned;
+- its owner may limit it to chosen rooms, in their account data
+  `app.twake.bot.scopes` (`{ "<bot id>": { "rooms": [room ids] } }`): a bot
+  without an entry keeps all the rooms of its owner, `rooms: []` is nowhere.
+  When the owner changes it, the bot leaves the rooms now outside it. The bot
+  cannot write the owner's account data, which is why the limit lives there;
 - the side service hears of the deactivation of an owner, to delete their bots.
 
     modules:
@@ -37,6 +42,7 @@ logger = logging.getLogger(__name__)
 CREATE = "m.room.create"
 MEMBER = "m.room.member"
 PROFILE = "app.twake.bot.profile"
+SCOPES = "app.twake.bot.scopes"
 NOT_SPAM = "NOT_SPAM"
 FORBIDDEN = "M_FORBIDDEN"
 MAX_NAME = 48
@@ -89,11 +95,24 @@ def is_joined(state: Mapping, user_id: str) -> bool:
     return member is not None and member.content.get("membership") == "join"
 
 
-def may_enter(bot_id: str, state: Mapping, server_name: str) -> bool:
-    """A person enters anywhere. A bot enters the room of its owner, made here."""
+def in_scope(scopes: Any, bot_id: str, room_id: str) -> bool:
+    """Whether the owner's scopes let the bot into the room: no entry, no limit."""
+    if not isinstance(scopes, dict) or bot_id not in scopes:
+        return True
+    entry = scopes[bot_id]
+    rooms = entry.get("rooms") if isinstance(entry, dict) else None
+    return isinstance(rooms, list) and room_id in rooms
+
+
+def may_enter(
+    bot_id: str, state: Mapping, server_name: str, room_id: str = "", scopes: Any = None
+) -> bool:
+    """A person enters anywhere. A bot enters the room of its owner, made here, and in its scope."""
     bot = parse_bot(bot_id, server_name)
     if bot is None:
         return True
+    if not in_scope(scopes, bot_id, room_id):
+        return False
     create = state.get((CREATE, ""))
     if create is None or not create.sender.endswith(f":{server_name}"):
         return False
@@ -166,6 +185,9 @@ class TwakeBots:
             user_may_join_room=self.user_may_join_room,
             user_may_invite=self.user_may_invite,
         )
+        api.register_account_data_callbacks(
+            on_account_data_updated=self.on_account_data_updated
+        )
         api.register_web_resource(OWNERS_PATH, DeactivatedOwners(api, self._hs_token))
         api.register_third_party_rules_callbacks(
             on_new_event=self.on_new_event,
@@ -190,7 +212,35 @@ class TwakeBots:
         except Exception:
             # A room this server does not know was made elsewhere
             return FORBIDDEN
-        return NOT_SPAM if may_enter(bot_id, state, self._api.server_name) else FORBIDDEN
+        owner = parse_bot(bot_id, self._api.server_name)[0]
+        scopes = await self._scopes(f"@{owner}:{self._api.server_name}")
+        allowed = may_enter(bot_id, state, self._api.server_name, room_id, scopes)
+        return NOT_SPAM if allowed else FORBIDDEN
+
+    async def _scopes(self, owner_id: str) -> Any:
+        return await self._api.account_data_manager.get_global(owner_id, SCOPES)
+
+    async def on_account_data_updated(
+        self, user_id: str, room_id: Optional[str], account_data_type: str, content: Any
+    ) -> None:
+        if room_id is not None or account_data_type != SCOPES or self._is_bot(user_id):
+            return
+        scopes = await self._scopes(user_id)
+        if not isinstance(scopes, dict):
+            return
+        # ModuleApi has no public list of the rooms a user is in (Synapse develop, 2026-12)
+        store = self._api._hs.get_datastores().main
+        for bot in scopes:
+            parsed = parse_bot(bot, self._api.server_name) if isinstance(bot, str) else None
+            if parsed is None or f"@{parsed[0]}:{self._api.server_name}" != user_id:
+                continue
+            for room in await store.get_rooms_for_user(bot):
+                if in_scope(scopes, bot, room):
+                    continue
+                try:
+                    await self._api.update_room_membership(bot, bot, room, "leave")
+                except Exception:
+                    logger.warning("%s could not leave %s", bot, room)
 
     async def user_may_join_room(self, user_id: str, room_id: str, is_invited: bool) -> str:
         return await self._may_enter(user_id, room_id)
