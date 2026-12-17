@@ -4254,7 +4254,8 @@ The « + » of the Modern and of the Compact composer opens a panel of actions a
 
 ## D955. Classic emoticons become their emoji as they are typed (suggestion of a user, asked by Clément, 2026-12-17)
 
-« :D », « :) », « :P », « ;) », « <3 », « :3 », « ^^ », « :v »… become 😄, 🙂, 😛, 😉, ❤️, 😺, 😊, 😃 in the composer (« :v » is a Pac-Man that Unicode lacks) (table in `src/ds/Composer/emoticons.ts`).
+« :D », « :) », « :P », « ;) », « <3 », « :3 », « ^^ »… become 😄, 🙂, 😛, 😉, ❤️, 😺, 😊 in the composer (table in `src/ds/Composer/emoticons.ts`).
 - **When**: on the space or the new line typed right after the emoticon, and on send for the one that ends the message. The emoticon starts the text or follows a space: « http://x:D », « 12:30 » and « abc:P » stay. Never in code (a fence or an open « ` » on the line), never on a paste.
+- **« :v »** (Clément, 2026-12-17): a Pac-Man, which neither Unicode nor the Flutter client has. It is sent as the text « :v » and the bubbles of Chat draw it as a Pac-Man image of the app (`ds/RichText`), with the same rules (after a space or the start, before a space or the end, never in code); other clients show « :v ». No custom emoji (MSC2545): no upload, nothing new on the wire.
 - **Shortcodes**: « :clown » still opens the list of names; untouched.
 - **Matrix spec**: not concerned (the emoji is plain text of the body). Files: `src/ds/Composer/emoticons.ts`, `typedEmoticon.ts`, `Composer.tsx`; e2e `emoticons.e2e.ts`.

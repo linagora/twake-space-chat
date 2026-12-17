@@ -28,3 +28,24 @@ test('classic emoticons typed in the composer turn into emojis in the sent messa
     screen.getByTestId('message').filter({ hasText: 'ok 😄 😛' })
   ).toBeVisible({ timeout: 30_000 })
 })
+
+test('« :v » is sent as text and drawn as a Pac-Man image in the bubble', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Pacman ${String(Date.now())}`
+  await createRoom(name, 'hello')
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  await input.pressSequentially('gg :v')
+  await expect(input).toHaveText('gg :v')
+  await input.press('Enter')
+
+  const bubble = screen.getByTestId('message').filter({ hasText: 'gg' })
+  await expect(bubble.getByRole('img', { name: ':v' })).toBeVisible({
+    timeout: 30_000
+  })
+})
