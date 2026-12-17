@@ -19,8 +19,8 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { BotDialog, useAction } from './BotDialogs'
 import { useChatApp } from './chatAppContext'
-import { inviteBotInto } from './inviteBot'
 import { chatKeys } from './queries'
+import { saveBotScope } from './saveBotScope'
 import { useBotScopes, useInviteRights, useOwnChannels } from './useBotScopes'
 import { useI18n } from './useI18n'
 
@@ -120,25 +120,19 @@ function ScopeForm({
     setChosen(next)
     setOnly(true)
   }
-  // The scope is saved first: an invitation that fails leaves it in place.
-  const save = async (): Promise<BotOutcome<{ notInvited: string[] }>> => {
-    const saved = await bots.saveScope(bot.userId, rooms)
-    if (!saved.ok) return { ok: false, error: 'request_failed' }
-    await queryClient.invalidateQueries({
-      queryKey: chatKeys.botScopes(accountKey)
+  const save = (): Promise<BotOutcome<{ notInvited: string[] }>> =>
+    saveBotScope({
+      app,
+      bots,
+      queryClient,
+      accountKey,
+      bot,
+      rooms,
+      // a room kept in the scope that the owner cannot invite to is not retried
+      toInvite: channels.filter(
+        room => chosen.has(room.id) && rights.get(room.id) === true
+      )
     })
-    app.tracking.trackUiAction({
-      name: 'bot_scope_saved',
-      rooms: rooms?.length ?? null,
-      input: 'pointer'
-    })
-    // a room kept in the scope that the owner cannot invite to is not retried
-    const toInvite = channels.filter(
-      room => chosen.has(room.id) && rights.get(room.id) === true
-    )
-    const failed = isOnly ? await inviteBotInto(app, bot.userId, toInvite) : []
-    return { ok: true, notInvited: failed.map(room => room.name) }
-  }
 
   return (
     <BotDialog
@@ -183,38 +177,22 @@ function ScopeForm({
         }}
       />
       <Stack component="ul" data-testid="bot-scope-channels">
-        {shown.map(room => {
-          const isLocked =
-            rights.get(room.id) !== true && !initial?.includes(room.id)
-          return (
-            <li key={room.id}>
-              <Tooltip title={isLocked ? t('bots.cannotInvite') : ''}>
-                {/* a disabled control fires no event: the span carries the tooltip */}
-                <span>
-                  <FormControlLabel
-                    label={room.name}
-                    disabled={isLocked}
-                    control={
-                      <Checkbox
-                        checked={chosen.has(room.id)}
-                        onChange={() => {
-                          toggle(room.id)
-                        }}
-                      />
-                    }
-                  />
-                </span>
-              </Tooltip>
-            </li>
-          )
-        })}
+        {shown.map(room => (
+          <ChannelRow
+            key={room.id}
+            room={room}
+            isChecked={chosen.has(room.id)}
+            isLocked={
+              rights.get(room.id) !== true && !initial?.includes(room.id)
+            }
+            onToggle={() => {
+              toggle(room.id)
+            }}
+          />
+        ))}
       </Stack>
       <Typography variant="body2" color="text.secondary" role="status">
-        {!isOnly
-          ? t('bots.summaryAll')
-          : chosen.size === 0
-            ? t('bots.summaryNone')
-            : t('bots.summaryCount', { smart_count: chosen.size })}
+        {summary(t, isOnly, chosen.size)}
       </Typography>
       {notInvited.length > 0 ? (
         <Alert severity="warning" role="alert">
@@ -222,5 +200,48 @@ function ScopeForm({
         </Alert>
       ) : null}
     </BotDialog>
+  )
+}
+
+function summary(
+  t: ReturnType<typeof useI18n>['t'],
+  isOnly: boolean,
+  count: number
+): string {
+  if (!isOnly) return t('bots.summaryAll')
+  return count === 0
+    ? t('bots.summaryNone')
+    : t('bots.summaryCount', { smart_count: count })
+}
+
+/**
+ * One channel of the list. A channel where the owner cannot invite is
+ * disabled, with the reason in a tooltip.
+ */
+function ChannelRow({
+  room,
+  isChecked,
+  isLocked,
+  onToggle
+}: {
+  room: Room
+  isChecked: boolean
+  isLocked: boolean
+  onToggle: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <li>
+      <Tooltip title={isLocked ? t('bots.cannotInvite') : ''}>
+        {/* a disabled control fires no event: the span carries the tooltip */}
+        <span>
+          <FormControlLabel
+            label={room.name}
+            disabled={isLocked}
+            control={<Checkbox checked={isChecked} onChange={onToggle} />}
+          />
+        </span>
+      </Tooltip>
+    </li>
   )
 }
