@@ -122,22 +122,32 @@ test('a user creates a bot, gives its agent the token once, then deletes the bot
     dialog.getByText('@bot.alice.hermes-agent:localhost')
   ).toBeVisible()
   await dialog.getByRole('button', { name: 'Create' }).click()
-  const row = screen.getByRole('listitem').filter({ hasText: 'Hermes Agent' })
-  await expect(row).toBeVisible()
-  await expect(row).toContainText('@bot.alice.hermes-agent:localhost')
 
-  await row.getByRole('button', { name: 'Give the agent its token' }).click()
-  const panel = screen.getByRole('region', { name: 'Agent token' })
+  // The new bot gets its token at once, in a dialog, shown this once
+  const panel = screen.getByRole('dialog', {
+    name: 'Connect « Hermes Agent » to your agent'
+  })
+  await expect(panel.getByRole('tab', { name: '.env file' })).toBeVisible()
   await expect(panel).toContainText(
     'MATRIX_USER_ID=@bot.alice.hermes-agent:localhost'
   )
   await expect(panel).toContainText('MATRIX_ACCESS_TOKEN=agent-token-')
   await expect(panel).toContainText('MATRIX_HOMESERVER=')
-  await panel.getByRole('button', { name: 'Done' }).click()
+  await panel.getByRole('tab', { name: 'Token only' }).click()
+  await expect(panel.getByRole('button', { name: 'Copy' })).toHaveCount(1)
+  await panel.getByRole('button', { name: "I've copied it" }).click()
   await expect(panel).toHaveCount(0)
   await expect(screen.getByText(/agent-token-/)).toHaveCount(0)
 
-  await row.getByRole('button', { name: 'Delete' }).click()
+  const row = screen.getByRole('listitem').filter({ hasText: 'Hermes Agent' })
+  await expect(row).toBeVisible()
+  await expect(row).toContainText('@bot.alice.hermes-agent:localhost')
+  await expect(row).toContainText('All my rooms')
+
+  await row
+    .getByRole('button', { name: 'More actions for Hermes Agent' })
+    .click()
+  await screen.getByRole('menuitem', { name: /^Delete bot/ }).click()
   await screen
     .getByRole('dialog', { name: 'Delete this bot?' })
     .getByRole('button', { name: 'Delete' })
@@ -159,7 +169,8 @@ test('a user renames a bot and suspends its agent', async ({
   await openBots({ app, browser, screen })
   const row = screen.getByRole('listitem').filter({ hasText: 'Atlas' })
 
-  await row.getByRole('button', { name: 'Rename' }).click()
+  await row.getByRole('button', { name: 'More actions for Atlas' }).click()
+  await screen.getByRole('menuitem', { name: /^Rename/ }).click()
   const dialog = screen.getByRole('dialog', { name: 'Rename the bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Atlas 2')
   await dialog.getByRole('button', { name: 'Save' }).click()
@@ -168,8 +179,9 @@ test('a user renames a bot and suspends its agent', async ({
   await screen
     .getByRole('listitem')
     .filter({ hasText: 'Atlas 2' })
-    .getByRole('button', { name: 'Suspend' })
+    .getByRole('button', { name: 'More actions for Atlas 2' })
     .click()
+  await screen.getByRole('menuitem', { name: /^Suspend/ }).click()
   await expect(screen.getByRole('status')).toContainText(/suspended/i)
   await expect
     .poll(() => server.calls)
@@ -190,9 +202,7 @@ test('the Create button is disabled at 5 bots, with its reason', async ({
   )
   await openBots({ app, browser, screen })
 
-  await expect(
-    screen.getByRole('button', { name: 'Create a bot' })
-  ).toBeDisabled()
+  await expect(screen.getByRole('button', { name: 'New bot' })).toBeDisabled()
   await expect(
     screen.getByText(
       'You can have 5 bots at most. Delete one to create another.'
@@ -233,10 +243,14 @@ test('a bot whose identifier is taken gets the next one, with no field to fill',
   ])
   await openBots({ app, browser, screen })
 
-  await screen.getByRole('button', { name: 'Create a bot' }).click()
+  await screen.getByRole('button', { name: 'New bot' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes')
   await dialog.getByRole('button', { name: 'Create' }).click()
+  await screen
+    .getByRole('dialog', { name: 'Connect « Hermes » to your agent' })
+    .getByRole('button', { name: "I've copied it" })
+    .click()
 
   await expect(
     screen

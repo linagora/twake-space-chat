@@ -17,6 +17,7 @@ describe('the events of the bot accounts', () => {
     ['bot_suspended', ['input']],
     ['bot_removed', ['input']],
     ['bot_token_copied', ['what', 'input']],
+    ['bot_scope_saved', ['rooms']],
     ['bot_failed', ['action', 'errorCode']]
   ])(
     '%s is in the catalogue and documented with its fields',
