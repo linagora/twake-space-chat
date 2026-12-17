@@ -344,6 +344,7 @@ export type UiActionEvent =
       what: 'token' | 'environment'
       input: InputMethod
     }
+  | { name: 'bot_scope_saved'; rooms: number | null; input: InputMethod }
   | { name: 'bot_taken_over'; roomId: string; input: InputMethod }
   | { name: 'recovery_key_copied'; input: InputMethod }
   | { name: 'user_id_copied'; input: InputMethod }
