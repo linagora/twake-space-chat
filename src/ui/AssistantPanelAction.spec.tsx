@@ -12,7 +12,9 @@ jest.mock('./useI18n', () => ({
 describe('the assistant button of the top bar', () => {
   it('draws the assistant icon, not the still Ai square', () => {
     renderWithTheme(
-      <AssistantPanelAction panel={{ isOpen: false, onToggle: jest.fn() }} />
+      <AssistantPanelAction
+        panel={{ isOpen: false, onToggle: jest.fn(), summarize: null }}
+      />
     )
 
     expect(
