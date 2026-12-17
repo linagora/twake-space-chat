@@ -250,7 +250,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   questionPopups: true,
   assistantSuggestions: true,
   bots: false,
-  botScopes: false,
+  botScopes: true,
   archive: true,
   folders: true,
   saved: true,

@@ -157,12 +157,12 @@ function ScopeForm({
       >
         <FormControlLabel
           value="all"
-          control={<Radio />}
+          control={<Radio data-testid="bot-scope-all" />}
           label={t('bots.scopeAll')}
         />
         <FormControlLabel
           value="only"
-          control={<Radio />}
+          control={<Radio data-testid="bot-scope-only" />}
           label={t('bots.scopeOnlyThese')}
         />
       </RadioGroup>
@@ -170,7 +170,12 @@ function ScopeForm({
         fullWidth
         size="small"
         placeholder={t('bots.searchChannels')}
-        slotProps={{ htmlInput: { 'aria-label': t('bots.searchChannels') } }}
+        slotProps={{
+          htmlInput: {
+            'aria-label': t('bots.searchChannels'),
+            'data-testid': 'bot-scope-search'
+          }
+        }}
         value={search}
         onChange={event => {
           setSearch(event.target.value)
@@ -238,7 +243,13 @@ function ChannelRow({
           <FormControlLabel
             label={room.name}
             disabled={isLocked}
-            control={<Checkbox checked={isChecked} onChange={onToggle} />}
+            control={
+              <Checkbox
+                data-testid="bot-scope-channel"
+                checked={isChecked}
+                onChange={onToggle}
+              />
+            }
           />
         </span>
       </Tooltip>

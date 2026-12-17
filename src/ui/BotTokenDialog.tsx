@@ -96,8 +96,16 @@ export function BotTokenDialog({
               setForm(next)
             }}
           >
-            <Tab value="environment" label={t('bots.tabEnvironment')} />
-            <Tab value="token" label={t('bots.tabToken')} />
+            <Tab
+              value="environment"
+              data-testid="bot-tab-environment"
+              label={t('bots.tabEnvironment')}
+            />
+            <Tab
+              value="token"
+              data-testid="bot-tab-token"
+              label={t('bots.tabToken')}
+            />
           </Tabs>
           <CodeBlock data-testid="bot-token">{text}</CodeBlock>
           <Stack direction="row">
