@@ -654,7 +654,9 @@ describe('Compact composer: round buttons as tall as the field (Clément, 2026-1
     'Send, once there is text, is 46 px (dense: %s)',
     dense => {
       renderDense(dense, {})
-      act(() => typeInto('Hello'))
+      act(() => {
+        typeInto('Hello')
+      })
       expect(size(screen.getByTestId('composer-send'))).toEqual([46, 46])
     }
   )
