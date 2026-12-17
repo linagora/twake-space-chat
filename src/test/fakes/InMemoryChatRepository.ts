@@ -42,6 +42,7 @@ import {
 } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { readComposerStyle, type ComposerStyle } from '@/domain/composerStyle'
+import { type BotScopes } from '@/domain/botScopes'
 import { type DeletedChats } from '@/domain/deletedChats'
 import {
   withDismissedQuestion,
@@ -321,6 +322,18 @@ export class InMemoryChatRepository
   deletedChats: DeletedChats = {}
 
   folderList: readonly Folder[] = []
+
+  botScopes: BotScopes = {}
+
+  fetchBotScopes(): Promise<BotScopes> {
+    return Promise.resolve(this.botScopes)
+  }
+
+  saveBotScopes(scopes: BotScopes): Promise<Result<RoomRequestError>> {
+    this.botScopes = scopes
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
 
   fetchFolders(): Promise<readonly Folder[]> {
     return Promise.resolve(this.folderList)

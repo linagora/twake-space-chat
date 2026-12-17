@@ -31,10 +31,12 @@ describe('app.bots', () => {
 
     expect(Object.keys(bots).sort()).toEqual([
       'create',
+      'fetchScopes',
       'issueAgentToken',
       'list',
       'remove',
       'rename',
+      'saveScope',
       'suspend'
     ])
     const created = await bots.create({ name: 'Hermes' }, 'pointer')
