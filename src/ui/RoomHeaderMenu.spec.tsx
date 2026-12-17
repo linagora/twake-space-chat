@@ -213,6 +213,17 @@ describe('the Summarize submenu of the header menu', () => {
     }
   })
 
+  it('draws « Summarize » with the assistant icon', () => {
+    renderWith({ onPick: jest.fn() })
+    fireEvent.click(screen.getByTestId('header-more'))
+
+    expect(
+      within(screen.getByTestId('menu-summarize')).queryByTestId(
+        'assistant-icon'
+      )
+    ).not.toBeNull()
+  })
+
   it('is absent where the assistant panel is not offered', () => {
     renderWith(null)
     fireEvent.click(screen.getByTestId('header-more'))
