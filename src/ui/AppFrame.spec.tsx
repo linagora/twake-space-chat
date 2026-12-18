@@ -715,13 +715,13 @@ describe('the account menu', () => {
     expect(screen.queryByTestId('set-my-status')).toBe(null)
   })
 
-  it('adds an account', () => {
+  it('adds an account', async () => {
     renderAt('/')
 
     pick('app-bar-account')
     pick('add-account')
 
-    expect(screen.getByTestId('add-account-dialog')).not.toBe(null)
+    expect(await screen.findByTestId('add-account-dialog')).not.toBe(null)
   })
 
   it('signs out', async () => {
