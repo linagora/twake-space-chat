@@ -924,7 +924,12 @@ describe('the diagnostic of a timeline stuck above its bottom (Sentry)', () => {
         }),
       { wrapper, initialProps: { id: roomId } }
     )
-    return { result, rerender: id => rerender({ id }) }
+    return {
+      result,
+      rerender: id => {
+        rerender({ id })
+      }
+    }
   }
 
   it('reports the stuck state with no user data, as the stay-at-bottom of the timeline', () => {
