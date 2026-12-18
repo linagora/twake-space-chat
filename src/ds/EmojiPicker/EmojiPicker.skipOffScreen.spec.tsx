@@ -1,9 +1,9 @@
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
+import { renderWithTheme } from '@/test/renderWithTheme'
 import {
   CHROMIUM,
   containKeywords,
@@ -16,7 +16,7 @@ import {
 import { EmojiPicker } from './EmojiPicker'
 
 const groupOf = (): Element => {
-  render(
+  renderWithTheme(
     <I18n
       lang="en"
       defaultLang="en"
@@ -24,20 +24,18 @@ const groupOf = (): Element => {
       polyglot={null}
       context={null}
     >
-      <ThemeProvider theme={createTheme({ cssVariables: true })}>
-        <EmojiPicker
-          label="Emojis"
-          categories={[{ label: 'Smileys', emojis: ['😀', '😃'] }]}
-          labelFor={emoji => `Insert ${emoji}`}
-          search={{
-            label: 'Search',
-            resultsLabel: 'Results',
-            emptyLabel: 'Nothing',
-            find: () => []
-          }}
-          onPick={() => undefined}
-        />
-      </ThemeProvider>
+      <EmojiPicker
+        label="Emojis"
+        categories={[{ label: 'Smileys', emojis: ['😀', '😃'] }]}
+        labelFor={emoji => `Insert ${emoji}`}
+        search={{
+          label: 'Search',
+          resultsLabel: 'Results',
+          emptyLabel: 'Nothing',
+          find: () => []
+        }}
+        onPick={() => undefined}
+      />
     </I18n>
   )
   return screen.getByRole('group', { name: 'Smileys' })

@@ -46,6 +46,16 @@ function fontSizeOf(input: HTMLElement): number {
   return NaN
 }
 
+// jsdom does not evaluate media queries: what is checkable is the rule the
+// theme writes for a mouse from md up, which the browser then applies
+function mouseRules(): string {
+  return Array.from(document.styleSheets)
+    .flatMap(sheet => Array.from(sheet.cssRules))
+    .map(rule => rule.cssText)
+    .filter(text => text.includes('not (pointer: coarse)'))
+    .join('\n')
+}
+
 const searchFields: Record<string, () => void> = {
   'the search of the room list': () => {
     renderWithTheme(
@@ -110,6 +120,7 @@ describe.each(Object.entries(searchFields))('%s', (_name, render) => {
   it('keeps its small size with a mouse', () => {
     pointerIs('fine')
     render()
-    expect(fontSizeOf(screen.getByRole('textbox'))).toBe(14)
+    screen.getByRole('textbox')
+    expect(mouseRules()).toContain('height: 23px')
   })
 })

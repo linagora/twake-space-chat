@@ -1,5 +1,7 @@
 /** @jest-environment jsdom */
-import { act, render } from '@testing-library/react'
+import { act } from '@testing-library/react'
+
+import { renderWithTheme as render } from '@/test/renderWithTheme'
 
 import { DeferredAvatar } from './DeferredAvatar'
 

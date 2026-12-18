@@ -1,12 +1,11 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
-import { EmojiPicker } from './EmojiPicker'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
-const theme = createTheme({ cssVariables: true })
+import { EmojiPicker } from './EmojiPicker'
 
 const SMILEYS = Array.from({ length: 20 }, (_, i) =>
   String.fromCodePoint(0x1f600 + i)
@@ -14,7 +13,7 @@ const SMILEYS = Array.from({ length: 20 }, (_, i) =>
 const ANIMALS = ['🐶', '🐱', '🐭']
 
 function renderPicker(onPick = jest.fn()): jest.Mock {
-  render(
+  renderWithTheme(
     <I18n
       lang="en"
       defaultLang="en"
@@ -22,23 +21,21 @@ function renderPicker(onPick = jest.fn()): jest.Mock {
       polyglot={null}
       context={null}
     >
-      <ThemeProvider theme={theme}>
-        <EmojiPicker
-          label="Emojis"
-          categories={[
-            { label: 'Smileys', emojis: SMILEYS },
-            { label: 'Animals', emojis: ANIMALS }
-          ]}
-          labelFor={emoji => `Insert ${emoji}`}
-          search={{
-            label: 'Search',
-            resultsLabel: 'Results',
-            emptyLabel: 'Nothing',
-            find: query => (query === 'cat' ? ['🐱'] : [])
-          }}
-          onPick={onPick}
-        />
-      </ThemeProvider>
+      <EmojiPicker
+        label="Emojis"
+        categories={[
+          { label: 'Smileys', emojis: SMILEYS },
+          { label: 'Animals', emojis: ANIMALS }
+        ]}
+        labelFor={emoji => `Insert ${emoji}`}
+        search={{
+          label: 'Search',
+          resultsLabel: 'Results',
+          emptyLabel: 'Nothing',
+          find: query => (query === 'cat' ? ['🐱'] : [])
+        }}
+        onPick={onPick}
+      />
     </I18n>
   )
   return onPick

@@ -1,12 +1,12 @@
 /** @jest-environment jsdom */
 import { render, screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
-import { EmojiPickerPanel } from './lazyPanels'
+import { ACCESSIBLE_THEME } from '@/app/theme'
 
-const theme = createTheme({ cssVariables: true })
+import { EmojiPickerPanel } from './lazyPanels'
 
 const sizeOf = (
   element: Element
@@ -24,9 +24,9 @@ test('the emoji picker takes its full size while its chunk loads', async () => {
       polyglot={null}
       context={null}
     >
-      <ThemeProvider theme={theme}>
+      <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
         <EmojiPickerPanel label="Emojis" labelFor={e => e} onPick={jest.fn()} />
-      </ThemeProvider>
+      </TwakeMuiThemeProvider>
     </I18n>
   )
 
