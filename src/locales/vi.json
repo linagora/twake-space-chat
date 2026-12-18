@@ -1981,7 +1981,8 @@
       "text": "Mô tả",
       "submit": "Đăng",
       "addImage": "Thêm ảnh",
-      "removeImage": "Xóa ảnh"
+      "removeImage": "Xóa ảnh",
+      "tags": "Thẻ"
     },
     "meToo": "Tôi cũng vậy · %{count}",
     "setStatus": "Đặt trạng thái",

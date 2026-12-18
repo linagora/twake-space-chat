@@ -21,6 +21,7 @@ import { readImageInfo } from '../mediaInfo'
 import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { ImageField } from './ImageField'
+import { TagsField } from './TagsField'
 import { forumKeys } from './queries'
 
 const focusOnMount = (input: HTMLInputElement | null): void => {
@@ -55,11 +56,18 @@ export function NewPostDialog({
   const [kind, setKind] = useState<ForumKind>('idea')
   const [text, setText] = useState('')
   const [image, setImage] = useState<File | null>(null)
+  const [tags, setTags] = useState<string[]>([])
   const send = useMutation({
     mutationFn: async () => {
       const result = await app.forum.createPost(
         roomId,
-        { title, kind, text, ...(image && { image: await upload(image) }) },
+        {
+          title,
+          kind,
+          text,
+          tags,
+          ...(image && { image: await upload(image) })
+        },
         'pointer'
       )
       if (!result.ok) throw new Error(result.error)
@@ -124,6 +132,7 @@ export function NewPostDialog({
             setText(event.target.value)
           }}
         />
+        <TagsField tags={tags} onChange={setTags} />
         <ImageField image={image} onChange={setImage} />
       </DialogContent>
       <DialogActions>

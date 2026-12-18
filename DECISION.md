@@ -4154,6 +4154,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
 - **Polish (Clément, 2026-12-17)**: the room wears the lightbulb badge (`RoomKindBadge` `forum`, after space and voice); filters All, Bug, Idea, Open, **Closed** (status done; a done post stays in All, leaves Open); « Mark as done » (`forum-mark-done`) in the post for who may set a status; « @ » in the thread of a post offers the people of the room and the reply carries the mention, as in a room.
 - **Images (Clément, 2026-12-18)**: a post root may be an `m.image` captioned « Title\n\nText » (Matrix 1.10 captions) with `app.twake.chat.forum_post`; a reply carries any attachment.
+- **Tags (Clément, 2026-12-18)**: up to 5 free tags of 30 characters in `app.twake.chat.forum_post.tags`, one list filter each; `m.tag` tags rooms only. Risk: other clients ignore them.
 
 ## D950. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
 

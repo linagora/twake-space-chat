@@ -11,7 +11,7 @@ import { VoteButton } from '@/ds/VoteButton/VoteButton'
 
 import { formatListTime } from '../format'
 import { useI18n } from '../useI18n'
-import { PostChips } from './ForumChips'
+import { PostChips, TagChips } from './ForumChips'
 
 export function ForumPostRow({
   post,
@@ -42,6 +42,7 @@ export function ForumPostRow({
     >
       <Stack gap={0.5} grow>
         <PostChips kind={post.kind} status={post.status} />
+        <TagChips tags={post.tags} />
         <Typography
           variant="subtitle1"
           component="p"

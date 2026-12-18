@@ -1981,7 +1981,8 @@
       "text": "Beschreibung",
       "submit": "Veröffentlichen",
       "addImage": "Bild hinzufügen",
-      "removeImage": "Bild entfernen"
+      "removeImage": "Bild entfernen",
+      "tags": "Tags"
     },
     "meToo": "Ich auch · %{count}",
     "setStatus": "Status setzen",

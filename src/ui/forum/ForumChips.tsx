@@ -64,3 +64,25 @@ export function PostChips({
     </Stack>
   )
 }
+
+/** The free tags of a post, in the order the author gave them. */
+export function TagChips({
+  tags
+}: {
+  tags: readonly string[]
+}): ReactElement | null {
+  if (tags.length === 0) return null
+  return (
+    <Stack direction="row" gap={0.75} align="center" wrap>
+      {tags.map(tag => (
+        <Chip
+          key={tag}
+          size="small"
+          variant="outlined"
+          label={tag}
+          data-testid="forum-post-tag"
+        />
+      ))}
+    </Stack>
+  )
+}

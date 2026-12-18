@@ -4,6 +4,9 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type Forum, type ForumError } from '@/application/ports/Forum'
 import { isAfterDeletion } from '@/domain/deletedChats'
 import {
+  MAX_FORUM_TAGS,
+  MAX_FORUM_TAG_LENGTH,
+  normalizeForumTags,
   type ForumPost,
   type ForumStatus,
   type NewForumPost
@@ -14,7 +17,12 @@ import { tracked } from './tracked'
 
 export const MAX_TITLE_LENGTH = 200
 
-export type CreatePostError = ForumError | 'empty_title' | 'title_too_long'
+export type CreatePostError =
+  | ForumError
+  | 'empty_title'
+  | 'title_too_long'
+  | 'too_many_tags'
+  | 'tag_too_long'
 
 export type CreatePost = (
   roomId: string,
@@ -59,14 +67,24 @@ function titleError(title: string): 'empty_title' | 'title_too_long' | null {
   return length > MAX_TITLE_LENGTH ? 'title_too_long' : null
 }
 
+function tagsError(
+  tags: readonly string[]
+): 'too_many_tags' | 'tag_too_long' | null {
+  if (tags.length > MAX_FORUM_TAGS) return 'too_many_tags'
+  return tags.some(tag => tag.length > MAX_FORUM_TAG_LENGTH)
+    ? 'tag_too_long'
+    : null
+}
+
 function makeCreatePost(forum: Forum, analytics: Analytics): CreatePost {
   return async (roomId, post, input) => {
-    const refused = titleError(post.title)
+    const tags = normalizeForumTags(post.tags ?? [])
+    const refused = titleError(post.title) ?? tagsError(tags)
     if (refused) return { ok: false, error: refused }
     return tracked(
       analytics,
       { name: 'forum_post_created', roomId, kind: post.kind, input },
-      () => forum.savePost(roomId, post),
+      () => forum.savePost(roomId, { ...post, tags }),
       errorCode => ({ name: 'forum_post_create_failed', roomId, errorCode })
     )
   }

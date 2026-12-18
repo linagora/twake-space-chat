@@ -16,6 +16,7 @@ import {
   buildForumPostContent,
   canSetForumStatus,
   parseForumRoot,
+  parseForumTags,
   parseForumStatus,
   type ForumPost,
   type ForumPostMedia,
@@ -91,7 +92,8 @@ export class MatrixForum implements Forum {
         liveState(room)?.getStateEvents(FORUM_STATUS_TYPE, id)?.getContent()
           .status
       ),
-      image: readAttachment(root)
+      image: readAttachment(root),
+      tags: parseForumTags(root.getContent())
     }
   }
 
