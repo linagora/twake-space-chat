@@ -46,7 +46,7 @@ function useComposerClearance(node: RefObject<HTMLElement | null>): void {
           CLEARANCE,
           `${String(Math.max(0, Math.round(window.innerHeight - top)) + 8)}px`
         )
-      gapsShown = updateFloatingWindowsGaps(node.current, gapsShown)
+      gapsShown = updateFloatingWindowsGaps(node.current, gapsShown, composer)
     }
     const changes = new MutationObserver(update)
     changes.observe(document.body, {
