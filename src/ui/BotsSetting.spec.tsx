@@ -38,6 +38,7 @@ function setup(
     needsSignIn?: boolean
     signIn?: () => Promise<void>
     supervise?: () => Promise<{ ok: true } | { ok: false; error: string }>
+    onForget?: (userId: string) => Promise<void>
   } = {}
 ): {
   port: InMemoryBotAccounts
@@ -85,6 +86,7 @@ function setup(
               homeserverUrl={HOMESERVER}
               onSupervise={onSupervise}
               onSignIn={onSignIn}
+              onForget={options.onForget}
             />
           )}
         </ChatAppProvider>
@@ -859,6 +861,51 @@ describe('Settings › Bots, suspend, rename, delete', () => {
       name: 'bot_removed',
       input: 'pointer'
     })
+  })
+})
+
+describe('Settings › Bots, deleting a bot stops its client first', () => {
+  const confirmDelete = async (): Promise<void> => {
+    await pickFromMenu('Hermes', 'Delete bot')
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete this bot?'
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+  }
+
+  it('forgets the bot on the page before the server removes it', async () => {
+    const order: string[] = []
+    const onForget = jest.fn((userId: string) => {
+      order.push(`forget ${userId}`)
+      return Promise.resolve()
+    })
+    const { port } = setup({ bots: [HERMES], onForget })
+    const remove = port.removeBot.bind(port)
+    jest.spyOn(port, 'removeBot').mockImplementation(async (...args) => {
+      order.push('remove')
+      return remove(...args)
+    })
+
+    await confirmDelete()
+
+    await waitFor(() => {
+      expect(order).toEqual([`forget ${HERMES.userId}`, 'remove'])
+    })
+  })
+
+  it('says the delete can be tried again when the server refuses it', async () => {
+    const { port } = setup({
+      bots: [HERMES],
+      onForget: () => Promise.resolve()
+    })
+    await rowOf('Hermes')
+    port.failNext('request_failed')
+
+    await confirmDelete()
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Not done. Try again.'
+    )
   })
 })
 
