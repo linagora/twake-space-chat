@@ -21,16 +21,27 @@ import { useI18n } from '../useI18n'
 import { ForumAttachment } from './ForumAttachment'
 import { useReadForum } from './useReadForum'
 
+const STOP_EVENTS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
+
+const replyElement = (
+  list: HTMLElement | null,
+  id: string
+): HTMLElement | undefined =>
+  [...(list?.querySelectorAll<HTMLElement>('[data-reply-id]') ?? [])].find(
+    element => element.dataset.replyId === id
+  )
+
 /**
- * Brings the list to the bottom once the reply the user just sent shows in it.
- * `sentCount` goes up at each send; the reply arrives later, so the newest own
- * reply at that moment is remembered and the scroll waits for another one.
- * Replies of other members never scroll.
+ * Brings the reply the user just sent into view, and keeps it there while it
+ * grows. `sentCount` goes up at each send; the reply arrives later, so the
+ * newest own reply at that moment is remembered and the scroll waits for
+ * another one. Replies of other members never scroll.
  */
 function useScrollToSent(
   list: RefObject<HTMLElement | null>,
   sentCount: number,
-  newestOwnId: string | undefined
+  newestOwnId: string | undefined,
+  newestId: string | undefined
 ): void {
   const before = useRef<string | undefined>(undefined)
   const isWaiting = useRef(false)
@@ -41,36 +52,39 @@ function useScrollToSent(
     before.current = lastOwn.current
     isWaiting.current = true
   }, [sentCount])
-  const [isFollowing, setIsFollowing] = useState(false)
+  const [sentId, setSentId] = useState<string | null>(null)
   useEffect(() => {
-    if (!isWaiting.current || newestOwnId === before.current) return
-    isWaiting.current = false
-    list.current?.scrollIntoView({ block: 'end' })
-    setIsFollowing(true)
-  }, [list, newestOwnId])
-  // The new reply grows after it is first drawn (its image, its caption), and
-  // what grows pushes its bottom under the composer: scroll again at each
-  // growth until the user scrolls by hand.
-  useEffect(() => {
-    const element = list.current
-    if (!isFollowing || !element || typeof ResizeObserver === 'undefined') {
-      return undefined
+    if (!isWaiting.current || !newestOwnId || newestOwnId === before.current) {
+      return
     }
+    isWaiting.current = false
+    replyElement(list.current, newestOwnId)?.scrollIntoView({ block: 'end' })
+    setSentId(newestOwnId)
+  }, [list, newestOwnId])
+  // The sent reply grows after it is first drawn (its image, its caption) and
+  // its bottom slips under the composer: scroll again at each growth of it,
+  // and only of it, until a newer reply comes or the user scrolls or types.
+  const followed = sentId !== null && sentId === newestId ? sentId : null
+  useEffect(() => {
+    const element = followed ? replyElement(list.current, followed) : undefined
+    if (!element || typeof ResizeObserver === 'undefined') return undefined
     const follow = new ResizeObserver(() => {
       element.scrollIntoView({ block: 'end' })
     })
     const stop = (): void => {
-      setIsFollowing(false)
+      setSentId(null)
     }
     follow.observe(element)
-    document.addEventListener('wheel', stop, { once: true })
-    document.addEventListener('touchmove', stop, { once: true })
+    STOP_EVENTS.forEach(type => {
+      document.addEventListener(type, stop, { once: true })
+    })
     return () => {
       follow.disconnect()
-      document.removeEventListener('wheel', stop)
-      document.removeEventListener('touchmove', stop)
+      STOP_EVENTS.forEach(type => {
+        document.removeEventListener(type, stop)
+      })
     }
-  }, [list, isFollowing])
+  }, [list, followed])
 }
 
 export function ForumReplies({
@@ -93,7 +107,12 @@ export function ForumReplies({
   useReadForum(roomId, postId, messages)
   const replies = messages?.filter(message => message.id !== postId) ?? []
   const list = useRef<HTMLDivElement>(null)
-  useScrollToSent(list, sentCount, replies.findLast(r => r.isOwn)?.id)
+  useScrollToSent(
+    list,
+    sentCount,
+    replies.findLast(r => r.isOwn)?.id,
+    replies.at(-1)?.id
+  )
   if (replies.length === 0) return null
   return (
     <div ref={list}>
@@ -104,34 +123,35 @@ export function ForumReplies({
           </Typography>
         </Stack>
         {replies.map(reply => (
-          <MessageBubble
-            key={reply.id}
-            isOwn={reply.isOwn}
-            isAllLeft={display.bubbleAlign === 'left'}
-            isDense={display.density === 'compact'}
-            author={reply.isOwn ? t('common.you') : reply.senderName}
-            avatar={
-              <PersonAvatar
-                name={reply.senderName}
-                mxcUrl={reply.senderAvatarUrl}
-                size={AVATAR_SIZE}
-              />
-            }
-            content={reply.text}
-            time={formatTime(reply.sentAt, lang, display.clock)}
-            isFirstOfGroup
-            isLastOfGroup
-          >
-            {reply.attachment ? (
-              <ForumAttachment
-                roomId={roomId}
-                messageId={reply.id}
-                attachment={reply.attachment}
-                caption={reply.text}
-                isBelowText={reply.text !== ''}
-              />
-            ) : null}
-          </MessageBubble>
+          <div key={reply.id} data-reply-id={reply.id}>
+            <MessageBubble
+              isOwn={reply.isOwn}
+              isAllLeft={display.bubbleAlign === 'left'}
+              isDense={display.density === 'compact'}
+              author={reply.isOwn ? t('common.you') : reply.senderName}
+              avatar={
+                <PersonAvatar
+                  name={reply.senderName}
+                  mxcUrl={reply.senderAvatarUrl}
+                  size={AVATAR_SIZE}
+                />
+              }
+              content={reply.text}
+              time={formatTime(reply.sentAt, lang, display.clock)}
+              isFirstOfGroup
+              isLastOfGroup
+            >
+              {reply.attachment ? (
+                <ForumAttachment
+                  roomId={roomId}
+                  messageId={reply.id}
+                  attachment={reply.attachment}
+                  caption={reply.text}
+                  isBelowText={reply.text !== ''}
+                />
+              ) : null}
+            </MessageBubble>
+          </div>
         ))}
       </Stack>
     </div>
