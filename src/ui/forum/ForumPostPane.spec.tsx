@@ -33,6 +33,7 @@ async function open(
   options: {
     isModerator?: boolean
     lang?: 'fr'
+    composerStyle?: 'new' | 'compact'
     seed?: (forum: InMemoryForum) => Promise<void>
     forum?: Forum
   } = {}
@@ -51,6 +52,9 @@ async function open(
     {
       forum,
       ...(options.lang ? { lang: options.lang } : {}),
+      ...(options.composerStyle
+        ? { composerStyle: options.composerStyle }
+        : {}),
       roots: [
         {
           id: POST,
@@ -571,5 +575,28 @@ describe('in French', () => {
 
     expect(screen.getByRole('button', { name: /^Moi aussi · 0/ })).toBeTruthy()
     expect(screen.getByTestId('forum-post-status').textContent).toBe('En cours')
+  })
+})
+
+describe('the reply composer follows the composer style of the Settings', () => {
+  const sendIsInsideField = async (): Promise<boolean> => {
+    const reply = await screen.findByRole('textbox', { name: /reply/i })
+    typeInto(reply, 'hi')
+    const send = await screen.findByRole('button', { name: 'Send' })
+    return screen.getByTestId('composer-field').contains(send)
+  }
+
+  it('draws the Compact layout (round Send outside the field) when Compact is chosen', async () => {
+    await open({ composerStyle: 'compact' })
+    await settle()
+
+    expect(await sendIsInsideField()).toBe(false)
+  })
+
+  it('draws the Modern layout (Send inside the field) when Modern is chosen', async () => {
+    await open({ composerStyle: 'new' })
+    await settle()
+
+    expect(await sendIsInsideField()).toBe(true)
   })
 })
