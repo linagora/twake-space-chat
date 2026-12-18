@@ -91,8 +91,15 @@ describe('HttpAnalytics', () => {
     expect(body.app).toBe('twake-chat')
     expect(body.version).toBe('1.2.3')
     expect(body.events.map(({ at: _at, ...event }) => event)).toEqual([
-      { name: 'room_list_filtered', properties: { input: 'keyboard' } },
-      { name: 'page_viewed', properties: {}, view: '/rooms/:roomId' }
+      {
+        name: 'room_list_filtered',
+        properties: { input: 'keyboard', client: 'react' }
+      },
+      {
+        name: 'page_viewed',
+        properties: { client: 'react' },
+        view: '/rooms/:roomId'
+      }
     ])
   })
 
@@ -371,7 +378,8 @@ describe('HttpAnalytics, rooms stay on the device', () => {
       input: 'keyboard',
       isReply: false,
       mentionCount: 2,
-      isBotCommand: false
+      isBotCommand: false,
+      client: 'react'
     })
   })
 
@@ -384,7 +392,7 @@ describe('HttpAnalytics, rooms stay on the device', () => {
     })
     expect(properties).not.toHaveProperty('roomId')
     expect(properties).not.toHaveProperty('toRoomId')
-    expect(properties).toEqual({ input: 'pointer' })
+    expect(properties).toEqual({ input: 'pointer', client: 'react' })
   })
 
   it('keeps no room id in the batch whatever the event', () => {
@@ -399,5 +407,62 @@ describe('HttpAnalytics, rooms stay on the device', () => {
     jest.advanceTimersByTime(1000)
     expect(JSON.stringify(sent[0]?.init.body)).not.toContain('!a:localhost')
     expect(JSON.stringify(sent[0]?.init.body)).not.toContain('roomId')
+  })
+})
+
+/*
+ * Need of 2026-12-15: PostHog tells Twake Chat React from the Flutter client.
+ * Every event on the wire, tracked or page view, carries the property
+ * `client: "react"`. An event property of the same key never overrides it.
+ */
+describe('HttpAnalytics, the client is named', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    localStorage.clear()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    localStorage.clear()
+  })
+
+  const eventsSent = (
+    send: (analytics: HttpAnalytics) => void
+  ): Body['events'] => {
+    const { analytics, sent } = setup()
+    analytics.setConsent(true)
+    send(analytics)
+    jest.advanceTimersByTime(1000)
+    return (sent[0]?.init.body as Body).events
+  }
+
+  it('a tracked event carries client "react" beside its own properties', () => {
+    const [event] = eventsSent(analytics => {
+      analytics.track({ name: 'room_list_filtered', input: 'keyboard' })
+    })
+
+    expect(event?.properties).toEqual({ input: 'keyboard', client: 'react' })
+  })
+
+  it('a page view carries client "react"', () => {
+    const [event] = eventsSent(analytics => {
+      analytics.page('/rooms/:roomId')
+    })
+
+    expect(event?.name).toBe('page_viewed')
+    expect(event?.properties).toEqual({ client: 'react' })
+  })
+
+  it('every event of a batch carries it', () => {
+    const events = eventsSent(analytics => {
+      analytics.track({ name: 'room_list_filtered', input: 'keyboard' })
+      analytics.page('/rooms/:roomId')
+      analytics.track({ name: 'room_list_filtered', input: 'pointer' })
+    })
+
+    expect(events.map(({ properties }) => properties)).toEqual([
+      expect.objectContaining({ client: 'react' }),
+      expect.objectContaining({ client: 'react' }),
+      expect.objectContaining({ client: 'react' })
+    ])
   })
 })

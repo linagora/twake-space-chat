@@ -4,6 +4,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Alert, Button } from '@linagora/twake-mui'
 
 import { type InputMethod } from '@/application/analytics/events'
+import { MAIN_TIMELINE } from '@/domain/readState'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { RowsSkeleton } from '@/ds/RowsSkeleton/RowsSkeleton'
@@ -13,6 +14,7 @@ import { useChatApp } from '../chatAppContext'
 import { useI18n } from '../useI18n'
 import { ForumList } from './ForumList'
 import { forumPostsQuery } from './queries'
+import { useReadForum } from './useReadForum'
 
 export function ForumView({
   roomId,
@@ -32,6 +34,7 @@ export function ForumView({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const posts = useQuery(forumPostsQuery(app, accountKey, roomId))
+  useReadForum(roomId, MAIN_TIMELINE, posts.data)
   if (posts.isPending) {
     return <RowsSkeleton label={t('common.loading')} />
   }

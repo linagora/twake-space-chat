@@ -8,7 +8,7 @@ import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { AlbumCaption } from './AlbumCaption'
 import { AlbumTile, reactionChips } from './AlbumTile'
 import { AVATAR_SIZE, isOnRight, useSeenPlacement } from './MessageItem'
-import { TranslationMark, useMessageTranslation } from './MessageTranslation'
+import { translationMarkOf, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { albumToolbar, useMenuReport } from './albumToolbar'
 import { useDisplayPreferences } from './displayPreferences'
@@ -132,13 +132,7 @@ export function ImageAlbum({
             }
           : null
       }
-      beforeTime={
-        <TranslationMark
-          translation={translation.shown}
-          onShowOriginal={translation.showOriginal}
-          onShowTranslation={translation.showTranslation}
-        />
-      }
+      beforeTime={translationMarkOf(translation)}
       reactions={last.text ? reactionChips(last, lastActions) : undefined}
       time={formatTime(last.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}

@@ -1,10 +1,11 @@
 import { type ComponentProps } from 'react'
 
-import { CalendarApp, Drive, type Icon, Laptop } from '@linagora/twake-icons'
+import { CalendarApp, Drive, type Icon } from '@linagora/twake-icons'
 
 import { findMatches } from '@/ds/Highlight/findMatches'
 
-import { Poll, TasksApp } from '../icons'
+import { TasksApp } from '../icons'
+import { DeviceApp, PollApp } from './plusAppIcons'
 import { clickOf } from './slashActions'
 
 export interface PlusSource {
@@ -30,7 +31,6 @@ export interface PlusRow {
   title: string
   description: string
   icon: ComponentProps<typeof Icon>['icon']
-  isApp: boolean
   run: (input: 'pointer' | 'keyboard') => void
 }
 
@@ -38,8 +38,7 @@ export function plusRowsOf(sources: PlusSources): PlusRow[] {
   const row = (
     id: string,
     source: PlusSource | undefined,
-    icon: PlusRow['icon'],
-    isApp: boolean
+    icon: PlusRow['icon']
   ): PlusRow[] =>
     source
       ? [
@@ -48,7 +47,6 @@ export function plusRowsOf(sources: PlusSources): PlusRow[] {
             title: source.label,
             description: source.description,
             icon,
-            isApp,
             run: input => {
               source.onClick(clickOf(input))
             }
@@ -56,11 +54,11 @@ export function plusRowsOf(sources: PlusSources): PlusRow[] {
         ]
       : []
   return [
-    ...row('computer', sources.computer, Laptop, false),
-    ...row('drive', sources.drive, Drive, true),
-    ...row('poll', sources.poll, Poll, false),
-    ...row('meeting', sources.meeting, CalendarApp, true),
-    ...row('task', sources.task, TasksApp, true)
+    ...row('computer', sources.computer, DeviceApp),
+    ...row('drive', sources.drive, Drive),
+    ...row('poll', sources.poll, PollApp),
+    ...row('meeting', sources.meeting, CalendarApp),
+    ...row('task', sources.task, TasksApp)
   ]
 }
 

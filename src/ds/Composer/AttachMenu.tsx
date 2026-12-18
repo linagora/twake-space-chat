@@ -4,6 +4,7 @@ import { Cross, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { EASE_OUT } from '@/ds/motion'
 
 import { CLOSE_ICON, useAttachLook } from './rowButton'
 import { type ComposerLayout } from './types'
@@ -21,6 +22,38 @@ function useFileInput(
 ): RefObject<HTMLInputElement | null> {
   const own = useRef<HTMLInputElement>(null)
   return given ?? own
+}
+
+function PlusGlyph({
+  layout,
+  isOpen,
+  look
+}: {
+  layout: ComposerLayout
+  isOpen: boolean
+  look: ReturnType<typeof useAttachLook>
+}): ReactElement {
+  if (layout !== 'compact')
+    return (
+      <Icon
+        {...(isOpen
+          ? { icon: Cross, size: CLOSE_ICON }
+          : { icon: look.icon, size: look.iconSize })}
+      />
+    )
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: 'inline-flex',
+        transform: isOpen ? 'rotate(45deg)' : 'rotate(0deg)',
+        transition: `transform 200ms ${EASE_OUT}`,
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' }
+      }}
+    >
+      <Icon icon={look.icon} size={look.iconSize} />
+    </Box>
+  )
 }
 
 export function AttachMenu({
@@ -74,11 +107,7 @@ export function AttachMenu({
             else fileInput.current?.click()
           }}
         >
-          <Icon
-            {...(isOpen
-              ? { icon: Cross, size: CLOSE_ICON }
-              : { icon: look.icon, size: look.iconSize })}
-          />
+          <PlusGlyph layout={layout} isOpen={isOpen} look={look} />
         </IconAction>
       ) : layout === 'compact' ? null : (
         <Box sx={{ width: 8 }} />

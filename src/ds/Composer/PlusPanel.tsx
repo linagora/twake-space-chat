@@ -20,25 +20,6 @@ const modifiers = [
   { name: 'preventOverflow', options: { padding: 8 } }
 ]
 
-function RowIcon({ row }: { row: PlusRow }): ReactElement {
-  if (row.isApp) return <Icon icon={row.icon} size={30} />
-  return (
-    <Box
-      sx={theme => ({
-        width: 30,
-        height: 30,
-        borderRadius: 1.5,
-        display: 'grid',
-        placeItems: 'center',
-        color: theme.vars.palette.primary.main,
-        backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.12)
-      })}
-    >
-      <Icon icon={row.icon} size={18} />
-    </Box>
-  )
-}
-
 function Line({ text, query }: { text: string; query: string }): ReactElement {
   return <Highlight text={text} query={query} isAccent isFirstOnly />
 }
@@ -77,7 +58,7 @@ function Row({
         [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } }
       }}
     >
-      <RowIcon row={row} />
+      <Icon icon={row.icon} size={30} />
       <Box sx={{ minWidth: 0 }}>
         <Box
           sx={{

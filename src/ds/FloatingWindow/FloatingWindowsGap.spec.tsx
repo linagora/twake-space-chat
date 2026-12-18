@@ -9,6 +9,7 @@ import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { setShellViewport } from '@/test/shellViewport'
 
 import { FloatingWindow, FloatingWindowStack } from './FloatingWindow'
+import { FloatingWindowsGap } from './FloatingWindowsGap'
 import { ChatShell } from '../ChatShell/ChatShell'
 import { DetailPage } from '../DetailPage/DetailPage'
 import { Stack } from '../Stack/Stack'
@@ -1019,5 +1020,47 @@ describe('the room under the thread windows, with a composer that floats over th
 
     expect(underLastMessage()).toBe(USUAL)
     expect(buttonBottom()).toBe(BUTTON_MARGIN)
+  })
+})
+
+describe('the room under the thread windows, around the composer they clear', () => {
+  const PANE: Box = { top: 64, bottom: 760, left: 360, right: 1280 }
+
+  function pane(): ReactElement {
+    return (
+      <Stack scroll data-testid="pane">
+        <p>Post</p>
+        <div data-testid="composer">Write</div>
+        <FloatingWindowsGap />
+      </Stack>
+    )
+  }
+
+  it('gives no room to a scroller that holds the composer the windows are lifted above', async () => {
+    layOut([...folded(), ['[data-testid="pane"]', PANE]])
+    renderWithTheme(
+      <>
+        {pane()}
+        <FloatingWindowStack>{foldedWindow()}</FloatingWindowStack>
+      </>
+    )
+    await settle()
+
+    expect(shownGaps(screen.getByTestId('pane'))).toHaveLength(0)
+    expect(roomAtEnd(screen.getByTestId('pane'))).toBe(0)
+  })
+
+  it('still gives room to a scroller whose composer is a sibling below it', async () => {
+    layOut([...folded(), ['[data-testid="conversation"]', CONVERSATION]])
+    renderWithTheme(
+      <>
+        {conversation()}
+        <div data-testid="composer">Write</div>
+        <FloatingWindowStack>{foldedWindow()}</FloatingWindowStack>
+      </>
+    )
+    await settle()
+
+    expect(roomAtEnd(screen.getByTestId('conversation'))).toBe(UNDER_FOLDED)
   })
 })

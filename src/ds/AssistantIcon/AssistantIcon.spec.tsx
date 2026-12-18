@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, screen, waitFor } from '@testing-library/react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { AssistantIcon } from './AssistantIcon'
 
@@ -33,7 +33,15 @@ function mockReducedMotion(reduce: boolean): void {
 }
 
 function enter(target: Element, pointerType: string): void {
-  const event = new Event('pointerenter')
+  move(target, 'pointerenter', pointerType)
+}
+
+function leave(target: Element, pointerType = 'mouse'): void {
+  move(target, 'pointerleave', pointerType)
+}
+
+function move(target: Element, type: string, pointerType: string): void {
+  const event = new Event(type)
   Object.defineProperty(event, 'pointerType', { value: pointerType })
   act(() => {
     target.dispatchEvent(event)
@@ -183,6 +191,44 @@ describe('AssistantIcon', () => {
     expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
   })
 
+  it('goes back to its still first frame at once when the mouse leaves its button', async () => {
+    renderWithTheme(
+      <button type="button">
+        <AssistantIcon />
+      </button>
+    )
+    await waitFor(() => {
+      expect(loadAnimation).toHaveBeenCalledTimes(1)
+    })
+    enter(screen.getByRole('button'), 'mouse')
+    expect(animation.goToAndStop).not.toHaveBeenCalled()
+
+    leave(screen.getByRole('button'))
+
+    expect(animation.goToAndStop).toHaveBeenCalledWith(0, true)
+  })
+
+  it('does nothing more when the mouse leaves after the icon has gone', async () => {
+    const { unmount } = renderWithTheme(
+      <button type="button">
+        <AssistantIcon />
+      </button>
+    )
+    await waitFor(() => {
+      expect(loadAnimation).toHaveBeenCalledTimes(1)
+    })
+    const button = screen.getByRole('button')
+    enter(button, 'mouse')
+    const detached = button.cloneNode(false) as Element
+    unmount()
+    animation.goToAndStop.mockClear()
+
+    leave(button)
+    leave(detached)
+
+    expect(animation.goToAndStop).not.toHaveBeenCalled()
+  })
+
   it('plays when the mouse enters a menu item holding it', async () => {
     renderWithTheme(
       <div role="menuitem">
@@ -229,5 +275,56 @@ describe('AssistantIcon', () => {
     })
 
     expect(loadAnimation).not.toHaveBeenCalled()
+  })
+})
+
+describe('AssistantIcon isStill', () => {
+  const loaded = async (): Promise<void> => {
+    await waitFor(() => {
+      expect(loadAnimation).toHaveBeenCalledTimes(1)
+    })
+  }
+
+  it('stays on its first frame when it is still from the start, and a mouse does not play it', async () => {
+    renderWithTheme(
+      <button type="button">
+        <AssistantIcon isStill />
+      </button>
+    )
+    await loaded()
+
+    enter(screen.getByRole('button'), 'mouse')
+
+    expect(animation.goToAndPlay).not.toHaveBeenCalled()
+  })
+
+  it('goes back to its first frame when it becomes still', async () => {
+    const { rerender } = renderWithTheme(<AssistantIcon />)
+    await loaded()
+    animation.goToAndStop.mockClear()
+
+    rerender(themed(<AssistantIcon isStill />))
+
+    expect(animation.goToAndStop).toHaveBeenCalledWith(0, true)
+  })
+
+  it('plays on the mouse again once it is no longer still', async () => {
+    const { rerender } = renderWithTheme(
+      <button type="button">
+        <AssistantIcon isStill />
+      </button>
+    )
+    await loaded()
+    rerender(
+      themed(
+        <button type="button">
+          <AssistantIcon isStill={false} />
+        </button>
+      )
+    )
+
+    enter(screen.getByRole('button'), 'mouse')
+
+    expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
   })
 })

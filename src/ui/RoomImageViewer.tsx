@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
+import { reportDiagnostic } from '@/app/errorReporting'
 import { isGif, type Attachment } from '@/domain/attachment'
 import {
   ImageViewer,
@@ -146,6 +147,52 @@ function isStreamOff(attachment: Attachment, fallback: Fallback): boolean {
   return fallback.isStreamOff || attachment.kind === 'image'
 }
 
+function reportUnplayable(
+  attachment: Attachment,
+  operation: 'play' | 'download',
+  failure?: { code?: number; message?: string }
+): void {
+  // Never the file name: it is the user's content.
+  const detail = [failure?.message, attachment.mimeType].filter(Boolean)
+  reportDiagnostic(
+    new Error(`video ${operation} failed: ${detail.join(' ')}`),
+    {
+      area: 'video',
+      operation,
+      ...(failure?.code !== undefined && {
+        cause: { errorClass: `MEDIA_ERR_${String(failure.code)}` }
+      })
+    }
+  )
+}
+
+function useReportFailedDownload(
+  src: string | null | undefined,
+  attachment: Attachment
+): void {
+  const isFailed = src === null && attachment.kind === 'video'
+  useEffect(() => {
+    if (isFailed) reportUnplayable(attachment, 'download')
+  }, [isFailed, attachment])
+}
+
+/** Logs and reports a playback failure, and returns the fallback to try next. */
+function nextFallback(
+  src: string | null | undefined,
+  attachment: Attachment,
+  player: HTMLVideoElement,
+  fallback: Fallback
+): Fallback {
+  console.warn('[video] playback failed', {
+    code: player.error?.code,
+    message: player.error?.message,
+    stream: !isFile(src)
+  })
+  if (!isFile(src)) return { isStreamOff: true, isUnplayable: false }
+  reportUnplayable(attachment, 'play', player.error ?? undefined)
+  return { ...fallback, isUnplayable: true }
+}
+
 function useShownMedia(
   roomId: string,
   item: GalleryImage,
@@ -162,6 +209,7 @@ function useShownMedia(
     isStreamOff(item.attachment, fallback)
   )
   const poster = useVideoPoster(roomId, item.messageId, item.attachment)
+  useReportFailedDownload(src, item.attachment)
   if (item.attachment.kind !== 'video') return { src, video: undefined }
   return {
     src,
@@ -173,16 +221,9 @@ function useShownMedia(
       poster,
       compactLabel: t('chat.videoPlayer.compact'),
       onError: player => {
-        console.warn('[video] playback failed', {
-          code: player.error?.code,
-          message: player.error?.message,
-          stream: !isFile(src)
-        })
         setFailures({
           ...failures,
-          [item.messageId]: isFile(src)
-            ? { ...fallback, isUnplayable: true }
-            : { isStreamOff: true, isUnplayable: false }
+          [item.messageId]: nextFallback(src, item.attachment, player, fallback)
         })
       },
       onCompact: player => {

@@ -21,6 +21,11 @@ import { updateFloatingWindowsGaps } from './FloatingWindowsGap'
 const CLEARANCE = '--composer-clearance'
 const WINDOW_HEIGHT = `min(640px, calc(100dvh - 180px - var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)))`
 
+function pageComposer(stack: HTMLElement | null): Element | null {
+  const composers = document.querySelectorAll('[data-testid="composer"]')
+  return Array.from(composers).find(each => !stack?.contains(each)) ?? null
+}
+
 function useComposerClearance(node: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     let composer: Element | null = null
@@ -28,7 +33,7 @@ function useComposerClearance(node: RefObject<HTMLElement | null>): void {
     const resizes =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     function update(): void {
-      const next = document.querySelector('[data-testid="composer"]')
+      const next = pageComposer(node.current)
       if (next !== composer) {
         if (composer) resizes?.unobserve(composer)
         if (next) resizes?.observe(next)
@@ -41,7 +46,7 @@ function useComposerClearance(node: RefObject<HTMLElement | null>): void {
           CLEARANCE,
           `${String(Math.max(0, Math.round(window.innerHeight - top)) + 8)}px`
         )
-      gapsShown = updateFloatingWindowsGaps(node.current, gapsShown)
+      gapsShown = updateFloatingWindowsGaps(node.current, gapsShown, composer)
     }
     const changes = new MutationObserver(update)
     changes.observe(document.body, {

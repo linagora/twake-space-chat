@@ -45,6 +45,8 @@ export function VideoPreview({
         onClick={onOpen}
         sx={{
           position: 'relative',
+          // Without it, min-height widens the box through the ratio for a very wide video.
+          width: '100%',
           aspectRatio: `${String(width)} / ${String(height)}`,
           minHeight: isTile ? 0 : 120,
           bgcolor: 'common.black',
