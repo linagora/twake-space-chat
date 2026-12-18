@@ -125,14 +125,12 @@ export class MatrixForum implements Forum {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      const content = buildForumPostContent(
-        post,
-        await this.#upload(roomId, post)
-      )
-      const sent = await this.#client.sendMessage(
-        roomId,
-        content as RoomMessageEventContent
-      )
+      const media = await this.#upload(roomId, post)
+      const { msgtype, ...fields } = buildForumPostContent(post, media)
+      const sent = await this.#client.sendMessage(roomId, {
+        ...fields,
+        msgtype: msgtype === 'm.image' ? MsgType.Image : MsgType.Text
+      } as RoomMessageEventContent)
       return { ok: true, postId: sent.event_id }
     } catch (error) {
       ignoreExpected(error, 'the result tells the user the post did not go')
