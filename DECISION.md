@@ -3209,7 +3209,7 @@ keyboard of Android.
   `src/ds/hover.ts`, used by every hover of `src/ds/` (a MUI button keeps
   its colour at rest under a tap, over the transparent hover MUI gives it
   there). A tap no longer leaves a hover colour behind: the send button and
-  « jump to latest » stay blue, the microphone and camera keep the tint
+  « jump to latest » keep their colour, the microphone and camera keep the tint
   that tells on from off, rows, chips, tiles and cards keep their look. The
   own answer of a poll keeps its rule, which is its colour at rest. The close button of the mini player
   always shows on a touch screen.
@@ -4269,3 +4269,7 @@ The owner renews the token of a bot from any browser, not only the one that crea
 - **Side service**: `POST /bots/:userId/supervision` answers 201 `{ accessToken, deviceId }`, a fresh `SUPERVISION_XXXXXXXX` device (same body as `POST /bots/:userId/agent`), issued to the SSO owner of the bot. Up to 5 extra supervision devices per bot, each recorded; the watch accepts only recorded ones.
 - **Chat**: when the page holds no supervised account for the bot, `makeSuperviseBot` asks `app.bots.requestSupervision` (port `BotAccounts.superviseBot`) for one, adds it, then unlocks the bot with its recovery key kept in ToM. Any refusal or error of the request is `identity_failed`, with « Retry »; `not_supervised_here` is no longer produced. A bot already known in the session is only unlocked.
 - **Risk**: two simultaneous requests may leave an unrecorded device; the watch then suspends the bot until a new token is issued.
+
+## D959. « Jump to latest » and « @ » are ghost (Clément, 2026-12-18; updates D319)
+
+Ghost tint of twake-mui over `background.paper`: messages never show through.
