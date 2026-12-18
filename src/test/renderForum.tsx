@@ -5,6 +5,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
 import { type Forum } from '@/application/ports/Forum'
+import { type ComposerStyle } from '@/domain/composerStyle'
 import { ChatAppProvider } from '@/ui/chatAppContext'
 
 import { aMessage } from './builders'
@@ -47,6 +48,7 @@ export function renderForum(
   options: {
     forum?: Forum
     lang?: 'en' | 'fr'
+    composerStyle?: ComposerStyle
     roomManagement?: InMemoryRoomManagement
     roots?: readonly { id: string; text: string }[]
     replies?: Readonly<
@@ -80,6 +82,7 @@ export function renderForum(
       )
     ])
   }
+  if (options.composerStyle) repository.composerStyle = options.composerStyle
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
     ...chatPorts(repository),
