@@ -4,13 +4,14 @@ import asyncio
 import io
 import json
 import unittest
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from unittest import mock
 
 from twake_bots import (
     TwakeBots,
     bot_display_name,
     bots_to_remove,
+    in_scope,
     may_enter,
     parse_bot,
     profile_update,
@@ -903,6 +904,57 @@ class DeactivatedOwners(unittest.TestCase):
         code, _answer, api = self.ask({"owners": many})
         self.assertEqual(code, 400)
         self.assertEqual(api.userinfo_calls, [])
+
+
+class FrozenAccountData(unittest.TestCase):
+    """Synapse hands account data and event content frozen: mappings that are no dict, tuples."""
+
+    def frozen(self, rooms):
+        return MappingProxyType({HELPER: MappingProxyType({"rooms": tuple(rooms)})})
+
+    def rooms(self):
+        return {ROOM: state(member(ALICE)), ELSEWHERE: state(member(ALICE))}
+
+    def test_a_frozen_scope_lets_its_room_in_and_keeps_the_other_out(self):
+        scopes = self.frozen([ROOM])
+        self.assertTrue(in_scope(scopes, HELPER, ROOM))
+        self.assertFalse(in_scope(scopes, HELPER, ELSEWHERE))
+
+    def test_a_frozen_scope_refuses_the_bot_to_join_another_room(self):
+        bots, api = build(self.rooms())
+        scoped(api, self.frozen([ROOM]))
+        self.assertEqual(run(api.spam["user_may_join_room"](HELPER, ROOM, True)), NOT_SPAM)
+        self.assertEqual(run(api.spam["user_may_join_room"](HELPER, ELSEWHERE, True)), FORBIDDEN)
+
+    def test_a_frozen_scope_refuses_the_bot_to_be_invited_to_another_room(self):
+        bots, api = build(self.rooms())
+        scoped(api, self.frozen([ROOM]))
+        self.assertEqual(run(api.spam["user_may_invite"](ALICE, HELPER, ROOM)), NOT_SPAM)
+        self.assertEqual(run(api.spam["user_may_invite"](ALICE, HELPER, ELSEWHERE)), FORBIDDEN)
+
+    def test_a_frozen_scope_stops_the_bot_writing_in_another_room(self):
+        bots, api = build()
+        scoped(api, self.frozen([ROOM]))
+        message = lambda room: SimpleNamespace(
+            type="m.room.message",
+            sender=HELPER,
+            room_id=room,
+            content=MappingProxyType({"body": "hi"}),
+        )
+        self.assertEqual(run(api.spam["check_event_for_spam"](message(ROOM))), NOT_SPAM)
+        self.assertEqual(run(api.spam["check_event_for_spam"](message(ELSEWHERE))), FORBIDDEN)
+
+    def test_a_bot_leaves_a_room_outside_its_scope_with_frozen_event_content(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        leave = SimpleNamespace(
+            type="m.room.member",
+            sender=HELPER,
+            state_key=HELPER,
+            room_id=ELSEWHERE,
+            content=MappingProxyType({"membership": "leave"}),
+        )
+        self.assertEqual(run(api.spam["check_event_for_spam"](leave)), NOT_SPAM)
 
 
 if __name__ == "__main__":
