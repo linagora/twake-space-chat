@@ -39,7 +39,9 @@ export function AssistantIcon({ size = 24 }: { size?: number }): ReactElement {
             animation.goToAndPlay(0, true)
           }
         }
-        const rest = (): void => animation.goToAndStop(0, true)
+        const rest = (): void => {
+          animation.goToAndStop(0, true)
+        }
         target.addEventListener('pointerenter', replay)
         target.addEventListener('pointerleave', rest)
         destroy = () => {
