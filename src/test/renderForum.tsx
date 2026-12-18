@@ -49,7 +49,12 @@ export function renderForum(
     lang?: 'en' | 'fr'
     roomManagement?: InMemoryRoomManagement
     roots?: readonly { id: string; text: string }[]
-    replies?: Readonly<Record<string, readonly { id: string; text: string }[]>>
+    replies?: Readonly<
+      Record<
+        string,
+        readonly { id: string; text: string; senderAvatarUrl?: string }[]
+      >
+    >
   } = {}
 ): RenderedForum {
   stubForumBrowser()
@@ -69,7 +74,8 @@ export function renderForum(
           id: reply.id,
           text: reply.text,
           senderId: '@peer:test',
-          senderName: 'Peer'
+          senderName: 'Peer',
+          senderAvatarUrl: reply.senderAvatarUrl ?? null
         })
       )
     ])
