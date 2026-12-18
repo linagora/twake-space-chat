@@ -32,8 +32,8 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
     "version": "1.4.0",
     "visit": "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b",
     "events": [
-      { "name": "message_sent", "properties": { "input": "keyboard", "isReply": false, "mentionCount": 0 }, "at": "2026-10-05T10:00:00.000Z" },
-      { "name": "page_viewed", "properties": {}, "view": "/rooms/:roomId", "at": "2026-10-05T10:00:01.000Z" }
+      { "name": "message_sent", "properties": { "input": "keyboard", "isReply": false, "mentionCount": 0, "client": "react" }, "at": "2026-10-05T10:00:00.000Z" },
+      { "name": "page_viewed", "properties": { "client": "react" }, "view": "/rooms/:roomId", "at": "2026-10-05T10:00:01.000Z" }
     ]
   }
   ```
@@ -90,6 +90,7 @@ autocapture and no session recording. Page views carry the route pattern
 |---|---|---|
 | `input` | enum | `pointer`, `keyboard`, `touch`, `auto` (the app, as the other left a direct call): how the action was triggered |
 | `roomId`, `toRoomId` | string | in the code only, for the action: `HttpAnalytics` drops both from every event, they never leave the browser (D880) |
+| `client` | string | on every event, added by `HttpAnalytics` and winning over an event property of the same key: `react` (the Flutter client sends `flutter`), so PostHog splits visits by client; anonymous, no user id |
 | `errorCode` | string | a code of the app or of the server (`request_failed`, `M_FORBIDDEN`...), never a message |
 
 An action that calls a server reports how it ended: `<action>_succeeded` /
