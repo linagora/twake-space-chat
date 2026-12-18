@@ -620,3 +620,46 @@ describe('in French', () => {
     expect(screen.getByTestId('forum-post-status').textContent).toBe('En cours')
   })
 })
+
+describe('an open post, read where the user is', () => {
+  const hasFocus = jest.spyOn(document, 'hasFocus')
+
+  beforeEach(() => {
+    hasFocus.mockReturnValue(false)
+  })
+
+  afterAll(() => {
+    hasFocus.mockRestore()
+  })
+
+  it('reads its thread up to its end once the user is there', async () => {
+    const { renderedAs } = await open()
+    const readOnScreen = jest
+      .spyOn(renderedAs.app.rooms, 'readOnScreen')
+      .mockResolvedValue({ ok: true })
+    await screen.findByText('Fixed in the next build')
+
+    act(() => {
+      hasFocus.mockReturnValue(true)
+      window.dispatchEvent(new Event('focus'))
+    })
+
+    await waitFor(() => {
+      expect(readOnScreen).toHaveBeenCalledWith(
+        FORUM_ROOM,
+        expect.objectContaining({ threadId: POST, isAtEnd: true })
+      )
+    })
+  })
+
+  it('reads nothing while the user is not there', async () => {
+    const { renderedAs } = await open()
+    const readOnScreen = jest
+      .spyOn(renderedAs.app.rooms, 'readOnScreen')
+      .mockResolvedValue({ ok: true })
+    await screen.findByText('Fixed in the next build')
+    await act(() => new Promise(resolve => setTimeout(resolve, 400)))
+
+    expect(readOnScreen).not.toHaveBeenCalled()
+  })
+})

@@ -2,8 +2,18 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
-import { findRoomId, inviteAs, joinAs, login } from './rooms'
+import { type Fixtures, openRoom, signIn } from './flows'
+import {
+  aliceReadsUpToLast,
+  aliceSays,
+  bobSays,
+  bobSends,
+  createRoom,
+  findRoomId,
+  inviteAs,
+  joinAs,
+  login
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -185,4 +195,112 @@ test('the owner types a post without losing the focus, mentions a member in its 
   await expect(
     screen.getByTestId('forum-post-open').filter({ hasText: title })
   ).toBeVisible()
+})
+
+async function createForum(
+  { screen }: Pick<Fixtures, 'screen'>,
+  name: string
+): Promise<string> {
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-forum').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+  const roomId = await findRoomId(name)
+  await inviteAs(await login('alice'), roomId, '@bob:localhost')
+  await joinAs(await login('bob'), roomId)
+  return roomId
+}
+
+test('a thread window keeps its size and its composer on a forum page, folds and unfolds there', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  const room = `Window before forum ${stamp}`
+  const forum = `Forum window ${stamp}`
+  const reply = `Forum window reply ${stamp}`
+  await createRoom(room, `Forum window root ${stamp}`, [reply])
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await createForum({ screen }, forum)
+  await openRoom({ screen }, room)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByTestId('thread-panel')
+  await expect(threadWindow).toContainText(reply, { timeout: 30_000 })
+
+  await openRoom({ screen }, forum)
+  await expect(screen.getByTestId('forum-new-post')).toBeVisible()
+  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+  await new Promise(resolve => setTimeout(resolve, 2000))
+  await expect(threadWindow).toBeVisible()
+  const box = await threadWindow.boundingBox()
+  expect(box?.height ?? 0).toBeGreaterThan(300)
+  await expect(threadWindow.getByTestId('composer')).toBeVisible()
+
+  await threadWindow
+    .getByRole('button', { name: 'Minimize the thread' })
+    .click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+  await threadWindow.getByRole('button', { name: 'Restore the thread' }).click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
+  await expect(threadWindow.getByTestId('composer')).toBeVisible()
+  expect((await threadWindow.boundingBox())?.height ?? 0).toBeGreaterThan(300)
+})
+
+test('the unread of a forum goes away once the user opens it and a post', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  const forum = `Forum unread ${stamp}`
+  const elsewhere = `Forum unread elsewhere ${stamp}`
+  const title = `Sync loses a note ${stamp}`
+  await createRoom(elsewhere, `Elsewhere root ${stamp}`)
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const roomId = await createForum({ screen }, forum)
+  await openRoom({ screen }, elsewhere)
+
+  const postId = await bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `${title}\n\nIt happens twice`,
+    'app.twake.chat.forum_post': { title, kind: 'bug' }
+  })
+  await aliceReadsUpToLast(roomId)
+  await aliceSays(roomId, `Alice in the post ${stamp}`, postId)
+  await bobSays(roomId, `Bob answers in the post ${stamp}`, postId)
+  await bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `Another post ${stamp}`,
+    'app.twake.chat.forum_post': {
+      title: `Another post ${stamp}`,
+      kind: 'idea'
+    }
+  })
+  const row = screen.getByTestId('room-row').filter({ hasText: forum })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(1, {
+    timeout: 30_000
+  })
+  await expect(row.getByRole('img', { name: /thread/i })).toHaveCount(1)
+
+  await openRoom({ screen }, forum)
+  await screen.getByTestId('forum-post-open').filter({ hasText: title }).click()
+  await expect(
+    screen.getByText(`Bob answers in the post ${stamp}`).first()
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await expect(row.getByRole('img', { name: /thread/i })).toHaveCount(0, {
+    timeout: 30_000
+  })
 })
