@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
+import { reportDiagnostic } from '@/app/errorReporting'
 import { type Attachment } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
@@ -9,6 +10,8 @@ import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { MessageItem } from './MessageItem'
+
+jest.mock('@/app/errorReporting', () => ({ reportDiagnostic: jest.fn() }))
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -421,4 +424,107 @@ it('stays paused in the corner when the video of the viewer was paused (D394)', 
   const mini = await foldPlaying(false)
 
   expect(media.play.mock.contexts).not.toContain(mini)
+})
+
+describe('reporting a video the viewer cannot play (Sentry)', () => {
+  const mov: Attachment = {
+    ...clip,
+    name: 'secret-holiday.mov',
+    mimeType: 'video/quicktime'
+  }
+  const report = reportDiagnostic as jest.Mock
+
+  beforeEach(() => report.mockClear())
+
+  async function failFileWith(
+    src: string,
+    code: number,
+    message: string
+  ): Promise<void> {
+    const video = await viewerVideo(src)
+    Object.defineProperty(video, 'error', {
+      configurable: true,
+      value: { code, message }
+    })
+    fireEvent.error(video as HTMLVideoElement)
+  }
+
+  it('reports once, as a play failure with the media error code, its message and the mime type, when the file fails after the stream', async () => {
+    const video = aVideo({ attachment: mov })
+    renderRoom([video], { streamed: [video] })
+
+    pressPlay()
+    await failVideos(STREAM)
+    await failFileWith(
+      'blob:video/quicktime',
+      4,
+      'DEMUXER_ERROR_COULD_NOT_OPEN'
+    )
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    const [error, context] = report.mock.calls[0] as [Error, unknown]
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toContain('DEMUXER_ERROR_COULD_NOT_OPEN')
+    expect(error.message).toContain('video/quicktime')
+    expect(error.message).not.toContain('secret-holiday')
+    expect(context).toEqual({
+      area: 'video',
+      operation: 'play',
+      cause: { errorClass: 'MEDIA_ERR_4' }
+    })
+  })
+
+  it('reports a play failure too where the file is the only source (an encrypted room)', async () => {
+    renderRoom([aVideo({ attachment: { ...mov, isEncrypted: true } })])
+
+    pressPlay()
+    await failFileWith('blob:video/quicktime', 3, 'PIPELINE_ERROR_DECODE')
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    expect(report.mock.calls[0][1]).toEqual({
+      area: 'video',
+      operation: 'play',
+      cause: { errorClass: 'MEDIA_ERR_3' }
+    })
+    expect((report.mock.calls[0][0] as Error).message).not.toContain(
+      'secret-holiday'
+    )
+  })
+
+  it('reports once, as a download failure, when the file does not download', async () => {
+    renderRoom([aVideo({ attachment: mov })], { served: [] })
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    const [error, context] = report.mock.calls[0] as [Error, unknown]
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toContain('video/quicktime')
+    expect(error.message).not.toContain('secret-holiday')
+    expect(context).toMatchObject({ area: 'video', operation: 'download' })
+  })
+
+  it('does not report when only the stream fails and the file then plays', async () => {
+    const video = aVideo({ attachment: mov })
+    renderRoom([video], { streamed: [video] })
+
+    pressPlay()
+    await failVideos(STREAM)
+    await viewerVideo('blob:video/quicktime')
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+
+    expect(screen.queryByText('chat.videoUnplayable')).toBeNull()
+    expect(report).not.toHaveBeenCalled()
+  })
 })
