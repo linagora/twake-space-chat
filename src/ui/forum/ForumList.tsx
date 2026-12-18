@@ -115,8 +115,8 @@ export function ForumList({
           <CloseNotice count={closeCount} />
         </Stack>
       )}
-      <Stack direction="row" gap={1} align="center" paddingY={1}>
-        <Stack grow>
+      <Stack direction="row" gap={1} align="center" paddingY={1} wrap>
+        <Stack grow basis="320px">
           <FilterChips
             scrollLabels={{
               more: t('common.moreFilters'),
