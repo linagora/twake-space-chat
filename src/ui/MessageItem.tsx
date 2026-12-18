@@ -111,7 +111,7 @@ import { MessageReactions } from './MessageReactions'
 import { MessageThreadCard } from './MessageThreadCard'
 import {
   TranslatedText,
-  TranslationMark,
+  translationMarkOf,
   useMessageTranslation
 } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
@@ -1030,13 +1030,7 @@ function MessageItemView({
           presenceOf={isDirectRoom ? null : message.senderId}
         />
       }
-      beforeTime={
-        <TranslationMark
-          translation={translation.shown}
-          onShowOriginal={translation.showOriginal}
-          onShowTranslation={translation.showTranslation}
-        />
-      }
+      beforeTime={translationMarkOf(translation)}
       isOneLine={
         isDeleted ||
         (isShort &&

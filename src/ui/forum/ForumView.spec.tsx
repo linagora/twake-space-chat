@@ -754,3 +754,55 @@ describe('in French', () => {
     ).toBeTruthy()
   })
 })
+
+describe('the forum, read where the user is', () => {
+  const hasFocus = jest.spyOn(document, 'hasFocus')
+
+  beforeEach(() => {
+    hasFocus.mockReturnValue(false)
+  })
+
+  afterAll(() => {
+    hasFocus.mockRestore()
+  })
+
+  const comeBack = (): void => {
+    act(() => {
+      hasFocus.mockReturnValue(true)
+      window.dispatchEvent(new Event('focus'))
+    })
+  }
+
+  it('reads the main timeline up to its end once the user is there', async () => {
+    const forum = new InMemoryForum(ME, [FORUM_ROOM])
+    await post(forum, 'Crash on start')
+    const { app } = mount(forum)
+    const readOnScreen = jest
+      .spyOn(app.rooms, 'readOnScreen')
+      .mockResolvedValue({ ok: true })
+    await screen.findByRole('list', { name: 'Posts' })
+
+    comeBack()
+
+    await waitFor(() => {
+      expect(readOnScreen).toHaveBeenCalledWith(
+        FORUM_ROOM,
+        expect.objectContaining({ threadId: 'main', isAtEnd: true })
+      )
+    })
+  })
+
+  it('reads nothing while the user is not there', async () => {
+    const forum = new InMemoryForum(ME, [FORUM_ROOM])
+    await post(forum, 'Crash on start')
+    const { app } = mount(forum)
+    const readOnScreen = jest
+      .spyOn(app.rooms, 'readOnScreen')
+      .mockResolvedValue({ ok: true })
+    await screen.findByRole('list', { name: 'Posts' })
+    await settle()
+    await act(() => new Promise(resolve => setTimeout(resolve, 400)))
+
+    expect(readOnScreen).not.toHaveBeenCalled()
+  })
+})

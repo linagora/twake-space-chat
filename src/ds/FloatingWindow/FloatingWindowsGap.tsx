@@ -94,9 +94,15 @@ function placeOf(
   scroller: HTMLElement,
   stack: HTMLElement,
   windows: readonly Element[],
-  tabsTop: number
+  tabsTop: number,
+  composer: Element | null
 ): { room: number; place: Place } {
-  if (stack.contains(gap) || gap.closest(OVERLAY)) {
+  // A room in the scroller of the composer lifts the windows, which grows the room again.
+  if (
+    stack.contains(gap) ||
+    gap.closest(OVERLAY) ||
+    scroller.contains(composer)
+  ) {
     return { room: 0, place: NOWHERE }
   }
   const edges = scroller.getBoundingClientRect()
@@ -136,7 +142,8 @@ function setPlace(holder: HTMLElement, place: Place): void {
 
 export function updateFloatingWindowsGaps(
   stack: HTMLElement | null,
-  wereShown: boolean
+  wereShown: boolean,
+  composer: Element | null = null
 ): boolean {
   const windows = stack ? [...stack.querySelectorAll('[data-thread-id]')] : []
   if (windows.length === 0 && !wereShown) return false
@@ -145,7 +152,7 @@ export function updateFloatingWindowsGaps(
     const scroller = scrollerOf(gap)
     const found =
       stack && scroller
-        ? placeOf(gap, scroller, stack, windows, tabsTop)
+        ? placeOf(gap, scroller, stack, windows, tabsTop, composer)
         : { room: 0, place: NOWHERE }
     return { gap, holder: scroller?.parentElement, ...found }
   })

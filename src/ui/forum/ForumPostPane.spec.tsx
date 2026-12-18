@@ -37,6 +37,7 @@ async function open(
   options: {
     isModerator?: boolean
     lang?: 'fr'
+    composerStyle?: 'new' | 'compact'
     seed?: (forum: InMemoryForum) => Promise<void>
     peerAvatarUrl?: string
     forum?: Forum
@@ -56,6 +57,9 @@ async function open(
     {
       forum,
       ...(options.lang ? { lang: options.lang } : {}),
+      ...(options.composerStyle
+        ? { composerStyle: options.composerStyle }
+        : {}),
       roots: [
         {
           id: POST,
@@ -373,6 +377,17 @@ describe('replying', () => {
   })
 })
 
+describe('the card of the post', () => {
+  it('stands off the pane header by as much as it does the sides', async () => {
+    await open()
+    const card = await screen.findByTestId('forum-post-card')
+
+    expect(
+      insetFromPane(card, 'Top', '[data-testid="pane-header"]')
+    ).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('the composer of the post', () => {
   it('stands off the edges of the pane, as the composer of a room does', async () => {
     await open()
@@ -607,5 +622,71 @@ describe('in French', () => {
 
     expect(screen.getByRole('button', { name: /^Moi aussi · 0/ })).toBeTruthy()
     expect(screen.getByTestId('forum-post-status').textContent).toBe('En cours')
+  })
+})
+
+describe('the reply composer follows the composer style of the Settings', () => {
+  const sendIsInsideField = async (): Promise<boolean> => {
+    const reply = await screen.findByRole('textbox', { name: /reply/i })
+    typeInto(reply, 'hi')
+    const send = await screen.findByRole('button', { name: 'Send' })
+    return screen.getByTestId('composer-field').contains(send)
+  }
+
+  it('draws the Compact layout (round Send outside the field) when Compact is chosen', async () => {
+    await open({ composerStyle: 'compact' })
+    await settle()
+
+    expect(await sendIsInsideField()).toBe(false)
+  })
+
+  it('draws the Modern layout (Send inside the field) when Modern is chosen', async () => {
+    await open({ composerStyle: 'new' })
+    await settle()
+
+    expect(await sendIsInsideField()).toBe(true)
+  })
+})
+
+describe('an open post, read where the user is', () => {
+  const hasFocus = jest.spyOn(document, 'hasFocus')
+
+  beforeEach(() => {
+    hasFocus.mockReturnValue(false)
+  })
+
+  afterAll(() => {
+    hasFocus.mockRestore()
+  })
+
+  it('reads its thread up to its end once the user is there', async () => {
+    const { renderedAs } = await open()
+    const readOnScreen = jest
+      .spyOn(renderedAs.app.rooms, 'readOnScreen')
+      .mockResolvedValue({ ok: true })
+    await screen.findByText('Fixed in the next build')
+
+    act(() => {
+      hasFocus.mockReturnValue(true)
+      window.dispatchEvent(new Event('focus'))
+    })
+
+    await waitFor(() => {
+      expect(readOnScreen).toHaveBeenCalledWith(
+        FORUM_ROOM,
+        expect.objectContaining({ threadId: POST, isAtEnd: true })
+      )
+    })
+  })
+
+  it('reads nothing while the user is not there', async () => {
+    const { renderedAs } = await open()
+    const readOnScreen = jest
+      .spyOn(renderedAs.app.rooms, 'readOnScreen')
+      .mockResolvedValue({ ok: true })
+    await screen.findByText('Fixed in the next build')
+    await act(() => new Promise(resolve => setTimeout(resolve, 400)))
+
+    expect(readOnScreen).not.toHaveBeenCalled()
   })
 })

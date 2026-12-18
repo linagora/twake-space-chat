@@ -14,6 +14,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from '../chatAppContext'
 import { pickedMentions } from '../pickedMentions'
+import { useComposerStyle } from '../useComposerStyle'
 import { useI18n } from '../useI18n'
 import { useMemberSuggestions } from '../useMemberSuggestions'
 import { ForumPostCard } from './ForumPostCard'
@@ -48,6 +49,7 @@ export function ForumPostPane({
   const post = posts.data?.find(each => each.id === postId)
   const { reply } = useForumReply(roomId, postId)
   const suggestMembers = useMemberSuggestions(roomId)
+  const composerStyle = useComposerStyle()
   useScrolledToTop(postId)
   return (
     <Stack grow>
@@ -66,7 +68,7 @@ export function ForumPostPane({
       />
       {post ? (
         <>
-          <Stack grow scroll gap={1.5} paddingBottom={1.5}>
+          <Stack grow scroll gap={1.5} paddingY={2}>
             <ForumPostCard roomId={roomId} post={post} />
             <ForumReplies roomId={roomId} postId={postId} />
           </Stack>
@@ -74,6 +76,7 @@ export function ForumPostPane({
             <Composer
               key={postId}
               plain
+              layout={composerStyle}
               placeholder={t('forum.reply')}
               attachLabel={t('chat.attach')}
               sendLabel={t('common.send')}

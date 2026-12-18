@@ -33,7 +33,15 @@ function mockReducedMotion(reduce: boolean): void {
 }
 
 function enter(target: Element, pointerType: string): void {
-  const event = new Event('pointerenter')
+  move(target, 'pointerenter', pointerType)
+}
+
+function leave(target: Element, pointerType = 'mouse'): void {
+  move(target, 'pointerleave', pointerType)
+}
+
+function move(target: Element, type: string, pointerType: string): void {
+  const event = new Event(type)
   Object.defineProperty(event, 'pointerType', { value: pointerType })
   act(() => {
     target.dispatchEvent(event)
@@ -181,6 +189,44 @@ describe('AssistantIcon', () => {
     enter(screen.getByRole('button'), 'mouse')
 
     expect(animation.goToAndPlay).toHaveBeenCalledWith(0, true)
+  })
+
+  it('goes back to its still first frame at once when the mouse leaves its button', async () => {
+    renderWithTheme(
+      <button type="button">
+        <AssistantIcon />
+      </button>
+    )
+    await waitFor(() => {
+      expect(loadAnimation).toHaveBeenCalledTimes(1)
+    })
+    enter(screen.getByRole('button'), 'mouse')
+    expect(animation.goToAndStop).not.toHaveBeenCalled()
+
+    leave(screen.getByRole('button'))
+
+    expect(animation.goToAndStop).toHaveBeenCalledWith(0, true)
+  })
+
+  it('does nothing more when the mouse leaves after the icon has gone', async () => {
+    const { unmount } = renderWithTheme(
+      <button type="button">
+        <AssistantIcon />
+      </button>
+    )
+    await waitFor(() => {
+      expect(loadAnimation).toHaveBeenCalledTimes(1)
+    })
+    const button = screen.getByRole('button')
+    enter(button, 'mouse')
+    const detached = button.cloneNode(false) as Element
+    unmount()
+    animation.goToAndStop.mockClear()
+
+    leave(button)
+    leave(detached)
+
+    expect(animation.goToAndStop).not.toHaveBeenCalled()
   })
 
   it('plays when the mouse enters a menu item holding it', async () => {

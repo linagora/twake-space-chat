@@ -167,6 +167,28 @@ export function TranslatedText({
   )
 }
 
+function showsMark(
+  translation: MessageTranslationState | null
+): translation is MessageTranslationState {
+  return translation !== null && translation.status !== 'working'
+}
+
+/**
+ * The `beforeTime` slot of a bubble: the mark, or null when none shows, so
+ * that the bubble does not count an empty element as a mark.
+ */
+export function translationMarkOf(
+  translation: ReturnType<typeof useMessageTranslation>
+): ReactElement | null {
+  return showsMark(translation.shown) ? (
+    <TranslationMark
+      translation={translation.shown}
+      onShowOriginal={translation.showOriginal}
+      onShowTranslation={translation.showTranslation}
+    />
+  ) : null
+}
+
 export function TranslationMark({
   translation,
   onShowOriginal,
@@ -177,7 +199,7 @@ export function TranslationMark({
   onShowTranslation: () => void
 }): ReactElement | null {
   const { t } = useI18n()
-  if (!translation || translation.status === 'working') return null
+  if (!showsMark(translation)) return null
   const isShown = translation.status === 'done'
   return (
     <TimeMark

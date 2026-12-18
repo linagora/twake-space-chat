@@ -34,7 +34,7 @@ export function ForumPostCard({
   const { vote } = useForumVote(roomId)
   const { give } = useForumStatus(roomId, post.id)
   return (
-    <PanelSurface>
+    <PanelSurface data-testid="forum-post-card">
       <Stack gap={1.25} paddingY={2}>
         <PostChips kind={post.kind} status={post.status} />
         <Typography variant="h5" component="h3">
