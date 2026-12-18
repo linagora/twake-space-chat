@@ -100,11 +100,12 @@ def is_joined(state: Mapping, user_id: str) -> bool:
 
 def in_scope(scopes: Any, bot_id: str, room_id: str) -> bool:
     """Whether the owner's scopes let the bot into the room: no entry, no limit."""
-    if not isinstance(scopes, dict) or bot_id not in scopes:
+    if not isinstance(scopes, Mapping) or bot_id not in scopes:
         return True
     entry = scopes[bot_id]
-    rooms = entry.get("rooms") if isinstance(entry, dict) else None
-    return isinstance(rooms, list) and room_id in rooms
+    rooms = entry.get("rooms") if isinstance(entry, Mapping) else None
+    # Synapse hands modules frozen account data: an immutabledict, tuples for lists
+    return isinstance(rooms, (list, tuple)) and room_id in rooms
 
 
 def may_enter(
@@ -290,7 +291,7 @@ class TwakeBots:
         sender = event.sender
         if not self._is_bot(sender):
             return NOT_SPAM
-        content = event.content if isinstance(event.content, dict) else {}
+        content = event.content if isinstance(event.content, Mapping) else {}
         if (
             event.type == MEMBER
             and getattr(event, "state_key", None) == sender
