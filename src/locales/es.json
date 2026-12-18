@@ -1981,7 +1981,8 @@
       "text": "Descripción",
       "submit": "Publicar",
       "addImage": "Añadir imagen",
-      "removeImage": "Quitar imagen"
+      "removeImage": "Quitar imagen",
+      "tags": "Etiquetas"
     },
     "meToo": "Yo también · %{count}",
     "setStatus": "Definir el estado",

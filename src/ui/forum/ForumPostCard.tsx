@@ -14,7 +14,7 @@ import { useChatApp } from '../chatAppContext'
 import { formatListTime } from '../format'
 import { useI18n } from '../useI18n'
 import { ForumAttachment } from './ForumAttachment'
-import { PostChips } from './ForumChips'
+import { PostChips, TagChips } from './ForumChips'
 import { StatusMenu } from './StatusMenu'
 import { canSetStatusQuery } from './queries'
 import { useForumStatus } from './useForumStatus'
@@ -38,6 +38,7 @@ export function ForumPostCard({
     <PanelSurface data-testid="forum-post-card">
       <Stack gap={1.25} paddingY={2}>
         <PostChips kind={post.kind} status={post.status} />
+        <TagChips tags={post.tags} />
         <Typography variant="h5" component="h3">
           <UserText>{post.title}</UserText>
         </Typography>

@@ -60,6 +60,7 @@ export class InMemoryForum implements Forum {
       replyCount: 0,
       lastActivityAt: this.clock,
       status: null,
+      tags: post.tags ?? [],
       image: post.image
         ? {
             kind: computeAttachmentKind(post.image.mimeType),

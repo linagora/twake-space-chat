@@ -1981,7 +1981,8 @@
       "text": "Description",
       "submit": "Post",
       "addImage": "Add image",
-      "removeImage": "Remove image"
+      "removeImage": "Remove image",
+      "tags": "Tags"
     },
     "meToo": "Me too · %{count}",
     "setStatus": "Set the status",

@@ -27,6 +27,7 @@ export interface ForumPost {
   lastActivityAt: number
   status: ForumStatus | null
   image: Attachment | null
+  tags: readonly string[]
 }
 
 export interface NewForumPost {
@@ -34,10 +35,44 @@ export interface NewForumPost {
   kind: ForumKind
   text: string
   image?: AttachmentUpload
+  tags?: readonly string[]
 }
 
 export type ForumSort = 'votes' | 'recent'
-export type ForumFilter = 'all' | ForumKind | 'open' | 'closed'
+export type ForumFilter =
+  'all' | ForumKind | 'open' | 'closed' | `tag:${string}`
+
+export const MAX_FORUM_TAGS = 5
+export const MAX_FORUM_TAG_LENGTH = 30
+
+/** Trims the tags, drops the empty ones and the duplicates (any case), keeping the first spelling and the order. */
+export function normalizeForumTags(tags: readonly string[]): string[] {
+  const seen = new Set<string>()
+  return tags
+    .map(tag => tag.trim())
+    .filter(tag => {
+      const key = tag.toLowerCase()
+      if (tag === '' || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+}
+
+/** The tags of the field of a post root; [] when there is none or it is malformed. */
+export function parseForumTags(content: object): string[] {
+  const own: unknown = isRecord(content) ? content[FORUM_POST_FIELD] : undefined
+  const tags = isRecord(own) ? own.tags : undefined
+  return Array.isArray(tags)
+    ? normalizeForumTags(tags.filter(tag => typeof tag === 'string'))
+    : []
+}
+
+/** The distinct tags of the posts (any case), sorted: what the list offers as filters. */
+export function forumTagsOf(posts: readonly ForumPost[]): string[] {
+  return normalizeForumTags(posts.flatMap(post => post.tags)).toSorted((a, b) =>
+    a.localeCompare(b)
+  )
+}
 
 export type PowerLevels = Readonly<Record<string, unknown>>
 
@@ -79,7 +114,7 @@ export interface ForumPostContent {
   body: string
   filename?: string
   info?: object
-  [FORUM_POST_FIELD]: { title: string; kind: ForumKind }
+  [FORUM_POST_FIELD]: { title: string; kind: ForumKind; tags?: string[] }
 }
 
 /**
@@ -93,11 +128,16 @@ export function buildForumPostContent(
 ): ForumPostContent {
   const title = post.title.replace(/\s+/g, ' ').trim()
   const text = post.text.trim()
+  const tags = normalizeForumTags(post.tags ?? [])
   return {
     msgtype: media ? 'm.image' : 'm.text',
     body: text === '' ? title : `${title}\n\n${text}`,
     ...(media && { filename: post.image?.name, ...media }),
-    [FORUM_POST_FIELD]: { title, kind: post.kind }
+    [FORUM_POST_FIELD]: {
+      title,
+      kind: post.kind,
+      ...(tags.length > 0 && { tags })
+    }
   }
 }
 
@@ -113,6 +153,9 @@ export function sortForumPosts(
   )
 }
 
+const hasTag = (post: ForumPost, tag: string): boolean =>
+  post.tags.some(own => own.toLowerCase() === tag.toLowerCase())
+
 export function filterForumPosts(
   posts: readonly ForumPost[],
   filter: ForumFilter
@@ -121,6 +164,7 @@ export function filterForumPosts(
     if (filter === 'all') return true
     if (filter === 'open') return post.status !== 'done'
     if (filter === 'closed') return post.status === 'done'
+    if (filter.startsWith('tag:')) return hasTag(post, filter.slice(4))
     return post.kind === filter
   })
 }

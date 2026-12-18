@@ -229,4 +229,19 @@ export function describeForumContract(make: () => Promise<ForumSubject>): void {
 
     expect((await postWhen(postId)).image).toBeNull()
   })
+
+  it('lists a post saved with tags with those tags, in the order given', async () => {
+    const postId = await newPost(subject.roomId, {
+      ...bug,
+      tags: ['Android', 'perf']
+    })
+
+    expect((await postWhen(postId)).tags).toEqual(['Android', 'perf'])
+  })
+
+  it('lists a post saved without tags with an empty list of tags', async () => {
+    const postId = await newPost()
+
+    expect((await postWhen(postId)).tags).toEqual([])
+  })
 }

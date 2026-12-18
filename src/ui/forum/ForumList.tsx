@@ -5,6 +5,7 @@ import { Button } from '@linagora/twake-mui'
 
 import { type InputMethod } from '@/application/analytics/events'
 import {
+  forumTagsOf,
   type ForumFilter,
   type ForumPost,
   type ForumSort
@@ -115,14 +116,25 @@ export function ForumList({
         </Stack>
       )}
       <Stack direction="row" gap={1} align="center" paddingY={1} wrap>
-        <Stack basis="16rem">
+        <Stack grow basis="320px">
           <FilterChips
+            scrollLabels={{
+              more: t('common.moreFilters'),
+              back: t('common.previousFilters')
+            }}
             label={t('forum.filters')}
             data-testid="forum-filter"
-            options={FILTERS.map(value => ({
-              value,
-              label: t(`forum.filter.${value}`)
-            }))}
+            options={[
+              ...FILTERS.map(value => ({
+                value: value as ForumFilter,
+                label: t(`forum.filter.${value}`)
+              })),
+              ...forumTagsOf(posts).map(tag => ({
+                value: `tag:${tag}` as const,
+                label: tag,
+                'data-testid': `forum-filter-tag-${tag.toLowerCase()}`
+              }))
+            ]}
             value={filter}
             onChange={setFilter}
           />
