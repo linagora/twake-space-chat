@@ -19,21 +19,13 @@ import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { RoomsScreen } from './RoomsScreen'
 import { useReadOnScreen } from './useReadOnScreen'
 
-// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
-// run as CommonJS. This stands in for it: a path is matched against the
-// patterns of the <Route> elements, the paths of RoomsScreen being the ones
-// under test.
 let mockPath = '/'
-// The query of the address; `setSearchParams` writes it back, as the router
 let mockSearch = new URLSearchParams()
-// The entries of the browser history, the last one on screen: Back goes to
-// the one before it
 let mockHistory: string[] = []
 function mockAddress(): string {
   const query = mockSearch.toString()
   return query ? `${mockPath}?${query}` : mockPath
 }
-// A new address is a new entry, unless it is the one on screen, as the router
 function mockVisit(replace = false): void {
   const address = mockAddress()
   if (replace) mockHistory[mockHistory.length - 1] = address
@@ -60,7 +52,6 @@ function mockMatch(pattern: string): Record<string, string> | null {
       names.push(name)
       return '([^/]+)'
     })
-  // The rest of the path, as the router names it
   if (pattern.endsWith('/*')) names.push('*')
   const found = new RegExp(`^${source}$`).exec(mockPath)
   if (!found) return null
@@ -98,7 +89,6 @@ jest.mock('react-router', () => {
   }
 })
 
-// The feedback is enabled: whatever shell the route picks, the service exists
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
 }))
@@ -121,15 +111,12 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 const mockSaveCallRingRule = jest.fn(() => Promise.resolve())
-// What the screen tells the analytics (every user action is an event)
 const mockTrackUiAction = jest.fn()
 const mockTrackProfileOpened = jest.fn()
 const mockTrackThreadOpened = jest.fn()
 const mockFetchUnreadThreads = jest.fn()
 const mockFetchThreadMessages = jest.fn<Promise<Message[]>, []>()
-// What the timelines tell the sync they have read
 const mockReadOnScreen = jest.fn()
-// Every query of the screen, to run again as the sync changes the state
 const mockRefetchers = new Set<() => void>()
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
@@ -141,7 +128,6 @@ jest.mock('./chatAppContext', () => ({
       profile: { trackProfileOpened: mockTrackProfileOpened },
       threads: {
         trackThreadOpened: mockTrackThreadOpened,
-        // The unread threads the user takes part in, in every room
         fetchUnreadThreads: mockFetchUnreadThreads,
         fetchThreadResolution: () =>
           Promise.resolve({ isResolved: false, canChange: false }),
@@ -162,13 +148,10 @@ jest.mock('./chatAppContext', () => ({
 jest.mock('@/app/session', () => ({
   useSession: () => ({ signOut: jest.fn(), state: { status: 'loading' } })
 }))
-// The shells are what the test is about; the panes they frame are not
 jest.mock('@/ds/AppBar/AppBar', () => ({ AppBar: () => null }))
 jest.mock('@/ds/BottomNav/BottomNav', () => ({ BottomNav: () => null }))
 jest.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
-  // Runs the query function the screens give, whatever its key: what the use
-  // cases answer is what the screens show
   useQuery: ({ queryFn }: { queryFn?: () => unknown }) => {
     const [data, setData] = useState<unknown>(undefined)
     useEffect(() => {
@@ -187,7 +170,6 @@ jest.mock('@tanstack/react-query', () => ({
     return { data }
   },
   useQueryClient: () => ({
-    // The key of « Open thread » reads the cache at the press
     getQueryData: () => undefined,
     setQueryData: () => undefined,
     invalidateQueries: () => Promise.resolve()
@@ -196,7 +178,6 @@ jest.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ reset: () => undefined, mutate: () => undefined })
 }))
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
-// A first-run dialog, modal: it would hide the screen under test
 jest.mock('./PersonalizeDialog', () => ({ PersonalizeDialog: () => null }))
 jest.mock('./StatusDialog', () => ({ StatusDialog: () => null }))
 jest.mock('./ActivityScreen', () => ({
@@ -207,7 +188,6 @@ jest.mock('./AnalyticsConsentBar', () => ({
   PageViews: () => null
 }))
 jest.mock('./calls/EmbedCall', () => ({ EmbedCall: () => null }))
-// The window of a call away from its room (D571)
 jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
 jest.mock('./calls/IncomingCallBanner', () => ({
   IncomingCallBanner: () => null
@@ -216,11 +196,9 @@ jest.mock('./calls/CallFailedNotice', () => ({ CallFailedNotice: () => null }))
 jest.mock('./calls/CallDeclinedNotice', () => ({
   CallDeclinedNotice: () => null
 }))
-// The chunk of the window out of the tab, fetched by the real lazy panel
 jest.mock('./calls/PipCall', () => ({
   PipCall: () => <i data-testid="pip-call" />
 }))
-// The user is in no call
 jest.mock('./calls/useCall', () => ({
   useIsInCall: () => false,
   useCallRoomId: () => null,
@@ -229,8 +207,6 @@ jest.mock('./calls/useCall', () => ({
 jest.mock('./AssistantQuestionHost', () => ({
   AssistantQuestionHost: () => null
 }))
-// The conversation: its header buttons, its authors and threads, the toggle
-// of the list and the composer, as the props it gets let it draw them
 jest.mock('./ChatPane', () => ({
   ChatPane: ({
     roomId,
@@ -305,7 +281,6 @@ jest.mock('./ContactsScreen', () => ({
   ContactsScreen: () => null,
   ContactsList: () => <div data-testid="contacts" />
 }))
-// Create and its flows, each a chunk of its own
 jest.mock('./lazyPanels', () => ({
   ...jest.requireActual<object>('./lazyPanels'),
   prefetchPanels: () => () => undefined,
@@ -321,8 +296,6 @@ jest.mock('./EmbedBadges', () => ({ EmbedBadges: () => null }))
 jest.mock('./EmbedNotifications', () => ({
   EmbedNotifications: () => null
 }))
-// The info of a room asks for its members, media, links… once shown: each
-// room it was shown for is kept here
 const mockInfoAskedFor: string[] = []
 jest.mock('./InfoPanel', () => ({
   InfoPanel: ({
@@ -386,8 +359,6 @@ jest.mock('./QuickSwitcher', () => ({
 }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
 jest.mock('./SettingsScreen', () => ({ SettingsScreen: () => null }))
-// The conversation of a thread is not what is tested: its window is. It
-// names its thread and reads it as the real one does (the same hook)
 jest.mock('./ThreadConversation', () => ({
   ThreadConversation: ({
     roomId,
@@ -420,7 +391,6 @@ jest.mock('./ThreadConversation', () => ({
   }
 }))
 jest.mock('./PinnedBar', () => ({ PinnedBar: () => null }))
-// jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -440,14 +410,12 @@ function renderAt(path: string): (next: string) => void {
   mockHistory = []
   go(path)
   const { rerender } = renderWithTheme(<RoomsScreen />)
-  // The user goes to another address: a row of the list, a link
   return next => {
     go(next)
     rerender(themed(<RoomsScreen />))
   }
 }
 
-// jsdom has no User Timing: the mark of the time to open a room
 beforeEach(() => {
   performance.mark = () => ({}) as PerformanceMark
   performance.clearMarks = () => undefined
@@ -463,7 +431,6 @@ const unread = (
   unreadCount
 })
 
-// The windows of the threads, the newest first
 const windows = (): HTMLElement[] =>
   screen.queryAllByRole('dialog', { name: 'chat.thread' })
 
@@ -476,7 +443,6 @@ beforeEach(() => {
   mockReadOnScreen.mockResolvedValue({ ok: true })
 })
 
-// The sync changed the state: every query asks again
 const refetch = (): Promise<void> =>
   act(async () => {
     mockRefetchers.forEach(run => {
@@ -485,7 +451,6 @@ const refetch = (): Promise<void> =>
     await new Promise(resolve => setTimeout(resolve, 0))
   })
 
-// The window of a thread, named by what its conversation says
 const windowOf = (threadId: string): HTMLElement | undefined =>
   windows().find(
     each => within(each).queryByText(`thread ${threadId}`) !== null
@@ -499,9 +464,6 @@ const press = (threadId: string, name: string): void => {
   fireEvent.click(within(need(threadId)).getByRole('button', { name }))
 }
 
-// The need (Clément, 2026-11-16): a reply in a thread the user takes part in
-// folds its window down at the bottom right, with the count of the unread
-// replies, wherever the user is in the app (D3, D309, D575).
 describe('RoomsScreen and the replies of a thread the user takes part in', () => {
   it('shows the window of the thread folded, with its unread count, in another room', async () => {
     mockFetchUnreadThreads.mockResolvedValue([unread('!one:localhost', '$t1')])
@@ -596,8 +558,6 @@ describe('RoomsScreen and the replies of a thread the user takes part in', () =>
 const ONE = '!one:localhost'
 const TWO = '!two:localhost'
 
-// The need (review of the same day): an automatic window must never take the
-// place of one the user chose, nor come back against their will.
 describe('RoomsScreen: automatic windows and the user’s own', () => {
   it('never closes a window opened by hand to make room for an automatic one', async () => {
     renderAt(`/rooms/${ONE}?thread=$manual`)
@@ -629,7 +589,6 @@ describe('RoomsScreen: automatic windows and the user’s own', () => {
     renderAt(`/rooms/${ONE}`)
     await screen.findAllByRole('dialog', { name: 'chat.thread' })
     expect(windows()).toHaveLength(3)
-    // The user takes up the one that would be the first to go
     press('$t4', 'chat.restoreThread')
 
     mockFetchUnreadThreads.mockResolvedValue([
@@ -715,7 +674,6 @@ describe('RoomsScreen: the ceiling of three windows (D309, D690)', () => {
     await waitFor(() => {
       expect(windows()).toHaveLength(3)
     })
-    // $t4 is the oldest window: the first the ceiling would take
     press('$t4', 'chat.restoreThread')
 
     mockFetchUnreadThreads.mockResolvedValue([
@@ -728,7 +686,6 @@ describe('RoomsScreen: the ceiling of three windows (D309, D690)', () => {
     expect(windows()).toHaveLength(3)
     expect(windowOf('$t4')?.dataset.minimized).toBe('false')
     expect(windowOf('$t5')?.dataset.minimized).toBe('true')
-    // One of the two untouched ones went, whichever the ceiling takes first
     expect(['$t2', '$t3'].filter(id => windowOf(id))).toHaveLength(1)
   })
 })
@@ -741,7 +698,6 @@ describe('RoomsScreen: a window the user closed', () => {
     press('$t1', 'common.close')
     expect(windowOf('$t1')).toBeUndefined()
 
-    // Another thread gets a reply; the closed one still says « 1 »
     mockFetchUnreadThreads.mockResolvedValue([
       unread(ONE, '$t1'),
       unread(TWO, '$t2')
@@ -750,7 +706,6 @@ describe('RoomsScreen: a window the user closed', () => {
     expect(windowOf('$t2')).toBeDefined()
     expect(windowOf('$t1')).toBeUndefined()
 
-    // The same result again, as the sync keeps telling it
     await refetch()
     expect(windowOf('$t1')).toBeUndefined()
   })
@@ -805,7 +760,6 @@ describe('RoomsScreen: a window the user unfolded', () => {
     await screen.findAllByRole('dialog', { name: 'chat.thread' })
     press('$t1', 'chat.restoreThread')
     press('$t1', 'chat.expandThread')
-    // In the middle column: no window
     expect(windows()).toHaveLength(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'chat.shrinkThread' }))
@@ -814,9 +768,6 @@ describe('RoomsScreen: a window the user unfolded', () => {
   })
 })
 
-// The need (Clément, 2026-11-16), end to end on the screen: on a room, a reply
-// in a thread of another one folds its window with a badge; nothing is read
-// while it is folded (D575); unfolded and read, the badge goes.
 describe('RoomsScreen: a reply in a thread of another room', () => {
   const sizes = Object.getOwnPropertyDescriptor(
     Element.prototype,
@@ -824,7 +775,6 @@ describe('RoomsScreen: a reply in a thread of another room', () => {
   )
   beforeEach(() => {
     jest.spyOn(document, 'hasFocus').mockReturnValue(true)
-    // Laid out as a browser does: the content of a folded window has no height
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
       configurable: true,
       get(this: HTMLElement) {
@@ -851,7 +801,6 @@ describe('RoomsScreen: a reply in a thread of another room', () => {
     expect(folded.dataset.minimized).toBe('true')
     expect(within(folded).getByText('1')).not.toBe(null)
 
-    // Folded, it shows nothing: nothing is read, however long it waits
     fireEvent.pointerDown(document.body)
     await act(() => new Promise(resolve => setTimeout(resolve, 500)))
     expect(mockReadOnScreen).not.toHaveBeenCalled()
@@ -865,7 +814,6 @@ describe('RoomsScreen: a reply in a thread of another room', () => {
       )
     })
 
-    // The sync brings the receipt back: the thread is read
     mockFetchUnreadThreads.mockResolvedValue([])
     await refetch()
     expect(within(need('$t1')).queryByText('1')).toBe(null)

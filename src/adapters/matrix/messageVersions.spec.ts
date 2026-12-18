@@ -7,7 +7,6 @@ import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
 const AUTHOR = '@author:twake.app'
 
-/** A correction of `$m`: the new text, with the fallback « * » body. */
 const correction = (
   id: string,
   sender: string,
@@ -28,7 +27,6 @@ const correction = (
     }
   })
 
-/** A room holding the message `$m`, its server answering these corrections. */
 async function roomWith(
   server: readonly MatrixEvent[] | 'unreachable'
 ): Promise<{ room: Room; message: MatrixEvent }> {

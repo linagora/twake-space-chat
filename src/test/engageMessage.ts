@@ -1,9 +1,5 @@
 import { act, fireEvent } from '@testing-library/react'
 
-/**
- * The pointer comes onto an element: every event a browser sends, so that a
- * spec does not depend on the one the screen listens to.
- */
 export function hoverOn(element: HTMLElement): void {
   act(() => {
     fireEvent.pointerOver(element)
@@ -14,7 +10,6 @@ export function hoverOn(element: HTMLElement): void {
   })
 }
 
-/** The pointer leaves an element for the page around it. */
 export function hoverOff(element: HTMLElement): void {
   act(() => {
     fireEvent.pointerMove(element)
@@ -25,7 +20,6 @@ export function hoverOff(element: HTMLElement): void {
   })
 }
 
-/** The element, or a failure that says it is missing. */
 export const present = <T>(element: T | null | undefined): T => {
   if (element === null || element === undefined)
     throw new Error('element missing')

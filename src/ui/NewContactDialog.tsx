@@ -19,10 +19,6 @@ import { lengthHint } from './lengthHint'
 import { addressBookQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * « New contact »: a first and a last name and a Matrix id, written to the address book of
- * the user at ToM (which keeps one display name: the two names joined). Only offered with ToM (`addContact`).
- */
 export function NewContactDialog({
   onClose,
   onAdded
@@ -38,7 +34,6 @@ export function NewContactDialog({
   const [first, setFirst] = useState('')
   const [last, setLast] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  // « name:server » typed without its « @ » is read with it
   const userId = parseMatrixUserId(
     id.trim().startsWith('@') ? id : `@${id.trim()}`
   )
@@ -116,12 +111,10 @@ export function NewContactDialog({
           placeholder="@name:server"
           value={id}
           error={isIdWrong}
-          // A space when fine: the line is reserved, the buttons do not jump
           helperText={isIdWrong ? t('contacts.idInvalid') : ' '}
           slotProps={{
             htmlInput: {
               'data-testid': 'new-contact-id',
-              // A Matrix id or an e-mail, not a word to fix
               autoCapitalize: 'none',
               autoCorrect: 'off',
               spellCheck: false

@@ -1,5 +1,3 @@
-// Moderating the members of a room as the Flutter Twake Chat: read-only
-// members, the roles from the permissions, and ownership from « Edit ».
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -23,7 +21,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Bob becomes moderator from « Add » of « Assign roles », already open. */
 async function makeBobModerator({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {
@@ -68,7 +65,6 @@ test('the creator of a room v12 makes a member moderator from the permissions, n
   await openRoom({ screen }, name)
   await showRoomInfo({ screen })
 
-  // The members list holds no action on roles
   const panel = screen.getByTestId('info-panel')
   const listed = panel
     .getByTestId('member')
@@ -78,8 +74,6 @@ test('the creator of a room v12 makes a member moderator from the permissions, n
   await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
   await expect(screen.getByTestId('member-read-only')).toHaveCount(0)
 
-  // « Assign roles » lists and counts the Owners, Admins and Moderators
-  // only (D421): Bob, a member, is not there until he gets a role
   await openRoomEdit({ screen })
   await expect(screen.getByTestId('edit-assign-roles')).toContainText('1', {
     timeout: 30_000
@@ -111,28 +105,21 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await showRoomInfo({ screen })
   await openRoomEdit({ screen }, { toPermissions: true })
 
-  // Library Twake button: a real button with its icon and label
   await expect(
     screen.getByRole('button', { name: 'Add admins or moderators' })
   ).toBeVisible()
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
-  // The members are listed at once, before anything is typed
-  // Bob, the member whose role can change (the owner is listed, greyed)
   const member = dialog.getByTestId('assign-option').filter({ hasText: /bob/i })
   await expect(member).toBeVisible({ timeout: 30_000 })
-  // Those whose role cannot change are listed too, greyed with their role
   await expect(
     dialog.getByTestId('assign-option').filter({ hasText: 'Owner' }).first()
   ).toBeDisabled()
-  // The search stays in view when the list scrolls
   const searchBox = await dialog.getByTestId('assign-search').boundingBox()
   const height = await browser.evaluate(() => window.innerHeight)
   expect(searchBox !== null && searchBox.y >= 0 && searchBox.y < height).toBe(
     true
   )
-  // Flush under the header: scrolled to the end, the top edge of the list
-  // shows the search block, never a row through the padding above it
   expect(
     await browser.evaluate(() => {
       const input = document.querySelector(
@@ -158,9 +145,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   ).toBe(true)
   await member.click()
   await expect(member).toBeChecked()
-  // A ticked row shows the selected state, the tick stays
   await expect(browser).toHaveClass(member, /Mui-selected/)
-  // Bob shows in the footer, over « Next (1) »
   await expect(
     dialog.getByTestId('assign-footer').getByTestId('assign-picked-person')
   ).toHaveCount(1)
@@ -225,7 +210,6 @@ test('a member removed from the room they read no longer sees it', async ({
 
   await bobKicksAlice(roomId)
 
-  // Gone from the list, and from the screen: no message, nothing to write in
   await expect(screen.getByTestId('room-unavailable')).toBeVisible({
     timeout: 30_000
   })
@@ -278,7 +262,6 @@ test('a member banned while the room is open is told so, and not offered to join
     timeout: 30_000
   })
   await expect(banned).toContainText('Reason: Off topic')
-  // The name of the room, not a wait; nothing to join
   await expect(screen.getByRole('heading', { name })).toBeVisible()
   await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
   await expect(screen.getByRole('button', { name: 'Try to join' })).toHaveCount(
@@ -299,8 +282,6 @@ test('an empty room does not invite a read-only member to write', async ({
   await expect(screen.getByTestId('cannot-post')).toBeVisible({
     timeout: 30_000
   })
-  // About her alone: the room itself is not moderators-only
-  // The composer stays, disabled, its hint saying why
   await expect(
     screen.getByTestId('cannot-post').getByTestId('composer-input')
   ).toHaveAttribute(
@@ -397,7 +378,6 @@ test('the owner of a room below v12 makes a member Admin at 80 after a confirmat
   await expect(dialog).not.toContainText('same rights as you')
   await screen.getByTestId('confirm').click()
   await expect(bob).toContainText('Admin', { timeout: 30_000 })
-  // The owner stays Owner, and Bob's role is still a menu: she can demote him
   await expect(
     screen.getByTestId('permission-row').filter({ hasText: '@alice:localhost' })
   ).toContainText('Owner')
@@ -425,8 +405,6 @@ test('without the bans switch of the well-known, the members hold no ban and no 
   await expect(bob.getByTestId('member-remove')).toBeVisible()
   await expect(bob.getByTestId('member-ban')).toHaveCount(0)
   await expect(panel.getByTestId('banned-members')).toHaveCount(0)
-  // ponytail: the hover card of twake-mui 16 has an unnamed close button,
-  // named from 18.3: closed before the check of the page
   await browser.keyboard.press('Escape')
   await expect(screen.getByRole('button', { name: 'Copy email' })).toHaveCount(
     0
@@ -466,13 +444,11 @@ test('with the bans switch of the well-known, an owner bans a member after a con
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
   await expect(bob).toBeVisible({ timeout: 30_000 })
   await bob.hover()
-  // The hover card of the person, over the row, closes first
   await browser.keyboard.press('Escape')
   await expect(screen.getByRole('button', { name: 'Copy email' })).toHaveCount(
     0
   )
   await bob.getByTestId('member-ban').click()
-  // No reason asked
   await expect(screen.getByRole('textbox')).toHaveCount(0)
   await screen.getByTestId('confirm').click()
   await expect(bob).toHaveCount(0, { timeout: 30_000 })
@@ -509,7 +485,6 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', 
   await expect(screen.getByRole('dialog')).toContainText('You become an admin')
   await screen.getByTestId('confirm').click()
 
-  // Alice is an admin now: nothing left to hand over
   await expect(screen.getByTestId('edit-ownership')).toHaveCount(0, {
     timeout: 30_000
   })
@@ -521,8 +496,6 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', 
   await expect(
     panel.getByTestId('member').filter({ hasText: '@alice:localhost' })
   ).toContainText('Admin', { timeout: 30_000 })
-  // D680: the former owner reads Admin, never Moderator, and Bob stays the
-  // sole Owner
   await expect(
     panel.getByTestId('member').filter({ hasText: '@alice:localhost' })
   ).not.toContainText('Moderator')
@@ -601,8 +574,6 @@ test('Assign roles: one line between the two roles, none after the last, and eve
   await dialog.getByTestId('assign-next').click()
   await expect(screen.getByTestId('assign-admin')).toBeVisible()
 
-  // Measured on screen, on a desktop viewport (wider than 900 px): the gaps
-  // between the content area of the dialog and what it holds are 32 px
   const gaps = await browser.evaluate(() => {
     const content = document.querySelector(
       '[data-testid="assign-roles"] .MuiDialogContent-root'
@@ -618,19 +589,16 @@ test('Assign roles: one line between the two roles, none after the last, and eve
     if (!content || !chip || !last || !body) return null
     const area = content.getBoundingClientRect()
     const first = chip.getBoundingClientRect()
-    // The row of the last role: up to the line under it, if any
     const row = last.closest('.MuiBox-root, div')?.getBoundingClientRect()
     return {
       separators: document.querySelectorAll('[data-testid="assign-roles"] hr')
         .length,
-      // The 32 px margin is the one of the body; the chips sit inside it
       left: body.getBoundingClientRect().left - area.left,
       top: first.top - area.top,
       bottom: area.bottom - (row?.bottom ?? 0)
     }
   })
   expect(gaps).not.toBeNull()
-  // Moderator and admin: a line between them only
   expect(gaps?.separators).toBe(1)
   expect(gaps?.left).toBeGreaterThanOrEqual(31)
   expect(gaps?.left).toBeLessThanOrEqual(33)
@@ -669,7 +637,6 @@ test('Assign roles: the chips start where « Select role » does, and a role has
     ]
     const help = rows[0]?.querySelector('.MuiTypography-body2')
     if (!chip || !label || !divider || !help) return null
-    // Left edge of the text of the label, with its own padding
     const range = document.createRange()
     range.selectNodeContents(label)
     return {
@@ -700,7 +667,6 @@ test('an admin changes the role of a member from his profile, and « Permissions
   const profile = screen.getByTestId('profile-panel')
   await expect(profile).toBeVisible({ timeout: 30_000 })
 
-  // The « Role » row is the menu of « Permissions »
   await profile.getByTestId('role-select').click({ timeout: 30_000 })
   await screen.getByTestId('role-moderator').click()
   await expect(profile.getByTestId('role-select')).toContainText('Moderator', {

@@ -11,19 +11,6 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { CreatePage } from './CreatePage'
 
-/*
- * Need of 2026-11-25 (Clément): the « + » of a space row opens the Create
- * page for that space. It says for which space, its four kinds (group, feed,
- * space, broadcast) each open their form with that space chosen as parent,
- * Back returns where the user was, and inside Twake Space the same under
- * `/embed/`.
- *
- * Need of 2026-11-29 (Clément, reverses « no contacts » of D822/D852): the
- * Create page of a space (« Create in space », « New group » of its row) shows,
- * as /new does, the search field and the contacts with the recent people,
- * each opening its direct conversation, beside the four kinds.
- */
-
 const mockNavigate = jest.fn()
 const mockLocation = { pathname: '/new', search: '' }
 jest.mock('./AppFrame', () => ({
@@ -52,7 +39,6 @@ const VEXMIRA: Contact = {
   phones: [],
   avatarUrl: null
 }
-/** In the address book only: no direct room with her yet. */
 const ORLANDE: Contact = {
   ...VEXMIRA,
   userId: '@orlande:localhost',
@@ -88,7 +74,6 @@ async function renderPage(
     {},
     { directory: new InMemoryDirectory({ contacts: [VEXMIRA, ORLANDE] }) }
   )
-  // Every read of the fakes answered: what is not on screen by then never is
   for (let tick = 0; tick < 6; tick += 1) {
     await act(() => new Promise(resolve => setTimeout(resolve, 0)))
   }
@@ -96,7 +81,6 @@ async function renderPage(
 
 const inSpace = `?parent=${encodeURIComponent(SPACE)}`
 
-/** Where the last navigation went: its path and the parent it names. */
 function lastNavigation(): { path: string; parent: string | null } {
   const target = (mockNavigate.mock.calls as unknown[][]).at(-1)?.[0]
   if (typeof target !== 'string') throw new Error('no navigation')
@@ -104,7 +88,6 @@ function lastNavigation(): { path: string; parent: string | null } {
   return { path: url.pathname, parent: url.searchParams.get('parent') }
 }
 
-/** A kind reads its name, then what it makes. */
 const startsWith = (name: string): RegExp => new RegExp(`^${name}`)
 
 const KINDS = [
@@ -214,7 +197,6 @@ describe('the Create page opened for a space (the « + » of its row)', () => {
       await act(() => new Promise(resolve => setTimeout(resolve, 0)))
     }
 
-    // The typed letters are highlighted: the name is split in the markup
     const rows = screen.getAllByRole('button').map(button => button.textContent)
     expect(rows.some(text => text.includes('Orlande Brisk'))).toBe(true)
     expect(rows.some(text => text.includes('Vexmira Quill'))).toBe(false)

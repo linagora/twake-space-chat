@@ -9,11 +9,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/**
- * Budget of the time to the room list on a reload, from the start of the
- * navigation (phase 9). The list of the last session shows before the sync:
- * on the local stack it is well under; the budget catches a regression.
- */
 const ROOM_LIST_RELOAD_MS = 3000
 
 test(
@@ -43,7 +38,6 @@ test(
     recordPerf('js_loaded', jsKb, 'kB')
     recordPerf('heap_demo_after_reload', heapMb, 'MB')
     expect(shownAt).toBeGreaterThan(0)
-    // The budget is that of a developer machine: the CI runner is slower
     if (!process.env.CI) expect(shownAt).toBeLessThan(ROOM_LIST_RELOAD_MS)
   }
 )

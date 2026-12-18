@@ -4,40 +4,20 @@ import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Message } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 
-/** User id to the name the user gave that contact in their address book. */
 export type ContactNames = ReadonlyMap<string, string>
 
 const FRESH_MS = 60_000
 
-/**
- * How long a list or a view waits for the first read of the names when none
- * was kept on the device; past it they answer with Matrix names and the
- * screens read again once the names land (D302).
- */
 export const FIRST_NAMES_WAIT_MS = 300
 
-/**
- * The names the user gave their contacts, read from ToM. Once a minute old
- * they are still returned at once while a single refresh runs behind, so a
- * slow ToM never holds a view back. The last names are kept on the device
- * (`cache`) and served at once on a reload; only without them, the first
- * read waits for ToM (`readQuick`: at most `FIRST_NAMES_WAIT_MS`). The read
- * after `reset` (a change to the address book) waits as well. Empty without
- * ToM or when it fails (a failed refresh keeps the old names): Matrix names
- * then show. Only the contacts of the user carry such a name: the people of
- * the organisation, slow to read at ToM, are left out of the request. A ToM
- * without that option sends them anyway, and they are dropped here.
- */
 export function makeContactNames(deps: {
   directory: Directory | null
   cache?: ContactNamesCache
 }): {
   read: () => Promise<ContactNames>
-  /** Like `read`, but without names past `FIRST_NAMES_WAIT_MS` of waiting. */
   readQuick: () => Promise<ContactNames>
   reset: () => void
 } {
-  // Served at once, refreshed on the first read (at = 0: older than FRESH_MS)
   let last: ContactNames | null = deps.cache?.read() ?? null
   let at = 0
   let pending: Promise<ContactNames> | null = null
@@ -45,7 +25,6 @@ export function makeContactNames(deps: {
   const refresh = (): Promise<ContactNames> => {
     const mine = generation
     const keep = (names: ContactNames): ContactNames => {
-      // A reset since this started: these names may predate the change
       if (mine === generation) {
         last = names
         at = Date.now()
@@ -99,17 +78,12 @@ export function makeContactNames(deps: {
   }
 }
 
-/** The name the user gave this person, else the one Matrix gives. */
 export const nameOf = (
   names: ContactNames,
   userId: string | undefined,
   matrixName: string
 ): string => (userId ? names.get(userId) : undefined) ?? matrixName
 
-/**
- * People (members, readers, typing) under the user's names; `matrixName`
- * keeps the name Matrix gives, which a search still finds (D302).
- */
 export const renamePeople = <T extends { userId: string; name: string }>(
   people: readonly T[],
   names: ContactNames
@@ -123,7 +97,6 @@ export const renamePeople = <T extends { userId: string; name: string }>(
           : person
       })
 
-/** The room list with the direct rooms and senders under the user's names. */
 export const renameEntries = (
   entries: readonly RoomListEntry[],
   names: ContactNames
@@ -131,7 +104,6 @@ export const renameEntries = (
   names.size === 0
     ? entries
     : entries.map(entry => {
-        // A direct room named by its own m.room.name keeps that name
         const name =
           entry.room.directUserId && !entry.room.hasName
             ? names.get(entry.room.directUserId)
@@ -160,11 +132,6 @@ export const renameEntries = (
         }
       })
 
-/**
- * A message under the user's names: its sender, the author of the message
- * it quotes, who reacted, who stopped reading there and the last reply of
- * its thread.
- */
 export const renameMessage = <T extends Message>(
   message: T,
   names: ContactNames
@@ -196,7 +163,6 @@ export const renameMessage = <T extends Message>(
   }
 }
 
-/** The last reply of a thread under the user's names. */
 export const renameThread = (
   thread: ThreadSummary,
   names: ContactNames
@@ -215,7 +181,6 @@ export const renameThread = (
       }
     : thread
 
-/** The messages under the user's names. */
 export const renameSenders = <T extends Message>(
   messages: readonly T[],
   names: ContactNames

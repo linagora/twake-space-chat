@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// The quick row of the hover is drawn inside the bubble of the message (D493),
-// through a portal that reads the box of the bubble. If that box is never
-// told, the row would vanish without any error: these specs watch what shows.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
@@ -56,7 +53,6 @@ function renderMessage(isOwn: boolean, messageActions: MessageActions): void {
       messages: { [ROOM]: [message] }
     })
   )
-  // The toolbar is mounted for the message the pointer is on
   hoverOn(screen.getByTestId('message'))
 }
 
@@ -83,8 +79,6 @@ describe.each([
   })
 })
 
-// How far the row starts from the left edge of the bubble: its `left` plus its
-// left margin, whichever the code uses (jsdom has no layout: the style is read)
 const startOffset = (row: HTMLElement): number => {
   const style = getComputedStyle(row)
   return (px(style.left) || 0) + (px(style.marginLeft) || 0)
@@ -138,8 +132,6 @@ describe('ImageAlbum, the quick row of a tile', () => {
     const inTiles = rows.filter(row =>
       row.closest('[data-testid="album-tile"]')
     )
-    // Each tile keeps its own row inside it; the bubble has exactly one more,
-    // outside the tiles (#1246)
     expect(inTiles).toHaveLength(messages.length)
     for (const tile of screen.getAllByTestId('album-tile')) {
       expect(

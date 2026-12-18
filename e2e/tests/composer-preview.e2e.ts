@@ -5,18 +5,10 @@ import { expectNoAxeViolations } from './a11y'
 import { type Fixtures, openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/**
- * Settings › Appearance › « Markdown preview » (Clément, 2026-11-25): the eye
- * of the composer shows only once it is on, a choice of the device, off by
- * default. Two cards, « Off » and « On », each with its picture (Clément,
- * 2026-11-25, later). Each test that turns it on turns it off again before
- * it ends: the browser keeps it for the tests that follow.
- */
 async function setMarkdownPreview(
   { screen }: Pick<Fixtures, 'screen'>,
   on: boolean
@@ -31,9 +23,6 @@ async function setMarkdownPreview(
   await expect(card).toBeChecked()
 }
 
-// Hidden by default (Clément, 2026-11-25): no eye until the user turns
-// « Markdown preview » on in Settings › Appearance, then the eye is there
-// without a reload; off again, it leaves.
 test('the eye of the preview shows only once « Markdown preview » is on in the settings', async ({
   app,
   browser,
@@ -45,7 +34,6 @@ test('the eye of the preview shows only once « Markdown preview » is on in the
   await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
 
-  // Off on a device that never chose: no eye, even with Markdown typed
   await input.click()
   await input.pressSequentially('Salut **ça va** ?')
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
@@ -65,12 +53,10 @@ test('the eye of the preview shows only once « Markdown preview » is on in the
   await openRoom({ screen }, name)
   const eye = screen.getByTestId('composer-preview-toggle')
   await expect(eye).toBeVisible()
-  // The draft typed before may come back: the field holds this alone
   await screen.getByTestId('composer-input').fill('**oui**')
   await eye.click()
   await expect(screen.getByTestId('composer-preview')).toHaveText('oui')
 
-  // Off again: the eye leaves
   await setMarkdownPreview({ screen }, false)
   await screen.getByTestId('nav-chat').click()
   await openRoom({ screen }, name)
@@ -79,10 +65,6 @@ test('the eye of the preview shows only once « Markdown preview » is on in the
   await expect(screen.getByTestId('composer-preview')).toHaveCount(0)
 })
 
-// The Markdown preview of the composer (asked by Clément, 2026-11-25): the
-// eye, once « Markdown preview » is on, shows the message as the bubble
-// will, read-only; pressed again, the raw Markdown is back, unchanged, the
-// caret in the field.
 test('the eye shows the message rendered, then gives the raw Markdown back to edit', async ({
   app,
   browser,
@@ -97,7 +79,6 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
   const input = screen.getByTestId('composer-input')
   const eye = screen.getByTestId('composer-preview-toggle')
 
-  // Nothing to preview yet
   await expect(eye).toBeVisible()
   await expect(eye).toBeDisabled()
 
@@ -113,7 +94,6 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
   await expect(preview).toBeVisible()
   await expect(preview).toHaveText('Salut ça va ?')
   await expect(screen.getByTestId('composer-input')).toHaveCount(0)
-  // Bold shown as bold, as the bubble draws it
   expect(
     await browser.evaluate(
       () =>
@@ -130,7 +110,6 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
   )
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 
-  // A click on the preview goes back to editing too
   await eye.click()
   await screen.getByTestId('composer-preview').click()
   await expect(screen.getByTestId('composer-input')).toBeFocused()
@@ -138,7 +117,6 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
     'Salut **ça va** ?'
   )
 
-  // Sent from the preview: the message goes, the preview is off
   await eye.click()
   await screen.getByTestId('composer-send').click()
   await expect(
@@ -151,9 +129,6 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
   await setMarkdownPreview({ screen }, false)
 })
 
-// Clément, 2026-11-25 (reverses D807, back to D803): the eye sits in the row
-// of the tool buttons, right after « Aa », before the smiley, under the
-// text; nothing at the top right of the text any more.
 test('the eye sits in the row of tools right after « Aa »', async ({
   app,
   browser,
@@ -177,17 +152,14 @@ test('the eye sits in the row of tools right after « Aa »', async ({
   const emoji = (await screen.getByTestId('composer-emoji').boundingBox())!
   const text = (await input.boundingBox())!
   const before = (await eye.boundingBox())!
-  // One row with « Aa »: same middle line, under the text
   const middle = (box: { y: number; height: number }): number =>
     box.y + box.height / 2
   expect(Math.abs(middle(before) - middle(aa))).toBeLessThanOrEqual(2)
   expect(before.y).toBeGreaterThanOrEqual(text.y + text.height - 1)
-  // Right after « Aa », before the smiley, nothing between them
   expect(before.x).toBeGreaterThanOrEqual(aa.x + aa.width - 1)
   expect(before.x - (aa.x + aa.width)).toBeLessThan(12)
   expect(before.x + before.width).toBeLessThanOrEqual(emoji.x + 1)
 
-  // On: the eye stays in its place, to go back
   await eye.click()
   await expect(screen.getByTestId('composer-preview')).toBeVisible()
   const during = (await eye.boundingBox())!
@@ -195,17 +167,12 @@ test('the eye sits in the row of tools right after « Aa »', async ({
   await eye.click()
   await expect(screen.getByTestId('composer-input')).toBeVisible()
 
-  // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('markdown-preview-off').click()
   await expect(screen.getByTestId('markdown-preview-off')).toBeChecked()
 })
 
-// Clément, 2026-11-25 (later): « Markdown preview » shows what it does, as
-// the other choices of the page: two cards, « Off » with the Markdown as
-// typed, « On » with the message formatted as the eye draws it. The cards
-// are pictures: inert, nothing in them is read or takes the focus.
 test('« Markdown preview » is two cards, « On » showing the message formatted', async ({
   app,
   browser,
@@ -237,7 +204,6 @@ test('« Markdown preview » is two cards, « On » showing the message formatte
       offFormatted: offPicture?.querySelector('strong, em') !== null,
       onBold: formatted?.querySelector('strong')?.textContent ?? null,
       onItalic: formatted?.querySelector('em')?.textContent ?? null,
-      // Side by side on a wide screen, each picture in sight
       offShown: (offPicture?.getBoundingClientRect().height ?? 0) > 0,
       onShown: (onPicture?.getBoundingClientRect().height ?? 0) > 0
     }
@@ -249,8 +215,6 @@ test('« Markdown preview » is two cards, « On » showing the message formatte
   expect(pictures.offShown).toBe(true)
   expect(pictures.onShown).toBe(true)
 
-  // Choosing a card is choosing: « On », then back to « Off » for the tests
-  // that follow in this browser
   await screen.getByTestId('markdown-preview-on').click()
   await expect(screen.getByTestId('markdown-preview-on')).toBeChecked()
   await expect(off).not.toBeChecked()
@@ -258,8 +222,6 @@ test('« Markdown preview » is two cards, « On » showing the message formatte
   await expect(off).toBeChecked()
 })
 
-// « / » at the start of a line lists the block formats (Quentin, 2026-11-25):
-// « /code » then Enter opens the code card of D35, nothing is sent.
 test('« /code » then Enter opens the code card, nothing sent', async ({
   app,
   browser,

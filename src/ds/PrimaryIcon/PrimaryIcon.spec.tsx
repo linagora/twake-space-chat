@@ -5,11 +5,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { PrimaryIcon } from './PrimaryIcon'
 
-/*
- * « Create a meeting » of the « AI » submenu showed a filled blue square: the
- * icon draws a transparent box (`fill="none"`) under its glyph, and the fill
- * of the primary colour painted it.
- */
 describe('PrimaryIcon', () => {
   it('leaves the transparent box of an icon unfilled, and fills its glyph', () => {
     const { container } = renderWithTheme(

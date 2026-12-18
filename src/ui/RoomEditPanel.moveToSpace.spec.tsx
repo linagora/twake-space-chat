@@ -13,12 +13,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomEditPanel } from './RoomEditPanel'
 
-// « Move to a Space » in the edit of a room. Assumed contract: a button named
-// « Move to a Space » (test id `edit-room-move`) opens a dialog of the same
-// name holding `role="tree"` with a `role="treeitem"` per space (`aria-level`
-// = depth + 1, `aria-current="true"` on the current parent) and a « No space »
-// treeitem. Choosing one moves at once and closes the dialog.
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -48,9 +42,7 @@ function render({
   isSpace?: boolean
   strict?: boolean
   addable?: string[]
-  /** Rooms whose rights have not come back yet */
   pending?: string[]
-  /** False while the room is not in the room list yet */
   isListed?: boolean
 } = {}): InMemoryRoomManagement {
   window.matchMedia = ((query: string) => ({
@@ -77,7 +69,6 @@ function render({
   const fetchPermissions = management.fetchPermissions.bind(management)
   management.fetchPermissions = id =>
     pending.includes(id) ? new Promise(() => undefined) : fetchPermissions(id)
-  // Gamma: the user may not add children
   const Wrap = strict
     ? StrictMode
     : ({ children }: { children: ReactElement }) => children
@@ -359,7 +350,6 @@ describe('RoomEditPanel: Move to a Space', () => {
     expect(row.textContent).toBe('Move to a Space')
   })
 
-  // Waits for the open transition and the FocusTrap of MUI's Modal to run.
   const settle = (): Promise<void> =>
     act(async () => {
       await new Promise(resolve => setTimeout(resolve, 600))
@@ -392,7 +382,6 @@ describe('RoomEditPanel: Move to a Space', () => {
     const dialog = await open()
     await settle()
 
-    // the room list refreshes behind the dialog (a move elsewhere, a sync)
     await act(async () => {
       await Promise.resolve()
     })

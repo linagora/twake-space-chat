@@ -24,7 +24,6 @@ export type IgnorePerson = (
   input: InputMethod
 ) => Promise<Result<'request_failed'>>
 
-/** Hides the messages of a person, or shows them again. */
 export function makeIgnorePerson({
   timelines,
   analytics
@@ -32,7 +31,6 @@ export function makeIgnorePerson({
   timelines: Pick<Timelines, 'saveIgnoredUser'>
   analytics: Analytics
 }): IgnorePerson {
-  // Who is ignored is personal: never tracked
   return (userId, isIgnored, input) =>
     tracked(
       analytics,
@@ -59,7 +57,6 @@ export type ReportMessage = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Sends a message to the administrators of the homeserver, with a reason. */
 export function makeReportMessage({
   messageSender,
   analytics
@@ -67,7 +64,6 @@ export function makeReportMessage({
   messageSender: Pick<MessageSender, 'saveReport'>
   analytics: Analytics
 }): ReportMessage {
-  // The reason is content: only whether there is one
   return (roomId, messageId, reason, input) =>
     tracked(
       analytics,
@@ -89,7 +85,6 @@ export type ForwardMessage = (
   input: InputMethod
 ) => Promise<Result<SendMessageError>>
 
-/** Sends a message, text or file, to another conversation. */
 export function makeForwardMessage({
   messageSender,
   analytics
@@ -123,7 +118,6 @@ export type SetPinned = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Pins messages for every member of the room, or unpins them, in one update. */
 export function makeSetPinned({
   chatRepository,
   analytics
@@ -163,7 +157,6 @@ export type SetSaved = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Saves a message for the user alone (account data), or forgets it. */
 export function makeSetSaved({
   accountPrefs,
   analytics
@@ -186,7 +179,6 @@ export type FetchMessageVersions = (
   input: InputMethod
 ) => Promise<readonly MessageVersion[]>
 
-/** What a corrected message said before, as « Edited » promises. */
 export function makeFetchMessageVersions({
   timelines,
   analytics
@@ -212,7 +204,6 @@ export type FetchMessageReaders = (
   input: InputMethod
 ) => Promise<readonly MessageReader[]>
 
-/** Who has read a message, beyond the double tick. */
 export function makeFetchMessageReaders({
   timelines,
   analytics

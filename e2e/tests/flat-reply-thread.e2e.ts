@@ -1,7 +1,3 @@
-// « All on the left » (Clément, 2026-12-07, design UG1C3sNohy7E9KMyKpDzsh): a
-// reply shows its recall line ABOVE the name and time of the message, and the
-// line opens the quoted message; the thread of a root is a button at the text
-// edge with its count, that opens the thread.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -40,13 +36,11 @@ test('with all bubbles on the left, a reply shows its recall line above the name
   await expect(row).toBeVisible({ timeout: 30_000 })
   const quote = row.getByTestId('message-quote')
   await expect(quote).toContainText(quoted, { timeout: 30_000 })
-  // The line stands above the name and the time
   const quoteBox = (await quote.boundingBox())!
   const headerBox = (await row.getByTestId('message-header').boundingBox())!
   expect(quoteBox.y + quoteBox.height).toBeLessThanOrEqual(headerBox.y + 1)
   expect(quoteBox.height).toBeGreaterThanOrEqual(24)
 
-  // The whole line is the control that goes to the quoted message
   await quote.click()
   await expect(browser).toHaveURL(/\?event=/)
   await expect(
@@ -82,7 +76,6 @@ test('with all bubbles on the left, the thread of a root is a button with its co
   await expect(card).toBeVisible({ timeout: 30_000 })
   await expect(card).toContainText(/2 comments/)
   await expect(card).toContainText(/Last reply/)
-  // Content width, at the edge of the text, 32 px high at least
   const cardBox = (await card.boundingBox())!
   const textBox = (await row.getByText(rootText).boundingBox())!
   const rowBox = (await row.boundingBox())!
@@ -94,8 +87,6 @@ test('with all bubbles on the left, the thread of a root is a button with its co
   await expect(screen.getByRole('dialog', { name: 'Thread' })).toBeVisible()
 })
 
-// Need (Clément, 2026-12-14): on a phone the thread button wraps on two lines;
-// « Last reply <when> » is left out below 769 px so that all stays on one line.
 test('on a phone the thread button of a root shows no last reply and stays on one line', async ({
   app,
   browser,
@@ -124,7 +115,6 @@ test('on a phone the thread button of a root shows no last reply and stays on on
   await expect(card).toBeVisible({ timeout: 30_000 })
   await expect(card).toContainText(/1 comment/)
   await expect(card.getByText(/Last reply/)).toBeHidden()
-  // One line: 32 px pill, far below two stacked lines of text
   const cardBox = (await card.boundingBox())!
   expect(cardBox.height).toBeLessThan(44)
 })

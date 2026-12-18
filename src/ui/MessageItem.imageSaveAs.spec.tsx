@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1254: « Save image as… » on the image of the media viewer saved a
-// .json file with a generated name. Chrome fetches that URL again, outside
-// the service worker, so a homeserver media URL (authenticated media) comes
-// back as the JSON error « M_MISSING_TOKEN ». Need: what the browser is given
-// to save must be the image itself, a blob URL typed as an image, never the
-// authenticated URL of the homeserver.
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -21,7 +15,6 @@ jest.mock('react-router', () => ({
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
-// The service worker controls the page: the media URL of the homeserver streams
 jest.mock('./mediaWorker', () => ({
   ...jest.requireActual<object>('./mediaWorker'),
   canStreamMedia: () => true
@@ -47,7 +40,6 @@ beforeEach(() => {
   stubMediaBrowser()
 })
 
-/** The image of an unencrypted room, opened in the media viewer. */
 async function openViewer(): Promise<HTMLElement> {
   const message = aMessage({ id: '$i', text: '', attachment: photo, sentAt: 1 })
   const repository = new InMemoryChatRepository({
@@ -65,7 +57,6 @@ async function openViewer(): Promise<HTMLElement> {
     />,
     repository
   )
-  // The image opens once it is there
   await waitFor(() => {
     expect(document.querySelector('img[src]')).not.toBeNull()
   })

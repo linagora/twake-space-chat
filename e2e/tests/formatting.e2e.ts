@@ -6,7 +6,6 @@ import { unfoldFormats } from './composerTools'
 import { type Fixtures, openRoom, signIn } from './flows'
 import { aliceSaysFormatted, bobReadsLastContent, createRoom } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -18,7 +17,6 @@ test('a message with a table shows a table, which scrolls inside its bubble on a
 }) => {
   const name = `Table ${String(Date.now())}`
   const roomId = await createRoom(name, 'a table is coming')
-  // Eight columns of one word with nothing to break at: wider than a phone
   const columns = Array.from({ length: 8 }, (_, i) => `Column${String(i)}`)
   const cells = columns.map((_, i) => `unbreakablevalue${String(i)}`)
   await aliceSaysFormatted(
@@ -56,7 +54,6 @@ test('a message with a table shows a table, which scrolls inside its bubble on a
     )
       chain.push(element)
     const scroller = chain.find(scrollsAcross)
-    // The end of the table is reached by scrolling
     if (scroller) scroller.scrollLeft = scroller.scrollWidth
     const around = bubble.getBoundingClientRect()
     const last = [...table.querySelectorAll('td')].at(-1)!
@@ -64,7 +61,6 @@ test('a message with a table shows a table, which scrolls inside its bubble on a
       scrollsInBubble: scroller !== undefined && bubble.contains(scroller),
       lastCellReached: last.getBoundingClientRect().right <= around.right + 1,
       bubbleOnScreen: around.left >= 0 && around.right <= window.innerWidth,
-      // Nothing around the bubble scrolls sideways: list, pane, page
       outsideScrolls: chain
         .filter(element => element !== bubble && element.contains(bubble))
         .some(scrollsAcross),
@@ -90,20 +86,16 @@ test('a user formats a message from the toolbar and sends a code block', async (
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
-  // Opening a room puts the caret in its message field, as in Slack
   await expect(input).toBeFocused()
 
-  // Folded: no bar over the text, « Aa » in the row under it
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
-  // « Aa » unfolds every format at once, in that row, without the lists
   await unfoldFormats(screen)
   await expect(screen.getByTestId('format-code_block')).toBeVisible()
   await expect(screen.getByTestId('format-quote')).toBeVisible()
   await expect(screen.getByTestId('format-bullet_list')).toHaveCount(0)
   await expect(screen.getByTestId('format-ordered_list')).toHaveCount(0)
   await expect(screen.getByTestId('composer-formatting-more')).toHaveCount(0)
-  // A second click folds them again, and the composer keeps its height
   const height = (await screen.getByTestId('composer-field').boundingBox())!
     .height
   await screen.getByTestId('composer-formatting-toggle').click()
@@ -112,19 +104,15 @@ test('a user formats a message from the toolbar and sends a code block', async (
     (await screen.getByTestId('composer-field').boundingBox())!.height
   ).toBe(height)
   await unfoldFormats(screen)
-  // Nothing selected: the marks go around the caret
   await input.click()
   await screen.getByTestId('format-bold').click()
   await input.pressSequentially('loud')
   await expect(input).toHaveText('**loud**')
-  // Past the closing marks (End does nothing in the browser of the suite)
   await input.press('ArrowRight')
   await input.press('ArrowRight')
-  // The code block is a card of its own, in the font of code, as in Slack
   await screen.getByTestId('format-code_block').click()
   const code = screen.getByTestId('composer-code')
   await expect(code).toBeFocused()
-  // No blank line under the card while it is written in
   await expect(screen.getByTestId('composer-text')).toBeHidden()
   await code.pressSequentially('def f():')
   await code.press('Enter')
@@ -160,7 +148,6 @@ test('a code block opens in a windowed full screen, from a button on its hover',
   await screen.getByTestId('composer-send').click()
 
   const message = screen.getByTestId('message').filter({ hasText: 'def f():' })
-  // No button until the pointer is over the code block
   await expect(screen.getByTestId('code-expand')).toHaveCount(0)
   await message.locator('pre').hover()
   await screen.getByTestId('code-expand').click()
@@ -171,8 +158,6 @@ test('a code block opens in a windowed full screen, from a button on its hover',
   await expect(screen.getByTestId('code-expand-dialog')).toHaveCount(0)
 })
 
-// Clément, 2026-11-20: in the window of the code, a long line wraps, Copy
-// copies the code and Ctrl+A / Cmd+A selects the code alone, not the page
 test('the window of a code block wraps a long line, copies it and selects it alone', async ({
   app,
   browser,
@@ -182,7 +167,6 @@ test('the window of a code block wraps a long line, copies it and selects it alo
   await createRoom(name, 'a long line')
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
-  // One unbroken token, no space nor hyphen to break at: wider than any screen
   const line = `total=${'abcdefgh'.repeat(40)}`
   await screen.getByTestId('composer-input').click()
   await unfoldFormats(screen)
@@ -190,7 +174,6 @@ test('the window of a code block wraps a long line, copies it and selects it alo
   await screen.getByTestId('composer-code').pressSequentially(line)
   await screen.getByTestId('composer-send').click()
 
-  // One selector: the runner has no chained locator
   await browser
     .locator('[data-testid="message"]:has-text("total=") pre')
     .hover()
@@ -198,7 +181,6 @@ test('the window of a code block wraps a long line, copies it and selects it alo
   await expect(screen.getByTestId('code-expand-dialog')).toBeVisible()
   const pre = '[data-testid="code-expand-dialog"] pre'
   await expect(browser.locator(pre)).toHaveText(line)
-  // Wrapped: nothing to scroll sideways
   expect(
     await browser.evaluate(selector => {
       const code = document.querySelector(selector)
@@ -206,8 +188,6 @@ test('the window of a code block wraps a long line, copies it and selects it alo
     }, pre)
   ).toBe(true)
 
-  // The clipboard of the browser of the suite may refuse a write: the page
-  // records it instead, to check the text that went
   await browser.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -228,17 +208,14 @@ test('the window of a code block wraps a long line, copies it and selects it alo
       () => (window as unknown as { copiedCode?: string }).copiedCode
     )
   ).toBe(line)
-  // Back to « Copy the code » after a moment
   await expect(copy).toHaveAccessibleName('Copy the code', { timeout: 5_000 })
 
-  // The focus is in the window (on Copy): Ctrl+A, then Cmd+A, select the code
   const selection = (): Promise<string> =>
     browser.evaluate(() => {
       const selected = window.getSelection()
       const code = document.querySelector(
         '[data-testid="code-expand-dialog"] pre'
       )
-      // The code of the window, not the same text in the message behind it
       return code?.contains(selected?.anchorNode ?? null)
         ? (selected?.toString() ?? '')
         : 'outside the window'
@@ -252,8 +229,6 @@ test('the window of a code block wraps a long line, copies it and selects it alo
   }
 })
 
-// Clément, 2026-11-08 (reverses the opening of 2026-11-06): « ```code »
-// stays text, the card appears when the closing « ``` » is typed
 test('typing « ```code``` » makes a code card at the closing fence, sent as a code block', async ({
   app,
   browser,
@@ -266,10 +241,8 @@ test('typing « ```code``` » makes a code card at the closing fence, sent as a 
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('```code')
-  // Still open: text as typed, no card
   await expect(input).toHaveText('```code')
   await expect(screen.getByTestId('composer-code-card')).toHaveCount(0)
-  // The closing « ``` » makes the card, the caret in the text after it
   await input.pressSequentially('```')
   const code = screen.getByTestId('composer-code')
   await expect(code).toHaveValue('code')
@@ -282,14 +255,6 @@ test('typing « ```code``` » makes a code card at the closing fence, sent as a 
     .toBe('<pre><code>code</code></pre>')
 })
 
-// Clément, 2026-11-07: « see ```test``` » typed must give the text, then a
-// card holding « test », never inline chips, a card under the raw text or a
-// stray backtick. He types on US International, where the backtick is a dead
-// key: the runner has no composition (no CDP, `browser.keyboard` is press and
-// type only), so the dead keys are covered by Composer.spec.tsx alone; here
-// the plain keys, typed in one go through the keyboard of the page.
-// « see ```test``` » then « after », typed in one go: the keys go where the
-// caret is, as a person goes on typing
 const typeSeeTestAfter = async (fixtures: Fixtures): Promise<string> => {
   const { screen, browser } = fixtures
   const name = `Fence after text ${String(Date.now())}`
@@ -321,17 +286,13 @@ test('typing « see ```test``` » keeps the text, makes a card of « test », an
   const roomId = await typeSeeTestAfter({ app, browser, screen })
   await screen.getByTestId('composer-send').click()
 
-  // The space typed before the fence is no part of the need
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
     .toMatch(/^see\s*<pre><code>test<\/code><\/pre>after$/)
 })
 
-// What Clément sees, judged on the pixels on top of the checks above: a
-// backtick drawn at a size of zero (D332) is in the text, not on screen
 test(
   'typing « see ```test``` » looks like text, a code card, then text, judged by an agent',
-  // The agent needs an OpenRouter key (e2e/.env, or a CI secret)
   {
     skip: process.env.OPENROUTER_API_KEY
       ? false
@@ -370,7 +331,6 @@ test('the code button opens an empty chip, the caret in it, no backtick shown', 
   const chip = input.getByRole('code')
   await expect(chip).toBeVisible()
   await expect(chip).toHaveText('')
-  // The backticks are in the text but take no room
   const ticks = await browser.evaluate(() =>
     [
       ...document.querySelectorAll('[data-testid="composer-input"] [data-tick]')
@@ -394,8 +354,6 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('run `npm test` then')
-  // The Markdown stays the text; the chip is in the font of code, the
-  // backticks take no room, what follows the closing one is out of the chip
   await expect(input).toHaveText('run `npm test` then')
   await expect(input.getByRole('code')).toHaveText('npm test')
   const styles = await browser.evaluate(() => {
@@ -417,7 +375,6 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
     .toBe('run <code>npm test</code> then')
-  // Sent, the code keeps the orange of the composer, as in Slack
   await expect(
     screen.getByTestId('message-bubble').getByRole('code')
   ).toHaveText('npm test')
@@ -455,7 +412,6 @@ test('a chip does not make the line taller, and the code card has room around it
   await expect(input.getByRole('code')).toHaveCount(0)
   expect(await height()).toBe(plain)
 
-  // The card keeps 8 px from the edges of the field and 12 px before its text
   await screen.getByTestId('format-code_block').click()
   const code = screen.getByTestId('composer-code')
   await code.pressSequentially('dwwdw')
@@ -473,9 +429,6 @@ test('a chip does not make the line taller, and the code card has room around it
   expect(gaps[1]).toBe(8)
 })
 
-// A colleague typed a list with indented sub-items in Chat: the indentation
-// was lost and they sent it from Element. The nested list now shows in the
-// message and goes out as nested ul / li.
 test('typing a list with indented sub-items sends a nested list', async ({
   app,
   browser,
@@ -503,7 +456,6 @@ test('typing a list with indented sub-items sends a nested list', async ({
     .getByTestId('message')
     .filter({ hasText: 'answer two' })
   await expect(message).toBeVisible({ timeout: 30_000 })
-  // Two items in the outer list, each holding a list of its own answer
   await expect(message.getByRole('list')).toHaveCount(3)
   await expect(message.getByRole('listitem')).toHaveCount(4)
   const outer = message.getByRole('list').first()
@@ -517,10 +469,6 @@ test('typing a list with indented sub-items sends a nested list', async ({
     )
 })
 
-// Clément, 2026-12-03: a table that has to be scrolled cannot be understood.
-// A message with a table may be as wide as the column allows (a message
-// without one keeps its width), and each table opens in a window as a code
-// block does, its header row staying in view. Tables only, not all markdown.
 const tableHtml = (columns: number, rows: number): string =>
   `<table><caption>Servers</caption><thead><tr>${Array.from({ length: columns }, (_, i) => `<th>Column${String(i)}</th>`).join('')}</tr></thead><tbody>${Array.from(
     { length: rows },
@@ -535,7 +483,6 @@ test('a message with a table is as wide as the column allows, the page never scr
 }) => {
   const name = `Table wide ${String(Date.now())}`
   const roomId = await createRoom(name, 'wide tables')
-  // About 20 words: longer than the cap of 520 px of an ordinary bubble
   const words = Array.from({ length: 40 }, () => 'wordy').join(' ')
   await aliceSaysFormatted(roomId, words, `<p>${words}</p>`)
   await aliceSaysFormatted(
@@ -568,13 +515,11 @@ test('a message with a table is as wide as the column allows, the page never scr
       pageFits: document.documentElement.scrollWidth <= window.innerWidth
     }
   })
-  // Wider than the cap of a message without a table, within the column
   expect(layout.plain).toBeLessThanOrEqual(560)
   expect(layout.table).toBeGreaterThan(layout.plain + 80)
   expect(layout.tableRight).toBeLessThanOrEqual(layout.listRight + 1)
   expect(layout.pageFits).toBe(true)
 
-  // Each of the two tables has a button; it shows on hover and on the keyboard
   const shown = (): Promise<boolean[]> =>
     browser.evaluate(() =>
       [...document.querySelectorAll('[data-testid="table-expand"]')].map(
@@ -590,7 +535,6 @@ test('a message with a table is as wide as the column allows, the page never scr
   await browser.locator('[data-table-scroll]').first().hover()
   expect((await shown())[0]).toBe(true)
 
-  // Keyboard only: Tab into the box of the table, then to its button, Enter
   await browser.locator('[data-testid="composer-input"]').hover()
   await browser.locator('[data-table-scroll]').first().focus()
   expect((await shown())[0]).toBe(true)
@@ -605,12 +549,9 @@ test('a message with a table is as wide as the column allows, the page never scr
   await expect(dialog.getByRole('table')).toHaveCount(1)
   await expect(dialog.getByRole('columnheader')).toHaveCount(5)
   await expect(dialog.getByText('Servers')).toBeVisible()
-  // No Copy in the window of a table
   await expect(screen.getByTestId('code-expand-copy')).toHaveCount(0)
-  // The second table opens from its own button
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('table-expand-dialog')).toHaveCount(0)
-  // The focus is back on the button
   await expect(button).toBeFocused()
   await screen.getByTestId('table-expand').nth(1).click()
   await expect(
@@ -636,7 +577,6 @@ test('the window of a table keeps its header row in view, scrolls a wide table w
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
   await expect(screen.getByRole('table')).toBeVisible({ timeout: 30_000 })
-  // A screen without hover: the button is there without a pointer
   await screen.getByTestId('table-expand').click()
   await expect(screen.getByTestId('table-expand-dialog')).toBeVisible()
 
@@ -654,7 +594,6 @@ test('the window of a table keeps its header row in view, scrolls a wide table w
     return {
       areaScrollsSideways: area.scrollWidth > area.clientWidth + 1,
       areaScrollsDown: area.scrollHeight > area.clientHeight + 1,
-      // Not shrunk to the width of the window
       tableWider: before > frame.width,
       headerInView: header.top >= frame.top - 1 && header.top <= frame.top + 4,
       stuck: area.scrollTop > 0,
@@ -669,8 +608,6 @@ test('the window of a table keeps its header row in view, scrolls a wide table w
     stuck: true,
     pageFits: true
   })
-  // The cells keep what they have in the message (padding, alignment, header
-  // weight), real pixels here: the window once lost them to a local rule
   const cellStyles = await browser.evaluate(() => {
     const read = (root: ParentNode, tag: string): string[] => {
       const style = getComputedStyle(root.querySelector(tag)!)
@@ -694,7 +631,6 @@ test('the window of a table keeps its header row in view, scrolls a wide table w
     }))
   })
   for (const { message, window } of cellStyles) expect(window).toEqual(message)
-  // The scroll area takes the keyboard: Tab from the close button lands on it
   await screen.getByTestId('table-expand-close').focus()
   await browser.keyboard.press('Tab')
   expect(

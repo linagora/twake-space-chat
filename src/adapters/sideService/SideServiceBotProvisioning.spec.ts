@@ -13,7 +13,6 @@ const HOME_URL = `${MY_BOT_URL}/home`
 const ROOM_ID = '!dm:localhost'
 const TIMING = { requestTimeoutMs: 50, retryDelayMs: 10, maxAttempts: 4 }
 
-/** A request that only ends when its signal aborts it, as `fetch` does. */
 function hang(_url: unknown, init?: RequestInit): Promise<Response> {
   return new Promise((_resolve, reject) => {
     init?.signal?.addEventListener('abort', () => {
@@ -35,7 +34,6 @@ function provisioning(): SideServiceBotProvisioning {
   return new SideServiceBotProvisioning('https://side', openId(), TIMING)
 }
 
-/** With the waits of the app: the tests that use it run a fake clock. */
 function provisioningOfTheApp(): SideServiceBotProvisioning {
   return new SideServiceBotProvisioning('https://side', openId())
 }
@@ -92,7 +90,6 @@ describe('SideServiceBotProvisioning', () => {
       fetchMock.mockImplementation(() => Promise.resolve(answer(200, BOT)))
       const harness = provisioning()
 
-      // Two screens at once, then another one later
       const atOnce = await Promise.all([
         harness.fetchMyBot(),
         harness.fetchMyBot()

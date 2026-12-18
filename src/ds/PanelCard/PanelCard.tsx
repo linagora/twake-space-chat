@@ -1,6 +1,3 @@
-// Local design system: a white card of the info panel holding sections
-// (title above content), separated by lines, as in the mockups. Candidate for
-// twake-ui.
 import {
   Fragment,
   useId,
@@ -19,14 +16,10 @@ import {
 
 export interface PanelSection {
   title: string
-  /** Before the title and content, in the margin (Contact info, D188). */
   icon?: ReactNode
   content: ReactNode
-  /** A control beside the content (copy button). */
   action?: ReactNode
-  /** A control on a line of its own under the content, at the right. */
   footer?: ReactNode
-  /** The title at the start and the content at the end, on one line. */
   isInline?: boolean
 }
 
@@ -37,7 +30,6 @@ const oneLine = {
   whiteSpace: 'nowrap'
 } as const
 
-/** The white rounded surface of the panel's cards (outlined in Twake Space, D158). */
 export function PanelSurface({
   children,
   isFlush = false,
@@ -45,9 +37,7 @@ export function PanelSurface({
   'data-testid': testId
 }: {
   children: ReactNode
-  /** Rows that bring their own margins (`ListRows`): no padding of its own. */
   isFlush?: boolean
-  /** Rows whose hover fills the card, cut by its corners. */
   isEdgeToEdge?: boolean
   'data-testid'?: string
 }): ReactElement {
@@ -69,7 +59,6 @@ export function PanelSurface({
   )
 }
 
-/** A row of the card that does something: icon, label, red when it is final. */
 export function PanelAction({
   icon,
   label,
@@ -83,15 +72,12 @@ export function PanelAction({
   icon: ReactNode
   label: string
   isDanger?: boolean
-  /** A line under the label, in the grey of secondary text. */
   hint?: string
-  /** At the end of the row (a chevron, a count). */
   trailing?: ReactNode
   disabled?: boolean
   onClick: () => void
   'data-testid'?: string
 }): ReactElement {
-  // With a hint the name stays the label and the hint is the description
   const labelId = useId()
   const hintId = useId()
   return (
@@ -113,8 +99,6 @@ export function PanelAction({
       }}
     >
       {icon}
-      {/* One line, cut by an ellipsis, whole on hover: a name from another
-          client can be a paragraph (D353) */}
       <Box sx={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
         <Box component="span" id={labelId} title={label} sx={oneLine}>
           {label}
@@ -145,7 +129,6 @@ export function PanelCard({
   children
 }: {
   sections: PanelSection[]
-  /** Rows after the sections (`PanelAction`), each under a line. */
   children?: ReactNode
 }): ReactElement | null {
   if (sections.length === 0 && !children) return null
@@ -210,7 +193,6 @@ export function PanelCard({
   )
 }
 
-/** A long text clamped to three lines, with a « Read more » button. */
 export function ClampedText({
   text,
   readMoreLabel
@@ -253,7 +235,6 @@ export function ClampedText({
   )
 }
 
-/** A title above the rows of an `isEdgeToEdge` surface. */
 export function PanelTitle({
   children
 }: {

@@ -1,6 +1,3 @@
-// Local design system: a QR code drawn from bytes, for another device to
-// scan. Always dark on white, whatever the theme: a scanner reads it, not
-// the user. Candidate for twake-ui.
 import { useEffect, useState, type ReactElement } from 'react'
 
 import { Box, Skeleton } from '@linagora/twake-mui'
@@ -47,7 +44,6 @@ export function QrCode({
       role="img"
       aria-label={label}
       data-testid="verification-qr"
-      // The bytes, for a test to scan what the screen shows
       data-qr={btoa(String.fromCharCode(...data))}
       viewBox={`${String(-QUIET_ZONE)} ${String(-QUIET_ZONE)} ${String(extent)} ${String(extent)}`}
       shapeRendering="crispEdges"

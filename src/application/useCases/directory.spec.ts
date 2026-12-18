@@ -52,7 +52,6 @@ describe('searchContacts', () => {
   it('hands the signal of the search to the directory, so an outdated one is cancelled', async () => {
     const directory = new InMemoryDirectory({ contacts: [BOB] })
     const fetchContacts = jest.spyOn(directory, 'fetchContacts')
-    // The use case takes the signal of its caller (the query of the screen)
     const search = makeSearchContacts({
       directory,
       analytics: new InMemoryAnalytics()
@@ -237,8 +236,6 @@ describe('fetchMeetingAttendees', () => {
     })
   })
 
-  // #1361, decision of 2026-11-28: a failed /members gives the members
-  // already known by default; a meeting still invites them.
   it('invites the members already known when the full member list cannot be read', async () => {
     const rooms = new InMemoryRoomManagement()
     rooms.members.set('!room', [
@@ -280,11 +277,6 @@ describe('fetchMeetingAttendees', () => {
   })
 })
 
-/*
- * The card of a person: the own ToM knows the people of the own server; a
- * person of another server is read from the ToM of their server, where their
- * settings and address book live.
- */
 describe('fetchPerson', () => {
   const REMOTE: Contact = { ...BOB, emails: ['bob@twake.app'] }
   const OWN: Contact = {
@@ -313,7 +305,6 @@ describe('fetchPerson', () => {
   it('reads a person of another server from the ToM of their server, not from the own one', async () => {
     const remote = remotePeople(REMOTE)
     const fetchPerson = makeFetchPerson({
-      // the own ToM would answer with the bare person, no e-mail
       directory: new InMemoryDirectory({ contacts: [BOB] }),
       remotePeople: remote,
       ownUserId: '@alice:linagora.com'

@@ -21,7 +21,6 @@ export type TrackProfileOpened = (
   input: InputMethod
 ) => void
 
-/** The profile of a person opened from a message: never who, only where from. */
 export function makeTrackProfileOpened(deps: {
   analytics: Analytics
 }): TrackProfileOpened {
@@ -43,7 +42,6 @@ export type ApproveIdentity = (
   input: InputMethod
 ) => Promise<Result<VerificationError>>
 
-/** The user accepts the new identity of a person: messages flow again. */
 export function makeApproveIdentity(deps: {
   encryption: Pick<Encryption, 'saveIdentityApproval'>
   analytics: Analytics
@@ -57,18 +55,12 @@ export function makeApproveIdentity(deps: {
     )
 }
 
-/** Beyond this many members, a room shows no identity warning. */
-// ponytail: checked one by one; a bulk crypto query if large rooms need it
 const MAX_CHECKED_MEMBERS = 50
 
 export type FetchIdentityWarnings = (
   roomId: string
 ) => Promise<readonly { userId: string; name: string }[]>
 
-/**
- * The members of a room whose identity changed: the only trust a room shows,
- * because the user can act on it (accept, or verify again).
- */
 export function makeFetchIdentityWarnings(deps: {
   roomManagement: RoomManagement
   encryption: Pick<Encryption, 'fetchIdentityNeedsApproval'>

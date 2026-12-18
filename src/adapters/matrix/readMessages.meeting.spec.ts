@@ -6,13 +6,6 @@ import { MEETING_KEY } from '@/domain/extensions'
 import { readMessages, toForwardedContent } from './readMessages'
 import { makeRoom, ME, ROOM_ID } from './testing'
 
-/*
- * A meeting of Twake Calendar announced in a room (D769, updates D672): the
- * text every client reads, and the key `app.twake.chat.meeting` that Twake
- * Chat draws as a card. Any member, with any client, can send that key: what
- * cannot be read as a meeting stays the text it always was.
- */
-
 const PIERRE = '@pierre:twake.app'
 
 const BODY = [
@@ -31,7 +24,6 @@ const KEY = {
   time_zone: 'Europe/Paris',
   video_conference_url: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
-  // By their Matrix id, never their address (meeting card v2)
   attendees: [
     { user_id: '@pierre:twake.app', name: 'Pierre Dupont' },
     { user_id: null, name: 'Carol' }
@@ -53,7 +45,6 @@ const MEETING = {
   ]
 }
 
-/** Pierre announces a meeting, its key as given. */
 const announced = (
   eventId: string,
   key: unknown,
@@ -69,7 +60,6 @@ const announced = (
     ...extra
   })
 
-/** The messages of a room where these events arrived. */
 async function read(
   ...events: MatrixEvent[]
 ): Promise<ReturnType<typeof readMessages>> {
@@ -86,7 +76,6 @@ describe('readMessages, a meeting of Twake Calendar', () => {
     expect(message?.text).toBe(BODY)
   })
 
-  // Sent before the attendees were carried (D769, v1): still a card
   it('reads a meeting whose key lists no attendees as nobody listed', async () => {
     const { attendees: _attendees, ...v1 } = KEY
 
@@ -189,7 +178,6 @@ describe('readMessages, a meeting of Twake Calendar', () => {
 })
 
 describe('toForwardedContent, a meeting of Twake Calendar', () => {
-  // Forwarded, the meeting is still the meeting: the copy shows the card
   it('keeps the meeting in the copy, and still drops our other marks', () => {
     expect(
       toForwardedContent({
@@ -208,12 +196,6 @@ describe('toForwardedContent, a meeting of Twake Calendar', () => {
     })
   })
 
-  /*
-   * Any member, with any client, writes the key: a key holding addresses
-   * (attendees by e-mail, a field of its own) is forwarded as the meeting
-   * Twake Chat reads, never as written: no address goes to the other room
-   * (meeting card v2, D775: the key carries no address).
-   */
   const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/
 
   it('forwards the meeting as read, never an address written by another client', () => {

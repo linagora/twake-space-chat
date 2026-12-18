@@ -34,33 +34,24 @@ const WAITING_PHASES: readonly VerificationPhase[] = [
   'scanned'
 ]
 
-/** Still running: closing it cancels it on both devices. */
 function isRunning(phase: VerificationPhase): boolean {
   return phase !== 'done' && phase !== 'cancelled'
 }
 
-/**
- * The key of the texts of a phase: comparing the numbers, not the emojis,
- * when the other device negotiated only the decimal SAS.
- */
 function textKey({ phase, emojis, decimals }: DeviceVerification): string {
   return phase === 'comparing' && decimals && emojis.length === 0
     ? 'comparing_digits'
     : phase
 }
 
-/** The texts about a person differ from those about a device of the user. */
 function textScope(peer: string | undefined): string {
   return peer ? 'verification.person' : 'verification'
 }
 
-// ponytail: the presence of the API, not a permission check; a refusal shows
-// the camera message. Read at render, not at import, so a test can stub it.
 function hasCamera(): boolean {
   return typeof navigator !== 'undefined' && 'mediaDevices' in navigator
 }
 
-/** A verified device is rare: it earns a moment of its own (D34). */
 function VerifiedMark(): ReactElement {
   return (
     <Arriving from="scale(0.8)" ms={300} data-testid="verification-done">
@@ -76,7 +67,6 @@ function VerifiedMark(): ReactElement {
   )
 }
 
-/** Under the text: the camera, the QR code, the emojis or a spinner. */
 function VerificationMedia({
   verification,
   isScanning,
@@ -114,10 +104,6 @@ function VerificationMedia({
   ) : null
 }
 
-/**
- * The content and the buttons of one phase. Keyed by the phase in the
- * dialog, so the camera closes and its error clears when the phase changes.
- */
 function VerificationPhaseView({
   verification,
   onDecline
@@ -127,7 +113,6 @@ function VerificationPhaseView({
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  // The camera is open, reading the code of the other device
   const [isScanning, setIsScanning] = useState(false)
   const [hasCameraFailed, setHasCameraFailed] = useState(false)
   const { phase, peer } = verification
@@ -175,18 +160,6 @@ function VerificationPhaseView({
   )
 }
 
-/**
- * The verification with another device, wherever it starts: asked from here
- * or by the other device. Shown while it runs, and its outcome once.
- *
- * How it works: `useDeviceVerification` follows the verification of the
- * shared worker; the body of each phase is remounted with a `key` when the
- * phase changes. Closing a running verification cancels it; closing its
- * outcome forgets it in the shared worker (`verification.dismiss`), or it
- * would show again after a reload.
- *
- * Used by: RoomsScreen.
- */
 export function DeviceVerificationDialog(): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -205,8 +178,6 @@ export function DeviceVerificationDialog(): ReactElement | null {
       size="small"
       onClose={close}
       aria-labelledby="verification-title"
-      // Never on the overlay of Twake Space (D111): the camera that scans
-      // the QR code is the one Twake Space gives the frame of Chat
       container={() => document.body}
       data-testid="verification-dialog"
     >

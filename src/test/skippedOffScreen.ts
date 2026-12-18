@@ -1,22 +1,10 @@
-// What the page says of the off-screen skipping of an element (D533), read
-// from the rules the document holds, in the cascade order. jsdom applies no
-// `@supports`, so the engine is chosen by the spec.
-
-/** The condition that recognises a WebKit that puts back the remembered size
- * of a skipped element without the page zoom (18.2 to 18.4), by CSS alone:
- * Apple's font keyword (WebKit), `content-visibility` known (Safari 16 and 17
- * do not know it: they get no `contain` from us), `anchor-name` unknown
- * (known in the WebKit 18.5 of Playwright and in 26; Safari 18.5 as Apple
- * ships it was not tested). */
 export const AFFECTED_WEBKIT =
   '(font: -apple-system-body) and (content-visibility: auto) and (not (anchor-name: --a))'
 
-/** What an engine knows, by the features the conditions test. */
 export interface Engine {
   appleFont: boolean
   skipsOffScreen: boolean
   anchorName: boolean
-  /** The clip margin Chromium and Firefox widen the skipping clip with; WebKit has none. */
   overflowClipMargin: boolean
 }
 
@@ -52,7 +40,6 @@ const FEATURES: Record<string, keyof Engine> = {
   'overflow-clip-margin': 'overflowClipMargin'
 }
 
-/** Whether the engine matches a condition made of `and` and `(not (…))`. */
 const matches = (condition: string, engine: Engine): boolean =>
   condition.split(' and ').every(part => {
     const feature = /\(([\w-]+):/.exec(part)?.[1] ?? ''
@@ -67,7 +54,6 @@ interface Skipping {
   contain: string
 }
 
-/** The keywords of a `contain` value, whatever their order. */
 export const containKeywords = (contain: string): string[] =>
   contain.split(/\s+/).filter(Boolean).sort()
 
@@ -78,13 +64,6 @@ const declaredIn = (rule: CSSStyleRule, property: string): string | null =>
     .exec(rule.cssText)?.[1]
     ?.trim() ?? null
 
-/**
- * The `content-visibility` and `contain-intrinsic-size` the element ends up
- * with, in an engine that knows only what `engine` says (jsdom applies no
- * `@supports`, so each condition is evaluated here).
- * `supportsConditions` lists the conditions of the `@supports` rules that
- * set `content-visibility` on the element.
- */
 export function skippingOf(
   element: Element,
   engine: Engine

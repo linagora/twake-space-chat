@@ -17,32 +17,11 @@ import { meetingAttendeesQuery } from './queries'
 import { useAnnounceMeeting } from './useAnnounceMeeting'
 import { useI18n } from './useI18n'
 
-/** « Schedule a meeting » in the « + » of the composer, and what it opens. */
 export interface ScheduleMeeting {
-  /** The item of the « + »; absent without Twake Calendar. */
   action: { label: string; onClick: (event: MouseEvent) => void } | undefined
-  /** The form of Calendar, open, and the link to it when a tab was refused. */
   dialog: ReactElement | null
 }
 
-/**
- * « Schedule a meeting » of a room (D672), only with TWAKE_CALENDAR_URL: the
- * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
- * then, the event created, a message to the room through `send`, the
- * composer's (`useAnnounceMeeting`: the text and the card, D769, D775). Not signed in to the Twake SSO in this
- * page, the click signs in first, as the Drive picker does (hidden frame,
- * then popup); without the
- * stack of the workplace, or when that sign-in fails, `/newEvent` of
- * Calendar opens in a tab instead.
- *
- * How it works: keeps whether the dialog is open, tracks its opening at the
- * click and its end with who it invited, and, when Calendar cannot show its
- * form in Chat (it failed, or did not show it in 30 s), opens `/newEvent`
- * in a tab. That tab is not opened by a click of the user: a browser that
- * refuses it gets a link instead, one click away.
- *
- * Used by: useRoomComposer.
- */
 export function useScheduleMeeting(
   roomId: string,
   send: (text: string, meeting: AnnouncedMeeting) => void
@@ -95,7 +74,6 @@ export function useScheduleMeeting(
           setIsOpen(true)
           return
         }
-        // Read now for the tab of Calendar; the dialog reads the same query
         const attendees = queryClient.query(
           meetingAttendeesQuery(app, queryClient, accountKey, roomId, userId)
         )

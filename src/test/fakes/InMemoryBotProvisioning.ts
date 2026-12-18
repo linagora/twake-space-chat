@@ -3,7 +3,6 @@ import { type MyBot, type MyBotAnswer } from '@/domain/bot'
 
 export class InMemoryBotProvisioning implements BotProvisioning {
   #bot: MyBotAnswer
-  /** The bot ToM gives once asked for it: recovered, or created. */
   readonly #askedFor: MyBot | null
 
   constructor(bot: MyBotAnswer, askedFor: MyBot | null = null) {
@@ -17,7 +16,6 @@ export class InMemoryBotProvisioning implements BotProvisioning {
 
   ensureMyBot(): Promise<MyBotAnswer> {
     if (this.#bot !== 'not_activated') return Promise.resolve(this.#bot)
-    // Without a bot to create, ToM failed: the user has none still
     if (this.#askedFor === null) return Promise.resolve(null)
     this.#bot = this.#askedFor
     return Promise.resolve(this.#bot)

@@ -9,17 +9,10 @@ import {
 } from './conversationParts'
 import { type Room } from './room'
 
-/*
- * Which parts of the conversation pane show (issue #741, D582): the card of
- * an empty chat, the bar under it, the head of the timeline, and what the
- * timeline lists. Each rule from the facts alone.
- */
-
 type CardRoom = Pick<Room, 'kind'>
 const CHANNEL: CardRoom = { kind: 'discussion' }
 const BROADCAST: CardRoom = { kind: 'broadcast' }
 
-/** An empty channel, read, where the user may post. */
 const cardFacts = (
   over: Partial<EmptyCardFacts<CardRoom>> = {}
 ): EmptyCardFacts<CardRoom> => ({
@@ -35,7 +28,6 @@ const cardFacts = (
   ...over
 })
 
-/** A room read where the user may post, nobody gone nor blocked. */
 const footerFacts = (over: Partial<FooterFacts> = {}): FooterFacts => ({
   hasView: true,
   isAbsent: false,
@@ -51,7 +43,6 @@ const footerFacts = (over: Partial<FooterFacts> = {}): FooterFacts => ({
   ...over
 })
 
-/** A room read, with one message and nothing older. */
 const headFacts = (
   over: Partial<TimelineHeadFacts> = {}
 ): TimelineHeadFacts => ({
@@ -197,8 +188,6 @@ describe('footerOf', () => {
   })
 
   describe('while the room is awaited', () => {
-    // The head shows its skeleton meanwhile: the composer keeps its place,
-    // disabled, so that nothing jumps when the room comes
     const awaited = (over: Partial<FooterFacts> = {}): FooterFacts =>
       footerFacts({
         hasView: false,

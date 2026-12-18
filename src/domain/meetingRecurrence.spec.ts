@@ -1,22 +1,8 @@
 import { type AnnouncedMeeting } from './meeting'
 import { occurrenceAt } from './meetingRecurrence'
 
-/*
- * A meeting picked in Twake Calendar may be a series (« like a daily »,
- * Clément, 2026-12-03). The card and the section « Meetings » show the
- * occurrence that is on, or the next one: `occurrenceAt(meeting, now)`, as
- * ISO instants, null once the meeting is over for good.
- *
- * The contract of the intent PICK (session of Calendar, 2026-12-03): start
- * and end are those of the MASTER; the rule is RFC 5545 text; the hours of
- * an exception (`exdates`, `recurrenceId`, the start and end of an override)
- * are local times `YYYY-MM-DDTHH:mm:ss` of the zone of the event, or
- * `YYYY-MM-DD` for an all-day series, its end excluded.
- */
-
 const PARIS = 'Europe/Paris'
 
-/** A master of 10:00 to 11:00 in Paris in January (CET): 09:00Z to 10:00Z. */
 const MASTER = {
   start: '2026-01-05T09:00:00Z',
   end: '2026-01-05T10:00:00Z'
@@ -67,7 +53,6 @@ const oneOff = (recurrence?: null): AnnouncedMeeting => ({
   recurrence
 })
 
-/** The occurrence as a pair of instants, whatever the way Date writes them. */
 function windowAt(
   meeting: AnnouncedMeeting,
   now: string
@@ -97,7 +82,6 @@ describe('a meeting that is no series', () => {
     expect(windowAt(meeting, '2026-01-01T00:00:00Z')).toEqual(
       slot(MASTER.start, MASTER.end)
     )
-    // On
     expect(windowAt(meeting, '2026-01-05T09:30:00Z')).toEqual(
       slot(MASTER.start, MASTER.end)
     )
@@ -130,7 +114,6 @@ describe('a daily meeting', () => {
     expect(windowAt(daily, '2026-01-20T09:30:00Z')).toEqual(
       slot('2026-01-20T09:00:00Z', '2026-01-20T10:00:00Z')
     )
-    // Its first instant too
     expect(windowAt(daily, '2026-01-20T09:00:00Z')).toEqual(
       slot('2026-01-20T09:00:00Z', '2026-01-20T10:00:00Z')
     )
@@ -155,15 +138,12 @@ describe('a daily meeting', () => {
 })
 
 describe('a weekly meeting', () => {
-  // The master is a Monday
   it('gives the next day of its BYDAY list', () => {
     const weekly = series({ rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' })
 
-    // Tuesday 6th: Wednesday 7th
     expect(windowAt(weekly, '2026-01-06T12:00:00Z')).toEqual(
       slot('2026-01-07T09:00:00Z', '2026-01-07T10:00:00Z')
     )
-    // Wednesday evening: Monday 12th
     expect(windowAt(weekly, '2026-01-07T12:00:00Z')).toEqual(
       slot('2026-01-12T09:00:00Z', '2026-01-12T10:00:00Z')
     )
@@ -175,7 +155,6 @@ describe('a weekly meeting', () => {
   ])('skips the weekend with %s', (_case, rrule) => {
     const weekdays = series({ rrule })
 
-    // Friday 9th, after the meeting: Monday 12th
     expect(windowAt(weekdays, '2026-01-09T12:00:00Z')).toEqual(
       slot('2026-01-12T09:00:00Z', '2026-01-12T10:00:00Z')
     )
@@ -192,7 +171,6 @@ describe('a weekly meeting', () => {
 
 describe('a monthly meeting', () => {
   it('gives the nth weekday of the month (BYDAY with BYSETPOS)', () => {
-    // The master is the second Tuesday of January 2026
     const second = series({
       rrule: 'FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2',
       start: '2026-01-13T09:00:00Z',
@@ -205,14 +183,12 @@ describe('a monthly meeting', () => {
   })
 
   it('gives the last weekday of the month (BYSETPOS=-1)', () => {
-    // Friday 30th January is the last weekday of its month
     const last = series({
       rrule: 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
       start: '2026-01-30T09:00:00Z',
       end: '2026-01-30T10:00:00Z'
     })
 
-    // March 31st is a Tuesday
     expect(windowAt(last, '2026-03-01T00:00:00Z')).toEqual(
       slot('2026-03-31T08:00:00Z', '2026-03-31T09:00:00Z')
     )
@@ -231,7 +207,6 @@ describe('the end of a series', () => {
   it('stops after COUNT occurrences, the master being the first', () => {
     const three = series({ rrule: 'FREQ=DAILY;COUNT=3' })
 
-    // The 5th, 6th, 7th
     expect(windowAt(three, '2026-01-06T12:00:00Z')).toEqual(
       slot('2026-01-07T09:00:00Z', '2026-01-07T10:00:00Z')
     )
@@ -259,7 +234,6 @@ describe('the exceptions of a series', () => {
   ): AnnouncedMeeting => series({ rrule: 'FREQ=DAILY', exdates, overrides })
 
   it('skips an excluded date', () => {
-    // Local time in Paris of the occurrence of the 7th
     const meeting = daily(['2026-01-07T10:00:00'])
 
     expect(windowAt(meeting, '2026-01-06T12:00:00Z')).toEqual(
@@ -287,7 +261,6 @@ describe('the exceptions of a series', () => {
 
   const MOVED: Override = {
     recurrenceId: '2026-01-07T10:00:00',
-    // 15:00 to 16:00 in Paris
     start: '2026-01-07T15:00:00',
     end: '2026-01-07T16:00:00',
     cancelled: false
@@ -300,7 +273,6 @@ describe('the exceptions of a series', () => {
   })
 
   it('gives the moved occurrence while the first slot is over but not the new one', () => {
-    // 11:00Z: the usual 09:00Z to 10:00Z is over
     expect(windowAt(daily([], [MOVED]), '2026-01-07T11:00:00Z')).toEqual(
       slot('2026-01-07T14:00:00Z', '2026-01-07T15:00:00Z')
     )
@@ -333,12 +305,10 @@ describe('the exceptions of a series', () => {
 })
 
 describe('the hours of a series across the changes of time', () => {
-  // Paris goes to summer time on 29 March 2026, back on 25 October 2026
   const everyDay = series({ rrule: 'FREQ=DAILY' })
 
   it('keeps 10:00 in Paris once summer time starts', () => {
     expect(windowAt(everyDay, '2026-03-30T00:00:00Z')).toEqual(
-      // 10:00 CEST is 08:00Z
       slot('2026-03-30T08:00:00Z', '2026-03-30T09:00:00Z')
     )
   })
@@ -352,7 +322,6 @@ describe('the hours of a series across the changes of time', () => {
   it('keeps a moved occurrence and an exception on the local hour too', () => {
     const meeting = series({
       rrule: 'FREQ=DAILY',
-      // 10:00 in Paris on the 30th, in summer time: 08:00Z
       exdates: ['2026-03-30T10:00:00']
     })
 
@@ -361,7 +330,6 @@ describe('the hours of a series across the changes of time', () => {
     )
   })
 
-  // The same instant for every reader, wherever they are
   it.each(['UTC', 'America/New_York', 'Pacific/Auckland', 'Asia/Kolkata'])(
     'gives the same instants to a reader in %s',
     zone => {
@@ -382,7 +350,6 @@ describe('the hours of a series across the changes of time', () => {
 })
 
 describe('an all-day series', () => {
-  // Monday 5 January, the day: midnight UTC, the end excluded
   const DAY = {
     start: '2026-01-05T00:00:00.000Z',
     end: '2026-01-06T00:00:00.000Z',
@@ -434,7 +401,6 @@ describe('an all-day series', () => {
     })
 
     expect(windowAt(meeting, '2026-01-06T12:00:00Z')).toEqual(
-      // The 6th is still on at noon
       slot('2026-01-06T00:00:00Z', '2026-01-07T00:00:00Z')
     )
     expect(windowAt(meeting, '2026-01-07T00:00:00Z')).toEqual(
@@ -489,7 +455,6 @@ describe('an all-day series', () => {
   })
 })
 
-// A rule Chat does not expand is not guessed: the master alone, as a one-off
 describe('a rule Chat does not support', () => {
   it.each([
     ['every hour', 'FREQ=HOURLY'],
@@ -500,21 +465,17 @@ describe('a rule Chat does not support', () => {
   ])('is its master alone, until it ends, for %s', (_case, rrule) => {
     const meeting = series({ rrule })
 
-    // Before, during: the master
     expect(windowAt(meeting, '2026-01-01T00:00:00Z')).toEqual(
       slot(MASTER.start, MASTER.end)
     )
     expect(windowAt(meeting, '2026-01-05T09:30:00Z')).toEqual(
       slot(MASTER.start, MASTER.end)
     )
-    // Then nothing: never a made-up occurrence
     expect(windowAt(meeting, '2026-01-05T10:00:00Z')).toBeNull()
     expect(windowAt(meeting, '2026-06-01T00:00:00Z')).toBeNull()
   })
 })
 
-// RFC 5545 §3.3.10: a rule that contradicts itself or says what the RFC
-// forbids is not a rule Chat can read: the master alone, as a one-off
 describe('a rule that cannot be read', () => {
   it.each([
     ['COUNT with UNTIL', 'FREQ=DAILY;COUNT=3;UNTIL=20260301'],
@@ -547,14 +508,12 @@ describe('a rule that cannot be read', () => {
     expect(windowAt(meeting, '2026-01-05T09:30:00Z')).toEqual(
       slot(MASTER.start, MASTER.end)
     )
-    // No next day, week, month nor year
     expect(windowAt(meeting, '2026-01-05T10:00:00Z')).toBeNull()
     expect(windowAt(meeting, '2026-01-06T08:00:00Z')).toBeNull()
     expect(windowAt(meeting, '2026-02-02T08:00:00Z')).toBeNull()
   })
 })
 
-// RFC 5545 §3.3.10: UNTIL bounds the set « inclusively »; a DATE value runs to the end of that day
 describe('UNTIL', () => {
   const lastDay = (
     rrule: string,
@@ -590,14 +549,11 @@ describe('UNTIL', () => {
       null
     ]
   ])('includes the occurrence at %s, and none after', (_case, rrule, last) => {
-    // The first day asked is the 10th itself, the second the 11th
     expect(lastDay(rrule)[0] ?? null).toBe(last)
-    // Whatever the end, never the 11th
     expect(lastDay(rrule)[1]).toBeNull()
   })
 
   it('lasts to the end of that day for an occurrence late in the evening', () => {
-    // 23:30 in Paris (CET) is 22:30Z; UNTIL=10 January covers 23:30 local
     const late = lastDay(
       'FREQ=DAILY;UNTIL=20260110',
       '2026-01-05T22:30:00Z',
@@ -622,8 +578,6 @@ describe('UNTIL', () => {
   })
 })
 
-// RFC 5545 §3.3.5: the first occurrence of a time that occurs twice, the
-// offset from before the gap for one that does not exist; in every zone
 describe('the change of time in several zones', () => {
   const HOUR = 3_600_000
   const at = (text: string): number => Date.parse(text)
@@ -631,7 +585,6 @@ describe('the change of time in several zones', () => {
     new Date(at(text) + HOUR).toISOString()
 
   it.each([
-    // [case, zone, master (January, same local time), the day, its instant, the next day, its instant]
     [
       'a gap in Paris (02:30 does not exist: 03:30 CEST)',
       PARIS,
@@ -669,18 +622,14 @@ describe('the change of time in several zones', () => {
     })
     const eve = new Date(at(day) - 12 * HOUR).toISOString()
 
-    // The eve: the day itself, whole
     expect(windowAt(meeting, eve)).toEqual(slot(day, after(day)))
-    // While it is on, still it
     expect(windowAt(meeting, new Date(at(day) + 1).toISOString())).toEqual(
       slot(day, after(day))
     )
-    // At its end, the next day at the same local hour
     expect(windowAt(meeting, after(day))).toEqual(slot(next, after(next)))
   })
 
   it('does not move a weekly series that falls in the gap either', () => {
-    // Sunday 29 March 2026, 02:30 Paris, every Sunday: 01:30Z that day
     const sundays = series({
       rrule: 'FREQ=WEEKLY;BYDAY=SU',
       start: '2026-03-22T01:30:00Z',
@@ -690,7 +639,6 @@ describe('the change of time in several zones', () => {
     expect(windowAt(sundays, '2026-03-23T00:00:00Z')).toEqual(
       slot('2026-03-29T01:30:00Z', '2026-03-29T02:30:00Z')
     )
-    // 5 April: CEST, 02:30 local = 00:30Z
     expect(windowAt(sundays, '2026-03-29T02:30:00Z')).toEqual(
       slot('2026-04-05T00:30:00Z', '2026-04-05T01:30:00Z')
     )
@@ -713,8 +661,6 @@ describe('an exception that does not fit the series', () => {
       ]
     })
 
-    // The bare date names no occurrence of a timed series: the rule goes on,
-    // and no window appears at midnight of the 8th
     expect(() => windowAt(meeting, NOON)).not.toThrow()
     expect(windowAt(meeting, NOON)).toEqual(
       slot('2026-01-08T09:00:00Z', '2026-01-08T10:00:00Z')
@@ -722,7 +668,6 @@ describe('an exception that does not fit the series', () => {
   })
 
   it('gives a moved occurrence whose start equals its end until that instant', () => {
-    // The 7th moved to 15:00 Paris (14:00Z), no length
     const meeting = series({
       rrule: 'FREQ=DAILY',
       overrides: [
@@ -738,7 +683,6 @@ describe('an exception that does not fit the series', () => {
     expect(windowAt(meeting, '2026-01-07T13:59:59Z')).toEqual(
       slot('2026-01-07T14:00:00Z', '2026-01-07T14:00:00Z')
     )
-    // Over at that instant: the next day
     expect(windowAt(meeting, '2026-01-07T14:00:00Z')).toEqual(
       slot('2026-01-08T09:00:00Z', '2026-01-08T10:00:00Z')
     )
@@ -750,7 +694,6 @@ describe('an occurrence moved out of its place', () => {
     series({ rrule: 'FREQ=DAILY', overrides: [moved] })
 
   it('is found earlier than its place, at every moment around it', () => {
-    // The 7th at 10:00 in Paris, moved to 08:00 to 09:00: 07:00Z to 08:00Z
     const meeting = daily({
       recurrenceId: '2026-01-07T10:00:00',
       start: '2026-01-07T08:00:00',
@@ -760,16 +703,13 @@ describe('an occurrence moved out of its place', () => {
     const moved = slot('2026-01-07T07:00:00Z', '2026-01-07T08:00:00Z')
 
     expect(windowAt(meeting, '2026-01-07T06:00:00Z')).toEqual(moved)
-    // Its usual place (09:00Z) is still ahead, the move is on
     expect(windowAt(meeting, '2026-01-07T07:30:00Z')).toEqual(moved)
-    // Over: the usual place is gone, the 8th comes
     expect(windowAt(meeting, '2026-01-07T08:00:00Z')).toEqual(
       slot('2026-01-08T09:00:00Z', '2026-01-08T10:00:00Z')
     )
   })
 
   it('is found later than the next occurrence, at every moment around it', () => {
-    // The 7th moved to the 8th at 15:00 to 16:00 in Paris: 14:00Z to 15:00Z
     const meeting = daily({
       recurrenceId: '2026-01-07T10:00:00',
       start: '2026-01-08T15:00:00',
@@ -777,11 +717,9 @@ describe('an occurrence moved out of its place', () => {
       cancelled: false
     })
 
-    // The 7th is empty: the next is the 8th, at the usual hour
     expect(windowAt(meeting, '2026-01-06T12:00:00Z')).toEqual(
       slot('2026-01-08T09:00:00Z', '2026-01-08T10:00:00Z')
     )
-    // Then the move, before the 9th
     expect(windowAt(meeting, '2026-01-08T10:00:00Z')).toEqual(
       slot('2026-01-08T14:00:00Z', '2026-01-08T15:00:00Z')
     )
@@ -796,7 +734,6 @@ describe('an occurrence moved out of its place', () => {
 
 describe('the bounds of a rule', () => {
   it('counts the occurrences that were excluded in COUNT', () => {
-    // The 5th, the 6th (excluded), the 7th: two left
     const meeting = series({
       rrule: 'FREQ=DAILY;COUNT=3',
       exdates: ['2026-01-06T10:00:00']
@@ -820,11 +757,9 @@ describe('the days of the month', () => {
   it('skips the months that have no 31st with BYMONTHDAY=31', () => {
     const meeting = monthly('FREQ=MONTHLY;BYMONTHDAY=31')
 
-    // Not February: March 31st (summer time, 10:00 is 08:00Z)
     expect(windowAt(meeting, '2026-02-01T00:00:00Z')).toEqual(
       slot('2026-03-31T08:00:00Z', '2026-03-31T09:00:00Z')
     )
-    // Not April: May 31st
     expect(windowAt(meeting, '2026-03-31T09:00:00Z')).toEqual(
       slot('2026-05-31T08:00:00Z', '2026-05-31T09:00:00Z')
     )
@@ -842,7 +777,6 @@ describe('the days of the month', () => {
     expect(windowAt(meeting, '2026-04-01T00:00:00Z')).toEqual(
       slot('2026-04-30T08:00:00Z', '2026-04-30T09:00:00Z')
     )
-    // A leap year
     expect(windowAt(meeting, '2028-02-01T00:00:00Z')).toEqual(
       slot('2028-02-29T09:00:00Z', '2028-02-29T10:00:00Z')
     )
@@ -861,10 +795,8 @@ describe('the days of the month', () => {
   })
 })
 
-// RFC 5545 §3.8.5.3: the week starts on WKST, and INTERVAL=2 counts weeks
 describe('the start of the week with an interval of two weeks', () => {
   const NEW_YORK = 'America/New_York'
-  // 9:00 in New York on Tuesday 5 August 1997 (summer time): 13:00Z
   const fortnight = (wkst: string): AnnouncedMeeting =>
     series({
       rrule: `FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=${wkst}`,
@@ -879,9 +811,7 @@ describe('the start of the week with an interval of two weeks', () => {
     )
 
   it.each<[string, [number, number, number, number]]>([
-    // The RFC: Aug 5, 10, 19, 24
     ['MO', [5, 10, 19, 24]],
-    // The RFC: Aug 5, 17, 19, 31
     ['SU', [5, 17, 19, 31]]
   ])('gives the days the RFC lists with WKST=%s', (wkst, days) => {
     const meeting = fortnight(wkst)
@@ -896,30 +826,24 @@ describe('the start of the week with an interval of two weeks', () => {
   })
 })
 
-// RFC 5545 §3.3.5: a local time in the gap takes the offset before the gap,
-// one that occurs twice is its first occurrence
 describe('a local time that the change of time cuts', () => {
   const night = (): AnnouncedMeeting =>
     series({
       rrule: 'FREQ=DAILY',
-      // 02:30 in Paris in January (CET): 01:30Z
       start: '2026-01-05T01:30:00Z',
       end: '2026-01-05T02:30:00Z'
     })
 
   it('uses the offset before the gap when the hour does not exist', () => {
-    // 29 March 2026: 02:30 does not exist in Paris; +01:00 gives 01:30Z
     const found = windowAt(night(), '2026-03-28T12:00:00Z')
 
     expect(found?.start).toBe(iso('2026-03-29T01:30:00Z'))
-    // The meeting keeps its length
     expect(Date.parse(found?.end ?? '') - Date.parse(found?.start ?? '')).toBe(
       3_600_000
     )
   })
 
   it('takes the first occurrence when the hour occurs twice', () => {
-    // 25 October 2026: 02:30 is 00:30Z (summer time), then 01:30Z (winter)
     const found = windowAt(night(), '2026-10-24T12:00:00Z')
 
     expect(found?.start).toBe(iso('2026-10-25T00:30:00Z'))
@@ -929,13 +853,10 @@ describe('a local time that the change of time cuts', () => {
   })
 })
 
-// The rule comes from any member of the room, with any client
 describe('a hostile rule', () => {
   const NOW = Date.parse('2026-12-03T12:00:00Z')
-  /** Quick: a generous bound, the machine may be loaded. */
   const QUICK_MS = 2_000
 
-  /** True when it answers, quickly, a window that reads or nothing; never throws. */
   function isHarmless(meeting: AnnouncedMeeting): boolean {
     const began = performance.now()
     const found = occurrenceAt(meeting, NOW)
@@ -1013,13 +934,7 @@ describe('a hostile rule', () => {
   })
 })
 
-/*
- * RFC 5545 §3.3.10 and §3.8.5.3: the examples of the RFC itself (1997, 09:00),
- * in UTC so that only the rule is under test. « The "DTSTART" property value
- * always counts as the first occurrence ».
- */
 describe('the examples of RFC 5545', () => {
-  /** The days of the first `count` occurrences, `YYYY-MM-DD`, in order. */
   function days(meeting: AnnouncedMeeting, count: number): string[] {
     const found: string[] = []
     let cursor = Date.parse(meeting.start)
@@ -1232,7 +1147,6 @@ describe('the examples of RFC 5545', () => {
     })
 
     it('is every Friday the 13th, the master excluded (the RFC)', () => {
-      // 2 September 1997 is a Tuesday: it is excluded, the Friday 13ths follow
       const unlucky = rfc('FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13', '1997-09-02', [
         '1997-09-02T09:00:00'
       ])
@@ -1247,7 +1161,6 @@ describe('the examples of RFC 5545', () => {
     })
   })
 
-  // RFC 5545 §3.3.10: with YEARLY and no BYMONTH, an ordinal BYDAY counts in the year
   describe('a yearly rule on the last or the 53rd weekday of the year', () => {
     it.each([
       [
@@ -1307,10 +1220,8 @@ describe('the examples of RFC 5545', () => {
     })
   })
 
-  // RFC 5545 §3.3.10: a BYSETPOS beyond the size of the set of its period selects nothing
   describe('a BYSETPOS beyond the set of the period', () => {
     it('has no occurrence in a month with fewer than five Mondays (BYSETPOS=5)', () => {
-      // Five Mondays only in March, June, August, November 2026 and March 2027
       expect(
         days(rfc('FREQ=MONTHLY;BYDAY=MO;BYSETPOS=5', '2026-06-29'), 4)
       ).toEqual(['2026-06-29', '2026-08-31', '2026-11-30', '2027-03-29'])
@@ -1336,7 +1247,6 @@ describe('the examples of RFC 5545', () => {
   })
 
   describe('a master that the rule does not produce', () => {
-    // Tuesday 6 January 2026, the rule says Mondays
     const TUESDAY = '2026-01-06'
 
     it('is the first occurrence, and the rule goes on from there', () => {
@@ -1361,7 +1271,6 @@ describe('the examples of RFC 5545', () => {
     })
 
     it('is given once when the rule does produce it', () => {
-      // Monday 5 January
       const synchronized = rfc('FREQ=WEEKLY;BYDAY=MO;COUNT=3', '2026-01-05')
 
       expect(days(synchronized, 6)).toEqual([

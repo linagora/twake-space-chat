@@ -1,5 +1,3 @@
-// Local design system: the line under a list that is still filling, said
-// politely to a screen reader: a spinner and its text. Candidate for twake-ui.
 import { type ReactElement, useEffect, useRef } from 'react'
 
 import { Box, CircularProgress, Typography } from '@linagora/twake-mui'
@@ -10,7 +8,6 @@ export function ListFooter({
   'data-testid': testId
 }: {
   text: string
-  /** Called when the line comes into view: a list too short to scroll. */
   onVisible?: () => void
   'data-testid'?: string
 }): ReactElement {

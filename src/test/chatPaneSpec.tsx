@@ -39,9 +39,7 @@ import { setRoomSearchMatches } from '@/ui/roomSearchMatches'
 
 import { routerState } from './chatPaneMocks'
 
-/** The width of the window: MUI reads the breakpoints through matchMedia. */
 export function atWidth(width: number): void {
-  // A window never resized: nobody is told of a change
   window.matchMedia = jest.fn().mockImplementation((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
     const max = /max-width:\s*([\d.]+)px/.exec(query)
@@ -79,14 +77,12 @@ export const anInfo = (overrides: Partial<RoomInfo> = {}): RoomInfo => ({
   ...overrides
 })
 
-/** The names the people of the room go by. */
 const NAMES: Record<string, string> = {
   [ME]: 'Me',
   [PEER]: 'Peer',
   [BOT.userId]: 'Assistant'
 }
 
-/** A member who joined, with no power: the other party of a test. */
 const member = (userId: string): RoomMemberDetail => ({
   userId,
   name: NAMES[userId] ?? userId,
@@ -108,65 +104,38 @@ export const OWNER: RoomPermissions = {
 }
 
 export interface Seed {
-  /** The room as the list has it; none: not in the list. */
   room?: Room
-  /** Other rooms of the list (where to forward to). */
   otherRooms?: readonly Room[]
-  /** The room as its timeline has it; none: the user is not in it. */
   info?: RoomInfo
   messages?: readonly Message[]
   olderPages?: readonly (readonly Message[])[]
-  /** The lines of the room: created, joined… */
   events?: readonly RoomEvent[]
   permissions?: RoomPermissions
   memberIds?: readonly string[]
   ignoredUsers?: readonly string[]
   syncState?: 'initial' | 'ready'
-  /** The view of the room is still being read: its query never answers. */
   isViewPending?: boolean
-  /**
-   * The sync has not brought the room yet: the view answers « not there »
-   * (null) until `arrive`, which also ends the first sync.
-   */
   isRoomLate?: boolean
-  /** The timeline is still being read: it answers at the first `receive`. */
   isTimelinePending?: boolean
   deletedBefore?: number
   bot?: MyBot
   publicPagesUrl?: string
-  /** A public room of the directory: seen from outside. */
   isPublicOutside?: boolean
-  /** The deployment has calls (LiveKit): the header offers one. */
   hasCalls?: boolean
-  /** A call is going on in the room, with these people in it (needs `hasCalls`). */
   callMembers?: readonly { userId: string; deviceId: string }[]
-  /** The room is the direct room of the user with their assistant. */
   isAssistantRoom?: boolean
-  /** The deployment has the Scribe (the AI of the composer). */
   hasScribe?: boolean
-  /** The stack of the workplace has Twake Assistant (the pane beside a room). */
   hasAssistantPanel?: boolean
-  /** The address book of the user; none: no address book (no ToM). */
   contacts?: readonly Contact[]
-  /** What the user has read of the room, as the sync says it. */
   readStates?: readonly RoomReadState[]
-  /** The ids of the pinned messages of the room, the last pinned last. */
   pinnedIds?: readonly string[]
-  /** The pinned messages are still being fetched: `fetchPins` never answers. */
   isPinsPending?: boolean
-  /** The presence of the people; none: no presence. */
   presence?: InMemoryPresence
-  /** The calendar of the people (busy blocks by address); none: no feature. */
   calendar?: InMemoryCalendarAvailability
-  /** Members whose identity changed (new device, new sign-in) and wait. */
   changedIdentities?: readonly string[]
-  /** The account on screen is a supervised bot account (D946). */
   isSupervised?: boolean
-  /** The display name of the account on screen, as its profile holds it. */
   ownName?: string
-  /** Rendered next to the pane, under the same providers (a thread window). */
   beside?: ReactElement
-  /** The forum port of the deployment: the posts of the forum rooms. */
   forum?: Forum
 }
 
@@ -177,41 +146,25 @@ export interface PaneProps {
   onToggleInfo?: () => void
   onSearch?: () => void
   onOpenThread?: (threadId: string) => void
-  /** Opens the side pane of the pinned messages. */
   onShowPins?: () => void
-  /** Twake Assistant is open beside the room. */
   isAssistantOpen?: boolean
-  /** Opens or closes Twake Assistant beside the room. */
   onToggleAssistant?: (newSinceId: string | null) => void
 }
 
 export interface Pane {
-  /** Twake Assistant, when the seed has it. */
   assistantPanel: InMemoryAssistantPanel
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
-  /** The encryption fake: `changedIdentities` shrinks as people are pinned. */
   encryption: InMemoryEncryption
-  /** The messages of the room are now these, as a sync would bring them. */
   receive: (messages: readonly Message[]) => Promise<void>
-  /** The address now links to this message, or to none. */
   follow: (focusEventId: string | null) => void
-  /** The room comes (needs `isRoomLate`), as a sync would bring it. */
   arrive: () => Promise<void>
-  /** The user joins the call of the room (needs `hasCalls`). */
   joinCall: () => Promise<void>
-  /** The user goes to another room and comes back: the pane opens again. */
   reopen: () => void
-  /** The address book, wired to the app when the seed has `contacts`. */
   directory: InMemoryDirectory
-  /**
-   * Every read of the pane answered, the address book too unless the room
-   * has no reason to read it: what is not shown by then never is.
-   */
   settled: (isBookExpected?: boolean) => Promise<void>
 }
 
-/** The calls of the seed; a call already going on when `callMembers` says who is in. */
 function callsOf(seed: Seed): InMemoryCalls {
   const calls = new InMemoryCalls()
   if (seed.callMembers) calls.members.set(ROOM, [...seed.callMembers])
@@ -219,7 +172,6 @@ function callsOf(seed: Seed): InMemoryCalls {
 }
 
 export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
-  // Read again on every fetch: `receive` changes it in place
   const served: Message[] = [...(seed.messages ?? [])]
   const repository = new InMemoryChatRepository({
     rooms: [...(seed.room ? [seed.room] : []), ...(seed.otherRooms ?? [])],
@@ -279,7 +231,6 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   }
   const directory = new InMemoryDirectory({ contacts: seed.contacts ?? [] })
   const hasBook = seed.contacts !== undefined
-  // The book read, whichever screen reads it: what it hides is known then
   let isBookRead = false
   const read = directory.fetchAddressBook.bind(directory)
   directory.fetchAddressBook = () => {
@@ -329,7 +280,6 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   })
-  // ChatPane is keyed by its room: opened again, it mounts again
   let opening = 0
   let linked = props.focusEventId ?? null
   const tree = (focusEventId: string | null): ReactElement => (
@@ -428,13 +378,11 @@ export const directInfo = anInfo({
   directUserId: PEER,
   memberCount: 2
 })
-/** A direct message with Peer, both in it. */
 export const DIRECT: Seed = {
   room: direct(),
   info: directInfo,
   memberIds: [ME, PEER]
 }
-/** The direct room of the user with their assistant. */
 export const ASSISTANT_ROOM: Seed = {
   room: direct({ name: 'Assistant', directUserId: BOT.userId }),
   info: anInfo({ name: 'Assistant', directUserId: BOT.userId }),
@@ -443,7 +391,6 @@ export const ASSISTANT_ROOM: Seed = {
   isAssistantRoom: true
 }
 
-/** « Peer created the conversation », « Me joined »: no message yet. */
 export const ROOM_EVENTS: readonly RoomEvent[] = [
   {
     id: '$create',
@@ -482,7 +429,6 @@ export const ADD_PEER = 'header.addContact'
 export const PEER_ADDED = 'profile.contactAdded {"name":"Peer"}'
 export const UNBLOCK_PEER = 'header.unblockTitle {"name":"Peer"}'
 
-/** The pane once the room has come: its heading is its name. */
 export const opened = (name = 'General'): Promise<HTMLElement> =>
   screen.findByRole('heading', { level: 1, name })
 
@@ -494,15 +440,12 @@ export const openHeaderMenu = async (): Promise<HTMLElement> => {
   return screen.findByRole('menu')
 }
 
-/** The user dismisses a toast or a dialog with Escape. */
 export const pressEscape = (): void => {
   fireEvent.keyDown(document.activeElement ?? document.body, {
     key: 'Escape'
   })
 }
 
-// The text of the composer is a contenteditable: the browser writes the
-// page, then says so with an input event
 export const typeInto = (field: HTMLElement, value: string): void => {
   act(() => {
     field.focus()
@@ -515,7 +458,6 @@ export const typeInto = (field: HTMLElement, value: string): void => {
   fireEvent.input(field)
 }
 
-/** The ancestors of the card inside the conversation, the card included. */
 export function boxesUpToTimeline(card: HTMLElement): HTMLElement[] {
   const timeline = screen.getByRole('log')
   const boxes: HTMLElement[] = []
@@ -529,7 +471,6 @@ export function boxesUpToTimeline(card: HTMLElement): HTMLElement[] {
   return boxes
 }
 
-/** The card comes after the last line of the room, in reading order. */
 export function followsTheLines(card: HTMLElement): boolean {
   const last = screen.getAllByTestId('room-line').at(-1)
   return (
@@ -539,9 +480,7 @@ export function followsTheLines(card: HTMLElement): boolean {
   )
 }
 
-/** The hooks every spec of the pane shares: what jsdom lacks, the mocks reset. */
 export function setUpChatPaneSpec(): void {
-  // jsdom lays nothing out
   beforeAll(() => {
     globalThis.ResizeObserver = class {
       observe = (): void => undefined
@@ -552,7 +491,6 @@ export function setUpChatPaneSpec(): void {
   })
 
   beforeEach(() => {
-    // Set again before each test: Jest resets the mocks (`resetMocks`)
     atWidth(DESKTOP)
     routerState.navigations.length = 0
     routerState.locationState = null
@@ -562,9 +500,7 @@ export function setUpChatPaneSpec(): void {
   })
 
   afterEach(() => {
-    // First: a test that failed under fake timers never leaves them on
     jest.useRealTimers()
-    // The search of a room is kept out of the query cache
     act(() => {
       setRoomSearchMatches(ME, ROOM, null)
     })

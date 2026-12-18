@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Feedback 2026-12-09: « I can reply in the thread, but I don't know where
-// this thread comes from. » The line under the title says « Thread in <room> »
-// and is a button that goes to the room, on the root message.
 import { act, fireEvent, screen } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 

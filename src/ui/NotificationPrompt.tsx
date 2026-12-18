@@ -19,7 +19,6 @@ import { useUnblockSteps } from './useUnblockSteps'
 
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
 
-/** Hidden while the date kept on this device is in the future. */
 function isSnoozed(): boolean {
   return (
     Number(localStorage.getItem(STORAGE_KEYS.notificationPromptSnoozed)) >
@@ -27,18 +26,6 @@ function isSnoozed(): boolean {
   )
 }
 
-/**
- * On arrival, explains why the browser will ask for notifications and asks
- * on the click of « Turn on » (browsers refuse a request without a click).
- * With the permission blocked, gives the steps of the browser and « Reload ».
- * « Later », Escape and the X hide it for 7 days on this device.
- *
- * How it works: the state is read once at mount (`useState` initialiser),
- * then only `isOpen` changes. Shown when the permission is `denied` (whatever the wish), or
- * `default` with the wish on.
- *
- * Used by: RoomsScreen, beside NotificationsWatcher (never in Twake Space).
- */
 export function NotificationPrompt(): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -61,7 +48,6 @@ export function NotificationPrompt(): ReactElement | null {
     )
     setOpen(false)
   }
-  // Saves the wish first, then reloads: the page starts with it on
   const reload = (): void => {
     void app.notifications
       .saveNotificationDevice(

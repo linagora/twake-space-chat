@@ -20,17 +20,6 @@ import { ChatAppProvider } from './chatAppContext'
 import { useTimelineHistory } from './useTimelineHistory'
 import { BEGINNING_DATE } from './useTimelineJumps'
 
-/**
- * « Jump to the beginning » then « Jump to latest » (issue #1357): while the
- * server has not named the first message, the date 1970-01-01 must not widen
- * the window over the ~300 messages kept: the room keeps mounting one page
- * (TIMELINE_PAGE), as it did before the press. The real hook of the list
- * (useTimelineHistory: window, jumps) on the real router.
- *
- * `BENCH_JUMP=1 npx jest src/ui/useDateJump.window.spec.tsx` prints the
- * peak of mounted rows and the render time of 5 round trips (median).
- */
-
 const KEPT = 300
 const FIRST = '$first'
 const T0 = Date.UTC(2026, 0, 1)
@@ -56,14 +45,12 @@ const LATEST = viewOf(
   Array.from({ length: KEPT }, (_, index) => `$m${String(index)}`),
   T0
 )
-/** The view around the first message of the room, as the jump loads it. */
 const AROUND_FIRST: ChatView = {
   ...viewOf(
     [FIRST, ...Array.from({ length: 19 }, (_, index) => `$f${String(index)}`)],
     Date.UTC(2020, 0, 1)
   ),
   hasOlderMessages: false,
-  // Far back: the latest messages are below it
   hasNewerMessages: true
 }
 
@@ -166,7 +153,6 @@ async function roundTrip(): Promise<{ peak: number; ms: number }> {
   act(() => {
     screen.getByRole('button', { name: 'beginning' }).click()
   })
-  // The server has not answered yet
   await settle(100)
   await act(async () => {
     name(FIRST)

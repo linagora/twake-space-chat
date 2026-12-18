@@ -7,10 +7,6 @@ export type LoadNewerMessages = (
   anchorEventId: string
 ) => Promise<Result<FetchOlderMessagesError>>
 
-/**
- * The user scrolls down the view around a message far back: the page below
- * its last message comes, until the latest messages.
- */
 export function makeLoadNewerMessages(deps: {
   timelines: Pick<Timelines, 'saveNewerMessages'>
 }): LoadNewerMessages {

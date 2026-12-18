@@ -6,38 +6,23 @@ export interface Attachment {
   kind: AttachmentKind
   name: string
   mimeType: string
-  /** Bytes; null when the sender did not say. */
   size: number | null
-  /** The file is encrypted on the server, as in an encrypted room. */
   isEncrypted: boolean
-  /** Of an image or a video, in pixels, when the sender said. */
   dimensions: { width: number; height: number } | null
-  /** Of a video or an audio, in milliseconds, when the sender said. */
   duration: number | null
-  /** The sender gave a still of a video or a thumbnail of an image (`info.thumbnail_url` or `_file`). */
   hasThumbnail?: boolean
-  /** A voice message (MSC3245); absent for any other file. */
   voice?: VoiceInfo
-  /** Names the files sent together by this app (#567); absent from other clients. */
   batch?: string
 }
 
-/** What a voice message carries besides its sound (D54). */
 export interface VoiceInfo {
-  /** Integers from 0 to `MAX_WAVEFORM_VALUE`; empty when the sender gave none. */
   waveform: readonly number[]
 }
 
-/** A voice message stops by itself after 30 minutes (D54). */
 export const MAX_VOICE_MS = 30 * 60 * 1000
 export const WAVEFORM_POINTS = 100
 export const MAX_WAVEFORM_VALUE = 1024
 
-/**
- * The loudest sample of each of `points` equal slices, scaled so that the
- * loudest slice reaches `MAX_WAVEFORM_VALUE` (MSC1767 audio). Also fits the
- * waveform of another client to fewer bars.
- */
 export function computeWaveform(
   samples: Float32Array,
   points = WAVEFORM_POINTS
@@ -58,12 +43,9 @@ export function computeWaveform(
   )
 }
 
-/** Larger images and videos show as a file to download, not inline. */
 export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024
-/** Videos are longer: a screen recording is tens of megabytes. */
 export const MAX_VIDEO_PREVIEW_BYTES = 100 * 1024 * 1024
 
-/** An audio file (not a voice message) the timeline plays. */
 export function isPlayableAudio(attachment: Attachment): boolean {
   return (
     attachment.kind === 'audio' &&
@@ -72,10 +54,6 @@ export function isPlayableAudio(attachment: Attachment): boolean {
   )
 }
 
-/**
- * A PDF the browser shows itself: opened in the viewer, not
- * downloaded. `canShowPdf` is `navigator.pdfViewerEnabled`, false on phones.
- */
 export function isViewablePdf(
   attachment: Attachment,
   canShowPdf: boolean
@@ -88,7 +66,6 @@ export function isViewablePdf(
   )
 }
 
-/** An image or a video shown in the timeline, not as a file to download. */
 export function isPreviewable(attachment: Attachment): boolean {
   return (
     (attachment.kind === 'image' || attachment.kind === 'video') &&
@@ -100,34 +77,24 @@ export function isPreviewable(attachment: Attachment): boolean {
   )
 }
 
-/** What the user picks to send. */
 export interface AttachmentUpload {
   name: string
   mimeType: string
   data: Uint8Array
-  /** Of an image or a video, so that every client reserves its place before loading it. */
   dimensions?: { width: number; height: number } | null
-  /** Of a video or a voice message, in milliseconds. */
   duration?: number | null
-  /** A small JPEG of an image or a video, so that other clients need not load the whole file. */
   thumbnail?: { data: Uint8Array; width: number; height: number } | null
-  /** What the user wrote under the file; empty or absent: none. */
   caption?: string
-  /** The people picked while writing the caption; only those it still names are notified. */
   captionMentions?: readonly Mention[]
-  /** Sends the file as a voice message (D54). */
   voice?: VoiceInfo
-  /** Names the files sent together, so that they show as one album (#567). */
   batch?: string
 }
 
-/** How far an upload is; `total` is the size of the file. */
 export interface UploadProgress {
   loaded: number
   total: number
 }
 
-/** A GIF, from the picker or sent as a file: hidden where GIFs are off. */
 export function isGif(attachment: { mimeType: string }): boolean {
   return attachment.mimeType === 'image/gif'
 }
@@ -149,7 +116,6 @@ const VIDEO_TYPES_BY_EXTENSION: Record<string, string> = {
   avi: 'video/x-msvideo'
 }
 
-/** Images a browser shows without running anything: never an SVG. */
 const IMAGE_TYPES_BY_EXTENSION: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -162,11 +128,6 @@ const IMAGE_TYPES_BY_EXTENSION: Record<string, string> = {
 
 const UNKNOWN_TYPE = 'application/octet-stream'
 
-/**
- * Where the extension of a file decides its type, null where its sender said.
- * The Flutter client types `file/video` or `file/image` a media outside its
- * own list; the others leave it empty or send octet-stream.
- */
 function typesByExtension(mimeType: string): Record<string, string> | null {
   if (mimeType === 'file/image') return IMAGE_TYPES_BY_EXTENSION
   return mimeType === '' ||
@@ -176,10 +137,6 @@ function typesByExtension(mimeType: string): Record<string, string> | null {
     : null
 }
 
-/**
- * The type of a file whose sender gave none (a browser leaves it empty for
- * a .mov on some systems): a media by its extension, so that it goes as one.
- */
 export function inferMimeType(name: string, mimeType: string): string {
   const types = typesByExtension(mimeType)
   if (!types) return mimeType
@@ -191,11 +148,6 @@ function baseType(mimeType: string): string {
   return (mimeType.split(';')[0] ?? '').trim().toLowerCase()
 }
 
-/**
- * The extension of the files of an image type (`jpg` for `image/jpeg`), null
- * for any other type: read from the table that types a file by its extension.
- * Used by: downloadName.
- */
 export function imageExtension(mimeType: string): string | null {
   const base = baseType(mimeType)
   const entry = Object.entries(IMAGE_TYPES_BY_EXTENSION).find(
@@ -204,12 +156,10 @@ export function imageExtension(mimeType: string): string | null {
   return entry ? entry[0] : null
 }
 
-/** A script can hide in an SVG: its preview is a PNG drawn from it (D-svg). */
 export function isSvg(mimeType: string): boolean {
   return baseType(mimeType) === 'image/svg+xml'
 }
 
-/** Types a browser plays or shows without running anything (as Element's list). */
 const BLOB_SAFE_TYPES = new Set([
   'image/jpeg',
   'image/gif',
@@ -233,11 +183,6 @@ const BLOB_SAFE_TYPES = new Set([
   'audio/x-flac'
 ])
 
-/**
- * The type a blob of a file from the server or a sender takes: a blob URL is
- * of our origin, so a type the sender picks (SVG, HTML) would run its scripts
- * there. Anything outside the list is an opaque download.
- */
 export function blobSafeMimeType(mimeType: string): string {
   const base = baseType(mimeType)
   return BLOB_SAFE_TYPES.has(base) ? base : 'application/octet-stream'
@@ -246,10 +191,6 @@ export function blobSafeMimeType(mimeType: string): string {
 const SVG_MIN_SIDE = 512
 const SVG_MAX_SIDE = 4096
 
-/**
- * The canvas an SVG is drawn on: its long side at least 512 px and at most
- * 4096, whatever size the file declares (a huge one must not crash the tab).
- */
 export function svgCanvasSize(
   width: number,
   height: number
@@ -267,10 +208,6 @@ export function svgCanvasSize(
 const THUMBNAIL_MAX = { width: 800, height: 600 }
 const SMALL_IMAGE_BYTES = 100 * 1024
 
-/**
- * The size of the JPEG thumbnail of an image or a video (at most 800x600, the
- * ratio kept), or null when the file needs none: a GIF, or a small image.
- */
 export function thumbnailSize(
   media: { mimeType: string; size: number },
   dimensions: { width: number; height: number }

@@ -7,25 +7,6 @@ import {
 } from './persistentSession'
 import { chooseStoreKey } from './storeKey'
 
-// Safari (iOS and macOS), 2026-12-05: in a SharedWorker, IndexedDB cannot
-// store a CryptoKey (put: DataCloneError) and reads back as null the one the
-// page stored. The browser key of the vault is a CryptoKey, so a worker that
-// opened the vault itself could never keep the key of its keys store: every
-// restart found a store without key, moved to a new device and signed the
-// user out (D218).
-//
-// So the worker no longer opens the vault: the page that starts the account
-// reads or makes the key bytes and the worker receives them. The page's end
-// is `source`, here over the real functions and a working vault; the worker
-// is never given a vault.
-//
-// Assumed shape of the fix (the spec fixes the behaviour, not the names):
-// chooseStoreKey(source, old, diagnostics?) with
-// source = { read(): Promise<Uint8Array | null>, create(): Promise<Uint8Array | null> }
-//
-// matrixSession.ts cannot be loaded by Jest (import.meta), which is why the
-// choice is specified here and not through startMatrixServices.
-
 const DEVICE = { homeserverUrl: 'https://h', userId: '@a:h', deviceId: 'D' }
 
 function pageSource(vault: SessionVault): {
@@ -69,7 +50,6 @@ it('keeps the key made by the page: a restart gets it, and the device stays', as
   }
 
   const first = await chooseStoreKey(source, old)
-  // The restart: the crypto store now exists
   const second = await chooseStoreKey(source, old)
 
   expect(first).toMatchObject({

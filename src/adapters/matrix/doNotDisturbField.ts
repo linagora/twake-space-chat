@@ -3,7 +3,6 @@ import { type MatrixClient } from 'matrix-js-sdk'
 import { ignoreExpected } from '@/domain/expected'
 import { DO_NOT_DISTURB_PROFILE_FIELD as FIELD } from '@/domain/extensions'
 
-/** True only for a field that is `true`; any error (404, no MSC4133) is false. */
 export async function readDoNotDisturb(
   client: MatrixClient,
   userId: string
@@ -16,7 +15,6 @@ export async function readDoNotDisturb(
   }
 }
 
-/** Sets or deletes the field; a server without MSC4133 is no error. */
 export async function writeDoNotDisturb(
   client: MatrixClient,
   isOn: boolean

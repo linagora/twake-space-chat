@@ -1,12 +1,3 @@
-// Lead, 2026-11-21, follow-up of D774: an empty duplicate DM is left out of
-// the list while the person has another direct room with a message. But a
-// row with no message may only lack one in the window the sync loaded: its
-// last message is read later from the server (beyond the sync). The need:
-// only a room KNOWN empty is left out, its loaded timeline starting at its
-// m.room.create with nothing in it that lists a room; a call ring, a sticker
-// or a poll in it lists it again. Read through the list the screen gets: the
-// real repository on a real client, the use case of the list on top; only
-// the network is absent.
 import {
   createClient,
   Direction,
@@ -62,12 +53,6 @@ const TEXT: Raw = {
   content: { msgtype: 'm.text', body: 'hello' }
 }
 
-/**
- * The client and the list over it. `empty`: the events of the live timeline
- * of the second DM with Bob, after its state; `isFromCreation` false: the
- * timeline loaded does not reach the creation (a page of history beyond it,
- * whose last message the server has not answered yet).
- */
 async function listWith(
   empty: Raw[],
   { isFromCreation = true }: { isFromCreation?: boolean } = {}
@@ -90,7 +75,6 @@ async function listWith(
         ? new MatrixEvent({ type, content: { [BOB]: [EMPTY, ADOPTED] } })
         : undefined
     )
-  // The last message beyond the window: asked, not answered yet
   jest
     .spyOn(client, 'createMessagesRequest')
     .mockReturnValue(new Promise(() => undefined))
@@ -139,7 +123,6 @@ async function listWith(
 
 const BOTH = [ADOPTED, EMPTY].sort()
 
-/** What lists an empty direct room again, beside messages (D577, D54). */
 const LISTING: [string, Raw][] = [
   [
     'a call ring (m.call.invite)',
@@ -190,8 +173,6 @@ const LISTING: [string, Raw][] = [
 ]
 
 describe('the list leaves out only a direct room known to be empty (D774)', () => {
-  // Guard: the cases below differ from it by one event, or by the start of
-  // the timeline, so that none passes for another reason
   it('leaves out the second direct room with a person when its timeline starts at its creation and holds no message', async () => {
     await expect(listWith([])).resolves.toEqual([ADOPTED])
   })
@@ -200,8 +181,6 @@ describe('the list leaves out only a direct room known to be empty (D774)', () =
     await expect(listWith([], { isFromCreation: false })).resolves.toEqual(BOTH)
   })
 
-  // From the person: it may count unread too. From the user: nothing to
-  // read, the room is listed because it is no longer empty alone
   it.each(
     [BOB, ME].flatMap(sender =>
       LISTING.map(

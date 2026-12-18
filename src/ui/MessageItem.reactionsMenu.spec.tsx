@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Messenger-like reactions (2026-11-19): the « … » menu of a message with
-// reactions has a « Reactions » row under « Seen » (direct room too),
-// which opens on hover a row per person with their emojis at the end.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { I18n } from 'twake-i18n'
@@ -72,7 +69,6 @@ function renderToolbar(
   )
 }
 
-/** The fake homeserver, serving a PNG for each of these mxc URLs. */
 function repositoryWith(
   kind: 'discussion' | 'direct',
   pictures: readonly string[]
@@ -113,7 +109,6 @@ describe('the « Reactions » row of the menu of a message', () => {
     const bob = screen.getByRole('menuitem', { name: /Bob/ })
     expect(alice.textContent).toContain('😲')
     expect(alice.textContent).not.toContain('❤️')
-    // Two emojis from one person: one row, both emojis
     expect(screen.getAllByRole('menuitem', { name: /Bob/ })).toHaveLength(1)
     expect(within(bob).getByText(/😲/)).toBeTruthy()
     expect(bob.textContent).toContain('❤️')
@@ -151,8 +146,6 @@ describe('the « Reactions » row of the menu of a message', () => {
     jest.useRealTimers()
   })
 
-  // Bug (Clément, 2026-11-25): the rows of « Reactions » had no avatar,
-  // while those of « Seen » show one per person (24 px, before the name)
   describe('shows the avatar of each person, as « Seen » does', () => {
     const ALICE_PICTURE = 'mxc://t/alice'
     const openReactions = async (): Promise<void> => {
@@ -225,7 +218,6 @@ describe('the « Reactions » row of the menu of a message', () => {
     it('keeps the name of the row the name of the person alone', async () => {
       await openReactions()
 
-      // Initials and emojis are decoration: the row is read « Bob Lee »
       expect(screen.getByRole('menuitem', { name: 'Bob Lee' })).toBeTruthy()
     })
   })

@@ -6,12 +6,10 @@ import { type Message } from '@/domain/message'
 import { RoomEventFinder } from './roomEventFinder'
 import { loadedRoom } from './roomMembers'
 
-/** Quoted messages a read could not find, asked of the server once each. */
 export class QuotedMessages {
   readonly #client: MatrixClient
   readonly #events: RoomEventFinder
   readonly #notify: (roomId: string) => void
-  /** Asked: in flight, fetched, or gone for good. */
   readonly #asked = new Set<string>()
 
   constructor(client: MatrixClient, notify: (roomId: string) => void) {
@@ -20,16 +18,10 @@ export class QuotedMessages {
     this.#notify = notify
   }
 
-  /** The quoted messages fetched earlier, for a read of the room. */
   found(roomId: string): (eventId: string) => MatrixEvent | undefined {
     return eventId => this.#events.fetched(roomId, eventId)
   }
 
-  /**
-   * Asked in the background, once each; the next read finds them. Gone or
-   * refused (404, 403) is final; any other failure is asked again at a later
-   * read. One signal for the room once all settled, if any came.
-   */
   ask(roomId: string, messages?: readonly Message[]): void {
     const asking: Promise<boolean>[] = []
     for (const { replyTo } of messages ?? []) {
@@ -59,7 +51,6 @@ export class QuotedMessages {
         REQUEST_TIMEOUT_MS
       )
       const sender = event.getSender()
-      // Lazy members: the author's name needs the list, shared with the composer
       if (sender && !this.#client.getRoom(roomId)?.getMember(sender)) {
         await loadedRoom(this.#client, roomId)
       }

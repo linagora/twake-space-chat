@@ -1,5 +1,3 @@
-// Opening a room: from the click on its row to its first message drawn, next
-// to the app's own measure `twake-chat:room-open` (src/ui/roomOpenTiming.ts).
 import { call, login } from '../matrix.mjs'
 import { needRoom, timed } from './02-room-list.mjs'
 
@@ -7,7 +5,6 @@ const MESSAGE = '[data-testid="message"]'
 const MEDIA =
   '[data-testid="timeline"] [data-testid="image-preview"] img, [data-testid="timeline"] [data-testid="album-tile"] img'
 
-/** The duration of the last `twake-chat:room-open` measure of the app. */
 const appMeasure = page =>
   page.evaluate(
     () =>
@@ -18,11 +15,6 @@ const appMeasure = page =>
 const otherThan = room =>
   room === 'Channel 150' ? 'Channel 149' : 'Channel 150'
 
-/**
- * One click on a row, timed to `done` (default: a new message drawn). The
- * result also carries the measure of the app, and the first message when
- * `done` is something else.
- */
 async function openMeasured(
   ctx,
   room,
@@ -45,14 +37,12 @@ async function openMeasured(
   return { ...out, also }
 }
 
-/** A warm switch to `room` (from another room), then back to another one. */
 const open = (room, name, options = {}) => ({
   group: 'Open a room',
   name,
   runs: options.runs,
   async prepare(ctx) {
     await needRoom(ctx, room)
-    // warm: the chunks of the room, the first sync of its state
     await ctx.openRoom(room)
     await ctx.openRoom(otherThan(room))
   },
@@ -60,7 +50,6 @@ const open = (room, name, options = {}) => ({
   reset: ctx => ctx.openRoom(otherThan(room))
 })
 
-/** The first open after a reload of the page: the room list is there, nothing else is warm. */
 const firstAfterReload = (room, name) => ({
   group: 'Open a room',
   name,
@@ -76,7 +65,6 @@ const firstAfterReload = (room, name) => ({
   }
 })
 
-/** A public room the account is not in, from another account: its link shows the preview. */
 async function unjoinedRoom() {
   const token = await login('load000')
   const alias = 'perf-unjoined'
@@ -160,7 +148,6 @@ export const scenarios = [
       const times = []
       let longTasksMs = 0
       for (let i = 1; i <= 6; i += 1) {
-        // alternate between the two ends so that each switch draws a room again
         const room = `Channel ${140 + (i % 6)}`
         const out = await openMeasured(ctx, room, {
           label: 'Six switches',
@@ -190,7 +177,6 @@ export const scenarios = [
       await ctx.page.goto(
         `${ctx.app}/rooms/${encodeURIComponent(ctx.unjoined)}?via=localhost`
       )
-      // performance.now() counts from the navigation: no driver delay in it
       const ms = await ctx.page.evaluate(async () => {
         while (performance.now() < 60_000) {
           if (document.querySelector('[data-testid="room-unavailable-join"]'))

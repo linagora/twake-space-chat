@@ -17,35 +17,21 @@ import { PinnedBar } from './PinnedBar'
 import { ChatAppProvider } from './chatAppContext'
 import { formatAge } from './format'
 
-// The pinned banner of a thread (ThreadPanel), where there is no side pane
-// to list the pins: its behaviour stays the one of D851 (Clément,
-// 2026-11-28, banner « A3 », menu « M1 »), while a room now opens its pane
-// (2026-11-29). One pin: a click goes to it. Several: a click opens the
-// quick menu « Pinned · N », a numbered row per pin (first line, author ·
-// age), the shown one selected; a row goes to its message, which the
-// banner then shows. No list button, no « See all »: there is no pane.
-// Only the pins of that thread show (D438).
-
-/** Two hours ago: the row says « 2 hours ago ». */
 const SENT_AT = Date.now() - 2 * 3_600_000
 
 const ROOT = '$root'
 
-/** The query of the address: what the conversation reads to show a message. */
 const mockSetSearchParams = jest.fn()
-/** The message the address names (`?event=`), if any. */
 let mockAddress = ''
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(mockAddress), mockSetSearchParams]
 }))
 
 function renderThreadBar(
-  /** The pins, the last pinned first (the order of the banner). */
   pinned: readonly Message[],
   { lang = 'en' }: { lang?: 'en' | 'fr' } = {}
 ): { analytics: InMemoryAnalytics } {
   const repository = new InMemoryChatRepository({ messages: { '!r': pinned } })
-  // The fake keeps the last pinned last and serves it first
   repository.pinnedIds.set('!r', pinned.map(message => message.id).toReversed())
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
@@ -61,7 +47,6 @@ function renderThreadBar(
         <ChatAppProvider
           value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
         >
-          {/* As ThreadPanel renders it: a thread, no `onShowAll` */}
           <PinnedBar roomId="!r" threadId={ROOT} />
         </ChatAppProvider>
       </QueryClientProvider>
@@ -70,7 +55,6 @@ function renderThreadBar(
   return { analytics }
 }
 
-/** A reply of the thread, pinned. */
 const pin = (word: string, extra: Partial<Message> = {}): Message =>
   ({
     ...aMessage({
@@ -85,7 +69,6 @@ const pin = (word: string, extra: Partial<Message> = {}): Message =>
 const ONE = pin('one')
 const TWO = [ONE, pin('two')]
 const THREE = [...TWO, pin('three')]
-/** The order of the banner, « 1/5 » to « 5/5 ». */
 const FIVE = [...THREE, pin('four'), pin('five')]
 
 const banner = (): Promise<HTMLElement> => screen.findByTestId('pinned-banner')
@@ -144,7 +127,6 @@ describe('PinnedBar in a thread (no side pane)', () => {
 
     const bar = await banner()
     expect(bar.textContent).toContain('Pin one')
-    // One pin of the thread: no counter, one segment
     expect(within(bar).queryByText(/\d+\/\d+/)).toBeNull()
     expect(segments()).toHaveLength(1)
   })
@@ -178,7 +160,6 @@ describe('PinnedBar in a thread (no side pane)', () => {
       expect((await banner()).textContent).toContain('Pin three')
     })
     mockAddress = ''
-    // Any render reads the address again: open the menu, then close it
     const menu = await openMenu()
     fireEvent.keyDown(menu, { key: 'Escape' })
     await menuClosed()
@@ -383,7 +364,6 @@ describe('PinnedBar in a thread (no side pane)', () => {
       renderThreadBar(FIVE)
 
       await openMenu()
-      // The invisible backdrop of the menu catches a click outside it
       const backdrop = document.querySelector('.MuiBackdrop-root')
       if (!backdrop) throw new Error('no backdrop behind the menu')
       fireEvent.click(backdrop)

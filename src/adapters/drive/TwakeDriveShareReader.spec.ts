@@ -1,11 +1,3 @@
-// The adapter of the card of a Drive share: the stack of the workplace asked
-// from the reader's own browser with the sharecode alone as Bearer (no SSO,
-// no user token, never the homeserver):
-// 1. `GET {stack}/permissions/self` -> `{ data: { attributes: { permissions:
-//    { <name>: { type: 'io.cozy.files', values: [fileId] } } } } }`;
-// 2. `GET {stack}/files/{fileId}` -> `{ data: { attributes: { type: 'file' |
-//    'directory', name, size (a string), mime } } }`.
-// Both with `Accept: application/vnd.api+json`. Any failure is null.
 import { describeDriveShareReaderContract } from '@/application/ports/contracts/DriveShareReader.contract'
 
 import { TwakeDriveShareReader } from './TwakeDriveShareReader'
@@ -41,7 +33,6 @@ const attributes = (over: Json = {}): Json => ({
   }
 })
 
-/** A Drive stack: the shares it knows, by sharecode, and the tree of files. */
 function stackPlayed(): { fetch: typeof fetch; calls: Call[] } {
   const calls: Call[] = []
   const shares: Record<string, { id: string; attributes: Json }> = {

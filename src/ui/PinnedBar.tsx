@@ -31,7 +31,6 @@ import {
 } from './shownPin'
 import { useI18n } from './useI18n'
 
-/** While the pins of a room that has some are fetched: the place of the bar. */
 function placeholderWhile(
   hasPins: boolean | undefined,
   isPending: boolean
@@ -39,21 +38,6 @@ function placeholderWhile(
   return hasPins && isPending ? <PinnedBannerPlaceholder /> : null
 }
 
-/**
- * The pinned messages of a room under its header (banner « A3 », Clément,
- * 2026-11-28). With `onShowAll` (a room, its side pane): a click on the
- * banner, or on the list icon on its right, opens the pane of them all,
- * whatever their number (2026-11-29, reverses the quick menu of D851 in a
- * room). Without it (a thread, no side pane): one pin, a click goes to it;
- * several, the click opens the quick menu « M1 », numbered, the shown one
- * selected, and a row goes to its message, which the banner then shows.
- * The shown pin is local state, by id, so that a new pin does not move it;
- * it follows a pin opened elsewhere (`?event=`, « Go to message » of a card).
- * The wheel over the banner browses them (Clément, 2026-12-02), stopping at
- * the ends, and changes only the shown pin: no address, no event.
- * With a `threadId`, only the pins of that thread (D438).
- * Used by: ChatPaneTop, ThreadPanel.
- */
 export function PinnedBar({
   roomId,
   threadId,
@@ -62,11 +46,6 @@ export function PinnedBar({
 }: {
   roomId: string
   threadId?: string
-  /**
-   * The state of the room lists pins: until they are fetched the bar is an
-   * inert placeholder of its height, so the conversation does not jump.
-   * Not for a thread.
-   */
   hasPins?: boolean
   onShowAll?: () => void
 }): ReactElement | null {
@@ -79,7 +58,6 @@ export function PinnedBar({
   const { index, way, slide, select, step } = useShownPin(pinned)
   const shown = pinned[index]
   if (!shown) return placeholderWhile(hasPins, isPending)
-  // The quick menu serves a thread alone, where no pane lists them all
   const hasMenu = !onShowAll && pinned.length > 1
   const show = (message: PinnedMessage): void => {
     select(message.id)
@@ -153,13 +131,6 @@ export function PinnedBar({
   )
 }
 
-/**
- * The quick menu of the pins of a thread (« M1 »): « Pinned · N », a
- * numbered row per pin (its first line, author · age, the shown one
- * selected).
- * An array, not a component: the MenuList of MUI reads its direct
- * children to focus the selected row.
- */
 function menuContent({
   pinned,
   shownId,
@@ -177,7 +148,6 @@ function menuContent({
 }): ReactNode[] {
   const now = Date.now()
   return [
-    // Not sticky: the banner draws it with no band of its own
     <ListSubheader
       key="title"
       component="div"
@@ -202,7 +172,6 @@ function menuContent({
           secondary={`${message.senderName} · ${formatAge(message.sentAt, now, lang)}`}
           slotProps={{
             primary: { noWrap: true },
-            // The line starts with the name: its capital, as on the cards
             secondary: {
               noWrap: true,
               className: capitalisedName(message.senderName)

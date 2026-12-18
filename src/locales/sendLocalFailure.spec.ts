@@ -6,12 +6,6 @@ import itLocale from './it.json'
 import ru from './ru.json'
 import vi from './vi.json'
 
-// chat-ng, 2026-11-21: the browser had wiped the storage of the app and no
-// message left it, yet the user read « The server did not accept the
-// request ». The sentence of `local_failure`, shown after « The action
-// failed. », says this browser could not send and to reload the page, in the
-// seven languages, and never blames the server.
-
 const errorsOf = (dictionary: unknown): Record<string, string> =>
   (dictionary as { errors: Record<string, string> }).errors
 const OTHERS = [fr, de, es, itLocale, ru, vi]

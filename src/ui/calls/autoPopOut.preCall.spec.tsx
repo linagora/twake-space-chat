@@ -10,21 +10,6 @@ import { saveDisplayPreferences } from '../displayPreferences'
 import { CallButton } from './CallEntry'
 import { PipCall } from './PipCall'
 
-/*
- * Need of 2026-11-25 (Clément): Settings › Personalization › « Pop calls out
- * into a window », off by default. On, as soon as the user starts or joins a
- * call, the call opens in its window of the system (the Document
- * Picture-in-Picture window of D618/D619). The browser opens that window
- * only during a gesture of the user (`requestWindow` needs a user
- * activation): the window is asked for within the click of « Start a call »
- * / « Join the call » of the screen before the call, before anything is
- * awaited, then the call fills it once it is up. Never inside Twake Space
- * (`/embed/`, D618), never for a call in the frame of Meet (D657: a frame
- * never moves), never where the browser has no such window.
- *
- * Contract: the choice is `popOutCalls` of the display preferences
- * (displayPreferences.ts, kept in `twake-chat.display`).
- */
 type CallControls = NonNullable<ChatApp['calls']['callControls']>
 const mockJoin = jest.fn<
   ReturnType<CallControls['join']>,
@@ -32,7 +17,6 @@ const mockJoin = jest.fn<
 >()
 const mockLeave = jest.fn(() => Promise.resolve())
 const mockTrack = jest.fn<undefined, unknown[]>()
-// The room of the call the user is in, as the calls say once joined
 let mockCallRoom: string | null = null
 const ROOM = '!team:localhost'
 
@@ -100,7 +84,6 @@ jest.mock('../lazyPanels', () => ({
   )
 }))
 
-/** The window Chrome opens: a document of its own. */
 class FakePipWindow extends EventTarget {
   readonly document = document.implementation.createHTMLDocument('call')
   closed = false
@@ -179,7 +162,6 @@ afterEach(() => {
   window.history.pushState({}, '', '/')
 })
 
-/** The room header with the frame around it: the call button and PipCall. */
 function renderRoom(): { rerender: () => void } {
   const client = new QueryClient()
   const tree = (): React.ReactElement =>
@@ -197,7 +179,6 @@ function renderRoom(): { rerender: () => void } {
   }
 }
 
-/** The screen before the call, opened by the button of the header. */
 async function openPreCall(): Promise<HTMLElement> {
   fireEvent.click(screen.getByRole('button', { name: 'call.start' }))
   await screen.findByRole('dialog', { name: 'Team room' })
@@ -207,7 +188,6 @@ async function openPreCall(): Promise<HTMLElement> {
 const startButton = (dialog: HTMLElement): HTMLElement =>
   within(dialog).getByRole('button', { name: 'call.ring' })
 
-/** The calls say the user is in the call of the room. */
 function callIsUp(rerender: () => void): void {
   mockCallRoom = ROOM
   act(() => {
@@ -223,7 +203,6 @@ describe('« Pop calls out into a window » on: starting a call from the screen 
 
     fireEvent.click(startButton(dialog))
 
-    // Synchronously: a later task has lost the user activation of the click
     expect(pip.requestWindow).toHaveBeenCalledTimes(1)
     await waitFor(() => {
       expect(mockJoin).toHaveBeenCalledTimes(1)
@@ -248,7 +227,6 @@ describe('« Pop calls out into a window » on: starting a call from the screen 
         within(opened.document.body).getByTestId('call-view').textContent
       ).toBe(ROOM)
     })
-    // One window: the one asked at the click, never a second request
     expect(pip.requestWindow).toHaveBeenCalledTimes(1)
     expect(screen.getByText('call.poppedOut')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'call.bringBack' })).toBeTruthy()
@@ -264,7 +242,6 @@ describe('« Pop calls out into a window » on: starting a call from the screen 
     const opened = pip.current
     if (!opened) throw new Error('no window asked at the click')
 
-    // No empty window left over the other tabs: the failure is told in the page
     await waitFor(() => {
       expect(opened.closed).toBe(true)
     })
@@ -312,7 +289,6 @@ describe('« Pop calls out into a window » on: starting a call from the screen 
         fireEvent.click(startButton(dialog))
 
         expect(await screen.findByText('error:token_failed')).toBeTruthy()
-        // Let the rejections still pending surface
         await act(() => new Promise(resolve => setTimeout(resolve, 0)))
         expect(unhandled).toEqual([])
         expect(screen.queryByText('call.poppedOut')).toBeNull()

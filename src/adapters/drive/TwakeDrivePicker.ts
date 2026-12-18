@@ -9,7 +9,6 @@ import {
 import { NOT_READY, ShownIntent, type WorkplaceStack } from './WorkplaceStack'
 import { TokenExchangeError } from './tokenExchange'
 
-/** One file the picker of Drive gives back (twake-drive file-picker-intent). */
 interface FilePickerEntry {
   name: string
   mimeType: string | null
@@ -17,11 +16,6 @@ interface FilePickerEntry {
   sharingLink?: string
 }
 
-/**
- * A Cozy shortcut (`class: "shortcut"`, a `.url` file), as Drive's picker
- * offers a shared drive (linagora/twake-drive#4297): its bytes are a link,
- * never a file to send (#245).
- */
 export function isShortcut(entry: FilePickerEntry): boolean {
   return (
     entry.mimeType === 'application/internet-shortcut' ||
@@ -29,16 +23,10 @@ export function isShortcut(entry: FilePickerEntry): boolean {
   )
 }
 
-/** What `WorkplaceStack.sdk` says when it cannot even try the exchange. */
 const NO_CLIENT = new Set(['no_workplace', 'not_signed_in'])
 
-/**
- * How long Drive may take to show, from the click: twice the 30 s of Mail and
- * Calendar, as its picker loads slowly on a weak link (TWAKE-CHAT-2P).
- */
 const PICK_READY_TIMEOUT_MS = 60_000
 
-/** The stage a failure belongs to; null once Drive shows (its own failure). */
 function stageOf(
   error: unknown,
   phase: 'sdk' | 'intent' | 'ready'
@@ -53,9 +41,7 @@ function stageOf(
     : 'token'
 }
 
-/** What the picker gave back, as the port says it (links, or files downloaded). */
 async function toDrivePick(entries: FilePickerEntry[]): Promise<DrivePick> {
-  // Every entry comes from the one action the user pressed
   if (entries.some(entry => entry.sharingLink)) {
     return {
       kind: 'links',
@@ -83,13 +69,6 @@ async function toDrivePick(entries: FilePickerEntry[]): Promise<DrivePick> {
   }
 }
 
-/**
- * The picker of Twake Drive, a Cozy intent (PICK io.cozy.files) shown with
- * cozy-interapp (D36). Drive takes the ID token of the Twake SSO in exchange
- * for its own token, as Twake Calendar does; the picked files come back as
- * temporary download links (5 minutes), downloaded here at once, or as
- * public sharing links, as the user chooses in Drive (D200).
- */
 export class TwakeDrivePicker implements DrivePicker {
   readonly #stack: WorkplaceStack
   readonly #intent: ShownIntent
@@ -116,18 +95,14 @@ export class TwakeDrivePicker implements DrivePicker {
     container: HTMLElement,
     options: DrivePickOptions
   ): Promise<DrivePick | null> {
-    // Where a failure happened: `sdk` until the stack is signed in, then
-    // `intent` until Drive shows, after which a failure is the picker's own
     let phase: 'sdk' | 'intent' | 'ready' = 'sdk'
     let result: unknown
     try {
-      // cozy-interapp sizes `container` as the picker asks (`resize`)
       result = await this.#intent.start(
         container,
         {
           theme: { type: options.theme },
           multiple: true,
-          // Two buttons in Drive: a public link, or the files attached (D200)
           sharingLink: { label: options.linkLabel },
           downloadLink: {
             label: options.attachLabel,
@@ -155,8 +130,6 @@ export class TwakeDrivePicker implements DrivePicker {
     } catch (error: unknown) {
       const stage = stageOf(error, phase)
       if (stage === null) throw error
-      // Only the reasons of `sdk` and the status of the exchange
-      // (`TokenExchangeError`) are ours to say; any other may echo a token
       const says =
         stage === 'sdk' ||
         (stage === 'token' && error instanceof TokenExchangeError)

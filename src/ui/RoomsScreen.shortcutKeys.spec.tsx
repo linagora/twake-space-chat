@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Settings › Shortcuts (Clément, 2026-11-20): keys for the previous and the
-// next channel of the room list, in the order the list shows them, and for
-// opening and closing a thread. Alt+↑ / Alt+↓ / Alt+T / Alt+Shift+T (Alt+W
-// until the review of PR #1392) until the user chooses others. The keys never
-// click a row (a voice row would join its call), never act under a modal
-// dialog, an open menu or popover, nor on a key a screen already took.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
@@ -41,16 +35,10 @@ import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { resetShortcut, saveShortcut } from './shortcutPreferences'
 
-// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
-// run as CommonJS. This stands in for it: a path is matched against the
-// patterns of the <Route> elements, the paths of RoomsScreen being the ones
-// under test.
 let mockPath = '/'
 let mockSearch = new URLSearchParams()
-// What a screen left in its navigation (the caret of D509), and its entry
 let mockLocationState: unknown = null
 let mockLocationKey = 0
-/** `navigate`, as far as the screens use it: an address, with a state. */
 function mockNavigate(
   to: string | number | { pathname?: string; search?: string },
   options?: { state?: unknown }
@@ -135,8 +123,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// The frame around the room and its threads is not what is tested: the
-// conversation, the thread, their composers and their menus are the real ones
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
 }))
@@ -192,7 +178,6 @@ jest.mock('./lazyPanels', () => ({
   CreatePage: () => null,
   CreateRoomView: () => null,
   CreateRoomScreen: () => null,
-  // The popover around the picker is the composer's; its grid is not tested
   EmojiPickerPanel: ({ label }: { label: string }) => (
     <div role="group" aria-label={label} />
   )
@@ -208,13 +193,10 @@ jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null
 }))
 jest.mock('./ProfilePanel', () => ({ ProfilePanel: () => null }))
-// jsdom has no User Timing: the time a room takes to open
 jest.mock('./roomOpenTiming', () => ({
   markRoomOpenStart: () => undefined,
   markRoomOpenShown: () => undefined
 }))
-// The room list: the rows on screen, in their order, each marked with its
-// room as RoomRow marks it. A click on a row is counted: the keys never click.
 let mockRows: string[] = []
 const mockRowClicks: string[] = []
 jest.mock('./RoomList', () => ({
@@ -235,7 +217,6 @@ jest.mock('./RoomList', () => ({
     </div>
   )
 }))
-// A modal dialog of the app over the screen, when a test opens one
 let mockModal = false
 const Modal = (): ReactElement | null =>
   mockModal ? (
@@ -244,8 +225,6 @@ const Modal = (): ReactElement | null =>
     </Dialog>
   ) : null
 
-// A menu or a popover of the app open over the screen (no aria-modal on
-// either), when a test opens one
 let mockPopup: 'menu' | 'popover' | null = null
 const AT_TOP = { top: 0, left: 0 }
 const Popup = (): ReactElement | null => {
@@ -274,15 +253,12 @@ const Popup = (): ReactElement | null => {
   return null
 }
 
-// Whole screens on real use cases: the first test also pays for the modules
 jest.setTimeout(120_000)
 
 const ME = '@me:test'
-// No colon: the address of a room reads the same, encoded or not
 const ALPHA = '!alpha'
 const BRAVO = '!bravo'
 const CHARLIE = '!charlie'
-// A room id as Matrix writes it: its colon is encoded in the address
 const DELTA = '!delta:test'
 const OLD_ROOT = '$old'
 const NEW_ROOT = '$new'
@@ -307,7 +283,6 @@ interface Screen {
   unmount: () => void
 }
 
-/** The rooms screen at `address`: alpha has two threads, then a plain line. */
 async function renderAt(address: string): Promise<Screen> {
   const [pathname = '', query = ''] = address.split('?')
   mockPath = pathname
@@ -366,7 +341,6 @@ async function renderAt(address: string): Promise<Screen> {
     </QueryClientProvider>
   )
   const { rerender, unmount } = renderWithTheme(tree())
-  // The address the screens wrote is read again, as the router does
   mockRerender = () => {
     rerender(themed(tree()))
   }
@@ -375,7 +349,6 @@ async function renderAt(address: string): Promise<Screen> {
 }
 let mockRerender = (): void => undefined
 
-/** Every read of the screen answered. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
@@ -411,7 +384,6 @@ beforeAll(() => {
   globalThis.PointerEvent = MouseEvent as never
 })
 beforeEach(() => {
-  // A desktop: the list, the conversation and the windows side by side
   window.matchMedia = ((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
     const max = /max-width:\s*([\d.]+)px/.exec(query)
@@ -440,7 +412,6 @@ afterEach(() => {
   })
 })
 
-/** A key pressed where the keyboard is (the page itself when nowhere). */
 const press = async (init: KeyboardEventInit): Promise<void> => {
   fireEvent.keyDown(document.activeElement ?? document.body, init)
   await settle()
@@ -449,21 +420,17 @@ const ALT_UP = { key: 'ArrowUp', code: 'ArrowUp', altKey: true }
 const ALT_DOWN = { key: 'ArrowDown', code: 'ArrowDown', altKey: true }
 const ALT_T = { key: 't', code: 'KeyT', altKey: true }
 const CLOSE_THREAD = { key: 'T', code: 'KeyT', altKey: true, shiftKey: true }
-// The former default of « Close thread »
 const ALT_W = { key: 'w', code: 'KeyW', altKey: true }
 
-/** The room the address shows. */
 const shownRoom = (): string | null => {
   const found = /^\/rooms\/([^/]+)/.exec(mockPath)
   return found?.[1] ? decodeURIComponent(found[1]) : null
 }
-/** The roots of the thread windows on screen, by their text. */
 const threadWindows = (): HTMLElement[] =>
   screen.queryAllByRole('dialog', { name: 'chat.thread' })
 const hasWindowOf = (rootText: string): boolean =>
   threadWindows().some(window => window.textContent.includes(rootText))
 
-/** The bubble of a message in the conversation (not in a thread window). */
 const bubbleInConversation = (text: string): HTMLElement => {
   const bubble = within(screen.getByRole('log', { name: 'chat.timeline' }))
     .getByText(text)
@@ -484,8 +451,6 @@ describe('the keys of the previous and the next channel', () => {
     expect(shownRoom()).toBe(ALPHA)
   })
 
-  // Visual audit (2026-11-20): the list follows the key, the row of the
-  // room opened stays on screen
   it('brings the row of the room it opened into view', async () => {
     await renderAt(`/rooms/${BRAVO}`)
     const scroll = jest.spyOn(Element.prototype, 'scrollIntoView')
@@ -506,7 +471,6 @@ describe('the keys of the previous and the next channel', () => {
     }
   })
 
-  // Visual audit (2026-11-20): the arrows of the timeline do not swallow it
   it('Alt+↓ with the keyboard on a message of the conversation opens the next room', async () => {
     await renderAt(`/rooms/${BRAVO}`)
     const bubble = bubbleInConversation('Nothing threaded here')
@@ -564,7 +528,6 @@ describe('the keys of the previous and the next channel', () => {
     await settle()
     expect(shownRoom()).toBe(CHARLIE)
 
-    // Past the last row too, though no room opens
     expect(fireEvent.keyDown(document.body, ALT_DOWN)).toBe(false)
     await settle()
     expect(shownRoom()).toBe(CHARLIE)
@@ -680,7 +643,6 @@ describe('the keys of the previous and the next channel', () => {
       visited.push(shownRoom())
     }
 
-    // Three moves, then the last row stays: no room twice, no loop
     expect(new Set(visited.slice(0, 3))).toEqual(
       new Set([ALPHA, BRAVO, CHARLIE])
     )
@@ -695,7 +657,6 @@ describe('the keys of the previous and the next channel', () => {
     await press(ALT_UP)
     expect(shownRoom()).toBe(BRAVO)
 
-    // The list back on screen, the key works again
     mockRows = [ALPHA, BRAVO, CHARLIE]
     await settle()
     await press(ALT_DOWN)
@@ -739,14 +700,11 @@ describe('the keys of the previous and the next channel', () => {
     expect(shownRoom()).toBe(CHARLIE)
   })
 
-  // MUI's Menu and Popover say nothing of it (no aria-modal): review of PR
-  // #1392. The key comes from the page, past what the menu does with it.
   it.each<['menu' | 'popover']>([['menu'], ['popover']])(
     'does nothing while a %s is open, and works again once it is closed',
     async popup => {
       mockPopup = popup
       await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
-      // The popup hides the rest of the page from assistive technologies
       const windowsBehind = (): HTMLElement[] =>
         screen.queryAllByRole('dialog', { name: 'chat.thread', hidden: true })
       expect(windowsBehind()).toHaveLength(1)
@@ -754,7 +712,6 @@ describe('the keys of the previous and the next channel', () => {
       fireEvent.keyDown(document.body, CLOSE_THREAD)
       fireEvent.keyDown(document.body, ALT_DOWN)
       await settle()
-      // Both keys at once: the room shown, the windows left
       expect({ room: shownRoom(), windows: windowsBehind().length }).toEqual({
         room: ALPHA,
         windows: 1
@@ -767,7 +724,6 @@ describe('the keys of the previous and the next channel', () => {
     }
   )
 
-  // As a room picked in Spotchat (D509): a room to write in
   it('opens the room with the caret in its message field', async () => {
     await renderAt(`/rooms/${ALPHA}`)
 
@@ -821,7 +777,6 @@ describe('the keys of the threads', () => {
     }
     window.addEventListener('error', onError)
 
-    // Another room opened, its messages not read yet: the key comes first
     act(() => {
       mockPath = `/rooms/${ALPHA}`
       mockRerender()
@@ -863,14 +818,11 @@ describe('the keys of the threads', () => {
     await press(CLOSE_THREAD)
     expect(threadWindows()).toHaveLength(0)
 
-    // Nothing left to close: nothing happens
     await press(CLOSE_THREAD)
     expect(threadWindows()).toHaveLength(0)
     expect(shownRoom()).toBe(ALPHA)
   })
 
-  // Visual audit (2026-11-20): after Alt+W the keyboard was on the page
-  // (BODY); it goes back to the root of the thread, as with the close button
   it('the close button puts the keyboard back on the root of the thread in the conversation', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
     const root = bubbleInConversation('New topic')
@@ -909,7 +861,6 @@ describe('the keys of the threads', () => {
     expect(threadWindows()).toHaveLength(1)
   })
 
-  // Review of PR #1392: the window the user is in, not the newest one
   it('Alt+Shift+T with the keyboard in the older of two windows closes that one', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${OLD_ROOT}`)
     await press(ALT_T)
@@ -943,7 +894,6 @@ describe('the keys of the threads', () => {
       within(older).getByRole('button', { name: 'chat.expandThread' })
     )
     await settle()
-    // Expanded: the thread in place of the conversation
     expect(
       screen.queryByRole('button', { name: 'chat.shrinkThread' })
     ).not.toBe(null)

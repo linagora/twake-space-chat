@@ -10,7 +10,6 @@ import {
 const HOUR = 3_600_000
 const SINCE = Date.UTC(2026, 10, 20, 10, 0)
 
-/** A scheduled text message as Synapse 1.162 lists it. */
 const delayed = (
   id: string,
   overrides: Record<string, unknown> = {}
@@ -24,9 +23,6 @@ const delayed = (
   ...overrides
 })
 
-// Issue #1185: the list of the scheduled messages is the server's
-// (`GET …/delayed_events`, MSC4140): every room of the account in one
-// answer, and the delayed events of the calls (MatrixRTC) among them.
 describe('MatrixChatRepository.scheduledMessages, the list and its actions', () => {
   let homeserver: DelayedHomeserver
 
@@ -121,7 +117,6 @@ describe('MatrixChatRepository.scheduledMessages, the list and its actions', () 
   })
 
   it('reads a message back so that scheduling it again sends the same content', async () => {
-    // Changing the time is a new delayed event: nothing may be lost on the way
     const options: DelayedHomeserverOptions = {}
     const port = await start(options)
     const later = Date.now() + HOUR
@@ -233,8 +228,6 @@ describe('MatrixChatRepository.scheduledMessages, the list and its actions', () 
     }
   )
 
-  // Encryption turned on after the schedule: the server still holds the
-  // message, in the clear. The sender must see it to take it back
   it('lists and cancels a message scheduled in a room that is encrypted by now', async () => {
     const port = await start({
       list: {

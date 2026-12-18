@@ -4,15 +4,6 @@ import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { LiveKitCallMedia } from './LiveKitCallMedia'
 
-/*
- * Need (#1115, Clément 2026-11-16): the camera background blurred in a call,
- * with what Meet does (same library, @livekit/track-processors 0.7.2, same
- * strengths: light 10, strong 20, same self-hosted wasm and model under
- * /assets/mediapipe/), and the choice kept by this browser for the next calls.
- * The library is loaded on the first use only, never for a call without blur.
- * Ported from Meet (MIT, DINUM/Etalab): blur/index.ts,
- * UnifiedBackgroundTrackProcessor.ts, EffectsConfiguration.tsx.
- */
 const mockModuleLoaded = jest.fn()
 const mockBackgroundProcessor = jest.fn<unknown, [unknown]>()
 const mockUpdateTransformerOptions = jest.fn<Promise<void>, [unknown]>()
@@ -57,8 +48,6 @@ const cameraTrack = (): object => ({
   getProcessor: () => mockProcessor
 })
 
-// The camera of the screen before a call (need of 2026-11-21): a local video
-// track of LiveKit, outside any room, with its own processor
 interface PreviewTrack {
   attach: jest.Mock
   detach: jest.Mock
@@ -268,14 +257,6 @@ describe('the background of the camera in a call', () => {
   })
 })
 
-/*
- * Need (Clément, 2026-11-21, the pre-join of Meet): the screen before a call
- * shows the camera as the call will send it, blur included; picking a blur
- * there changes the picture at once. The camera of that screen is opened
- * outside any call (`openCameraPreview`), one at a time, and put out by its
- * `close`. A refused camera is null; a blur that cannot start leaves the
- * preview clear.
- */
 describe('the camera of the screen before a call', () => {
   const blurStrong = (): void => {
     localStorage.setItem(KEY, JSON.stringify({ type: 'blur', blurRadius: 20 }))
@@ -356,11 +337,6 @@ describe('the camera of the screen before a call', () => {
     expect(mockPreviewTracks[1]?.stop).not.toHaveBeenCalled()
   })
 
-  /*
-   * Need (2026-11-22): the user changes camera quickly. The first camera
-   * asked answers after the second: the second, the latest asked, is the one
-   * on screen and stays lit; the late first one is put out.
-   */
   async function changeCameraQuickly(): Promise<{
     media: LiveKitCallMedia
     latest: Awaited<ReturnType<LiveKitCallMedia['openCameraPreview']>>

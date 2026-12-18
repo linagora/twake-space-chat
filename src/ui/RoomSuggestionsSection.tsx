@@ -16,12 +16,6 @@ import {
 } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The section of the info of a room that says whether the assistant of
- * Twake listens to it, and turns that on or off (D74): its membership is
- * both. Null for a direct chat, an encrypted room, or without a listener in
- * the well-known.
- */
 export function useSuggestionsSection(roomId: string): PanelSection | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()

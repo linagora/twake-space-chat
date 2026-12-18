@@ -10,7 +10,6 @@ import {
   putInSpace
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -21,12 +20,10 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   screen
 }) => {
   const room = `Folded ${String(Date.now())}`
-  // Bob wrote in it: unread for alice
   await aliceFilesLowPriority(await createRoom(room, 'Before the fold'))
   await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: room })
 
-  // Filed in low priority
   const title = screen
     .getByTestId('section-expander')
     .filter({ hasText: 'Low priority' })
@@ -35,7 +32,6 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   })
   await expect(row).toBeVisible()
 
-  // Folded: its rooms are gone, their unread count shows on the title (D37)
   await title.click()
   await expect(title).toHaveAttribute('aria-expanded', 'false')
   await expect(row).toHaveCount(0)
@@ -43,31 +39,24 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
     'aria-label',
     /unread message/
   )
-  // The title folded, with its count, holds AA too
   await expectNoAxeViolations(browser)
 
-  // Kept on the device
   await app.open('/')
   await expect(title).toHaveAttribute('aria-expanded', 'false', {
     timeout: 30_000
   })
   await expect(row).toHaveCount(0)
 
-  // A search finds it; cleared, the section is folded again
   const search = screen.getByTestId('room-list-search')
   await search.fill(room)
-  // Low priority and folding do not apply to a search: the room is in
-  // « Groups » (D238)
   await expect(row).toBeVisible()
   await expect(title).toHaveCount(0)
-  // The letters typed are marked in the name, even inside a word
   await search.fill(room.slice(0, 4))
   await expect(row.getByTestId('highlight')).toHaveText(['Fold'])
   await search.fill(room)
   await search.fill('')
   await expect(row).toHaveCount(0)
 
-  // And it opens again; the room goes back where it was
   await title.click()
   await expect(row).toBeVisible()
 })
@@ -102,7 +91,6 @@ test('the channels fold too, as the spaces and the direct messages', async ({
   await createRoom(room, 'Read before the fold')
   await signIn({ app, browser, screen }, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: room })
-  // Opened, it is read: it leaves « New messages » for « Groups »
   await row.click()
   const title = screen
     .getByTestId('section-expander')
@@ -123,7 +111,6 @@ test('a folded category counts its unread rooms, even those under New messages',
   screen
 }) => {
   const room = `Counted ${String(Date.now())}`
-  // Bob wrote in it: unread for alice, listed under « New messages »
   await createRoom(room, 'Unread in a folded category')
   await signIn({ app, browser, screen }, 'alice', { sections: true })
   const title = screen
@@ -148,8 +135,6 @@ test('a folded space counts the unread of its rooms', async ({
 }) => {
   const stamp = String(Date.now())
   const space = `Counted space ${stamp}`
-  // Bob's message is already there when alice files the room in the space:
-  // filing it reads nothing
   const roomId = await createRoom(`Counted leaf ${stamp}`, 'Unread in a space')
   await putInSpace(space, roomId)
   await signIn({ app, browser, screen }, 'alice', { sections: true })
@@ -158,7 +143,6 @@ test('a folded space counts the unread of its rooms', async ({
   await screen
     .getByRole('button', { name: `Hide the rooms of ${space}` })
     .click()
-  // One message of bob, counted once on the folded row
   await expect(row.getByTestId('unread-badge')).toHaveAttribute(
     'aria-label',
     /^1 unread message$/
@@ -180,7 +164,6 @@ test('« Mark as read » on a folded space reads its rooms', async ({
   await screen
     .getByRole('button', { name: `Hide the rooms of ${space}` })
     .click()
-  // Folded, its summary tells of the unread of its rooms
   await expect(row).toContainText('1 unread')
 
   await screen.getByRole('button', { name: `Options for ${space}` }).click()
@@ -198,8 +181,6 @@ test('« Mark as read » on a folded space reads its rooms', async ({
   ).toHaveCount(0)
 })
 
-// Bob, 2026-11-09: the count of a folded space stands right beside its
-// chevron, one group « [25] ⌄ », the count first; open, nothing beside it
 test('a folded space shows its count right beside its chevron, and none once open', async ({
   app,
   browser,
@@ -213,9 +194,6 @@ test('a folded space shows its count right beside its chevron, and none once ope
   await signIn({ app, browser, screen }, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
-  // The item of the space in the list: its row and, beside it, its chevron
-  // group, which holds the count of a folded space. The innermost item
-  // holding the row: a section around it holds it too, and comes first
   const item = screen.getByRole('listitem').filter({ has: row }).last()
   await screen
     .getByRole('button', { name: `Hide the rooms of ${space}` })
@@ -229,15 +207,12 @@ test('a folded space shows its count right beside its chevron, and none once ope
     .boundingBox()
   if (!pill || !chevron)
     throw new Error('the badge or the chevron is not laid out')
-  // The pill first, then the chevron, a few pixels apart, on one line
   expect(pill.x + pill.width).toBeLessThanOrEqual(chevron.x + 1)
   expect(chevron.x - (pill.x + pill.width)).toBeLessThanOrEqual(8)
   expect(
     Math.abs(pill.y + pill.height / 2 - (chevron.y + chevron.height / 2))
   ).toBeLessThanOrEqual(2)
 
-  // Open, the room under it shows its own count, nothing beside the chevron:
-  // the same item, which held the count a moment ago, holds none now
   await screen
     .getByRole('button', { name: `Show the rooms of ${space}` })
     .click()
@@ -280,7 +255,6 @@ test('a category shows its first rooms, whole, « Show more » shows the rest, a
   await toggle.click()
   await expect(rows).toHaveCount(5)
 
-  // A room past the first ones, opened by its link, shows in the list
   await app.open(`/rooms/${encodeURIComponent(roomIds[0] ?? '')}`)
   await expect(rows).toHaveCount(6, { timeout: 30_000 })
 })
@@ -295,15 +269,12 @@ test('the list shows every room most recent first, each space with its rooms, th
   const channel = `Ordered leaf ${stamp}`
   const room = `Ordered room ${stamp}`
   await createSpaceWithChannel(space, channel)
-  // Written after: the most recent of the three
   await createRoom(room, 'Newest')
   await signIn({ app, browser, screen })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name }).first()
   await expect(row(room)).toBeVisible({ timeout: 30_000 })
   await expect(row(channel)).toBeVisible({ timeout: 30_000 })
-  // Where they stand on the screen: the text of the list leaves out what a
-  // category holds back under « Show more » or below the fold
   const top = async (name: string): Promise<number> => {
     const target =
       name === 'New messages'
@@ -313,27 +284,22 @@ test('the list shows every room most recent first, each space with its rooms, th
   }
   const isFirst = async (first: string, then: string): Promise<boolean> =>
     (await top(first)) < (await top(then))
-  // The Figma list: no titles, the newest room first, the channel under
-  // its space, with the badge of its kind
   await expect.poll(() => isFirst(room, space)).toBe(true)
   await expect.poll(() => isFirst(space, channel)).toBe(true)
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toHaveCount(0)
   await expect(row(channel).getByTestId('room-kind-badge')).toHaveCount(1)
 
-  // By kind under titles is a setting of the appearance
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('order-sections').click()
   await screen.getByTestId('nav-chat').click()
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toBeVisible()
-  // The room with a new message comes first, under « New messages » (D261)
   await expect(
     screen.getByRole('heading', { name: 'New messages' })
   ).toBeVisible()
   await expect.poll(() => isFirst('New messages', room)).toBe(true)
   await expect.poll(() => isFirst(room, space)).toBe(true)
 
-  // Kept on the device
   await app.open('/')
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toBeVisible({
     timeout: 30_000
@@ -357,14 +323,12 @@ test('a favourite space shows once with its channel, and a favourite channel nam
   const channel = `Fav leaf ${stamp}`
   await createSpaceWithChannel(space, channel)
   await signIn({ app, browser, screen }, 'alice', { sections: true })
-  // By its name: the favourite channel also names its space below its own
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({
       has: screen.getByTestId('room-name').getByText(name, { exact: true })
     })
   await expect(row(space)).toBeVisible({ timeout: 30_000 })
 
-  // Both favourite: each is in Favourites and the space keeps its channel
   for (const name of [space, channel]) {
     await screen
       .getByRole('button', { name: `Options for ${name}` })
@@ -372,11 +336,8 @@ test('a favourite space shows once with its channel, and a favourite channel nam
       .click()
     await screen.getByTestId('toggle-favourite').click()
   }
-  // A pinned space shows once, on top with its channel; the pinned
-  // channel shows again, naming its space
   await expect(row(space)).toHaveCount(1, { timeout: 30_000 })
   await expect(row(channel)).toHaveCount(2)
-  // The favourite channel tells its space; the one in the tree does not
   await expect(row(channel).filter({ hasText: space })).toHaveCount(1)
 })
 
@@ -401,7 +362,6 @@ test('the Favourites filter lists a favourite channel of a space once', async ({
   await screen.getByTestId('toggle-favourite').click()
   await expect(row(channel)).toHaveCount(2, { timeout: 30_000 })
 
-  // Its space out of view, it is not listed a second time
   await screen.getByTestId('room-view-favourites').click()
   await expect(row(channel)).toHaveCount(1)
   await expect(row(channel)).toContainText(space)
@@ -429,7 +389,6 @@ test('an unread channel of a space shows in New messages until read, and under i
   await expect.poll(() => top(row.first())).toBeLessThan(await top(spaces))
   await expect.poll(() => top(spaces)).toBeLessThan(await top(row.last()))
 
-  // Opened, it is read: one row left, under its space
   await row.first().click()
   await expect(row).toHaveCount(1, { timeout: 30_000 })
   await expect.poll(() => top(spaces)).toBeLessThan(await top(row))
@@ -449,7 +408,6 @@ test('the Broadcasts and Unread filters never list a space, even the open one', 
 
   await screen.getByTestId('room-view-broadcasts').click()
   await expect(row).toHaveCount(0)
-  // Open, a space does not stay in Unread as a read room does
   await screen.getByTestId('room-view-all').click()
   await row.first().click()
   await screen.getByTestId('room-view-unread').click()

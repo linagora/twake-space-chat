@@ -19,15 +19,6 @@ import {
   saveDisplayPreferences
 } from './displayPreferences'
 
-/*
- * Settings › Personalization (need of Clément, 2026-11-14): « Read receipts
- * under messages », « Message field » and « Messages » are cards with a live
- * preview, as « Layout » and « Room list » already are: real pieces of the
- * app on made-up data, inert, one card per choice, the preview of a card
- * showing that choice whatever is saved. A click on a card chooses it and
- * saves through the same savers as before.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -96,7 +87,6 @@ const renderSettings = (
   return { repository, analytics }
 }
 
-/** The card of a choice: its radio's label, which holds the preview. */
 const card = (radioTestId: string): HTMLElement => {
   const label = screen.getByTestId(radioTestId).closest('label')
   if (!label) throw new Error(`${radioTestId} is not in a card`)
@@ -105,7 +95,6 @@ const card = (radioTestId: string): HTMLElement => {
 const previewOf = (radioTestId: string, previewTestId: string): HTMLElement =>
   within(card(radioTestId)).getByTestId(previewTestId)
 
-/** Inert as the others: no control for the keyboard or a screen reader. */
 const expectInert = (preview: HTMLElement): void => {
   expect(preview.closest('[inert]')).not.toBeNull()
   expect(preview.closest('[aria-hidden="true"]')).not.toBeNull()
@@ -122,7 +111,6 @@ describe('« Read receipts under messages »', () => {
       const preview = previewOf(`seen-style-${choice}`, 'seen-style-preview')
       expect(preview.getAttribute('data-seen-style')).toBe(choice)
       expectInert(preview)
-      // A message bubble, the read receipts under it
       expect(
         within(preview).getAllByTestId('preview-message')
       ).not.toHaveLength(0)
@@ -139,12 +127,10 @@ describe('« Read receipts under messages »', () => {
     expect(within(ticks).queryByTestId('preview-ticks')).not.toBeNull()
     expect(within(avatars).queryByTestId('preview-seen-avatars')).not.toBeNull()
     expect(within(names).queryByTestId('preview-seen-names')).not.toBeNull()
-    // And not the one of another card
     expect(within(ticks).queryByTestId('preview-seen-avatars')).toBeNull()
     expect(within(ticks).queryByTestId('preview-seen-names')).toBeNull()
     expect(within(avatars).queryByTestId('preview-seen-names')).toBeNull()
     expect(within(names).queryByTestId('preview-seen-avatars')).toBeNull()
-    // The names are written out
     expect(
       within(names).getByTestId('preview-seen-names').textContent.trim()
     ).not.toBe('')
@@ -266,7 +252,6 @@ describe('« Message field »', () => {
         `composer-style-${choice}`,
         'composer-style-preview'
       )
-      // The only focusable thing of a card is its radio
       expect(
         within(card(`composer-style-${choice}`)).getAllByRole('radio')
       ).toHaveLength(1)
@@ -317,7 +302,6 @@ describe('« Messages »', () => {
       const preview = previewOf(`align-${choice}`, 'align-preview')
       expect(preview.getAttribute('data-bubble-align')).toBe(choice)
       expectInert(preview)
-      // One message of the user, one of someone else
       expect(ownOf(preview, true).textContent.trim()).not.toBe('')
       expect(ownOf(preview, false).textContent.trim()).not.toBe('')
     }

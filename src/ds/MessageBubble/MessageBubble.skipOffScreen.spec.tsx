@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// D533 (performance): off-screen messages are skipped at an estimate of 64 px.
-// Paint containment (which `content-visibility: auto` brings) clips the quick
-// reactions shown above the top of the row. Chromium and Firefox widen the clip
-// with `overflow-clip-margin`; WebKit (every Safari) has none, so there a
-// message is never skipped and keeps layout and style containment only.
 import { renderWithTheme } from '@/test/renderWithTheme'
 import {
   CHROMIUM,
@@ -52,7 +47,6 @@ describe('MessageBubble, off-screen skipping', () => {
     ])
   })
 
-  // No paint containment there: it would clip the quick reactions.
   it.each([
     ['Safari 18.3', SAFARI_18_3],
     ['Safari 26', SAFARI_26]
@@ -67,8 +61,6 @@ describe('MessageBubble, off-screen skipping', () => {
     expect(skippingOf(rowOf(), CHROMIUM).contain).toBe('')
   })
 
-  // Safari 16 and 17 know no `content-visibility`: a `contain` of ours would
-  // clip what overflows (the quick reactions) and make it unclickable.
   it('declares no containment in a WebKit that knows no content-visibility', () => {
     expect(skippingOf(rowOf(), SAFARI_17).contain).toBe('')
   })

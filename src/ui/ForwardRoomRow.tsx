@@ -15,12 +15,6 @@ import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { PersonAvatar } from './PersonAvatar'
 import { roomLabel } from './rankRooms'
 
-/**
- * One conversation of the forward list: a checkbox row whose click ticks or
- * unticks it. The whole row is the one control (role `checkbox`), the
- * Checkbox inside only draws the tick, out of the tab order. The avatar
- * follows the density of the user (`useDense`). Used by: ForwardDialog.
- */
 export function ForwardRoomRow({
   entry,
   name,
@@ -29,7 +23,6 @@ export function ForwardRoomRow({
   onToggle
 }: {
   entry: RoomListEntry
-  /** The label with its space, from `roomLabelWithSpace`. */
   name: string
   isPicked: boolean
   disabled: boolean

@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Reply design B, asked by Clément, 2026-11-27: what a message answers is no
-// longer inside its bubble. A ghost bubble with the arrow, the quoted author
-// in bold and the quoted text stands above it, on every screen, its caption
-// for screen readers alone (Clément, 2026-12-02; the name shows again, which
-// reverses that part of D861); the name of the sender stays inside.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'

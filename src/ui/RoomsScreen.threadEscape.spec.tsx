@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1351 (D762): Escape leaves a thread opened in focus. Expanded into
-// the middle column (D406), it gives the column back to the conversation and
-// goes back to its window, folded; in its window (D3), it folds. The thread
-// is never closed, and Escape keeps its meaning where it already has one.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
@@ -33,16 +29,10 @@ import { withToasts } from '@/test/withToasts'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
-// run as CommonJS. This stands in for it: a path is matched against the
-// patterns of the <Route> elements, the paths of RoomsScreen being the ones
-// under test.
 let mockPath = '/'
 let mockSearch = new URLSearchParams()
-// What a screen left in its navigation (the caret of D509), and its entry
 let mockLocationState: unknown = null
 let mockLocationKey = 0
-/** `navigate`, as far as the screens use it: an address, with a state. */
 function mockNavigate(
   to: string | number | { pathname?: string; search?: string },
   options?: { state?: unknown }
@@ -127,8 +117,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// The frame around the room and its threads is not what is tested: the
-// conversation, the thread, their composers and their menus are the real ones
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
 }))
@@ -184,7 +172,6 @@ jest.mock('./lazyPanels', () => ({
   CreatePage: () => null,
   CreateRoomView: () => null,
   CreateRoomScreen: () => null,
-  // The popover around the picker is the composer's; its grid is not tested
   EmojiPickerPanel: ({ label }: { label: string }) => (
     <div role="group" aria-label={label} />
   )
@@ -200,12 +187,10 @@ jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null
 }))
 jest.mock('./ProfilePanel', () => ({ ProfilePanel: () => null }))
-// jsdom has no User Timing: the time a room takes to open
 jest.mock('./roomOpenTiming', () => ({
   markRoomOpenStart: () => undefined,
   markRoomOpenShown: () => undefined
 }))
-// The room list: one row, where the keyboard can be outside any thread
 jest.mock('./RoomList', () => ({
   RoomList: () => (
     <nav aria-label="Rooms">
@@ -214,8 +199,6 @@ jest.mock('./RoomList', () => ({
   )
 }))
 
-// Whole screens on real use cases: the first test also pays for the modules,
-// and a timeout there would leave its screen to the tests after it
 jest.setTimeout(120_000)
 
 const ME = '@me:test'
@@ -244,7 +227,6 @@ interface Screen {
   analytics: InMemoryAnalytics
 }
 
-/** The room on screen at `address`, with two threads to open. */
 async function renderAt(address: string): Promise<Screen> {
   const [pathname = '', query = ''] = address.split('?')
   mockPath = pathname
@@ -280,7 +262,6 @@ async function renderAt(address: string): Promise<Screen> {
     })
   ])
   repository.seedThread(OTHER_ROOT, [budget])
-  // A command anyone may ask: the one of the creator of the platform (D151)
   repository.botCommands.set(ROOM, [
     {
       botUserId: CREATOR,
@@ -323,7 +304,6 @@ async function renderAt(address: string): Promise<Screen> {
     </QueryClientProvider>
   )
   const { rerender } = renderWithTheme(tree())
-  // The address the screens wrote is read again, as the router does
   mockRerender = () => {
     rerender(themed(tree()))
   }
@@ -332,7 +312,6 @@ async function renderAt(address: string): Promise<Screen> {
 }
 let mockRerender = (): void => undefined
 
-/** Every read of the screen answered. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
@@ -341,7 +320,6 @@ const settle = (): Promise<void> =>
   })
 
 beforeAll(() => {
-  // jsdom lays nothing out: every element counts as shown
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
     get(this: HTMLElement) {
@@ -366,11 +344,9 @@ beforeAll(() => {
   globalThis.IntersectionObserver = NoObserver as never
   Element.prototype.scrollIntoView = () => undefined
   Element.prototype.scrollTo = () => undefined
-  // jsdom has no pointer events: a mouse event stands in
   globalThis.PointerEvent = MouseEvent as never
 })
 beforeEach(() => {
-  // A desktop: the list, the conversation and the windows side by side
   window.matchMedia = ((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
     const max = /max-width:\s*([\d.]+)px/.exec(query)
@@ -388,7 +364,6 @@ beforeEach(() => {
   sessionStorage.clear()
 })
 
-// What the user sees of the thread and of its room
 const threadWindows = (): HTMLElement[] =>
   screen.queryAllByRole('dialog', { name: 'chat.thread' })
 const threadWindow = (): HTMLElement => {
@@ -397,7 +372,6 @@ const threadWindow = (): HTMLElement => {
   if (others.length > 0) throw new Error('more than one thread window')
   return only
 }
-/** What opens a folded window again: its bar and its arrow. */
 const restoreButtons = (): HTMLElement[] =>
   within(threadWindow()).getAllByRole('button', { name: 'chat.restoreThread' })
 const restore = (): Promise<void> => {
@@ -416,7 +390,6 @@ const conversation = (): HTMLElement | null =>
 const isExpanded = (): boolean =>
   screen.queryByRole('button', { name: 'chat.shrinkThread' }) !== null &&
   conversation() === null
-/** A reply of the thread, by its text. */
 const reply = (text: string): HTMLElement => {
   const found = screen
     .getAllByRole('article')
@@ -429,7 +402,6 @@ const reply = (text: string): HTMLElement => {
   return found
 }
 
-/** The keyboard goes there (Tab, a click): the composers follow the focus. */
 const focusOn = (element: HTMLElement | null | undefined): void => {
   act(() => {
     element?.focus()
@@ -439,7 +411,6 @@ const press = async (button: HTMLElement): Promise<void> => {
   fireEvent.click(button)
   await settle()
 }
-/** Escape, where the keyboard is. */
 const escape = async (init: KeyboardEventInit = {}): Promise<void> => {
   fireEvent.keyDown(document.activeElement ?? document.body, {
     key: 'Escape',
@@ -459,7 +430,6 @@ const typeInto = (field: HTMLElement, value: string): void => {
 
 type Mode = 'window' | 'expanded'
 
-/** The thread open in focus: in its window, or in the middle column. */
 async function openThread(mode: Mode): Promise<Screen> {
   const rendered = await renderAt(`/rooms/${ROOM}?thread=${ROOT}`)
   if (mode === 'expanded') {
@@ -472,12 +442,10 @@ async function openThread(mode: Mode): Promise<Screen> {
   }
   return rendered
 }
-/** The thread is as `openThread` left it: Escape did not touch it. */
 const expectStillOpen = (mode: Mode): void => {
   if (mode === 'expanded') expect(isExpanded()).toBe(true)
   else expect(isFolded(threadWindow())).toBe(false)
 }
-/** The thread left the focus: folded in its window, the room in the middle. */
 const expectLeft = (): void => {
   expect(threadWindows()).toHaveLength(1)
   expect(isFolded(threadWindow())).toBe(true)
@@ -514,7 +482,6 @@ describe('Escape in a thread expanded into the middle column (#1351, D762)', () 
     await escape()
 
     expect(roomField()).not.toBe(null)
-    // The conversation mounts again, and may take the caret a tick later
     await waitFor(() => {
       expect(document.activeElement).toBe(roomField())
     })
@@ -597,7 +564,6 @@ describe('Escape in an open thread window (#1351, D762)', () => {
 
   it('folds from the title the window opens on with the keyboard', async () => {
     await openThread('window')
-    // Opened by its address: the title has the focus (PaneHeader focusKey)
     expect(
       within(threadWindow()).getByRole('heading', { name: 'Lunch on Friday?' })
     ).toBe(document.activeElement)
@@ -647,12 +613,9 @@ describe('Escape in an open thread window (#1351, D762)', () => {
   })
 })
 
-// Escape keeps the meaning it has: the first press does only that, the thread
-// as it was; the next one, back in the thread, leaves it.
 describe.each<Mode>(['window', 'expanded'])(
   'Escape with something of its own to close first, thread in its %s',
   mode => {
-    /** The first Escape closed what was open; the user is in the reply field. */
     const thenLeaves = async (): Promise<void> => {
       expectStillOpen(mode)
       focusOn(threadField())
@@ -697,7 +660,6 @@ describe.each<Mode>(['window', 'expanded'])(
 
     it('closes the emoji picker first, then leaves the thread', async () => {
       await openThread(mode)
-      // The last on the page: the composer of the room comes before a window
       const emoji = screen
         .getAllByRole('button', { name: 'emoji.insert' })
         .at(-1)
@@ -764,7 +726,6 @@ describe.each<Mode>(['window', 'expanded'])(
           screen.queryByRole('dialog', { name: name => name !== 'chat.thread' })
         ).toBe(null)
       })
-      // Nothing was deleted on the way
       expect(reply('I am in')).not.toBe(null)
       await thenLeaves()
     })
@@ -788,7 +749,6 @@ describe.each<Mode>(['window', 'expanded'])(
   }
 )
 
-// Guards: these hold today and must still hold once Escape leaves a thread
 describe('Escape that is not for the thread', () => {
   it('leaves an open window alone when the keyboard is in the field of the room', async () => {
     await openThread('window')
@@ -834,7 +794,6 @@ describe('Escape that is not for the thread', () => {
     expect(isFolded(threadWindow())).toBe(true)
   })
 
-  /** Escape as the key of a composition; says what the page was told. */
   const composingEscape = async (
     init: KeyboardEventInit
   ): Promise<KeyboardEvent | undefined> => {
@@ -864,8 +823,6 @@ describe('Escape that is not for the thread', () => {
     }
   )
 
-  // Safari reports isComposing false on that key: keyCode 229 is its only
-  // signal, as for Enter (ds/imeEnter.ts)
   it('leaves the window alone on the Escape of a composition as Safari reports it', async () => {
     await openThread('window')
     const field = threadField()

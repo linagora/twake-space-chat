@@ -1,5 +1,3 @@
-// The quick switcher (Ctrl+K) shows the photo of a room on its rows, as the
-// room list does, never the initials alone.
 import { readFileSync } from 'node:fs'
 
 import { afterEach, test } from '@e2e-dev/web'
@@ -16,7 +14,6 @@ afterEach(async ({ browser }) => {
 const HOMESERVER = 'http://127.0.0.1:8008'
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-/** Alice (owner) gives the room a photo: an `m.room.avatar` state event. */
 async function aliceSetsRoomPhoto(roomId: string): Promise<void> {
   const alice = await login('alice')
   const upload = await fetch(`${HOMESERVER}/_matrix/media/v3/upload`, {
@@ -40,7 +37,6 @@ async function aliceSetsRoomPhoto(roomId: string): Promise<void> {
   if (!state.ok) throw new Error(`avatar ${String(state.status)}`)
 }
 
-/** How many options of the switcher naming `name` draw a loaded picture. */
 async function pictures(
   { browser }: Pick<Fixtures, 'browser'>,
   name: string
@@ -72,7 +68,6 @@ test('Ctrl+K shows the photo of a room on its row, and on a message found in it'
     timeout: 30_000
   })
 
-  // The room by its name: a picture, as in the room list
   await browser.keyboard.press('Control+k')
   await screen.getByTestId('switcher-input').fill(name)
   await expect(
@@ -82,7 +77,6 @@ test('Ctrl+K shows the photo of a room on its row, and on a message found in it'
     .poll(() => pictures({ browser }, name), { timeout: 15_000 })
     .toBe(1)
 
-  // A message of the room by its words: the row carries the room photo too
   await screen.getByTestId('switcher-input').fill(word)
   await expect(
     screen.getByTestId('switcher-option').filter({ hasText: name })

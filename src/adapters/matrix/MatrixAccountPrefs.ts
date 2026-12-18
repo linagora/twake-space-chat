@@ -8,6 +8,7 @@ import {
 
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
+import { readBotScopes, type BotScopes } from '@/domain/botScopes'
 import { readComposerStyle, type ComposerStyle } from '@/domain/composerStyle'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
 import {
@@ -21,6 +22,7 @@ import {
   COMPOSER_STYLE_TYPE,
   NOTIFICATION_SCHEDULE_TYPE,
   AUTOPLAY_TYPE,
+  BOT_SCOPES_TYPE,
   DELETED_CHATS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
   PERSONALIZED_TYPE,
@@ -61,11 +63,6 @@ import { localEcho, sameJson } from './localEcho'
 import { toMessage } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 
-/**
- * The ignored users as the account data holds them. Another client may have
- * written `ignored_users` as a string or an array: only the keys of a plain
- * object that look like a Matrix id count.
- */
 export function readIgnoredUsers(client: MatrixClient): readonly string[] {
   const content = client.getAccountData(EventType.IgnoredUserList)?.getContent<{
     ignored_users?: unknown
@@ -76,11 +73,6 @@ export function readIgnoredUsers(client: MatrixClient): readonly string[] {
   return Object.keys(list).filter(id => /^@[^:\s]+:\S+$/.test(id))
 }
 
-/**
- * What the user keeps in the account data: ignored users, saved messages,
- * thread choices, private receipts. Each is shown as chosen here until the
- * sync echoes it.
- */
 export class MatrixAccountPrefs implements AccountPrefs {
   readonly #client: MatrixClient
   readonly #notify: () => void
@@ -89,7 +81,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
   constructor(
     client: MatrixClient,
     notify: () => void,
-    /** « Follow every thread » of a room; by default, as the sync holds it. */
     followsAllThreads: (roomId: string) => boolean = roomId =>
       readRoomNotificationPrefs(
         client.getAccountData(ROOM_NOTIFICATION_PREFS_TYPE)?.getContent(),
@@ -101,12 +92,10 @@ export class MatrixAccountPrefs implements AccountPrefs {
     this.#followsAllThreads = followsAllThreads
   }
 
-  /** The list chosen here, shown before the sync brings it back. */
   #ignored: readonly string[] | undefined
 
   fetchIgnoredUsers(): Promise<readonly string[]> {
     const synced = readIgnoredUsers(this.#client)
-    // Compared without order
     const { value, isEchoed } = localEcho<readonly string[]>(
       this.#ignored,
       synced,
@@ -127,7 +116,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     const others = (await this.fetchIgnoredUsers()).filter(id => id !== userId)
     const next = isIgnored ? [...others, userId] : others
     try {
-      // The server stops sending their events; those held are hidden here
       await this.#client.setIgnoredUsers(next)
     } catch {
       return { ok: false, error: 'request_failed' }
@@ -137,7 +125,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** What was just saved here, shown before the sync echoes it. */
   #savedHere: SavedRef[] | undefined
 
   #savedRefs(): SavedRef[] {
@@ -149,7 +136,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return value
   }
 
-  /** What was just chosen here, shown before the sync echoes it. */
   #prefsHere: ThreadPrefEntry[] | undefined
 
   #prefEntries(): ThreadPrefEntry[] {
@@ -173,8 +159,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     const prefs = this.threadPrefs(roomId)
-    // In a room that follows every thread, one the user never wrote in can be
-    // unfollowed: the menu offers it to a followed thread only
     const followsAll = this.#followsAllThreads(roomId)
     const state =
       room && userId
@@ -188,7 +172,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
           ).find(thread => thread.threadId === threadId)
         : undefined
     return Promise.resolve(
-      // A thread the SDK does not hold yet: the choice, or not followed
       state
         ? {
             isFollowing: state.isParticipating,
@@ -204,8 +187,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     pref: ThreadPref
   ): Promise<Result<RoomRequestError>> {
     const entries = withThreadPref(this.#prefEntries(), roomId, threadId, pref)
-    // The mute is a push rule of its own, so that the server and the other
-    // clients stay silent too; the rule is the id of the thread root
     const ruleId = `${THREAD_RULE_PREFIX}${threadId}`
     try {
       await this.#client
@@ -287,7 +268,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** In the account data, so that it follows the user from device to device. */
   fetchPrivateReceipts(): Promise<boolean> {
     return Promise.resolve(this.isPrivateReceipts())
   }
@@ -312,7 +292,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** What was just chosen here, shown before the sync echoes it. */
   #autoplayHere: boolean | undefined
 
   fetchAutoplay(): Promise<boolean | null> {
@@ -339,7 +318,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** As `#autoplayHere`: what was just chosen here, before the sync echoes it. */
   #autoTranslateHere: ScribePrompt | null | undefined
 
   fetchAutoTranslate(): Promise<ScribePrompt | null> {
@@ -368,7 +346,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** As `#autoplayHere`: what was just chosen here, before the sync echoes it. */
   #composerStyleHere: ComposerStyle | undefined
 
   fetchComposerStyle(): Promise<ComposerStyle> {
@@ -394,7 +371,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** As `#autoplayHere`: what was just saved here, before the sync echoes it. */
   #notificationScheduleHere: NotificationSchedule | undefined
 
   fetchNotificationSchedule(): Promise<NotificationSchedule | null> {
@@ -422,15 +398,12 @@ export class MatrixAccountPrefs implements AccountPrefs {
           return { ok: true }
         },
         (error: unknown): Result<RoomRequestError> => {
-          // The result tells the user; the cause stays readable in the console
           console.warn('notification schedule not saved', error)
           return { ok: false, error: 'request_failed' }
         }
       )
   }
 
-  // Right after a reload the first sync has not brought the account data
-  // yet: the server is asked, so that « nothing seen » is never guessed
   async fetchPersonalizedSteps(): Promise<string[]> {
     return readSeenSteps(
       await this.#client.getAccountDataFromServer(PERSONALIZED_TYPE)
@@ -449,8 +422,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  // `setAccountData` resolves once the sync brought the write back: no local
-  // echo, which would shadow what another device writes after us.
   fetchDismissedQuestions(): Promise<DismissedQuestions> {
     return Promise.resolve(
       readDismissedQuestions(
@@ -459,11 +430,8 @@ export class MatrixAccountPrefs implements AccountPrefs {
     )
   }
 
-  /** Saves wait for each other: two quick closes both persist. */
   #dismissals: Promise<unknown> = Promise.resolve()
 
-  // Account data has no compare-and-set: another device writing at the same
-  // moment can still lose an id (accepted, D-dismissed-questions)
   saveDismissedQuestion(
     id: string,
     closesAt: number
@@ -511,7 +479,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** What was just deleted here, shown before the sync echoes it. */
   #deletedHere: DeletedChats | undefined
 
   fetchDeletedChats(): Promise<DeletedChats> {
@@ -556,7 +523,6 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** What was just saved here, shown before the sync echoes it. */
   #foldersHere: Folder[] | undefined
 
   fetchFolders(): Promise<readonly Folder[]> {
@@ -577,8 +543,24 @@ export class MatrixAccountPrefs implements AccountPrefs {
     } catch {
       return { ok: false, error: 'request_failed' }
     }
-    // As the sync will bring it back
     this.#foldersHere = readFolders(content)
+    this.#notify()
+    return { ok: true }
+  }
+
+  fetchBotScopes(): Promise<BotScopes> {
+    return Promise.resolve(
+      readBotScopes(this.#client.getAccountData(BOT_SCOPES_TYPE)?.getContent())
+    )
+  }
+
+  async saveBotScopes(scopes: BotScopes): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(BOT_SCOPES_TYPE, scopes)
+    } catch (error) {
+      ignoreExpected(error, 'the result tells the user it was not saved')
+      return { ok: false, error: 'request_failed' }
+    }
     this.#notify()
     return { ok: true }
   }

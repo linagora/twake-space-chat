@@ -119,12 +119,6 @@ describe('sanitizeMessageHtml, bare addresses', () => {
   })
 })
 
-/*
- * D651, privacy of analytics: a click is named by the nearest `data-testid`.
- * A message's HTML is written by its sender, so it never carries a test id
- * the sender chose; its links carry the one static id of the app. The Matrix
- * `data-mx-*` attributes (colour, background, spoiler, maths) still work.
- */
 describe('sanitizeMessageHtml, test ids of the sender (D651)', () => {
   const testIdsOf = (html: string): string[] =>
     [
@@ -189,8 +183,6 @@ describe('sanitizeMessageHtml, Matrix ids', () => {
   })
 })
 
-// Clément, 2026-11-25: an e-mail written in a message is clickable, in a
-// formatted message too
 describe('sanitizeMessageHtml, e-mail addresses', () => {
   const linksOf = (html: string): { href: string | null; text: string }[] => {
     const dom = document.createElement('div')
@@ -260,8 +252,6 @@ describe('sanitizeMessageHtml, e-mail addresses', () => {
   })
 })
 
-// A mailto: link opened in a new tab leaves a blank tab behind: only the
-// links to the web open outside the app in a new tab
 describe('sanitizeMessageHtml, the tab a link opens in', () => {
   const targetsOf = (html: string): Record<string, string | null> => {
     const dom = document.createElement('div')
@@ -289,8 +279,6 @@ describe('sanitizeMessageHtml, the tab a link opens in', () => {
   })
 })
 
-// The Matrix spec allows table, caption, thead, tbody, tr, th and td in the
-// formatted body of m.room.message
 describe('sanitizeMessageHtml, tables', () => {
   const sanitized = (html: string): HTMLElement => {
     const dom = document.createElement('div')

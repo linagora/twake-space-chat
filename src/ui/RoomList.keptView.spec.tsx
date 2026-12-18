@@ -10,11 +10,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
 
-// Asked 2026-12-03: the chip chosen in the room list stays chosen when the
-// list is mounted again in the same tab (each route draws its own list: `/`,
-// a room, Create, Settings...). Per account, per tab, never per device.
-
-// react-router 8 is ES modules only: the path is a store, as in RoomList.spec
 const mockRoute = { path: '/', state: null as unknown }
 jest.mock('react-router', () => {
   const react = jest.requireActual<typeof ReactModule>('react')
@@ -89,7 +84,6 @@ jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
-  // Only its search field: the tests type in it
   SidebarHeader: ({
     search
   }: {
@@ -125,7 +119,6 @@ const entry = (
   },
   notificationLevel: 'all'
 })
-// « Waiting » is unread and in the folder « Work », « Quiet » is neither
 const copied = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 const entries = [
   { ...entry('!waiting', 'Waiting', 2), folders: ['Work'] },
@@ -139,7 +132,6 @@ const unreadFolder = {
 }
 const work = { name: 'Work', include: [], exclude: [] }
 
-/** What a route does: a list is drawn, and it is gone with its route. */
 function mountList(): void {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
@@ -157,7 +149,6 @@ function mountList(): void {
     </QueryClientProvider>
   )
 }
-/** The user goes to another screen, then comes back to the list. */
 function leaveAndComeBack(path = '/'): void {
   cleanup()
   mockRoute.path = path
@@ -270,7 +261,6 @@ describe('the chip of the room list when the list is drawn again', () => {
     mountList()
     fireEvent.click(chip('unread'))
 
-    // A new tab has its own session storage; the local one is shared
     sessionStorage.clear()
     leaveAndComeBack('/')
 
@@ -305,7 +295,6 @@ describe('the chip of the room list when the list is drawn again', () => {
     expect(shows('Quiet')).toBe(true)
   })
 
-  // D326: the new folder is chosen on the way back, and kept once a room opens
   it('the folder just created is chosen, and still is once a room is opened', () => {
     mockRoute.state = { folderCreated: 'Work' }
     mountList()
@@ -319,8 +308,6 @@ describe('the chip of the room list when the list is drawn again', () => {
   })
 })
 
-// Seen in the app: « Unread » kept over a reload, the unread rooms still to
-// load: the list said « Nothing here » beside « Loading 671 more ».
 describe('the room list while rooms are still loading', () => {
   const quiet = entries.filter(e => e.room.id === '!quiet')
   function mountLoading(shown: number, total: number): void {

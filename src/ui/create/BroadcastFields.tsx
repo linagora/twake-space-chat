@@ -21,12 +21,6 @@ const ACCESS_ICONS = {
   approval: Hand
 } as const satisfies Record<PageAccess, unknown>
 
-/**
- * A Broadcast (D90): who follows it, its address (an open one only) and
- * whether followers react. The space select goes between the two, so this
- * renders its part before it (`AccessFields`) and after it (`ReactionsField`).
- * Used by: CreateRoomView, for the `page` kind.
- */
 export function AccessFields({
   access,
   slug,
@@ -84,7 +78,6 @@ export function AccessFields({
   )
 }
 
-/** Whether followers of a Broadcast may react to its messages. */
 export function ReactionsField({
   checked,
   onChange

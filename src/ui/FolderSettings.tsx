@@ -46,12 +46,6 @@ import { useI18n } from './useI18n'
 
 const FROM_SETTINGS = { state: { from: '/settings/folders' } }
 
-/**
- * Settings › Folders (Telegram « Chat folders », D348): the folders in their
- * order, the built-in filters among them (D354), each to its page; a new
- * one; drag or the menu to reorder; delete; one recommended folder per kind
- * of chat, and the built-ins deleted. « All » is no folder: always first.
- */
 export function FolderSettings(): ReactElement {
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -101,7 +95,6 @@ export function FolderSettings(): ReactElement {
               key={folderView(folder)}
               disablePadding
               data-testid="folder-row"
-              // Native drag: the menu moves a folder by the keyboard
               draggable
               onDragStart={() => {
                 dragged.current = index
@@ -162,7 +155,6 @@ export function FolderSettings(): ReactElement {
                 void navigate('/folders/new', FROM_SETTINGS)
               }}
             >
-              {/* Drawn as the folders above it: same icon size and colour */}
               <Icon icon={FolderAdd} aria-hidden />
               <ListItemText primary={t('folders.new')} />
             </ListRowButton>

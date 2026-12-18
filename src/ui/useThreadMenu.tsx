@@ -11,13 +11,6 @@ import { chatKeys } from './queries'
 import { useAssistantPanelOffer } from './useAssistantPanelOffer'
 import { useI18n } from './useI18n'
 
-/**
- * The state and the items of the « ... » menu of a thread window: go to the
- * original message, resolve, follow and mute. Reads the resolution and the
- * follow state with TanStack Query and writes them back at once after a save.
- *
- * Used by: ThreadPanel.
- */
 export function useThreadMenu({
   roomId,
   threadId,
@@ -31,7 +24,6 @@ export function useThreadMenu({
   closeMenu: () => void
   onProblem: (problem: string) => void
   onOpenRoom: () => void
-  /** Opens Twake Assistant on this thread, in the side pane of the room. */
   onSummarise: () => void
 }): { isResolved: boolean; menuItems: MessageToolbarMenuItem[] } {
   const { t } = useI18n()
@@ -62,12 +54,10 @@ export function useThreadMenu({
         onProblem(t('chat.threadFollowFailed'))
         return
       }
-      // The sync brings the state back; show it at once
       queryClient.setQueryData(followKey, {
         isFollowing: pref !== 'unfollow',
         isMuted: pref === 'mute'
       })
-      // The threads of the room and the activity view read the same choice
       void queryClient.invalidateQueries({
         queryKey: chatKeys.threads(accountKey, roomId)
       })
@@ -88,14 +78,12 @@ export function useThreadMenu({
         onProblem(t('chat.threadResolveFailed'))
         return
       }
-      // The sync brings the state back; show it at once
       queryClient.setQueryData(resolutionKey, {
         ...resolution,
         isResolved: !isResolved
       })
     })()
   }
-  // As the menu of a message
   const menuItems: MessageToolbarMenuItem[] = [
     {
       label: t('chat.goToOriginalMessage'),
@@ -145,7 +133,6 @@ interface Follow {
   isMuted: boolean
 }
 
-/** Follow, unfollow and mute entries: only once the follow state is known. */
 function followItems(
   follow: Follow | undefined,
   choose: (pref: ThreadPref) => void,

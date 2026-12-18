@@ -19,18 +19,10 @@ const SAS = 'm.sas.v1'
 const QR_SCAN = 'm.qr_code.scan.v1'
 const QR_SHOW = 'm.qr_code.show.v1'
 
-/** A person asks, and nothing was answered yet (not a request of the past). */
 function isAsking(request: VerificationRequest): boolean {
   return !request.initiatedByMe && request.phase === VerificationPhase.Requested
 }
 
-/**
- * What to compare once the SDK shows a short auth string: the emojis, or the
- * three numbers when the other device negotiated only the decimal one (the
- * Flutter client on macOS or Windows). The SDK passes the numbers on as the spec has them, 1000
- * to 9191 (vodozemac `bytes_to_decimal`): no offset to add. Null while it
- * shows neither.
- */
 function comparisonOf(
   sas:
     | { emoji?: [string, string][]; decimal?: [number, number, number] }
@@ -48,12 +40,6 @@ function comparisonOf(
     : null
 }
 
-/**
- * Interactive verification between two devices of the user: this device
- * shows a QR code the other scans, or both compare emojis (SAS). With a
- * person, only the emojis. One at a
- * time: a second request while one runs is ignored, as other clients do.
- */
 export class MatrixVerification implements Verification {
   readonly #client: MatrixClient
   readonly #listeners = new Set<() => void>()
@@ -62,18 +48,12 @@ export class MatrixVerification implements Verification {
   #sas: ShowSasCallbacks | null = null
   #reciprocate: ShowQrCodeCallbacks | null = null
   #qrCode: Uint8Array | null = null
-  /** This device scanned the code of the other one, which confirms. */
   #hasScanned = false
   #isReady = false
-  /** Asked of every other device of the user, not of one. */
   #isBroadcast = false
   readonly #onDone: () => Promise<void>
 
-  constructor(
-    client: MatrixClient,
-    /** Run once this device is verified: fetch the secrets, the backup. */
-    onDone: () => Promise<void>
-  ) {
+  constructor(client: MatrixClient, onDone: () => Promise<void>) {
     this.#client = client
     this.#onDone = onDone
     client.on(CryptoEvent.VerificationRequestReceived, request => {
@@ -121,7 +101,6 @@ export class MatrixVerification implements Verification {
           this.#sas = sas
           this.#notify()
         })
-        // The other device scanned our code: the user confirms it succeeded
         verifier.once(VerifierEvent.ShowReciprocateQr, callbacks => {
           this.#reciprocate = callbacks
           this.#notify()
@@ -130,7 +109,6 @@ export class MatrixVerification implements Verification {
       }
       if (request.phase === VerificationPhase.Done) {
         request.off(VerificationRequestEvent.Change, onChange)
-        // Trusting a person fetches no secret
         void (
           request.isSelfVerification ? this.#onDone() : Promise.resolve()
         ).finally(() => {
@@ -146,12 +124,6 @@ export class MatrixVerification implements Verification {
     onChange()
   }
 
-  /**
-   * Both devices agreed: show a code when the other one can scan it (and
-   * this device holds the keys the code needs). Without a code, the one who
-   * asked starts the emojis, unless the other device can show a code of its
-   * own; the user may ask for the emojis at any time.
-   */
   async #offerQrCode(request: VerificationRequest): Promise<void> {
     const code =
       request.isSelfVerification && request.otherPartySupportsMethod(QR_SCAN)
@@ -192,8 +164,6 @@ export class MatrixVerification implements Verification {
     const request = this.#request
     if (!request) return null
     const idle = { emojis: [], qrCode: null } as const
-    // Scanned here: the other device confirms, whatever the SDK calls the
-    // phase meanwhile
     if (
       this.#hasScanned &&
       request.phase !== VerificationPhase.Done &&
@@ -210,8 +180,7 @@ export class MatrixVerification implements Verification {
         return {
           phase: !request.initiatedByMe
             ? 'incoming'
-            : // Asked of every other device: no one may ever answer
-              this.#isBroadcast
+            : this.#isBroadcast
               ? 'asking'
               : 'waiting',
           ...idle
@@ -238,8 +207,6 @@ export class MatrixVerification implements Verification {
     const userId = this.#client.getUserId()
     if (!crypto || !userId) return { ok: false, error: 'request_failed' }
     try {
-      // The SDK asks only the devices the identity signed, and waits as
-      // well when there is none
       if (!deviceId && !(await this.#hasOtherSignedDevice(userId))) {
         return { ok: false, error: 'no_other_device' }
       }
@@ -281,8 +248,6 @@ export class MatrixVerification implements Verification {
       ) {
         return 'verified'
       }
-      // Signing a person needs the user-signing key, which a device holds
-      // once it has the identity of the user; the person needs an identity
       const keys = (await crypto.getCrossSigningStatus())
         .privateKeysCachedLocally
       return keys.userSigningKey &&
@@ -335,7 +300,6 @@ export class MatrixVerification implements Verification {
     const sas = this.#sas
     if (!sas) return { ok: false, error: 'no_verification' }
     if (!isSame) {
-      // Different emojis: someone may be in the middle; nothing is trusted
       sas.mismatch()
       return { ok: true }
     }
@@ -352,16 +316,11 @@ export class MatrixVerification implements Verification {
     if (!callbacks) {
       return Promise.resolve({ ok: false, error: 'no_verification' })
     }
-    // No success on the other device: someone may be in the middle
     if (isOk) callbacks.confirm()
     else callbacks.cancel()
     return Promise.resolve({ ok: true })
   }
 
-  /**
-   * The camera read the code of the other device: its bytes go to the SDK,
-   * which checks the keys they carry; the other device then confirms.
-   */
   async saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>> {
     const request = this.#request
     if (request?.phase !== VerificationPhase.Ready || this.#verifier) {

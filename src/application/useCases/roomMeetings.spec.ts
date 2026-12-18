@@ -49,8 +49,6 @@ const titlesOf = async (
     entry => entry.meeting?.title
   )
 
-// D901 (Clément, 2026-12-03): a meeting picked in the calendar that the room
-// already has is not associated twice: nothing is sent, and it is no failure
 describe('associating a meeting picked in the calendar', () => {
   it('sends and associates nothing when a meeting of that Calendar uid is already in the room', async () => {
     const { repository, meetings, save } = setup()
@@ -249,8 +247,6 @@ describe('associating a meeting created in Calendar', () => {
   })
 })
 
-// ng gives Admins 80 and a direct message 10, with 100 asked for meetings:
-// opening a room opens that state to who works in it.
 describe('opening a room to associate meetings', () => {
   it('asks the repository to open the meetings state of the room', async () => {
     const { meetings, repository } = setup()

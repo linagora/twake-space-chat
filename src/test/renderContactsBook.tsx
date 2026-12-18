@@ -1,5 +1,3 @@
-// The Contacts tab over a big address book, for the perf spec and the bench
-// of the search (#1356).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -17,7 +15,6 @@ import { InMemoryRoomManagement } from './fakes/InMemoryRoomManagement'
 import { chatPorts } from './fakes/chatPorts'
 import { renderWithTheme } from './renderWithTheme'
 
-/** « Person 000 » to « Person 799 », each with a Matrix id and no e-mail. */
 export function addressBook(size: number): Contact[] {
   return Array.from({ length: size }, (_, i) => ({
     userId: `@u${String(i).padStart(3, '0')}:x`,

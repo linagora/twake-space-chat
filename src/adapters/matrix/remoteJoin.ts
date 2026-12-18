@@ -14,32 +14,15 @@ import {
 import { ignoreExpected } from '@/domain/expected'
 
 const CREATE = 'm.room.create'
-/** Asked again until the server has the members: up to 30 minutes. */
 const MEMBERS_RETRY_MS = 30_000
 export const MEMBERS_TRIES = 60
 
-/**
- * Right after the join of a room of another server, Synapse sends the join
- * alone, not `limited`, with a `prev_batch`; it fetches the members after
- * the join (faster joins) and counts the user alone (two federated Synapse,
- * 2026-11-05).
- * - History: the SDK keeps the token of a limited room only, so the history
- *   before the join would never be read. The token is noted with the room
- *   data and given to the room once the SDK stores it.
- * - Members: Synapse never sends the room again once it has them all
- *   (sliding sync has no step for it, unlike `/sync`): `/joined_members`
- *   answers once it has them, asked again while a proxy cuts the wait.
- *   ponytail: remove once Synapse sends the room again (D581,
- *   element-hq/synapse#20484).
- */
 export function catchUpRemoteJoin(
   client: MatrixClient,
   slidingSync: SlidingSync,
   retryMs = MEMBERS_RETRY_MS
 ): void {
   const tokens = new Map<string, string>()
-  // The SDK keeps the token of a limited room itself, and adds the events
-  // before it says the room is stored: both are read there
   slidingSync.on(SlidingSyncEvent.RoomData, (roomId, data) => {
     if (data.prev_batch) tokens.set(roomId, data.prev_batch)
     else tokens.delete(roomId)

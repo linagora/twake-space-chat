@@ -19,10 +19,6 @@ import { describeError } from './describeError'
 import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * What each refusal tells the user, with what to do next (#1571): a key that
- * opens nothing is often one from before a reset by another client.
- */
 const ERROR_TEXT = {
   empty_key: 'security.invalid',
   invalid_key: 'security.invalidKey',
@@ -49,7 +45,6 @@ export function VerifyDeviceDialog({
     },
     onSuccess: async result => {
       if (result.ok) {
-        // The key is never kept
         setKey('')
         onClose()
         await queryClient.invalidateQueries({
@@ -65,7 +60,6 @@ export function VerifyDeviceDialog({
   const askOtherDevice = async (): Promise<void> => {
     setError(null)
     const result = await app.encryption.verification.request(null, 'pointer')
-    // Stays open on a failure: the recovery key is the way left
     if (result.ok) onClose()
     else setError(describeError(t, result.error))
   }
@@ -97,7 +91,6 @@ export function VerifyDeviceDialog({
               label={t('security.key')}
               value={key}
               autoComplete="off"
-              // A wrong key: the field says so and points to why (RGAA 11.10)
               error={Boolean(error)}
               slotProps={{
                 htmlInput: {
@@ -120,7 +113,6 @@ export function VerifyDeviceDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          {/* The other way, apart on the left */}
           <Button
             variant="text"
             data-testid="verify-with-device"

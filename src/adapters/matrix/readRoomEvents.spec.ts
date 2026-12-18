@@ -144,8 +144,6 @@ describe('readRoomEvents in a room of the bridge of Twake Space', () => {
   })
 })
 
-// #1105: the channels of a space of Twake Space carry no #twake-space- alias,
-// yet the bridge created them and invited people in them (D569).
 describe('readRoomEvents in a channel of a space of Twake Space', () => {
   const SPACE_ID = '!space:twake.app'
   const BRIDGE = '@matrixadmin:x'
@@ -166,7 +164,6 @@ describe('readRoomEvents in a channel of a space of Twake Space', () => {
       content
     })
 
-  /** A channel, child of a space the client knows; no alias: a space the bridge does not hold. */
   function channel(opts: {
     spaceAlias?: string
     channelCreator: string

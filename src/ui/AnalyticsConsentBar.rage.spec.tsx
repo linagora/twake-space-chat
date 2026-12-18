@@ -19,13 +19,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { PageViews } from './AnalyticsConsentBar'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-25 (Clément, docs/analytics-plan.md « What confuses
- * people? »): a control clicked again and again is told as
- * `ui_rage_clicked`, once the burst is over (1 s), without waiting for
- * another click.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!a:hs', search: '', key: 'k' })
 }))

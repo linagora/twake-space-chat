@@ -12,22 +12,8 @@ import {
   type TaskDraft
 } from '@/domain/task'
 
-/**
- * How long Twake Tasks has to show its form (`readyToUse`): without the
- * embedded app URL of Tasks on the stack, or when its page fails, it never
- * does
- */
 export const READY_TIMEOUT_MS = 30_000
 
-/**
- * The form of Twake Tasks for a new task (ToM-Private#13), a Cozy intent
- * (CREATE com.twake.tasks, data `{ title, description }`, any other shape
- * fails it) that the stack of the workplace sends to Tasks, as the composer
- * of Twake Mail (D65). Tasks gives back the task saved, or null when the
- * form was closed without saving.
- *
- * Used by: wireChatApp.
- */
 export class TwakeTaskCreator implements TaskCreator {
   readonly #stack: WorkplaceStack
   readonly #intent: ShownIntent

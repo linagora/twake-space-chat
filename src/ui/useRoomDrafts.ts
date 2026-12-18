@@ -2,17 +2,6 @@ import { useState } from 'react'
 
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 
-/**
- * The draft of each room of the list, read from the storage of the tab at
- * most once per room. Used by RoomList, which shows « Draft » under a row.
- *
- * How: subscribes to the drafts with useDraftsVersion; the reader it returns
- * keeps what it read, and a new reader starts when a draft appears or goes,
- * when another tab changes the text of one, or when the open room changes (the text left in a room is final once it is
- * left; the open room shows its draft in the composer, never in its row).
- * Before, every row read the storage at every render of the list, a chip
- * press included (#1359).
- */
 export function useRoomDrafts(
   openRoomId: string | null
 ): (roomId: string) => string {
@@ -23,8 +12,6 @@ export function useRoomDrafts(
     draftOf: keptReader(openRoomId)
   })
   const [reader, setReader] = useState(made)
-  // A new reader when what it read may differ: state adjusted during the
-  // render, as React does for a changed prop, no Effect
   if (reader.version === version && reader.openRoomId === openRoomId)
     return reader.draftOf
   const next = made()

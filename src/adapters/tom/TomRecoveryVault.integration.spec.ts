@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
@@ -56,7 +55,6 @@ describe('the recovery key kept by a real ToM server', () => {
   it('lets a second device read the history without asking for the key', async () => {
     await registerUser(HOMESERVER, USER, PASSWORD)
 
-    // First device of a new account: sets encryption up, ToM keeps the key
     const first = await startDevice()
     expect(await first.vault.fetchRecoveryKey()).toBe(null)
     const firstOutcome = await first.app.encryption.unlockDevice?.()
@@ -87,15 +85,12 @@ describe('the recovery key kept by a real ToM server', () => {
         }
       )
     })
-    // Several messages: with sliding sync the SDK reads only the last one
-    // by itself, the screen must get the others read too
     for (const text of ['secret history 1', 'secret history 2', 'secret 3']) {
       await first.app.messages.sendMessage(roomId, text, { input: 'keyboard' })
     }
     await backedUp
     first.chat.stop()
 
-    // Second device: nobody types the key
     const second = await startDevice()
     const secondOutcome = await second.app.encryption.unlockDevice?.()
     const view = await waitFor(async () => {
@@ -117,14 +112,10 @@ describe('the recovery key kept by a real ToM server', () => {
   }, 120_000)
 
   it('lets two devices of a new account start at once: both end up verified, one key kept', async () => {
-    // What the e2e suite does with two workers signing in as the same new
-    // user: ToM keeps one key, so the device whose key it refuses must take
-    // the other's instead of building a second secret storage
     const user = `erin${String(Date.now())}`
     await registerUser(HOMESERVER, user, PASSWORD)
     const [one, two] = await Promise.all([startDevice(user), startDevice(user)])
 
-    // The use case with its steps recorded: a race is only readable with them
     const steps: string[] = []
     const started = Date.now()
     const unlock = (
@@ -153,7 +144,6 @@ describe('the recovery key kept by a real ToM server', () => {
     two.chat.stop()
 
     for (const outcome of outcomes) {
-      // The steps say what went wrong: a plain status would not
       expect([outcome.status, ...steps]).toContain(
         outcome.status === 'set_up' ? 'set_up' : 'verified_from_vault'
       )
@@ -167,8 +157,6 @@ describe('the recovery key kept by a real ToM server', () => {
     await registerUser(HOMESERVER, user, PASSWORD)
     const first = await startDevice(user)
     expect((await first.app.encryption.unlockDevice?.())?.status).toBe('set_up')
-    // The first device dies before its backup key reaches the secret
-    // storage: the backup is gone, the storage has no key for it
     const crypto = first.chat.client.getCrypto()
     const version = (await crypto?.getKeyBackupInfo())?.version
     if (!crypto || !version) throw new Error('No backup to remove')

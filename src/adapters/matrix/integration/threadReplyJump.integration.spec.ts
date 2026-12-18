@@ -1,12 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-//
-// Report of Clément (ng, 2026-11-25): a mention of the Activity whose message
-// is a reply in a thread opened the room at that reply (`?event=<reply>`);
-// the room showed its history up to an hour before, without the own message
-// the user had sent in the main timeline before the click, nor the later
-// ones, until a reload. The main pane takes the reply as its anchor: the view
-// it reads must still reach the latest messages of the main timeline, and
-// say nothing lies below them.
 import { EventType, MsgType, RelationType } from 'matrix-js-sdk'
 import { type RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events'
 
@@ -24,7 +15,6 @@ interface Scene {
   roomId: string
   rootId: string
   replyId: string
-  /** The latest messages of the main timeline: own, then the other's. */
   latestIds: string[]
 }
 
@@ -40,10 +30,6 @@ async function sees(
   )
 }
 
-/**
- * The other posts a root and replies in its thread mentioning the user; then
- * the user and the other post in the main timeline.
- */
 async function makeScene(isEncrypted = false): Promise<Scene> {
   const me = await startUser(uniqueName('jumpme'))
   const other = await startUser(uniqueName('jumpother'))

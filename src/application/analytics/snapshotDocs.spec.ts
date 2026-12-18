@@ -9,10 +9,6 @@ const rowsOf = (name: string): string[] =>
     .split('\n')
     .filter(line => line.startsWith(`| \`${name}\``))
 
-// Need of 2026-11-25 (Clément): the weekly snapshot of the options of a
-// browser, the rage clicks and the kind of the room opened are events of the
-// catalogue and of docs/analytics.md, the contract ToM checks the events
-// against. Booleans: a failure must not print the whole catalogue.
 describe('the analytics catalogue, the snapshot of the settings', () => {
   const FIELDS = [
     'themeMode',
@@ -45,8 +41,6 @@ describe('the analytics catalogue, the snapshot of the settings', () => {
     expect(read('events.ts').includes("name: 'settings_snapshot'")).toBe(true)
   })
 
-  // Every field of SettingsSnapshotEvent, read from events.ts, so a field
-  // added to the event cannot skip docs/analytics.md (2026-11-26).
   it('documents every field of SettingsSnapshotEvent', () => {
     const body =
       /interface SettingsSnapshotEvent \{([^}]*)\}/.exec(

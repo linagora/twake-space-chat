@@ -1,6 +1,3 @@
-// Need of 2026-11-25 (Clément): « Reload » of the new version dialog lands on
-// the Release notes room of the deployment, previewed and joined through the
-// server of its id or alias when the user is not in it (D581)
 import { releaseNotesTarget } from './releaseNotes'
 
 const ORIGIN = 'https://chat.twake.app'

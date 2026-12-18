@@ -1,5 +1,3 @@
-// Local design system: the parts of `MeetingCard`, the date tile and its
-// links, apart so that the card reads as its layout.
 import { type ReactElement } from 'react'
 
 import { Icon, type IconProps } from '@linagora/twake-icons'
@@ -9,15 +7,8 @@ import { modifiedClick } from '../RichText/modifiedClick'
 import { Videocam } from '../icons'
 import { rem } from '../rem'
 
-/** The date icon of the Figma frame (44390:12286): 50 px square. */
 const TILE = 50
 
-/**
- * A link of the card, opened in a new tab: a link, not a text button, so
- * no padding; 24 px high, the target of WCAG 2.2; in the primary
- * colour of the theme (Figma). The event in Calendar, centred under the actions, and a video
- * link nobody vouches for, with its icon. Used by: MeetingCard.
- */
 export function CardLink({
   href,
   icon,
@@ -59,15 +50,6 @@ export function CardLink({
   )
 }
 
-/**
- * « Join », the join of a video conference the screen vouches for (the
- * origin of Meet): a link opened in a new tab, styled as the orange button
- * of Calendar (the warning of the theme, which follows the dark scheme). A
- * plain click first goes to `onJoinClick`, which may keep it in the page (a
- * call window of Twake Space): true when it did, the link is then not
- * followed, as `onWebLinkClick` of RichText. `isWide`: the width of its row,
- * as on the card. Used by: MeetingCard, ui/RoomMeetingRow.
- */
 export function JoinLink({
   href,
   children,
@@ -92,8 +74,6 @@ export function JoinLink({
       rel="noopener noreferrer"
       data-testid={testId}
       startIcon={<Icon icon={Videocam} />}
-      // One line (a label of one or two words): on a phone the space of
-      // « Tham gia » broke it in two at 196 px, the bubble of 320 px
       sx={{
         flexShrink: 0,
         whiteSpace: 'nowrap',
@@ -108,11 +88,6 @@ export function JoinLink({
   )
 }
 
-/**
- * The date icon of the card: a white rounded square, its top third an
- * orange band holding the month in white, the day under it, outside the
- * band. Used by: MeetingCard.
- */
 export function DateTile({
   month,
   day

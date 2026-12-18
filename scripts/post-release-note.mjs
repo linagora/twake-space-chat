@@ -1,6 +1,3 @@
-// Posts a release note (Markdown file) to every release-notes room.
-// node scripts/post-release-note.mjs <note.md>          → preview the HTML
-// node scripts/post-release-note.mjs <note.md> --send   → send to all rooms
 /* eslint-disable no-console -- a script run by hand reports on the console */
 import { readFileSync } from 'node:fs'
 

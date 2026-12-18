@@ -1,7 +1,3 @@
-// Another device of alice with encryption keys, in a process of its own: a
-// bare Matrix client with the Rust crypto (the SDK of the app) that publishes
-// its keys. Prints KEYS once they are on the server, then stays up until
-// killed. Usage: node tests/alice-keys-device.mjs <device name>. Unlike alice-other-device.mjs it asks nothing of the browser.
 import {
   ClientEvent,
   createClient

@@ -12,29 +12,18 @@ import {
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 
-/** What the last action of the list says: it worked, or why it did not. */
 export type BotNotice = { suspended: string } | { error: BotError }
 
-/** The token of an agent, and the bot it is for. */
 export interface IssuedToken {
   bot: BotAccount
   credentials: BotCredentials
 }
 
-/** A call that threw (the adapter's chunk failed to load): « Not done ». */
 const rejectedAsFailed = <T extends object>(
   call: Promise<BotOutcome<T>>
 ): Promise<BotOutcome<T>> =>
   call.catch(() => ({ ok: false, error: 'request_failed' }) as const)
 
-/**
- * The actions of Settings › Bots that act on the list itself (D946): giving
- * the agent its token, suspending it, and the answer of each. The token is
- * held in the state of the screen and nowhere else; `forgetToken` drops it.
- * `settle` runs an action of a dialog, then reads the list again.
- *
- * Used by: BotsSetting.
- */
 export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
   notice: BotNotice | null
   issued: IssuedToken | null
@@ -64,7 +53,6 @@ export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
           bots.issueAgentToken(bot.userId, 'pointer', options)
         )
         setIssuing(false)
-        // A new token reactivates a suspended bot: read the list again
         await queryClient.invalidateQueries({
           queryKey: chatKeys.bots(accountKey)
         })
@@ -72,7 +60,6 @@ export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
           const { accessToken, deviceId } = outcome
           setIssued({ bot, credentials: { accessToken, deviceId } })
         } else if (outcome.error !== 'suspended') {
-          // Suspended is the answer, shown by the list read again above
           setNotice({ error: outcome.error })
         }
       })()
@@ -83,7 +70,6 @@ export function useBotActions(bots: NonNullable<ChatApp['bots']>): {
         const outcome = await rejectedAsFailed(
           bots.suspend(bot.userId, 'pointer')
         )
-        // The list shows the bot suspended
         await queryClient.invalidateQueries({
           queryKey: chatKeys.bots(accountKey)
         })

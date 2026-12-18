@@ -13,7 +13,6 @@ import { FramedShell } from './AppFrame'
 import { staticIdOr } from './analyticsCapture'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
 let mockPath = '/'
 const mockNavigate = jest.fn()
 const mockSetSearchParams = jest.fn()
@@ -79,7 +78,6 @@ interface MockApp {
 }
 let mockApp: MockApp
 let mockPlatform: Sdk | null = null
-// The chunks of the call window, fetched by the real lazy panels
 jest.mock('./calls/FloatingCall', () => ({
   FloatingCall: () => <i data-testid="floating-call" />
 }))
@@ -137,7 +135,6 @@ jest.mock('./PersonAvatar', () => ({
   )
 }))
 jest.mock('@/ds/VideoPreview/MiniPlayer', () => ({ MiniPlayer: () => null }))
-// The filled icons of the current tab, told apart from the outlined ones
 jest.mock('@/ds/icons', () => ({
   ...jest.requireActual<object>('@/ds/icons'),
   BellFilled: () => <svg data-testid="filled-icon" data-of="activity" />,
@@ -360,7 +357,6 @@ describe('the bottom bar', () => {
     }
   })
 
-  // Clément, 2026-11-09: the current tab shows its filled icon
   it.each([
     ['/rooms/!r', 'nav-chat', 'chat'],
     ['/activity', 'nav-activity', 'activity'],
@@ -374,8 +370,6 @@ describe('the bottom bar', () => {
     expect(screen.getByTestId(tab).contains(filled[0] ?? null)).toBe(true)
   })
 
-  // Clément, 2026-11-13: the Chat badge counts the account on screen alone;
-  // what waits elsewhere shows on the avatar button of the app bar
   it('counts the account on screen alone, whatever waits in another', () => {
     mockOtherAccounts = [
       ['@me:t', { unreadCount: 100, mentionCount: 0 }],
@@ -473,11 +467,9 @@ describe('the Twake apps button of the local bar (#991)', () => {
 
     const button = screen.getByTestId('app-bar-apps')
     expect(button.hasAttribute('disabled')).toBe(true)
-    // A disabled button gets no pointer event: the box around it does
     const box = button.parentElement
     if (!box) throw new Error('the button has no box around it')
     fireEvent.mouseOver(box)
-    // jsdom has no layout: IconAction hides a tip whose button looks clipped
     expect(
       (await screen.findByRole('tooltip', { hidden: true })).textContent
     ).toBe('frame.appsUnavailable')
@@ -503,8 +495,6 @@ describe('the menus and dialogs of the frame', () => {
     ).not.toBe('true')
   })
 
-  // Issue #1446: an address with a broken escape names no room, and the
-  // frame around it still works
   it('open the account menu at /rooms/%E0, an address with a broken escape', () => {
     expect(() => {
       renderAt('/rooms/%E0')
@@ -584,7 +574,6 @@ describe('the help menu', () => {
     })
   })
 
-  // Need of Clément, 2026-12-02: no footer, so the version sat on the edge
   it('leaves room under the version, down to the edge of the About dialog', () => {
     renderAt('/')
 
@@ -596,8 +585,6 @@ describe('the help menu', () => {
     expect(spaceBelow(version, paper)).toBeGreaterThanOrEqual(24)
   })
 
-  // Need of 2026-11-09 (every page viewed is tracked): `dialog_left` names a
-  // dialog after the test id of its root on the body
   it('names the About dialog on its root, for the time it was seen', () => {
     renderAt('/')
 

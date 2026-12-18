@@ -34,7 +34,6 @@ describe('detectNewestEmojiVersion', () => {
   })
 
   it('stops at the first sample drawn as a box', () => {
-    // Emoji 11 and 12 have a colour; 13 and the unassigned point are the box
     const context = contextOf(drawn =>
       ['🥰', '🥱'].includes(drawn) ? [250, 200, 40, 255] : [0, 0, 0, 255]
     )

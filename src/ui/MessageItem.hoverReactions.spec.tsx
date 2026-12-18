@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// Feedback 2026-11-18: the quick reactions of the hover stayed on screen when
-// the pointer left the message, a second one drawn over another message.
-// The bar shows on `:hover`, on `:focus-visible` inside it and on an open
-// `aria-expanded` button (MessageBubble); a menu or picker opened with the
-// pointer must not leave the keyboard parked on a button of the bar once it
-// closes (a focus restored after a script focus counts as focus-visible), and
-// no button may stay « expanded » (D489: the bar hides only while the « … »
-// menu is open).
 import {
   act,
   configure,
@@ -38,8 +30,6 @@ jest.mock('./useI18n', () => ({
 
 const ROOM = '!r'
 
-// The picker of emojis renders heavy: a loaded machine needs more than the
-// 5 s of a test and the 1 s of findBy / waitFor.
 jest.setTimeout(30_000)
 configure({ asyncUtilTimeout: 20_000 })
 
@@ -71,7 +61,6 @@ function renderToolbar(): void {
   )
 }
 
-/** A press of the mouse: the browser focuses the button, then clicks it. */
 async function pointerPress(button: HTMLElement): Promise<void> {
   await act(async () => {
     button.focus()

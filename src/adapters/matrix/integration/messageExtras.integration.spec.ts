@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { type Message } from '@/domain/message'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
@@ -6,7 +5,6 @@ import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 const RUN = String(Date.now())
 const TEXT_BYTES = new TextEncoder().encode('forwarded file')
 
-/** What the client holds of the `m.tag` account data of a room. */
 const tagsOf = (user: ChatUser, roomId: string): string[] =>
   Object.keys(
     (user.chat.client.getRoom(roomId)?.getAccountData('m.tag')?.getContent()
@@ -42,7 +40,6 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
   })
 
   it('files a room among the favourites, then low priority, through the sync', async () => {
-    // Never tagged: taking the tags off still answers
     expect(
       await author.app.rooms.setRoomTag(plainRoomId, null, 'pointer')
     ).toEqual({
@@ -184,12 +181,10 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
       plainRoomId,
       m => m.text === 'pin me second'
     )
-    // Both at once: neither may overwrite the list of the other
     await Promise.all([
       author.app.messages.setPinned(plainRoomId, [first.id], true, 'pointer'),
       author.app.messages.setPinned(plainRoomId, [second.id], true, 'pointer')
     ])
-    // Past the first sync of a new device (20 events)
     for (let index = 0; index < 25; index += 1) {
       await author.app.messages.sendMessage(
         plainRoomId,
@@ -216,7 +211,6 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
       'pin me second',
       'pin me first'
     ])
-    // A member at the default level may not pin in a room the app made
     expect(pins.canChange).toBe(false)
     expect(fetched.messages.map(message => message.text)).toEqual([
       'pin me second',

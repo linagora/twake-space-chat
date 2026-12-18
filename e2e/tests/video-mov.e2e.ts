@@ -1,5 +1,3 @@
-// A screen recording (.mov) goes as m.video and plays in the viewer of Chat,
-// with its caption, not as a file chip (DECISION.md, .mov as a video).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -25,7 +23,6 @@ test('a .mov with a caption is sent as a video and plays in the viewer', async (
   await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-file').setInputFiles(MOV)
-  // The composer shows a frame of it before it goes
   const frame = screen.getByTestId('composer-attachment').locator('video')
   await expect(frame).toBeVisible()
   await expect
@@ -88,8 +85,6 @@ test('a video folded to the corner stays when the chat changes, until closed', a
     timeout: 30_000
   })
 
-  // Played in the viewer, then folded: the clip is one second long, so the
-  // corner one loops to still be playing after the switch
   await screen.getByTestId('video-play').click()
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer).toBeVisible({ timeout: 30_000 })
@@ -126,7 +121,6 @@ test('a video folded to the corner stays when the chat changes, until closed', a
     })
   await openRoom({ screen }, other)
   await expect(screen.getByTestId('video-mini')).toBeVisible()
-  // Still playing after the switch: the time moves on and it is not paused
   const before = await mini()
   await expect.poll(async () => (await mini()).t).toBeGreaterThan(before.t)
   expect((await mini()).paused).toBe(false)
@@ -147,8 +141,6 @@ test('a video is downloaded when played, not when it scrolls by', async ({
   await screen.getByTestId('composer-file').setInputFiles(MOV)
   await screen.getByTestId('composer-send').click()
 
-  // Shown with its play button and duration; no <video>, so no file in
-  // memory (the download runs in the shared worker, out of reach of the page)
   await expect(screen.getByTestId('video-play')).toBeVisible({
     timeout: 30_000
   })

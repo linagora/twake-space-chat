@@ -1,5 +1,3 @@
-// The use cases of a forum room, `app.forum` (feat/forum-room): feedback
-// posts, bugs or ideas, that members vote for and moderators give a status.
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'

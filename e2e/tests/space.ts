@@ -1,27 +1,6 @@
-// The page of Twake Space that frames the embed route of a room, for the
-// tests of the embed.
-/**
- * The Chat tab of Twake Space (D39, ADR 010): a page that frames the embed
- * route of a room. Served here on the origin of the app, the dev server
- * sends no frame-ancestors (the image does, docker/nginx/embed-headers.conf)
- */
 export const SPACE_PAGE = '/twake-space-e2e/chat'
-/** The name Twake Space gives the frame (`<name>:overlay` is its overlay) */
 export const FRAME = 'twake-embed-chat'
-/**
- * The overlay Twake Space frames over its whole page, on the origin of Chat
- * (D111): it shows only the region the frame reports
- * (`twake-embed:overlay-region`), the clip path of `OverlayFrame` of
- * twake-mui
- */
 export const OVERLAY = `${FRAME}:overlay`
-/**
- * Twake Space greets the frame on each of its loads (`twake-embed:hello`),
- * and in answer to its `twake-embed:ready` (the app may boot after the load).
- * It records what the frame reports
- * (`twake-embed:path`, `twake-embed:overlay-region`); the frame owns no
- * history entry, so the page must not grow one.
- */
 export const spacePage = (roomId: string): string =>
   `<!doctype html><html lang="en"><title>Twake Space</title>
 <script>

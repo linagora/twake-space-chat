@@ -47,7 +47,6 @@ describe('balanceShards', () => {
     const paths = specs(30)
     const seconds = Object.fromEntries(paths.slice(0, 8).map(p => [p, 60]))
     const shards = balanceShards(paths, seconds, 4)
-    // 8 files of 60 s over 4 shards: 120 s each
     expect(Math.max(...shards.map(s => load(s, seconds)))).toBe(120)
   })
 

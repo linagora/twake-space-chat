@@ -9,11 +9,6 @@ import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { PersonAvatar } from './PersonAvatar'
 import { type MailTargetRow as Row } from './mailShareRows'
 
-/**
- * One place of the screen of a shared e-mail: a radio row, the whole row is
- * the control (role `radio`), the Radio inside only draws the dot, out of the
- * tab order. Used by: MailShareScreen.
- */
 export function MailTargetRow({
   row,
   isPicked,

@@ -145,8 +145,6 @@ describe('markdownToHtml', () => {
   })
 
   it('treats an empty line beside a heading as beside a list', () => {
-    // Today: 'intro\n\n- one\n\nend' is 'intro<br><ul><li>one</li></ul><br>end'
-    // and two lists an empty line apart have nothing between them.
     expect(markdownToHtml('intro\n\n## Title\n\nend')).toBe(
       'intro<br><h2>Title</h2><br>end'
     )
@@ -336,7 +334,6 @@ describe('markdownToHtml, nested lists', () => {
       (_, depth) => `${' '.repeat(depth + 1)}- item ${String(depth)}`
     ).join('\n')
     const start = performance.now()
-    // a throw fails the test here
     const html = markdownToHtml(text)
     expect(performance.now() - start).toBeLessThan(1000)
     let depth = 0

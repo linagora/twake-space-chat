@@ -395,6 +395,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `bot_removed` | The user deletes a bot account | `input` |
 | `bot_taken_over` | The owner presses « Take over » in a room of a supervised bot account, to write as the bot (D946) | `roomId`, `input` |
 | `bot_token_copied` | The user copies the token of an agent, or its environment block | `what`: `token`, `environment` (never the text copied), `input` |
+| `bot_scope_saved` | The user saves the channels a bot may go to | `rooms`: the number of channels, `null` for all the rooms (never their ids), `input` |
 | `bot_failed` | A bot action failed or was refused before it left | `action`: `create`, `rename`, `issue_token`, `suspend`, `remove`, `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
 | `assistant_recovery_failed` | | |

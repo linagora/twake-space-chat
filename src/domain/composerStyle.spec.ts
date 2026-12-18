@@ -1,7 +1,5 @@
 import { readComposerStyle } from './composerStyle'
 
-// Modern (`new`) or Compact (need of Clément, 2026-12-16): the Classic style
-// is gone, an account that still holds it reads as Modern.
 describe('readComposerStyle', () => {
   it.each(['new', 'compact'])('reads « %s »', style => {
     expect(readComposerStyle({ style })).toBe(style)

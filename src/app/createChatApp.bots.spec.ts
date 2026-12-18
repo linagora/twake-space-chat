@@ -7,8 +7,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { createChatApp } from './createChatApp'
 
-// D946: `app.bots` exists only where a side service and a Twake SSO session
-// give the bot accounts; the Settings entry reads it.
 function build(
   botAccounts?: InMemoryBotAccounts
 ): ReturnType<typeof createChatApp> {
@@ -27,23 +25,26 @@ describe('app.bots', () => {
     expect(build().bots).toBeNull()
   })
 
-  it('groups list, create, rename, issueAgentToken, suspend and remove', async () => {
+  it('groups list, create, rename, issueAgentToken, requestSupervision, suspend and remove', async () => {
     const { bots } = build(new InMemoryBotAccounts())
     if (!bots) throw new Error('no bots')
 
     expect(Object.keys(bots).sort()).toEqual([
       'create',
+      'fetchScopes',
       'issueAgentToken',
       'list',
       'remove',
       'rename',
+      'requestSupervision',
+      'saveScope',
       'suspend'
     ])
-    const created = await bots.create(
-      { slug: 'hermes', name: 'Hermes' },
-      'pointer'
-    )
-    expect(created.ok).toBe(true)
+    const created = await bots.create({ name: 'Hermes' }, 'pointer')
+    expect(created).toMatchObject({
+      ok: true,
+      userId: '@bot.alice.hermes:localhost'
+    })
     expect(await bots.list()).toMatchObject({
       ok: true,
       bots: [{ name: 'Hermes' }]

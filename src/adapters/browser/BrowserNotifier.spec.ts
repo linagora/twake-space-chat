@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 import { BrowserNotifier } from './BrowserNotifier'
 
-/** The Web Locks of the browser, one lock name, first come first served. */
 function fakeLocks(): object {
   const queue: (() => void)[] = []
   let held = false
@@ -39,7 +38,6 @@ function fakeLocks(): object {
   return { request }
 }
 
-/** Counts the notes each context plays; a running context, as after a click. */
 class FakeAudioContext {
   static notes = 0
   state = 'running'
@@ -97,7 +95,6 @@ describe('BrowserNotifier ring', () => {
     stopFirst()
     await flush()
 
-    // The second tab still rings: it takes over
     expect(FakeAudioContext.notes).toBe(rungByFirst * 2)
     stopSecond()
   })
@@ -158,7 +155,6 @@ describe('BrowserNotifier ring', () => {
 
     document.dispatchEvent(new Event('pointerdown'))
     await Promise.resolve()
-    // Every notifier of the file listens: at least this one primed
     expect(play).toHaveBeenCalled()
 
     play.mockClear()
@@ -369,7 +365,6 @@ describe('BrowserNotifier ring', () => {
 
   describe('a page opened by the button of the notification', () => {
     const NOW = 1_000_000
-    /** A store of the browser, as the push worker leaves it. */
     const storedAnswer = (
       request: object | null
     ): { deleted: jest.Mock; open: jest.Mock } => {

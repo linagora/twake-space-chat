@@ -22,12 +22,10 @@ function setup(
   roomId: string,
   via: readonly string[] = [],
   ban?: ArchivedRoom['ban'],
-  /** The rooms the user asked to join before (knock). */
   knocked: readonly string[] = []
 ): { rooms: InMemoryRoomManagement } {
   const rooms = new InMemoryRoomManagement()
   rooms.knocked.push(...knocked)
-  // The rooms the homeserver can describe, its own or of another server
   rooms.publicRooms = [
     {
       roomId: '!general',
@@ -102,7 +100,6 @@ describe('RoomUnavailable, a link by address', () => {
     })
     expect(rooms.joinedVia).toEqual([['matrix.org']])
     expect(screen.queryByRole('alert')).toBeNull()
-    // Joined: no second join while the room comes, maybe slowly over federation
     await waitFor(() => {
       expect(
         screen
@@ -115,7 +112,6 @@ describe('RoomUnavailable, a link by address', () => {
   it('offers to join an address no server describes', async () => {
     const { rooms } = setup('#secret:localhost')
 
-    // The server answers alike for a private room and a missing one
     expect(await screen.findByText('chat.privateOrMissing')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'chat.tryJoin' }))
 

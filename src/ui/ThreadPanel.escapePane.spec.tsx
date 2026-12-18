@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1351 (D762): Escape leaves a thread, and one Escape closes one
-// thing. With the side pane floating over the conversation (D220), the pane
-// goes first and the thread stays as it is; the next Escape leaves the
-// thread. From the window of a call (D571) Escape touches neither.
-//
-// The real ThreadPanel and the real frame (ChatShell): the order is theirs.
-// The screen around (RoomsScreen) is stood in for by a few lines of state.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement, useEffect, useState } from 'react'
 import type * as ReactModule from 'react'
@@ -22,7 +15,6 @@ import { setShellViewport } from '@/test/shellViewport'
 
 import { ThreadPanel } from './ThreadPanel'
 
-// A machine under load: a menu leaves after a transition
 jest.setTimeout(60_000)
 const SOON = { timeout: 20_000 }
 
@@ -68,8 +60,6 @@ jest.mock('@tanstack/react-query', () => ({
   })
 }))
 jest.mock('./PinnedBar', () => ({ PinnedBar: () => null }))
-// The conversation of the thread: its reply field, and a dialog it opens
-// (as « Report » or « Forward » of a message do), inside the thread in React
 jest.mock('./ThreadConversation', () => {
   const react = jest.requireActual<typeof ReactModule>('react')
   const mui = jest.requireActual<typeof Mui>('@linagora/twake-mui')
@@ -102,7 +92,6 @@ jest.mock('./ThreadConversation', () => {
   }
 })
 
-// jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -116,10 +105,6 @@ const labels = { start: 'Conversations', main: 'Conversation', end: 'Details' }
 
 type Where = 'expanded' | 'open' | 'folded'
 
-/**
- * A room with its side pane open and one thread, as RoomsScreen holds them:
- * expanded in the middle column, or in a window over the page, open or folded.
- */
 function Screen({ thread }: { thread: Where }): ReactElement {
   const [hasDetails, setHasDetails] = useState(true)
   const [where, setWhere] = useState<Where>(thread)
@@ -159,7 +144,6 @@ function Screen({ thread }: { thread: Where }): ReactElement {
       <FloatingWindowStack>
         {where === 'expanded' ? null : panel}
       </FloatingWindowStack>
-      {/* Over every screen, outside the frame and the threads (FloatingCall) */}
       <CallWindow
         title="Call in General"
         menuLabel="Move and resize"
@@ -185,7 +169,6 @@ async function renderScreen(
     await Promise.resolve()
     await Promise.resolve()
   })
-  // The menu of the thread is there: what it reads has arrived
   await screen.findByRole('button', { name: 'chat.moreActions' }, SOON)
 }
 
@@ -194,21 +177,18 @@ const details = (): HTMLElement | null =>
 const button = (name: string): HTMLElement | null =>
   screen.queryByRole('button', { name })
 
-/** The thread shows in a window, open: it can be folded, not restored. */
 function expectOpenWindow(): void {
   expect(button('chat.minimizeThread')).not.toBeNull()
   expect(button('chat.restoreThread')).toBeNull()
   expect(screen.getByRole('textbox', { name: 'Reply in thread' })).toBeTruthy()
 }
 
-/** The thread is in its window, folded: it can only be restored or closed. */
 function expectFoldedWindow(): void {
   expect(button('chat.restoreThread')).not.toBeNull()
   expect(button('chat.minimizeThread')).toBeNull()
   expect(button('chat.shrinkThread')).toBeNull()
 }
 
-/** The thread holds the middle column, in place of the conversation. */
 function expectExpanded(): void {
   expect(button('chat.shrinkThread')).not.toBeNull()
   expect(screen.queryByRole('textbox', { name: 'Write a message' })).toBeNull()
@@ -222,7 +202,6 @@ function focus(element: HTMLElement | null): void {
   expect(document.activeElement).toBe(element)
 }
 
-/** Escape, where the keyboard is. */
 function pressEscape(): void {
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
 }
@@ -344,7 +323,6 @@ describe('Escape in an expanded thread, the side pane floating over it (#1351, D
   })
 })
 
-// Nothing covers the thread here: its Escape is the first one
 describe('Escape in a thread, the side pane docked beside the conversation', () => {
   it('folds the window at once and keeps the pane', async () => {
     await renderScreen('open', 'docked')
@@ -367,8 +345,6 @@ describe('Escape in a thread, the side pane docked beside the conversation', () 
   })
 })
 
-// The call window is a dialog of its own, outside the frame and the threads
-// (FloatingCall, in AppFrame): as before #1351, its Escape closes nothing
 describe('Escape in the window of a call, the side pane floating (D571)', () => {
   it('folds no thread window and closes neither the pane nor the call window', async () => {
     await renderScreen('open')

@@ -10,10 +10,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 
 import { CreateRoomView } from './CreateRoomScreen'
 
-// A Broadcast is made in a Space as it can be moved to one (D688): the form
-// of a Broadcast offers « In the space », and the space chosen goes out with
-// the room.
-
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))

@@ -54,15 +54,6 @@ import {
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
-/**
- * « Edit » in the right panel, in place of the info (D104, D236): picture,
- * name and description saved by « Done », the encryption turned on for good
- * (D203), the per-room settings of its owner (suggestions D139, GIFs D146,
- * public page D178, Scribe D215), « Assign roles » and the danger zone. A
- * direct conversation keeps the picture of the other person: it edits their
- * name in the address book, when they are in it (its encryption is a switch
- * of the info, D299).
- */
 export function RoomEditPanel({
   info,
   isDirect,
@@ -75,7 +66,6 @@ export function RoomEditPanel({
 }: {
   info: RoomInfo
   isDirect: boolean
-  /** The other person of a direct conversation, when in the address book */
   contact?: { userId: string; contactId?: string }
   isSpace: boolean
   isEncrypted: boolean
@@ -110,12 +100,10 @@ export function RoomEditPanel({
   const hasPublicPage =
     rooms?.find(entry => entry.room.id === info.roomId)?.room.hasPublicPage ===
     true
-  // Chosen here, saved by « Done »; null = as the room is
   const [chosenRule, setChosenRule] = useState<JoinRuleChoice | null>(null)
   const [chosenListed, setChosenListed] = useState<boolean | null>(null)
   const [isListingRefused, setIsListingRefused] = useState(false)
   const canList = !!permissions?.canSetListing && !isListingRefused
-  // Owners, Admins and Moderators only, as « Assign roles » lists them
   const { data: members = [] } = useQuery(
     membersQuery(app, accountKey, info.roomId)
   )
@@ -148,7 +136,6 @@ export function RoomEditPanel({
   }
 
   const save = async (): Promise<void> => {
-    // An empty name is said, never a silent disabled button (RGAA 11.10)
     if (name.trim() === '') {
       setIsNameMissing(true)
       nameInput.current?.focus()
@@ -181,7 +168,6 @@ export function RoomEditPanel({
       )
     }
     if (isDirect && contact && name.trim() !== info.name) {
-      // Someone not yet in the address book joins it under that name
       const person = { userId: contact.userId, displayName: name.trim() }
       const result = contact.contactId
         ? await app.contacts.updateContact?.(
@@ -191,8 +177,6 @@ export function RoomEditPanel({
           )
         : await app.contacts.addContact?.(person, 'pointer')
       if (result) results.push(result)
-      // The name shows in the list, the conversations, the members and
-      // the « @ » suggestions too (D302)
       void queryClient.invalidateQueries({
         queryKey: addressBookQuery(app, accountKey).queryKey
       })
@@ -226,7 +210,6 @@ export function RoomEditPanel({
     }
     setIsSaving(false)
     const failed = results.find(result => !result.ok)
-    // The server will not list rooms: stop offering it, the alert says why
     if (failed?.error === 'listing_refused') setIsListingRefused(true)
     if (failed) {
       setProblem(
@@ -237,7 +220,6 @@ export function RoomEditPanel({
   const ownership = permissions ? ownershipAction(permissions) : null
   const sections = [
     ...(suggestionsSection ? [suggestionsSection] : []),
-    // A space has no composer: its GIFs mean nothing
     ...(gifsSection && !isSpace ? [gifsSection] : []),
     ...(addChannelsSection ? [addChannelsSection] : []),
     ...(scribeSection ? [scribeSection] : []),
@@ -394,7 +376,6 @@ export function RoomEditPanel({
             hasPublicPage={hasPublicPage}
             onJoinRule={rule => {
               setChosenRule(rule)
-              // « Public » means listed too, which can still be turned off
               if (rule === 'public' && canList) setChosenListed(true)
             }}
             onListed={setChosenListed}
@@ -411,7 +392,6 @@ export function RoomEditPanel({
           <>
             <GroupLabel isHidden>{t('info.roomSettings')}</GroupLabel>
             <PanelCard sections={sections} />
-            {/* Under the switch of the public page: its cover and colour (D350) */}
             <PageStyleSettings roomId={info.roomId} />
             {isSpace ? null : <MoveToSpaceAction roomId={info.roomId} />}
             {permissions?.canSetLevels ? (
@@ -434,7 +414,6 @@ export function RoomEditPanel({
                       setIsAssigning(true)
                     }}
                   />
-                  {/* Hand the room over below v12 (D95), add an owner from v12 (D346) */}
                   {ownership ? (
                     <PanelAction
                       data-testid="edit-ownership"

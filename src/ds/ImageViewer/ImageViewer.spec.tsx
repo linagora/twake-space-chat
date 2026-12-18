@@ -56,7 +56,6 @@ function loader(): HTMLElement | null {
   return screen.queryByRole('progressbar', { name: 'Loading…' })
 }
 
-/** The dialog renders in a portal: the still is looked up in the document. */
 function stillOf(poster: string): Element | null {
   return document.querySelector(`img[src="${poster}"]`)
 }
@@ -265,17 +264,9 @@ describe('ImageViewer', () => {
   })
 })
 
-// Need of 2026-12-03 (Emil audit, touch, mobile-native and gestures): on a
-// phone the two arrows took 96 px of a 390 px screen from the picture, and
-// there was no way to step but to aim at them. On a touch screen the arrows
-// no longer take width from the picture, and a horizontal swipe on the picture
-// goes to the next or the previous one. The arrows and the keys keep working.
-// (jsdom lays nothing out: the width itself is for a phone, e2e/tests/
-// image-viewer-swipe.e2e.ts.)
 describe('ImageViewer on a touch screen', () => {
   afterEach(restoreScreen)
 
-  /** A pointer event of `pointerType` (jsdom has no PointerEvent). */
   function pointer(
     target: Element,
     type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
@@ -299,7 +290,6 @@ describe('ImageViewer on a touch screen', () => {
     kind?: string
   }
 
-  /** A finger from `from` to `to` on `target`, then lifted. */
   function swipe(
     target: Element,
     from: { x: number; y?: number },
@@ -328,7 +318,6 @@ describe('ImageViewer on a touch screen', () => {
     return handlers
   }
 
-  /** The errors a gesture throws: React reports one of a handler on `window`. */
   function errorsOf(gesture: () => void): unknown[] {
     const errors: unknown[] = []
     const onError = (event: ErrorEvent): void => {
@@ -389,7 +378,6 @@ describe('ImageViewer on a touch screen', () => {
     const onPrevious = jest.fn()
     renderWithTheme(<ImageViewer {...base} steps={steps(onPrevious, null)} />)
 
-    // To the left: the next one, which the last picture has not
     const errors = errorsOf(() => {
       swipe(picture(), { x: 300 }, { x: 200 })
     })
@@ -522,11 +510,6 @@ describe('ImageViewer on a touch screen', () => {
     expect(onNext).toHaveBeenLastCalledWith('keyboard')
   })
 
-  // Need of 2026-12-03: a reader who pinched to zoom the picture moves around
-  // it with one finger. While the page is zoomed (`visualViewport.scale` > 1)
-  // that finger pans the page: no step, and the viewer does not restrict
-  // the pan. At scale 1 the horizontal pan is the swipe's. jsdom has no
-  // `visualViewport`: it is faked here.
   describe('while the page is zoomed by a pinch', () => {
     let viewport: EventTarget & { scale: number }
     const setScale = (scale: number): void => {
@@ -535,7 +518,6 @@ describe('ImageViewer on a touch screen', () => {
         viewport.dispatchEvent(new Event('resize'))
       })
     }
-    // jsdom computes no `touch-action`: read it from the rules of the page
     const panAllowed = (): string | null =>
       valueOf(screen.getByTestId('image-viewer-backdrop'), 'touch-action')
 
@@ -601,8 +583,6 @@ describe('ImageViewer on a touch screen', () => {
   })
 
   describe('the arrows', () => {
-    // A box that leaves the flow of the row (absolute or fixed), or one of
-    // the boxes around it that does, takes no width from the picture
     const leavesTheRow = (arrow: HTMLElement, on: typeof PHONE): boolean => {
       const backdrop = screen.getByTestId('image-viewer-backdrop')
       for (
@@ -638,10 +618,6 @@ describe('ImageViewer on a touch screen', () => {
   })
 })
 
-// Need of 2026-12-03 (Emil audit, notch): the page is drawn under the notch
-// (`viewport-fit=cover`, D634). The viewer is full screen: its title and its
-// buttons keep clear of the notch and of the rounded corners, its picture of
-// the home bar, as the side pane of ChatShell does.
 describe('ImageViewer, the notch', () => {
   const asks = (
     element: Element,
@@ -674,14 +650,6 @@ describe('ImageViewer, the notch', () => {
   }
 })
 
-// Need of 2026-12-03 (real Chromium capture, 375 px, pointer coarse): after a
-// tap on Next, the Previous arrow had its dark disc and the Next arrow had
-// none. On a touch screen an arrow keeps a dark disc (white icon readable
-// over a light picture) at rest, tapped (the browser leaves `:hover` on),
-// focused and disabled at an end. With a mouse nothing changes.
-// jsdom applies no `:hover` nor media query: the spec reads the rules the
-// button gets on a phone, a rule that names the state beating one that does
-// not (it is the more specific), the last of each kind winning.
 describe('ImageViewer, the dark disc of the arrows on a touch screen', () => {
   const STATES = [
     ['at rest', null],
@@ -690,7 +658,6 @@ describe('ImageViewer, the dark disc of the arrows on a touch screen', () => {
     ['pressed', ':active']
   ] as const
 
-  /** Every rule that names `state` and sets a background, in sheet order. */
   function namedBackgrounds(
     arrow: HTMLElement,
     screenOf: typeof PHONE,
@@ -713,8 +680,6 @@ describe('ImageViewer, the dark disc of the arrows on a touch screen', () => {
     )
   }
 
-  /** What the arrow is painted with in `state`: the rules that name the
-   * state win over those that do not. */
   function paint(
     arrow: HTMLElement,
     screenOf: typeof PHONE,

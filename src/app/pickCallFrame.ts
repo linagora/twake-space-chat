@@ -7,7 +7,6 @@ interface Options {
   workplace: WorkplaceStack | null
 }
 
-/** The Cozy intent when Meet and the workplace are there; else the call stays native. */
 export const pickCallFrame = ({
   meet,
   workplace

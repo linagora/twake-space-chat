@@ -1,21 +1,9 @@
-// How long a ring rings (MSC4075): its lifetime counts from the date its
-// sender wrote (`sender_ts`), capped at 120 s, and a date ahead of the server
-// counts as the server's (D577: one to come would ring for ever). A sender
-// whose clock is slow wrote a date far behind the server: measured from it,
-// the ring was already over when it came (matrix.linagora.com, 2026-11-25:
-// `sender_ts` 72 s behind `origin_server_ts`, the caller's clock 72 s slow; no
-// banner, no notification, « Missed » at once while the call was on). MSC4075
-// falls back to `origin_server_ts` « only on larger deviations », to absorb
-// the drift of clocks: more than 20 s behind, the lifetime counts from
-// `origin_server_ts`.
 import { EventType, MatrixEvent } from 'matrix-js-sdk'
 
 import { readRing } from './callRing'
 import { ROOM_ID } from './testing'
 
-/** When the server received the ring of the real case. */
 const ORIGIN = Date.UTC(2026, 10, 25, 9, 30, 59, 110)
-/** What the caller's slow clock wrote in it, 72.683 s earlier. */
 const SLOW_SENDER = Date.UTC(2026, 10, 25, 9, 29, 46, 427)
 
 const ringAt = (senderTs: number, lifetime = 60_000): MatrixEvent =>

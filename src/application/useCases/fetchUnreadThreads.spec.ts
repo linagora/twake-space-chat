@@ -4,10 +4,6 @@ import { NO_FLAGS, type ThreadReadState } from '@/domain/readState'
 
 import { makeFetchUnreadThreads, type UnreadThread } from './fetchUnreadThreads'
 
-// The need (Clément, 2026-11-16): a reply that arrives in a thread the user
-// takes part in must be told wherever the user is, so the app needs the
-// unread threads of EVERY room, not only of the one on screen.
-
 const thread = (
   threadId: string,
   overrides: Partial<ThreadReadState> = {}
@@ -27,8 +23,6 @@ function fetchWith(
   levels: Record<string, NotificationLevel> = {}
 ): () => Promise<readonly UnreadThread[]> {
   portCalls = 0
-  // The only door the use case may knock at: the grouped read, so that the
-  // cost does not grow with the rooms (one round trip with the shared worker)
   const roomList: Pick<RoomList, 'fetchRoomReadStates'> = {
     fetchRoomReadStates: () => {
       portCalls += 1
@@ -149,7 +143,6 @@ describe('fetchUnreadThreads', () => {
     expect(await fetchWith({})()).toEqual([])
   })
 
-  // 2N + 1 calls made 1001 round trips for 500 rooms (D690, Risk)
   it.each([1, 10, 100])(
     'asks the port once, whatever the number of rooms (%i)',
     async rooms => {

@@ -31,16 +31,6 @@ import { withToasts } from '@/test/withToasts'
 import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * « Schedule a meeting » in the « + » of the composer (Clément, 2026-11-07):
- * the form of Twake Calendar in a dialog of Chat, the other members invited,
- * and the room told of the meeting once created. Since 2026-11-11 the form
- * is a cozy-stack intent (`CREATE io.cozy.calendar.events`, as the composer
- * of Twake Mail, D65), behind the port `MeetingScheduler`: here its fake,
- * Calendar's side played by the test.
- */
-
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -57,7 +47,6 @@ const STRANGER = '@stranger:twake.test'
 const BOT = '@bot_me:twake.test'
 const ROOM = '!room:twake.test'
 const CALENDAR = 'https://twake.test/calendar'
-/** The page of Calendar for a new event, Bob invited: where a tab goes. */
 const TAB = `${CALENDAR}/newEvent?attendee=bob%40twake.test`
 
 const SCHEDULE = 'Schedule a meeting'
@@ -96,7 +85,6 @@ const info: RoomInfo = {
   notificationLevel: 'all'
 }
 
-/** The event Calendar gives back once saved. */
 const MEETING = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -106,7 +94,6 @@ const MEETING = {
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
-  // Every attendee, the organizer too (contract of 2026-11-20)
   attendees: [
     { email: 'me@twake.test', name: 'Me' },
     { email: 'bob@twake.test', name: 'Bob' }
@@ -114,13 +101,9 @@ const MEETING = {
 }
 
 interface Seed {
-  /** The Calendar of the deployment; null: none. */
   calendarUrl?: string | null
-  /** The form of Calendar in Chat; null: no stack of the workplace. */
   scheduler?: InMemoryMeetingScheduler | null
-  /** The members are read by this; default: the room as it is. */
   fetchMembers?: () => Promise<readonly RoomMemberDetail[]>
-  /** The homeserver has no ToM: no address book at all. */
   hasNoDirectory?: boolean
 }
 
@@ -131,7 +114,6 @@ interface Pane {
   scheduler: InMemoryMeetingScheduler
 }
 
-/** The pane of a room of four: me, Bob, a stranger to the book and a bot. */
 function renderPane(seed: Seed = {}): Pane {
   const repository = new InMemoryChatRepository({
     rooms: [aRoom({ id: ROOM, name: 'General' })],
@@ -203,7 +185,6 @@ function renderPane(seed: Seed = {}): Pane {
     repository,
     analytics,
     directory,
-    // The tests that give none never read it
     scheduler: scheduler ?? new InMemoryMeetingScheduler()
   }
 }
@@ -211,12 +192,10 @@ function renderPane(seed: Seed = {}): Pane {
 const meetingItem = (): HTMLElement | null =>
   screen.queryByTestId('composer-meeting')
 
-/** The « + » of the composer, open. */
 async function openAttachMenu(): Promise<void> {
   fireEvent.click(await screen.findByTestId('composer-attach'))
 }
 
-/** « Schedule a meeting », chosen by a pointer (detail 1, not the keyboard). */
 async function chooseScheduleMeeting(): Promise<void> {
   await openAttachMenu()
   fireEvent.click(await screen.findByTestId('composer-meeting'), {
@@ -224,15 +203,10 @@ async function chooseScheduleMeeting(): Promise<void> {
   })
 }
 
-/**
- * « Schedule a meeting », chosen: the dialog, and the form of Calendar asked
- * for, shown in it, with the attendees read.
- */
 async function openMeetingForm(scheduler: InMemoryMeetingScheduler): Promise<{
   dialog: HTMLElement
   attendees: readonly string[]
 }> {
-  // A second opening: the form asked for is the new one, not the last one
   const before = scheduler.scheduled.length
   await chooseScheduleMeeting()
   const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
@@ -241,12 +215,10 @@ async function openMeetingForm(scheduler: InMemoryMeetingScheduler): Promise<{
     if (!last) throw new Error('No form of Calendar asked for yet')
     return last
   })
-  // Calendar shows in the dialog, nowhere else
   expect(dialog.contains(asked.container)).toBe(true)
   return { dialog, attendees: asked.draft.attendees }
 }
 
-/** What Calendar does, and what Chat does of it. */
 const fromCalendar = (step: () => void): Promise<void> =>
   act(async () => {
     step()
@@ -259,11 +231,6 @@ const isClosed = async (): Promise<void> => {
   })
 }
 
-/**
- * The end of the form, tracked with the people it invited: Bob by his
- * address, the stranger without one (coordinator, 2026-11-07: the counts go
- * on `meeting_form_closed`, every outcome).
- */
 const closedWith = (outcome: string): unknown =>
   expect.objectContaining({
     name: 'meeting_form_closed',
@@ -272,19 +239,16 @@ const closedWith = (outcome: string): unknown =>
     missingCount: 1
   })
 
-/** The outcomes of every `meeting_form_closed` tracked, in order. */
 const closings = (analytics: InMemoryAnalytics): unknown[] =>
   analytics.events.flatMap(event =>
     event.name === 'meeting_form_closed' ? [event.outcome] : []
   )
 
-/** The events of the form tracked, by name, in order. */
 const formEvents = (analytics: InMemoryAnalytics): string[] =>
   analytics.events.flatMap(event =>
     event.name.startsWith('meeting_form') ? [event.name] : []
   )
 
-/** A click beside the dialog, on its backdrop. */
 function clickBeside(): void {
   const beside = screen
     .getByTestId('meeting-dialog')
@@ -294,14 +258,12 @@ function clickBeside(): void {
   fireEvent.click(beside)
 }
 
-/** Lets a late message, tab or event, if any, come before counting. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
   })
 
 describe('Schedule a meeting from the composer', () => {
-  // jsdom lays nothing out
   beforeAll(() => {
     globalThis.ResizeObserver = class {
       observe = (): void => undefined
@@ -394,10 +356,6 @@ describe('Schedule a meeting from the composer', () => {
     })
   })
 
-  // Not signed in to the Twake SSO in this page (inside Twake Space, before
-  // Drive or the Scribe signed the frame in): Chat signs in as the Drive
-  // picker does, hidden frame then popup, and opens the form once signed in
-  // (Clément, 2026-11-11, « Se connecter comme Drive »)
   describe('with the stack of the workplace, not signed in to the Twake SSO', () => {
     it('signs in, then opens the form of Calendar in the dialog, the other people invited', async () => {
       const tabs = stubTabs()
@@ -413,7 +371,6 @@ describe('Schedule a meeting from the composer', () => {
       await waitFor(() => {
         expect(scheduler.scheduled).toHaveLength(1)
       })
-      // Calendar shows in the dialog, nowhere else
       expect(dialog.contains(scheduler.scheduled[0]?.container ?? null)).toBe(
         true
       )
@@ -435,7 +392,6 @@ describe('Schedule a meeting from the composer', () => {
 
       fireEvent.click(item, { detail: 1 })
 
-      // Nothing awaited since the click: a popup opened later is blocked
       expect(scheduler.signInCount).toBe(1)
     })
 
@@ -506,7 +462,6 @@ describe('Schedule a meeting from the composer', () => {
         expect(tabs.opened()).toEqual([TAB])
       })
 
-      // The popup, blocked the first time, opens at the second click
       scheduler.signInOutcome = 'signsIn'
       const { attendees } = await openMeetingForm(scheduler)
 
@@ -534,11 +489,8 @@ describe('Schedule a meeting from the composer', () => {
 
       const { attendees } = await openMeetingForm(scheduler)
 
-      // Bob by his address; the stranger has none, the bot is nobody to invite
       expect(attendees).toEqual(['bob@twake.test'])
       expect(scheduler.scheduled).toHaveLength(1)
-      // Tracked at the click, before the members are read: no counts there
-      // (coordinator, 2026-11-07), they go on `meeting_form_closed`
       expect(analytics.events).toContainEqual({
         name: 'meeting_form_opened',
         input: 'pointer'
@@ -558,7 +510,6 @@ describe('Schedule a meeting from the composer', () => {
       await chooseScheduleMeeting()
       const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
 
-      // The members of the room before the form, never an empty one first
       await waitFor(() => {
         within(dialog).getByRole('progressbar')
       })
@@ -573,14 +524,10 @@ describe('Schedule a meeting from the composer', () => {
       })
     })
 
-    // Twake Calendar takes a while to show: a skeleton, not a blank dialog
-    // (Clément, 2026-12-14, as the Drive picker)
     describe('its skeleton', () => {
       const busy = (): string | null =>
         screen.getByTestId('meeting-picker').getAttribute('aria-busy')
 
-      // « It should be a skeleton on everything, not just that small part »
-      // (Clément, 2026-12-14): grey shapes, none of the words of the form
       const expectNoWordOfTheForm = (dialog: HTMLElement): void => {
         const skeleton = within(dialog).getByTestId('meeting-skeleton')
         expect(skeleton.textContent.trim()).toBe('')
@@ -648,7 +595,6 @@ describe('Schedule a meeting from the composer', () => {
       expect(attendees).toEqual([])
     })
 
-    // Mutator on #1050 (2026-11-07): who the form invited, when nobody could be read
     it.each([
       ['the members', 'members'],
       ['the address book', 'book']
@@ -724,7 +670,6 @@ describe('Schedule a meeting from the composer', () => {
         scheduler.ready()
       })
 
-      // What is being written in the form is never lost by a stray key or click
       fireEvent.keyDown(dialog, { key: 'Escape' })
       clickBeside()
       await settle()
@@ -763,7 +708,6 @@ describe('Schedule a meeting from the composer', () => {
         expect(repository.sentMessages).toHaveLength(1)
       })
       const [sent] = repository.sentMessages
-      // A plain message of the room, its text made in meetingMessage.spec.ts
       expect(sent).toMatchObject({
         roomId: ROOM,
         replyToId: null,
@@ -771,8 +715,6 @@ describe('Schedule a meeting from the composer', () => {
         isEmote: false
       })
       expect(sent?.text).toContain('Sprint review')
-      // In the language of the user, at the hour of the zone of the meeting,
-      // named (09:00Z is 10:00 in Paris; Jest runs in UTC)
       expect(sent?.text).toContain('November')
       expect(sent?.text).toMatch(/\b10:00\b/)
       expect(sent?.text).toContain('GMT+1')
@@ -781,8 +723,6 @@ describe('Schedule a meeting from the composer', () => {
       expect(analytics.events).toContainEqual(closedWith('created'))
     })
 
-    // D769 (updates D672): the room shows the meeting as a card, the same
-    // text as before kept for every other client
     it('tells the room of the meeting itself, beside the same text', async () => {
       const { repository, scheduler } = renderPane()
       await openMeetingForm(scheduler)
@@ -798,7 +738,6 @@ describe('Schedule a meeting from the composer', () => {
       expect(told?.text).toBe(repository.sentMessages[0]?.text)
       expect(told?.text).toContain('Sprint review')
       expect(told?.text).toContain('https://meet.twake.test/abc-defg-hij')
-      // Its attendees by their Matrix id (meeting card v2), never an address
       const { attendees: _addresses, ...event } = MEETING
       expect(told?.calendarEvent).toEqual({
         ...event,
@@ -833,7 +772,6 @@ describe('Schedule a meeting from the composer', () => {
         scheduler.create({ ...MEETING, timeZone: '' })
       })
 
-      // The zone of the browser of the sender: UTC in Jest (jest.config.js)
       await waitFor(() => {
         expect(repository.sentMessages).toHaveLength(1)
       })
@@ -849,7 +787,6 @@ describe('Schedule a meeting from the composer', () => {
         scheduler.create({ ...MEETING, title: '/weekly sync' })
       })
 
-      // Never read as a command of a bot, never refused as an unknown one
       await waitFor(() => {
         expect(repository.sentMessages).toHaveLength(1)
       })
@@ -871,15 +808,7 @@ describe('Schedule a meeting from the composer', () => {
     })
   })
 
-  /*
-   * No address in the message (orchestrator, 2026-11-20, privacy): every
-   * member reads the key of the message, so Calendar's attendees go out by
-   * their Matrix id, found in the address book of ToM that « Schedule a
-   * meeting » already reads, and their name; one the book does not know
-   * goes out with a name alone, one with neither still counts.
-   */
   describe('the people the room is told the meeting invites', () => {
-    /** The meeting the room was told of, once sent. */
     const told = async (
       repository: InMemoryChatRepository
     ): Promise<unknown> => {
@@ -889,7 +818,6 @@ describe('Schedule a meeting from the composer', () => {
       return (await repository.fetchRoomMessages(ROOM)).at(-1)?.calendarEvent
     }
 
-    /** An address, written anywhere: a text with something before its @. */
     const ADDRESS = /[^"@\s]+@[^"@\s]+/
 
     it('names a person of the address book by any of their addresses, whatever its case', async () => {
@@ -943,7 +871,6 @@ describe('Schedule a meeting from the composer', () => {
       expect(JSON.stringify(meeting)).not.toMatch(ADDRESS)
     })
 
-    // Calendar may give the address as the name of one without a name
     it('never sends an address given as a name', async () => {
       const { repository, scheduler } = renderPane()
       await openMeetingForm(scheduler)
@@ -1021,8 +948,6 @@ describe('Schedule a meeting from the composer', () => {
     })
   })
 
-  // Calendar failed (session ended, intent refused, not served) or did not
-  // show its form in 30 s: its page for a new event, in a tab
   describe('when Calendar cannot show its form in Chat', () => {
     it('closes the dialog and opens the form of Calendar in a tab, the other people invited', async () => {
       const tabs = stubTabs()
@@ -1070,15 +995,12 @@ describe('Schedule a meeting from the composer', () => {
       })
 
       await isClosed()
-      // A tab opened without a click of the user is blocked: one click away
       await waitFor(() => {
         expect(linkTo(TAB)).toBe(true)
       })
       expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
     })
 
-    // Twake-mui's Snackbar hides itself after 2 s: the link would go before
-    // it is read. It goes through the toast host (D636): it stays until closed.
     it('keeps the link to the form past the 2 s of a default toast', async () => {
       stubTabs(true)
       const { scheduler } = renderPane()
@@ -1187,7 +1109,6 @@ describe('Schedule a meeting from the composer', () => {
     })
   })
 
-  // Review of #1050 (2026-11-07)
   describe('opened again in the same session', () => {
     it('reads the address book once, not at every opening', async () => {
       const { directory, scheduler } = renderPane()
@@ -1200,14 +1121,11 @@ describe('Schedule a meeting from the composer', () => {
       await isClosed()
       const second = await openMeetingForm(scheduler)
 
-      // The address book of the app, read once and kept: never per opening
       expect(second.attendees).toEqual(['bob@twake.test'])
       expect(reads).toHaveBeenCalledTimes(1)
     })
   })
 
-  // ToM down at the opening (Clément, 2026-11-08): the form all the same,
-  // nobody added, a toast that says so, and nothing kept of the failure
   describe('when the address book cannot be read', () => {
     const ATTENDEES_UNAVAILABLE = 'Attendees could not be added'
 
@@ -1298,13 +1216,10 @@ describe('Schedule a meeting from the composer', () => {
       await isClosed()
       const second = await openMeetingForm(scheduler)
 
-      // ToM is back: Bob is an attendee again, nothing of the outage kept
       expect(second.attendees).toEqual(['bob@twake.test'])
     })
   })
 
-  // No ToM, or people without an address: nothing went wrong, no toast
-  // (Clément, 2026-11-08: « pas de mail, tant pis »)
   describe('when there is nothing to tell', () => {
     it('shows no toast without ToM, the form opened with no attendee', async () => {
       const { scheduler } = renderPane({ hasNoDirectory: true })
@@ -1316,7 +1231,6 @@ describe('Schedule a meeting from the composer', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
-    // The toast is of an address book that cannot be read, not of the members
     it('shows no toast when the members cannot be read, the book read', async () => {
       const { scheduler } = renderPane({
         fetchMembers: () => Promise.reject(new Error('down'))
@@ -1334,7 +1248,6 @@ describe('Schedule a meeting from the composer', () => {
 
       const { attendees } = await openMeetingForm(scheduler)
 
-      // The stranger has no address in the book: only Bob is invited
       expect(attendees).toEqual(['bob@twake.test'])
       await settle()
       expect(screen.queryByRole('alert')).toBeNull()
@@ -1365,7 +1278,6 @@ describe('Schedule a meeting from the composer', () => {
 
     it('says the form was opened, then cancelled, when cancelled while the members are read', async () => {
       const { analytics } = renderPane({
-        // Never answers: the user gives up first
         fetchMembers: () => new Promise(() => undefined)
       })
       await chooseScheduleMeeting()

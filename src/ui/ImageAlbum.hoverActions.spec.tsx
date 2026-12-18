@@ -1,15 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1246: hovering a bubble of several images (an album) shows no
-// actions; only a right click opens the menu. Expected: the same hover
-// actions as any other bubble (quick reactions, Reply, « … »), reached from
-// the bubble, not only from the exact spot of an image.
-//
-// jsdom applies no `:hover` rule, so the reveal itself (opacity on hover) is
-// the e2e test `album-bubble-hover.e2e.ts`. What jsdom can tell is whether the
-// bubble carries the actions the hover reveals: the toolbar of a bubble
-// (`message-toolbar`, shown by the hover of `message-hover`) and its quick row
-// drawn in the bubble. An album whose only actions sit inside its tiles has
-// nothing to reveal when the pointer is on the bubble but not on an image.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { type Message } from '@/domain/message'
@@ -57,7 +46,6 @@ const photo = {
   duration: null
 }
 
-/** An album of three images (an odd count: the last takes both columns). */
 function renderAlbum(
   perMessage: Map<string, MessageActions>,
   options: {
@@ -94,7 +82,6 @@ function renderAlbum(
   )
 }
 
-/** The elements matching `testId` that are not inside an image of the album. */
 const outsideTiles = (testId: string): HTMLElement[] =>
   within(screen.getByTestId('image-album'))
     .queryAllByTestId(testId)
@@ -175,8 +162,6 @@ describe('ImageAlbum, the actions of the hover of its bubble (#1246)', () => {
     expect(onOpenThread).toHaveBeenCalledWith('$i3')
   })
 
-  // Need of 2026-11-20 (Clément): « Start a thread » on the hover too, where
-  // the menu offers it; the album goes with its last image (D89)
   it('opens the thread of the last image from « Start a thread » of the hover of the bubble', () => {
     const onOpenThread = jest.fn()
     renderAlbum(new Map(), { onOpenThread })

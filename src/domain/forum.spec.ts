@@ -1,6 +1,3 @@
-// The forum room: feedback of the users, each post a bug or an idea that
-// people vote for and the team gives a status (feat/forum-room). A post is
-// the root of a thread; what other clients show of it is its body.
 import { aForumPost } from '@/test/builders'
 
 import {
@@ -268,6 +265,10 @@ describe('filterForumPosts', () => {
       '$plain'
     ])
   })
+
+  it('keeps the closed posts: the ones with the status done, and only them', () => {
+    expect(ids(filterForumPosts(posts, 'closed'))).toEqual(['$done'])
+  })
 })
 
 describe('findSimilarPosts, the search for a duplicate', () => {
@@ -323,7 +324,6 @@ describe('findSimilarPosts, the search for a duplicate', () => {
   })
 
   it('leaves the small words of the query out of the count', () => {
-    // « le » is in almost every text: it must not make « thème » enough
     expect(ids(findSimilarPosts(posts, 'le thème sombre'))).toEqual(['$dark'])
     expect(ids(findSimilarPosts(posts, 'le thème'))).toEqual([])
   })

@@ -1,9 +1,3 @@
-// Local design system: a meeting of Twake Calendar inside a message (D769),
-// redrawn after design « B modified » chosen by Clément (meeting card v2,
-// D775): a band tinted with the yellow-orange of Calendar holding the date
-// tile, the title and when it is; under it who is invited, the join of its
-// video conference with a copy of its link, « Yes | No » for an invited
-// reader, and the event in Calendar. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Check, Copy, Cross, Icon } from '@linagora/twake-icons'
@@ -18,19 +12,11 @@ import { CardLink, DateTile, JoinLink } from './MeetingCardParts'
 
 export interface MeetingCardProps {
   title: string
-  /** The tile: « Nov » and « 12 », in the language of the reader. */
   month: string
   day: string
-  /** « When », for screen readers, and the day and hours, one short line. */
   whenLabel: string
   when: string
-  /** The zone of those hours, on its own line; null or absent: none. */
   zone?: string | null
-  /**
-   * The video conference, its label and its copy; null: none. `isService`:
-   * the screen vouches for the link (the origin of Meet), which then gets
-   * the orange join; any other is a plain link showing its host.
-   */
   video: {
     href: string
     label: string
@@ -38,21 +24,10 @@ export interface MeetingCardProps {
     copyLabel: string
     onCopy: () => void
   } | null
-  /** The event in Calendar; null: none. */
   calendar: { href: string; label: string } | null
-  /**
-   * The screen may take the join (a call of Twake Space): true when it did,
-   * the link is then not followed. As `onWebLinkClick` of RichText.
-   */
   onJoinClick?: (href: string) => boolean
-  /**
-   * Who is invited: an avatar each, drawn by the screen, and their count
-   * (« 2 participants »); no row when nobody is listed.
-   */
   attendees?: { avatars: readonly ReactNode[]; label: string }
-  /** « Yes » and « No » of an invited reader; absent: not offered. */
   answers?: {
-    /** Names the pair for screen readers. */
     label: string
     yesLabel: string
     noLabel: string
@@ -60,24 +35,9 @@ export interface MeetingCardProps {
   }
 }
 
-/** As wide as a poll: the bubble narrows it in a thread or on a phone. */
 const WIDTH = 400
-/** The avatars drawn; the count says the rest. */
 const MAX_FACES = 5
 
-/**
- * A meeting announced in a message: what the screen gives, drawn as design
- * B, which fits a bubble at any width (320 px on a phone).
- *
- * How it works: pure props. The join of a link the screen vouches for is a
- * link opened in a new tab, styled as a button the width of the card; a
- * plain click first goes to `onJoinClick`, which may keep it in the page (a
- * call window of Twake Space). Any other video link is a plain link, as the
- * one to Calendar, so that a look-alike never looks like the join. The copy
- * is a `ds/IconAction`. The tint follows the dark scheme (`theme.vars`).
- *
- * Used by: ui/MeetingMessage.
- */
 export function MeetingCard({
   title,
   month,
@@ -104,15 +64,12 @@ export function MeetingCard({
         backgroundColor: theme.vars.palette.background.paper
       })}
     >
-      {/* The tile at the top of the title, however long it runs */}
       <Box
         sx={theme => ({
           display: 'flex',
           gap: 1.5,
           alignItems: 'flex-start',
           p: 1.75,
-          // A tint of the orange, pale on light, deep on dark: the light
-          // of the palette is a strong yellow that glares on both
           backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.16)
         })}
       >
@@ -121,7 +78,6 @@ export function MeetingCard({
           <Typography
             component="p"
             dir="auto"
-            // 16 px semibold, as the mockup: not a heading of the theme
             sx={{
               fontSize: 16,
               fontWeight: 600,
@@ -134,7 +90,6 @@ export function MeetingCard({
           <Box component="span" sx={visuallyHidden}>
             {whenLabel}
           </Box>
-          {/* The day and the hours; the zone has its line below */}
           <Typography variant="body3" component="p">
             {when}
           </Typography>
@@ -147,7 +102,6 @@ export function MeetingCard({
                 lineHeight: '14.22px',
                 fontWeight: 500,
                 letterSpacing: '0.5px',
-                // The mockup draws the zone in the dark text colour, not tinted
                 color: theme.vars.palette.text.primary
               })}
             >
@@ -191,7 +145,6 @@ export function MeetingCard({
   )
 }
 
-/** The join, or a plain link nobody vouches for, and the copy beside it. */
 function VideoRow({
   video,
   onJoinClick
@@ -201,7 +154,6 @@ function VideoRow({
   return (
     <Box
       sx={{
-        // One row: the copy stays beside the link, whose long host wraps
         display: 'flex',
         alignItems: 'center',
         gap: 1,
@@ -218,8 +170,6 @@ function VideoRow({
           {video.label}
         </JoinLink>
       ) : (
-        // Not through onJoinClick: a link nobody vouches for never opens
-        // in the call window of Twake Space
         <CardLink href={video.href} icon={Videocam}>
           {video.label}
         </CardLink>
@@ -235,10 +185,6 @@ function VideoRow({
   )
 }
 
-/**
- * « Yes | No »: one control of two halves, one border and a divider between,
- * named as a group; each half a text button of the theme.
- */
 function Answers({
   answers
 }: {

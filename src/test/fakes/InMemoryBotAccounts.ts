@@ -10,15 +10,12 @@ import {
 
 interface Options {
   bots?: BotAccount[]
-  /** False: a deployment without bots, every call answers `unsupported`. */
   isSupported?: boolean
-  /** The localpart of the owner, in `@bot.<owner>.<slug>`. */
   owner?: string
   server?: string
   quota?: number
 }
 
-/** The side service for the bot accounts of one owner, kept in memory. */
 export class InMemoryBotAccounts implements BotAccounts {
   readonly #bots: BotAccount[]
   readonly #isSupported: boolean
@@ -43,19 +40,16 @@ export class InMemoryBotAccounts implements BotAccounts {
     this.#quota = quota
   }
 
-  /** The next call answers this error, whatever it asks (tests only). */
   failNext(error: BotError): void {
     this.#next = error
   }
 
-  /** The side service suspended this bot, as its devices or keys changed. */
   suspendBecause(userId: string, reason: BotSuspendedReason): void {
     const bot = this.#bots.find(candidate => candidate.userId === userId)
     if (bot)
       Object.assign(bot, { status: 'suspended', suspendedReason: reason })
   }
 
-  /** The backup or the master key of this bot is missing (tests only). */
   breakIdentity(userId: string): void {
     this.#notReady.add(userId)
   }
@@ -105,7 +99,6 @@ export class InMemoryBotAccounts implements BotAccounts {
     if (this.#notReady.has(userId)) {
       return Promise.resolve({ ok: false, error: 'identity_not_ready' })
     }
-    // A new token reactivates a bot the side service suspended
     const bot = this.#bots.find(candidate => candidate.userId === userId)
     if (bot) {
       delete bot.status
@@ -116,6 +109,22 @@ export class InMemoryBotAccounts implements BotAccounts {
       ok: true,
       accessToken: `agent-token-${String(this.#issued)}`,
       deviceId: 'AGENT'
+    })
+  }
+
+  superviseBot(userId: string): Promise<BotOutcome<BotCredentials>> {
+    const refused = this.#refused() ?? this.#missing(userId)
+    if (refused) return Promise.resolve(refused)
+    this.#issued += 1
+    const suffix = (this.#issued * 2654435761)
+      .toString(36)
+      .toUpperCase()
+      .padStart(8, '0')
+      .slice(-8)
+    return Promise.resolve({
+      ok: true,
+      accessToken: `supervision-token-${String(this.#issued)}`,
+      deviceId: `SUPERVISION_${suffix}`
     })
   }
 

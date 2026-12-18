@@ -1,6 +1,3 @@
-// Local design system: a voice message in the timeline (D54): play or pause,
-// and its waveform as the progress bar, which seeks with a click or the
-// arrows. Candidate for twake-ui.
 import {
   useEffect,
   useRef,
@@ -21,24 +18,17 @@ import { playAlone } from '../playAlone'
 import { tabularNums } from '../text'
 
 export interface VoicePlayerProps {
-  /** The sound, as a URL; null while it loads. */
   src: string | null
-  /** In milliseconds, as the sender said; 0 when unknown. */
   duration: number
-  /** Heights of the bars, from 0 to 1. */
   bars: readonly number[]
   playLabel: string
   pauseLabel: string
-  /** Names the waveform, which is a slider: « Position ». */
   positionLabel: string
-  /** « 0:12 » for a number of milliseconds. */
   formatTime: (milliseconds: number) => string
   onPlay?: () => void
-  /** The browser could not play the sound. */
   onPlayFailed?: () => void
 }
 
-/** What an arrow key moves, in milliseconds. */
 const STEP_MS = 5000
 
 export function VoicePlayer({
@@ -76,7 +66,6 @@ export function VoicePlayer({
         setIsPlaying(false)
         setPosition(0)
       },
-      // A recording of MediaRecorder may say Infinity: the sender's wins
       loadedmetadata: () => {
         if (duration === 0 && Number.isFinite(element.duration)) {
           setTotal(element.duration * 1000)
@@ -106,7 +95,6 @@ export function VoicePlayer({
     if (!element) return
     if (element.paused) {
       playAlone(element, () => {
-        // The element may not tell its pause: the button goes back to « Play »
         setIsPlaying(false)
         onPlayFailed?.()
       })
@@ -125,7 +113,6 @@ export function VoicePlayer({
       End: total
     }
     const next = moves[event.key]
-    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the message
     if (next === undefined || hasCommandModifier(event)) return
     event.preventDefault()
     seek(next)
@@ -135,7 +122,6 @@ export function VoicePlayer({
     if (box.width > 0) seek(((event.clientX - box.left) / box.width) * total)
   }
   const progress = total > 0 ? position / total : 0
-  // The bars never move: their place is their identity
   const placed = bars.map((height, index) => ({
     key: `bar${String(index)}`,
     height,
@@ -199,7 +185,6 @@ export function VoicePlayer({
           variant="caption"
           color="text.secondary"
           data-testid="voice-time"
-          // Ticks while it plays: the edge of the bubble stays
           sx={tabularNums}
         >
           {formatTime(isPlaying || position > 0 ? position : total)}
@@ -209,11 +194,6 @@ export function VoicePlayer({
   )
 }
 
-/**
- * The round blue button of the bubble: play or pause.
- *
- * Used by: VoicePlayer.
- */
 function Disc({
   isPlaying,
   hasSound,
@@ -242,7 +222,6 @@ function Disc({
         color: palette.primary.contrastText,
         '&:hover': {
           backgroundColor: palette.primary.dark,
-          // A tap leaves :hover on a touch screen: keep the colour at rest
           [CANNOT_HOVER]: { backgroundColor: palette.primary.main }
         }
       }}

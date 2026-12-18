@@ -9,10 +9,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { AddMembersDialog } from './AddMembersDialog'
 
-// Issue #1204 (QA, 2026-11-13): adding someone the server refuses showed no
-// error. The user is told why, in a toast (an error of an action is a toast,
-// never an alert in the dialog), and can try again.
-
 const BOB = '@bob:other.example'
 
 function show(code: string): { onClose: jest.Mock } {

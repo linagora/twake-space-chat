@@ -17,8 +17,6 @@ import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { ChatAppProvider } from './chatAppContext'
 import { chatKeys } from './queries'
 
-// The decoder of the camera frames: whatever the camera sees, it reads the
-// code of the other device (only the test that scans gets that far)
 jest.mock('jsqr', () => ({
   __esModule: true,
   default: () => ({ binaryData: [7, 8, 9] })
@@ -26,7 +24,6 @@ jest.mock('jsqr', () => ({
 
 const BOB = '@bob:localhost'
 
-/** The verification the client reports, of a device of the user unless a peer. */
 function state(
   phase: DeviceVerification['phase'],
   more: Partial<DeviceVerification> = {}
@@ -34,24 +31,19 @@ function state(
   return { phase, emojis: [], qrCode: null, ...more }
 }
 
-// The Matrix client lives in a shared worker (D19): a reload mounts the
-// dialog again on the same client, which kept its verification
 function setup(
   initial: DeviceVerification | null = state('done', { peer: BOB })
 ): {
   verification: InMemoryEncryption
   analytics: InMemoryAnalytics
   fetches: jest.SpyInstance
-  /** Mounts the dialog, on its own query cache unless one is given. */
   mount: (queryClient?: QueryClient) => () => void
-  /** The client tells the dialog its verification changed. */
   notify: () => Promise<void>
 } {
   const verification = new InMemoryEncryption({ validKey: 'k' })
   verification.verification = initial
   const fetches = jest.spyOn(verification, 'fetchVerification')
   const listeners: (() => void)[] = []
-  // Through the port, whose subscribe takes the listener
   const port: VerificationPort = verification
   jest.spyOn(port, 'subscribeVerification').mockImplementation(listener => {
     listeners.push(listener)
@@ -96,7 +88,6 @@ function setup(
   return { verification, analytics, fetches, mount, notify }
 }
 
-/** Mounted again, once the dialog read the verification of the client. */
 async function remount(
   mount: () => () => void,
   fetches: jest.SpyInstance
@@ -106,7 +97,6 @@ async function remount(
   await waitFor(() => {
     expect(fetches.mock.calls.length).toBeGreaterThan(before)
   })
-  // The answer of the fetch reaches the screen
   await act(async () => {
     await fetches.mock.results.at(-1)?.value
   })
@@ -122,7 +112,6 @@ async function closedDialog(): Promise<void> {
   })
 }
 
-/** The camera API of the browser; jsdom has none. */
 function giveCamera(getUserMedia: () => Promise<unknown>): void {
   Object.defineProperty(navigator, 'mediaDevices', {
     value: { getUserMedia },
@@ -475,7 +464,6 @@ describe('DeviceVerificationDialog, comparing the emojis', () => {
 })
 
 describe('DeviceVerificationDialog, comparing the numbers', () => {
-  // The other device only does the decimal SAS (the Flutter client)
   const decimals = [8895, 8711, 4845] as const
 
   it('shows the three numbers, never the waiting spinner', async () => {
@@ -831,8 +819,6 @@ describe('DeviceVerificationDialog, once the verification is done', () => {
     expect(screen.queryByTestId('verification-done')).toBeNull()
   })
 
-  // The banner and the lock icons read the trust again, and an encrypted
-  // picture may be readable now: their cached data goes stale at done only
   it('reads the trust and the pictures again once done, not before', async () => {
     const { mount, verification, notify } = setup(state('comparing'))
     const queryClient = new QueryClient()

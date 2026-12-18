@@ -12,25 +12,10 @@ import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useTaskEdits } from './useTaskEdits'
 
-/** A task is read when its message is shown; a minute later it is read again. */
 const STALE_MS = 60_000
 
-/** The choice of « No section »: no section has an empty id. */
 const NO_SECTION = ''
 
-/**
- * The card of one task: read from Twake Tasks by the reader's own browser;
- * nothing while it is read, and nothing when Tasks says nothing of it.
- *
- * How it works: a TanStack query keyed by account, board and key, so two
- * messages that link the same task ask Tasks once. A failure is no card (the
- * reader says null, or rejects): never retried, the link stays a link.
- * Where Tasks says the reader may edit, the section (if the task may move)
- * and the assignees are buttons with a menu, saved by `useTaskEdits`; else
- * the same values are text.
- *
- * Loaded on demand by lazyPanels (a message with a task link); used by: TaskCards.
- */
 export function TaskCardOf({ link }: { link: TaskLink }): ReactElement | null {
   const { app, accountKey } = useChatApp()
   const { t, lang } = useI18n()
@@ -82,7 +67,6 @@ export function TaskCardOf({ link }: { link: TaskLink }): ReactElement | null {
 type Edits = ReturnType<typeof useTaskEdits>
 type Translate = ReturnType<typeof useI18n>['t']
 
-/** The menu of the section: « No section », then the sections of the board. */
 function sectionMenu(
   task: TaskSummary,
   edits: Edits,
@@ -114,7 +98,6 @@ function sectionMenu(
   }
 }
 
-/** The menu of the assignees: the members of the board, several ticks. */
 function assigneesMenu(
   task: TaskSummary,
   edits: Edits,

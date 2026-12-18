@@ -21,15 +21,10 @@ describe('openRoom', () => {
 
     expect(chatRepository.openedRooms).toEqual(['!a'])
     expect(analytics.events).toEqual([
-      // A room the list does not hold yet: its kind is not known
       { name: 'room_opened', roomId: '!a', input: 'pointer', kind: 'unknown' }
     ])
   })
 
-  /*
-   * Need of 2026-11-25 (Clément, docs/analytics-plan.md): « How many DMs,
-   * rooms, threads does a visit open? » — `room_opened` per visit, by `kind`.
-   */
   const kindOpened = async (
     room: Parameters<typeof aRoom>[0]
   ): Promise<unknown> => {

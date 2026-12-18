@@ -5,11 +5,6 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn, type Fixtures } from './flows'
 import { createRoom } from './rooms'
 
-// Actions that used to wait for the server before showing anything (bench of
-// 2026-11-21, saturated Synapse: a deletion showed after 2.8 s, a notification
-// level kept its old value and failed in silence). They show at once; a
-// refusal undoes them and says so in a toast.
-
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -22,7 +17,6 @@ const REFUSED = {
   json: { errcode: 'M_FORBIDDEN', error: 'You are not allowed' }
 }
 
-/** A room open on a message the user just sent; the client runs in the page. */
 async function openWithOwnMessage(
   fixtures: Fixtures,
   name: string,
@@ -30,8 +24,6 @@ async function openWithOwnMessage(
 ): Promise<void> {
   const { browser, screen } = fixtures
   await createRoom(name, 'Hello')
-  // The client in the page, as where there is no shared worker (D19): the
-  // routes of the page see its requests
   await browser.addInitScript('delete window.SharedWorker')
   await signIn(fixtures)
   await openRoom(fixtures, name)
@@ -65,7 +57,6 @@ test('a deleted message shows as deleted at once, before the server answers', as
     text
   )
 
-  // The server holds the deletion until released
   let release = () => {}
   const held = new Promise<void>(resolve => {
     release = resolve
@@ -84,7 +75,6 @@ test('a deleted message shows as deleted at once, before the server answers', as
     { timeout: 1_000 }
   )
 
-  // Once the server has it, it stays deleted
   release()
   await new Promise(resolve => setTimeout(resolve, 3_000))
   await expect(
@@ -113,7 +103,6 @@ test('a deletion the server refuses puts the message back and says so in a toast
   })
   await deleteMessage({ app, browser, screen }, text)
 
-  // Gone while the server thinks, back once it refused
   await expect(screen.getByTestId('notice-deleted')).toBeVisible({
     timeout: 1_000
   })
@@ -124,7 +113,6 @@ test('a deletion the server refuses puts the message back and says so in a toast
   await expect(
     screen.getByText('The action failed', { exact: false })
   ).toBeVisible()
-  // A toast, never an alert in the confirmation dialog, which is closed
   await expect(screen.getByTestId('confirm-delete')).toHaveCount(0)
 })
 
@@ -141,7 +129,6 @@ test('the notification level chosen shows at once, before the server answers', a
   await openRoom({ screen }, name)
   await showRoomInfo({ screen })
 
-  // The server holds the push rules until released
   let release = () => {}
   const held = new Promise<void>(resolve => {
     release = resolve
@@ -160,7 +147,6 @@ test('the notification level chosen shows at once, before the server answers', a
   )
   await browser.keyboard.press('Escape')
 
-  // Saved: it is still the level after the answer, and after a reload
   release()
   await new Promise(resolve => setTimeout(resolve, 3_000))
   await screen.getByTestId('info-more').click()
@@ -195,7 +181,6 @@ test('a notification level the server refuses goes back to the old one, with a t
 
   await browser.route(PUSH_RULES, async route => {
     const method = route.request.method
-    // Only the writes are refused: nothing to delete is no failure (404)
     if (method !== 'PUT') return route.continue()
     await route.fulfill(REFUSED)
   })

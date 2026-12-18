@@ -22,18 +22,11 @@ import { useWritableSpaces } from './create/useWritableSpaces'
 import { asCreateKind, type CreateKind } from './createPath'
 import { useI18n, type Translate } from './useI18n'
 
-/** The title of the header: a group has two steps, the others one. */
 function titleKey(kind: CreateKind, step: 'people' | 'details'): string {
   if (kind !== 'group') return `create.new.${kind}`
   return step === 'people' ? 'create.addPeople' : 'create.groupTitle'
 }
 
-/**
- * The title of the header: a group made in a known space names it, « New
- * group in <space> », the way the hub reads « Create in <space> » (D822).
- * The space is the one picked in « In the space », so the title follows it;
- * a space not known yet keeps the plain title.
- */
 function headerTitle(
   t: Translate,
   kind: CreateKind,
@@ -46,17 +39,11 @@ function headerTitle(
   return t(titleKey(kind, step))
 }
 
-/**
- * The page that makes a new conversation of one kind: a header with its back
- * arrow, then the people of a new group (first step), or the form.
- * Used by: CreateRoomScreen, lazily by RoomsScreen.
- */
 export function CreateRoomView({
   kind,
   parentId = null
 }: {
   kind: CreateKind
-  /** The space the room is made in when the link does not say (`?create=`) */
   parentId?: string | null
 }): ReactElement {
   const { t } = useI18n()
@@ -66,7 +53,6 @@ export function CreateRoomView({
   const submit = useCreateSubmit(kind, form, openRoom)
   const { step, hasPeopleStep, setStep } = form
   const isPeopleStep = kind === 'group' && step === 'people'
-  // The back arrow: one step back in a new group, else out
   const onBack =
     hasPeopleStep && step === 'details'
       ? () => {
@@ -121,18 +107,12 @@ export function CreateRoomView({
   )
 }
 
-/**
- * A new conversation, in the main view beside the room list (D326): never a
- * dialog over the screen (D75). Inside Twake Space, which has no room list,
- * alone.
- */
 export function CreateRoomScreen({
   labels,
   kind: fixedKind,
   parentId
 }: {
   labels: { start: string; main: string; end: string }
-  /** Set by the room route (`?create=`), else the one of the path. */
   kind?: string
   parentId?: string
 }): ReactElement {

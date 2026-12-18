@@ -81,7 +81,6 @@ describe('removing the assistant (D132)', () => {
     expect(roomManagement.assistantAnswers).toEqual([
       { roomId: ROOM, assistantId: BOT, accepted: false }
     ])
-    // The first removal took the assistant out: the second finds no one
     expect(roomManagement.removed).toHaveLength(1)
   })
 

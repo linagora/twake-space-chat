@@ -54,7 +54,6 @@ describe('fetchRoomList', () => {
     expect(entry?.unread).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
 
-  // A dot, no count (Clément, 2026-11-09)
   it('marks a room marked unread before the sync brought its read state, at no count', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [makeRoom('!a')]
@@ -129,9 +128,6 @@ describe('fetchRoomList', () => {
   })
 })
 
-// Clément, 2026-11-20 (evening): an empty duplicate DM is hidden while it is
-// empty, never left: the other person, on a client that has not moved to the
-// conversation, may still write there, and that message must be seen
 describe('fetchRoomList, the empty duplicates of a direct message', () => {
   const BOB = '@bob:t'
   const CAROL = '@carol:t'
@@ -139,7 +135,6 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
   const direct = (id: string, directUserId: string): Room =>
     aRoom({ id, name: 'Bob', kind: 'direct', directUserId })
 
-  /** The real shape: the empty DM an old client made, and the adopted one. */
   const EMPTY_DM = direct('!SDsqempty:t', BOB)
   const ADOPTED = direct('!adopted:t', BOB)
   const talk = { '!adopted:t': [makeMessage(10), makeMessage(20)] }
@@ -160,8 +155,6 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
     await expect(listed(chatRepository)).resolves.toEqual(['!adopted:t'])
   })
 
-  // The adapter dates a room with no message by its creation: the empty DM,
-  // made after the last message of the old one, is the newest row
   it('leaves out the empty direct room even when it was made after the last message of the other', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [EMPTY_DM, ADOPTED],
@@ -238,8 +231,6 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
     await expect(listed(chatRepository)).resolves.toEqual(['!SDsqempty:t'])
   })
 
-  // Neither holds a message: hiding one would follow no rule of the need,
-  // both stay until one of them is written in
   it('lists both empty direct rooms of a person when no room with them holds a message', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [EMPTY_DM, direct('!emptytoo:t', BOB)]
@@ -298,11 +289,6 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
     }
   )
 
-  // Lead, 2026-11-21: `lastMessage: null` also means « no message in the
-  // window loaded », its last message read later (beyond the sync). Only a
-  // room known empty is left out. Assumed seam: the reader tells it with
-  // `isKnownEmpty: true` on the item (its loaded timeline starts at
-  // m.room.create and holds nothing that lists a room); absent is unknown.
   const withItems = (
     chatRepository: InMemoryChatRepository,
     change: (item: RoomListItem) => object
@@ -320,7 +306,6 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
       rooms: [EMPTY_DM, ADOPTED],
       messages: talk
     })
-    // Its loaded timeline does not reach its creation: a message may be older
     const roomList = withItems(chatRepository, item =>
       item.room.id === EMPTY_DM.id ? { isKnownEmpty: false } : {}
     )
@@ -338,7 +323,6 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
 
   it.each([
     ['an unread count', { unreadCount: 2, mentionCount: 0 }],
-    // A missed call counts as a mention until read (D577)
     ['a mention', { unreadCount: 1, mentionCount: 1 }]
   ])('never leaves out an empty direct room that has %s', async (_, count) => {
     const chatRepository = new InMemoryChatRepository({
@@ -360,7 +344,6 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
     )
   })
 
-  // Assumed: a room the user marked unread has something to read too
   it('never leaves out an empty direct room the user marked unread', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [EMPTY_DM, ADOPTED],
@@ -432,12 +415,7 @@ describe('fetchRoomList, a room that arrives between its two reads', () => {
   })
 })
 
-// The port lives in the shared worker: every call is a round trip (D19)
 describe('fetchRoomList, the calls it costs', () => {
-  /**
-   * The list of `count` rooms, the oldest first in the port, each filed or
-   * read its own way, and how many times the room list port was asked.
-   */
   const listRooms = async (
     count: number
   ): Promise<{ calls: number; list: readonly RoomListEntry[] }> => {
@@ -466,8 +444,6 @@ describe('fetchRoomList, the calls it costs', () => {
     })
     await chatRepository.saveRoomFolder('!r2', 'Work', true)
     let calls = 0
-    // Counted at the door of the port: what the fake calls on itself is not
-    // a round trip
     const roomList = new Proxy(chatRepository, {
       get: (target, key) => {
         const value: unknown = Reflect.get(target, key, target)

@@ -1,8 +1,3 @@
-// The quick reactions over a hovered message float over the top right of its
-// bubble, about 240 px wide. In a thread window, a short bubble that sits on
-// the left (a message of another person, or an own one when the bubbles are
-// all on the left) leaves that row hanging out of the left of the window: it
-// must still show whole, never cut by the message row or by the window.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -34,11 +29,6 @@ async function openThread(
   )
 }
 
-/**
- * At each width of the window, hover the message and list where the row of
- * quick reactions is cut: whole when it lies inside the thread window and is
- * the element met at its two ends and its centre.
- */
 async function reactionsCut(
   { screen, browser }: Pick<Fixtures, 'screen' | 'browser'>,
   text: string
@@ -67,7 +57,6 @@ async function reactionsCut(
       const covered = [box.left + 12, box.left + box.width / 2, box.right - 12]
         .filter(x => !row.contains(document.elementFromPoint(x, y)))
         .map(Math.round)
-      // Left of the row, the message above stays under the pointer
       const leftOfRow = box.left - 6
       const stealsLeft =
         leftOfRow > frame.left + 2 &&
@@ -82,7 +71,6 @@ async function reactionsCut(
         covered
       }
     })
-    // Moved, not squashed: about 240 px wide on ONE line, as on a wide window
     const [rowWidth, rowHeight] = measured.size
     reference ??= measured.size
     const squashed =
@@ -91,8 +79,6 @@ async function reactionsCut(
       Math.abs(rowWidth - reference[0]) > 4 ||
       rowHeight > 56 ||
       Math.abs(rowHeight - reference[1]) > 2
-    // Not hovered: the invisible row catches no pointer, 20 px above the
-    // bubble included
     await browser.mouse.move(0, 0)
     const idleCatch = await browser.evaluate(() => {
       const message = document.querySelector('[data-probe="1"]')!
@@ -137,7 +123,6 @@ test('the quick reactions of a short message of another person in the thread sho
   expect(await reactionsCut({ browser, screen }, 'te')).toEqual([])
 })
 
-// Every layout that puts a short own bubble, with its avatar, on the left
 const LEFT_LAYOUTS = [
   { name: 'bubbles on the left', display: { bubbleAlign: 'left' } },
   {
@@ -156,7 +141,6 @@ for (const layout of LEFT_LAYOUTS)
     const room = `Hover left ${stamp}`
     await createRoom(room, `Hover root ${stamp}`, [`Hover reply ${stamp}`])
     await signIn({ app, browser, screen })
-    // Bubbles all on the left: read when the page loads
     await browser.evaluate(display => {
       localStorage.setItem(
         'twake-chat.display',

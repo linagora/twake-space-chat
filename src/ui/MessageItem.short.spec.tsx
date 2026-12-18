@@ -1,15 +1,4 @@
 /** @jest-environment jsdom */
-// Short screen mode, PR 1 (need of 2026-12-02, mockups apres.png / survolA.png,
-// approved by Clément « Go A »): on a wide screen that is not tall, with a
-// mouse, a message takes less height.
-//  2. The time sits on the line of a one-line plain text; with a text on
-//     several lines, reactions or children, it keeps its own line.
-//  4. The seen avatars (« avatars » style) stand beside the bubble at its foot,
-//     on the side of its toolbar: right for others, left for a message drawn
-//     on the right; « names » stays under the bubble, « ticks » shows nothing.
-//  5. A message without toolbar (deleted, sending, selection) keeps them.
-// jsdom lays nothing out and has no :hover: the swap on hover, its absence of
-// shift and the real heights are in `e2e/tests/short-screen-messages.e2e.ts`.
 import { screen, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -101,7 +90,6 @@ function renderMessage(
 
 const bubble = (): HTMLElement => screen.getByTestId('message-bubble')
 const seenBy = (): HTMLElement => screen.getByTestId('seen-by')
-/** The toolbar keeps its place when empty (no action: nothing to press). */
 const toolbarButtons = (): HTMLElement[] =>
   within(screen.getByTestId('message-toolbar')).queryAllByRole('button')
 
@@ -209,7 +197,6 @@ describe.each(DENSITIES)('the seen avatars, %s', (_, isCompact) => {
       const wrapper = seenBy().closest<HTMLElement>('[data-message-seen]')
       const slot = wrapper?.parentElement
       expect(wrapper).not.toBeNull()
-      // justify-self of the avatars, else justify-items of the slot
       const raw =
         getComputedStyle(wrapper as Element).justifySelf ||
         getComputedStyle(slot as Element).justifyItems

@@ -4,25 +4,23 @@ import { useEffect, type ReactElement } from 'react'
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
+import { mentionPattern } from '@/domain/mention'
 import { Composer } from '@/ds/Composer/Composer'
+import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { RowsSkeleton } from '@/ds/RowsSkeleton/RowsSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from '../chatAppContext'
+import { pickedMentions } from '../pickedMentions'
 import { useI18n } from '../useI18n'
+import { useMemberSuggestions } from '../useMemberSuggestions'
 import { ForumPostCard } from './ForumPostCard'
 import { ForumReplies } from './ForumReplies'
 import { forumPostsQuery } from './queries'
 import { useForumReply } from './useForumReply'
 
-/**
- * Another post opens on its top: the box that scrolls the pane is the one of
- * the shell, which outlives the pane, so it is brought back by hand. The title
- * has just taken the focus (PaneHeader, a child, runs first): its ancestors
- * are the boxes of the pane.
- */
 function useScrolledToTop(postId: string): void {
   useEffect(() => {
     for (
@@ -35,18 +33,6 @@ function useScrolledToTop(postId: string): void {
   }, [postId])
 }
 
-/**
- * A post of the forum, opened in the side pane (D3: a post is the root of a
- * thread): the post itself with its vote and status, then the replies of its
- * thread and the field that replies in it, never in the room.
- *
- * How it works: the post is found in the posts of the room (the query the
- * list reads, one cache); its replies are read from its thread, the status
- * notices the server adds among them, and the field under them replies in
- * that thread (`useForumReply`).
- *
- * Used by: RoomsScreen, in the side pane of a room whose `isForum` is true.
- */
 export function ForumPostPane({
   roomId,
   postId,
@@ -61,6 +47,7 @@ export function ForumPostPane({
   const posts = useQuery(forumPostsQuery(app, accountKey, roomId))
   const post = posts.data?.find(each => each.id === postId)
   const { reply } = useForumReply(roomId, postId)
+  const suggestMembers = useMemberSuggestions(roomId)
   useScrolledToTop(postId)
   return (
     <Stack grow>
@@ -83,14 +70,27 @@ export function ForumPostPane({
             <ForumPostCard roomId={roomId} post={post} />
             <ForumReplies roomId={roomId} postId={postId} />
           </Stack>
-          <Composer
-            key={postId}
-            plain
-            placeholder={t('forum.reply')}
-            attachLabel={t('chat.attach')}
-            sendLabel={t('common.send')}
-            onSend={reply}
-          />
+          <Stack paddingX={1.5} paddingBottom={1}>
+            <Composer
+              key={postId}
+              plain
+              placeholder={t('forum.reply')}
+              attachLabel={t('chat.attach')}
+              sendLabel={t('common.send')}
+              triggers={[
+                {
+                  kind: 'mention',
+                  find: findMentionQuery,
+                  suggest: suggestMembers,
+                  label: t('chat.mentionSuggestions')
+                }
+              ]}
+              mentionPattern={mentionPattern}
+              onSend={(text, picked) => {
+                reply(text, pickedMentions(picked))
+              }}
+            />
+          </Stack>
         </>
       ) : (
         <Missing
@@ -105,7 +105,6 @@ export function ForumPostPane({
   )
 }
 
-/** The post is being read, could not be, or is gone. */
 function Missing({
   isLoading,
   isFailed,

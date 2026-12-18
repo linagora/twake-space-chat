@@ -1,6 +1,3 @@
-// What the screen specs of the scheduled messages share (#1185): a ChatApp
-// whose scheduled messages are the in-memory server, the toasts on screen,
-// and a clock frozen at a known moment (jest pins the time zone to UTC).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -20,17 +17,14 @@ import { renderWithTheme } from './renderWithTheme'
 
 export const ROOM = '!room:localhost'
 export const OTHER_ROOM = '!other:localhost'
-/** Friday 20 November 2026, 10:00 UTC. */
 export const NOW = Date.UTC(2026, 10, 20, 10, 0)
 export const HOUR = 3_600_000
 
-/** The translations as their key, with what they were given. */
 export const translate = (
   key: string,
   options?: Record<string, unknown>
 ): string => (options ? `${key} ${JSON.stringify(options)}` : key)
 
-/** Freezes the date alone: the timers of the screens keep running. */
 export function freezeNow(now = NOW): void {
   jest.useFakeTimers({
     now,
@@ -53,7 +47,6 @@ export function freezeNow(now = NOW): void {
   })
 }
 
-/** A message of the user on the server, scheduled from anywhere. */
 export const aScheduled = (
   overrides: Partial<ScheduledMessage> = {}
 ): Omit<ScheduledMessage, 'id'> & { id?: string } => ({
@@ -71,7 +64,6 @@ export interface SchedulingScreen {
   analytics: InMemoryAnalytics
 }
 
-/** Renders a screen in a ChatApp of fakes, with the toasts of the app. */
 export function renderScheduling(
   ui: ReactElement,
   server = new InMemoryScheduledMessages()
@@ -99,11 +91,9 @@ export function renderScheduling(
   return { server, repository, analytics }
 }
 
-/** The date-and-time field of the dialog, a native `datetime-local`. */
 export const whenField = (): HTMLInputElement =>
   screen.getByLabelText(/chat\.scheduleWhen/)
 
-/** Picks a moment as the browser writes it: wall clock of the device. */
 export function pickMoment(value: string): void {
   fireEvent.change(whenField(), { target: { value } })
 }

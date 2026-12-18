@@ -8,10 +8,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { resetShortcut, saveShortcut } from './shortcutPreferences'
 
-// Help › Keyboard shortcuts (D379) shows the keys the user chose in Settings
-// › Shortcuts (Clément, 2026-11-20), then the fixed keys of the app. jsdom
-// reports no Mac: Ctrl is the modifier here.
-
 const renderDialog = (): void => {
   renderWithTheme(
     <I18nProvider lang="en">

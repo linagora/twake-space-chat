@@ -1,16 +1,11 @@
 import { type ReactElement } from 'react'
 
-import { Ai, Icon } from '@linagora/twake-icons'
-
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { type AssistantPanel } from './useAssistantPanelOffer'
 import { useI18n } from './useI18n'
 
-/**
- * Twake Assistant in the side pane. Not the sparkle of the invitation above:
- * its own icon, pressed while the pane is open.
- */
 export function AssistantPanelAction({
   panel
 }: {
@@ -25,7 +20,7 @@ export function AssistantPanelAction({
       aria-pressed={panel.isOpen}
       onClick={panel.onToggle}
     >
-      <Icon icon={Ai} />
+      <AssistantIcon />
     </IconAction>
   )
 }

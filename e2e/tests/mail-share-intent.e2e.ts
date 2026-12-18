@@ -1,8 +1,3 @@
-// Twake Mail starts the cozy intent SHARE on `io.cozy.mails`; Chat serves it
-// at `/intents` (contract C4): the user picks a room, adds a comment, and one
-// message goes out with the mail quoted. Twake Mail is played here by a page
-// that frames `/intents` and speaks cozy-interapp's protocol (`ready`, then
-// the data; `done` or `cancel` back). Not run by hand: nightly only (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -24,7 +19,6 @@ const MAIL = {
   mailUrl: 'https://mail.twake.test/#/mailbox/inbox/42'
 }
 
-/** Twake Mail: frames the intent, hands the data over, keeps what comes back. */
 async function playTwakeMail(
   { browser }: Pick<Fixtures, 'browser'>,
   data: unknown
@@ -87,7 +81,6 @@ test('a user shares an e-mail of Twake Mail in a room with a comment', async ({
   await chat.getByRole('textbox', { name: /comment/i }).fill('Can you look?')
   await chat.getByRole('button', { name: 'Send' }).click()
 
-  // Another member reads one plain message: the comment, then the quote
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).body, {
       timeout: 30_000
@@ -103,7 +96,6 @@ test('a user shares an e-mail of Twake Mail in a room with a comment', async ({
     Object.keys(content).filter(key => key.startsWith('app.twake'))
   ).toEqual([])
 
-  // Mail gets the room, the event and the permalink of Chat
   await expect
     .poll(
       () =>

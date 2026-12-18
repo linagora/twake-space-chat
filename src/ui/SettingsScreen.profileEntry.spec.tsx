@@ -16,7 +16,6 @@ jest.mock('react-router', () => ({
 jest.mock('@/app/session', () => ({
   useSession: () => ({ signOut: () => Promise.resolve() })
 }))
-// The frame around the screen: both panes, the list and the section
 jest.mock('./AppFrame', () => ({
   FramedShell: ({ start, main }: { start: unknown; main: unknown }) => (
     <>
@@ -30,7 +29,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-/** The Settings at `/settings/<section>`, or at `/settings`, on a wide screen. */
 function renderAt(section: string | undefined): void {
   stubMediaBrowser()
   mockSection = section
@@ -39,10 +37,6 @@ function renderAt(section: string | undefined): void {
 
 const profileBlock = (): HTMLElement => screen.getByTestId('settings-profile')
 
-// Feedback of 2026-11-25 (Clément): the « Profile » row of the Settings menu
-// said again what the block of the user at its top already opens. The row
-// goes; the block is the way to Profile, and shows it as the page on screen
-// the way a selected row does.
 describe('SettingsScreen, Profile opened from the block of the user', () => {
   it('lists no « Profile » row among the sections', () => {
     renderAt(undefined)

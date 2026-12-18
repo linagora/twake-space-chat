@@ -120,7 +120,6 @@ const memberRow = async (name: string): Promise<HTMLElement> => {
 const localOf = (id: string): string => id.slice(0, id.indexOf(':'))
 const serverOf = (id: string): string => id.slice(id.indexOf(':'))
 
-/** The two parts of the id as the row shows them, and the box they share. */
 function idParts(
   row: HTMLElement,
   id: string
@@ -135,26 +134,15 @@ function idParts(
   return { line, local, server }
 }
 
-/**
- * jsdom draws nothing, so the two lines are read from the styles a browser
- * lays them out with (checked in Chrome on a static page, issue #1205): the
- * box of the id wraps, so the server goes under the local part instead of
- * squeezing it, and both share a line only when both fit.
- */
 function expectServerGoesUnder(row: HTMLElement, id: string): void {
   expect(getComputedStyle(idParts(row, id).line).flexWrap).toBe('wrap')
 }
 
-/**
- * A part alone wider than the row: one line, no wider than the row, cut by
- * its own ellipsis. Never clipped bare, never pushed out of the row.
- */
 function expectOwnEllipsis(part: HTMLElement): void {
   const style = getComputedStyle(part)
   expect(style.overflow).toBe('hidden')
   expect(style.textOverflow).toBe('ellipsis')
   expect(['nowrap', 'pre']).toContain(style.whiteSpace)
-  // Held to the width of the row: by a cap, or by shrinking
   expect(
     style.maxWidth === '100%' ||
       (style.minWidth === '0' && style.flexShrink !== '0')
@@ -251,12 +239,10 @@ describe('RoomMembers', () => {
     expect(name.textOverflow).toBe('ellipsis')
   })
 
-  // D632: a row wide enough shows the id cut in its middle, its server whole
   it('cuts a long id in its middle, its server always in view', async () => {
     setup({ members: [aMember('@bob:localhost', { name: 'Bob' })] })
 
     const row = await memberRow('@bob:localhost')
-    // The whole id is still read and found whole
     expect(row.textContent).toContain('@bob:localhost')
     const start = getComputedStyle(within(row).getByText('@bob'))
     expect(start.minWidth).toBe('0')
@@ -268,14 +254,8 @@ describe('RoomMembers', () => {
     ).toBe('0')
   })
 
-  // Issue #1205: in a row narrower than the server of the id, the local part
-  // vanished to a stump of « @ » and the server was clipped with no ellipsis.
-  // The id then takes two lines, local part first, server under it, each cut
-  // at its end as the last resort (D755, completes D632).
   describe.each([
-    // The id of the report: hyphens in its server name
     '@tprudentova:space.twake-dev.lin-saas.com',
-    // No hyphen anywhere: no place where a browser may break it
     '@tprudentova:space.twakedev.linsaas.example.com'
   ])('the id %s, too long for its row', id => {
     it('puts its server on a second line rather than squeeze its local part', async () => {
@@ -314,7 +294,6 @@ describe('RoomMembers', () => {
         setup({ members: [aMember(id, { name: 'Taisiya', ...what })] })
 
         const row = await memberRow('Taisiya')
-        // The label is there, after the id
         expect(row.textContent).toMatch(
           /^Taisiya@.+\.com(members|permissions)\./
         )
@@ -458,7 +437,6 @@ describe('RoomMembers', () => {
     })
 
     const row = await screen.findByTestId('banned-member')
-    // A banned person is never drawn as the assistant
     expect(row.querySelector('.MuiAvatar-root svg')).toBeNull()
     fireEvent.click(within(row).getByTestId('member-open'))
     expect(mockSetSearchParams).toHaveBeenCalledWith({ user: '@out:localhost' })

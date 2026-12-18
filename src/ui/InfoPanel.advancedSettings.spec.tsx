@@ -13,16 +13,6 @@ import { withToasts } from '@/test/withToasts'
 import { InfoPanel } from './InfoPanel'
 import { LiveUpdates } from './LiveUpdates'
 
-// « Advanced settings » of a room (Clément, 2026-11-20, after Slack): the
-// « … » menu of the room info, beside the levels Every message / Mentions only
-// / Nothing, opens a dialog for THIS room with two switches:
-// - « Follow every thread », « Get notified about every new thread and its
-//   replies. »
-// - « Badge every new message », « Show a badge on the room for every new
-//   message. »
-// Saved for the room, changes made elsewhere apply live. The dialog focuses
-// its title; a failed save is said in a toast (errors as toasts).
-
 const ROOM = '!info:localhost'
 const OTHER = '!other:localhost'
 
@@ -33,7 +23,6 @@ jest.mock('react-router', () => ({
   useParams: () => ({}),
   useMatch: () => null
 }))
-// The real English strings: the words of the need
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) => {
@@ -82,7 +71,6 @@ function setup(): InMemoryChatRepository {
   })
   repository.syncState = 'ready'
   renderInChatApp(
-    // As the app: the changes of the account reach the screens
     withToasts(
       <>
         <LiveUpdates />
@@ -116,7 +104,6 @@ describe('the « … » menu of the room info', () => {
 
     fireEvent.click(await screen.findByTestId('info-more'))
     const menu = await screen.findByRole('menu')
-    // The levels are menuitemradio, the other entries menuitem: in their order
     const items = Array.from(
       menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')
     ).map(item => item.textContent)
@@ -150,13 +137,10 @@ describe('the advanced settings of a room', () => {
     })
   })
 
-  // A real keyboard path: the closing menu hands the focus back to its
-  // button, and must not take it from the title of the dialog
   it('keep the focus on the title once the menu, opened from the keyboard, has closed', async () => {
     setup()
     const more = await screen.findByTestId('info-more')
     more.focus()
-    // Enter on a focused button is its click
     fireEvent.keyDown(more, { key: 'Enter' })
     fireEvent.click(more)
     const item = await screen.findByRole('menuitem', {
@@ -174,7 +158,6 @@ describe('the advanced settings of a room', () => {
     await waitFor(() => {
       expect(screen.queryByRole('menu')).toBeNull()
     })
-    // Past the end of the transitions of the menu and of the dialog
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 500))
     })
@@ -182,7 +165,6 @@ describe('the advanced settings of a room', () => {
     expect(document.activeElement).toBe(heading)
   })
 
-  // Every control is told by its own static test id (D404)
   it('give every control of the dialog its own test id', async () => {
     setup()
 
@@ -350,8 +332,6 @@ describe('the advanced settings of a room', () => {
     })
   })
 
-  // Need of Clément, 2026-12-02 (screenshot): the last row sat on the bottom
-  // edge of the dialog, which has no footer
   it('leaves room under the last switch, down to the edge of the dialog', async () => {
     setup()
     const dialog = await openAdvancedSettings()

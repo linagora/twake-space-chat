@@ -12,11 +12,6 @@ import { FloatingCall } from './FloatingCall'
 import { PipCall, popOutCall } from './PipCall'
 import { notePlacement, useIsCallInRoom } from './callPlacement'
 
-// The call pops out into an always-on-top window of the browser (Document
-// Picture-in-Picture) when the user switches tabs, the window of D571 stays
-// the base (Clément, 2026-11-09). jsdom has neither API: both are faked here.
-
-// react-router 8 is ES modules only: the room on screen stands in for it
 let mockShownRoom: string | null = 'r'
 jest.mock('react-router', () => ({
   useMatch: () =>
@@ -74,12 +69,10 @@ function PaneProbe(): React.ReactElement {
   return <output data-testid="in-room">{String(useIsCallInRoom('r'))}</output>
 }
 
-/** The window Chrome opens: a document of its own, closed by the user or by Chrome. */
 class FakePipWindow extends EventTarget {
   readonly document = document.implementation.createHTMLDocument('call')
   closed = false
   readonly close = jest.fn(() => {
-    // A closed window closes no more, and says nothing again
     if (this.closed) return
     this.closed = true
     pip.current = null
@@ -87,7 +80,6 @@ class FakePipWindow extends EventTarget {
   })
 }
 
-/** Gone as in Arc (2026-11-09): closed by the browser, no `pagehide` seen. */
 function vanish(opened: FakePipWindow): void {
   opened.closed = true
   pip.current = null
@@ -125,7 +117,6 @@ function installPictureInPicture(): void {
   })
 }
 
-/** The handler of the tab switch, as Chrome holds it: the last one set. */
 function pipHandler(): PipHandler | null {
   const calls = setActionHandler.mock.calls.filter(
     ([action]) => action === 'enterpictureinpicture'
@@ -133,7 +124,6 @@ function pipHandler(): PipHandler | null {
   return calls.at(-1)?.[1] ?? null
 }
 
-/** Chrome calls the handler: the user switched to another tab. */
 async function switchTab(): Promise<void> {
   const handler = pipHandler()
   if (!handler) throw new Error('no enterpictureinpicture handler')
@@ -143,13 +133,11 @@ async function switchTab(): Promise<void> {
   })
 }
 
-/** The PiP window as the user sees it, once open. */
 async function openedWindow(): Promise<FakePipWindow> {
   const opened = await waitFor(() => {
     if (!pip.current) throw new Error('no window open')
     return pip.current
   })
-  // Its document has no window of its own in jsdom: polled from the page
   await waitFor(() => within(opened.document.body).getByTestId('call-view'))
   return opened
 }
@@ -210,9 +198,7 @@ beforeEach(() => {
 })
 
 describe('the call popped out of the tab', () => {
-  // Inside the block: runs before the unmount of Testing Library
   afterEach(async () => {
-    // A window left open would keep the call out of the page for the next test
     const opened = pip.current
     if (opened) await closeByUser(opened)
   })
@@ -384,7 +370,6 @@ describe('the call popped out of the tab', () => {
 
   it('looks like the page: its theme and language', async () => {
     renderFrame()
-    // After the theme provider wrote its own scheme on <html>
     document.documentElement.setAttribute('data-theme', 'dark')
     document.documentElement.setAttribute('lang', 'fr')
     await switchTab()
@@ -401,7 +386,6 @@ describe('the call popped out of the tab', () => {
     const opened = await openedWindow()
     const root = opened.document.documentElement
     expect(root.getAttribute('data-theme')).toBe('light')
-    // The user turns the dark mode on while the call is out
     act(() => {
       document.documentElement.setAttribute('data-theme', 'dark')
     })
@@ -417,7 +401,6 @@ describe('the call popped out of the tab', () => {
       await switchTab()
       const root = (await openedWindow()).document.documentElement
       expect(root.getAttribute('data-contrast')).toBe('more')
-      // The user turns the high contrast off while the call is out
       act(() => {
         document.documentElement.removeAttribute('data-contrast')
       })
@@ -487,7 +470,6 @@ describe('the call popped out of the tab', () => {
         name: 'call_window_changed',
         roomId: 'r',
         change: 'popped_out',
-        // Opened by the browser at the tab switch, not by a click
         input: 'auto'
       })
     )
@@ -502,9 +484,6 @@ describe('the call popped out of the tab', () => {
   })
 })
 
-// Firefox 151 has the window but not the action of the tab switch, and a
-// Chrome user may turn that action off: the menu of the window of the call
-// (D571) pops it out by hand, into the same window (Clément, 2026-11-09).
 describe('the call popped out from the menu of its window', () => {
   afterEach(async () => {
     const opened = pip.current
@@ -513,7 +492,6 @@ describe('the call popped out from the menu of its window', () => {
 
   const POP_OUT = { name: 'call.windowPopOut' }
 
-  /** The call in its window of the page, its one button pressed. */
   function openMenu(): void {
     const { showRoom } = renderFrame()
     showRoom('s')
@@ -542,7 +520,6 @@ describe('the call popped out from the menu of its window', () => {
   it('offers nothing to pop out in a browser without the window (Safari)', () => {
     Reflect.deleteProperty(window, 'documentPictureInPicture')
     openMenu()
-    // The menu is open, with its other items
     expect(screen.getByTestId('call-window-expand')).not.toBeNull()
     expect(screen.queryByRole('menuitem', POP_OUT)).toBeNull()
   })
@@ -550,7 +527,6 @@ describe('the call popped out from the menu of its window', () => {
   it('asks the browser for the window at the click, the gesture it needs', async () => {
     openMenu()
     fireEvent.click(screen.getByRole('menuitem', POP_OUT))
-    // Before any wait: the activation of the click is spent otherwise
     expect(pip.requestWindow).toHaveBeenCalledTimes(1)
     await openedWindow()
   })
@@ -658,11 +634,6 @@ describe('the call popped out from the menu of its window', () => {
   })
 })
 
-// In Arc the window of the call vanished with no `pagehide`: the call went on,
-// the microphone live, and showed nowhere in the page, without a way to hang
-// up (Clément, 2026-11-09). While out, the page says so, always in sight, with
-// the way back and the hang up; a window gone silently is noticed at the
-// return to the page.
 describe('the call never lost while out of the tab', () => {
   afterEach(async () => {
     const opened = pip.current
@@ -673,7 +644,6 @@ describe('the call never lost while out of the tab', () => {
   const BRING_BACK = { name: 'call.bringBack' }
   const HANG_UP = { name: 'call.leave' }
 
-  /** The call out of the tab, the room `shown` on screen. */
   async function popOutFrom(shown: string): Promise<FakePipWindow> {
     const { showRoom } = renderFrame()
     showRoom(shown)
@@ -694,7 +664,6 @@ describe('the call never lost while out of the tab', () => {
     })
   }
 
-  /** The tab of Chat shown or hidden, as the browser tells it. */
   function pageBecomes(state: DocumentVisibilityState): void {
     act(() => {
       Object.defineProperty(document, 'visibilityState', {
@@ -702,7 +671,6 @@ describe('the call never lost while out of the tab', () => {
         get: () => state
       })
       try {
-        // Bubbles to the window, as in a browser
         document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
       } finally {
         Reflect.deleteProperty(document, 'visibilityState')
@@ -710,7 +678,6 @@ describe('the call never lost while out of the tab', () => {
     })
   }
 
-  /** The user comes back to the tab of Chat, as the browser tells it. */
   function returnToPage(how: 'visibilitychange' | 'focus'): void {
     if (how === 'visibilitychange') {
       pageBecomes('visible')
@@ -803,9 +770,6 @@ describe('the call never lost while out of the tab', () => {
     expect(screen.queryByText(POPPED_OUT)).toBeNull()
   })
 
-  // Arc hides the window while it is still open, and the user no longer finds
-  // the call: back on the tab, the call is always back in the page, as Chrome
-  // does for its own pop out (Clément, 2026-11-09).
   it('comes back into its room when the user returns to the tab, closing the window still open', async () => {
     const opened = await popOutFrom('r')
     mockTrack.mockClear()
@@ -865,14 +829,12 @@ describe('the call never lost while out of the tab', () => {
       await Promise.resolve()
     })
     const opened = await openedWindow()
-    // The user clicks back from the window into the page, still visible
     returnToPage('focus')
     expect(opened.close).not.toHaveBeenCalled()
     expect(screen.queryByTestId('call-window')).toBeNull()
     expectToldOut()
   })
 
-  /** The user detaches the call from the menu of its window (input 'pointer'). */
   async function popOutFromMenu(): Promise<FakePipWindow> {
     const { showRoom } = renderFrame()
     showRoom('s')
@@ -886,8 +848,6 @@ describe('the call never lost while out of the tab', () => {
     return openedWindow()
   }
 
-  // Arc hides the tab for an instant after the menu opened the window (log of
-  // Clément, 2026-11-12): the window he asked for must not vanish on return.
   it('keeps a window opened from the menu when the page is hidden then shown again', async () => {
     const opened = await popOutFromMenu()
     pageBecomes('hidden')
@@ -938,15 +898,12 @@ describe('the call never lost while out of the tab', () => {
   })
 })
 
-// Chrome (and Arc) decide on the tab switch from the handler they hold at that
-// moment: a gap, even a short one, is a tab switch that pops nothing out (D618).
 describe('the handler of the tab switch through the life of a call', () => {
   afterEach(async () => {
     const opened = pip.current
     if (opened) await closeByUser(opened)
   })
 
-  /** Same tree kept (the theme wrapper too): a render, not a remount. */
   function renderKept(): { rerender: () => void } {
     const tree = (): React.ReactElement => (
       <QueryClientProvider client={client()}>
@@ -1012,8 +969,6 @@ describe('the handler of the tab switch through the life of a call', () => {
   })
 })
 
-// Moving or hiding the page moves the iframe of Meet, which reloads it and
-// leaves the call: out of the tab is the native call only (D618, D657)
 describe('the call in a frame of Meet is never popped out of the tab', () => {
   afterEach(async () => {
     const opened = pip.current
@@ -1039,7 +994,6 @@ describe('the call in a frame of Meet is never popped out of the tab', () => {
 
     fireEvent.click(screen.getByTestId('call-window-menu'))
 
-    // The menu is open, with its other items
     expect(screen.getByTestId('call-window-expand')).not.toBeNull()
     expect(
       screen.queryByRole('menuitem', { name: 'call.windowPopOut' })

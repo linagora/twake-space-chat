@@ -38,7 +38,6 @@ function toStatus(content: PresenceContent): string | null {
   return typeof status === 'string' && status.trim() !== '' ? status : null
 }
 
-// `last_active_ago` is relative to the answer: fixed to a date on receipt
 function toPresenceState(content: PresenceContent): PresenceState {
   return {
     isOnline:
@@ -52,7 +51,6 @@ function toPresenceState(content: PresenceContent): PresenceState {
   }
 }
 
-/** What was last read of a person shown: a change of either is told. */
 interface Seen {
   status: string | null
   isOnline: boolean
@@ -73,10 +71,6 @@ function sameSeen(
   )
 }
 
-/**
- * The status of D54 is the `status_msg` of Matrix presence
- * (`GET/PUT /presence/{userId}/status`), as Element and Tchap show it.
- */
 export class MatrixPresence implements Presence {
   readonly #client: MatrixClient
 
@@ -85,26 +79,17 @@ export class MatrixPresence implements Presence {
   }
 
   readonly #listeners = new Set<StatusListener>()
-  /** The people on screen, by how many screens show them: the last shown last. */
   readonly #shown = new Map<string, Watch>()
-  /** When each person shown was last read, by a screen or by the poll. */
   readonly #readAt = new Map<string, number>()
-  /** What was last read of the people on screen. */
   readonly #seen = new Map<string, Seen>()
   #focused = 0
   #abort: AbortController | null = null
-  // The preset of the user (D439), kept from one PUT to the next
-  // ponytail: in memory, back to available on reload; read it from the server if users see it
   #preset: StatusPreset = 'available'
-  /** The status saved and not yet taken by the server (rate limit): the last one. */
   #pending: { text: string | null } | null = null
-  /** The status saved here, and how many were: a reading started before one is out of date. */
   #saved: string | null = null
   #saves = 0
   readonly #reading = new Map<string, Promise<PresenceContent | null>>()
 
-  // The page pauses it while hidden (`pausedWhileHidden`): it may run in the
-  // shared worker of the tabs, which sees no page
   subscribe(listener: StatusListener): () => void {
     this.#listeners.add(listener)
     if (this.#listeners.size === 1) {
@@ -123,7 +108,6 @@ export class MatrixPresence implements Presence {
   subscribeShown(userId: string, options?: { priority?: boolean }): () => void {
     const priority = options?.priority === true ? 1 : 0
     const watch = this.#shown.get(userId) ?? { count: 0, priority: 0 }
-    // Moved last, so that the cap keeps who was shown last
     this.#shown.delete(userId)
     this.#shown.set(userId, {
       count: watch.count + 1,
@@ -153,7 +137,6 @@ export class MatrixPresence implements Presence {
 
   async #run(signal: AbortSignal): Promise<void> {
     for (let tick = 0; !signal.aborted; tick += 1) {
-      // Online while a tab is visible, as the /sync of other clients says
       if (tick % KEEP_ONLINE_EVERY === 0) await this.#keepOnline()
       await wait(POLL_MS)
       const focused = this.#focused > 0
@@ -187,11 +170,6 @@ export class MatrixPresence implements Presence {
     }
   }
 
-  /**
-   * Online again, with the status the server holds (another device may have
-   * changed it): a PUT without it clears it. A status saved here while the
-   * read is on its way, or not taken yet (429), is the one sent.
-   */
   async #keepOnline(): Promise<void> {
     const userId = this.#client.getUserId()
     if (userId === null) return
@@ -208,7 +186,6 @@ export class MatrixPresence implements Presence {
     try {
       return await this.#client.getPresence(userId)
     } catch {
-      // Presence off on the server, or a person it does not share
       return null
     }
   }
@@ -217,7 +194,6 @@ export class MatrixPresence implements Presence {
     return shareInFlight(this.#reading, userId, () => this.#readNow(userId))
   }
 
-  /** Read where the person is shown (one GET for a status and a presence at once, `#readShown`). */
   async #readNow(userId: string): Promise<PresenceContent | null> {
     if (this.#shown.has(userId)) this.#readAt.set(userId, Date.now())
     const content = await this.#read(userId)
@@ -240,7 +216,6 @@ export class MatrixPresence implements Presence {
     return content
   }
 
-  /** The moon is read for a person away alone: one more GET for them only. */
   async #stateOf(
     userId: string,
     content: PresenceContent
@@ -275,7 +250,6 @@ export class MatrixPresence implements Presence {
     this.#preset = preset
     const userId = this.#client.getUserId()
     const content = userId === null ? null : await this.#read(userId)
-    // A PUT without status_msg clears it: send the one read
     return this.#put(content ? toStatus(content) : null)
   }
 
@@ -287,12 +261,6 @@ export class MatrixPresence implements Presence {
     await writeDoNotDisturb(this.#client, isOn)
   }
 
-  /**
-   * Sends the status. A status the server rate-limits (rc_presence, 429) is
-   * taken as saved: it is sent again in the background once the server
-   * allows it, so that the screen never waits for `retry_after` (#1255).
-   * Only the last status is sent: a newer one replaces the one waiting.
-   */
   async #put(text: string | null): Promise<Result<SaveStatusError>> {
     const mine = { text }
     this.#pending = mine
@@ -313,7 +281,6 @@ export class MatrixPresence implements Presence {
   }
 
   #send(text: string | null): Promise<unknown> {
-    // An empty status_msg clears it
     return this.#client.setPresence({
       presence: presenceOfPreset(this.#preset),
       status_msg: text ?? ''
@@ -333,7 +300,6 @@ export class MatrixPresence implements Presence {
           MAX_RETRY_WAIT_MS
         )
       )
-      // A newer status was saved meanwhile: it is the one that counts
       if (this.#pending !== mine) return
       try {
         await this.#send(mine.text)
@@ -350,7 +316,6 @@ export class MatrixPresence implements Presence {
     }
   }
 
-  /** The status could not be sent: the screens are told the real one again. */
   async #tellServerStatus(): Promise<void> {
     const userId = this.#client.getUserId()
     const content = userId === null ? null : await this.#read(userId)

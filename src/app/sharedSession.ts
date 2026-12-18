@@ -22,18 +22,12 @@ import {
 
 interface SharedSession {
   control: SharedSessionControl
-  /** The ports of the client of an account; served once its session runs. */
   servicesOf: (userId: string) => MatrixServices
 }
 
 let shared: SharedSession | null | undefined
 const MARK_ACTIVE_MS = 1000
 
-/**
- * The Matrix client shared by the tabs of this browser (DECISION.md D19).
- * Null where the browser has no shared worker (Chrome on Android): the page
- * runs its own client then, and one tab owns the session.
- */
 export function connectSharedSession(): SharedSession | null {
   if (shared !== undefined) return shared
   if (typeof SharedWorker === 'undefined' || !('locks' in navigator)) {
@@ -45,7 +39,6 @@ export function connectSharedSession(): SharedSession | null {
     { type: 'module', name: workerNameOf(readWorkerGeneration(localStorage)) }
   )
   worker.port.start()
-  // Another tab moved to a new worker (issue #1210): follow it
   window.addEventListener('storage', event => {
     if (event.key === WORKER_GENERATION_KEY) reloadPage()
   })
@@ -55,7 +48,6 @@ export function connectSharedSession(): SharedSession | null {
       reportDiagnostic(error, context)
       return Promise.resolve()
     },
-    // The page keeps the CryptoKey of the vault, never the worker (D899)
     readStoreKey: device => readStoreKey(indexedDbSessionVault(), device),
     createStoreKey: device => createStoreKey(indexedDbSessionVault(), device)
   }
@@ -63,8 +55,6 @@ export function connectSharedSession(): SharedSession | null {
     target === 'tab' ? tab : undefined
   )
   const control = rpc.remote('control') as SharedSessionControl
-  // Capture: a handler that stops the event must not hide the activity.
-  // Once a second at most: typing a message is many keys
   let markedAt = 0
   for (const type of ['pointerdown', 'keydown']) {
     window.addEventListener(
@@ -77,7 +67,6 @@ export function connectSharedSession(): SharedSession | null {
       { capture: true, passive: true }
     )
   }
-  // Held as long as the page lives: the worker learns so that it closed
   const tabLock = `twake-chat-tab:${randomId()}`
   void navigator.locks.request(tabLock, () => {
     void control.attach(tabLock)
@@ -93,7 +82,6 @@ export function connectSharedSession(): SharedSession | null {
           name: Name
         ): MatrixServices[Name] =>
           rpc.remote(accountTarget(name, userId)) as MatrixServices[Name]
-        // Every port: the compiler says when one is missing
         services = {
           chatRepository: remote('chatRepository'),
           timelines: remote('timelines'),

@@ -46,8 +46,6 @@ function renderProbe(ui: ReactNode): { box: HTMLElement; status: HTMLElement } {
   return { box: view.getByTestId('box'), status: view.getByTestId('status') }
 }
 
-// Box at x=100, 200 wide; status 40 x 10. Last char ends at x=150, line top 20,
-// height 10: line right 50, so the status goes at left 58 (gap 8), top 20.
 function layout(): void {
   const proto = HTMLElement.prototype
   jest.spyOn(proto, 'getBoundingClientRect').mockImplementation(function (

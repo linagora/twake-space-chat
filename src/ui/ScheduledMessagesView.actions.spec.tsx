@@ -23,7 +23,6 @@ jest.mock('./useI18n', () => ({
 
 const DEC_1 = Date.UTC(2026, 11, 1, 14, 30)
 
-/** « in an hour » (11:00 UTC today) then « this afternoon » (15:00). */
 const open = (): SchedulingScreen => {
   const server = new InMemoryScheduledMessages({ maxDelayMs: 30 * 24 * HOUR })
   server.seed(aScheduled({ id: 'old-1', text: 'in an hour' }))
@@ -41,7 +40,6 @@ const texts = (): string[] =>
     .queryAllByTestId('scheduled-message')
     .map(item => within(item).getByTestId('scheduled-text').textContent)
 
-/** Presses an action of the message that shows `text`. */
 const press = async (text: string, action: string): Promise<void> => {
   const item = (await screen.findAllByTestId('scheduled-message')).find(found =>
     found.textContent.includes(text)
@@ -61,9 +59,6 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-// Issue #1185: the sender can edit the content, change the time, send now or
-// cancel a scheduled message; the view updates after each, and a failure
-// leaves the message as it was.
 describe('acting on a scheduled message from its view (#1185)', () => {
   it('cancels a message: it leaves the list, never sent', async () => {
     const view = open()
@@ -198,7 +193,6 @@ describe('acting on a scheduled message from its view (#1185)', () => {
     const view = open()
     await press('in an hour', 'chat.scheduledChangeTime')
     await screen.findByRole('dialog')
-    // The picker opens on the moment it is due, future moments only
     expect(whenField().value).toBe('2026-11-20T11:00')
     expect(whenField().type).toBe('datetime-local')
 

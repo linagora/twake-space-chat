@@ -42,7 +42,6 @@ const rawMessage = (
   }
 })
 
-/** A thread root as `/threads` sends it: its latest reply bundled, or not. */
 const rawRoot = (
   rootId: string,
   latest?: { eventId: string; sender: string }
@@ -78,7 +77,6 @@ const makeReceipt = (
     }
   })
 
-/** `flush` waits for nothing: lets the requests it started come back. */
 const settle = (): Promise<void> =>
   new Promise(resolve => {
     setTimeout(resolve, 0)
@@ -106,19 +104,12 @@ const makeClient = (): MatrixClient => {
     baseUrl: 'https://matrix.twake.app',
     userId: ME
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   return client
 }
 
-/** The latest reply of a thread, of Alice, that the client never had. */
 const LATEST_OF_ALICE = { eventId: '$latest', sender: ALICE }
 
-/**
- * A room the client knows, with one message of Alice not read in its main
- * timeline unless `main` says otherwise, the server answering `roots`: one
- * thread with a reply of Alice unless told otherwise.
- */
 interface Scene {
   room: Room
   getRoom: jest.SpiedFunction<MatrixClient['getRoom']>
@@ -169,7 +160,6 @@ const setup = async (
   }
 }
 
-/** A thread the room holds, with one reply of Alice, `$held`. */
 const holdThread = (room: Room, rootId = '$root'): Thread => {
   const thread = room.createThread(
     rootId,
@@ -181,7 +171,6 @@ const holdThread = (room: Room, rootId = '$root'): Thread => {
   return thread
 }
 
-/** `flush` returns nothing: a failure it lets out shows here only. */
 const unhandled = jest.fn()
 beforeAll(() => {
   process.on('unhandledRejection', unhandled)
@@ -288,7 +277,6 @@ describe('the threads the user takes part in, after a gap of the sync', () => {
     expect(onLoaded).not.toHaveBeenCalled()
     pending.resolve(page(rawRoot('$root', LATEST_OF_ALICE)))
     await settle()
-    // The end of the request asks nothing by itself
     expect(request).toHaveBeenCalledTimes(1)
     expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
 
@@ -376,10 +364,6 @@ describe('the threads the user takes part in, after a gap of the sync', () => {
   })
 })
 
-// A thread left unknown costs nothing: the SDK only asks for the root and the
-// replies of a thread it made. The requests themselves are counted on a real
-// Synapse (unreadThreadWindow.integration.spec.ts): without a server the SDK
-// asks nothing for a thread, made or not.
 describe('a thread the room does not hold', () => {
   it('is made when its latest reply is of someone else and not read', async () => {
     const { room, onLoaded, gap } = await setup()
@@ -412,7 +396,6 @@ describe('a thread the room does not hold', () => {
 
   it('is left unknown when its latest reply is the event of the last receipt of the user', async () => {
     const { room, request, gap } = await setup()
-    // As the sync brings them for a thread the room does not hold
     room.addReceipt(makeReceipt('$old', '$root'))
     room.addReceipt(makeReceipt('$latest', '$root'))
     room.addReceipt(makeReceipt('$other', '$root', ALICE))
@@ -484,7 +467,6 @@ describe('a thread the room held, emptied by the gap', () => {
 
     expect(paginate).toHaveBeenCalledTimes(1)
     const [timeline, options] = paginate.mock.calls[0] ?? []
-    // A new live timeline: the old one was reset
     expect(timeline).toBe(thread.liveTimeline)
     expect(timeline).not.toBe(before)
     expect(thread.findEventById('$held')).toBeUndefined()
@@ -554,13 +536,7 @@ describe('a thread the room held, emptied by the gap', () => {
     expect(paginate).toHaveBeenCalledTimes(1)
   })
 
-  // D750, « Risk »: a thread the SDK is loading for the first time is left
-  // to it, since a second page beside the SDK's own left its timeline empty:
-  // its first fetch is waited for, 10 s at most, and the thread is loaded by
-  // us only if it still misses its latest reply then (the SDK never tries a
-  // failed first fetch again).
   describe('while the SDK loads it for the first time', () => {
-    // A server that has threads: the SDK loads the first page of a thread
     beforeAll(() => {
       Thread.hasServerSideSupport = FeatureSupport.Stable
     })
@@ -571,10 +547,6 @@ describe('a thread the room held, emptied by the gap', () => {
       jest.useRealTimers()
     })
 
-    /**
-     * A thread the room holds, the SDK in its first fetch of it: its timeline
-     * reset and its first page asked, not back until `firstPage` is settled.
-     */
     const holdThreadInFirstFetch = async (
       room: Room,
       paginate: Scene['paginate'],
@@ -585,13 +557,8 @@ describe('a thread the room held, emptied by the gap', () => {
     }> => {
       const firstPage = defer<boolean>()
       paginate.mockReturnValueOnce(firstPage.promise)
-      // The root with its reply bundled, as a server that has threads sends
-      // it: the SDK asks the root again, then the first page
       const root = rawRoot(rootId, { eventId: '$held', sender: ALICE })
       jest.spyOn(room.client, 'fetchRoomEvent').mockResolvedValue(root)
-      // Made without `room.createThread`, whose second wait for the first
-      // fetch is outside the `try` of the SDK: a failed fetch would come out
-      // of it as an unhandled rejection, which fails a test whatever we do
       const thread = new Thread(rootId, new MatrixEvent(root), {
         room,
         client: room.client
@@ -607,7 +574,6 @@ describe('a thread the room held, emptied by the gap', () => {
       return { thread, firstPage }
     }
 
-    /** The page of the SDK comes back, with these replies of Alice. */
     const firstPageBack = async (
       thread: Thread,
       firstPage: { resolve: (ok: boolean) => void },
@@ -633,7 +599,6 @@ describe('a thread the room held, emptied by the gap', () => {
 
       await gap()
 
-      // The page of the SDK alone, on the timeline it is awaited for
       expect(paginate).toHaveBeenCalledTimes(1)
       expect(thread.liveTimeline).toBe(ofTheSdk)
       expect(onLoaded).not.toHaveBeenCalled()
@@ -676,8 +641,6 @@ describe('a thread the room held, emptied by the gap', () => {
       expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
     })
 
-    // A failed first fetch says nothing the client can read: the delay ends
-    // the wait
     it('gets no page of ours before 10 s when the first fetch of the SDK fails, one page at 10 s, and the room is then said loaded', async () => {
       const { room, paginate, onLoaded, watch } = await setup([
         rawRoot('$root', latestOfAlice)
@@ -698,7 +661,6 @@ describe('a thread the room held, emptied by the gap', () => {
 
       await jest.advanceTimersByTimeAsync(1)
 
-      // The SDK does not try again: the second page is ours
       expect(paginate).toHaveBeenCalledTimes(2)
       const [timeline, options] = paginate.mock.calls[1] ?? []
       expect(timeline).toBe(thread.liveTimeline)
@@ -774,8 +736,6 @@ describe('a thread the room held, emptied by the gap', () => {
       expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
     })
 
-    // The thread says it changed for other reasons than the end of its first
-    // fetch: a reply redacted is one
     it('gets no page of ours when a reply of it is redacted while the page of the SDK is not back', async () => {
       const { room, paginate, gap } = await setup([
         rawRoot('$root', latestOfAlice)
@@ -911,27 +871,18 @@ describe('mayHaveUnreadReply', () => {
   )
 })
 
-/**
- * `count` rooms with something unread, each with a gap in the same response
- * of the sync. The server answers a request only when the spec says so, with
- * an empty page: no thread to make or load, the requests alone are counted.
- */
 const crowd = (
   count: number
 ): {
   ids: string[]
   watch: ReturnType<typeof watchParticipatedThreads>
   onLoaded: jest.Mock<undefined, [string]>
-  /** The rooms asked so far, one entry per request. */
   asked: () => string[]
-  /** The rooms whose request has not come back. */
   inFlight: () => string[]
-  /** The most requests the server had at once. */
   mostAtOnce: () => number
   gaps: (roomIds: string[]) => Promise<void>
   answer: (roomId: string) => Promise<void>
   fail: (roomId: string) => Promise<void>
-  /** Answers every request, those it lets leave too, until none is left. */
   answerAll: () => Promise<void>
 } => {
   const client = makeClient()
@@ -1063,7 +1014,6 @@ describe('many rooms with a gap at once, as at a start-up', () => {
   it('gives the turn of a request that fails to the next room, and asks the failed room again at its next gap only', async () => {
     const { ids, asked, inFlight, onLoaded, gaps, fail, answerAll } = crowd(3)
     await gaps(ids)
-    // One room waits behind the two requests
     expect(asked()).toHaveLength(2)
     const [failed = ''] = inFlight()
 

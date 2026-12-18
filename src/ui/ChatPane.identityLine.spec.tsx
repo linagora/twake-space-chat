@@ -15,7 +15,6 @@ import {
   setUpChatPaneSpec
 } from '@/test/chatPaneSpec'
 
-// react-router ships as ES modules only
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -25,10 +24,6 @@ jest.mock(
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').i18nMock
 )
 
-/*
- * D292: « X has new security keys » sits in the conversation where it
- * appeared, like the other grey lines: what arrives after it is below it.
- */
 describe('the identity line of a conversation', () => {
   setUpChatPaneSpec()
 
@@ -101,7 +96,6 @@ describe('the identity line of a conversation', () => {
     expect((await screen.findByTestId('identity-line')).textContent).toContain(
       'Peer'
     )
-    // The line stays although the query no longer returns the person
     await waitFor(() => {
       expect(screen.getAllByTestId('identity-line')).toHaveLength(1)
     })

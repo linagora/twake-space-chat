@@ -5,7 +5,6 @@ import {
   type Transition
 } from './sessionMachine'
 
-/** Most accounts at once (D373). */
 export const MAX_ACCOUNTS = 5
 
 const clearPause: SessionEffect = {
@@ -91,7 +90,6 @@ function startRequested(
   }
 }
 
-/** Sign-in, switch and start of accounts; any other event changes nothing. */
 export function accountTransition(
   state: SessionState,
   event: { type: string }

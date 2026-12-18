@@ -23,10 +23,6 @@ import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
-/**
- * The user changes their name and picture (D239), as the Flutter client
- * does: the Matrix profile, each field only where the server allows it.
- */
 export function EditOwnProfileDialog({
   editable,
   onClose
@@ -86,7 +82,6 @@ export function EditOwnProfileDialog({
       )
       return
     }
-    // The frame, the settings, the panel and the messages show the new name
     void queryClient.invalidateQueries({
       queryKey: chatKeys.ownProfile(accountKey)
     })

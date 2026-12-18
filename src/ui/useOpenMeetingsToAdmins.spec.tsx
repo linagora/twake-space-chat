@@ -20,15 +20,6 @@ import { RoomMeetings } from './RoomMeetings'
 import { ChatAppProvider } from './chatAppContext'
 import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
 
-/*
- * Meetings: admins, and the members of a direct message, may associate
- * (fix/meeting-level-admins). On ng the server leaves the state of the
- * meetings to level 100: when a room opens, the app opens it to the admins
- * once, then the section « Meetings » reads its rights again, so that
- * « Associate a meeting » shows without a reload.
- */
-
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -45,7 +36,6 @@ const SECOND = '!second:twake.test'
 const CALENDAR = 'https://twake.test/calendar'
 const ASSOCIATE = 'Associate a meeting'
 
-/** What the pane of a room does: opens it to the admins, shows its meetings. */
 function Opened({ roomId }: { roomId: string }): React.JSX.Element {
   useOpenMeetingsToAdmins(roomId)
   return <RoomMeetings roomId={roomId} onSeeAll={() => undefined} />

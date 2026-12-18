@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// The access line of the info of a room: under « N members », every member
-// reads who may join (asked by Clément, 2026-11-17): « un membre modérateur ou
-// en lecture seule doit pouvoir voir le statut de privacy d'une room, sous
-// "6 membres" ». Not only the one who may change it (« Who can join », Edit).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 
@@ -63,12 +59,10 @@ function setup({
   readAccess
 }: {
   access: RoomAccess['joinRule']
-  /** The right to change the rule: the line is read without it */
   canSetJoinRules?: boolean
   isDirect?: boolean
   isSpace?: boolean
   lang?: SupportedLanguage
-  /** Replaces the read of the access (never answers, fails…) */
   readAccess?: () => Promise<RoomAccess>
 }): void {
   stubMediaBrowser()
@@ -112,7 +106,6 @@ function setup({
 }
 
 const hero = (): HTMLElement => screen.getByTestId('detail-hero')
-/** The panel is drawn once the room and its rights are read. */
 const panelShown = (): Promise<HTMLElement> =>
   screen.findByRole('heading', { name: 'Announcements' })
 const settle = (): Promise<void> =>

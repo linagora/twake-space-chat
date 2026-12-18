@@ -5,7 +5,6 @@ import {
 
 import { parseSharedTheme, parseTwakeServices } from './parseTwakeServices'
 
-// The public well-known of matrix.twake.app, as read on 2026-10-05
 const TWAKE_APP = {
   'm.homeserver': { base_url: 'https://matrix.twake.app/' },
   'm.identity_server': { base_url: 'https://tom.twake.app/' },
@@ -55,7 +54,6 @@ describe('parseTwakeServices', () => {
     expect(parseTwakeServices(wellKnown('yes')).bansEnabled).toBe(false)
   })
 
-  // The module of Synapse that applies the schedule is there (D768)
   it('offers the notification schedule only when the well-known says quiet_hours: true', () => {
     const wellKnown = (quietHours: unknown): unknown => ({
       ...TWAKE_APP,

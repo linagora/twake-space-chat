@@ -56,7 +56,6 @@ describe('makeContactNames when the names are stale', () => {
     const names = makeContactNames({ directory: { fetchOwnContacts } as never })
     await names.read()
     jest.advanceTimersByTime(61_000)
-    // The refresh is pending: the read does not wait for it
     expect((await names.read()).get('@a:x')).toBe('Ann')
     await names.read()
     expect(fetchOwnContacts).toHaveBeenCalledTimes(2)
@@ -90,7 +89,6 @@ describe('renamePeople in the « @ » suggestions', () => {
   })
 
   it('finds the person by that name, the Matrix name and the user id', () => {
-    // The given name, a word of the Matrix name, the user id
     for (const query of ['bos', 'clement', 'cguy']) {
       expect(matchMembers(members, query, '@me:x')[0]?.userId).toBe('@cguyon:x')
     }
@@ -182,7 +180,7 @@ describe('makeContactNames without delay for the lists', () => {
           new Promise<Contact[]>(resolve => (release = resolve))
       } as never
     })
-    void names.read() // the prefetch
+    void names.read()
     const quick = names.readQuick()
     await jest.advanceTimersByTimeAsync(FIRST_NAMES_WAIT_MS)
     expect((await quick).size).toBe(0)
@@ -200,7 +198,7 @@ describe('makeContactNames without delay for the lists', () => {
     const names = makeContactNames({ directory: { fetchOwnContacts } as never })
     await names.read()
     jest.advanceTimersByTime(61_000)
-    await names.read() // starts the refresh that fails
+    await names.read()
     await new Promise(resolve => {
       process.nextTick(resolve)
     })
@@ -216,7 +214,6 @@ describe('makeContactNames without delay for the lists', () => {
       } as never,
       cache: { read: () => new Map([['@a:x', 'Ann']]), write }
     })
-    // No wait, no timer: the kept names answer
     expect((await names.readQuick()).get('@a:x')).toBe('Ann')
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(write).toHaveBeenCalledWith(new Map([['@a:x', 'Anna']]))

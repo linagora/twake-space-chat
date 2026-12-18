@@ -21,7 +21,6 @@ import { autoTranslateQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/** The translate prompt of the language of the screen, else English. */
 function promptOfLanguage(lang: string): ScribePrompt {
   const prompt: Partial<Record<string, ScribePrompt>> = {
     fr: 'translate-french',
@@ -34,19 +33,6 @@ function promptOfLanguage(lang: string): ScribePrompt {
   return prompt[lang.slice(0, 2)] ?? 'translate-english'
 }
 
-/**
- * The automatic translation of received messages by the Scribe (D617): a
- * switch, off by default, and, only while it is on, the language and its
- * help, in the display settings. Shown only where the workplace has a Scribe.
- *
- * How it works: the choice lives in the account data, read with the same
- * TanStack Query as the panes (`autoTranslateQuery`) and written through
- * `app.notifications.saveAutoTranslate`; a refusal shows in a toast.
- * `children` (the autoplay switch) end the section, and show alone without
- * a Scribe.
- *
- * Used by: AppearanceSettings, under the language.
- */
 export function AutoTranslateSetting({
   children
 }: {
@@ -73,7 +59,6 @@ export function AutoTranslateSetting({
       })
   })
   if (app.scribe === null) return <>{children}</>
-  // Shown at once, before the account data echoes it
   const prompt = (save.isPending ? save.variables : current) ?? null
   return (
     <SettingsSection title={t('autoTranslate.title')}>

@@ -23,7 +23,6 @@ const SWITCHES: Switches[] = [
   'notices'
 ]
 
-/** The defaults of the account: what direct and group rooms tell. */
 export function NotificationSettings(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'

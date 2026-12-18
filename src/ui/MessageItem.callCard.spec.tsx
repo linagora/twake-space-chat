@@ -1,16 +1,4 @@
 /** @jest-environment jsdom */
-// The call card is the root of the call thread (asked by Clément,
-// 2026-11-25; updates D105, D682). In a channel, the message that opens the
-// thread of a call is drawn as the card of that call, its thread summary
-// still under it. While the call goes on the card says so (incoming for the
-// others, outgoing for the caller) and has « Join » (« Rejoindre ») for a
-// reader who is not in the call: it joins as the call button of the room
-// header does, through the screen before the call. No « Join » for one in
-// the call, none once the call is over (« Missed », or the duration).
-//
-// Shape chosen (the brief's proposal): the root carries `Message.call`, whose
-// `outcome` gains 'ongoing'. Wording chosen for the status of a call that
-// goes on: « Ongoing » / « En cours » (open question for Clément).
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -34,14 +22,12 @@ jest.mock('react-router', () => ({
 const ROOM = '!standup:twake.app'
 const PIERRE = '@pierre:twake.app'
 
-// A type error until `CallLine.outcome` has 'ongoing' (the shape chosen)
 const ongoing: NonNullable<Message['call']> = {
   direction: 'incoming',
   isVideo: true,
   outcome: 'ongoing'
 }
 
-/** The root of the thread of Pierre's call, with one reply in its thread. */
 const callRoot = (
   call: NonNullable<Message['call']>,
   overrides: Partial<Message> = {}
@@ -70,7 +56,6 @@ const callRoot = (
 interface Shown {
   calls: InMemoryCalls
   onOpenThread: jest.Mock
-  /** The user joins the call of the room from this device. */
   joinCall: () => Promise<void>
 }
 

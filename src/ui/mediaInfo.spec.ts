@@ -37,7 +37,6 @@ beforeEach(() => {
   loadVideo = 'data'
   video = { width: 1920, height: 1080, duration: 12.3456 }
   onTooBig = null
-  // jsdom loads no media: the element reports what the test says
   jest
     .spyOn(HTMLMediaElement.prototype, 'duration', 'get')
     .mockImplementation(() => video.duration)

@@ -15,14 +15,12 @@ import { useChatApp } from './chatAppContext'
 import { callQuery, membersQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/** Who is in the call of each voice room of the list (D61), by room. */
 export function useVoiceCalls(
   roomIds: readonly string[]
 ): ReadonlyMap<string, CallView> {
   const { app, accountKey } = useChatApp()
   const controls = app.calls.callControls
   useCallUpdates(controls)
-  // The key of `useCall`: one fetch, invalidated when someone joins or leaves
   const results = useQueries({
     queries: roomIds.map(roomId => callQuery(app, accountKey, roomId))
   })
@@ -34,13 +32,6 @@ export function useVoiceCalls(
   )
 }
 
-/**
- * One press on the row of a voice room joins its call (audio first: the
- * camera stays off, `join` opens the chosen microphone) or
- * leaves it. Nobody is rung: the call is always open (the use case knows the room).
- * The press that joins asks for the window of the call when the user chose
- * so (`useCallWindowAtClick`).
- */
 export function useToggleVoiceRoom(): {
   toggle: (roomId: string, isJoined: boolean) => void
   error: CallError | null
@@ -52,7 +43,6 @@ export function useToggleVoiceRoom(): {
   const [error, setError] = useState<CallError | null>(null)
   const toggle = (roomId: string, isJoined: boolean): void => {
     const controls = app.calls.callControls
-    // Without calls (D855) the row opens the room like any other
     if (!controls) {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
       return
@@ -68,9 +58,7 @@ export function useToggleVoiceRoom(): {
       void controls.leave('pointer')
       return
     }
-    // Within the press, before any wait: the browser opens it only then
     openCallWindow()
-    // The call shows in the room: the user lands in it
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     void (async (): Promise<void> => {
       const result = await join(roomId, joinChoice(), false, 'pointer')
@@ -80,7 +68,6 @@ export function useToggleVoiceRoom(): {
   return { toggle, error }
 }
 
-/** The people in the call of a voice room, under its name in the list. */
 export function VoiceParticipants({
   roomId,
   userIds

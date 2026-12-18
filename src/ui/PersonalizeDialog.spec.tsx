@@ -27,22 +27,6 @@ import {
   saveDisplayPreferences
 } from './displayPreferences'
 
-/*
- * The first-run dialog, versioned (need of Clément, 2026-11-14). Each step
- * has a stable id; the steps already seen are kept in the browser and in the
- * account data `app.twake.chat.personalized`. A release that adds steps (the
- * read receipts, the message field, the messages) shows the dialog again to
- * whoever did the first run, with the new steps ALONE, once; a brand-new
- * user sees every step; whoever saw all sees nothing. Each choice is saved
- * at once; closing marks the steps shown as seen; blocked storage: never
- * shown, as before (D261).
- *
- * The composer A/B test (need of Clément, 2026-12-16): the dialog is
- * mandatory (no cross, no Escape, no backdrop, no « More options »), its
- * message field step starts on the arm of the user id and saves on leaving
- * the step, and is not asked below 769 px.
- */
-
 const navigate = jest.fn()
 jest.mock('react-router', () => ({
   useNavigate: () => navigate,
@@ -52,14 +36,10 @@ jest.mock('react-router', () => ({
 
 const ACCOUNT = '@me:twake.app'
 const KEY = 'twake-chat.personalized'
-/** The three steps of the first release, kept under their ids (D261). */
 const FIRST_RUN = ['density', 'order', 'theme']
-/** The ids of the six steps, in the order the dialog asks them. */
 const ALL_STEPS = [...FIRST_RUN, 'seen-style', 'composer-choice', 'align']
-/** The ids of the release before the composer choice: `composer` was asked. */
 const OLD_STEPS = [...FIRST_RUN, 'seen-style', 'composer', 'align']
 
-/** A user id whose composer arm is the one asked: the arm hashes the id. */
 const userWithArm = (arm: ComposerStyle): string => {
   for (let n = 0; ; n++) {
     const id = `@arm${String(n)}:twake.app`
@@ -67,7 +47,6 @@ const userWithArm = (arm: ComposerStyle): string => {
   }
 }
 
-/** Below 769 px every media query of the theme matches; above, none. */
 const setPhone = (isPhone: boolean): void => {
   Object.assign(window, {
     matchMedia: (query: string) => ({
@@ -82,7 +61,6 @@ const setPhone = (isPhone: boolean): void => {
 }
 
 beforeEach(() => {
-  // jsdom has no media queries: none matches, a desktop
   setPhone(false)
 })
 
@@ -116,7 +94,6 @@ interface Setup {
   analytics: InMemoryAnalytics
 }
 
-/** One browser: a repository (the account) and the storage of the page. */
 const newAccount = (seen: string[] = []): Setup => {
   const repository = new InMemoryChatRepository({})
   repository.personalizedSeen = seen
@@ -149,7 +126,6 @@ const open = (
   )
 }
 
-/** Lets the account data answer, then the dialog decide. */
 const settled = async (): Promise<void> => {
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 30))
@@ -165,13 +141,11 @@ const next = (): void => {
 }
 const has = (testId: string): boolean => screen.queryByTestId(testId) !== null
 
-/** Leaves the dialog the way the user does, then opens the page again. */
 const closeByDone = (): void => {
   while (has('personalize-next')) next()
   fireEvent.click(screen.getByTestId('personalize-done'))
 }
 
-/** The browser of a user who did the first run before this release. */
 const didFirstRun = (): void => {
   localStorage.setItem(KEY, '1')
 }
@@ -205,7 +179,6 @@ describe('a brand-new user', () => {
     next()
     expect(step()).toBe('Step 6 of 6')
     expect(has('personalize-align-own-right')).toBe(true)
-    // The last step ends the dialog
     expect(has('personalize-next')).toBe(false)
     expect(has('personalize-done')).toBe(true)
   })
@@ -219,7 +192,6 @@ describe('a user who did the first run before the update', () => {
     await dialog()
     expect(step()).toBe('Step 1 of 3')
     expect(has('personalize-seen-ticks')).toBe(true)
-    // None of the three first steps is asked again
     expect(has('personalize-comfortable')).toBe(false)
     expect(has('personalize-recent')).toBe(false)
     expect(has('personalize-back')).toBe(false)
@@ -683,7 +655,6 @@ describe('a user who has seen every step', () => {
   it('sees nothing on another browser: the account data says so, and no dialog flashes meanwhile', async () => {
     open(newAccount(ALL_STEPS))
 
-    // Not even before the account data answers
     expect(has('personalize-dialog')).toBe(false)
     await settled()
     expect(has('personalize-dialog')).toBe(false)
@@ -759,7 +730,6 @@ describe('the choices of the new steps', () => {
       value: 'names',
       input: 'pointer'
     })
-    // Still open: nothing waits for « Done »
     expect(has('personalize-dialog')).toBe(true)
   })
 

@@ -1,5 +1,3 @@
-// Local design system: the shimmer of the info of a room that loads (avatar,
-// name, one line). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Skeleton } from '@linagora/twake-mui'
@@ -10,7 +8,6 @@ export function InfoSkeleton({
   label,
   'data-testid': testId
 }: {
-  /** What a screen reader says (« Loading »). */
   label: string
   'data-testid'?: string
 }): ReactElement {

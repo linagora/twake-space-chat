@@ -16,8 +16,6 @@ describe('the rooms that offer the assistant panel', () => {
     ).toBe(true)
   })
 
-  // The stack of the workplace keeps the conversation: the text of an
-  // encrypted room never goes there, whatever the switch of the Scribe says
   it('is never offered in an encrypted room', () => {
     expect(offersAssistantPanel(aRoom({ isEncrypted: true }))).toBe(false)
     expect(

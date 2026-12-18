@@ -31,12 +31,6 @@ import { useRoomSuggestions } from './useRoomSuggestions'
 import { useScheduleMessage } from './useScheduleMessage'
 import { useScribe } from './useScribe'
 
-/**
- * What the composer offers for files: nothing while a message is corrected.
- * A product choice (D737): an edit changes the text, and a file goes out as
- * its own message (the text of an edit never becomes the caption of files
- * picked before). Otherwise files waiting take the text as their caption.
- */
 function fileProps(
   uploads: ReturnType<typeof useConversationUploads>,
   composer: ReturnType<typeof useMessageActions>['composer']
@@ -55,10 +49,8 @@ function fileProps(
   }
 }
 
-/** A source as the screens make it: the words of its row are added here. */
 type Plain<T> = T extends object ? Omit<T, 'description'> : T
 
-/** A source with the title and the subtitle its row has in the « + » menu. */
 function listed<S extends { label: string }>(
   source: S | undefined,
   title: string,
@@ -67,25 +59,16 @@ function listed<S extends { label: string }>(
   return source && { ...source, label: title, description }
 }
 
-/** A trigger that offers nothing inside a code block. */
 const outsideCode =
   (find: ComposerTrigger['find']): ComposerTrigger['find'] =>
   (text, caret) =>
     isInCodeBlock(text, caret) ? null : find(text, caret)
 
-// « :P » is an emoticon, not the start of a shortcode: no list for it
 const findEmojiOutsideEmoticons: ComposerTrigger['find'] = (text, caret) => {
   const found = findEmojiQuery(text, caret)
   return found && isEmoticon(`:${found.query}`) ? null : found
 }
 
-/**
- * The words that offer suggestions in the composer of a conversation:
- * commands of the bots after « / », emojis after « : », people after « @ »,
- * rooms after « # ».
- *
- * Used by: ConversationComposer.
- */
 function useComposerTriggers(
   roomId: string,
   botCommands: ReturnType<typeof useCommandSuggestions>
@@ -94,7 +77,6 @@ function useComposerTriggers(
   const { app } = useChatApp()
   const suggestMembers = useMemberSuggestions(roomId)
   const suggestRooms = useRoomSuggestions()
-  // Asked in order: a command only at the start, an emoji outside code
   return [
     ...(botCommands.commands.length > 0
       ? [
@@ -137,7 +119,6 @@ function useComposerTriggers(
   ]
 }
 
-/** Text alone: no file waiting, no correction under way. */
 function isTextAlone(
   uploads: ReturnType<typeof useConversationUploads>,
   composer: ReturnType<typeof useMessageActions>['composer']
@@ -145,12 +126,6 @@ function isTextAlone(
   return !uploads.attachments.composerAttachments && !composer.isEditing
 }
 
-/**
- * The composer of a conversation, in the room or in a thread: the same
- * suggestions (people, commands of the assistant, emojis), formatting,
- * Scribe, emoji picker and sources of files. The pane keeps what is its own:
- * the voice message, the poll, the meeting.
- */
 export function ConversationComposer({
   roomId,
   placeholder,
@@ -175,27 +150,13 @@ export function ConversationComposer({
   messageActions: ReturnType<typeof useMessageActions>
   uploads: ReturnType<typeof useConversationUploads>
   botCommands: ReturnType<typeof useCommandSuggestions>
-  /** The messages of the conversation: ↑ corrects the last of the user. */
   messages: readonly Message[]
-  /** Where the Scribe says it failed. */
   report: (problem: string | null) => void
-  /** The room offers the Scribe (D215): a draft goes to the AI. */
   hasScribe?: boolean
-  /**
-   * « Send without sound » in the menu of Send (#1185): the room's text
-   * composer only; never a thread reply, a file, a correction (D714).
-   */
   canSendSilently?: boolean
-  /**
-   * « Schedule message » under it, and the button of the scheduled messages
-   * (#1185): the room's composer only, where the server schedules messages.
-   */
   canSchedule?: boolean
-  /** An encrypted room: « Schedule message » is shown disabled. */
   isEncrypted?: boolean
-  /** Opens the scheduled messages of the room. */
   onOpenScheduled?: () => void
-  /** On top of the draft: the pane tells « is typing ». */
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
@@ -218,7 +179,6 @@ export function ConversationComposer({
   const { composer } = messageActions
   const triggers = useComposerTriggers(roomId, botCommands)
   const files = fileProps(uploads, composer)
-  // « Send without sound » and « Schedule message »: plain text only (D714)
   const isPlainText = isTextAlone(uploads, composer)
   const scheduling = useScheduleMessage({
     roomId,
@@ -262,8 +222,6 @@ export function ConversationComposer({
         triggers={triggers}
         mentionPattern={mentionPattern}
         formatting={composerFormatting(t, app, roomId)}
-        // The eye shows only once « Markdown preview » is on (Settings ›
-        // Appearance); without toHtml the composer draws none
         toHtml={markdownPreview ? markdownToHtml : undefined}
         previewLabel={t('format.preview')}
         scribe={hasScribe ? scribe : undefined}

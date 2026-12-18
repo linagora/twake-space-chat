@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-23 (reverses the one pill of D738 / D746): each emoji is
-// its own small pill, a button. Its number shows only when more than one
-// person gave that emoji (« 👍 2 »; one person: « 👍 »), never a total across
-// emojis. A pill the user gave is tinted and pressed; a click anywhere on it
-// toggles that emoji. Hovering a pill names who gave that emoji. Past 12
-// emojis, « +N » counts the others (D632).
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { declaredWhile } from '@/test/cssRules'
@@ -22,7 +16,6 @@ const people = (count: number): { id: string; name: string }[] =>
     who(`@p${String(index + 1)}:t`, `Person${String(index + 1)}`)
   )
 
-/** A reaction given by these people (one unnamed person by default). */
 const chip = (
   key: string,
   overrides: Partial<ReactionChip> = {}
@@ -34,11 +27,9 @@ const chip = (
   ...overrides
 })
 
-/** The text of an element without its spaces: « 👍 2 » or « 👍2 », one layout. */
 const flat = (element: HTMLElement): string =>
   element.textContent.replace(/\s/g, '')
 
-/** The pill of one emoji: the button named after it. */
 const pill = (key: string): HTMLElement =>
   screen.getByRole('button', { name: `React with ${key}` })
 
@@ -167,7 +158,6 @@ describe('ReactionChips, the pill the user gave', () => {
     expect(pill('😲').getAttribute('aria-pressed')).toBe('false')
   })
 
-  /** What paints the background of an element. */
   const paint = (element: HTMLElement): string => {
     const style = getComputedStyle(element)
     return `${style.backgroundColor} ${style.backgroundImage}`.trim()
@@ -261,12 +251,10 @@ describe('ReactionChips, a click on a pill', () => {
     const button = pill('👍')
     button.focus()
     expect(document.activeElement).toBe(button)
-    // What the browser sends for Enter on a button: the key, then one click
     fireEvent.keyDown(button, { key: 'Enter' })
     fireEvent.click(button)
     fireEvent.keyUp(button, { key: 'Enter' })
     expect(onToggle).toHaveBeenCalledTimes(1)
-    // And for Space: the click comes when the key is released
     fireEvent.keyDown(button, { key: ' ' })
     fireEvent.keyUp(button, { key: ' ' })
     fireEvent.click(button)
@@ -333,8 +321,6 @@ describe('ReactionChips, hovering a pill', () => {
     expect(tip.textContent).toContain('+3')
   })
 
-  // The tooltip describes the pill, it never names it: the name of the
-  // button stays its label
   it('keeps the name of the pill its label', async () => {
     renderWithTheme(
       <ReactionChips
@@ -347,8 +333,6 @@ describe('ReactionChips, hovering a pill', () => {
   })
 })
 
-// Report E #13, #19 (D632): 500 different reactions fold into « +N » instead
-// of a wall of emojis; the cap is 12, N counts the emojis left out.
 describe('ReactionChips, a message with very many reactions', () => {
   const manyKeys = (count: number): ReactionChip[] =>
     Array.from({ length: count }, (_, index) =>
@@ -406,7 +390,6 @@ describe('ReactionChips, a message with very many reactions', () => {
 })
 
 describe('the press of a pill', () => {
-  // The press feedback of the app (`pressable`): sunk to 0.97 while pressed
   const PRESSED = /:active(:not\([^)]*\))?/
 
   it('sinks a little while it is pressed', () => {
@@ -424,7 +407,6 @@ describe('the press of a pill', () => {
       <ReactionChips reactions={[chip('👍')]} onToggle={jest.fn()} />
     )
 
-    // The feedback exists (above) and is off here
     expect(declaredWhile(pill('👍'), PRESSED, 'transform', false)).not.toBe(
       null
     )

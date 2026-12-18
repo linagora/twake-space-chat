@@ -1,6 +1,3 @@
-// Seeds old two-person rooms (six cases, eight fresh users) on the e2e Synapse only (127.0.0.1:8008),
-// never a real server, for synapse-module/migrate-direct.mjs. Prints the users.
-// Run: e2e/scripts/start.sh first, then node e2e/scripts/seed-old-groups.mjs
 const HOMESERVER = 'http://127.0.0.1:8008'
 
 async function call(method, path, token, body) {
@@ -58,7 +55,6 @@ const talk = async (n, roomId, count, type = 'm.room.message') => {
   }
 }
 
-// A room made by `from`, joined by `to`
 async function room(from, to, extra = {}, count = 0, type) {
   const { room_id: roomId } = await call(
     'POST',
@@ -72,9 +68,7 @@ async function room(from, to, extra = {}, count = 0, type) {
 }
 
 const out = {}
-// 1. class A: the invitation was a direct one, m.direct never got it
 out.A = await room(1, 2, { is_direct: true }, 3)
-// 2. class B with messages, and an empty real direct message of the same pair
 out.B = await room(3, 4, {}, 4)
 out.emptyDm = await room(3, 4, { is_direct: true })
 for (const [self, other] of [
@@ -88,19 +82,15 @@ for (const [self, other] of [
     { [id(other)]: [out.emptyDm] }
   )
 }
-// 3. a named group of two
 out.named = await room(1, 3, { name: 'Project X' }, 2)
-// 4. three members
 const three = await room(5, 6, {}, 2)
 await call('POST', `/_matrix/client/v3/rooms/${enc(three)}/invite`, tokens[5], {
   user_id: id(7)
 })
 await call('POST', `/_matrix/client/v3/join/${enc(three)}`, tokens[7], {})
 out.three = three
-// 5. a pair with two old rooms (5 and 12 messages)
 out.pairSmall = await room(1, 4, {}, 5)
 out.pairBig = await room(1, 4, {}, 12)
-// 6. encrypted, only the state event
 out.encrypted = await room(
   7,
   8,

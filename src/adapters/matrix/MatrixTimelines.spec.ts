@@ -1,7 +1,3 @@
-// A message far back in the history (a pin, a link) is shown by one jump
-// (`GET /rooms/{roomId}/context/{eventId}`), never by paging the latest
-// messages back to it (Clément, 2026-11-06). The real client and the real
-// room; only the homeserver is played here, so that every request counts.
 import {
   createClient,
   Direction,
@@ -18,9 +14,7 @@ import { MatrixTimelines } from './MatrixTimelines'
 
 const ROOM_ID = '!room:twake.app'
 const ME = '@alice:twake.app'
-/** Events of the room on the server: the creation, then messages. */
 const HISTORY = 200
-/** What the sync brought: the latest messages only. */
 const SYNCED = 20
 const FAR = '$e10'
 const LATEST = `$e${String(HISTORY - 1)}`
@@ -45,7 +39,6 @@ const eventAt = (index: number): Record<string, unknown> =>
         content: { msgtype: 'm.text', body: `message ${String(index)}` }
       }
 
-/** A token sits between two events: `t12` is just before `$e12`. */
 const token = (index: number): string => `t${String(index)}`
 const indexOf = (value: string): number => Number(value.slice(1))
 
@@ -56,28 +49,19 @@ interface Request {
 
 interface Homeserver {
   timelines: MatrixTimelines
-  /** Every request sent, in order. */
   requests: Request[]
-  /** The requests sent whose path holds this part. */
   sent: (part: '/context/' | '/messages') => Request[]
-  /** The next requests fail, as a network down would. */
   goOffline: () => void
 }
 
-/**
- * The room as the sync left it (the latest messages, a token to page back),
- * and a homeserver that serves its whole history.
- */
 async function setup(
   extraEvents: Record<string, Record<string, unknown>> = {}
 ): Promise<Homeserver> {
   const client: MatrixClient = createClient({
     baseUrl: 'https://matrix.twake.app',
     userId: ME,
-    // What startMatrixChat must give the client for a jump to exist
     timelineSupport: true
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const requests: Request[] = []
   let isOffline = false
@@ -93,7 +77,6 @@ async function setup(
       if (!eventId.startsWith('$e') || !(index >= 0 && index < HISTORY)) {
         throw new MatrixError({ errcode: 'M_NOT_FOUND' }, 404)
       }
-      // limit=0, as the client asks: the event alone, and its tokens
       return {
         event: eventAt(index),
         events_before: [],
@@ -132,7 +115,6 @@ async function setup(
       )
       requests.push({ path, params: query })
       if (isOffline) return Promise.reject(new Error('offline'))
-      // A path the server does not serve rejects with the error answer throws
       return Promise.resolve().then(() => answer(path, query) as never)
     })
 
@@ -166,7 +148,6 @@ async function setup(
 const idsOf = (messages: readonly { id: string }[]): string[] =>
   messages.map(message => message.id)
 
-/** Pages forward from the message until the view reaches the latest. */
 async function readDownToLatest(
   timelines: MatrixTimelines,
   anchor: string
@@ -271,11 +252,9 @@ describe('MatrixTimelines, a message far back', () => {
     await readDownToLatest(timelines, FAR)
 
     expect(await timelines.fetchHasNewerMessages(ROOM_ID, FAR)).toBe(false)
-    // One window from the message to the latest, as the room shows it
     const latest = idsOf(await timelines.fetchRoomMessages(ROOM_ID))
     expect(latest).toContain(FAR)
     expect(latest).toContain(LATEST)
-    // 180 events between them, 30 a page
     expect(sent('/messages').length).toBeLessThanOrEqual(7)
   })
 
@@ -288,7 +267,6 @@ describe('MatrixTimelines, a message far back', () => {
     expect(await timelines.fetchHasOlderMessages(ROOM_ID)).toBe(true)
     expect(await timelines.saveOlderMessages(ROOM_ID)).toEqual({ ok: true })
 
-    // The page above the oldest message shown, in one request
     const latest = idsOf(await timelines.fetchRoomMessages(ROOM_ID))
     expect(latest).toContain('$e9')
     expect(sent('/messages')).toHaveLength(before + 1)

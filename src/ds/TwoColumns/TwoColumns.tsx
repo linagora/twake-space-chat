@@ -1,4 +1,3 @@
-// Local design system: two blocks side by side, stacked on a narrow screen.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'

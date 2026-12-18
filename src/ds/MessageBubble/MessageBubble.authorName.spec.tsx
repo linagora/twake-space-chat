@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25 (choice 2-A of the mockup « Liens et pseudos »): the
-// name of the author in a bubble is never underlined on hover, it takes the
-// blue of the app instead. The round avatar is in
-// MessageBubble.avatarHover.spec.tsx.
-//
-// jsdom applies no `:hover` and no media query: the spec reads the rules of
-// the page that reach the name under `:hover`.
 import { screen } from '@testing-library/react'
 
 import { useTheme } from '@linagora/twake-mui'
@@ -30,7 +23,6 @@ const renderBubble = (): void => {
   )
 }
 
-/** The button of the name: the one the keyboard and screen readers reach. */
 const nameButton = (): HTMLElement =>
   screen.getByRole('button', { name: 'Open the profile of Alice Martin' })
 
@@ -45,7 +37,6 @@ describe('MessageBubble, the name of the author on hover', () => {
     renderBubble()
 
     const name = screen.getByText('Alice Martin')
-    // The colour a hover rule gives the name, or the one it keeps from rest
     const onHover = hoverRules(nameButton())
       .map(rule => rule.style.color)
       .filter(Boolean)
@@ -55,7 +46,6 @@ describe('MessageBubble, the name of the author on hover', () => {
   })
 
   it('takes a stronger blue than at rest: primary.dark, not primary.main', () => {
-    // The blues of the theme the app renders with, read where it renders
     let primary = { main: '', dark: '' }
     function ReadTheme(): null {
       const theme = useTheme()
@@ -71,7 +61,6 @@ describe('MessageBubble, the name of the author on hover', () => {
     expect(getComputedStyle(screen.getByText('Alice Martin')).color).toBe(
       primary.main
     )
-    // jsdom reads the light scheme: the dark one is under its own selector
     const onHover = hoverRules(nameButton())
       .map(rule => rule.style.color)
       .filter(Boolean)

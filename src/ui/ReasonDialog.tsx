@@ -11,11 +11,6 @@ import {
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 
-/**
- * A destructive action that takes an optional reason: ban a member, report a
- * room. `data-testid` names the action on the root of the dialog, read by
- * `dialog_left` (`watchDialogs`): static, never a name or an id.
- */
 export function ReasonDialog({
   'data-testid': testId,
   title,

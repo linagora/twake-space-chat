@@ -12,14 +12,6 @@ import { aMessage } from '@/test/builders'
 
 import { BEGINNING_DATE, useDateJump } from './useTimelineJumps'
 
-/**
- * « Jump to the beginning » (D319, D628, issue #1357): the server is asked
- * ONCE for the first message, then the view lands on it. Run on the real
- * router of the app (BrowserRouter), whose navigations go through a React
- * transition: the address the jump writes is rendered after the renders the
- * mutation causes, which the mocked address of ChatPane.spec.tsx hides.
- */
-
 const DAY = 86_400_000
 const message = (id: string, sentAt: number): Message =>
   aMessage({ id, sentAt })
@@ -39,7 +31,6 @@ const viewOf = (messages: Message[]): ChatView => ({
   hasNewerMessages: false
 })
 const HELD = viewOf([message('$m1000', Date.UTC(2026, 0, 1))])
-/** The answer of the server: a few milliseconds. */
 const later = async <T,>(value: T): Promise<T> =>
   new Promise(resolve => {
     setTimeout(() => {
@@ -52,7 +43,6 @@ const settle = async (ms: number): Promise<void> =>
   })
 const address = (): string | null => screen.getByTestId('address').textContent
 
-/** A bubble that takes 2 ms to draw: a room of hundreds yields to urgent renders. */
 function Slow(): ReactElement {
   const until = performance.now() + 2
   while (performance.now() < until) {
@@ -127,7 +117,6 @@ describe('« Jump to the beginning » on the real router', () => {
       },
       { timeout: 9000 }
     )
-    // A loop asks again every few milliseconds: leave it the time to show
     await settle(500)
     expect(readFirstMessageId).toHaveBeenCalledTimes(1)
     expect(address()).toBe('event=%24first')
@@ -203,7 +192,6 @@ describe('« Jump to the beginning » when the server fails', () => {
 })
 
 describe('« Go to a date » on the real router', () => {
-  /** Each page read back adds one message, a month older. */
   function Paging({ count }: { count: jest.Mock }): ReactElement {
     const [held, setHeld] = useState([message('$m0', Date.UTC(2026, 0, 1))])
     const readOlderPage = async (): Promise<void> => {
@@ -234,7 +222,6 @@ describe('« Go to a date » on the real router', () => {
       { timeout: 9000 }
     )
     await settle(500)
-    // 2026-01-01 back to 2025-09-15: four months of one message each, 4 pages
     expect(count).toHaveBeenCalledTimes(4)
   }, 15000)
 
@@ -250,7 +237,6 @@ describe('« Go to a date » on the real router', () => {
     )
     await settle(500)
     expect(count).toHaveBeenCalledTimes(20)
-    // $m0 plus 20 pages: the oldest is the last one read back
     expect(address()).toBe('event=%24o20')
   }, 30000)
 

@@ -22,12 +22,6 @@ function tileOf(entry: AlbumEntry): OutgoingAlbumTile {
   }
 }
 
-/**
- * The albums going up, as one bubble each in the timeline: the local previews
- * with a ring per file, the caption under the grid, until the gallery arrives.
- *
- * Used by: useAttachmentSender (its `outgoing`).
- */
 export function OutgoingAlbums({
   albums,
   onCancel,

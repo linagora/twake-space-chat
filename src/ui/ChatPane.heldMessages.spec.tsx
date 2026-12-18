@@ -24,11 +24,6 @@ import {
 } from '@/test/heldMessages'
 import { savePosition } from '@/ui/scrollMemory'
 
-/*
- * The conversation pane with many messages held in memory: split out of
- * ChatPane.spec.tsx, which ran too long for one worker of the CI.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -41,10 +36,6 @@ jest.mock(
 describe('ChatPane', () => {
   setUpChatPaneSpec()
 
-  // During a call, people write in its channel while the user is away: each
-  // return to it mounted every message held since the page loaded, slower
-  // and slower until a reload (2026-11-09). A room opens on its latest page,
-  // as after a reload, and shows more from memory as the reader goes up
   describe('a room with many messages held in memory', () => {
     setUpHeldMessages()
 
@@ -78,8 +69,6 @@ describe('ChatPane', () => {
           events: [...ROOM_EVENTS, lateJoin]
         })
 
-        // « Peer created », « Me joined » lie above the page: only the join
-        // among the messages shown is there
         expect(screen.getAllByTestId('room-line')).toHaveLength(1)
         expect(screen.queryByText(/^roomLine\.created/)).toBeNull()
       },
@@ -97,7 +86,6 @@ describe('ChatPane', () => {
         expect(
           (await screen.findByText('chat.older')).closest('button')
         ).not.toBeNull()
-        // Not the start of the history yet: no link to the older room
         expect(screen.queryByTestId('room-predecessor')).toBeNull()
       },
       SLOW
@@ -165,7 +153,6 @@ describe('ChatPane', () => {
         await pane.receive(held(210))
 
         expect(await screen.findByText('m209')).toBeTruthy()
-        // Appended under what was shown: nothing goes at the top
         expect(shows('m150')).toBe(true)
         expect(shows('m149')).toBe(false)
         expect(bubbles()).toBe(PAGE + 10)
@@ -224,7 +211,6 @@ describe('ChatPane', () => {
           ]
         })
 
-        // The 80 latest are unread: the first of them is m120
         expect(await screen.findByText('chat.newMessages')).toBeTruthy()
         expect(shows('m120')).toBe(true)
         expect(shows('m0')).toBe(false)
@@ -257,7 +243,6 @@ describe('ChatPane', () => {
         expect(shows('m60')).toBe(true)
         expect(shows('m0')).toBe(false)
         expect(bubbles()).toBeLessThan(200)
-        // Scrolled to where it is
         await waitFor(() => {
           expect(
             shown.mock.contexts.some(
@@ -265,7 +250,6 @@ describe('ChatPane', () => {
             )
           ).toBe(true)
         })
-        // No view far back read around it: the latest messages stay
         expect(shows('m199')).toBe(true)
       },
       SLOW
@@ -290,13 +274,8 @@ describe('ChatPane', () => {
       SLOW
     )
 
-    // Images and videos above the message a room opened on take their
-    // height as they load (the Timeline sees a resize): the message stays
-    // where it was on screen, until the reader moves or is at the bottom
     describe('content above the message it opened on growing', () => {
-      /** Where the message sits in the list, before anything grows. */
       const TOP_IN_LIST = 300
-      /** The « New messages » separator just above a message, px. */
       const SEPARATOR = 30
       const GROWTH = 120
       const resizes: ResizeObserverCallback[] = []
@@ -304,11 +283,9 @@ describe('ChatPane', () => {
       let watched = ''
       const timeline = (): HTMLElement =>
         screen.getByRole('log', { name: 'chat.timeline' })
-      /** The distance of the message from the top of the timeline on screen. */
       const topOnScreen = (id: string): number =>
         (document.getElementById(`message-${id}`)?.getBoundingClientRect()
           .top ?? Number.NaN) - timeline().getBoundingClientRect().top
-      /** Images above the message loaded: it is lower in the list. */
       const growAbove = (): void => {
         grown += GROWTH
         act(() => {
@@ -328,7 +305,6 @@ describe('ChatPane', () => {
         height: 40,
         toJSON: () => ({})
       })
-      /** A layout of the watched message only; the list scrolls over it. */
       function layOut(id: string): void {
         watched = `message-${id}`
         jest
@@ -347,7 +323,6 @@ describe('ChatPane', () => {
           })
       }
 
-      // The wheel of the reader is told apart from a pointer: jsdom has none
       const hadPointerEvent = 'PointerEvent' in globalThis
       beforeAll(() => {
         if (!hadPointerEvent) {
@@ -435,7 +410,6 @@ describe('ChatPane', () => {
             expect(topOnScreen('$m60')).toBe(40)
           })
 
-          // The wheel, then the scroll it makes
           fireEvent.wheel(timeline())
           timeline().scrollTop += 50
           fireEvent.scroll(timeline())
@@ -458,7 +432,6 @@ describe('ChatPane', () => {
             expect(topOnScreen('$m60')).toBe(40)
           })
 
-          // Down to the end of the list (1000 high, 400 shown)
           timeline().scrollTop = 600
           fireEvent.scroll(timeline())
           growAbove()

@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// On a phone the conversation scrolls behind the composer (need of Clément,
-// 2026-12-09, Figma « mobile modern composer »): the composer tells its parent
-// that it floats and how tall it is, so the timeline keeps room under its last
-// message. Nowhere else, and nothing is left behind when it stops floating.
 import { act, render, screen } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
@@ -217,10 +213,6 @@ describe('FloatingComposer as a card from 769 px up', () => {
     expect(inset(box, 'bottom')).toBe(8)
   })
 
-  // The timeline is told `offsetHeight` of this box (--composer-height) and
-  // runs under it. offsetHeight leaves margins out, so the insets must be
-  // padding, or a band of plain background shows under the card and the
-  // conversation stops short of the bottom of the page. Nothing above it.
   it.each([
     ['', false, '16px'],
     [' in Compact', true, '8px']

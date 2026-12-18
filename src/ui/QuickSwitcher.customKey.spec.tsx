@@ -7,12 +7,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { QuickSwitcher } from './QuickSwitcher'
 import { resetShortcut, saveShortcut } from './shortcutPreferences'
 
-/*
- * Spotchat opens on the key the user chose in Settings › Shortcuts
- * (Clément, 2026-11-20), Ctrl+K (⌘K on a Mac) until then. jsdom reports no
- * Mac: Ctrl is the modifier here.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!other', search: '', state: null }),
   useNavigate: () => () => undefined
@@ -85,7 +79,6 @@ describe('Spotchat on the key of the user', () => {
 
     press(CTRL_SHIFT_P)
     expect(spotchat()).not.toBeNull()
-    // The same key closes it
     press(CTRL_SHIFT_P)
     expect(spotchat()).toBeNull()
   })

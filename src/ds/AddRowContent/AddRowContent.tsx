@@ -1,6 +1,3 @@
-// Local design system: the inside of an « Add … » row, as the « Contact list »
-// of Library Twake (18880:11800): a 48 px light-blue avatar with the person-add
-// icon, a 14 px medium label. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Icon, PersonAdd, type IconProps } from '@linagora/twake-icons'
@@ -14,7 +11,6 @@ export function AddRowContent({
   icon = PersonAdd
 }: {
   label: string
-  /** The person-add icon unless said. */
   icon?: IconProps['icon']
 }): ReactElement {
   return (

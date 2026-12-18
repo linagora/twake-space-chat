@@ -1,8 +1,3 @@
-// Local design system: a code block of a message opened in a window that
-// fills the screen but stays a window, from a button that shows only while
-// the pointer is over the block (as in Slack). The window wraps the long
-// lines, Cmd+A (Ctrl+A) selects its code alone, and a button copies it.
-// Candidate for twake-ui.
 import {
   useEffect,
   useRef,
@@ -22,11 +17,6 @@ import { OpenInFull } from '../icons'
 
 const COPIED_MS = 2000
 
-/**
- * The block of code the pointer is over, if any: set on mouse over, cleared
- * on leave and on any scroll (its place on screen is then stale). Over the
- * expand button itself (`data-expand-code`) the block is kept.
- */
 export function useCodeExpandPre(): {
   pre: HTMLPreElement | null
   onMouseOver: (event: MouseEvent) => void
@@ -59,11 +49,6 @@ export function useCodeExpandPre(): {
   }
 }
 
-/**
- * The expand button over the top right of a hovered code block, placed
- * against `host` (its positioned ancestor). `onOpen` gets the text of the
- * block: the button is outside it, so `textContent` is the code alone.
- */
 export function CodeExpandButton({
   pre,
   host,
@@ -106,12 +91,6 @@ export function CodeExpandButton({
   )
 }
 
-/**
- * Copies a text to the clipboard of a window; `isCopied` is true for 2 s
- * after the browser took it, and stays false when it refuses, which calls
- * `onRefused`. A copy of `useCopy` of `src/ui`, which the design system may
- * not import; the timer is cleared on unmount (the cleanup of the Effect).
- */
 function useCopied(onRefused?: () => void): {
   isCopied: boolean
   copy: (text: string, view: Window) => Promise<void>
@@ -130,8 +109,6 @@ function useCopied(onRefused?: () => void): {
       try {
         await view.navigator.clipboard.writeText(text)
       } catch {
-        // Refused (no https, no permission, a window without the focus):
-        // the button keeps its name, the caller says it in a toast
         onRefused?.()
         return
       }
@@ -144,26 +121,10 @@ function useCopied(onRefused?: () => void): {
   }
 }
 
-/** Cmd+A or Ctrl+A, Caps Lock on or off: the shortcut that selects all. */
 function isSelectAll(event: KeyboardEvent): boolean {
   return event.key.toLowerCase() === 'a' && (event.metaKey || event.ctrlKey)
 }
 
-/**
- * The windowed full screen of a code block: as wide and tall as the screen
- * keeps it a window (full screen on a phone), the code in a scroll area
- * that wraps the long lines and that the keyboard can reach (tabIndex 0).
- * Cmd+A (Ctrl+A), wherever the focus is in the window, selects the code
- * alone, not the page behind it: the key handler is on the Dialog. The Copy
- * button of the header puts the code on the clipboard and says « copied »
- * for 2 s, also to a screen reader (`LiveStatus`); a refused copy calls
- * `onCopyRefused`. Inside Twake Space the window is drawn on the overlay
- * page of Space, another document than Chat's (SpaceOverlay, D111): the
- * selection and the clipboard are those of the window's own document
- * (`ownerDocument`), the one the reader sees and that has the focus.
- *
- * Used by: RichText (the messages of MessageItem and ImageAlbum).
- */
 export function CodeExpandDialog({
   code,
   title,
@@ -215,7 +176,6 @@ export function CodeExpandDialog({
           m: 0,
           p: 2,
           overflow: 'auto',
-          // No sideways scroll: a long line wraps, even with no space in it
           whiteSpace: 'pre-wrap',
           overflowWrap: 'anywhere',
           tabSize: 4,

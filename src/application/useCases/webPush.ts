@@ -3,12 +3,6 @@ import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type WebPushConfig, type WebPushContent } from '@/domain/webPush'
 
-/**
- * Keeps the push subscription in line with this device: subscribed, with a
- * pusher at the homeserver, when browser notifications are on and allowed;
- * removed otherwise. True when the tab may be closed and still notify. Never
- * throws: a failure only means no push.
- */
 export type SyncWebPush = (content: WebPushContent) => Promise<boolean>
 
 export function makeSyncWebPush(deps: {
@@ -16,7 +10,6 @@ export function makeSyncWebPush(deps: {
   notifier: Notifier
   subscriber: PushSubscriber
   pusher: PushPusher
-  /** Whether a ring shows: false without calls (D855). */
   ringsCalls: boolean
 }): SyncWebPush {
   const { config, notifier, subscriber, pusher, ringsCalls } = deps
@@ -46,8 +39,6 @@ export function makeSyncWebPush(deps: {
     return false
   }
 
-  // One at a time, each reading the choice anew: a sync still setting the
-  // pusher must not land after the user switched it off
   let queue = Promise.resolve(false)
   return content => (queue = queue.then(() => sync(content)))
 }

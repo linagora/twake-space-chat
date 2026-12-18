@@ -1,7 +1,3 @@
-// Local design system: the dark bar at the top of a conversation while
-// messages are ticked: a check, how many, then the actions and a cross
-// (Figma mockup 13). Dark in both schemes, white on it (AA). Candidate for
-// twake-ui.
 import { type ReactElement, type ReactNode, type Ref } from 'react'
 
 import { Check, Cross, Icon } from '@linagora/twake-icons'
@@ -22,13 +18,10 @@ export function SelectionBar({
   'data-testid': testId
 }: {
   barRef?: Ref<HTMLDivElement>
-  /** Names the toolbar for screen readers. */
   label: string
-  /** « 3 messages selected », « 5 files ». */
   count: string
   closeLabel: string
   onClose: () => void
-  /** The actions, buttons that inherit the colour of the bar. */
   children: ReactNode
   'data-testid'?: string
 }): ReactElement {
@@ -39,8 +32,6 @@ export function SelectionBar({
       aria-label={label}
       tabIndex={-1}
       data-testid={testId}
-      // Escape leaves the mode, from anywhere on the page (the listener of
-      // the caller): whatever else would close on it waits for the next one
       {...claimsEscape}
       sx={{
         display: 'flex',
@@ -50,7 +41,6 @@ export function SelectionBar({
         px: 2,
         py: 0.5,
         backgroundColor: 'grey.900',
-        // It pushes the conversation down: it arrives rather than pops (D34)
         ...arriving('translateY(-4px)', 150),
         color: 'common.white',
         '& .MuiButton-root.Mui-disabled': { color: 'grey.500' }

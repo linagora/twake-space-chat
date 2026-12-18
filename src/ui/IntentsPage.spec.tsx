@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// `/intents`: the page Chat serves for the intent SHARE `io.cozy.mails`
-// (contract C4). It is the service side of cozy-interapp (`createService`):
-// it reads the data of Twake Mail, shows the screen, and ends the intent with
-// `terminate(result)` or `cancel()`. The data are parsed once, here.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 

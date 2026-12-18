@@ -348,7 +348,6 @@ describe('readOnScreen', () => {
       isOpening: false
     })
 
-    // Of the two unread, one is the request: only `$main` is a message unread
     expect(chatRepository.savedReadReceipts).toEqual([])
   })
 

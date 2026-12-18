@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// D946: every action on the bot accounts is an event of the catalogue,
-// documented in docs/analytics.md
 const read = (path: string): string =>
   readFileSync(join(__dirname, path), 'utf8')
 
@@ -19,6 +17,7 @@ describe('the events of the bot accounts', () => {
     ['bot_suspended', ['input']],
     ['bot_removed', ['input']],
     ['bot_token_copied', ['what', 'input']],
+    ['bot_scope_saved', ['rooms']],
     ['bot_failed', ['action', 'errorCode']]
   ])(
     '%s is in the catalogue and documented with its fields',

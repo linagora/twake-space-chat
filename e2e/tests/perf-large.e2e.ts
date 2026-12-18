@@ -6,13 +6,6 @@ import { openRoom, showRoomInfo, signIn, type Fixtures } from './flows'
 import { recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
-/**
- * Budgets of a large account (docs/performance.md): the `perf` user with a
- * space of 300 channels and a room of 5 000 messages, seeded by
- * `scripts/seed-large.mjs`. Skipped when that account is not seeded; run with
- * `npx e2e run perf-large` (tag `perf`). The ceilings are the measures of
- * the reference machine times 1.5.
- */
 const ROOM_COUNT = 300
 const ROOM_LIST_MS = 1000
 const ALL_ROOMS_MS = 5000
@@ -28,21 +21,14 @@ const FIRST_PAGE_DECRYPTED_MS = 1500
 const HEAP_AFTER_ENCRYPTED_MB = 170
 const ENCRYPTED_ROOM = 'Perf 5000 encrypted'
 
-/**
- * The ceilings below are those of the production image (E2E_APP_URL, the
- * image of scripts/e2e-image.sh): the dev server is slower, so without it the
- * measure is logged and recorded, not capped (as D409 does for CI).
- */
 const hasCeilings = Boolean(process.env.E2E_APP_URL)
 
-// A skipped test (no large account) opens no page: nothing for axe to check
 let isSeeded = true
 
 afterEach(async ({ browser }) => {
   if (isSeeded) await expectNoAxeViolations(browser)
 })
 
-/** Skips the test, and its axe check, when the seed it needs is missing. */
 function skipUnlessSeeded(isThere: boolean, script: string): void {
   isSeeded = isThere
   test.skip(!isThere, `run scripts/${script} first`)
@@ -52,7 +38,6 @@ async function hasLargeAccount(): Promise<boolean> {
   return (await findRoomId('Perf space', 'perf').catch(() => null)) !== null
 }
 
-/** Scrolls the room list to its end until every room of the account is in. */
 async function scrollToEveryRoom({
   browser,
   screen
@@ -66,7 +51,6 @@ async function scrollToEveryRoom({
     })
     await new Promise(resolve => setTimeout(resolve, 1000))
   }
-  // The space, its 300 channels and the encrypted room, at least
   await expect
     .poll(() => rows.count(), { timeout: 60_000 })
     .toBeGreaterThanOrEqual(ROOM_COUNT + 1)
@@ -85,7 +69,6 @@ test(
       () =>
         performance.getEntriesByName('twake-chat:room-list')[0]?.startTime ?? -1
     )
-    // The list comes by pages of 100 as the reader scrolls: the whole account
     const startedAt = Date.now()
     await scrollToEveryRoom({ browser, screen })
     const allRoomsMs = Date.now() - startedAt
@@ -111,9 +94,6 @@ test(
     await signIn({ app, browser, screen }, 'perf')
     await scrollToEveryRoom({ browser, screen })
 
-    // Ten seconds of rest, then the heap (Chrome only, enough for a budget)
-    // and the main thread over five seconds: long tasks (> 50 ms) and the
-    // lag of a 50 ms timer, which a busy page delays
     const measured = await browser.evaluate(async () => {
       await new Promise(resolve => setTimeout(resolve, 10_000))
       const heap =
@@ -164,8 +144,6 @@ test(
       .toBeGreaterThan(ROOM_SWITCHES)
     await new Promise(resolve => setTimeout(resolve, 5000))
 
-    // The long tasks (> 50 ms) of six switches, each given a second to
-    // settle: a switch draws again the two rows it changes, not the list
     await browser.evaluate(() => {
       const page = window as { longTasksMs?: number }
       page.longTasksMs = 0
@@ -205,10 +183,6 @@ test(
       timeout: 60_000
     })
     const panel = screen.getByTestId('info-panel')
-    // The search covers what the device has read (D21): ten pages back, as
-    // a reader looking for last week's message would. Each page is timed: a
-    // page deep in the history must cost about what the first one did (the
-    // messages already there are not rendered again, docs/performance.md)
     const older = screen.getByRole('button', { name: 'Load earlier messages' })
     const pagesMs: number[] = []
     for (let page = 0; page < HISTORY_PAGES; page += 1) {
@@ -223,7 +197,6 @@ test(
     console.log(
       `history pages: ${pagesMs.map(ms => String(ms)).join(' ')} ms (${String(await screen.getByTestId('message').count())} messages loaded)`
     )
-    // The info panel takes the place of the conversation, read meanwhile
     await showRoomInfo({ screen })
     await expect(panel).toContainText('Perf 5000', { timeout: 60_000 })
     await panel.getByRole('button', { name: 'Search' }).first().click()
@@ -253,8 +226,6 @@ test(
   async ({ app, browser, screen }) => {
     const roomId = await findRoomId(ENCRYPTED_ROOM, 'perf').catch(() => null)
     skipUnlessSeeded(roomId !== null, 'seed-large-encrypted.mjs')
-    // A device that has never seen the room: it unlocks itself with the key
-    // ToM keeps (D14), then the keys of the messages come from the backup
     await signIn({ app, browser, screen }, 'perf')
     await expect(screen.getByTestId('room-row').first()).toBeVisible({
       timeout: 60_000
@@ -265,7 +236,6 @@ test(
     const readable = messages.filter({ hasText: 'Encrypted message' })
     await expect(readable.first()).toBeVisible({ timeout: 120_000 })
     const firstDecryptedMs = Date.now() - startedAt
-    // Everything the sync brought (20 messages), nothing left unreadable
     await expect
       .poll(() => readable.count(), { timeout: 120_000 })
       .toBeGreaterThanOrEqual(20)
@@ -273,7 +243,6 @@ test(
       timeout: 60_000
     })
     const firstPageDecryptedMs = Date.now() - startedAt
-    // A page of history: its messages are read too
     await screen.getByRole('button', { name: 'Load earlier messages' }).click()
     await expect
       .poll(() => readable.count(), { timeout: 60_000 })
@@ -309,7 +278,6 @@ test(
     await expect(screen.getByTestId('room-row').first()).toBeVisible({
       timeout: 60_000
     })
-    // The oldest channel: past the first 100 rooms, never scrolled to
     const oldest = screen
       .getByTestId('room-row')
       .filter({ hasText: 'Channel 001' })

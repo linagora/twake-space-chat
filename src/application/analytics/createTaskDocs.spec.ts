@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// « Create a task » from a message (ToM-Private#13): every user action is an
-// event of the catalogue, documented in docs/analytics.md
 const read = (path: string): string =>
   readFileSync(join(__dirname, path), 'utf8')
 

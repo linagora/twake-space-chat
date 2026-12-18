@@ -2,7 +2,6 @@ import { isValidElement, type ReactElement } from 'react'
 
 import {
   Account,
-  Ai,
   Forbidden,
   Icon,
   Magnifier,
@@ -26,13 +25,8 @@ export type MakeItem = (
   onClick: (() => void) | null,
   isDestructive?: boolean
 ) => ReactElement
-/** An item ChatPane hands over from the header on a phone (D473, D586). */
 type Handed = { label: string; onClick: (() => void) | null } | null
 
-/**
- * Builds the lines of the « … »: each closes the menu, then runs its action;
- * a line without one is disabled. Used by RoomHeaderMenu.
- */
 export function makeItem(close: () => void): MakeItem {
   return (testId, icon, label, onClick, isDestructive = false) => (
     <MenuAction
@@ -50,7 +44,6 @@ export function makeItem(close: () => void): MakeItem {
   )
 }
 
-/** A handed item, absent when ChatPane hands none. */
 function handed(
   item: MakeItem,
   testId: string,
@@ -60,7 +53,6 @@ function handed(
   return action ? item(testId, icon, action.label, action.onClick) : null
 }
 
-/** On a phone, Search and the assistant, taken from the header (D473). */
 export function phoneItems(
   item: MakeItem,
   t: Translate,
@@ -71,20 +63,14 @@ export function phoneItems(
   return [
     onSearch
       ? item('menu-search', Magnifier, t('info.search'), () => {
-          // The closing menu gives the focus back to « … »: the field takes
-          // it once that is done
           requestAnimationFrame(onSearch)
         })
       : null,
     handed(item, 'menu-invite-assistant', <AssistantIcon />, assistant),
-    handed(item, 'menu-assistant-panel', Ai, assistantPanel)
+    handed(item, 'menu-assistant-panel', <AssistantIcon />, assistantPanel)
   ]
 }
 
-/**
- * In a direct message, the person's info, labelled as its panel
- * (`infoLabel`, issue #1479), then « Add to contacts » (D586).
- */
 export function contactItems(
   item: MakeItem,
   infoLabel: string,
@@ -102,7 +88,6 @@ export function contactItems(
   ]
 }
 
-/** Block user, for the other person of a direct message only. */
 export function blockItem(
   item: MakeItem,
   t: Translate,
@@ -115,7 +100,6 @@ export function blockItem(
     : null
 }
 
-/** Mute / Unmute, as the row menu does it (D247): muted is level `none`. */
 export function muteItem(
   item: MakeItem,
   t: Translate,
@@ -132,7 +116,6 @@ export function muteItem(
   )
 }
 
-/** After a use case: `onOk` when it worked, else `fail` with its error. */
 export function settle<E extends string>(
   result: Result<E>,
   onOk: () => void,

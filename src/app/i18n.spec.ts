@@ -37,8 +37,6 @@ describe('locales', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #20), asked by Clément, 2026-11-09:
-// counts read as the language says them, never « 1 result(s) » (D632).
 describe('locales, plurals', () => {
   const valuesOf = (value: unknown, prefix = ''): [string, string][] =>
     typeof value === 'object' && value !== null

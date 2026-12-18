@@ -1,8 +1,3 @@
-// The menu of a message (right click or « … »), Clément, 2026-12-09: a message
-// whose text holds a web link offers « Copy link », which copies that URL and
-// says « Link copied »; the item that copies the link to the message is
-// « Copy message link ». Two links: « Copy link » opens a row per URL. Twake
-// Drive is not in the stack: « Download » of an image stays one plain item.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -23,7 +18,6 @@ test('a right click on a message with a web link offers « Copy link », which c
   await createRoom(name, 'read https://example.com/one please')
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
-  // The browser of the test reads back what the page wrote
   await browser.evaluate(() => {
     const written: string[] = []
     Object.defineProperty(window, '__copied', { value: written })
@@ -38,7 +32,6 @@ test('a right click on a message with a web link offers « Copy link », which c
     })
   })
 
-  // The runner has no right click: the event it would send
   const rightClick = (): Promise<boolean> =>
     browser.evaluate(() => {
       const element = [
@@ -51,7 +44,6 @@ test('a right click on a message with a web link offers « Copy link », which c
     })
   expect(await rightClick()).toBe(true)
 
-  // Two items, two labels
   await expect(screen.getByTestId('message-copy-link')).toContainText(
     'Copy message link'
   )
@@ -100,8 +92,6 @@ test('the rows of « Download » with Twake Drive each show an icon', async ({
   browser,
   screen
 }) => {
-  // Twake Drive is not in the stack: the rows are only there when it is.
-  // Written for the nightly run, not run locally (docs/e2e.md).
   const name = `Download icons ${String(Date.now())}`
   await createRoom(name, 'a picture follows')
   await signIn({ app, browser, screen })

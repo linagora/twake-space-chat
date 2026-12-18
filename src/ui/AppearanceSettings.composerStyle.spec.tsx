@@ -16,14 +16,6 @@ import { AppearanceSettings } from './AppearanceSettings'
 import { ConversationComposer } from './ConversationComposer'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Settings › Appearance, the composer (need of Clément, 2026-11-13): two
- * choices, Modern (one row of small tools under the field, the default) and
- * Compact (one row: « + », the field with its tools, a round Send; replaces
- * Classic, need of 2026-12-16). The choice is kept in the account, and the
- * composer of the room follows it without a reload.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -51,7 +43,6 @@ afterEach(() => {
 })
 
 beforeAll(() => {
-  // jsdom has no media queries: none matches
   Object.assign(window, {
     matchMedia: (query: string) => ({
       matches: false,
@@ -131,11 +122,9 @@ const renderSettings = (
   return { repository, analytics }
 }
 
-/** The real composer: the previews of the settings draw one too, inert. */
 const inRoom = (testId: string): HTMLElement[] =>
   screen.queryAllByTestId(testId).filter(el => !el.closest('[inert]'))
 
-/** The two choices are radios, found by their test id once the page is up. */
 const group = (): Promise<HTMLElement> =>
   screen.findByTestId('composer-style-new')
 const radio = (choice: 'new' | 'compact'): HTMLInputElement =>
@@ -156,8 +145,6 @@ describe('the composer in Settings › Appearance', () => {
     renderSettings()
     await group()
 
-    // The name of a card is its label; its preview is drawn, not read
-    // (2026-11-14): one word each, so one line
     const choicesGroup = radio('new').closest<HTMLElement>(
       '[role="radiogroup"]'
     )
@@ -226,7 +213,6 @@ describe('the composer in Settings › Appearance', () => {
   })
 })
 
-/** « + » of the room stands outside the field in Compact, inside it in Modern. */
 const plusIsOutsideField = (): boolean => {
   const plus = inRoom('composer-attach')
   return (

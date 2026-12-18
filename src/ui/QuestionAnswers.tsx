@@ -9,21 +9,11 @@ import { answerWord, type YesOrNo } from './answerWords'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/**
- * Where the answer the buttons sent is. Sent, it waits until it closes the
- * question. Failed: `unsentId` is the message the timeline keeps, that the
- * retry sends again; null when it keeps none.
- */
 type Answering =
   | { step: 'idle' }
   | { step: 'sending' }
   | { step: 'failed'; answer: YesOrNo; unsentId: string | null }
 
-/**
- * « Oui » and « Non » under the open question of the assistant of the user,
- * or of the creator: a click sends the answer as the user would type it, so
- * encrypted as any message of the room.
- */
 export function QuestionAnswers({
   roomId,
   question
@@ -40,7 +30,6 @@ export function QuestionAnswers({
   )
 }
 
-/** `answerOnce`, then `onSent` when the answer went out. */
 async function answerAndTrack<R extends { ok: boolean }>(
   question: OpenQuestion,
   sendAnswer: () => Promise<R>,
@@ -77,7 +66,6 @@ function AnswerButtons({
   const send = async (answer: YesOrNo): Promise<void> => {
     setAnswering({ step: 'sending' })
     const text = answerWord(answer, findPreferredLanguage(lang))
-    // Another tab sent it: the timeline closes the question
     const result = await answerAndTrack(
       question,
       () => app.messages.sendMessage(roomId, text, { input: 'pointer' }),
@@ -95,7 +83,6 @@ function AnswerButtons({
     }
   }
 
-  // The message the timeline keeps goes again, not a second answer
   const retry = async (
     answer: YesOrNo,
     unsentId: string | null
@@ -115,7 +102,6 @@ function AnswerButtons({
     )
     if (result.ok || result.error === 'already_answered') return
     setAnswering(
-      // Sent or dropped from the timeline meanwhile: the buttons are free
       result.error === 'room_not_found'
         ? { step: 'idle' }
         : { step: 'failed', answer, unsentId }
@@ -127,7 +113,6 @@ function AnswerButtons({
       label={t('assistant.answersLabel')}
       yesLabel={t('assistant.answerYes')}
       noLabel={t('assistant.answerNo')}
-      // A failed answer leaves its retry only: another would go as well
       isDisabled={answering.step !== 'idle'}
       failure={
         answering.step === 'failed'

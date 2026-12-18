@@ -50,7 +50,6 @@ test('indexes a message sent from here once the server gave its id (#459)', asyn
     '~txn',
     EventStatus.SENDING
   )
-  // Saved with the others of the same moment, not at once
   expect(saveEntries).not.toHaveBeenCalled()
   await jest.advanceTimersByTimeAsync(100)
   expect(saveEntries).toHaveBeenCalledTimes(1)
@@ -105,7 +104,6 @@ test('saves the messages of one moment in a single write', async () => {
   jest.useRealTimers()
 })
 
-/** An index kept in memory, searched by the words of the text. */
 const memoryIndex = (): SearchIndex & { found: () => string[] } => {
   const entries = new Map<string, string>()
   return {
@@ -122,7 +120,6 @@ const memoryIndex = (): SearchIndex & { found: () => string[] } => {
   }
 }
 
-/** A room holding one message of someone else, indexed, and its deletion sent from here. */
 const deletionFromHere = async (): Promise<{
   index: ReturnType<typeof memoryIndex>
   succeed: () => void
@@ -149,7 +146,6 @@ const deletionFromHere = async (): Promise<{
   await jest.advanceTimersByTimeAsync(100)
   expect(index.found()).toEqual(['$m'])
 
-  // What the SDK tells of a deletion shown before the server answers
   const echo = new MatrixEvent({
     type: EventType.RoomRedaction,
     room_id: ROOM_ID,

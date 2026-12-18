@@ -1,11 +1,9 @@
-/** What the spec accepts as an `order` of `m.space.child`. */
 const VALID_ORDER = /^[\x20-\x7E]{1,50}$/
 
 function compare<T extends string | number>(a: T, b: T): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
-/** The part of an entry of `/hierarchy` the order reads. */
 interface HierarchyEntry {
   room_id: string
   children_state: readonly {
@@ -15,11 +13,6 @@ interface HierarchyEntry {
   }[]
 }
 
-/**
- * The children of a space in the order of the spec (« Ordering of children
- * within a space »): a valid `order` first, by code point; then the time of
- * their `m.space.child`; then the room id.
- */
 export function orderSpaceChildren<T extends HierarchyEntry>(
   rooms: readonly T[],
   spaceId: string

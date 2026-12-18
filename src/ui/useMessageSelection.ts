@@ -25,7 +25,6 @@ interface Selection {
   areFiles: boolean
 }
 
-/** What the ticked messages allow; pure, so it is read without rendering. */
 function readSelection(
   messages: readonly Message[],
   ids: ReadonlySet<string>,
@@ -44,12 +43,10 @@ function readSelection(
     files,
     deletable: chosen.filter(message => message.isOwn || canRedact),
     unpin: count > 0 && chosen.every(message => pinnedIds.has(message.id)),
-    // « 5 files » when every message ticked is one
     areFiles: count > 0 && files.length === count
   }
 }
 
-/** The text copied for one message: author and stamp, then its words. */
 function copiedLine(message: Message, stamp: string): string {
   const body = message.text === '' ? message.attachment?.name : message.text
   return `${message.senderName}, ${stamp}\n${body ?? ''}`
@@ -72,7 +69,6 @@ function fail(ctx: Context, error: Parameters<typeof describeError>[1]): void {
   )
 }
 
-/** Copies the ticked messages (author and time, timeline order). */
 async function copySelected(ctx: Context): Promise<void> {
   const { t, lang, clock } = ctx
   ctx.track('copy')
@@ -134,7 +130,6 @@ async function removeSelected(ctx: Context): Promise<void> {
   ctx.onDone()
 }
 
-/** Escape leaves the mode, except while a dialog is open. */
 function useEscapeToLeave(isBlocked: boolean, onDone: () => void): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -147,17 +142,6 @@ function useEscapeToLeave(isBlocked: boolean, onDone: () => void): void {
   }, [isBlocked, onDone])
 }
 
-/**
- * State and actions of the message selection bar: what the ticked messages
- * allow (forward, download, pin or unpin, delete), the bulk actions with their
- * tracking, the open dialog, the focus of the bar and Escape to leave.
- *
- * How it works: everything derived is computed during render from the props
- * and two queries (permissions, pins); the one local state is the open dialog.
- * An Effect focuses the bar once, another (`useEscapeToLeave`) listens to
- * Escape on the window.
- * Used by: MessageSelectionBar.
- */
 export function useMessageSelection({
   roomId,
   messages,
@@ -165,7 +149,6 @@ export function useMessageSelection({
   onDone
 }: {
   roomId: string
-  /** Every message of the list, in timeline order. */
   messages: readonly Message[]
   ids: ReadonlySet<string>
   onDone: () => void
@@ -190,7 +173,6 @@ export function useMessageSelection({
   const bar: RefObject<HTMLDivElement | null> = useRef(null)
   const selection = readSelection(messages, ids, permissions, pins)
 
-  // The menu that started the mode is gone: the focus comes here
   useEffect(() => {
     bar.current?.focus()
   }, [])

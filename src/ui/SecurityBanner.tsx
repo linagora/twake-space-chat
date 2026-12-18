@@ -16,11 +16,8 @@ import { useChatApp } from './chatAppContext'
 import { deviceSecurityQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
-// One unlock per account and page: React StrictMode runs effects twice
-/** An unlock this fast, as on each reload of a verified device, shows nothing. */
 const UNLOCKING_DELAY_MS = 1500
 
-/** Whether the user closed the warning of this account on this device. */
 function readDismissed(accountKey: string): boolean {
   try {
     return (
@@ -34,10 +31,6 @@ function readDismissed(accountKey: string): boolean {
 
 const unlocks = new Map<string, Promise<UnlockDeviceOutcome | null>>()
 
-/**
- * Unlocks the device with the key the vault keeps (DECISION.md D14), and
- * tells when this device still cannot read everything, and how to fix it.
- */
 export function SecurityBanner(): ReactElement {
   return (
     <>
@@ -85,8 +78,6 @@ function DeviceBanner(): ReactElement | null {
         )
       }
       const result = await unlocks.get(accountKey)
-      // The messages can be read now: show them, and the state of the
-      // device read after the unlock, never the one read before it
       await refreshAccount(queryClient, accountKey)
       if (!isCurrent) return
       setOutcome(result ?? null)
@@ -110,7 +101,6 @@ function DeviceBanner(): ReactElement | null {
     outcome?.status === 'verified_from_vault' ||
     outcome?.status === 'set_up'
   ) {
-    // Nothing to see: announced to screen readers only
     return (
       <span
         role="status"
@@ -150,8 +140,6 @@ function DeviceBanner(): ReactElement | null {
                 {t('security.verify')}
               </Button>
             ) : isEmbedded() ? null : (
-              // No device and no key can unlock the account: the reset of its
-              // identity, confirmed in its section, is the only way out
               <Button
                 color="inherit"
                 size="small"

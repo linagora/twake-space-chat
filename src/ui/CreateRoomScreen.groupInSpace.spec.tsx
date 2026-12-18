@@ -10,13 +10,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 
 import { CreateRoomView } from './CreateRoomScreen'
 
-// Need of 2026-11-28 (Clément, after a ui-auditor run): the item of the menu
-// of a space row reads « New group », the space being the context; the group
-// creation it opens (`?parent=<space>`) names the space in its title instead:
-// « New group in <space> » / « Nouveau groupe dans <space> », on one line,
-// the way the hub of a space reads « Create in <space> » (D822). A space not
-// known yet keeps the plain title, as the hub does.
-
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
@@ -37,7 +30,6 @@ const LONG_NAME =
 function render(
   search: string,
   lang: 'en' | 'fr' = 'en',
-  /** How long the homeserver takes to say what each space allows. */
   permissionsDelayMs = 0
 ): void {
   mockSearch = search
@@ -88,10 +80,6 @@ describe('the title of the group creation opened in a space', () => {
     ).toBeTruthy()
   })
 
-  // CI of v0.23.0 and v0.23.1 (2026-11-29): on a starved runner the spaces
-  // came after the 1 s findBy waits by default, and the title was read
-  // before it named the space. A slow homeserver is the same wait: the title
-  // still names the space once it answers. Fake clock: no real 1.5 s spent.
   it('names the space once a slow homeserver says what it allows', async () => {
     jest.useFakeTimers()
     render(`parent=${encodeURIComponent(ALPHA)}`, 'en', 1500)

@@ -29,7 +29,6 @@ jest.mock('react-router', () => ({
 }))
 
 jest.mock('./useI18n', () => ({
-  // Keys come back as they are, with the count when one is given
   useI18n: () => ({
     t: (key: string, options?: { smart_count?: number }) =>
       options?.smart_count === undefined
@@ -94,11 +93,9 @@ interface Options {
   permissions?: Partial<RoomPermissions>
   description?: string | null
   isOpenToAll?: boolean
-  /** Messages of the rooms, as the room list knows them. */
   messages?: Record<string, ReturnType<typeof aMessage>[]>
   unread?: Record<string, number>
   onOpenInfo?: () => void
-  /** False: the room list does not know the joined channels yet. */
   isListed?: boolean
 }
 

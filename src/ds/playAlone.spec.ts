@@ -28,9 +28,6 @@ describe('playAlone', () => {
   })
 })
 
-// Sentry 407: a browser that cannot play a sound rejects play() with a
-// NotSupportedError, which nobody caught. The caller is told instead; a play
-// interrupted by a pause (AbortError) is no failure to tell.
 const rejecting = (name: string): HTMLAudioElement => {
   const element = new Audio()
   jest

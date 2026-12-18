@@ -25,7 +25,6 @@ export interface RenderedForum {
   analytics: InMemoryAnalytics
 }
 
-/** What jsdom lacks and the screens ask the window for. */
 export function stubForumBrowser(): void {
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -43,20 +42,13 @@ export function stubForumBrowser(): void {
   Element.prototype.scrollIntoView = () => undefined
 }
 
-/**
- * Renders a screen of the forum in the app of the in-memory fakes. The forum
- * room is `FORUM_ROOM`; `rootsOf` are the ids of posts whose root event the
- * room also holds, as a thread root, so that their replies can be read and
- * written.
- */
 export function renderForum(
   ui: ReactElement,
   options: {
     forum?: Forum
     lang?: 'en' | 'fr'
-    /** The root events of the room: a post is the root of a thread. */
+    roomManagement?: InMemoryRoomManagement
     roots?: readonly { id: string; text: string }[]
-    /** Thread replies, by the id of the post. */
     replies?: Readonly<Record<string, readonly { id: string; text: string }[]>>
   } = {}
 ): RenderedForum {
@@ -85,7 +77,7 @@ export function renderForum(
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
     ...chatPorts(repository),
-    roomManagement: new InMemoryRoomManagement(ME),
+    roomManagement: options.roomManagement ?? new InMemoryRoomManagement(ME),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,

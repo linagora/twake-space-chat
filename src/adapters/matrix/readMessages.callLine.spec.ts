@@ -1,11 +1,3 @@
-// The call event of the caller is one line of the conversation (Clément,
-// 2026-11-13, D682; names in src/domain/callLine.spec.ts). A call of which a
-// line exists is not shown a second time by the inferred « missed call » of
-// D577. The event is written in the clear by anyone in the room, so a line
-// counts only when it answers a ring of the same person. For a reader who is
-// not the caller (D682): where D577 lists the ring, the line is « Missed »
-// whatever answered_ts says and the ring stays hidden; where it does not, a
-// line with answered_ts is answered and one without is hidden.
 import {
   ConditionKind,
   EventType,
@@ -21,7 +13,6 @@ const PIERRE = '@pierre:twake.app'
 const BOB = '@bob:twake.app'
 const CALL = 'app.twake.chat.call'
 
-/** The content of a call event that answers the ring `ringId`. */
 const about = (
   ringId: string,
   content: Record<string, unknown>
@@ -178,7 +169,6 @@ describe('readMessages, a call line', () => {
         }
       })
     )
-    // its ring is missed as D577 says, there is no line
     expect(idsOf(room)).toEqual(['$ring'])
   })
 
@@ -243,15 +233,12 @@ describe('readMessages, a call line', () => {
   })
 })
 
-// Anyone in the room may send this event: it is read only as the line of the
-// call it names, written by the one who rang
 describe('readMessages, a call line nobody vouches for', () => {
   it('is ignored when the ring it names is not in the room, and hides nothing', async () => {
     const room = await roomWith(
       ring('$ring'),
       callEvent('$c', PIERRE, about('$ghost', MISSED_LINE))
     )
-    // the inferred missed call of the real ring is still there
     expect(idsOf(room)).toEqual(['$ring'])
   })
 
@@ -310,8 +297,6 @@ describe('readMessages, a call line nobody vouches for', () => {
   })
 })
 
-// A line with no answer is « missed » for the one who was rung, but only
-// where D577 says that person missed that ring
 describe('readMessages, a line nobody answered, for the one who was rung', () => {
   const unanswered = (...before: MatrixEvent[]): Promise<Room> =>
     roomWith(

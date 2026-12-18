@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// « / » lists the block formats (Quentin, 2026-11-25, as BlockNote or
-// Notion; asked by Clément): at the start of a line, outside a code block,
-// Code block, Quote, Bulleted list and Numbered list, filtered by what
-// follows the « / » (a case-insensitive prefix of the label). At the start
-// of the message the bot commands follow the formats in the same list;
-// elsewhere the formats alone; with no bot too. A pick removes « /query »
-// and applies the format as its toolbar button does (the code card of D35,
-// « > », « - », « 1. »); nothing is sent.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -41,8 +33,6 @@ const formatting = {
   }
 }
 
-// The commands of a bot, as ConversationComposer offers them (MSC4332): a
-// « /word » at the very start of the message
 const commands: ComposerTrigger = {
   kind: 'command',
   label: 'Commands',
@@ -85,7 +75,6 @@ const typeInto = (value: string): void => {
   fireEvent.input(field())
 }
 
-/** The labels of the options listed, in their order. */
 const offered = (): string[] =>
   within(screen.getByRole('listbox'))
     .getAllByRole('option')

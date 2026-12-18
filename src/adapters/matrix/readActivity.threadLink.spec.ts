@@ -8,11 +8,6 @@ import {
 import { readActivity } from './readActivity'
 import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
-// A mention, or a reaction on a message of the user, whose message is a reply
-// in a thread: the Activity row opens that thread at the message
-// (`?thread=<root>&event=<id>`), so the row knows the root of its thread. In
-// the main timeline it opens the message alone, and knows no thread.
-
 const ALICE = '@alice:twake.app'
 
 const mentioning = (
@@ -37,7 +32,6 @@ const reactionOn = (eventId: string, ts = 20): MatrixEvent =>
     }
   })
 
-/** A room whose thread `$root` (of Alice) holds these replies, after the main messages. */
 async function activityOf({
   main = [],
   replies = []

@@ -19,7 +19,6 @@ export type SetContactsVisibility = (
   input: InputMethod
 ) => Promise<Result<'request_failed'>>
 
-/** The user chooses who sees their e-mail and phone (D78). */
 export function makeSetContactsVisibility(deps: {
   contactsVisibility: ContactsVisibilityStore
   analytics: Analytics

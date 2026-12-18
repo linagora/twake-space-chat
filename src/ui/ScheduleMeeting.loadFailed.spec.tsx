@@ -19,13 +19,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { ChatAppProvider } from './chatAppContext'
 import { useScheduleMeeting } from './useScheduleMeeting'
 
-/*
- * « Schedule a meeting » (D672) when the code of its dialog does not load (a
- * tab older than the deployment): the notice of the failed panel, and the end
- * of the form tracked as cancelled, nobody invited (mutator on #1050,
- * 2026-11-07). Its own file: the chunk fails for the whole file.
- */
-
 jest.mock('./MeetingDialog', () => {
   throw new Error('Loading chunk failed')
 })
@@ -33,7 +26,6 @@ jest.mock('./MeetingDialog', () => {
 const ROOM = '!room:twake.test'
 const CALENDAR = 'https://twake.test/calendar'
 
-/** The « + » item of the composer, as the composer draws it. */
 function Host(): ReactElement {
   const meeting = useScheduleMeeting(ROOM, () => undefined)
   return (
@@ -58,8 +50,6 @@ function renderHost(): InMemoryAnalytics {
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,
-    // The stack of the workplace: the form shows in a dialog of Chat, whose
-    // code is what fails to load (without it, a tab opens at once)
     meetingScheduler: new InMemoryMeetingScheduler()
   })
   render(
@@ -92,7 +82,6 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-/** « Schedule a meeting » chosen, its notice of failure closed. */
 async function chooseThenClose(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: 'Schedule a meeting' }), {
     detail: 1
@@ -131,7 +120,6 @@ it('opens no tab of Calendar when the user closes the notice', async () => {
 
   await chooseThenClose()
 
-  // The user gave up: nothing goes on in a tab, no link offered either
   expect(open).not.toHaveBeenCalled()
   expect(screen.queryByRole('link')).toBeNull()
 })

@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// Feedback 2026-11-19: the window of a thread is titled like a chat, by what
-// it is about (the root message, large), with « Thread » small under it.
 import { act, fireEvent, screen } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 
@@ -131,8 +129,6 @@ describe('the window of a thread, titled by its root message', () => {
           screen.queryByTestId(testId) ?? screen.getByTestId('pane-header')
         )
 
-        // Menu is hidden while folded: the header press then counts once, the
-        // close button must never fold or open anything
         if (testId === 'thread-close') {
           expect(onToggleFolded).not.toHaveBeenCalled()
         }

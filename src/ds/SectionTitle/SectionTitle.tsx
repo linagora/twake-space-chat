@@ -1,5 +1,3 @@
-// Local design system: the title of a group in a list, light, without the
-// band of `ListSubheader`. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
@@ -10,18 +8,11 @@ import { CHEVRON_TURN } from '@/ds/motion'
 
 export interface SectionTitleProps {
   children: string
-  /**
-   * A group that folds: the title is the button that folds it, its state
-   * in `aria-expanded` (the « disclosure » of the WAI), the chevron at the
-   * end as on a space.
-   */
   expander?: { isOpen: boolean; onToggle: () => void }
-  /** What is unread in the group: shown while it is folded. */
   unread?: {
     count: number
     hasMention: boolean
     label: string
-    /** Followed threads have unread replies: an icon, named so. */
     threadLabel?: string
   }
 }

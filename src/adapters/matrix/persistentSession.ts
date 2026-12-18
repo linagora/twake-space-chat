@@ -1,9 +1,7 @@
 import { type MatrixCredentials } from './matrixLogin'
 
-/** The error of a start whose saved key cannot be opened: the keys are lost. */
 export const STORE_KEY_UNREADABLE = 'store_key_unreadable'
 
-/** Where the sealed session lives: IndexedDB in the app, a map in tests. */
 export interface SessionVault {
   get: (key: string) => Promise<unknown>
   set: (key: string, value: unknown) => Promise<void>
@@ -22,15 +20,12 @@ function sessionId(userId: string): string {
   return `session:${userId}`
 }
 
-// Before multi-account, one session per homeserver
 function legacySessionId(homeserverUrl: string): string {
   return `session:${homeserverUrl}`
 }
 
-/** The accounts of this browser, in the order they were added. */
 interface AccountList {
   userIds: string[]
-  /** The account on screen; the first one when it is gone. */
   active: string | null
 }
 
@@ -62,10 +57,6 @@ function isAccountList(value: unknown): value is AccountList {
   )
 }
 
-/**
- * The key of the browser: AES-GCM, not extractable, so that the page can use
- * it and nothing can read it out of IndexedDB.
- */
 async function keyOf(
   vault: SessionVault,
   create: boolean
@@ -73,8 +64,6 @@ async function keyOf(
   const existing = await vault.get(KEY_ID)
   if (isKey(existing)) return existing
   if (!create) return null
-  // ponytail: two tabs creating it at once keep the last; the other's session
-  // no longer opens and that tab signs in again through the SSO
   const key = await crypto.subtle.generateKey(
     { name: 'AES-GCM', length: 256 },
     false,
@@ -89,8 +78,6 @@ async function readList(vault: SessionVault): Promise<AccountList> {
   return isAccountList(list) ? list : { userIds: [], active: null }
 }
 
-// ponytail: read, change, write; two tabs adding an account in the same
-// instant keep one, the other is added again at its next sign-in
 async function changeList(
   vault: SessionVault,
   change: (list: AccountList) => AccountList
@@ -121,17 +108,10 @@ async function unseal(
     const value: unknown = JSON.parse(new TextDecoder().decode(plain))
     return isCredentials(value) ? value : null
   } catch {
-    // Another key sealed it: sign in again
     return null
   }
 }
 
-/**
- * The Matrix sessions of this browser, one per account, kept when its tabs
- * close (DECISION.md D72): sealed with the key of the browser, checked with
- * `whoami` before use, removed at sign-out. A new account is added after the
- * others; the first one becomes the active one.
- */
 export async function storePersistentSession(
   vault: SessionVault,
   credentials: MatrixCredentials
@@ -163,10 +143,6 @@ export interface PersistentSessions {
   active: string | null
 }
 
-/**
- * Every session of this browser, and the account on screen. The session of
- * `legacyHomeserverUrl`, kept before multi-account, joins the list.
- */
 export async function readPersistentSessions(
   vault: SessionVault,
   legacyHomeserverUrl?: string
@@ -196,12 +172,10 @@ export async function readPersistentSessions(
       : (accounts[0]?.userId ?? null)
     return { accounts, active }
   } catch {
-    // The storage is gone: sign in again
     return { accounts: [], active: null }
   }
 }
 
-/** The account the next page opens on. */
 export async function saveActiveSession(
   vault: SessionVault,
   userId: string
@@ -211,7 +185,6 @@ export async function saveActiveSession(
   )
 }
 
-/** Forgets the session of one account; the others stay. */
 export async function forgetPersistentSession(
   vault: SessionVault,
   userId: string
@@ -223,7 +196,6 @@ export async function forgetPersistentSession(
   })).catch(() => undefined)
 }
 
-/** The key of the crypto store of a device, wrapped by the key of the browser. */
 export interface StoreKeyDevice {
   homeserverUrl: string
   userId: string
@@ -236,18 +208,10 @@ function storeKeyId(device: StoreKeyDevice): string {
   return `store-key:${device.homeserverUrl}:${device.userId}:${device.deviceId}`
 }
 
-// As Element Web does: the account and the device are authenticated data, so
-// a wrapped key copied under another device does not open
 function storeKeyAad(device: StoreKeyDevice): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(`${device.userId}|${device.deviceId}`)
 }
 
-/**
- * The key of the crypto store of a device (DECISION.md D218): 32 random bytes
- * wrapped by the key of the browser, as Element Web keeps its pickle key.
- * Null when none is saved; throws when it is saved but cannot be opened (the
- * store must never be opened without it).
- */
 export async function readStoreKey(
   vault: SessionVault,
   device: StoreKeyDevice
@@ -273,11 +237,6 @@ export async function readStoreKey(
   }
 }
 
-/**
- * Makes and saves the key of a new device. Null when the browser refuses the
- * storage: the store then stays as it is for the life of the page. Only the
- * owner of the keys store (D19) calls it, so that two tabs never make two.
- */
 export async function createStoreKey(
   vault: SessionVault,
   device: StoreKeyDevice
@@ -320,7 +279,6 @@ function settle<T>(request: IDBRequest<T>): Promise<T> {
   })
 }
 
-/** The vault of the browser, shared by its tabs and its frames. */
 export function indexedDbSessionVault(): SessionVault {
   let db: Promise<IDBDatabase> | null = null
   const open = (): Promise<IDBDatabase> => {

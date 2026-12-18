@@ -3,11 +3,6 @@ import { expected } from '@/domain/expected'
 
 import { readBackgroundEffect } from './background/backgroundChoice'
 
-/**
- * The media of the calls, loaded by the first action that needs it:
- * livekit-client stays out of the first page (npm run budget). Until then
- * there is no call: no tile, no caption, and the keys wait.
- */
 export function lazyCallMedia(
   load: () => Promise<CallMedia> = () =>
     import('./LiveKitCallMedia').then(module => new module.LiveKitCallMedia())
@@ -36,7 +31,6 @@ export function lazyCallMedia(
         return loadedMedia
       },
       (error: unknown) => {
-        // A chunk that failed to load (a new release, the network) is tried again
         loading = null
         throw error
       }
@@ -76,7 +70,6 @@ export function lazyCallMedia(
         loadedMedia => loadedMedia.supportsBackgroundEffect(),
         () => false
       ),
-    // Before the media is loaded the choice is only read from the storage
     backgroundEffect: () => media?.backgroundEffect() ?? readBackgroundEffect(),
     setBackgroundEffect: effect =>
       loaded().then(

@@ -1,5 +1,3 @@
-// Local design system: a pane that takes files dropped on it, with a veil
-// saying so while they are dragged over. Candidate for twake-ui.
 import {
   useRef,
   useState,
@@ -21,18 +19,14 @@ export function DropZone({
   disabled = false,
   children
 }: {
-  /** « Drop to send ». */
   label: string
   onDrop: (files: File[]) => void
-  /** When true the pane takes no drop: no veil, the browser keeps its default. */
   disabled?: boolean
   children: ReactNode
 }): ReactElement {
   const theme = useTheme()
-  // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const [isOver, setIsOver] = useState(false)
-  // dragenter / dragleave fire for every child crossed: count them
   const depth = useRef(0)
   const accepts = (event: DragEvent): boolean => !disabled && hasFiles(event)
 
@@ -69,8 +63,6 @@ export function DropZone({
       }}
     >
       {children}
-      {/* Always there: shown and hidden by a transition, which a file moving
-          over one child after another retargets instead of restarting */}
       <Box
         aria-hidden
         data-testid="drop-overlay"

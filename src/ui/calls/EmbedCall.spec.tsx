@@ -6,10 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { EmbedCall } from './EmbedCall'
 
-// The call over the page of Twake Space (D110) outside a room of the frame:
-// its native view, or the slot of the frame of Meet when the call is drawn
-// there (D657); never both.
-
 let mockFrame: FrameState = 'none'
 let mockCallRoom: string | null = 'r'
 jest.mock('./useCall', () => ({

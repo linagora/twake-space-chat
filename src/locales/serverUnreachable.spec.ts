@@ -6,10 +6,6 @@ import itLocale from './it.json'
 import ru from './ru.json'
 import vi from './vi.json'
 
-// A person whose server does not answer is not said to be an account nobody
-// holds, and the text of an unknown account proposes the deletion only where
-// it can be done: a sentence for each, in the seven languages.
-
 const unreachableIn = (dictionary: { errors: object }): string | undefined =>
   (dictionary.errors as Record<string, string>).server_unreachable
 const unknownIn = (dictionary: { contacts: object }): string | undefined =>
@@ -34,7 +30,6 @@ describe('a person who cannot be reached', () => {
       expect(unreachableIn(dictionary)).not.toBe(unreachableIn(en))
       expect(unknownIn(dictionary)).toContain('%{id}')
       expect(unknownIn(dictionary)).not.toBe(unknownIn(en))
-      // The sentence that proposes the deletion is another one
       expect(unknownIn(dictionary)).not.toBe(dictionary.contacts.unknownUser)
     }
   )

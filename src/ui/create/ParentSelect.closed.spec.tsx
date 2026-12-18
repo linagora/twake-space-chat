@@ -8,13 +8,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { ParentSelect } from './ParentSelect'
 import { NO_PARENT } from './roomForm'
 
-// Bug 2026-12-04: the closed « In the space » field showing « No space » had
-// its text pushed ~40 px right of the field padding, as if a logo were
-// missing: the empty logo slot of the menu row was copied into the field.
-// jsdom has no layout, so the slot is read as what it is in the DOM: an empty
-// aria-hidden box before the name. The logo slot is the only aria-hidden
-// content of a space label.
-
 const spaces = [
   {
     room: aRoom({ id: '!s:t', name: 'Marketing', isSpace: true }),

@@ -14,18 +14,6 @@ import { useI18n } from '../useI18n'
 import { ForumList } from './ForumList'
 import { forumPostsQuery } from './queries'
 
-/**
- * The centre of a forum room, in place of the conversation: the name of the
- * room and how many posts it holds, then the list (search, filters, sorts,
- * posts) with « New post ». While the posts are read it says it loads; a
- * failed read says so and offers « Retry ».
- *
- * How it works: the posts are one TanStack Query, shared with the open post
- * (`ForumPostPane`), so a vote shows in both. What is typed in the search,
- * the filter and the sort are local state of `ForumList`.
- *
- * Used by: ChatPane, for a room whose `isForum` is true.
- */
 export function ForumView({
   roomId,
   roomName,
@@ -36,12 +24,9 @@ export function ForumView({
 }: {
   roomId: string
   roomName: string
-  /** The post shown in the side pane, marked in the list. */
   openPostId: string | null
   onOpenPost: (postId: string, input: InputMethod) => void
-  /** Before the title: the way back to the list on a phone. */
   navigation?: ReactNode
-  /** A press on the title opens the info of the room. */
   onToggleInfo?: () => void
 }): ReactElement {
   const { t } = useI18n()

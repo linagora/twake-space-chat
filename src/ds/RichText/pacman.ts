@@ -1,5 +1,3 @@
-// The drawing of « :v »: a Pac-Man of our own, as an image of the app (no
-// custom emoji on the wire, DECISION.md D955)
 const SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
   '<defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1">' +
@@ -11,20 +9,12 @@ const SVG =
 
 export const PACMAN_SRC = `data:image/svg+xml,${encodeURIComponent(SVG)}`
 
-/** Sized as an emoji, on the line of the words. */
 export const PACMAN_STYLE = {
   width: '1.25em',
   height: '1.25em',
   verticalAlign: 'middle'
 } as const
 
-/**
- * `text` cut at each « :v » or « :V » that starts it or follows a space and
- * ends it or precedes a space (« abc:v » and « :vx » stay): the words
- * between the tokens, one more than there are tokens.
- *
- * Used by: PacmanText, pacmanHtml.
- */
 export function splitPacman(text: string): string[] {
   return text.split(/(?<=^|\s):[vV](?=\s|$)/)
 }

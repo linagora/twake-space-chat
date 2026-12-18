@@ -12,10 +12,6 @@ import { useChatApp } from './chatAppContext'
 import { invitesQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The invitations from another server, above the room list: the person joins
- * or declines them, those of the own server are joined at once (D556).
- */
 export function InvitesSection(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -24,8 +20,6 @@ export function InvitesSection(): ReactElement | null {
   const { data: invites = [], isSuccess } = useQuery(
     invitesQuery(app, accountKey)
   )
-  // The invitations of the first answer are just there; one that arrives
-  // after it unfolds (D34). Set once, while rendering, as the answer lands.
   const [first, setFirst] = useState<ReadonlySet<string> | null>(null)
   if (isSuccess && first === null) {
     setFirst(new Set(invites.map(invite => invite.roomId)))
@@ -83,7 +77,6 @@ export function InvitesSection(): ReactElement | null {
   )
 }
 
-/** A row that arrived after the first answer unfolds; the others do not. */
 function Unfolding({
   isLate,
   children
@@ -92,7 +85,6 @@ function Unfolding({
   children: ReactElement
 }): ReactElement {
   return isLate ? (
-    // `role="none"`: the row, an item of the list, stays the item of its list
     <Collapse in appear role="none" {...UNFOLD}>
       {children}
     </Collapse>

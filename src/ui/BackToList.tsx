@@ -9,11 +9,6 @@ import { Menu, MenuOpen } from '@/ds/icons'
 
 import { useI18n } from './useI18n'
 
-/**
- * On a phone, where one pane shows at a time: back to the list. The list of
- * conversations, unless another one is given (the sections of the settings).
- * On a large screen only with `wideTo`, where the arrow goes there.
- */
 export function BackToList({
   to = '/',
   label,
@@ -40,10 +35,6 @@ export function BackToList({
   )
 }
 
-/**
- * On a large screen: puts the room list away, or brings it back (a call
- * takes the width it leaves).
- */
 export function ListFoldButton({
   isFolded,
   onToggle

@@ -6,8 +6,6 @@ import { aPerson, renderCreateRoom } from '@/test/renderCreateRoom'
 
 import { CreateRoomView } from './CreateRoomScreen'
 
-// A new direct message: the person first, the room on « Create »
-
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
@@ -123,8 +121,6 @@ describe('a new direct message', () => {
     await pick('Bob')
     fireEvent.click(submit())
     await waitFor(() => {
-      // The room on screen stays the one Create was opened from; the state
-      // names the room made
       expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r:x', {
         replace: true,
         state: { createdRoomId: '!dm-@bob:localhost' }

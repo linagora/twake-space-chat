@@ -9,7 +9,6 @@ import {
 import { isBotMember } from './botCommands'
 import { directPeerGuess } from './roomFlags'
 
-/** The other joined, is invited, or is not loaded yet in a room of two. */
 export function isPeerPresent(room: Room | null, userId: string): boolean {
   const other = room?.getMember(userId)?.membership
   return (
@@ -19,10 +18,6 @@ export function isPeerPresent(room: Room | null, userId: string): boolean {
   )
 }
 
-/**
- * The rooms a space of the user lists as its children: channels, even with
- * no `m.space.parent` of their own. A removed link has an empty content.
- */
 export function spaceChildren(client: MatrixClient): Set<string> {
   return new Set(
     client
@@ -41,13 +36,6 @@ export function spaceChildren(client: MatrixClient): Set<string> {
   )
 }
 
-/**
- * A room of the two of us, class B of D679: a conversation, not a group.
- * Never with a bot, the listener of the suggestions nor the side service (`quietIds`): they
- * are no person; their rooms count only as m.direct or an invitation names
- * them (D98). Made by one of the two, and its history kept among its members
- * (#1445): a third person's room, left behind, is never the conversation.
- */
 export function isUnnamedPairWith(
   room: Room,
   userId: string,
@@ -63,11 +51,6 @@ export function isUnnamedPairWith(
   )
 }
 
-/**
- * The sender of `m.room.create` is what the auth rules bind, in every room
- * version (`creator` of its content is gone from version 11), and the
- * history stays among the members: shared, invited or joined (none = shared).
- */
 function isMadeByOneOf(room: Room, people: string[]): boolean {
   const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
   const sender = state?.getStateEvents(EventType.RoomCreate, '')?.getSender()
@@ -83,17 +66,12 @@ function isMadeByOneOf(room: Room, people: string[]): boolean {
 
 const HISTORY_AMONG_MEMBERS: unknown[] = ['shared', 'invited', 'joined']
 
-/**
- * No name, topic, avatar, space link nor type (space, voice room,
- * broadcast), and invite only: no join rule event is `invite` by the spec.
- */
 function isPlainRoom(room: Room): boolean {
   const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
   const read = (type: string, key: string): unknown =>
     state?.getStateEvents(type, '')?.getContent()[key]
   return (
     PAIR_MARKS.every(([type, key]) => !read(type, key)) &&
-    // A removed link is an event with an empty content
     !state
       ?.getStateEvents(EventType.SpaceParent)
       .some(link => Object.keys(link.getContent()).length > 0) &&
@@ -101,7 +79,6 @@ function isPlainRoom(room: Room): boolean {
   )
 }
 
-/** What makes a room of two a group: its type, name, topic or avatar. */
 const PAIR_MARKS = [
   [EventType.RoomCreate, 'type'],
   [EventType.RoomName, 'name'],

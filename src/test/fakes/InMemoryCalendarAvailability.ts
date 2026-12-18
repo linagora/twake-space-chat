@@ -1,11 +1,9 @@
 import { type CalendarAvailability } from '@/application/ports/CalendarAvailability'
 import { busyUntil } from '@/domain/busyBlock'
 
-/** A calendar of busy blocks by address, that can be broken. */
 export class InMemoryCalendarAvailability implements CalendarAvailability {
   readonly #busy = new Map<string, { start: number; end: number }[]>()
   #isBroken = false
-  /** Every question asked: the addresses and the time. */
   readonly asked: { emails: readonly string[]; now: number }[] = []
 
   setBusy(

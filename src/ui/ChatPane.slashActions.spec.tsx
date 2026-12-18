@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// « / » in the composer of a room also offers the app actions (Clément,
-// 2026-12-09), each only where its other entry point is offered, and runs the
-// same action: « Schedule a meeting » (the « + », Calendar), « Associate a
-// meeting » (the meetings of the room info), « Create a task » (the form of
-// Twake Tasks, with TWAKE_TASKS_URL, an empty draft), « Create a task with the
-// assistant » (an assistant, and a text typed besides the « /query »: the
-// assistant is asked for a task of it, as from the menu of a message, the user
-// as the author; the composer is cleared as after a send and the user goes to
-// the assistant room).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   act,
@@ -41,7 +32,6 @@ import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
 
 const navigate = jest.fn()
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => navigate,
@@ -75,13 +65,9 @@ const info: RoomInfo = {
 }
 
 interface Seed {
-  /** TWAKE_TASKS_URL; absent: unset. */
   tasksUrl?: string
-  /** The assistant of the user; absent: none. */
   bot?: MyBot
-  /** The Calendar of the deployment and its form in Chat; absent: none. */
   calendar?: boolean
-  /** The user may change the meetings of the room; default: yes. */
   canChangeMeetings?: boolean
   isEmbedded?: boolean
 }
@@ -100,7 +86,6 @@ function renderPane(seed: Seed = {}): {
   })
   repository.syncState = 'ready'
   repository.canChangeMeetings = seed.canChangeMeetings ?? true
-  // Who may not change the meetings has no right on the levels either (D905)
   repository.mayChangePowerLevels = seed.canChangeMeetings ?? true
   const analytics = new InMemoryAnalytics()
   const creator = new InMemoryTaskCreator()
@@ -157,7 +142,6 @@ function renderPane(seed: Seed = {}): {
   return { repository, analytics, creator, scheduler }
 }
 
-/** Lets the reads of the pane (the assistant, the rights of the room) come. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
@@ -166,7 +150,6 @@ const settle = (): Promise<void> =>
 const field = (): Promise<HTMLElement> =>
   screen.findByRole('textbox', { name: 'Message' })
 
-/** Types `value` in the composer, the caret at its end. */
 async function typeInto(value: string): Promise<HTMLElement> {
   const input = await field()
   await settle()
@@ -182,7 +165,6 @@ async function typeInto(value: string): Promise<HTMLElement> {
   return input
 }
 
-/** The labels offered after « / », without their group label. */
 const offered = (): string[] =>
   screen
     .queryAllByRole('option')

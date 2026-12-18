@@ -7,29 +7,18 @@ import {
 
 import { ignoreExpected } from '@/domain/expected'
 
-/**
- * The events a room points to (a pin, the card of a meeting): from its
- * timeline when held there, else fetched from the server once and kept.
- * Used by MatrixPins and MatrixRoomMeetings.
- */
 export class RoomEventFinder {
   readonly #client: MatrixClient
-  /** Events out of the timeline, fetched once; by room, then event. */
   readonly #fetched = new Map<string, MatrixEvent>()
 
   constructor(client: MatrixClient) {
     this.#client = client
   }
 
-  /** An event fetched earlier, without a request. */
   fetched(roomId: string, eventId: string): MatrixEvent | undefined {
     return this.#fetched.get(`${roomId}|${eventId}`)
   }
 
-  /**
-   * Asks the server for the event, decrypted if it can be; throws on any
-   * error. With `timeoutMs` a request the network holds ends there.
-   */
   async fetch(
     roomId: string,
     eventId: string,
@@ -50,7 +39,6 @@ export class RoomEventFinder {
     return event
   }
 
-  /** The event, decrypted if it can be; null when the server has none. */
   async find(roomId: string, eventId: string): Promise<MatrixEvent | null> {
     const held =
       this.#client.getRoom(roomId)?.findEventById(eventId) ??

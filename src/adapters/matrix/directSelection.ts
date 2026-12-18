@@ -6,7 +6,6 @@ import { type DirectWorld } from './directWorld'
 import { findLastMessage } from './readMessages'
 import { readDirectFromInvites, readDirectRooms } from './roomFlags'
 
-/** The room with the latest message; one without any comes last. */
 function latestRoom(rooms: Room[]): Room | undefined {
   const sent = (room: Room): number => findLastMessage(room)?.getTs() ?? -1
   return rooms.reduce<Room | undefined>(
@@ -15,11 +14,6 @@ function latestRoom(rooms: Room[]): Room | undefined {
   )
 }
 
-/**
- * A room of m.direct or of an is_direct invitation that holds a message
- * comes first: once D679 migrated a pair, m.direct names its room and an
- * archived room of two with a later message must not take over.
- */
 function chooseRoom(rooms: Room[], flagged: Set<string>): Room | undefined {
   const spoken = rooms.filter(
     room => flagged.has(room.roomId) && findLastMessage(room)
@@ -30,16 +24,9 @@ function chooseRoom(rooms: Room[], flagged: Set<string>): Room | undefined {
 export interface ExistingRoom {
   roomId: string
   isPeerGone: boolean
-  /** Every room of the user that may be the conversation with them. */
   candidates: Room[]
 }
 
-/**
- * The rooms the user is in that may be the conversation with this user: those
- * of m.direct, of an is_direct invitation (m.direct may lack them) and the
- * unnamed rooms of two (a client that never wrote m.direct). `flagged` holds
- * the ids of the first two.
- */
 function candidatesWith(
   client: MatrixClient,
   userId: string,
@@ -70,11 +57,6 @@ function candidatesWith(
   return { flagged, candidates }
 }
 
-/**
- * Rule 1: when no flagged room holds a message, a room of two whose first
- * events hold their is_direct invitation is the original conversation,
- * though m.direct lost it and renames hid the invitation from the sync.
- */
 async function flaggedByHistory(
   client: MatrixClient,
   userId: string,
@@ -99,13 +81,6 @@ async function flaggedByHistory(
   ])
 }
 
-/**
- * The direct room with this user the user is in: the one where the other is
- * `present` first, then `chooseRoom`: `present` when the other
- * joined it, is invited, or is not loaded yet ($LAZY: a person who sent
- * nothing lately) while the room counts two people; else gone (they left,
- * or their leave is out of the sync). Null when the user is in none.
- */
 export async function existingDirectRoom(
   client: MatrixClient,
   userId: string,

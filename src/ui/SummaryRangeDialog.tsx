@@ -13,13 +13,6 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useI18n } from './useI18n'
 
-/**
- * « Custom range… » of the Summarize menu of the header: two dates, From and
- * To, none after today, From not after To. Confirming hands the range to
- * the screen, which opens the assistant on it.
- *
- * Used by: RoomHeaderMenu.
- */
 export function SummaryRangeDialog({
   open,
   onClose,
@@ -31,7 +24,6 @@ export function SummaryRangeDialog({
 }): ReactElement {
   const { t } = useI18n()
   const titleId = useId()
-  // YYYY-MM-DD in the time zone of the user (the format of Sweden is ISO)
   const today = new Date().toLocaleDateString('sv')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')

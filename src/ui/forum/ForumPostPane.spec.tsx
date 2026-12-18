@@ -2,20 +2,16 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Forum } from '@/application/ports/Forum'
+import { computeRole, type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryForum } from '@/test/fakes/InMemoryForum'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { insetFromPane } from '@/test/insets'
 import { FORUM_ROOM, ME, renderForum } from '@/test/renderForum'
 
 import { showToast } from '../toasts'
 import { ForumPostPane } from './ForumPostPane'
 
 jest.mock('../toasts', () => ({ showToast: jest.fn() }))
-
-/*
- * Need (D949, Clément 2026-12-16): a click on a post opens it in the side
- * pane: title, body, « Me too · N » vote, the status, the replies of its
- * thread (the post is a thread root, D3) and a composer that replies in that
- * thread. The status menu shows to whoever may give a status only.
- */
 
 jest.mock('react-router', () => ({
   useNavigate: () => jest.fn(),
@@ -33,7 +29,6 @@ beforeEach(() => {
 
 const POST = '$post1'
 
-/** The forum of one post, « Crash on start », with two replies in its thread. */
 async function open(
   options: {
     isModerator?: boolean
@@ -339,6 +334,183 @@ describe('replying', () => {
     ])
     expect(renderedAs.repository.sentMessages).toEqual([])
     expect(await screen.findByText('I can reproduce this')).toBeTruthy()
+  })
+})
+
+describe('the composer of the post', () => {
+  it('stands off the edges of the pane, as the composer of a room does', async () => {
+    await open()
+    const composer = await screen.findByTestId('composer')
+    const stop = '[data-testid="pane-header"]'
+
+    expect(insetFromPane(composer, 'Left', stop, true)).toBeGreaterThanOrEqual(
+      1
+    )
+    expect(insetFromPane(composer, 'Right', stop, true)).toBeGreaterThanOrEqual(
+      1
+    )
+  })
+})
+
+const member = (userId: string, name: string): RoomMemberDetail => ({
+  userId,
+  name,
+  avatarUrl: null,
+  powerLevel: 0,
+  role: computeRole(0),
+  isInvited: false,
+  isBot: false,
+  isReadOnly: false,
+  isCreator: false,
+  isOwner: false
+})
+
+describe('mentions in the thread of a post', () => {
+  async function openWithPeople(): Promise<
+    Awaited<ReturnType<typeof open>>['renderedAs']
+  > {
+    const roomManagement = new InMemoryRoomManagement(ME)
+    roomManagement.members.set(FORUM_ROOM, [
+      member(ME, 'Me'),
+      member('@alice:test', 'Alice'),
+      member('@bob:test', 'Bob')
+    ])
+    const forum = new InMemoryForum(ME, [FORUM_ROOM])
+    await forum.savePost(FORUM_ROOM, {
+      title: 'Crash on start',
+      kind: 'bug',
+      text: ''
+    })
+    const renderedAs = renderForum(
+      <ForumPostPane roomId={FORUM_ROOM} postId={POST} onClose={close} />,
+      {
+        forum,
+        roomManagement,
+        roots: [{ id: POST, text: 'Crash on start' }]
+      }
+    )
+    await settle()
+    return renderedAs
+  }
+
+  it('« @ » offers the people of the room', async () => {
+    await openWithPeople()
+    const field = await screen.findByRole('textbox', { name: /reply/i })
+
+    typeInto(field, '@al')
+
+    const list = await screen.findByRole('listbox', {
+      name: 'People to mention'
+    })
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map(option => option.textContent)
+        .join(' ')
+    ).toContain('Alice')
+    expect(within(list).queryByText('Bob')).toBeNull()
+  })
+
+  it('a reply with a person picked carries the mention', async () => {
+    const { repository } = await openWithPeople()
+    const field = await screen.findByRole('textbox', { name: /reply/i })
+
+    typeInto(field, '@al')
+    fireEvent.click(
+      within(
+        await screen.findByRole('listbox', { name: 'People to mention' })
+      ).getByRole('option', { name: /Alice/ })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await settle()
+
+    expect(repository.threadReplies).toEqual([
+      expect.objectContaining({
+        roomId: FORUM_ROOM,
+        threadId: POST,
+        mentions: [expect.objectContaining({ userId: '@alice:test' })]
+      })
+    ])
+    expect(repository.threadReplies[0]?.text).toContain('Alice')
+    expect(repository.sentMessages).toEqual([])
+  })
+
+  it('a reply with no one picked carries no mention', async () => {
+    const { repository } = await openWithPeople()
+    const field = await screen.findByRole('textbox', { name: /reply/i })
+
+    typeInto(field, 'Same here')
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await settle()
+
+    expect(repository.threadReplies[0]?.mentions).toEqual([])
+  })
+})
+
+describe('marking a post as done', () => {
+  it('shows the creator of the forum a button that marks the post done, at once', async () => {
+    const { forum } = await open({ isModerator: true })
+    await screen.findByText('Same on my laptop')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as done' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('forum-post-status').textContent).toBe('Done')
+    })
+    expect((await forum.fetchPosts(FORUM_ROOM))[0]?.status).toBe('done')
+  })
+
+  it('shows it to no one who may not give a status', async () => {
+    await open({ isModerator: false })
+    await screen.findByText('Same on my laptop')
+
+    expect(screen.queryByRole('button', { name: 'Mark as done' })).toBeNull()
+  })
+
+  it('is not offered on a post that is done already', async () => {
+    await open({
+      isModerator: true,
+      seed: async forum => {
+        await forum.saveStatus(FORUM_ROOM, POST, 'done')
+      }
+    })
+    await screen.findByText('Same on my laptop')
+
+    expect(screen.queryByRole('button', { name: 'Mark as done' })).toBeNull()
+  })
+
+  it('says so in a toast when the server refuses, and the status stays', async () => {
+    const { forum } = await open({ isModerator: true })
+    forum.saveStatus = () =>
+      Promise.resolve({ ok: false, error: 'request_failed' })
+    await screen.findByText('Same on my laptop')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as done' }))
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ isError: true })
+      )
+    })
+    expect(screen.queryByTestId('forum-post-status')).toBeNull()
+  })
+
+  it('is named « Terminé » in French', async () => {
+    await open({ isModerator: true, lang: 'fr' })
+    await screen.findByText('Same on my laptop')
+
+    expect(
+      await screen.findByRole('button', {
+        name: /^(Marquer comme )?[Tt]erminé$/
+      })
+    ).toBeTruthy()
+  })
+
+  it('has its static test id for the analytics (D651)', async () => {
+    await open({ isModerator: true })
+    await screen.findByText('Same on my laptop')
+
+    expect(screen.getByTestId('forum-mark-done')).toBeTruthy()
   })
 })
 

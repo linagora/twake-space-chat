@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// The composer as Slack draws it (need of 2026-11-13, mockup validated by
-// Clément): the text field on top, one row of small icons under it, in this
-// order: « + », Scribe, « Aa », the smiley, then at the far right the
-// microphone while there is nothing to send, Send once there is. No bar of
-// formats above the field: « Aa » and Scribe unfold their tools in the row,
-// one at a time.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { px } from '@/test/cssPx'
@@ -88,11 +82,9 @@ const button = (name: string): HTMLElement =>
 const field = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Message' })
 
-/** `a` comes before `b` in the page. */
 const isBefore = (a: Node, b: Node): boolean =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-/** The nearest ancestor that scrolls sideways, if any. */
 const scrollingAncestor = (node: HTMLElement): HTMLElement | null => {
   for (let up = node.parentElement; up; up = up.parentElement)
     if (['auto', 'scroll'].includes(getComputedStyle(up).overflowX)) return up
@@ -328,7 +320,6 @@ describe('Composer, its row of tools under the text', () => {
     const controls = ['Attach', 'Scribe', 'Formatting', 'Emoji', 'Record'].map(
       button
     )
-    // One common row, which does not hold the text field
     let common: HTMLElement | null = button('Attach')
     while (common && !controls.every(control => common?.contains(control)))
       common = common.parentElement
@@ -372,11 +363,6 @@ describe('Composer, its row of tools under the text', () => {
   })
 })
 
-// Need of 2026-11-14 (Clément, a screenshot, « tu as abusé sur la taille des
-// icons »): 20 px icons in 28 px buttons were too big. The row draws 20 px
-// icons in 28 px buttons (the icon and 4 px around it), « Aa » letters at
-// 14 px, the divider of the formats at 16 px. Less air between the text and
-// the row, without the row changing height when a tool unfolds.
 const sizeOf = (control: HTMLElement): { width: number; height: number } => {
   const style = getComputedStyle(control)
   return { width: px(style.width), height: px(style.height) }
@@ -409,8 +395,6 @@ describe('Composer, the size of the icons of its row', () => {
     }
   })
 
-  // Optical size (Clément, 2026-11-14): the sparkle fills its box, the other
-  // glyphs do not, so it looks bigger; it is 19 px, its button stays 32 px.
   it('draws Scribe as a 19 px icon in a 32 px button', () => {
     renderComposer(everything())
 
@@ -418,9 +402,6 @@ describe('Composer, the size of the icons of its row', () => {
     expect(sizeOf(button('Scribe'))).toEqual({ width: 32, height: 32 })
   })
 
-  // Optical size (Clément, 2026-11-16): the Send glyph fills its viewBox, so
-  // at 20 px its ink (19.5 px) beats Smiley and Attach (17 px); at 18 px it
-  // matches them. Its button stays 32 px.
   it('draws Send as an 18 px icon in a 32 px button', () => {
     renderComposer(everything())
     typeInto('hello')
@@ -478,15 +459,12 @@ describe('Composer, the size of the icons of its row', () => {
 })
 
 describe('Composer, the air between the text and its row', () => {
-  // jsdom keeps `calc(0.25 * var(--twake-spacing))` as written: the spacing
-  // unit of the theme is 8 px
   const length = (value: string): number => {
     const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
     return spacing ? parseFloat(spacing[1] ?? '0') * 8 : px(value)
   }
   const paddingBottom = (node: HTMLElement): number => {
     const style = getComputedStyle(node)
-    // « top right bottom left » when only the shorthand is resolved
     const shorthand = style.padding.split(' ')
     return length(style.paddingBottom || (shorthand[2] ?? shorthand[0] ?? '0'))
   }
@@ -571,7 +549,6 @@ describe('Composer, on a phone', () => {
 
   it('lets the row scroll sideways when it is too narrow, instead of wrapping or growing', async () => {
     renderComposer(everything())
-    // The row is the expanded composer: the field has the focus
     fireEvent.focus(field())
     await waitFor(() => button('Emoji'))
 
@@ -586,7 +563,6 @@ describe('Composer, on a phone', () => {
 
   it('keeps Send and the microphone out of the scrolling part: only the tools scroll', async () => {
     renderComposer(everything())
-    // The expanded composer: the field has the focus
     fireEvent.focus(field())
     await waitFor(() => button('Scribe'))
     const scroller = scrollingAncestor(button('Attach'))
@@ -614,7 +590,6 @@ describe('Composer, on a phone', () => {
   })
 })
 
-// First non-empty value: jsdom gives '' where the shorthand holds the number.
 const firstSet = (...values: (string | undefined)[]): string =>
   values.find(Boolean) ?? ''
 
@@ -631,17 +606,12 @@ describe('Composer, the text field of the compact layout', () => {
 })
 
 describe('Composer, the band between the messages and the field', () => {
-  // The messages fade out above the composer (PR #1612), so the band over the
-  // field is 8 px, not 16 px; the bottom stays 16 px plus the safe area.
-  // jsdom drops the `padding` shorthand written with calc(), so the left side
-  // cannot be read: the bottom stands for the 16 px that stay around.
   const composer = (): CSSStyleDeclaration =>
     getComputedStyle(screen.getByTestId('composer'))
 
   it('keeps 8 px above the field', () => {
     renderComposer(everything())
 
-    // one spacing unit of the theme, 8 px
     expect(composer().paddingTop).toBe('var(--twake-spacing)')
   })
 

@@ -2,13 +2,6 @@ import { answer } from '@/test/http'
 
 import { RemoteTomPeople } from './RemoteTomPeople'
 
-/*
- * The card of a person of another server: their e-mail, phone and the
- * visibility they chose live on the ToM of THEIR server, which knows their
- * address book. The own ToM knows nothing of them. The client registers at
- * that ToM with a Matrix OpenID token (Identity Service API v2,
- * /account/register), never with its access token.
- */
 const BOB_ID = '@bob:twake.app'
 const TOM = 'https://tom.twake.app'
 const OPENID = {

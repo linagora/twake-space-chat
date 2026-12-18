@@ -39,7 +39,6 @@ describe('InMemoryRoomManagement', () => {
         return Promise.resolve()
       },
       seenListed: () => Promise.resolve(),
-      // The fake keeps no allow list: a restricted room allows the spaces that list it
       joinRulesOf: roomId => {
         const { joinRule } = fake.access.get(roomId) ?? { joinRule: 'invite' }
         const restricted = joinRule === 'other'

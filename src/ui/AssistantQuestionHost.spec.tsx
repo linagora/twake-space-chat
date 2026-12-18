@@ -16,7 +16,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { ChatAppProvider } from './chatAppContext'
 
-// react-router is ES modules only: a stand-in with the path of the test
 let mockPath = '/'
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: mockPath }),
@@ -48,7 +47,6 @@ const QUESTION: AskedQuestion = {
   title: 'Call with Michel'
 }
 
-/** The app with an assistant whose room is `ROOM`; `ask` plays the worker. */
 async function renderHost(
   options: {
     path?: string
@@ -120,7 +118,6 @@ async function renderHost(
     repository,
     sendMessage,
     askers: () => askedBy,
-    // One question per room, as the worker tells them
     ask: (...questions) => {
       act(() => {
         for (const [room, listener] of listeners) {
@@ -148,7 +145,6 @@ describe('AssistantQuestionHost', () => {
       await Promise.resolve()
     })
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
-    // Control: another question shows, so the lists were loaded
     closed.ask({ ...QUESTION, questionId: 'q2' })
     expect(await screen.findByTestId('assistant-question-card')).toBeTruthy()
   })
@@ -195,7 +191,6 @@ describe('AssistantQuestionHost', () => {
   it('reads the questions of the assistant and of the creator', async () => {
     const { askers } = await renderHost()
 
-    // Each in its own direct room
     await waitFor(() => {
       expect([...new Set(askers())].sort()).toEqual(
         ['@creator:t', BOT.userId].sort()
@@ -217,7 +212,6 @@ describe('AssistantQuestionHost', () => {
     })
 
     const card = await screen.findByTestId('assistant-question-card')
-    // Nothing of the question, no answer to a question the user cannot see
     expect(screen.getByTestId('question-title').textContent).toBe(
       'assistant.questionCard.generic'
     )
@@ -313,7 +307,6 @@ describe('AssistantQuestionHost', () => {
     ask(QUESTION)
     await screen.findByTestId('assistant-question-card')
 
-    // Not from outside the card
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByTestId('assistant-question-card')).toBeTruthy()
     fireEvent.keyDown(screen.getByTestId('question-card-open'), {
@@ -338,7 +331,6 @@ describe('AssistantQuestionHost', () => {
     Object.defineProperty(navigator, 'locks', {
       configurable: true,
       value: {
-        // This tab is second in line: the lock is never given to it
         request: (name: string) => {
           holders.push(name)
           return new Promise<void>(() => undefined)
@@ -418,13 +410,7 @@ describe('AssistantQuestionHost', () => {
     expect(screen.queryByTestId('assistant-question-card-behind')).toBeNull()
   })
 
-  /*
-   * Need of 2026-12-03 (docs/assistant-analytics-plan.md C1): the events of a
-   * question tell a suggestion of a meeting from the others, by `kind`, and
-   * nothing else of the question: no text, no title, no id.
-   */
   describe('the kind of the question in its events', () => {
-    // The marks of the answers given by the tests before
     beforeEach(() => {
       localStorage.clear()
     })

@@ -25,14 +25,6 @@ import { withToasts } from '@/test/withToasts'
 import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-09 (Clément): « every feature, button and action is
- * tracked ». Each control of a room (header and its « … » menu, timeline with
- * a message of the user and one of another, the row shown on hover, the « … »
- * menu of a message, the composer and its menus) has its own static test id,
- * shared by the repeated rows, and none names a person or a room.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -50,7 +42,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// Lowercase letters only: an id built from them would pass as a static one
 const ME = '@quillon:zorghs'
 const PEER = '@vexmira:zorghs'
 const ROOM = '!zorgid:zorghs'
@@ -79,7 +70,6 @@ const INFO: RoomInfo = {
   notificationLevel: 'all'
 }
 
-/** A desktop: MUI reads the breakpoints through matchMedia. */
 function atDesktop(): void {
   window.matchMedia = jest.fn().mockImplementation((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
@@ -177,10 +167,6 @@ const settle = (): Promise<void> =>
     await new Promise(resolve => setTimeout(resolve, 0))
   })
 
-/**
- * Opens a menu or picker by its button: the layers MUI added to the page,
- * where what it shows is drawn.
- */
 async function openBy(name: string): Promise<Element[]> {
   const before = new Set(document.body.children)
   const [button] = screen.getAllByRole('button', { name })
@@ -195,7 +181,6 @@ describe('the controls of a room', () => {
   it('every control of the header, the timeline and the composer has its own static test id', async () => {
     await renderRoom()
 
-    // The room is on screen, or the check below would prove nothing
     expect(screen.getByRole('button', { name: 'info.more' })).toBeTruthy()
     expect(controlsWithoutOwnId(document.body)).toEqual([])
   })

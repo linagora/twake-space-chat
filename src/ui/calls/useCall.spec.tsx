@@ -68,7 +68,6 @@ describe('who draws again while a call goes on', () => {
 
 describe('how a call is joined when the user chose nothing', () => {
   test('the microphone on, the camera off (decision of 2026-11-16)', () => {
-    // Every way in (button, ring) carries it: CallView no longer asks later
     expect(joinChoice()).toEqual(
       expect.objectContaining({ withMicrophone: true, withCamera: false })
     )

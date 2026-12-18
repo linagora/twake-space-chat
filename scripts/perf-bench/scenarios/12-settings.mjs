@@ -1,4 +1,3 @@
-// Settings: every section and the heavy controls (inventory section L).
 import { APP } from '../lib.mjs'
 
 const SECTIONS = [
@@ -14,7 +13,6 @@ const SECTIONS = [
   'about'
 ]
 
-/** The settings page, quiet, on its first section. */
 async function openSettings(page, section = 'account') {
   await page.goto(`${APP}/settings/${section}`)
   await page.getByTestId(`settings-${section}`).waitFor({ timeout: 30_000 })
@@ -41,9 +39,7 @@ export const scenarios = [
     group: 'Settings',
     name: `Open the « ${section} » section`,
     async prepare({ page }) {
-      // Start from another section, so that the click changes the page
       await openSettings(page, section === 'about' ? 'account' : 'about')
-      // The section opened once, unmeasured: its lazy code; then away from it
       await page.getByTestId(`open-${section}`).click()
       await page.getByTestId(`settings-${section}`).waitFor({ timeout: 30_000 })
       await page.waitForTimeout(500)
@@ -101,7 +97,6 @@ export const scenarios = [
     run: () => ({})
   },
 
-  // The heavy controls of Appearance
   {
     group: 'Settings',
     name: 'Switch the theme to dark: repaint',
@@ -130,7 +125,6 @@ export const scenarios = [
         appear: 'html[data-theme="light"]'
       }),
     async reset({ page }, i) {
-      // The last run leaves the choice the browser started with
       await page.getByTestId(i === 3 ? 'theme-system' : 'theme-dark').click()
     }
   },
@@ -143,7 +137,6 @@ export const scenarios = [
       await page.getByTestId('density-comfortable').click()
       await page.waitForTimeout(300)
     },
-    // The previews of the page take the density: more of them are compact
     run: ({ page, measure }) =>
       measure(() => page.getByTestId('density-compact').click(), {
         more: '[data-density="compact"]'
@@ -205,7 +198,6 @@ export const scenarios = [
       )
     },
     async reset({ page }) {
-      // Back to English, as found
       await page.getByTestId('language-select').click()
       await page.getByRole('option', { name: 'English' }).click()
       await page.waitForSelector('html[lang="en"]')
@@ -213,7 +205,6 @@ export const scenarios = [
     }
   },
 
-  // Dialogs of the account section
   {
     group: 'Settings',
     name: 'Open « Edit my profile »: dialog shown',

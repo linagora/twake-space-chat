@@ -99,11 +99,9 @@ describe('describeLastMessage', () => {
   })
 })
 
-// The same day, in the zone of the machine: a row shows the time alone
 const NOW = new Date(2026, 9, 13, 20, 0).getTime()
 const AT_1707 = new Date(2026, 9, 13, 17, 7).getTime()
 
-/** A room of a list kept by the last session: no message, only when it moved. */
 const quietEntry = (lastActivityAt: number, id = 'quiet'): RoomListEntry => ({
   ...entryWith({}),
   room: aRoom({ id }),
@@ -125,7 +123,6 @@ describe('the time of a row', () => {
   })
 
   it('shows when a room last moved when the kept list has no message field', () => {
-    // A list kept by an older session: the field is absent, not null
     const { lastMessage: _absent, ...kept } = quietEntry(AT_1707)
 
     expect(describeTime(kept as RoomListEntry, 'en', '24h')).toBe('17:07')

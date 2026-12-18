@@ -8,12 +8,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/**
- * The state machine of the call in a frame (D657) where things overlap: a
- * second join while the first user is being announced, the frame leaving
- * while it is being announced, a frame whose open never answers or rejects.
- * Rooms: `!team` is A (always in a frame), `!other` is B.
- */
 const CHOICE = { ...DEFAULT_CALL_CHOICE, withCamera: true }
 const A = '!team'
 const B = '!other'
@@ -52,7 +46,6 @@ const names = (s: S): string[] => s.analytics.events.map(e => e.name)
 
 const settle = (): Promise<void> => jest.advanceTimersByTimeAsync(0)
 
-/** The announcement (`saveJoin`) of one room waits for the returned release. */
 const gateSaveJoin = (s: S, roomId: string): (() => void) => {
   let release = (): void => undefined
   const gate = new Promise<void>(resolve => {
@@ -77,7 +70,6 @@ describe('callControls.join of another room while the first user is being announ
     jest.useRealTimers()
   })
 
-  /** A is announced (its `saveJoin` waits), then the user joins B. */
   const startAThenB = async (
     s: S,
     bKind: 'frame' | 'native'
@@ -106,7 +98,6 @@ describe('callControls.join of another room while the first user is being announ
     return { a, b, releaseA, releaseB }
   }
 
-  /** Counts the stops of the media keys of each room. */
   const watchKeys = (s: S): Record<string, number> => {
     const stops: Record<string, number> = {}
     s.calls.subscribeMediaKeys = roomId => {
@@ -120,10 +111,8 @@ describe('callControls.join of another room while the first user is being announ
 
   describe.each([['frame'], ['native']] as const)('B in a %s', bKind => {
     const isFrame = bKind === 'frame'
-    /** Closes of the frames opened so far: A's, then B's when B is a frame. */
     const closesWhileBStands = isFrame ? [1, 0] : [1]
 
-    /** Once both announcements are done: only A is undone, B stands. */
     const expectOnlyAUndone = async (
       s: S,
       stops: Record<string, number>
@@ -140,7 +129,6 @@ describe('callControls.join of another room while the first user is being announ
         isFrame ? undefined : `t-${B}`
       )
 
-      // The call on screen is B's: leaving hangs B up, and closes B's frame
       await s.controls.leave('pointer')
       expect(s.calls.left).toEqual([A, B])
       expect(s.frame.closeCounts).toEqual(isFrame ? [1, 1] : [1])
@@ -154,7 +142,6 @@ describe('callControls.join of another room while the first user is being announ
 
       releaseA()
       expect(await a).toEqual({ ok: false, error: 'frame_failed' })
-      // B is not touched yet: its session, media, keys and frame stand
       expect(s.calls.left).toEqual([A])
       expect(s.frame.closeCounts[0]).toBe(1)
       expect(s.controls.currentRoomId()).toBe(null)
@@ -252,7 +239,6 @@ describe('callControls.join in a frame that leaves while the user is announced',
       const result = await pending
 
       expect(result).toEqual({ ok: false, error: 'frame_failed' })
-      // The ring went out with the announcement, and is followed by the hang up
       expect(s.calls.joined.map(call => call.roomId)).toEqual([A])
       expect(s.calls.left).toEqual([A])
       expect(s.controls.currentRoomId()).toBe(null)
@@ -262,7 +248,6 @@ describe('callControls.join in a frame that leaves while the user is announced',
       expect(s.analytics.events.filter(e => e.name === 'call_failed')).toEqual([
         { name: 'call_failed', roomId: A, errorCode: 'frame_failed' }
       ])
-      // As many hang ups as announcements
       expect(names(s).filter(n => n === 'call_left')).toHaveLength(
         names(s).filter(n => n === 'call_joined').length
       )
@@ -278,7 +263,6 @@ describe('callControls.join when the frame never answers its open', () => {
     jest.useRealTimers()
   })
 
-  /** The open of the frame answers when the returned function is called. */
   const holdOpen = (s: S): (() => Promise<void>) => {
     let answer = (): void => undefined
     const gate = new Promise<void>(resolve => {

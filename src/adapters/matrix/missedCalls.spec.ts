@@ -139,9 +139,6 @@ describe('a missed call', () => {
     expect(await missedIds(events, RING_AT + 3000)).toEqual([ring.getId()])
   })
 
-  // Reverses « is one when the group goes on after the ring » (Clément,
-  // 2026-11-25, call card): in a channel, a missed call is inferred only once
-  // the call is over, so it counts nothing while the call goes on
   it('is not one in a channel while its call goes on after the ring', async () => {
     const events = [
       makeMembership(ALICE, { at: RING_AT, isIn: true }),
@@ -162,7 +159,6 @@ describe('a missed call', () => {
     ])
   })
 
-  /** Alice called, Bob took it, Alice left and wrote the line of her call (D682). */
   const aliceLeftBobStays = (ring: MatrixEvent): MatrixEvent[] => [
     makeMembership(ALICE, { at: RING_AT, isIn: true }),
     ring,
@@ -184,7 +180,6 @@ describe('a missed call', () => {
     })
   ]
 
-  // The call goes on while anyone is in it (Clément, 2026-11-25)
   it('is not one in a channel while someone is still in a call its caller left', async () => {
     const events = aliceLeftBobStays(makeRing())
     expect(await missedIds(events, RING_AT + LIFETIME * 4)).toEqual([])
@@ -323,8 +318,6 @@ describe('a missed call', () => {
     ).toEqual([first.getId(), third.getId()])
   })
 
-  // In a direct room, where the lifetime ends a ring whose call goes on (D579);
-  // in a channel the end of the call does (call card, 2026-11-25)
   it('ends at the very end of the lifetime', async () => {
     const ring = makeRing()
     const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
@@ -341,14 +334,6 @@ describe('a missed call', () => {
     expect(await missedIds(events, AFTER_RING, direct)).toEqual([ring.getId()])
   })
 
-  /*
-   * The caller's clock 72 s slow (matrix.linagora.com, 2026-11-25): the ring
-   * came with a `sender_ts` 72.683 s behind its `origin_server_ts`. Measured
-   * from the sender date it was over on arrival, and the user saw « Missed »
-   * at once while the call was on. More than 20 s behind the server, the
-   * lifetime counts from the server (MSC4075, drift of clocks). In a direct
-   * room, where the lifetime decides (D579).
-   */
   describe('whose caller clock is slow', () => {
     const SKEW = 72_683
     const direct = { [EventType.Direct]: { [ALICE]: [ROOM_ID] } }
@@ -409,8 +394,6 @@ describe('a missed call', () => {
       expect(await canCallBack([makeRing()], direct)).toBe(true)
     })
 
-    // A missed call of a channel is listed once its call is over (call card,
-    // 2026-11-25): one that goes on is a later call
     it('in a group where a later call goes on', async () => {
       const later = RING_AT + LIFETIME * 10
       const events = [
@@ -482,12 +465,6 @@ describe('a missed call', () => {
   })
 })
 
-/*
- * « Do not disturb » is the master push rule (Clément, 2026-11-10): the
- * server pushes no ring while it is on, but a call nobody answered is still
- * a missed call (the Activity, its line, its mention), read as if the master
- * rule were off. A muted room stays silent, as without it.
- */
 describe('a missed call, while « Do not disturb » is on', () => {
   const master = (enabled: boolean): IPushRule => ({
     rule_id: '.m.rule.master',
@@ -548,7 +525,6 @@ describe('a missed call, while « Do not disturb » is on', () => {
   })
 
   it('is none when no push rule matches the ring at all, master rule on or off', async () => {
-    // The same ring, with the ring rule: missed (no default rule hides it)
     const ring = makeRing()
     expect(
       await missedIds([ring], AFTER_RING, {}, rules([master(true)]))
@@ -566,12 +542,6 @@ describe('a missed call, while « Do not disturb » is on', () => {
   })
 })
 
-/*
- * Performance: while the master rule is off, the push actions are those the
- * client already keeps for the event (`getPushActionsForEvent`), never
- * evaluated again for each one; only while it is on are they evaluated
- * without it.
- */
 describe('the push actions of a ring, read for a missed call', () => {
   const master = (enabled: boolean): IPushRule => ({
     rule_id: '.m.rule.master',
@@ -580,7 +550,6 @@ describe('the push actions of a ring, read for a missed call', () => {
     conditions: [],
     actions: []
   })
-  /** No rule matches a ring: evaluated, it tells nobody. */
   const quiet = (enabled: boolean): IPushRules => ({
     global: { override: [master(enabled)], underride: [] }
   })
@@ -631,7 +600,6 @@ describe('the push actions of a ring, read for a missed call', () => {
     })
     const ring = makeRing()
     const room = await makeRoom([ring], {}, withMaster(true))
-    // Read once with the rule on: the client may keep these actions
     room.client.getPushActionsForEvent(ring)
     expect(readMissedCalls(room, ME, AFTER_RING)).toHaveLength(1)
 
@@ -643,13 +611,6 @@ describe('the push actions of a ring, read for a missed call', () => {
   })
 })
 
-/*
- * « Mobile notifications » off (Clément, 2026-11-20) is the user override
- * rule `app.twake.chat.push_off.<roomId>`, without actions: the phone is told
- * nothing for the room. A call nobody answered is still a missed call in the
- * app (the Activity, its line, its mention), whatever the conditions of that
- * rule: the switch is that rule, by its id. A muted room stays silent.
- */
 describe('a missed call, in a room with Mobile off', () => {
   const ringRule: IPushRule = {
     rule_id: 'app.twake.chat.call_ring',

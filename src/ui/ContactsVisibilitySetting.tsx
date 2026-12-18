@@ -16,10 +16,6 @@ import { chatKeys } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/**
- * Who sees the e-mail and phone of the user in ToM (D78): nobody, their
- * contacts, or everyone. Absent without ToM or when it does not answer.
- */
 export function ContactsVisibilitySetting(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -27,8 +23,6 @@ export function ContactsVisibilitySetting(): ReactElement | null {
   const queryKey = chatKeys.contactsVisibility(accountKey)
   const { data: current } = useQuery({
     queryKey,
-    // ToM may not answer a re-read (null): the value known stays on screen,
-    // so that the section never disappears and comes back (#1256)
     queryFn: async () =>
       (await app.contacts.fetchContactsVisibility?.()) ??
       queryClient.getQueryData<ContactsVisibility>(
@@ -40,7 +34,6 @@ export function ContactsVisibilitySetting(): ReactElement | null {
   const failed = (): void => {
     showToast({ message: t('contactsVisibility.failed'), isError: true })
   }
-  // The choice being saved: checked at once, before ToM has answered
   const [picked, setPicked] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: async (value: string) => {
@@ -57,7 +50,6 @@ export function ContactsVisibilitySetting(): ReactElement | null {
       queryClient.setQueryData(queryKey, parseContactsVisibility(value))
     },
     onError: failed,
-    // Refused or failed: dropping the pick shows the old choice again
     onSettled: () => {
       setPicked(null)
       return queryClient.invalidateQueries({ queryKey })

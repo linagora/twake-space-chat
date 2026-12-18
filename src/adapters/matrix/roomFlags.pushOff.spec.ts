@@ -1,11 +1,5 @@
 import { readNotificationLevel } from './roomFlags'
 
-// « Mobile notifications » of a room (Clément, 2026-11-20): off, the server
-// pushes nothing for the room, through a user override push rule
-// `app.twake.chat.push_off.<roomId>` (`event_match` `room_id` = the room and
-// `type` = `m.room.*`, actions `[]`). This rule must NOT change the level read for the room: the
-// room stays « Every message », « Mentions only » or « Nothing » as it was.
-
 const ROOM = '!a:t'
 
 const pushOff = (roomId: string): object => ({
@@ -19,7 +13,6 @@ const pushOff = (roomId: string): object => ({
   ]
 })
 
-/** The rule of the level « Nothing », as the app writes it (D22). */
 const nothing = (roomId: string): object => ({
   rule_id: roomId,
   default: false,
@@ -53,11 +46,6 @@ describe('the level of a room whose phone is silent', () => {
   })
 })
 
-// Found while writing lot D, same function, same cause (a silent override
-// rule that names the room in its conditions reads as « Nothing »): a muted
-// thread (D60) writes `app.twake.chat.thread.<root>`, silent, with the
-// condition `room_id` = the room. Muting a thread must not set the whole
-// room to « Nothing ». Reported apart from lot D.
 describe('the level of a room with a muted thread', () => {
   it('stays « Every message » when one of its threads is muted', () => {
     const rules = {

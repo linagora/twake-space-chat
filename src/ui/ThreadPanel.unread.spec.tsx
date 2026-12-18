@@ -72,7 +72,6 @@ async function renderPanel(
         {...props}
       />
     )
-    // Let the follow and resolution queries answer
     await Promise.resolve()
   })
 }

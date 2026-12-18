@@ -1,10 +1,3 @@
-// One suite of behaviours for `TaskReader`, run against the in-memory fake
-// (`npm test`) and against the adapter of Twake Tasks with its server played
-// (`TwakeTasks.spec.ts`), so that the two keep saying the same (D446).
-//
-// A card under a message shows a task read when the message is shown: the
-// port answers the task, or null for a task that is not there and for one
-// the reader may not see, never telling the two apart.
 import {
   type TaskReader,
   type TaskSummary
@@ -12,11 +5,8 @@ import {
 
 export interface TaskReaderSubject {
   port: TaskReader
-  /** A task the reader sees, and what the port must say of it. */
   known: { ref: { boardId: string; key: string }; task: TaskSummary }
-  /** A board and a key that no task has. */
   unknown: { boardId: string; key: string }
-  /** A task of a board the reader is not a member of. */
   forbidden: { boardId: string; key: string }
 }
 

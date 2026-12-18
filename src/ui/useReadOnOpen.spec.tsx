@@ -14,12 +14,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { ChatAppProvider } from './chatAppContext'
 import { useReadOnOpen } from './useReadOnOpen'
 
-/*
- * What an open room reads, and where its unread messages start (D558, D575):
- * the « New messages » separator over what was unread as it opened, kept once
- * it is read; nothing read before the count of the room is known.
- */
-
 const ROOM = '!room:test'
 const SETTLED_MS = 200
 
@@ -28,9 +22,7 @@ interface Opened {
   rowUnread?: number
   mainUnread?: number
   isUnreadKnown?: boolean
-  /** The ids of the messages of others; none: the room is not read yet. */
   ids?: string[] | null
-  /** The messages shown are far back: newer ones lie below them. */
   isFarBack?: boolean
 }
 
@@ -50,7 +42,6 @@ const viewOf = (ids: string[], hasNewerMessages = false): ChatView => ({
   hasNewerMessages
 })
 
-/** The timeline, laid out: every message on screen, nothing over it. */
 function aScroller(): { current: HTMLDivElement } {
   const element = document.createElement('div')
   Object.defineProperty(element, 'clientHeight', { value: 500 })
@@ -218,8 +209,6 @@ describe('useReadOnOpen', () => {
     expect(markRoomAsRead).toHaveBeenCalledWith(ROOM, 'pointer')
   })
 
-  // After a jump to a message far back (a pin, a link): what is shown is
-  // old, the unread messages lie below it (D575, Clément, 2026-11-06)
   it('reads nothing of messages far back, the newer ones not shown', () => {
     const { readOnScreen, markRoomAsRead } = open({
       mainUnread: 1,

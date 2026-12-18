@@ -1,17 +1,9 @@
 import { type ServerSearch } from '@/application/ports/ServerSearch'
 import { matchesFilter, type IndexedMessage } from '@/domain/search'
 
-/**
- * The search of the homeserver (`POST /search`, issue #881), as a fake: it
- * finds the entries of the room that hold the words. Shaped as the
- * `ServerSearch` port (`src/application/ports/ServerSearch.ts`).
- */
 export class InMemoryServerSearch implements ServerSearch {
-  /** What the server holds. */
   readonly entries: IndexedMessage[] = []
-  /** Every question the server was asked. */
   readonly calls: { roomId: string; query: string }[] = []
-  /** Set: the server answers with this error. */
   error: Error | null = null
 
   fetchMatches(

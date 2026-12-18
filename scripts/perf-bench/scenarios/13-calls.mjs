@@ -1,7 +1,3 @@
-// Calls (inventory section M): the pre-call dialog, the call, its controls,
-// the call window and an incoming ring. LiveKit and the token service are in
-// the stack, the browser has a fake camera and microphone. The call is left
-// in `reset` and in the `finally` of a run, even on failure.
 import { call, room } from '../matrix.mjs'
 import {
   WRITE_ROOM,
@@ -11,14 +7,12 @@ import {
 
 const STAGE = '[data-testid="call-stage"]'
 
-/** Opens « Perf write D » from the list, then the pre-call dialog. */
 async function openPreCall(ctx) {
   await ctx.openRoom(WRITE_ROOM)
   await ctx.page.getByTestId('start-call').click()
   await ctx.page.getByTestId('pre-call-dialog').waitFor({ timeout: 30_000 })
 }
 
-/** In the call of the room, own tile shown (the dialog and the call chunk loaded). */
 async function joinCall(ctx) {
   await openPreCall(ctx)
   await ctx.page.getByTestId('join-call').click()
@@ -26,7 +20,6 @@ async function joinCall(ctx) {
   await ctx.settle(500)
 }
 
-/** Out of any call or dialog of the call, whatever the screen shows. */
 async function leaveCall({ page }) {
   for (let i = 0; i < 3; i += 1) {
     const cancel = page.getByTestId('pre-call-cancel')
@@ -40,7 +33,6 @@ async function leaveCall({ page }) {
   }
 }
 
-/** The call window back in its room (menu « Expand »). */
 async function expandWindow({ page }) {
   await page.getByTestId('call-window-menu').click()
   await page.getByTestId('call-window-expand').click()
@@ -48,7 +40,6 @@ async function expandWindow({ page }) {
   await page.waitForTimeout(500)
 }
 
-/** A call scenario: in the call before each run, out of it at the end. */
 const inCall = (name, run, { reset, runs = 4, prepare } = {}) => ({
   group: 'Calls',
   name,
@@ -74,10 +65,6 @@ const inCall = (name, run, { reset, runs = 4, prepare } = {}) => ({
 const MEMBER = 'org.matrix.msc3401.call.member'
 const MEMBER_KEY = '_@load000:localhost_BENCHRING_m.call'
 
-/**
- * load000 is in the call of the room (a membership, no media): the ring of a
- * call is read only in a room that has one. `perf` lets anyone write it.
- */
 async function otherPersonInCall(inCall) {
   const roomId = await writeRoomId()
   const url = `/_matrix/client/v3/rooms/${room(roomId)}/state/${MEMBER}/${encodeURIComponent(MEMBER_KEY)}`
@@ -121,7 +108,6 @@ async function otherPersonInCall(inCall) {
   )
 }
 
-/** Rings the room as load000 does (MSC4075), the way e2e/tests/rooms.ts bobRings does. */
 async function ring() {
   await call(
     'PUT',
@@ -170,7 +156,7 @@ export const scenarios = [
     },
     async reset(ctx) {
       await ctx.settle(500)
-      await leaveCall(ctx) // before the reload: no membership left behind
+      await leaveCall(ctx)
       await ctx.newPageLoad()
       await openPreCall(ctx)
     }
@@ -216,7 +202,6 @@ export const scenarios = [
     async reset(ctx) {
       await ctx.settle(500)
       await leaveCall(ctx)
-      // The next run begins at the dialog again
       await openPreCall(ctx)
     }
   },
@@ -280,7 +265,6 @@ export const scenarios = [
   inCall(
     'Leave the room of the call (open another room): call window shown',
     async ({ page, measure, roomRow }) => {
-      // In a call the list is folded: unfolded first, unmeasured
       if (
         !(await page
           .getByTestId('room-list')
@@ -302,7 +286,6 @@ export const scenarios = [
         gone: STAGE
       }),
     {
-      // Back in the call for the next run
       reset: async ctx => {
         await joinCall(ctx)
       }
@@ -320,7 +303,6 @@ export const scenarios = [
     async run({ page, measure }) {
       await otherPersonInCall(true)
       await page.waitForTimeout(1500)
-      // The ring is not a click: the clock starts as the send does
       return measure(
         ring,
         { appear: '[data-testid="incoming-call"]' },

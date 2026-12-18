@@ -1,7 +1,3 @@
-// Local design system: the row of a thread at the foot of its root message,
-// as in Discord (DECISION.md D3), drawn as the « Comments » row of the Twake
-// Chat mockups (Figma uLw3iWnOEGaRlJnfPz4Pv0, node 40528:51342). No title:
-// the root message sits just above. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
@@ -19,36 +15,18 @@ import { visuallyHidden } from '../visuallyHidden'
 import { FlatThreadCard, MAX_AVATARS } from './FlatThreadCard'
 
 export interface ThreadCardProps {
-  /** « 3 comments »: the name of the button. */
   countLabel: string
-  /** The people who replied, most recent first, 20 px each; three show. */
   avatars: readonly ReactNode[]
   isUnread: boolean
-  /** « 2 unread messages »: said, and drawn as a dot (not by colour alone). */
   unreadLabel?: string
-  /** Said and drawn as a check when the thread is resolved. */
   resolvedLabel?: string
-  /** « All on the left »: the inline button of a flat row (`FlatThreadCard`). */
   isFlat?: boolean
-  /** Flat only: « Last reply 10 min ago ». */
   lastReplyLabel?: string
-  /** Flat only: « View thread », in place of `lastReplyLabel` on hover or focus. */
   viewLabel?: string
   onClick: () => void
   'data-testid'?: string
 }
 
-/**
- * The row under a root message that opens its thread: the faces of who
- * replied, the thread icon and « N comments », one native button whose name
- * is the count (the faces are decoration, hidden from screen readers).
- *
- * Its ring around each face takes `--bubble-color`, set by `MessageBubble`,
- * so that the overlap reads as a cut on the light blue of own messages too.
- *
- * Used by: MessageThreadCard, under a message (the `thread` slot of
- * MessageBubble) and under the call card of a call thread root (CallLine).
- */
 export function ThreadCard(props: ThreadCardProps): ReactElement {
   return props.isFlat ? (
     <FlatThreadCard {...props} />
@@ -67,9 +45,7 @@ function RowThreadCard({
   'data-testid': testId
 }: ThreadCardProps): ReactElement {
   const theme = useTheme()
-  // A short screen: the row is 28 px (1 border, 24 icon, 3 padding)
   const isShort = useShort()
-  // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   return (
     <ButtonBase
@@ -85,10 +61,8 @@ function RowThreadCard({
         py: isShort ? '1.5px' : 1,
         textAlign: 'left',
         borderTop: `1px solid ${palette.divider}`,
-        // Hovered tens of times a day: a quick change of colour (D633)
         transition: `background-color 150ms ${EASE_OUT}`,
         [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
-        // Inside: the row runs edge to edge of the bubble
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
           outlineOffset: -2
@@ -116,7 +90,6 @@ function RowThreadCard({
       <Box
         component="span"
         sx={{
-          // 2 px under the message body, scaled by the text size (D261)
           fontSize: rem(13),
           lineHeight: rem(18),
           fontWeight: 500,
@@ -128,7 +101,6 @@ function RowThreadCard({
       </Box>
       {resolvedLabel ? <ResolvedMark label={resolvedLabel} /> : null}
       {isUnread ? (
-        // A shape beside the colour (WCAG 1.4.1)
         <Box
           component="span"
           aria-hidden
@@ -142,7 +114,6 @@ function RowThreadCard({
         />
       ) : null}
       {isUnread && unreadLabel ? (
-        // The comma: read as its own phrase after the count
         <Box component="span" sx={visuallyHidden}>
           {`, ${unreadLabel}`}
         </Box>

@@ -1,9 +1,6 @@
 import en from './en.json'
 import fr from './fr.json'
 
-// D946: the words of the supervision of a bot account. The key names are the
-// implementer's: the spec finds each English sentence, then asks the French
-// file for the same key, translated (not the English left in).
 interface Tree {
   [key: string]: string | Tree
 }

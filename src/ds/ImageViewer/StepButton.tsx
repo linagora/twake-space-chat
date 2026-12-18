@@ -1,4 +1,3 @@
-// Local design system: an arrow of the image viewer.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -8,12 +7,6 @@ const DISC = 'rgba(0, 0, 0, 0.4)'
 
 type Step = (input: 'pointer' | 'keyboard') => void
 
-/**
- * An arrow of the viewer (`side`: the edge it sits at over a touch screen).
- * Used by: ImageViewer. Disabled at an end with aria-disabled, not
- * `disabled`: a button that loses the focus drops it on the body, out of
- * the dialog, whose Escape then no longer closes it.
- */
 export function StepButton({
   label,
   side,
@@ -34,8 +27,6 @@ export function StepButton({
       aria-disabled={!onStep}
       sx={{
         opacity: onStep ? undefined : 0.38,
-        // A touch screen: over the picture, which takes the whole width
-        // (a swipe steps too); a mouse keeps the arrow beside it
         '@media (pointer: coarse)': {
           position: 'absolute',
           top: '50%',
@@ -44,7 +35,6 @@ export function StepButton({
           zIndex: 1,
           backgroundColor: DISC
         },
-        // A tap leaves :hover on and MUI then clears the disc: keep it
         '&:hover': { [CANNOT_HOVER]: { backgroundColor: DISC } }
       }}
       onClick={() => {

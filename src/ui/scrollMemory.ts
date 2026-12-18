@@ -1,11 +1,5 @@
-/**
- * Where each room was left (D83, updated): kept in memory for the tab,
- * never stored. `bottom` follows the new messages; a message and its
- * distance from the top of the list stays where it was read.
- */
 export type SavedPosition = PlacedMessage | 'bottom'
 
-/** A message and its distance, in px, from the top of the list. */
 export interface PlacedMessage {
   messageId: string
   offset: number
@@ -27,7 +21,6 @@ export type Opening =
   | { kind: 'unread'; messageId: string }
   | { kind: 'bottom' }
 
-/** Where a room opens: a link, else where it was left (not the bottom: messages came since), else its first unread, else the bottom. */
 export function chooseOpening({
   focusEventId,
   saved,
@@ -50,7 +43,6 @@ export function chooseOpening({
 
 const messageElementId = (messageId: string): string => `message-${messageId}`
 
-/** The first message in view and its distance from the top of the list. */
 export function readPosition(scroller: HTMLElement): SavedPosition | null {
   const top = scroller.getBoundingClientRect().top
   for (const element of scroller.querySelectorAll<HTMLElement>(
@@ -67,7 +59,6 @@ export function readPosition(scroller: HTMLElement): SavedPosition | null {
   return null
 }
 
-/** Scrolls so that the message sits `offset` px under the top of the list; false when it is not in the page. */
 export function placeMessage(
   scroller: HTMLElement,
   messageId: string,
@@ -83,11 +74,6 @@ export function placeMessage(
   return true
 }
 
-/**
- * Where a room opened at its first unread puts the reader: that message at
- * the top, under its « New messages » separator (`offset`, px); null when
- * it already shows at the bottom, with nothing to go up to.
- */
 export function unreadOffset(
   scroller: HTMLElement,
   messageId: string

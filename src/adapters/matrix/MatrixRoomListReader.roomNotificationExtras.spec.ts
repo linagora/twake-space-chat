@@ -5,21 +5,6 @@ import { emptyReadState } from '@/domain/readState'
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { MatrixRoomListReader } from './MatrixRoomListReader'
 
-// Notification settings of a room, after Discord's (Clément, 2026-12-10):
-// - « Suppress @room »: the Matrix room mention (`.m.rule.is_room_mention`,
-//   spec v1.7+) is Discord's @everyone / @here. Off by default. On: a user
-//   override push rule `app.twake.chat.suppress_room_mention.<roomId>` with the
-//   conditions `event_match` `room_id` = the room and `event_property_is`
-//   `content.m\.mentions.room` = true. Its actions follow the level of the
-//   room so that an @room becomes an ordinary message, never silence unless
-//   the level is silent: « All messages » → notify with the default sound (no
-//   highlight); « Only @mentions » and « Nothing » → `[]`. Changing the level
-//   rewrites the actions of that rule when it exists. Only the push rule holds
-//   it, never the account data: the server is the truth.
-// - The end of a timed mute is `mute_until` in the room's entry of
-//   `app.twake.chat.room_notification_prefs`; read back as `muteUntil` in the
-//   flags of the room.
-
 const TYPE = 'app.twake.chat.room_notification_prefs'
 const PUSH_RULES = 'm.push_rules'
 const ROOM = '!room:twake.app'
@@ -46,7 +31,6 @@ interface Rule {
   conditions?: unknown[]
 }
 
-/** A server holding the push rules, answering the calls of the push rules API. */
 function setUp(
   initial: { prefs?: unknown; override?: Rule[]; room?: Rule[] } = {}
 ): {
@@ -92,7 +76,6 @@ function setUp(
           ? { getContent: () => accountData.get(type) }
           : undefined,
     setAccountData,
-    // A rule written again keeps the place and the enabled flag it had
     addPushRule: jest.fn(
       (
         _scope: string,
@@ -114,7 +97,6 @@ function setUp(
         return Promise.resolve({})
       }
     ),
-    // « Suppress @room » is a PUT of the rule `after` the user's rules (D920)
     http: {
       authedRequest: jest.fn(
         (
@@ -189,7 +171,6 @@ function setUp(
   }
 }
 
-/** The rule as the server sends it back in `m.push_rules`. */
 const suppressRule = (
   actions: unknown[] = NOTIFY_WITH_SOUND,
   enabled = true,
@@ -205,7 +186,6 @@ const suppressRule = (
   ]
 })
 
-/** The rule of the level « Only @mentions », as the app writes it (D22). */
 const mentionsLevel: Rule = {
   rule_id: ROOM,
   default: false,
@@ -213,7 +193,6 @@ const mentionsLevel: Rule = {
   actions: []
 }
 
-/** The rule of the level « Nothing », as the app writes it (D22). */
 const nothingLevel: Rule = {
   rule_id: ROOM,
   default: false,
@@ -315,7 +294,6 @@ describe('« Suppress @room » of a room', () => {
     const { reader, overrideRule } = setUp({
       override: [suppressRule(NOTIFY_WITH_SOUND, false)]
     })
-    // The server keeps a disabled rule disabled: the screen reads off, the user turns it on
     expect(
       (await reader.fetchRoomFlags(ROOM)).suppressRoomMention ?? false
     ).toBe(false)
@@ -346,7 +324,6 @@ describe('« Suppress @room » of a room', () => {
     const { reader, notifications } = setUp({
       override: [suppressRule()]
     })
-    // Another device deleted it after this screen read it
     await reader.saveRoomNotificationPrefs(ROOM, ALL_OFF)
 
     const result = await notifications.saveSuppressRoomMention(ROOM, false)

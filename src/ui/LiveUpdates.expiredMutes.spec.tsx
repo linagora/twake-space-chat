@@ -7,11 +7,6 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { LiveUpdates } from './LiveUpdates'
 
-// A room muted for a while (Clément, 2026-12-10): when the end has passed, any
-// open client sets the room back to « All messages » and drops the end, also
-// at start when it has passed already. LiveUpdates is the one every open
-// screen mounts.
-
 const ROOM = '!muted:localhost'
 const OTHER = '!other:localhost'
 const ALL_OFF = {
@@ -60,7 +55,6 @@ describe('a room muted for a while, with a screen open', () => {
   })
 
   it('is set back when the end passes while the screen stays open', async () => {
-    // The end is passed by the fake clock, not raced against a slow machine.
     jest.useFakeTimers({
       now: new Date(2026, 5, 15, 12, 0),
       doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask']

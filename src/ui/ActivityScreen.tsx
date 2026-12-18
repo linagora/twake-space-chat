@@ -42,13 +42,11 @@ const FILTERS: FeedFilter[] = ['all', 'unread', 'mentions', 'replies', 'saved']
 
 const roomPath = (item: FeedItem): string => {
   const base = `/rooms/${encodeURIComponent(item.roomId)}`
-  // The keys of the target are the query: `event`, `thread`, or both (a reply in a thread)
   return item.target === null
     ? base
     : `${base}?${new URLSearchParams(item.target).toString()}`
 }
 
-/** Opens the screen before the call of the room: nothing rings before a press there (D91). */
 function CallBackAction({ item }: { item: FeedItem }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -72,7 +70,6 @@ function CallBackAction({ item }: { item: FeedItem }): ReactElement {
   )
 }
 
-/** The action of a row on hover: mark its room read, or unsave the message. */
 function RowAction({ item }: { item: FeedItem }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -133,7 +130,6 @@ type Translate = ReturnType<typeof useI18n>['t']
 function actionText(item: FeedItem, t: Translate): string {
   if (item.kind !== 'unread')
     return t(`activity.action.${item.kind}`, { emoji: item.emoji ?? '' })
-  // Marked unread by hand: no count to tell (D615)
   return item.isMarkedUnread === true
     ? t('rooms.markedUnread')
     : t('rooms.unread', { smart_count: item.count })
@@ -154,7 +150,6 @@ function ActivityRow({ item }: { item: FeedItem }): ReactElement {
   const isDense = useDense()
   const { app } = useChatApp()
   const navigate = useNavigate()
-  // The clock of the settings, as the times of the conversations
   const { clock } = useDisplayPreferences()
   const open = (): void => {
     if (item.kind in OPEN_EVENTS) {
@@ -202,10 +197,6 @@ function ActivityRow({ item }: { item: FeedItem }): ReactElement {
   )
 }
 
-/**
- * Two ticks, blue while there is something to read, grey otherwise; its name
- * in a tooltip, so that the title of the screen keeps its room.
- */
 function MarkAllRead({ roomIds }: { roomIds: string[] }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -227,7 +218,6 @@ function MarkAllRead({ roomIds }: { roomIds: string[] }): ReactElement {
   )
 }
 
-/** The rows by day, or why there are none. */
 function ActivityBody({
   shown,
   filter,
@@ -252,7 +242,6 @@ function ActivityBody({
       ? emptyText
       : t('activity.found', { smart_count: shown.length })
   return (
-    // The scroller of the room list: same gutters, so the same margins
     <Stack
       grow
       scroll
@@ -261,7 +250,6 @@ function ActivityBody({
       paddingY={1}
       gap={2}
     >
-      {/* What a search or a chip leaves, said when it changes (WCAG 4.1.3) */}
       <LiveStatus text={!hasSearch && filter === 'all' ? '' : statusText} />
       {shown.length === 0 ? (
         <Stack padding={2} data-testid="activity-empty">
@@ -275,7 +263,6 @@ function ActivityBody({
           <Stack paddingX={2}>
             <ActivityDay>{dayLabel(day)}</ActivityDay>
           </Stack>
-          {/* No line between the rows, as the mockup (D224) */}
           <List dense disablePadding>
             {items.map(item => (
               <ActivityRow key={item.id} item={item} />
@@ -287,17 +274,6 @@ function ActivityBody({
   )
 }
 
-/**
- * The Activity (D179), in the left column: what asks for the user across the
- * rooms (unread rooms, mentions, reactions to their messages, threads they
- * follow) and their saved messages, as one list by day that the chips filter.
- * The chip chosen lives in `?filter=` of the address, read on every render:
- * a link (the « View » of the toast of a saved message) chooses « Saved »
- * even with the Activity already open, and a reload keeps the chip. A chip
- * writes it in place of the current history entry, « All » removes it; a
- * value it does not know means « All ».
- * Used by: the `/activity` and `/rooms/:id/activity` routes.
- */
 export function ActivityScreen(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -313,8 +289,6 @@ export function ActivityScreen(): ReactElement {
   const { data: saved = [] } = useQuery(savedQuery(app, accountKey))
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const inbox = rooms.filter(entry => isUnread(entry.unread))
-  // The current account alone: « Mark all as read » clears this count, while
-  // the bell of the bottom bar sums every account (D373)
   const { mentionCount } = computeTotalUnread(rooms.map(e => e.unread))
   const feed = buildFeed(
     activity,
@@ -333,13 +307,9 @@ export function ActivityScreen(): ReactElement {
     <Stack grow data-testid="activity">
       <SidebarHeader
         focusKey="activity"
-        navigation={
-          // Back to the room list, the open room staying in the centre
-          <BackToList wideTo={createBase(pathname) || '/'} />
-        }
+        navigation={<BackToList wideTo={createBase(pathname) || '/'} />}
         title={t('activity.title')}
         titleBadge={
-          // A grey pill, as the muted count of the room list (D224)
           mentionCount > 0 ? (
             <UnreadBadge
               count={mentionCount}
@@ -383,8 +353,6 @@ export function ActivityScreen(): ReactElement {
             filter: value,
             input: 'pointer'
           })
-          // Replace: a chip is no step that Back should undo. The other
-          // parameters (?thread= of a window over the Activity) stay
           setSearchParams(
             previous => {
               const next = new URLSearchParams(previous)

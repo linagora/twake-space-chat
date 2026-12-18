@@ -1,5 +1,3 @@
-// The worker of the search index: the first message names the database, the
-// next ones are the requests (searchIndexWorker.ts)
 import { IndexedDbSearchIndex } from './IndexedDbSearchIndex'
 import {
   serveSearchIndex,
@@ -7,7 +5,6 @@ import {
   type SearchIndexInit
 } from './searchIndexWorker'
 
-// The global scope of the worker, seen as a port (the dom types know no worker)
 const port: MessagePortLike = {
   postMessage: message => {
     postMessage(message)

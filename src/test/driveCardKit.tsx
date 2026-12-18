@@ -1,5 +1,3 @@
-// Shared by the specs of the card of a Twake Drive share under a message: the
-// message that links a share, rendered with the fake of Drive.
 import { act, screen } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -13,7 +11,6 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 import { MessageItem } from '@/ui/MessageItem'
 
 export const ROOM = '!r'
-/** The template of `TWAKE_DRIVE_URL`: its domain is `twake.test`. */
 export const DRIVE_TEMPLATE = 'https://{workplaceFqdn.localpart}.twake.test'
 export const STACK = 'https://alice.twake.test'
 export const linkOf = (sharecode: string, path = 'public'): string =>
@@ -35,11 +32,9 @@ export const FOLDER: DriveShareSummary = {
 export interface Seed {
   text?: string
   shares?: Record<string, DriveShareSummary>
-  /** The template of Drive; null: none. */
   driveUrl?: string | null
   encrypted?: boolean
   lang?: SupportedLanguage
-  /** null: no reader (no Drive configured). */
   reader?: InMemoryDriveShareReader | null
   messages?: Message[]
 }
@@ -61,7 +56,6 @@ export function renderMessage({
     rooms: [aRoom({ id: ROOM, isEncrypted: encrypted })],
     messages: { [ROOM]: shown }
   })
-  // What the homeserver says of a Drive page: a screenshot, had it been asked
   for (const code of ['FILE', 'DIR', 'A', 'B', 'C', 'D'])
     for (const path of ['public', 'preview'])
       repository.linkPreviews.set(linkOf(code, path), {

@@ -11,12 +11,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeWatchNotifications } from './notifications'
 
-// « Advanced settings » of a room (Clément, 2026-11-20): « Follow every
-// thread » and « Badge every new message », saved for this room, tracked as
-// `room_notification_prefs_changed`, `room_notification_prefs_failed` on error.
-// The badge switch counts the messages of a « mentions only » or « nothing »
-// room; its notifications do not change.
-
 const ROOM = '!room:twake.app'
 
 const setup = (): {
@@ -290,8 +284,6 @@ describe('the notifications of a room that badges every new message', () => {
   })
 })
 
-// Decision of the coordinator (2026-11-20): opening a « Nothing » room that
-// badges every new message reads what its row shows, as for the other rooms
 describe('opening a « nothing » room', () => {
   it('starts at its unread messages when it badges every new message', async () => {
     const { app, repository } = setup()

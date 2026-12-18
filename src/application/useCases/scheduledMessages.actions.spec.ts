@@ -13,7 +13,6 @@ const setup = (): {
   server: InMemoryScheduledMessages
   analytics: InMemoryAnalytics
   scheduled: ReturnType<typeof makeScheduledMessages>
-  /** A message of the room, due in an hour, a reply that names Pierre. */
   message: ScheduledMessage
 } => {
   const server = new InMemoryScheduledMessages({ maxDelayMs: 24 * HOUR })
@@ -38,10 +37,6 @@ const setup = (): {
 const names = (analytics: InMemoryAnalytics): string[] =>
   analytics.events.map(event => event.name)
 
-// Issue #1185: what the sender does to a message before it goes. The server
-// edits nothing in place (MSC4140): a new text or a new time is a new
-// scheduled message, then the old one cancelled, in that order, so that a
-// failure never loses the message.
 describe('acting on a scheduled message', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW })

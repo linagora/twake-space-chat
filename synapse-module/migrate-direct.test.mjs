@@ -124,7 +124,6 @@ test('a public room of two is skipped', () => {
 })
 
 test('a room already in m.direct is skipped', () => {
-  // assumption: the caller reports it in history.alreadyDirect
   assert.equal(kindOf(plain(), history({ alreadyDirect: true })), 'skip')
 })
 

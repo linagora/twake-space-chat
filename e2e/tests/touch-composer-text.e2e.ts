@@ -1,8 +1,3 @@
-// The text of the composer is 15 px, as the message it sends (Clément,
-// 2026-10-28); on a touch screen it is 16 px, as iOS zooms the page into a
-// field under 16 px and does not zoom back out (Emil skills audit,
-// mobile-native §4, D635). Enter keeps sending there (Clément, 2026-12-03);
-// the key of the touch keyboard says « send » (`enterkeyhint`). Its own file: the item may be dropped alone.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

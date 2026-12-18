@@ -1,7 +1,3 @@
-// Local design system: the page of a space, laid out as a list in one column
-// (the name is kept from the card it replaced): its picture, name, who may
-// come in, what it is for and its actions on top, its sections of channels
-// under them. Candidate for twake-ui.
 import { Fragment, type ReactElement, type ReactNode } from 'react'
 
 import { Globe, Icon, Lock } from '@linagora/twake-icons'
@@ -23,18 +19,12 @@ export function SpaceCard({
 }: {
   avatar: ReactNode
   name: string
-  /** « Private space », « Public space ». */
   kind: string
-  /** Anyone may join: a globe in place of the lock. */
   isOpenToAll: boolean
-  /** « 5 members · 3 channels ». */
   stats: string
   description?: string | null
-  /** In place of a missing description: the way to write one, when allowed. */
   addDescription?: { label: string; onClick: () => void }
-  /** The buttons on the right of the header, under it when narrow. */
   actions: ReactNode
-  /** Under the header: the sections of channels. */
   children?: ReactNode
 }): ReactElement {
   return (
@@ -47,8 +37,6 @@ export function SpaceCard({
         width: '100%',
         maxWidth: 720,
         mx: 'auto',
-        // No side padding: the sections' panels carry their own `mx: 2`, the
-        // header takes the same
         py: 3,
         boxSizing: 'border-box'
       }}
@@ -74,7 +62,6 @@ export function SpaceCard({
         >
           <Box sx={{ flexShrink: 0 }}>{avatar}</Box>
           <Box sx={{ minWidth: 0 }}>
-            {/* Two lines at most, a long word broken anywhere; whole in its tip */}
             <Typography
               variant="h4"
               component="h2"
@@ -94,8 +81,6 @@ export function SpaceCard({
               <Box sx={{ mt: 0.25, display: 'flex', flexShrink: 0 }}>
                 <Icon icon={isOpenToAll ? Globe : Lock} size={16} />
               </Box>
-              {/* Wraps between the items, at a « · », never inside one */}
-              {/* minWidth 0: a flex item grows to its content otherwise, and the line never wraps */}
               <Typography variant="body2" sx={{ minWidth: 0 }}>
                 {[kind, ...stats.split(' · ')].map((item, index, items) => (
                   <Fragment key={item}>
@@ -109,8 +94,7 @@ export function SpaceCard({
                       }}
                     >
                       {index < items.length - 1 ? `${item} ·` : item}
-                    </Box>
-                    {/* The space is outside the nowrap span: it is the break */}{' '}
+                    </Box>{' '}
                   </Fragment>
                 ))}
               </Typography>
@@ -123,11 +107,6 @@ export function SpaceCard({
               <Button
                 size="small"
                 data-testid="space-add-description"
-                // Text starts on the left edge of the name: the button's own
-                // left padding pulled back. twake-mui gives a small text
-                // button `padding: 8px 16px` (overrides.js, MuiButton), i.e.
-                // spacing 2. On touch the faked hover would
-                // leave a pill: none
                 sx={{
                   ml: -2,
                   '&:hover': {

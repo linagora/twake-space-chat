@@ -179,10 +179,6 @@ describe('RichText phone numbers', () => {
   })
 })
 
-// Clément, 2026-11-25: an e-mail written in a message is clickable. A click
-// writes to it in the mail composer of the app; a right click (or Shift+F10)
-// offers « Compose an e-mail » and « Open in Mail », a new message to it in
-// Twake Mail, in a new tab.
 describe('RichText e-mail addresses', () => {
   const mailHref = (address: string): string =>
     `https://mail.test/mailto/?uri=${encodeURIComponent(`mailto:${address}`)}`
@@ -326,7 +322,6 @@ describe('RichText e-mail addresses', () => {
     )
     const link = screen.getByRole('link', { name: 'bob@linagora.com' })
     link.focus()
-    // Shift+F10 and the context-menu key fire contextmenu on the focused link
     fireEvent.contextMenu(link)
     await waitFor(() => {
       expect(document.activeElement).toBe(
@@ -340,7 +335,6 @@ describe('RichText e-mail addresses', () => {
     expect(onCompose).not.toHaveBeenCalled()
   })
 
-  // Only an address writes: a web link and the text around stay as they were
   const WEB = {
     plain: 'see https://meet.test/abc and https://example.org, or plain words',
     formatted:
@@ -536,8 +530,6 @@ describe('RichText code blocks', () => {
     </ThemeProvider>
   )
 
-  // The window of the code, opened as the reader does: pointer on the
-  // block, then its button
   const openCode = (
     extra: Partial<
       NonNullable<Parameters<typeof RichText>[0]['expandCode']>
@@ -563,7 +555,6 @@ describe('RichText code blocks', () => {
   afterEach(() => {
     window.getSelection()?.removeAllRanges()
     jest.useRealTimers()
-    // Unmounted first: the overlay holds the portal of the dialog
     cleanup()
     for (const frame of document.querySelectorAll('iframe')) frame.remove()
   })
@@ -609,7 +600,6 @@ describe('RichText code blocks', () => {
   it.each([
     ['Cmd+A', { metaKey: true }],
     ['Ctrl+A', { ctrlKey: true }],
-    // Caps Lock on: the key reads « A »
     ['Ctrl+A with Caps Lock', { ctrlKey: true, key: 'A' }]
   ])(
     'selects the code alone on %s in the window, not the page',
@@ -625,7 +615,6 @@ describe('RichText code blocks', () => {
       expect(keydown.defaultPrevented).toBe(true)
       const selection = window.getSelection()
       expect(selection?.toString()).toBe(CODE)
-      // The code of the window, not the same text in the message behind it
       expect(codeOf(dialog).contains(selection?.anchorNode ?? null)).toBe(true)
     }
   )
@@ -654,7 +643,6 @@ describe('RichText code blocks', () => {
       await Promise.resolve()
     })
     expect(writeText).toHaveBeenCalledWith(CODE)
-    // A copy that went through tells nothing more
     expect(onCopyRefused).not.toHaveBeenCalled()
     expect(screen.getByTestId('code-expand-copy')).toBe(
       screen.getByRole('button', { name: 'Code copied' })
@@ -684,14 +672,9 @@ describe('RichText code blocks', () => {
       screen.getByRole('button', { name: 'Copy the code' })
     )
     expect(screen.queryByRole('button', { name: 'Code copied' })).toBeNull()
-    // The app tells the reader the copy failed (a toast)
     expect(onCopyRefused).toHaveBeenCalledTimes(1)
   })
 
-  // Inside Twake Space every dialog renders on the overlay page of Space,
-  // another document than the frame of Chat (D111): the overlay stands
-  // here as a same-origin iframe, its body given to the dialogs by the
-  // theme options of twake-mui
   const openCodeOnOverlay = (): { dialog: HTMLElement; overlay: Window } => {
     const frame = document.createElement('iframe')
     document.body.appendChild(frame)
@@ -734,15 +717,12 @@ describe('RichText code blocks', () => {
     })
     fireEvent(close, keydown)
     expect(keydown.defaultPrevented).toBe(true)
-    // The selection of the overlay, where the reader sees the code
     const selection = overlay.getSelection()
     expect(selection?.toString()).toBe(CODE)
     expect(codeOf(dialog).contains(selection?.anchorNode ?? null)).toBe(true)
   })
 
   it('copies the code with the clipboard of the overlay of Twake Space', async () => {
-    // The frame of Chat may not write the clipboard there: only the
-    // window the reader clicked in may
     const refused = jest.fn(() => Promise.reject(new Error('not focused')))
     Object.assign(navigator, { clipboard: { writeText: refused } })
     const { dialog, overlay } = openCodeOnOverlay()
@@ -771,8 +751,6 @@ describe('RichText code blocks', () => {
 })
 
 describe('RichText table window', () => {
-  // Clément, 2026-12-03: a table that must be scrolled cannot be understood;
-  // every table opens in a window as the code block does, and nothing else
   const expandTable = {
     buttonLabel: 'Expand the table',
     title: 'Table',
@@ -879,9 +857,6 @@ describe('RichText table window', () => {
     expect(['auto', 'scroll']).toContain(style.overflowY)
   })
 
-  // Found by the visual audit: a local rule of the window with the same key
-  // as a shared one replaced it, the cells lost their padding and the header
-  // its alignment. Read from the same cell in the message and in the window.
   it('keeps the padding, alignment and header weight of the message in the cells of the window', () => {
     render(view())
     const styled = (
@@ -907,7 +882,6 @@ describe('RichText table window', () => {
         return [tag, props.map(prop => style[prop])]
       })
     )
-    // The message must give the cells something to keep
     expect(inMessage.td?.[0]).not.toBe('')
     fireEvent.click(buttonAt(0))
     const dialog = screen.getByTestId('table-expand-dialog')
@@ -1043,7 +1017,6 @@ describe('RichText table window', () => {
       })
     )
     expect(buttons()).toHaveLength(2)
-    // the button after the outer table is the last one in the page
     fireEvent.click(buttonAt(1))
     const dialog = screen.getByTestId('table-expand-dialog')
     expect(within(dialog).getAllByRole('table')).toHaveLength(2)
@@ -1088,10 +1061,7 @@ describe('RichText everyone', () => {
   })
 })
 
-// Clément, 2026-11-09: a mention in a bubble is a pill, as in Discord,
-// apart from the other links
 describe('RichText mention pills', () => {
-  // Stands for the parser of the app: matrix.to, ids decoded
   const parseLink: NonNullable<Parameters<typeof RichText>[0]['parseLink']> = (
     href: string
   ) => {
@@ -1190,14 +1160,11 @@ describe('RichText mention pills', () => {
   })
 })
 
-// The menu of a right click on a phone number or an e-mail address is just
-// there, as a context menu: no motion (D633).
 describe('RichText, the menus of a right click', () => {
   const motionOf = (item: HTMLElement): number =>
     longestFadeOrMove(withAncestors(item))
 
   beforeEach(() => {
-    // jsdom lays nothing out: a menu as tall as a real one
     jest
       .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
       .mockReturnValue(300)

@@ -6,20 +6,10 @@ import { getTwakeSpace } from '@/app/twakeSpace'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery, spaceBadgesQuery } from './queries'
 
-/**
- * Inside Twake Space, the unread messages of every space with unread
- * messages, for the Chat tab of that space (ADR 010), not only the one
- * shown, since one frame of Chat serves them all. Sent again only when a
- * count changes, never from the list of the last session. With them, the
- * `favourite` of each space (1 when its `m.favourite` tag is set, else 0),
- * through `reportMetadata`, which replaces the previous message: the badges
- * go in it too, as `badge` entries. Renders nothing.
- */
 export function EmbedBadges(): null {
   const { app, accountKey } = useChatApp()
   const { data: badges } = useQuery({
     ...spaceBadgesQuery(app, accountKey),
-    // Off Twake Space nobody takes them
     enabled: getTwakeSpace() !== null
   })
   const { data: rooms } = useQuery({

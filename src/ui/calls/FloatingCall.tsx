@@ -62,7 +62,6 @@ const cornerLabel = (corner: WindowCorner, t: Translate): string =>
     'bottom-right': t('call.windowBottomRight')
   })[corner]
 
-/** The window of the call, on a large screen; its menu may pop it out of the tab. */
 function CallInWindow({
   roomId,
   title,
@@ -76,7 +75,6 @@ function CallInWindow({
   const { app } = useChatApp()
   const isFramed = useFrameState() !== 'none'
   const [rect, setRect] = useState(readWindow)
-  // The same element at each new rect: the call does not draw again
   const call = useMemo(
     () => <CallSurface roomId={roomId} fills="always" layer="window" />,
     [roomId]
@@ -110,9 +108,6 @@ function CallInWindow({
       icon: <Icon icon={Fullscreen} size={24} />,
       onClick: onExpand
     },
-    // Out of the tab by hand (D618): Firefox has no tab switch action, and a
-    // Chrome user may turn it off. Never for a frame of Meet: moving it
-    // reloads it (D657)
     ...(canPopOutCall() && !isFramed
       ? [
           {
@@ -144,8 +139,6 @@ function CallInWindow({
       actions={actions}
       rect={rect}
       clearBody={isFramed}
-      // The window follows the pointer by itself; the rect is state only
-      // once let go (D629): 0 renders over 60 moves, 60 before
       onDrag={({ from, edge, dx, dy }) =>
         edge
           ? resizeWindow(from, edge, dx, dy, screenSize())
@@ -160,29 +153,15 @@ function CallInWindow({
   )
 }
 
-/** The room of the call shown in the window of the page, if any. */
 function floatingRoomId(
   stored: ReturnType<typeof useCallPlacement>,
   now: { shownRoomId: string | null; callRoomId: string | null }
 ): string | null {
   const { callRoomId } = now
-  // Out of the tab, in a window of the browser (PipCall): drawn there only
   if (callRoomId === null || stored.poppedOutRoomId === callRoomId) return null
   return isCallFloating(placeCall(stored, now), callRoomId) ? callRoomId : null
 }
 
-/**
- * The call the user left the room of, or detached, over every screen of the
- * frame (D571): a window on a large screen, a band on a phone. The media lives
- * in the adapter, so nothing of the call stops while it moves here. Never
- * inside Twake Space, whose call window already follows its tabs (ADR 012).
- *
- * How it works: notes the placement (`useNotePlacement`) while it is mounted,
- * during a call; outside one FramedShell notes it. Its chunk is loaded only
- * during a call.
- *
- * Used by: FramedShell (AppFrame) through lazyPanels.
- */
 export function FloatingCall(): ReactElement | null {
   const { shownRoomId, callRoomId, rooms } = useNotePlacement()
   const { t } = useI18n()

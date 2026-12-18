@@ -2,11 +2,6 @@ import { type RoomPreview } from './roomManagement'
 
 export type RoomCardAction = 'open' | 'join' | 'ask' | 'asked' | 'view' | 'none'
 
-/**
- * The one button of the card a link to a room shows (D827): it depends on
- * where the reader stands. `preview` is undefined while the summary comes,
- * null when the server cannot describe the room.
- */
 export function roomCardAction({
   inList,
   preview,

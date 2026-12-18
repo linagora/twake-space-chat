@@ -22,7 +22,6 @@ const entry = (messageId: string, text: string): IndexedMessage => ({
 const KEY = new Uint8Array(32).fill(3)
 const COFFEE = { query: 'coffee', senderId: null, since: null, hasFile: false }
 
-/** Both ends of a real message channel, as the worker and the page have. */
 function channel(): { page: MessagePortLike; worker: MessagePortLike } {
   const { port1, port2 } = new MessageChannel()
   port1.start()
@@ -31,7 +30,6 @@ function channel(): { page: MessagePortLike; worker: MessagePortLike } {
   return { page: port1, worker: port2 }
 }
 const channels: MessagePort[] = []
-// An open port keeps the process alive
 afterEach(() => {
   channels.splice(0).forEach(port => {
     port.close()
@@ -42,7 +40,6 @@ describe('the search index behind a worker', () => {
   it('indexes, searches and deletes through the messages of the port', async () => {
     const { page, worker } = channel()
     const factory = new IDBFactory()
-    // As the worker entry does: the first message names the database
     worker.addEventListener('message', event => {
       const init = event.data as Partial<SearchIndexInit>
       if (init.method === 'init' && init.name && init.key) {

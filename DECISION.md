@@ -4061,18 +4061,6 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/useCollapsedOnPhone.ts`, `Composer.tsx`, `ScribeBar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; specs `Composer.mobile.spec.tsx`, `MessageItem.menuHighlight.spec.tsx`.
 
-## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927; updated 2026-12-14)
-
-Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
-
-- **Top**: no blur layer in `FloatingTop`. The timeline is masked, and its messages fade progressively behind the header: from the foot of the header, transparent 40 px above, 5 % at 24 px above, 15 % at 8 px above, opaque 8 px below (16, 32, 48 and 64 px under the 56 px header; Swann, 2026-12-13, tuned in the browser; was transparent down to the foot and opaque 48 px below). The stops follow the header height, so Compact fades the same. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
-- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 16 px from the sides and the bottom, 8 px in Compact (Clément, 2026-12-14; was 32 px and 24 px at every density), rounded 24 px, set apart by its border alone, without a shadow (Swann, 2026-12-13); its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades. The room under the thread windows (D785) already counts the composer, so the larger of the two applies to the last message and the round buttons, never the sum.
-- **Phone**: the field is rounded 28 px when collapsed and 22 px when open (was 28 px in both, D927), with the same easing.
-- The classic layout keeps D564.
-- **Matrix spec** (D418): not concerned, display only.
-- **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
-- `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
-
 ## D931. A task created from the composer is sent to the room as its link (asked by Clément, 2026-12-11; updates D837, D903)
 
 Clément: a task created from Chat should show in the conversation, with its card, as a meeting does.
@@ -4113,12 +4101,6 @@ A type error and a budget over its limit were found only at night and held `main
 - **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
 - **Matrix spec** (D418): not concerned, CI only.
 - `.github/workflows/ci.yml`.
-
-## D936. The reactions of an album caption show under the bubble (asked by Clément, 2026-12-15; updates D89)
-
-- The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
-- With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
-- `src/ui/ImageAlbum.tsx`, `reactionChips`.
 
 ## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
 
@@ -4182,6 +4164,7 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Devices**: `SUPERVISION` first, for the owner's Chat, which builds the bot's cross-signing identity and key backup, its recovery key in ToM (D14); only then `AGENT`, whose token is shown once and never stored. Regenerate = new `AGENT`; suspend = delete `AGENT`; delete = deactivate the account (devices and key backup go with it). The owner's deactivation deletes their bots (the module calls the side service with the `hs_token`). The side service also asks the module each minute which owners are deactivated (`/_twake/bots/deactivated-owners`, `hs_token`, no admin API), so a call that was lost is made up.
 - **Supervision**: the bot is one more account of Chat (D373), read only by default: no receipt, typing, presence, push or ring. « Take over » writes as the bot, each message marked `app.twake.bot.sent_by_owner: true`. The header of a room with a bot says its owner may read it.
 - **Deviation from the spec**: nothing in the spec says « this is a bot »; Chat reads `@bot.` as it reads `@bot_` (`BOT_ID_PATTERN`), on any server: restricting it to the own one is the change left open by D214. The name « (bot de …) » is what a person of another client sees.
+- **Id from the name, SSO on demand** (Clément, 2026-12-17): the owner types a name only; the slug comes from it (`botSlugOf`, « bot » if under 2 characters) and takes -2, -3… up to 10 calls on `slug_taken` (`makeCreateBot`); the dialog shows the id read only. The bots ask the Twake SSO for a token themselves (`botAuthorization`: one hidden-frame try), also where `TWAKE_DRIVE_URL` is unset, else `signin_required` and a « Sign in » button (popup) on the page.
 - **Risks**: the agent holds a full token (Matrix has no narrower one) and may withhold the keys of its encrypted messages from `SUPERVISION` or replace the backup: the side service records the backup version and master key before the agent token, checks every bot each minute and, on another device, backup or master key, deletes every device but `SUPERVISION` and suspends the bot until a new token. What an agent reads goes to its AI provider, outside our control. The registration `@.*` of the side service, wider than this one, is to be narrowed separately.
 
 ## D947. Analytics tell the screen size, in coarse buckets (asked by Clément, 2026-12-16; updates D805)
@@ -4215,6 +4198,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Duplicates**: posts sharing min(2, words) words of 5+ letters by their first 5.
 - **Risk**: one request per post for the votes; other clients see threads and 👍.
 - **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
+- **Polish (Clément, 2026-12-17)**: the room wears the lightbulb badge (`RoomKindBadge` `forum`, after space and voice); filters All, Bug, Idea, Open, **Closed** (status done; a done post stays in All, leaves Open); « Mark as done » (`forum-mark-done`) in the post for who may set a status; « @ » in the thread of a post offers the people of the room and the reply carries the mention, as in a room.
 
 ## D950. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
 
@@ -4230,6 +4214,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **What**: `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. In Compact, the row of « + », field and microphone / Send is centred while the field has one row and stays at the bottom once it has more (`isTall`); Modern unchanged.
 - **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
 - **Matrix spec** (D418): not concerned.
+- The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
 - `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
 
 ## D952. Members may add channels to a space (2026-12-16)
@@ -4259,3 +4244,28 @@ The « + » of the Modern and of the Compact composer opens a panel of actions a
 - **« :v »** (Clément, 2026-12-17): a Pac-Man, which neither Unicode nor the Flutter client has. It is sent as the text « :v » and the bubbles of Chat draw it as a Pac-Man image of the app (`ds/RichText`), with the same rules (after a space or the start, before a space or the end, never in code); other clients show « :v ». No custom emoji (MSC2545): no upload, nothing new on the wire.
 - **Shortcodes**: « :clown » still opens the list of names, but an emoticon (« :P », « :D », « :o », « :v »…) opens none: Enter sent its first name in place of the message (`isEmoticon`, `ConversationComposer`). « :pa » and « :d » still open it.
 - **Matrix spec**: not concerned (the emoji is plain text of the body). Files: `src/ds/Composer/emoticons.ts`, `typedEmoticon.ts`, `Composer.tsx`; e2e `emoticons.e2e.ts`.
+
+## D956. The page probes its shared worker without waiting for the tab to show again (Clément, 2026-12-17; completes D796)
+
+Back to Chat after a while (chat-ng, Arc), the avatars showed initials and a room loaded forever until a reload. Reproduced on the e2e stack: the shared worker gone (Chromium tells the page nothing: no `close` on its port), the tab visible all along, every call to the worker waits forever (the media token the service worker asks for too: 401), and the probe of D796 never runs, as no `visibilitychange` comes.
+- **Rule**: `probeWorkerOnShow` (`src/app/deadWorker.ts`) runs the same probe on `visibilitychange`, on `focus`, `online` and `pageshow` of the window, and every `PROBE_EVERY_MS` (60 s), always only while the page is visible, one probe at a time. The recovery is that of D796 (page reaches the server, once per tab session, new worker generation, one reload).
+- **Risk**: a worker busy for more than 5 s while the page reaches the server is taken as dead and the tab reloads; the mark of one recovery per tab session bounds it.
+- **Matrix spec**: not concerned. What kills the worker on a user's machine is not proven. No e2e: the runner (`@e2e-dev/web`) gives a test no CDP session to close the worker; the proof is a Playwright bench that closes it (`Target.closeTarget`), run by hand. Files: `src/app/deadWorker.ts`; specs `deadWorker.spec.ts`, `session.spec.tsx`.
+
+## D957. A bot goes only to the rooms its owner chose (asked by Clément, 2026-12-17; follows D946)
+
+An owner may limit a bot to chosen rooms; with no choice it keeps all the rooms of its owner, as D946 says.
+- **Where**: the global account data of the owner, `app.twake.bot.scopes`: `{ "<bot user id>": { "rooms": [room ids] } }`. No entry = all the rooms of the owner; `rooms: []` = nowhere. It lives there because the bot, whose token the agent holds, cannot write the account data of its owner, and so cannot widen its own reach; the side service is not changed.
+- **Module** (`synapse-module/twake_bots.py`): a bot joins or is invited only into a room of its scope (`in_scope`, read through `account_data_manager.get_global` of the owner), on top of the rules of D946. When the owner changes it (`on_account_data_updated`), the module posts `{ owner, scopes }` to `<side_service_url>/_twake/bots/scope-changed` with the `hs_token` as Bearer (three tries, as for a deactivated owner, never raising); the eviction is done by twake-chat-side-service through its application service, which makes each bot leave the rooms outside its scope. The module leaves no room itself and calls no private Synapse API. Until the bot has left, `check_event_for_spam` refuses every event a scoped bot sends in a room outside its scope (its own leave passes). Chat reads and writes it through `app.bots.fetchScopes` / `app.bots.saveScope` (`AccountPrefs`).
+- **Invite on save** (Clément, 2026-12-17): saving « Only these channels » first writes the scope, then invites the bot (`app.members.inviteMember`) into each checked room it is not yet a member of; « All my rooms » or nothing checked invites no one. A failed invitation leaves the scope saved and names the rooms in an alert of the dialog, which stays open. A room where the owner cannot invite (`canInvite: false`) has its checkbox disabled with a tooltip, unless the bot is already limited to it (it stays checked, can be unchecked, and is never invited).
+- **Matrix spec** (D418): account data under `app.twake.*`, nothing outside the spec.
+- **Risk**: a stolen `hs_token` can only make bots leave rooms. A call lost after its three tries is caught by the periodic sweep of the side service. A bot only leaves on a change of the map: one already in a room when the limit is first set leaves at that write.
+- Files: `src/domain/botScopes.ts`, `src/application/useCases/botScopes.ts`; specs `botScopes.spec.ts`, `MatrixAccountPrefs.botScopes.spec.ts`, `test_twake_bots.py`.
+
+## D958. A bot is supervised from any browser of its owner (asked by Clément, 2026-12-18; updates D946, D957)
+
+The owner renews the token of a bot from any browser, not only the one that created it.
+
+- **Side service**: `POST /bots/:userId/supervision` answers 201 `{ accessToken, deviceId }`, a fresh `SUPERVISION_XXXXXXXX` device (same body as `POST /bots/:userId/agent`), issued to the SSO owner of the bot. Up to 5 extra supervision devices per bot, each recorded; the watch accepts only recorded ones.
+- **Chat**: when the page holds no supervised account for the bot, `makeSuperviseBot` asks `app.bots.requestSupervision` (port `BotAccounts.superviseBot`) for one, adds it, then unlocks the bot with its recovery key kept in ToM. Any refusal or error of the request is `identity_failed`, with « Retry »; `not_supervised_here` is no longer produced. A bot already known in the session is only unlocked.
+- **Risk**: two simultaneous requests may leave an unrecorded device; the watch then suspends the bot until a new token is issued.

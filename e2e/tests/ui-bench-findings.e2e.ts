@@ -1,7 +1,3 @@
-// Three findings of the UI bench of 2026-11-16, on the real app: the label of
-// « In the space » over its value (« Dans l'Aucun space »), a contact shown
-// twice in the people of a new group, and the label « Rechercher » of the
-// group info broken in two at 360 px. Written for the nightly run.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -30,7 +26,6 @@ test('a person met in a direct chat shows once in the people of a new group', as
     .filter({ hasText: '@bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
 
-  // « People you talk to » and « B » do not both hold him
   await expect(bob).toHaveCount(1)
 })
 
@@ -84,7 +79,6 @@ test('closed on « No space », the field starts its text at its own left paddin
   const field = screen.getByTestId('create-parent-select')
   await expect(field).toContainText('No space', { timeout: 30_000 })
 
-  // The slot of the logo (28 px + 12 px) once pushed the text 40 px right
   const shift = await browser.evaluate(() => {
     const select = document.querySelector(
       '[data-testid="create-parent-select"]'

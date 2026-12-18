@@ -1,9 +1,3 @@
-// Clément, 2026-12-03: a link to a room shows a card of the room, with one
-// button by reader: « Open » for a room of the list, « Join » for an open
-// room (joins through the servers of the link, then opens it), a neutral
-// « Private room » when the server describes nothing; in an encrypted room an
-// unknown room is never asked about (D211): « Room link » and « View ».
-// Written for the nightly run, not run by hand (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -13,7 +7,6 @@ import { bobSays, createPublicRoom, createRoom } from './rooms'
 
 const APP = process.env.E2E_APP_URL ?? 'http://127.0.0.1:3100'
 
-/** As « Share link » writes it (D749). */
 const linkTo = (roomId: string): string =>
   `${APP}/rooms/${encodeURIComponent(roomId)}?via=localhost`
 
@@ -38,7 +31,6 @@ test('a link to a room of the list shows its card, and « Open » goes there', a
   const card = screen.getByTestId('room-link-card')
   await expect(card).toHaveCount(1, { timeout: 30_000 })
   await expect(card).toContainText(target)
-  // The message is only the link: the card, and no address
   await expect(
     screen.getByTestId('message').filter({ hasText: '/rooms/' })
   ).toHaveCount(0)

@@ -4,21 +4,11 @@ import { type TestFixtures, credentials, expect } from 'e2e'
 import { findRoomId } from './rooms'
 import { answerAsAssistant } from './sideService'
 
-/**
- * What the helpers of the suite read. A test names these three in its first
- * parameter (the runner sets up only the fixtures a test destructures there),
- * then hands the helper the object it destructured.
- */
 export type Fixtures = Pick<
   TestFixtures & WebFixtures,
   'app' | 'browser' | 'screen'
 >
 
-/**
- * As if the dialog of the first visit (D261) had been closed already, every
- * step of it seen: the browser keeps the ids of the steps seen. A bare `'1'`
- * is the first release's mark, which leaves the steps added since to show.
- */
 export async function skipPersonalization({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -38,12 +28,6 @@ export async function skipPersonalization({
   })
 }
 
-/**
- * Opens the app as a visitor signed out on purpose, whose flag is set before
- * the page loads, once per tab: a first visit goes straight to the SSO
- * otherwise, and what the test sets on the app's origin would land on the
- * login page of the identity provider. Call it before `app.open`.
- */
 export async function seeNoAutoSignIn({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -54,11 +38,6 @@ export async function seeNoAutoSignIn({
   })
 }
 
-/**
- * A visitor with no session goes straight to the SSO, without the welcome
- * page; one signed out on purpose (flag `twake-chat.no-auto-sign-in`) sees
- * its button. Either way the login form of the identity provider comes next.
- */
 export async function reachSsoLogin({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {
@@ -86,7 +65,6 @@ export async function reachSsoLogin({
   await expect(screen.getByLabel('Email Address')).toBeVisible()
 }
 
-// Needs the stack of docker/ (scripts/start.sh) and its demo data
 export async function signIn(
   fixtures: Fixtures,
   user = 'alice',
@@ -95,11 +73,8 @@ export async function signIn(
     isFirstVisit = false,
     isNotificationPrompt = false
   }: {
-    /** The arrival dialog of notifications shows; else it is snoozed, as it would cover the screen. */
     isNotificationPrompt?: boolean
-    /** The dialog of the first visit shows (D261). */
     isFirstVisit?: boolean
-    /** The room list by kind under titles, not the Figma list (D190). */
     sections?: boolean
   } = {}
 ): Promise<void> {
@@ -107,7 +82,6 @@ export async function signIn(
   const account = credentials.user(user)
   await seeNoAutoSignIn(fixtures)
   await app.open('/')
-  // The dialog of the first visit (D261) would cover the screen
   if (isFirstVisit) {
     await browser.evaluate(() => {
       localStorage.removeItem('twake-chat.personalized')
@@ -125,13 +99,6 @@ export async function signIn(
       return true
     })
   }
-  // « Do not disturb » is the master push rule of the account (D652), not a
-  // choice of this device: nothing here silences the rings. Accepted risk: a
-  // call of another test, run at the same time, rings every session of alice
-  // and its window covers the screen. If the nightly shows it, the callee of
-  // those tests moves to an account of its own. The tests that switch the
-  // rule sign in as erin (the serial group of do-not-disturb.e2e.ts).
-  // Read when the page loads, after the SSO.
   if (sections) {
     await browser.evaluate(() => {
       localStorage.setItem(
@@ -147,10 +114,6 @@ export async function signIn(
   await screen.getByRole('button', { name: 'Login' }).click()
 }
 
-/**
- * `user` signed in, whether this browser already is (a serial group) or not.
- * Opens the app either way.
- */
 export async function signedIn(
   fixtures: Fixtures,
   user = 'alice'
@@ -191,10 +154,6 @@ export async function signedIn(
   }
 }
 
-/**
- * « Child project 1 » of the demo data (scripts/seed.mjs), by its link: it
- * is only read; a test that writes opens a room of its own (`createRoom`).
- */
 export async function openChildProject({
   app,
   screen
@@ -204,17 +163,12 @@ export async function openChildProject({
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 }
 
-/**
- * The info of the open room: it stays closed until a press on the header
- * (its avatar, its name), and takes the place of the conversation (D75).
- */
 export async function showRoomInfo({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
 }
 
-/** « Edit » of the info of the open room, then its « Permissions » when asked (D236). */
 export async function openRoomEdit(
   { screen }: Pick<Fixtures, 'screen'>,
   { toPermissions = false }: { toPermissions?: boolean } = {}
@@ -223,10 +177,6 @@ export async function openRoomEdit(
   if (toPermissions) await screen.getByTestId('edit-assign-roles').click()
 }
 
-/**
- * The user goes to another window. Playwright keeps every page focused, so
- * the page is told, as a window left behind sees it (D558).
- */
 export async function userGoesAway({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -236,7 +186,6 @@ export async function userGoesAway({
   })
 }
 
-/** The user is back on the page, where a room on screen reads (D558). */
 export async function userComesBack({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -246,7 +195,6 @@ export async function userComesBack({
   })
 }
 
-/** Starts the call of the open room: its button left of the search (D315). */
 export async function startCall({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {
@@ -257,14 +205,12 @@ export async function openRoom(
   { screen }: Pick<Fixtures, 'screen'>,
   name: string
 ): Promise<void> {
-  // The whole name: « Perf 5000 » must not open « Perf 5000 encrypted »
   await screen
     .getByTestId('room-row')
     .filter({ has: screen.getByText(name, { exact: true }) })
     .click({ timeout: 30_000 })
 }
 
-/** Bob plays the assistant of alice: the harness, answered here, says so. */
 export async function bobIsTheAssistant(fixtures: Fixtures): Promise<void> {
   await answerAsAssistant(fixtures, {
     userId: '@bob:localhost',
@@ -273,12 +219,6 @@ export async function bobIsTheAssistant(fixtures: Fixtures): Promise<void> {
   })
 }
 
-/**
- * A login token of alice from the whole SSO of Synapse, in the page: the
- * identity provider of the stack (Dex) keeps no session, so a frame can
- * never sign in silently there. The tests below hand this token over as an
- * identity provider with a session would, through the SSO of Synapse.
- */
 export async function aliceLoginToken({
   browser,
   screen
@@ -295,10 +235,6 @@ export async function aliceLoginToken({
   return new URL(await browser.url()).searchParams.get('loginToken') ?? ''
 }
 
-/**
- * The computed `property` of the first element `selector` matches, '' when
- * none does: the runner has no toHaveCSS.
- */
 export function cssOf(
   { browser }: Pick<Fixtures, 'browser'>,
   selector: string,
@@ -313,11 +249,6 @@ export function cssOf(
   )
 }
 
-/**
- * Waits until the new device of the test is unlocked from the key at ToM:
- * the notice that says so sits above the list meanwhile, 50 px tall, and
- * moves what a test of the layout measures.
- */
 export async function untilUnlocked({
   screen
 }: Pick<Fixtures, 'screen'>): Promise<void> {

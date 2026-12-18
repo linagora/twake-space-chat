@@ -25,13 +25,10 @@ import {
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
-/** Calls without a server: for the tests of the use cases. */
 export class InMemoryCalls implements Calls {
   focusUrl: string | null = 'https://rtc.test/jwt'
   serverError: CallError | null = null
-  /** The HTTP status of a call server that refuses (`token_refused`). */
   serverStatus: number | null = null
-  /** The token the call server gives; by default one per room. */
   serverToken: string | null = null
   joinError: CallError | null = null
   readonly members = new Map<string, CallMember[]>()
@@ -43,14 +40,10 @@ export class InMemoryCalls implements Calls {
     isEncrypted: boolean
   }[] = []
   readonly left: string[] = []
-  /** The rooms whose call this device holds from another tab. */
   readonly joinedElsewhere = new Set<string>()
-  /** The messages that opened the thread of a call (D105). */
   readonly threadRoots: { roomId: string; text: string }[] = []
   readonly encryptedRooms = new Set<string>()
-  /** The rooms where someone else just started a call and rang (MSC4075). */
   readonly rung = new Set<string>()
-  /** The media keys each room shares, as MatrixRTC would. */
   readonly mediaKeys = new Map<
     string,
     { key: Uint8Array; index: number; participantId: string }[]
@@ -73,7 +66,6 @@ export class InMemoryCalls implements Calls {
     return Promise.resolve()
   }
 
-  /** The rooms whose call this device joined, until it leaves (D446). */
   readonly #inCall = new Set<string>()
 
   fetchIsJoined(roomId: string): Promise<boolean> {
@@ -143,16 +135,13 @@ export class InMemoryCalls implements Calls {
     )
   }
 
-  /** When the user left the call of a room, from whatever instance. */
   readonly leftAt = new Map<string, number>()
 
   fetchLeftAt(roomId: string): Promise<number | null> {
     return Promise.resolve(this.leftAt.get(roomId) ?? null)
   }
 
-  /** The rooms whose ring the user declined, from whatever device. */
   readonly declines = new Set<string>()
-  /** The rooms where someone declined the ring of the user. */
   readonly ownRingsDeclined = new Set<string>()
 
   fetchRings(): Promise<readonly CallRing[]> {
@@ -167,7 +156,6 @@ export class InMemoryCalls implements Calls {
   }
 
   saveDecline(roomId: string): Promise<void> {
-    // As the adapter: a decline points at a ring, none known sends nothing
     if (this.rung.has(roomId)) this.declines.add(roomId)
     return Promise.resolve()
   }
@@ -183,7 +171,6 @@ export class InMemoryCalls implements Calls {
     }
   }
 
-  /** A change of the members, as a membership event of the room. */
   notify(): void {
     this.#listeners.forEach(listener => {
       listener()
@@ -191,7 +178,6 @@ export class InMemoryCalls implements Calls {
   }
 }
 
-/** Media without a browser: records what the use cases asked. */
 export class InMemoryCallMedia implements CallMedia {
   connectError: 'media_failed' | 'connection_failed' | null = null
   screenRefused = false
@@ -220,7 +206,6 @@ export class InMemoryCallMedia implements CallMedia {
     this.keys.push({ index, participantId })
   }
 
-  /** The browser refuses the microphone and the camera. */
   devicesRefused = false
 
   setMicrophone(isOn: boolean): Promise<boolean> {
@@ -249,11 +234,8 @@ export class InMemoryCallMedia implements CallMedia {
     return Promise.resolve(!this.devicesRefused)
   }
 
-  /** The browser can process the camera (#1115): false hides the choice. */
   isBackgroundSupported = true
-  /** The browser refuses to start the effect. */
   backgroundRefused = false
-  /** What this browser keeps for the next calls, and what each call was asked. */
   kept: 'none' | 'blur-light' | 'blur-strong' = 'none'
   readonly backgrounds: string[] = []
 
@@ -273,18 +255,12 @@ export class InMemoryCallMedia implements CallMedia {
       return Promise.resolve(false)
     }
     this.kept = effect
-    // The open preview shows the effect at once
     const preview = this.previews.at(-1)
     if (preview && !preview.isClosed) preview.effect = effect
     return Promise.resolve(true)
   }
 
-  /** The browser refuses the camera of the screen before a call. */
   previewRefused = false
-  /**
-   * Each camera opened for the screen before a call, oldest first: the device
-   * asked, the effect it shows, the elements it plays in and whether it is out.
-   */
   readonly previews: {
     deviceId: string | undefined
     effect: 'none' | 'blur-light' | 'blur-strong'
@@ -292,8 +268,6 @@ export class InMemoryCallMedia implements CallMedia {
     isClosed: boolean
   }[] = []
 
-  // As the adapter: one preview at a time, the kept effect on it, null when
-  // the browser refused the camera
   openCameraPreview(deviceId?: string): Promise<CameraPreviewHandle | null> {
     if (this.previewRefused) return Promise.resolve(null)
     const former = this.previews.at(-1)
@@ -318,7 +292,6 @@ export class InMemoryCallMedia implements CallMedia {
     })
   }
 
-  /** What the tests put in the grid. */
   readonly tileList: CallTile[] = []
   recording: RecordingMode | null = null
   readonly captionList: CallCaption[] = []
@@ -365,14 +338,12 @@ export class InMemoryCallMedia implements CallMedia {
     }
   }
 
-  /** The media lost the call, as LiveKit says: the reason is its name. */
   emitDisconnected(reason: string): void {
     this.#disconnectListeners.forEach(listener => {
       listener(reason)
     })
   }
 
-  /** A change of the media, as a speaker who starts talking. */
   notifyChange(): void {
     this.#listeners.forEach(listener => {
       listener()
@@ -380,12 +351,9 @@ export class InMemoryCallMedia implements CallMedia {
   }
 }
 
-/** Meet without a server: records the actions the use cases asked. */
 export class InMemoryMeetingActions implements MeetingActions {
   error: MeetActionError | null = null
-  /** A token Meet no longer takes. */
   expiredToken: string | null = null
-  /** The tokens of another call of Meet than the one of the session. */
   readonly otherCallTokens = new Set<string>()
 
   isExpired(call: MeetCall): boolean {

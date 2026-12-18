@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Writing to a person can take seconds right after the app loads: the row
-// pressed says it is being opened, stays in place with its name, and a press
-// meanwhile starts nothing. Only that row waits, the others stay usable
-// (D365).
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -111,7 +107,6 @@ describe('a room row being opened', () => {
 
     rerender(themed(rowOf({ isBusy: true })))
 
-    // Dimmed in place: no spinner, nothing added or taken away
     expect(zoe()).toBe(before)
     expect(zoe().innerHTML).toBe(content)
   })

@@ -5,14 +5,6 @@ import {
 
 import { type InMemoryTaskReader } from './InMemoryTaskReader'
 
-/**
- * Twake Tasks as the editor port shows it: the boards a test gives, with
- * their sections and the members Tasks accepts as assignees; any other board
- * refuses. Every call asked for is kept, in order, even a refused one.
- * `fails` makes every call reject, as a server down or a refusal does.
- * Given the reader of the same Tasks, what it saves is what the reader then
- * says: the section (id and name) and the assignees of the task.
- */
 export class InMemoryTaskEditor implements TaskEditor {
   readonly optionsAsked: string[] = []
   readonly moves: {

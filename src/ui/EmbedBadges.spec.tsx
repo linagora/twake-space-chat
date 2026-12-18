@@ -37,7 +37,6 @@ const ROOMS = [
 
 const ACCOUNT = '@alice:localhost'
 
-/** Renders the badges, and tells how many times their counts were read. */
 function renderBadges(chatRepository: InMemoryChatRepository): () => number {
   const app = createChatApp({
     ...chatPorts(chatRepository),
@@ -67,7 +66,6 @@ function renderBadges(chatRepository: InMemoryChatRepository): () => number {
     queryClient.getQueryState(['space-badges', ACCOUNT])?.dataUpdateCount ?? 0
 }
 
-/** Waits for the counts to be read again after `change`. */
 async function readAgain(
   reads: () => number,
   change: () => Promise<unknown>
@@ -84,7 +82,6 @@ describe('the badges of Chat in Twake Space', () => {
   let parent: Window
   let post: jest.SpyInstance
 
-  /** What reached Twake Space, apart from asking for its greeting. */
   const sent = (): unknown[] =>
     (post.mock.calls as [{ type: string }, string][])
       .filter(([message]) => message.type === 'twake-embed:badges')
@@ -174,7 +171,6 @@ describe('the badges of Chat in Twake Space', () => {
       badges: []
     })
 
-    // Reading a direct room changes the list, not the counts: nothing sent
     await readAgain(reads, () =>
       chatRepository.saveReadReceipts('!dm', [
         { threadId: 'main', eventId: '$last' }
@@ -212,7 +208,6 @@ describe('the badges of Chat in Twake Space', () => {
       expect(reads()).toBe(1)
     })
 
-    // The list answers after the state of the sync, as a slow read state does
     const readState = chatRepository.fetchRoomReadState.bind(chatRepository)
     jest
       .spyOn(chatRepository, 'fetchRoomReadState')
@@ -220,7 +215,6 @@ describe('the badges of Chat in Twake Space', () => {
         await new Promise(resolve => setTimeout(resolve, 100))
         return readState(roomId)
       })
-    // The first sync brings the room read elsewhere
     await readAgain(reads, async () => {
       chatRepository.syncState = 'ready'
       await chatRepository.saveReadReceipts('!design', [
@@ -253,7 +247,6 @@ describe('the badges of Chat in Twake Space', () => {
     await act(async () => {
       await Promise.resolve()
     })
-    // Nobody takes them: they are not even counted
     expect(reads()).toBe(0)
     expect(sent()).toEqual([])
   })

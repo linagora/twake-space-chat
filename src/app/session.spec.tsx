@@ -21,37 +21,32 @@ const B = credentials('b')
 type Listener = (userId: string, event: SharedSessionEvent) => void
 let listener: Listener | null = null
 let stored: MatrixCredentials[] = []
-// What the worker runs
 let runningNow: MatrixCredentials[] = []
-// Users whose start fails
+let startedHere: MatrixCredentials[] = []
+
+// The real worker lists every account it runs, those the page started too.
+const runningInWorker = (): MatrixCredentials[] => [
+  ...runningNow,
+  ...startedHere.filter(
+    each => !runningNow.some(other => other.userId === each.userId)
+  )
+]
 let failing = new Set<string>()
-// What a failing start says
 let failureMessage = 'down'
-// The worker takes the call to start and never answers
 let hangStart = false
-// What the worker answers to the probe of the network; 'never' = no answer
 let probeAnswer: boolean | 'never' = true
-// The worker's running() waits for every start in flight: stuck mid-start
 let runningNever = false
-// running() answers after this many ms of fake time (0 = at once)
 let runningDelayMs = 0
-// A cold start that answers after this many ms of fake time (0 = at once)
 let startDelayMs = 0
 const stopAll = jest.fn<Promise<void>, []>()
-// The reload of the page: one seam, `reloadPage` of `./reloadPage`
 const reload = jest.fn()
-// Every call of control.start, every credentials stored, every device signed out
 const startCalls = jest.fn()
 const storeCalls = jest.fn()
 const signOutCalls = jest.fn()
 const forgetCalls = jest.fn()
-// What the sign-in of a new account answers
 let signedIn: MatrixCredentials | null = null
-// The wait for the Twake SSO: true = the page leaves for it
 let ssoAnswer = (): Promise<boolean> => Promise.resolve(false)
 
-// The User Timing jsdom lacks: on the prototype, where the fake timers of
-// Jest find what they replace
 beforeEach(() => {
   Object.assign(Object.getPrototypeOf(performance) as object, {
     mark: () => ({}),
@@ -68,15 +63,18 @@ jest.mock('./sharedSession', () => ({
           : runningDelayMs > 0
             ? new Promise<MatrixCredentials[]>(resolve =>
                 setTimeout(() => {
-                  resolve(runningNow)
+                  resolve(runningInWorker())
                 }, runningDelayMs)
               )
-            : Promise.resolve(runningNow),
+            : Promise.resolve(runningInWorker()),
       probe: () =>
         probeAnswer === 'never'
           ? new Promise<boolean>(() => undefined)
           : Promise.resolve(probeAnswer),
-      stopAll: () => stopAll(),
+      stopAll: () => {
+        startedHere = []
+        return stopAll()
+      },
       start: (each: MatrixCredentials) => {
         startCalls(each)
         if (hangStart) return new Promise<MatrixCredentials>(() => undefined)
@@ -85,10 +83,12 @@ jest.mock('./sharedSession', () => ({
         if (startDelayMs > 0) {
           return new Promise<MatrixCredentials>(resolve =>
             setTimeout(() => {
+              startedHere.push(each)
               resolve(each)
             }, startDelayMs)
           )
         }
+        startedHere.push(each)
         return Promise.resolve(each)
       },
       subscribeEvents: (each: Listener) => {
@@ -110,9 +110,6 @@ jest.mock(
     virtual: true
   }
 )
-// Leaving for the SSO: one seam, `navigatePage` of `./navigatePage`. The
-// automatic redirect replaces the entry of the history, so that Back from the
-// portal does not land on a page that redirects again; the button assigns
 const assignPage = jest.fn<undefined, [string]>()
 const replacePage = jest.fn<undefined, [string]>()
 jest.mock(
@@ -207,11 +204,9 @@ describe('the accounts of the page', () => {
       await wait()
     })
 
-    // The one that failed is said like one the server ended; the others run
     expect(current).toMatchObject({ status: 'ready', endedUserId: C.userId })
     expect(current.accounts).toHaveLength(2)
 
-    // An account another tab started joins this page, in the background
     const D = credentials('d')
     runningNow = [D]
     await act(async () => {
@@ -228,8 +223,6 @@ describe('the accounts of the page', () => {
       await wait()
     })
 
-    // The last one restarted the page, as the single-account path does; the
-    // state of the render, late, saw two accounts for both
     expect(sessionStorage.getItem('twake-chat.no-auto-sign-in')).toBe('1')
   })
 })
@@ -258,8 +251,6 @@ describe('changing account', () => {
   })
 })
 
-// Issue #1210: the shared worker lost its network but still reports a
-// running session, and every new tab reused it and sat on the splash
 describe('a shared worker that lost its network', () => {
   const GENERATION_KEY = 'twake-chat-worker-generation'
   const realFetch = globalThis.fetch
@@ -270,6 +261,7 @@ describe('a shared worker that lost its network', () => {
     sessionStorage.clear()
     stored = [A]
     runningNow = [A]
+    startedHere = []
     failing = new Set()
     failureMessage = 'down'
     forgetCalls.mockClear()
@@ -293,13 +285,11 @@ describe('a shared worker that lost its network', () => {
     globalThis.fetch = realFetch
   })
 
-  // A fresh module each time: the page boots once per load
   async function boot(): Promise<{
     state: () => typeof current
     api: () => ReturnType<typeof useSession>
   }> {
     jest.resetModules()
-    // Its auto cleanup registers hooks, which a running test cannot
     process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
     const { render, act } = await import('@testing-library/react')
     const { SessionProvider: Provider, useSession: useFreshSession } =
@@ -318,7 +308,6 @@ describe('a shared worker that lost its network', () => {
         </Provider>
       )
     })
-    // After the render: the timeouts of the page exist only by now
     await act(async () => {
       await jest.advanceTimersByTimeAsync(90_000)
     })
@@ -340,8 +329,6 @@ describe('a shared worker that lost its network', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
-  // One recovery per tab session: a new worker that is dead too (a proxy that
-  // blocks worker requests only) must not make the page reload forever
   const RECOVERED_KEY = 'twake-chat-worker-recovered'
 
   it('marks the tab session as recovered just before its one recovery reload', async () => {
@@ -481,7 +468,6 @@ describe('a shared worker that lost its network', () => {
     expect(state().status).toBe('ready')
   })
 
-  // A silent running() waits for every start in flight: it proves nothing
   it('still opens the app when running() is silent, the probe answers and the start answers after 25 s', async () => {
     jest.useFakeTimers()
     runningNever = true
@@ -555,7 +541,6 @@ describe('a shared worker that lost its network', () => {
         .catch((error: unknown) => {
           failure = error
         })
-      // A sign-in during another tab's slow start waits for it: not refused yet
       await jest.advanceTimersByTimeAsync(30_000)
       expect(signOutCalls).not.toHaveBeenCalled()
       await jest.advanceTimersByTimeAsync(60_000)
@@ -564,7 +549,6 @@ describe('a shared worker that lost its network', () => {
     expect(failure).toMatchObject({ message: 'chat_start_failed' })
     expect(startCalls).not.toHaveBeenCalled()
     expect(storeCalls).not.toHaveBeenCalled()
-    // The sign-in just created a new device: only that one is signed out
     expect(signOutCalls).toHaveBeenCalledTimes(1)
     expect(signOutCalls).toHaveBeenCalledWith(C)
   })
@@ -574,7 +558,6 @@ describe('a shared worker that lost its network', () => {
     const { api } = await boot()
     const C = credentials('c')
     signedIn = C
-    // The other tab holds the same account under another device
     const LIVE = { ...C, deviceId: 'Dlive', accessToken: 'tlive' }
     runningNow = [LIVE]
     runningDelayMs = 25_000
@@ -597,15 +580,12 @@ describe('a shared worker that lost its network', () => {
     })
     expect(failure).toBeNull()
     expect(startCalls).toHaveBeenCalledWith(LIVE)
-    // Joining may rewrite the live session, never the credentials of the sign-in
     expect(storeCalls).not.toHaveBeenCalledWith(expect.objectContaining(C))
     expect(storeCalls.mock.calls.flat()).not.toContainEqual(C)
     expect(signOutCalls).toHaveBeenCalledTimes(1)
     expect(signOutCalls).toHaveBeenCalledWith(C)
   })
 
-  // A worker born dead: nothing runs, its fetches reject, so the start fails
-  // at once; a reload keeps it while another tab holds it
   describe('when the start of the only account fails', () => {
     const KEY = 'twake-chat-worker-recovered'
     const expectSignedOutWithError = (s: { status: string }): void => {
@@ -659,8 +639,6 @@ describe('a shared worker that lost its network', () => {
     })
   })
 
-  // D124: another build took the keys store while this worker started the
-  // client; the worker stops it and the tabs reload into the new build
   describe('when the start fails because another build took the keys store', () => {
     const KEY = 'twake-chat-worker-recovered'
     beforeEach(() => {
@@ -761,9 +739,6 @@ describe('leaving for the SSO', () => {
   })
 })
 
-// The time to the room list (`room_list`) split in three: the start of the
-// accounts, the wait for the Twake SSO (D511), the first rooms. Two marks,
-// set once per page, say where the first two end
 describe('the marks of the start of the page', () => {
   const ACCOUNTS_STARTED = 'twake-chat:accounts-started'
   const SESSION_READY = 'twake-chat:session-ready'
@@ -792,7 +767,6 @@ describe('the marks of the start of the page', () => {
       .mockResolvedValue({ ok: true, status: 200 } as Response)
     jest.useFakeTimers()
     marks = []
-    // The fake timers put another `performance` in place: after them
     Object.assign(performance, {
       mark: (name: string) => {
         const mark = { name, startTime: performance.now() }
@@ -809,7 +783,6 @@ describe('the marks of the start of the page', () => {
     globalThis.fetch = realFetch
   })
 
-  /** The SSO answers `isLeaving` this many ms after the page waits for it. */
   const ssoAnswersAfter = (ms: number, isLeaving: boolean): void => {
     ssoAnswer = () =>
       new Promise(resolve => {
@@ -819,7 +792,6 @@ describe('the marks of the start of the page', () => {
       })
   }
 
-  // A fresh module each time: the page boots once per load
   async function load(): Promise<{
     state: () => typeof current
     advance: (ms: number) => Promise<void>
@@ -836,7 +808,6 @@ describe('the marks of the start of the page', () => {
       latest = useFreshSession().state as typeof current
       return null
     }
-    // StrictMode, as in development: the effects run twice
     actFresh(() => {
       renderFresh(
         <StrictMode>
@@ -877,7 +848,6 @@ describe('the marks of the start of the page', () => {
     await page.advance(5_000)
     expect(page.state().status).toBe('ready')
     expect(names()).toEqual([ACCOUNTS_STARTED, SESSION_READY])
-    // The time between the two is the wait for the SSO
     expect(timeOf(SESSION_READY) - timeOf(ACCOUNTS_STARTED)).toBeCloseTo(2_000)
   })
 
@@ -892,7 +862,6 @@ describe('the marks of the start of the page', () => {
   })
 
   it('marks both when no account of the page waits for the SSO', async () => {
-    // An account of another homeserver alone: the Twake SSO is not asked
     const elsewhere = { ...A, homeserverUrl: 'https://elsewhere.test' }
     stored = [elsewhere]
     runningNow = [elsewhere]
@@ -921,10 +890,6 @@ describe('the marks of the start of the page', () => {
   })
 })
 
-// chat-ng, 2026-11-21: the browser wiped every IndexedDB of the app (keys,
-// session, search index) under a running session, on a disk nearly full. A
-// page may ask the browser to keep its storage: the app asks once per page
-// load, once an account is signed in, and goes on whatever the answer
 describe('asking the browser to keep the storage of the app', () => {
   const realFetch = globalThis.fetch
   let persist: jest.Mock<Promise<boolean>, []>
@@ -962,7 +927,6 @@ describe('asking the browser to keep the storage of the app', () => {
     Reflect.deleteProperty(navigator, 'storage')
   })
 
-  // A fresh module each time: the page boots once per load
   async function boot(): Promise<() => typeof current> {
     jest.resetModules()
     process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
@@ -1044,8 +1008,6 @@ describe('asking the browser to keep the storage of the app', () => {
     persist.mockRejectedValue(new DOMException('no', 'InvalidStateError'))
 
     const state = await boot()
-    // Jest fails a test that leaves a rejection without a handler, which
-    // Node tells a turn of its loop later
     jest.useRealTimers()
     await new Promise(resolve => setTimeout(resolve, 20))
 

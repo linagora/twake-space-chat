@@ -6,9 +6,6 @@ import { ALPHA, renderCreateRoom } from '@/test/renderCreateRoom'
 
 import { CreateRoomScreen } from './CreateRoomScreen'
 
-// The screen around the form: which form a path or a link asks for, and the
-// frame it is in (the room list beside it, or alone in Twake Space)
-
 jest.mock('./AppFrame', () => ({
   FramedShell: ({
     start,

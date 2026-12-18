@@ -10,14 +10,6 @@ import {
   createSpaceWithChannel
 } from './rooms'
 
-// Need of 2026-11-28 (Clément): the menu of a row of the room list (a right
-// click, D231) copies the share link of a group or a space; on a space the
-// user may add a room to it also creates a group in that space, by « New
-// group » (one short line: the space is the context of the menu, after a
-// ui-auditor run saw « Create a group in <space> » wrap and widen the menu to
-// 923 px); the creation names the space in its title, « New group in
-// <space> », on one line. A direct message gets neither.
-
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -37,7 +29,6 @@ test('the menu of a group row copies its link', async ({
   await row.click({ button: 'right' })
   await screen.getByRole('menuitem', { name: 'Copy link' }).click()
 
-  // Copied, or told so where the browser refuses the clipboard
   await expect(
     screen.getByText(/Link copied|Your browser blocked copying the link\./)
   ).toBeVisible()
@@ -55,7 +46,6 @@ test('the menu of a space row copies its link and creates a group in it', async 
   await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
-  // Her rights on the space are known once its « + » shows
   await expect(
     screen.getByRole('button', { name: `Add to ${space}` })
   ).toBeVisible()
@@ -82,7 +72,6 @@ test('a space with a long name keeps « New group chat » on one line and the me
   screen
 }) => {
   const stamp = String(Date.now())
-  // 97 characters, the case the ui-auditor measured
   const space =
     `Yearly meeting of every team of the company in Lyon, Paris and Grenoble ${stamp}`
       .padEnd(97, 'x')
@@ -103,7 +92,6 @@ test('a space with a long name keeps « New group chat » on one line and the me
     .filter({ hasText: /^New group chat$/ })
   await expect(group).toBeVisible()
 
-  // One line: as tall as « Copy link », a one-line item of the same menu
   const copyBox = (await copy.boundingBox())!
   const groupBox = (await group.boundingBox())!
   expect(Math.abs(groupBox.height - copyBox.height)).toBeLessThanOrEqual(1)
@@ -113,7 +101,6 @@ test('a space with a long name keeps « New group chat » on one line and the me
   await group.click()
   const title = screen.getByRole('heading', { name: `New group in ${space}` })
   await expect(title).toBeVisible()
-  // The title on one line, cut with an ellipsis, never pushing the page wide
   const lines = await browser.evaluate((name: string) => {
     const heading = [...document.querySelectorAll('h1')].find(each =>
       each.textContent?.includes(name)

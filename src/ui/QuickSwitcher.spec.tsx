@@ -11,7 +11,6 @@ import { QuickSwitcher } from './QuickSwitcher'
 import type * as DisplayPreferences from './displayPreferences'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
 const mockNavigate = jest.fn<unknown, [string, unknown?]>()
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!other', search: '', state: null }),
@@ -46,7 +45,6 @@ jest.mock('./chatAppContext', () => ({
     userId: '@alice:twake.app'
   })
 }))
-// The avatars tell their size: it is what the density changes
 jest.mock('./PersonAvatar', () => ({
   PersonAvatar: ({
     size,
@@ -114,7 +112,6 @@ describe('QuickSwitcher', () => {
     await screen.findByTestId('switcher-option')
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
 
-    // ChatPane reads it: the caret goes to the message field, not the title
     await act(() => Promise.resolve())
     expect(mockNavigate).toHaveBeenCalledWith('/rooms/!general', {
       state: { compose: true }
@@ -164,11 +161,9 @@ describe('QuickSwitcher', () => {
       target: { value: 'quentin' }
     })
 
-    // The direct room of Quentin Valmori, titled by his Matrix name
     expect(
       await screen.findByText('Qvalmori', undefined, { timeout: 2000 })
     ).toBeTruthy()
-    // The other one has no direct room: offered among the people
     const people = await screen.findByTestId('switcher-people')
     expect(people.textContent).toContain('Quentin Bis')
     expect(people.textContent).not.toContain('Quentin Valmori')
@@ -519,9 +514,6 @@ describe('QuickSwitcher', () => {
     })
   })
 
-  // Writing to a person may take a few seconds right after the app loads
-  // (the room index and the candidate rooms load first): the person chosen
-  // shows it, and a second press starts no second conversation
   describe('a person whose conversation is being opened', () => {
     const quentin: Contact = {
       userId: '@qbis:x',
@@ -534,7 +526,6 @@ describe('QuickSwitcher', () => {
     }
     type Opened = { ok: true; roomId: string } | { ok: false; error: string }
     let finish: (result: Opened) => void = () => undefined
-    // In progress: busy, or disabled, as a screen reader reads it
     const isInProgress = (element: HTMLElement): boolean =>
       element.getAttribute('aria-busy') === 'true' ||
       element.getAttribute('aria-disabled') === 'true'
@@ -568,7 +559,6 @@ describe('QuickSwitcher', () => {
       })
     })
     afterEach(async () => {
-      // Nothing left waiting for the next test
       await act(async () => {
         finish({ ok: true, roomId: '!new' })
         await Promise.resolve()
@@ -587,7 +577,6 @@ describe('QuickSwitcher', () => {
           isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
         ).toBe(true)
       })
-      // The same row, in place: no spinner instead of the name
       const option = screen.getByRole('option', { name: /Quentin Bis/ })
       expect(option.textContent).toContain('@qbis:x')
     })
@@ -640,7 +629,6 @@ describe('QuickSwitcher', () => {
           isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
         ).toBe(true)
       })
-      // Still there while the conversation is being made
       expect(screen.getByRole('combobox')).toBeTruthy()
 
       await act(async () => {
@@ -679,9 +667,6 @@ describe('QuickSwitcher', () => {
     })
   })
 
-  // Never a second conversation for one press: a person pressed again while
-  // their conversation is still being made starts nothing, even when someone
-  // else was chosen in between; that other person gets their own
   describe('a person chosen again after another one, both still being opened', () => {
     const person = (userId: string, displayName: string): Contact => ({
       userId,
@@ -698,16 +683,13 @@ describe('QuickSwitcher', () => {
       screen.getByRole('option', { name: /@qbis:x/ })
     const quinn = (): HTMLElement =>
       screen.getByRole('option', { name: /@qter:x/ })
-    // In progress: busy, or disabled, as a screen reader reads it
     const isInProgress = (element: HTMLElement): boolean =>
       element.getAttribute('aria-busy') === 'true' ||
       element.getAttribute('aria-disabled') === 'true'
-    // As the user sees it: B waits too, then A is pressed again
     const bWaits = (): Promise<void> =>
       waitFor(() => {
         expect(isInProgress(quinn())).toBe(true)
       })
-    // Moves the active option with the arrows until it is `option`
     const moveTo = (option: HTMLElement): void => {
       const field = screen.getByRole('combobox')
       for (let step = 0; step < 10; step++) {
@@ -746,11 +728,9 @@ describe('QuickSwitcher', () => {
       fireEvent.change(screen.getByRole('combobox'), {
         target: { value: 'qu' }
       })
-      // The names are highlighted where they match: found by their Matrix id
       await screen.findByRole('option', { name: /@qter:x/ }, { timeout: 2000 })
     })
     afterEach(async () => {
-      // Nothing left waiting for the next test
       await act(async () => {
         for (const finish of pending) finish({ ok: true, roomId: '!new' })
         await Promise.resolve()

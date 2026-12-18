@@ -19,26 +19,14 @@ import {
 } from '@/domain/notifications'
 import { type Result } from '@/domain/result'
 
-/**
- * Tells the user about the messages that deserve it (`shouldNotify`), unless
- * they are looking at that room. Returns the function that stops.
- * `onOpen`: what a click on a notification of the app does.
- */
 export type WatchNotifications = (screen: {
   isRoomOnScreen: (roomId: string) => boolean
-  /**
-   * The page is hidden, so that the push worker shows the notification: the
-   * sound still plays here, tab in the background or not (D240).
-   */
   isShownByWorker?: () => boolean
   onOpen: (roomId: string, isAnswer: boolean) => void
-  /** The space of a room, which Twake Space opens on a click (D114). */
   spaceOf?: (roomId: string) => string | undefined
-  /** What the notification of a request to bring an assistant in says. */
   assistantRequestText?: string
 }) => () => void
 
-/** The system notification of a message, as the preferences show it. */
 function notificationOf(
   notice: IncomingNotice,
   preferences: NotificationPreferences,
@@ -49,13 +37,11 @@ function notificationOf(
     title: notice.isDirect
       ? notice.senderName
       : `${notice.senderName} · ${notice.roomName}`,
-    // Hidden on a shared screen: the person, never what they wrote
     body: notice.isAssistantRequest
       ? (screen.assistantRequestText ?? '')
       : preferences.showText
         ? notice.text
         : '',
-    // The same message from two tabs, the push worker, or twice: once
     tag: notice.messageId,
     roomId: notice.roomId,
     ...(notice.isSilent ? { silent: true } : {}),
@@ -63,7 +49,6 @@ function notificationOf(
   }
 }
 
-/** The message deserves a notice here: the screen, the master rule, the room. */
 async function isTold(
   deps: Pick<
     Parameters<typeof makeWatchNotifications>[0],
@@ -74,14 +59,11 @@ async function isTold(
 ): Promise<boolean> {
   const { roomList, notificationRules } = deps
   if (screen.isRoomOnScreen(notice.roomId)) return false
-  // The master push rule: nothing here either, whatever the room
   if (await notificationRules.fetchDoNotDisturb()) return false
   const [flags, settings] = await Promise.all([
     roomList.fetchRoomFlags(notice.roomId),
     notificationRules.fetchNotificationSettings()
   ])
-  // « Desktop notifications » off: no notification, no sound, whatever the
-  // level; the counts are not touched (they never read this flag)
   return (
     flags.desktop !== false &&
     shouldNotify(notice, flags.notificationLevel, settings)
@@ -115,7 +97,6 @@ export function makeWatchNotifications(deps: {
     const stopIncoming = chatRepository.subscribeToIncoming(notice => {
       void tell(notice, screen)
     })
-    // A click on any notification of the app, the push worker's included
     const stopOpen = notifier.subscribeToOpen(screen.onOpen)
     return () => {
       stopIncoming()
@@ -124,28 +105,18 @@ export function makeWatchNotifications(deps: {
   }
 }
 
-/**
- * A call rings the user (D106): a notification of the system unless they look
- * at the app, its ring unless they are in another call. The same tag as the
- * push worker's, so that one shows. Returns what stops both, when the ring
- * ends (answered, declined, or the call is over).
- */
 export type TellIncomingCall = (call: {
   roomId: string
-  /** The space of the room, if any (D114). */
   spaceId?: string
   title: string
   body: string
-  /** The names of the buttons of its notification. */
   answerLabel: string
   declineLabel: string
-  /** The ring told, when one is known. */
   ring?: { eventId: string; until: number }
   isOnScreen: boolean
   isInCall: boolean
 }) => () => void
 
-/** The tag of the notification of a call, shared with `public/push-sw.js`. */
 export const callTag = (roomId: string): string => `call:${roomId}`
 
 export function makeTellIncomingCall(deps: {
@@ -172,8 +143,6 @@ export function makeTellIncomingCall(deps: {
       }
       stops = call.isInCall ? () => undefined : notifier.startRing()
     }
-    // « Do not disturb » (the master push rule) silences it; a rule that
-    // cannot be read counts as off: a call is never missed for that
     const startUnlessSilenced = async (): Promise<void> => {
       let isOn = false
       try {
@@ -212,13 +181,6 @@ export function makeFetchNotificationDevice(deps: {
   })
 }
 
-/**
- * Saves the choices of this device. Switching browser notifications on asks
- * the permission (this runs on a click). The wish of the user is kept whatever
- * the answer: a refusal leaves `browser: true` saved, so that notifications
- * start once the user unblocks the browser. They work only when the wish is on
- * AND the permission is granted (`syncWebPush`, `BrowserNotifier.show`).
- */
 export type SaveNotificationDevice = (
   preferences: NotificationPreferences,
   input: InputMethod
@@ -254,12 +216,6 @@ export type ShowTestNotification = (
   body: string
 ) => Promise<void>
 
-/**
- * Shows a system notification at once, so that the user sees the system
- * really shows one (Settings › On this device). Like a message, with the sound
- * of the system, but tied to no room: its empty `roomId` opens nothing on a
- * click.
- */
 export function makeShowTestNotification(deps: {
   notifier: Notifier
 }): ShowTestNotification {
@@ -279,18 +235,15 @@ export type SaveDoNotDisturb = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** « Do not disturb »: the master push rule of the account. */
 export function makeSaveDoNotDisturb(deps: {
   notificationRules: Pick<NotificationRules, 'saveDoNotDisturb'>
 }): SaveDoNotDisturb {
   const { notificationRules } = deps
-  // ponytail: `input` is for the screen's own event; nothing to track here
   return isOn => notificationRules.saveDoNotDisturb(isOn)
 }
 
 export type FetchActivity = () => Promise<Activity>
 
-/** The activity view: mentions and followed threads across the rooms. */
 export function makeFetchActivity(deps: {
   chatRepository: Pick<ChatRepository, 'fetchActivity'>
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
@@ -301,7 +254,6 @@ export function makeFetchActivity(deps: {
         deps.chatRepository.fetchActivity(),
         deps.accountPrefs.fetchDeletedChats()
       ])
-    // Nothing from a chat the user deleted, before its deletion (D186)
     return buildActivity(
       mentions.filter(entry =>
         isAfterDeletion(deleted, entry.roomId, entry.message.sentAt)

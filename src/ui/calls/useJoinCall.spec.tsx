@@ -5,15 +5,6 @@ import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 
 import { useJoinCall } from './useJoinCall'
 
-/*
- * Need of 2026-11-11 (Clément, D657, D658, D661): one place decides whether a
- * call is drawn in the frame of Meet. `useJoinCall()` gives the function every
- * site of the app joins a call with (button of the room, answer to a ring,
- * voice room). It passes `inFrame` true only when the device switch
- * `meetIframe` of the Development section is on AND the page was not loaded
- * under `/embed/` (Twake Space: no frame in v1, D594, D661). Everything else
- * is the call of today.
- */
 const mockJoin = jest.fn<Promise<{ ok: true }>, unknown[]>()
 let mockHasCalls = true
 jest.mock('../chatAppContext', () => ({
@@ -38,7 +29,6 @@ const setPage = (path: string): void => {
   window.history.pushState({}, '', path)
 }
 
-/** What the controls received as `inFrame` (sixth argument) on the last join. */
 const inFrameOf = (): unknown => mockJoin.mock.calls.at(-1)?.[5]
 
 beforeEach(() => {

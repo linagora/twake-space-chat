@@ -16,30 +16,10 @@ import { chatKeys, driveSavesQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
-/**
- * « See in Drive » (D904): which attachments of a room were saved
- * to Twake Drive and still are there, and the viewer of Drive for one.
- *
- * How it works: a TanStack Query reads the marks Chat keeps in the room
- * account data once, and asks Drive (LOOKUP) only when there are some; the
- * answer, a map from event id to file id, is fresh for 60 s. A save adds its
- * entry to the cache at once, so the row turns into « See in Drive » without
- * asking Drive again. A read that fails leaves the map empty: « To Twake
- * Drive » stays, no toast. `dialog` shows the viewer, the OPEN intent, in a
- * dialog of Chat, until the viewer closes. `organize` does the same for the
- * folder picker of Drive (MOVE intent) on a file just saved, and says where it
- * went; closing the dialog cancels.
- *
- * Used by: useMessageActions (the Download submenu of a message with a file).
- */
 export function useDriveSaves(roomId: string): {
-  /** The Drive file of a saved attachment, by event id. */
   fileIdOf: (eventId: string) => string | undefined
-  /** Marks a save in the room, and keeps its file when Drive gave it. */
   recordSave: (eventId: string, fileId: string | null) => Promise<void>
-  /** Opens the file of the attachment in the viewer of Drive. */
   open: (eventId: string) => void
-  /** Opens the folder picker of Drive for a saved file. */
   organize: (fileId: string) => void
   dialog: ReactElement | null
 } {
@@ -62,7 +42,6 @@ export function useDriveSaves(roomId: string): {
   const recordSave = useCallback(
     async (eventId: string, fileId: string | null): Promise<void> => {
       if (fileId !== null) {
-        // A read still in flight would overwrite the entry when it lands
         await queryClient.cancelQueries({ queryKey: key })
         queryClient.setQueryData<ReadonlyMap<string, string>>(key, previous =>
           new Map(previous).set(eventId, fileId)
@@ -106,7 +85,6 @@ export function useDriveSaves(roomId: string): {
   return { fileIdOf, recordSave, open, organize, dialog }
 }
 
-/** The viewer or the folder picker of Drive for one file, with its words. */
 function ShownDriveDialog({
   driveFiles,
   shown,
@@ -153,11 +131,6 @@ function ShownDriveDialog({
   )
 }
 
-/**
- * An intent of Drive in a dialog of Chat (as the Calendar event of
- * MeetingEventDialog): one Effect asks `start` to show it in the box of the
- * dialog and ends the dialog when it closes or fails.
- */
 function DriveFileDialog({
   title,
   start,

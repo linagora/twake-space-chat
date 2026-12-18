@@ -4,8 +4,6 @@ import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 
 import { makeFetchBusyUntil } from './busy'
 
-// « In a meeting until 15:00 »: the use case turns the Matrix id of a person
-// shown into the end of their busy time, null for anything else.
 const H = 3_600_000
 const NOW = Date.UTC(2026, 11, 10, 14, 0)
 const BOB = '@bob:localhost'

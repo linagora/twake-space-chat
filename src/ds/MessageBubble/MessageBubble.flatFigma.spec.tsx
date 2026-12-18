@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-// Figma « left alignment » (Clément, 2026-12-09), « All on the left » only
-// (`isAllLeft`, a flat row); the bubbles stay as they are:
-// 1. the name of the author in the header is bold (600) and in the text
-//    colour of the theme, not the blue;
-// 4. a following message of a group has no time anywhere in its row (none in
-//    the avatar column on hover); the first message keeps its time in the
-//    header.
 import { screen, within } from '@testing-library/react'
 
 import { useTheme } from '@linagora/twake-mui'
@@ -29,7 +22,6 @@ const render = (props: Partial<MessageBubbleProps> = {}): void => {
   )
 }
 
-/** The colours of the theme the app renders with, read where it renders. */
 function themeColours(): { text: string; primary: string } {
   let read = { text: '', primary: '' }
   function ReadTheme(): null {

@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// The « … » menu of a thread window: resolve or reopen, follow or unfollow,
-// mute or unmute. Each entry shows for the state it can change, saves the
-// choice, and says so when the save fails.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 

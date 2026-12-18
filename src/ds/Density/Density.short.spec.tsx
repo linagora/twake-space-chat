@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Short screen mode (need of 2026-12-02): a wide screen that is not tall, with
-// a mouse, `(min-width: 769px) and (max-height: 700px) and (pointer: fine)`.
-// One context, read like `useDense`: `useShort()`.
 import { screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 

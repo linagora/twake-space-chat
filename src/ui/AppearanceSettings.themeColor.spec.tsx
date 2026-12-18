@@ -18,13 +18,6 @@ import { AppearanceSettings } from './AppearanceSettings'
 import { ChatAppProvider } from './chatAppContext'
 import { SharedTheme } from './useThemeMode'
 
-/*
- * The bar of the browser takes the colour of the theme chosen in the app
- * (Emil skills audit, touch, D634): Settings › Appearance › Dark, then
- * Light, and every `theme-color` meta of the page follows, not only the
- * scheme of the system that their `media` names.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -34,7 +27,6 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
 const ACCOUNT = '@me:twake.app'
 
-/** The `theme-color` metas of public/index.html, as the page ships them. */
 const shippedMetas = (): HTMLMetaElement[] => {
   const page = new DOMParser().parseFromString(
     readFileSync(join(__dirname, '../../public/index.html'), 'utf8'),
@@ -43,7 +35,6 @@ const shippedMetas = (): HTMLMetaElement[] => {
   return [...page.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')]
 }
 
-/** The colour public/index.html gives to one scheme of the system. */
 const shippedColourOf = (scheme: 'light' | 'dark'): string => {
   const meta = shippedMetas().find(candidate =>
     (candidate.getAttribute('media') ?? '').includes(
@@ -55,14 +46,12 @@ const shippedColourOf = (scheme: 'light' | 'dark'): string => {
   return colour.toLowerCase()
 }
 
-/** What the bar of the browser would read: every theme-color of the page. */
 const pageColours = (): string[] =>
   [...document.head.querySelectorAll('meta[name="theme-color"]')].map(meta =>
     (meta.getAttribute('content') ?? '').toLowerCase()
   )
 
 beforeAll(() => {
-  // jsdom has no media queries: none matches
   Object.assign(window, {
     matchMedia: (query: string) => ({
       matches: false,
@@ -101,7 +90,6 @@ const renderSettings = (): void => {
         }
       >
         <ChatAppProvider value={{ app, accountKey: ACCOUNT, userId: ACCOUNT }}>
-          {/* Mounted beside the screens, as App does */}
           <SharedTheme />
           <AppearanceSettings />
         </ChatAppProvider>
@@ -110,8 +98,6 @@ const renderSettings = (): void => {
   )
 }
 
-// The whole Appearance screen mounts slowly while the full suite loads the
-// machine: past the 5 s of Jest there (PR #1122), a few seconds alone
 const WHOLE_SCREEN_TIMEOUT_MS = 30_000
 
 const choose = async (name: string): Promise<void> => {
@@ -152,7 +138,6 @@ describe('the colour of the bar of the browser', () => {
       })
 
       await choose('Theme of the system')
-      // Each scheme of the system shows its own colour again
       await waitFor(() => {
         expect(pageColours()).toEqual(
           expect.arrayContaining([

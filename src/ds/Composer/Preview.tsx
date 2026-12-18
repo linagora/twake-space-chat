@@ -1,5 +1,3 @@
-// The Markdown preview of the composer (2026-11-25): the eye button and the
-// message rendered read-only in place of the field, as the bubble will show it.
 import { useState, type ReactElement } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -13,22 +11,10 @@ import { typedTextSize, rem } from '@/ds/rem'
 import { fieldMaxHeight, fieldPadding, type FieldShape } from './MarkdownField'
 import { ROW_ICON, rowButtonSx } from './rowButton'
 
-/**
- * Whether the composer shows the preview, and how it goes back to editing.
- *
- * How it works: one `useState`. Going back mounts the field again, then puts
- * the caret at its end: `flushSync` commits the field first, in the event
- * handler itself, so that `focusEnd` finds it (no Effect).
- * Used by: Composer.
- *
- * @param focusEnd - puts the caret at the end of the message
- */
 export function usePreview(focusEnd: () => void): {
   isOn: boolean
   toggle: () => void
-  /** Back to editing, the caret at the end. */
   edit: () => void
-  /** Off without moving the focus: after a send. */
   reset: () => void
 } {
   const [isOn, setIsOn] = useState(false)
@@ -51,14 +37,6 @@ export function usePreview(focusEnd: () => void): {
   }
 }
 
-/**
- * The eye: shows the message rendered, or the raw Markdown again.
- *
- * How it works: a toggle button (`aria-pressed`), primary while on; disabled
- * while there is no text to preview.
- * Used by: ComposerBar (right after « Aa »), CompactRow (at the end
- * of the formats row, over the field).
- */
 export function PreviewToggle({
   label,
   isOn,
@@ -88,21 +66,12 @@ export function PreviewToggle({
   )
 }
 
-/**
- * The message as it will be sent, read-only, where the field was: same
- * padding, size and cap, so the composer does not jump. A click on it goes
- * back to editing, except a click that ends a text selection (drag or double
- * click) inside it: that one keeps the preview so the text can be copied.
- *
- * Used by: Composer.
- */
 export function ComposerPreview({
   html,
   text,
   shape,
   onEdit
 }: {
-  /** The HTML the message will carry; null: a plain text. */
   html: string | null
   text: string
   shape: FieldShape

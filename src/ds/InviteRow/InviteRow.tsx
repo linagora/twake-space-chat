@@ -1,6 +1,3 @@
-// Local design system: an invitation in the room list, at the measures of a
-// room row (40 px avatar, 56 px high, same margins and type): its name, who
-// invites, and « Join » / « Decline » under them. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Button, Typography } from '@linagora/twake-mui'
@@ -10,7 +7,6 @@ import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
 export interface InviteRowProps {
   name: string
-  /** « From Bob »; null when the inviter is not known. */
   from: string | null
   acceptLabel: string
   declineLabel: string

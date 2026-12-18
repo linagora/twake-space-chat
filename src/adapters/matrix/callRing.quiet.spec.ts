@@ -3,12 +3,6 @@ import { createClient, EventType, MatrixEvent, Room } from 'matrix-js-sdk'
 import { readRing } from './callRing'
 import { readMissedCalls } from './missedCalls'
 
-/*
- * Need of 2026-12-10 (Clément): a call started without ringing is MSC4075
- * `notification_type: "notification"` (`notify_type: "notify"` in the legacy
- * `call.notify`). It never rings and is never a missed call: nobody was
- * asked to answer.
- */
 const ME = '@me:twake.app'
 const ALICE = '@alice:twake.app'
 const ROOM_ID = '!room:twake.app'

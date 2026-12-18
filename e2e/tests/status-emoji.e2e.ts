@@ -1,6 +1,3 @@
-// The emoji of a status (Clément, 2026-12-15): the first grapheme of the
-// `status_msg` of presence (`🏖️ On holiday`), set from the status dialog,
-// shown beside the name of an author in a group and on the row of a direct room.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -35,7 +32,6 @@ test('a user sets a status with an emoji, and can take the emoji off', async ({
   await expect(screen.getByTestId('status-field')).toHaveCount(0)
   expect(await bobReadsStatusOf('@alice:localhost')).toBe(`😀 ${text}`)
 
-  // Reopened: the emoji is on its button, the text alone in the field
   await screen.getByTestId('app-bar-account').click()
   await screen.getByTestId('set-my-status').click()
   await expect(screen.getByTestId('status-field')).toHaveValue(text)
@@ -65,7 +61,6 @@ test('in a group, the emoji of the status of an author shows beside their name',
     .filter({ hasText: `Me ${stamp}` })
   const emoji = message.getByTestId('author-status-emoji')
   await expect(emoji).toHaveText('🏖️', { timeout: 30_000 })
-  // The whole status is its name
   await expect(emoji).toHaveAccessibleName(`🏖️ On holiday ${stamp}`)
 })
 
@@ -86,7 +81,6 @@ test('the row of a direct room shows the emoji of the status of the other person
     timeout: 30_000
   })
   await openRoom({ screen }, name)
-  // One to one: no emoji beside an author name, the row says it
   await expect(
     screen.getByRole('main').getByTestId('author-status-emoji')
   ).toHaveCount(0)

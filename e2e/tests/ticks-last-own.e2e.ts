@@ -5,10 +5,6 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { aliceSays, createRoom } from './rooms'
 
-// Need (Clément, 2026-12-09): in a conversation, the read ticks show only on
-// the newest own message that is sent; the older own messages show none.
-
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })

@@ -31,7 +31,6 @@ export function makeFetchThreadMessages(deps: {
 
 export type TrackThreadOpened = (roomId: string, input: InputMethod) => void
 
-/** The user opens a thread from its card (DECISION.md D3). */
 export function makeTrackThreadOpened(deps: {
   analytics: Analytics
 }): TrackThreadOpened {
@@ -59,7 +58,6 @@ export type SaveThreadResolved = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Marks a thread resolved, or open again (DECISION.md D56). */
 export function makeSaveThreadResolved(deps: {
   timelines: Pick<Timelines, 'saveThreadResolved'>
   analytics: Analytics
@@ -98,7 +96,6 @@ export type SaveThreadPref = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Follows, unfollows or mutes a thread (DECISION.md D60). */
 export function makeSaveThreadPref(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveThreadPref'>
   analytics: Analytics
@@ -113,7 +110,6 @@ export function makeSaveThreadPref(deps: {
     )
 }
 
-/** `mentions` and `commands`: as in `SendMessage`. */
 export type ReplyInThread = (
   roomId: string,
   threadId: string,

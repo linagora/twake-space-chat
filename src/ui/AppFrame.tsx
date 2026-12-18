@@ -61,11 +61,8 @@ import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
 
-/** The name and the picture of the user, as the frame and the settings show them. */
 export function useOwnProfile(): { name: string; mxcUrl: string | null } {
   const { app, accountKey, userId } = useChatApp()
-  // The Matrix profile is what the user edits (D239); ToM, then the initials
-  // of the id, where it is not read
   const profile = useQuery(ownProfileQuery(app, accountKey)).data
   const person = usePerson(userId)
   return {
@@ -74,7 +71,6 @@ export function useOwnProfile(): { name: string; mxcUrl: string | null } {
   }
 }
 
-// The icon and the « Chat » text of the logo, as the other Twake apps give theirs
 const CHAT_APP = {
   slug: 'chat',
   name: 'Twake Chat',
@@ -82,7 +78,6 @@ const CHAT_APP = {
   textIcon: '/twake-chat-text.svg'
 }
 
-/** The bar of the Twake platform (D64): home, the other apps, the account. */
 function PlatformBar({
   platform,
   onLogOut
@@ -101,22 +96,17 @@ function PlatformBar({
   )
 }
 
-/** The Activity tab is on screen: in place of the list, or beside the open room. */
 function useIsActivity(): boolean {
   const onActivity = useMatch('/activity') !== null
   const onRoomActivity = useMatch('/rooms/:roomId/activity') !== null
   return onActivity || onRoomActivity
 }
 
-/** Contacts, Activity, Chat and Settings: the mentions on Activity (D654), the unread count on Chat. */
 function FrameBottomNav(): ReactElement {
   const { t } = useI18n()
   const { app, userId, accountKey } = useChatApp()
   const navigate = useNavigate()
-  // The settings are a screen of their own, beside the discussions
   const isSettings = useMatch('/settings/*') !== null
-  // On a wide screen the tabs change the left pane only: an open room stays
-  // in the centre, under `/rooms/:id/contacts` and `/rooms/:id/activity`
   const openRoom = useMatch('/rooms/:roomId/*')?.params.roomId
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const tabBase = openRoom && !isNarrow ? `/rooms/${openRoom}` : ''
@@ -125,9 +115,6 @@ function FrameBottomNav(): ReactElement {
   const isContacts = onContacts || onRoomContacts
   const isActivity = useIsActivity()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // Chat counts the account on screen alone; what waits in another account
-  // shows on the avatar button of the app bar. Activity counts every account
-  // (D373).
   const own = computeTotalUnread(entries.map(entry => entry.unread))
   const mentionCount = addOtherAccounts(
     own,
@@ -140,7 +127,6 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'contacts',
           icon: <Icon icon={Peoples} />,
-          // The current tab shows the filled form (D615)
           selectedIcon: <Icon icon={PeoplesFilled} />,
           label: t('frame.contacts'),
           isSelected: isContacts,
@@ -160,7 +146,6 @@ function FrameBottomNav(): ReactElement {
           selectedIcon: <Icon icon={BellFilled} />,
           label: t('activity.title'),
           isSelected: isActivity,
-          // Red: the mentions target the user, as the bell of the list did
           badge: {
             count: mentionCount,
             label: t('activity.mentionCount', {
@@ -219,7 +204,6 @@ function FrameBottomNav(): ReactElement {
   )
 }
 
-/** The help of the app bar: the shortcuts, the support contact, the version. */
 function HelpMenu({
   anchor,
   onClose,
@@ -250,7 +234,6 @@ function HelpMenu({
         >
           {t('help.shortcuts')}
         </MenuItem>
-        {/* Shown disabled without a support contact in the well-known */}
         <MenuItem
           data-testid="help-contact-support"
           disabled={!app.settings.openSupport || contactSupport.isPending}
@@ -313,7 +296,6 @@ function HelpMenu({
   )
 }
 
-/** Who is signed in, the other accounts, the profile, the status, sign out. */
 function AccountMenu({
   anchor,
   name,
@@ -328,15 +310,12 @@ function AccountMenu({
   const { signOut } = useSession()
   const [, setSearchParams] = useSearchParams()
   const match = useMatch('/rooms/:roomId')
-  // A broken escape in the address names no room (#1446)
   const roomId = match?.params.roomId ? safeDecode(match.params.roomId) : null
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isAddingAccount, setIsAddingAccount] = useState(false)
   return (
     <>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
-        {/* Who is signed in: read in full colour, not faded as a disabled
-            item (1.4.3), and still reached by the arrows; it does nothing */}
         <MenuItem aria-disabled data-testid="account-identity">
           <ListItemIcon>
             <Icon icon={Account} />
@@ -346,7 +325,6 @@ function AccountMenu({
           </Typography>
         </MenuItem>
         <Divider />
-        {/* The accounts of the browser, and a way to add one (D373) */}
         <AccountMenuItems
           onClose={onClose}
           onAdd={() => {
@@ -354,7 +332,6 @@ function AccountMenu({
           }}
         />
         <Divider />
-        {/* The profile opens in the side pane of a room (?user=) */}
         <MenuItem
           data-testid="open-my-profile"
           disabled={roomId === null}
@@ -429,16 +406,11 @@ interface LocalBarMenus {
   }
 }
 
-/**
- * The menus of the bar of the app. They render beside `ChatShell`, never in it:
- * React events cross portals, and its F6 would reach them.
- */
 function useLocalBarMenus(): LocalBarMenus {
   const { app } = useChatApp()
   const navigate = useNavigate()
   const [help, setHelp] = useState<HTMLElement | null>(null)
   const [account, setAccount] = useState<HTMLElement | null>(null)
-  // The direct room with the support contact of the well-known (D12)
   const contactSupport = useMutation({
     mutationFn: async () => {
       const result = await app.settings.openSupport?.('pointer')
@@ -453,12 +425,10 @@ function useLocalBarMenus(): LocalBarMenus {
   return { help, setHelp, account, setAccount, contactSupport }
 }
 
-/** The bar of the app without a platform. */
 function LocalAppBar({ menus }: { menus: LocalBarMenus }): ReactElement {
   const { t } = useI18n()
   const { app, userId } = useChatApp()
   const { name, mxcUrl } = useOwnProfile()
-  // What waits in the other accounts, said on the avatar button
   let elsewhere = 0
   for (const [other, waiting] of useAccountsUnread()) {
     if (other !== userId) elsewhere += waiting.unreadCount
@@ -498,7 +468,6 @@ function LocalAppBar({ menus }: { menus: LocalBarMenus }): ReactElement {
   )
 }
 
-/** The menus the local bar opens, its own dialogs with them. */
 function LocalMenus({ menus }: { menus: LocalBarMenus }): ReactElement {
   const { name } = useOwnProfile()
   return (
@@ -521,18 +490,11 @@ function LocalMenus({ menus }: { menus: LocalBarMenus }): ReactElement {
   )
 }
 
-/** Notes the placement outside a call (the end resets it), alone so the frame does not redraw. */
 function CallPlacementNote(): null {
   useNotePlacement()
   return null
 }
 
-/**
- * The chat screen in the frame of Twake Chat: the app bar above and the bottom bar
- * under the list, always (DECISION.md D29). The bar is the platform's when the
- * Twake SSO named one (D64), the local one else, where a button without an
- * action of the app is shown disabled: help and the Twake apps.
- */
 export function FramedShell(
   props: Omit<ChatShellProps, 'appBar' | 'bottomBar'>
 ): ReactElement {
@@ -543,23 +505,15 @@ export function FramedShell(
   const isInCall = useCallRoomId() !== null
   return (
     <>
-      {/* Ctrl+K from every screen of the frame, never inside Twake Space */}
       <QuickSwitcher />
-      {/* The first visit asks how the app should look (D261) */}
       <PersonalizeDialog />
-      {/* The corner player of a video outlives its message and room (D394) */}
       <MiniPlayer />
       <ChatShell
         {...props}
         banner={
           <>
             <OfflineBanner />
-            {/* The call outlives its room: in the flow on a phone, a band.
-                It notes the placement during a call, CallPlacementNote
-                outside one: never both */}
             {isInCall ? <FloatingCall /> : <CallPlacementNote />}
-            {/* Out of the tab at a tab switch, in a window of the browser: its
-                chunk is fetched only during a call */}
             {isInCall && <PipCall />}
             {props.banner}
           </>

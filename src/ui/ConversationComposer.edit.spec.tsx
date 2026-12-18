@@ -28,11 +28,6 @@ const onSend = jest.fn()
 const confirm = jest.fn()
 const attach = jest.fn()
 
-/**
- * `editing`: a message is being corrected. Assumed API of the fix: the
- * composer of useMessageActions says `isEditing`; the context stays the
- * « Editing » banner.
- */
 function render({
   editing,
   waiting = false,

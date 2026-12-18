@@ -2,16 +2,6 @@ import { type MatrixClient } from 'matrix-js-sdk'
 
 import { writeSuppressRoomMention } from './suppressRoomMentionRule'
 
-// Need (Clément, 2026-12-10): the « Suppress @room » rule of a room must never
-// outrank the user's other override rules. `addPushRule` of the SDK puts a new
-// override rule at the HIGHEST priority; at level « all » its actions notify,
-// so it would beat the « Mobile off » rule of the room (D770,
-// `app.twake.chat.push_off.<roomId>`) and the muted-thread rules (D60): an
-// @room would be pushed despite Mobile off. The Matrix spec has the query
-// parameter `after` on PUT /pushrules/global/override/{ruleId}: the rule is
-// written after the LAST user-defined override rule of the account (ids not
-// starting with `.`, itself excluded); with none, no `after`.
-
 const ROOM = '!room:twake.app'
 const RULE_ID = `app.twake.chat.suppress_room_mention.${ROOM}`
 
@@ -29,7 +19,6 @@ interface Request {
   body: unknown
 }
 
-/** A server whose override rules are `override`, first = highest priority. */
 function setUp(override: string[]): {
   requests: Request[]
   client: MatrixClient
@@ -71,7 +60,6 @@ function setUp(override: string[]): {
   }
 }
 
-/** The request that writes the rule, whatever the encoding of its path. */
 const writeOf = (requests: Request[]): Request | undefined =>
   requests.find(
     r =>

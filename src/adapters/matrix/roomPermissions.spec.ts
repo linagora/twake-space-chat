@@ -14,7 +14,6 @@ import { joined, makeStateRoom, ME, type StateSpec } from './testing'
 const OTHER = '@other:twake.app'
 const BRIDGE_ALIAS = '#twake-space-0f3a:twake.app'
 
-/** The account itself is in the room, as the sync tells it. */
 const joinedBy = (room: Room): Room => {
   room.updateMyMembership('join')
   return room
@@ -34,7 +33,6 @@ const state = (type: string, content: object): StateSpec => ({
   content
 })
 
-/** `ME` is the owner (100) of a room v10; others are at 0 unless said. */
 const ownerRoom = (
   extra: StateSpec[] = [],
   powerLevels: object = {},
@@ -521,7 +519,6 @@ describe('ownersOf', () => {
 describe('readPermissions, the directory listing', () => {
   const alias = EventType.RoomCanonicalAlias
 
-  // Synapse lets a user list the room only at the level of its canonical alias
   it('is refused to a user below the level of the canonical alias', () => {
     const room = ownerRoom([], {
       users: { [ME]: 80 },

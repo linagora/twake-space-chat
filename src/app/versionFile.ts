@@ -1,6 +1,3 @@
-// What a build serves at `/version.json`: its id and, when `release-notes.json`
-// has some, the notes of each language (D744). Plain code: `rsbuild.config.ts`
-// imports it under Node.
 export function versionFileContent(
   build: string,
   notes: unknown

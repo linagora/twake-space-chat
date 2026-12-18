@@ -6,10 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallThreadBand, useCallThread } from './CallThreadBand'
 
-// Characterisation of what moved out of ChatPaneCall unchanged (D105): in a
-// call of a channel its chat goes to a thread of its own, the channel a press
-// away. The band is nothing outside such a call.
-
 const mockTrack = jest.fn()
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: { tracking: { trackUiAction: mockTrack } } })

@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25: an e-mail address written in a message is clickable.
-// A click writes to it in the mail composer Chat already has (that of a
-// profile: Twake Mail in a dialog, or a tab, or the mail app of the device);
-// a right click offers « Compose an e-mail » and « Open in Mail », a new
-// message to it in Twake Mail in a new tab. Both are tracked
-// (`email_address_used`). `t` answers its key.
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -33,7 +27,6 @@ const ROOM = '!r'
 const MAIL = 'https://mail.twake.test'
 const ADDRESS = 'bob.smith+x@linagora.com'
 
-/** The composer of Twake Mail, signed in; closed by the test. */
 function signedInComposer(): MailComposer & {
   compose: jest.Mock
   close: () => void
@@ -85,7 +78,6 @@ function renderMessage(
 const usedEvents = (analytics: InMemoryAnalytics): unknown[] =>
   analytics.events.filter(event => event.name === 'email_address_used')
 
-/** Every event that says an e-mail was written, from a message or a profile */
 const mailEvents = (analytics: InMemoryAnalytics): unknown[] =>
   analytics.events.filter(
     event =>
@@ -205,8 +197,6 @@ describe('an e-mail address in a message', () => {
     ).toBe(`mailto:${ADDRESS}`)
   })
 
-  // « Open in Mail » is itself a mailto: link without Twake Mail: following
-  // it opens the mail app of the device, never the composer as well
   it('only follows « Open in Mail » without Twake Mail, composing nothing', async () => {
     const composer = signedInComposer()
     const analytics = renderMessage(
@@ -235,8 +225,6 @@ describe('an e-mail address in a message', () => {
     ])
   })
 
-  // `profile_email_opened` counts the e-mails written from a profile; one
-  // written from a message is `email_address_used` alone
   it.each([
     ['with Twake Mail', MAIL],
     ['without Twake Mail', null]
@@ -253,7 +241,6 @@ describe('an e-mail address in a message', () => {
         fireEvent.click(screen.getByRole('link', { name: ADDRESS }))
         await Promise.resolve()
       })
-      // Closed before the check: the open composer would outlive a failure
       await act(async () => {
         composer.close()
         await Promise.resolve()

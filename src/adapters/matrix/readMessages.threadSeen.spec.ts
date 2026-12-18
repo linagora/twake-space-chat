@@ -1,8 +1,3 @@
-// Clément, 2026-11-25: the window of a thread showed no « Seen » avatars. As
-// in the main timeline (D470), each joined member other than the user, and
-// not ignored, shows under the newest reply of the thread they have read (a
-// receipt of the thread, or their own reply after it), never under a reply
-// they wrote, never on the root: the root is the main timeline's.
 import {
   EventType,
   MatrixEvent,
@@ -20,7 +15,6 @@ const PIERRE = '@pierre:twake.app'
 const ALICE = '@alice:twake.app'
 const BOB = '@bob:twake.app'
 
-/** A read receipt of `userId` on `eventId`, in `threadId` (`main`: the room). */
 const receipt = (
   room: Room,
   eventId: string,
@@ -40,10 +34,6 @@ const receipt = (
   )
 }
 
-/**
- * The user asked in the room (`$root`); in its thread Pierre answered
- * (`$r1`), then the user (`$r2`), then Bob (`$r3`). Alice wrote nothing.
- */
 async function threadRoom(): Promise<Room> {
   const room = makeRoom()
   const root = makeEvent('$root', ME, 'who brings the cake?', undefined, 1)
@@ -65,7 +55,6 @@ async function threadRoom(): Promise<Room> {
   return room
 }
 
-/** Who shows under each message of the thread window, by message id. */
 const seenUnder = (
   messages: readonly Message[] | null
 ): Record<string, string[]> =>
@@ -104,7 +93,6 @@ describe('readThreadMessages, who has seen the replies', () => {
 
   it('never shows a member under a reply they wrote: their reply says they were there', async () => {
     const room = await threadRoom()
-    // Pierre read up to his own reply; Bob wrote the newest one
     receipt(room, '$r1', PIERRE, '$root')
 
     const seen = seenUnder(readThreadMessages(room, '$root', ME))
@@ -185,7 +173,6 @@ describe('readThreadMessages, a reply that answers another one (D88 reversed)', 
     expect(thread.find(message => message.id === '$r4')?.replyTo).toMatchObject(
       { messageId: '$r2', senderId: ME, text: 'I can' }
     )
-    // The fallback of a reply that answers nothing is no quote
     expect(thread.find(message => message.id === '$r3')?.replyTo).toBeNull()
   })
 })

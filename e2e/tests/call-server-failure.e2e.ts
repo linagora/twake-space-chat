@@ -1,10 +1,3 @@
-// The call server (POST {focus}/sfu/get) fails in four different ways, and
-// an error toast over the screen before the call says which (#1245, D703,
-// D757): it answered with an HTTP error (the status shown, « (error 502) »),
-// it answered 200 with something the app cannot use, it could not be reached,
-// or it did not answer in time. A 503 with a Retry-After is asked again once.
-// The stack's server is answered here as each failure would be.
-// Written for the nightly run (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -18,7 +11,6 @@ afterEach(async ({ browser }) => {
 
 const CORS = { 'access-control-allow-origin': '*' }
 
-/** Opens the screen before the call of a new room, with /sfu/get answered by `answer`. */
 async function failToJoin(
   fixtures: Fixtures,
   label: string,
@@ -29,8 +21,6 @@ async function failToJoin(
   const { screen, browser } = fixtures
   const name = `${label} ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  // The page runs the client, as without a shared worker: the routes of the
-  // page do not see the requests of a shared worker
   await browser.addInitScript(() => {
     Reflect.deleteProperty(window, 'SharedWorker')
   })
@@ -53,10 +43,6 @@ async function failToJoin(
   await screen.getByTestId('join-call').click()
 }
 
-/**
- * A failed join is an error toast over the screen before the call, which
- * stays open so the user can try again (no alert inside it any more).
- */
 const expectErrorToast = async (
   { screen }: Pick<Fixtures, 'screen'>,
   message: string | RegExp
@@ -128,7 +114,6 @@ test('a call server that does not answer in time says so', async ({
   browser,
   screen
 }) => {
-  // Never answered: the app gives up after its own delay (15 s)
   await failToJoin(
     { app, browser, screen },
     'Call timeout',

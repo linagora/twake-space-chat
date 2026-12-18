@@ -1,57 +1,22 @@
-// One suite of behaviours for `RoomManagement`, run against the in-memory fake
-// (`npm test`) and against the Matrix adapter on Synapse (`npm run
-// test:integration`). A bug from a gap between the two adds a case here.
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type NewRoom, type RoomMemberDetail } from '@/domain/roomManagement'
 
 export interface RoomManagementSubject {
-  /** The port of the user under test. */
   port: RoomManagement
-  /** The user of the port. */
   userId: string
-  /** A second account of the homeserver, which acts only through the hooks. */
   otherUserId: string
-  /** A Matrix id that no account holds. */
   unknownUserId: string
-  /** The second user accepts the invitation to the room. */
   otherJoins(roomId: string): Promise<void>
-  /**
-   * The user changes `users_default` and `events_default` of the room from
-   * another client, as a room made elsewhere has them (the port never does).
-   */
   setDefaultLevels(
     roomId: string,
     levels: { usersDefault: number; eventsDefault: number }
   ): Promise<void>
-  /**
-   * A space made by the second user, which the user joined without any right
-   * to add rooms to it (`canAddChildren` false). Returns its id.
-   */
   otherSpace(): Promise<string>
-  /**
-   * The room is listed in the space by its `m.space.child` alone, written
-   * from outside the port, as another client does (the room declares no
-   * `m.space.parent`). The user owns the space.
-   */
   linkChildOnly(spaceId: string, roomId: string): Promise<void>
-  /**
-   * Polls until the client of the user has synced the `m.space.child` of the
-   * room in the space: `moveRoomToSpace` reads its old links there, not from
-   * the server. The fake answers at once.
-   */
   seenListed(spaceId: string, roomId: string): Promise<void>
-  /**
-   * The RAW `m.room.join_rules` of the room, asked of the server: the rule
-   * (`restricted`, `invite`, `knock`, `public`) and the ids of the spaces its
-   * `allow` list names with `m.room_membership` (none for another rule).
-   */
   joinRulesOf(
     roomId: string
   ): Promise<{ joinRule: string; allowedSpaces: string[] }>
-  /**
-   * Polls until `read` gives a value: the real client learns by its sync, the
-   * fake answers at once.
-   */
   settle<T>(read: () => Promise<T | null | undefined | false>): Promise<T>
 }
 
@@ -79,7 +44,6 @@ export function describeRoomManagementContract(
     return created.roomId
   }
 
-  /** A room with the second user in it. */
   async function makeRoomWithOther(): Promise<string> {
     const roomId = await makeRoom()
     expect(await port.saveMemberInvite(roomId, subject.otherUserId)).toEqual({
@@ -97,7 +61,6 @@ export function describeRoomManagementContract(
   const membersOf = async (roomId: string): Promise<string[]> =>
     (await port.fetchMembers(roomId)).map(member => member.userId)
 
-  // « My notes (you) »: the room is made once, whatever the device or the click
   it('gives the same notes room on every call, never a second one', async () => {
     const options = { name: 'My notes', avatarUrl: null }
 
@@ -125,8 +88,6 @@ export function describeRoomManagementContract(
     ])
   })
 
-  // #1361: `strict` (the Members tab) differs from the default only when the
-  // full list cannot be read; when it can, both give every member.
   it('gives every member, strict or not, when the full list can be read', async () => {
     const roomId = await makeRoomWithOther()
 
@@ -159,7 +120,6 @@ export function describeRoomManagementContract(
 
     const first = await port.saveDirectRoom(subject.otherUserId)
     if (!first.ok) throw new Error(first.error)
-    // The client learns its own m.direct through the sync
     await subject.settle(
       async () =>
         (await port.fetchDirectRoomId(subject.otherUserId)) === first.roomId
@@ -171,7 +131,6 @@ export function describeRoomManagementContract(
     })
   })
 
-  // The links of a room of two to the conversation with its person (PR #1379)
   it('links the direct room to its person, as the conversation with them', async () => {
     const made = await port.saveDirectRoom(subject.otherUserId)
     if (!made.ok) throw new Error(made.error)
@@ -313,14 +272,12 @@ export function describeRoomManagementContract(
     ])
   })
 
-  /** A room with the second user, whose members post from `level`. */
   async function makeRoomWithDefault(level: number): Promise<string> {
     const roomId = await makeRoomWithOther()
     await subject.setDefaultLevels(roomId, {
       usersDefault: level,
       eventsDefault: level
     })
-    // A level written before the sync brings the new defaults would drop them
     await subject.settle(
       async () => (await port.fetchPermissions(roomId)).defaultLevel === level
     )
@@ -384,12 +341,9 @@ export function describeRoomManagementContract(
     expect((await port.fetchArchive()).some(row => row.roomId === roomId)).toBe(
       false
     )
-    // Forgotten elsewhere too: the second one does not fail
     expect(await port.saveForget(roomId)).toEqual({ ok: true })
   })
 
-  // Leaving is what the user wants to hold: a second press (two tabs, a slow
-  // answer) must not fail nor archive the room twice (issue #740)
   it('answers a second leave as the first, and archives the room once', async () => {
     const roomId = await makeRoom()
     const first = await port.saveLeave(roomId)
@@ -423,7 +377,6 @@ export function describeRoomManagementContract(
 
   it('previews a public room, joined or not, by its id', async () => {
     const roomId = await makeRoom({ name: 'Preview', isPublic: true })
-    // Someone stays: a room nobody of the server is in is unknown to it
     expect(await port.saveMemberInvite(roomId, subject.otherUserId)).toEqual({
       ok: true
     })
@@ -477,8 +430,6 @@ export function describeRoomManagementContract(
   describe('saveRoomSpace', () => {
     const idsOf = async (spaceId: string): Promise<string[]> =>
       (await port.fetchSpaceChildren(spaceId)).map(child => child.roomId)
-    // Listed for the server, then synced by the client: the move reads the
-    // old links of the client, so it must not start before the second.
     const listed = async (spaceId: string, roomId: string): Promise<true> => {
       await subject.settle(async () =>
         (await idsOf(spaceId)).includes(roomId) ? (true as const) : null

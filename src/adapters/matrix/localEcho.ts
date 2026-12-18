@@ -1,11 +1,6 @@
 export const sameJson = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b)
 
-/**
- * A value chosen here shows until the sync brings the same one back
- * (`here` is undefined when nothing was chosen). `isEchoed` tells the caller
- * to forget what it chose.
- */
 export function localEcho<T>(
   here: T | undefined,
   synced: T,

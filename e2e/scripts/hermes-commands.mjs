@@ -1,8 +1,3 @@
-// What Hermes does not do itself: announce its commands in every room it is
-// in (MSC4332, `org.matrix.msc4332.commands`, state key its own id), so that
-// the composer of Chat offers them after « / ». For the demo bot
-// (@hermes_demo): writes the state in each room it joins. Runs until killed.
-
 const HOMESERVER = 'http://127.0.0.1:8008'
 const COMMANDS = [
   ['help', 'What I can do'],
@@ -42,7 +37,6 @@ const login = await fetch(`${HOMESERVER}/_matrix/client/v3/login`, {
 const demo = { userId: login.user_id, token: login.access_token }
 
 const announced = new Set()
-// Rooms where the state was refused: said once, tried again each round
 const refused = new Set()
 const announce = async (bot, roomId) => {
   const key = `${bot.userId}|${roomId}`
@@ -58,8 +52,6 @@ const announce = async (bot, roomId) => {
     refused.delete(key)
     process.stdout.write(`${bot.userId} announced in ${roomId}\n`)
   } catch (error) {
-    // Not allowed (a room not created by the app): said once, tried again
-    // each round in case the power levels change
     if (!refused.has(key)) {
       refused.add(key)
       process.stdout.write(
@@ -69,8 +61,6 @@ const announce = async (bot, roomId) => {
   }
 }
 
-// ponytail: polls joined_rooms every 5 s; local e2e stack only, a handful of
-// rooms
 for (;;) {
   try {
     const { joined_rooms: rooms } = await call(

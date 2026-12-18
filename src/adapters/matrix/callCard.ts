@@ -7,23 +7,19 @@ import { liveMemberEvents, RING_EVENT_TYPES } from './callRing'
 import { isCallThreadRoot } from './callThread'
 import type { MissedCall } from './missedCalls'
 
-/** A ring belongs to a call thread root when sent this close to it, by its sender. */
 const ROOT_RING_WINDOW_MS = 30_000
 
-/** The ring a call event refers to (`m.reference`), null without. */
 export function readCallRing(event: MatrixEvent): string | null {
   const target: unknown = event.getContent()['m.relates_to']
   const id = (target as { event_id?: unknown } | undefined)?.event_id
   return typeof id === 'string' ? id : null
 }
 
-/** The ring a carrier of a call is, or answers. */
 const ringOf = (event: MatrixEvent): string | null =>
   RING_EVENT_TYPES.has(event.getType())
     ? (event.getId() ?? null)
     : readCallRing(event)
 
-/** The card of a call that is not over: incoming for the others, outgoing for the caller. */
 function ongoingCard(
   root: MatrixEvent,
   ring: MatrixEvent | undefined,
@@ -36,7 +32,6 @@ function ongoingCard(
   }
 }
 
-/** The rings of the call of a root: its sender's, within 30 s of it. */
 const ringsOfRoot = (
   rings: readonly MatrixEvent[],
   root: MatrixEvent
@@ -47,7 +42,6 @@ const ringsOfRoot = (
       Math.abs(ring.getTs() - root.getTs()) <= ROOT_RING_WINDOW_MS
   )
 
-/** The line of a ring missed (D577). */
 function missedLine(ring: MatrixEvent | undefined): CallLine {
   return {
     direction: 'incoming',
@@ -56,17 +50,14 @@ function missedLine(ring: MatrixEvent | undefined): CallLine {
   }
 }
 
-/** What the call events of a timeline say about one call. */
 interface CallFacts {
   isOn: boolean
   latestAt: number
 }
 
-/** The call is the current one and someone is in it. */
 const isGoingOn = (own: readonly MatrixEvent[], facts: CallFacts): boolean =>
   facts.isOn && own.some(ring => ring.getTs() === facts.latestAt)
 
-/** Moves the line or the missed ring of one call onto its root, as its card. */
 function coverRoot(
   root: MatrixEvent,
   own: readonly MatrixEvent[],
@@ -97,13 +88,6 @@ function coverRoot(
   if (call && !isOngoing) missed.set(root, call)
 }
 
-/**
- * The call of a call thread root (D105) is its card: the root says the call
- * goes on, then what the line or the missed ring of that call says (D682,
- * D577), which are then no longer listed of their own. A root has a call when
- * a ring of its sender came within 30 s of it, in either order; a call with
- * neither line nor missed ring once over leaves a plain root.
- */
 export function withCallCards(
   room: Room,
   userId: string,

@@ -1,6 +1,3 @@
-// The room list and the Create page of the Figma mockups (D187): the chips
-// All / Spaces / Broadcast / Direct, the Create page with its contacts, and
-// the two steps of a new group, with its end-to-end encryption.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -39,13 +36,11 @@ test('the chips Spaces and Direct filter the list, All brings everything back', 
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(plain)).toBeVisible({ timeout: 30_000 })
 
-  // A space and the rooms inside a space, not the rest
   await screen.getByTestId('room-view-spaces').click()
   await expect(row(space)).toBeVisible()
   await expect(row(channel)).toBeVisible()
   await expect(row(plain)).toHaveCount(0)
 
-  // Direct: only conversations between people
   await screen.getByTestId('room-view-directs').click()
   await expect(row(plain)).toHaveCount(0)
   await expect(row(space)).toHaveCount(0)
@@ -68,18 +63,15 @@ test('a user creates an encrypted group: add people, then create a group', async
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The pen opens the Create page in place of the list
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()
   await expect(screen.getByTestId('create-feed')).toBeVisible()
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
-  // The steps take the main view, the room list beside them (D326)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
-  // Step 1: bob is found, picked into the strip, then « Next »
   await screen.getByTestId('create-people-search').fill('bob')
   const bob = screen
     .getByTestId('create-people-option')
@@ -87,9 +79,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   await bob.first().click()
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
-  // The pick clears the search, ready for the next person (#570)
   await expect(screen.getByTestId('create-people-search')).toHaveValue('')
-  // More people join the strip, which scrolls sideways: never over the title
   const options = screen.getByTestId('create-people-option')
   await expect(options.nth(2)).toBeVisible({ timeout: 30_000 })
   let picked = 1
@@ -101,23 +91,19 @@ test('a user creates an encrypted group: add people, then create a group', async
   }
   const nextButton = screen.getByTestId('create-group-next')
   await expect(nextButton).toHaveText('Next (3)')
-  // Back arrow and search share the header row; the picked sit in one strip
   const back = await screen.getByTestId('create-cancel').boundingBox()
   const search = await screen.getByTestId('create-people-search').boundingBox()
   expect(Math.abs((back?.y ?? 0) - (search?.y ?? 99))).toBeLessThan(30)
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(3)
-  // « Clear all » empties the pick: no number then, and no « Select all »
   await screen.getByTestId('create-people-deselect-all').click()
   await expect(nextButton).toHaveText('Next')
   await expect(screen.getByTestId('create-people-select-all')).toHaveCount(0)
   await options.nth(0).click()
   await expect(nextButton).toHaveText('Next (1)')
-  // « Next » at its own width, not across the pane (Bob, 2026-10-23)
   const next = await screen.getByTestId('create-group-next').boundingBox()
   const step = await screen.getByTestId('create-group-people').boundingBox()
   expect(next?.width ?? 0).toBeLessThan((step?.width ?? 0) / 2)
-  // The id and the e-mail stay grey, even for someone online
   expect(
     await cssOf(
       { browser },
@@ -127,7 +113,6 @@ test('a user creates an encrypted group: add people, then create a group', async
   ).not.toBe('rgb(10, 132, 255)')
   await screen.getByTestId('create-group-next').click()
 
-  // Step 2: encrypted and public exclude each other
   await screen.getByTestId('create-name').fill(name)
   await screen.getByTestId('create-public').check()
   await expect(screen.getByTestId('create-encrypted')).toBeDisabled()
@@ -145,7 +130,6 @@ test('a user creates an encrypted group: add people, then create a group', async
   })
   expect(await membershipOf(roomId, '@bob:localhost')).toBe('invite')
 
-  // The new group greets with what it offers, encryption included
   await expect(screen.getByTestId('empty-conversation')).toContainText(
     'End-to-end encrypted messages',
     { timeout: 30_000 }
@@ -173,16 +157,13 @@ test('in Compact the people of « Add people » shrink as the room list (D349)',
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('density-compact').click()
   await screen.getByTestId('nav-chat').click()
-  // 32 px avatar and one line under the name, never under a 24 px target
   const compact = await rowHeight()
   expect(compact).toBeLessThan(comfortable)
   expect(compact).toBeGreaterThanOrEqual(24)
-  // The kind badge of a row grows in Compact: 16 px, its glyph 12 px
   const badge = screen.getByTestId('room-kind-badge').first()
   await expect(badge).toBeVisible({ timeout: 30_000 })
   expect((await badge.boundingBox())?.width).toBe(16)
 
-  // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('density-comfortable').click()
@@ -204,7 +185,6 @@ test('a contact of the Create page opens the direct conversation with them', asy
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
-  // The page gave way to the room list and the conversation
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
 })
 
@@ -232,11 +212,9 @@ test('a search finds an invited room, joined at once, and a search without a mat
   )
   await search.fill(name)
   await expect(invite).toBeVisible()
-  // The count is said in a status (A10Y-6)
   await expect(
     screen.getByRole('status').filter({ hasText: '1 conversation found' })
   ).toHaveCount(1)
-  // The joined room is what the search found
   await expect(screen.getByTestId('room-list')).not.toContainText(
     'No results found'
   )
@@ -268,8 +246,6 @@ test('a « mentions only » room keeps its count in grey, and neither the Chat b
       /^\((\d+)\).*$/,
       '$1'
     )
-  // alice is the account of both workers: another test may move the totals
-  // meanwhile. Counted, the room would raise them at each try
   await screen.getByTestId('room-view-all').click()
   let kept = false
   for (let message = 1; message <= 3 && !kept; message += 1) {
@@ -281,7 +257,6 @@ test('a « mentions only » room keeps its count in grey, and neither the Chat b
     kept = (await chatCount()) === before
   }
   expect(kept).toBe(true)
-  // The title says what the badge says
   const title = await browser.evaluate(() => document.title)
   expect(title.startsWith('(') ? await titleCount() : '').toBe(
     await chatCount()
@@ -348,7 +323,6 @@ test('the author of the last message starts with a capital, as the name (D209)',
     timeout: 30_000
   })
 
-  // The display name of bob stays « bob » in Matrix; the line draws « Bob »
   const transform = await browser.evaluate((roomName: string) => {
     const rows = [...document.querySelectorAll('[data-testid="room-row"]')]
     const line = rows
@@ -364,11 +338,7 @@ test('an unread room shows its count at the right end of its row, centred on it,
   browser,
   screen
 }) => {
-  // Clément, 2026-11-06: « remet le badge rouge de notif à droite des tiles
-  // [...] Quand le badge est présent l'heure n'est pas affichée, et le badge
-  // est centré verticalement dans la tile. »
   const name = `Count at right ${String(Date.now())}`
-  // bob writes the first message: the room is unread for alice
   await createRoom(name, 'Hello')
   await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
@@ -377,16 +347,12 @@ test('an unread room shows its count at the right end of its row, centred on it,
   await expect(badge).toHaveText('1', { timeout: 30_000 })
   await expect(badge).toHaveAttribute('aria-label', /1/)
   await expect(avatar.getByTestId('unread-badge')).toHaveCount(0)
-  // The kind stays on the avatar while the room is unread
   await expect(avatar.getByTestId('room-kind-badge')).toHaveAttribute(
     'data-kind',
     'channel'
   )
-  // No time while the badge is there
   await expect(row.getByTestId('room-time')).not.toBeVisible()
 
-  // At the right end of the row, centred on its whole height; the pointer
-  // off the rows, whose hover hides the badge
   await screen.getByTestId('nav-chat').hover()
   const box = await badge.boundingBox()
   const picture = await avatar.boundingBox()
@@ -400,14 +366,12 @@ test('an unread room shows its count at the right end of its row, centred on it,
     ).toBeLessThanOrEqual(2)
   }
 
-  // The menu of the row takes the place of the badge, which gives way
   await row.hover()
   await expect(
     screen.getByRole('button', { name: `Options for ${name}` })
   ).toBeVisible()
   await expect(badge).not.toBeVisible()
 
-  // Read: no count, the time back, the kind still on the avatar
   await openRoom({ screen }, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
@@ -478,15 +442,11 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
       text
     }
   }, channel)
-  // action.selected: a grey, no tint of blue
   const [r, g, b] = colours.background
   expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(6)
-  // Not primary: its blue on the grey selection is 4.18, under AA (D241)
   expect(colours.name).toBe(colours.text)
-  // The chevron of NavDropdown: the colour of the text
   expect(colours.chevron).toBe(colours.text)
 
-  // The chevron never overlaps the time of its row
   const gap = await browser.evaluate(() => {
     const chevron = document
       .querySelector('[data-testid="room-row-expander"]')!
@@ -506,9 +466,6 @@ test('the grey of the selected room sits as far from the left edge of the list a
   browser,
   screen
 }) => {
-  // Clément, 2026-11-19 (reverses D603): the row keeps 8 px on each side and
-  // its fill is a pill; the scroller reserves the gutter on both edges, so the
-  // gap on the left equals the one the scrollbar makes on the right
   const name = `Inset row ${String(Date.now())}`
   await createRoom(name, 'Hello')
   await signIn({ app, browser, screen })
@@ -527,8 +484,6 @@ test('the grey of the selected room sits as far from the left edge of the list a
         r.textContent?.includes(roomName)
     )!
     const avatar = selected.querySelector('[data-testid="room-avatar"]')!
-    // The whole box of the list, its scrollbar included: the gap on the right
-    // is the scrollbar plus the inset
     const box = list.getBoundingClientRect()
     const drawn = selected.getBoundingClientRect()
     const style = getComputedStyle(selected)
@@ -544,7 +499,6 @@ test('the grey of the selected room sits as far from the left edge of the list a
       ]
     }
   }, name)
-  // Off the edges (the fill does not touch the list), the same on both sides
   expect(edges.left).toBeGreaterThanOrEqual(8)
   expect(Math.abs(edges.left - edges.right)).toBeLessThanOrEqual(1)
   expect(Math.round(edges.avatar)).toBe(16)
@@ -562,15 +516,12 @@ test('the room list header has the folder and Create actions only, rows have a 4
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
 
-  // No assistant button above the list: it is in Settings › Assistant
   await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
-  // No round « Create folder » chip: folders are made in Settings (D348)
   await expect(screen.getByTestId('room-view-create')).toHaveCount(0)
   await expect(screen.getByTestId('create-room')).toBeVisible()
 
-  // The avatar of Figma: 48 px, the name in the text colour, the icon tokens
   const sizes = await browser.evaluate(
     ([testId]) => {
       const el = [...document.querySelectorAll('[data-testid="room-row"]')]
@@ -583,12 +534,10 @@ test('the room list header has the folder and Create actions only, rows have a 4
   )
   expect(sizes).toEqual([48, 48])
 
-  // The current tab of the bottom bar is the primary colour
   const navColor = await browser.evaluate(() => {
     const nav = document.querySelector('[data-testid="nav-chat"]')
     return nav ? getComputedStyle(nav).color : ''
   })
-  // #0A84FF, the main of the palette of twake-mui
   expect(navColor).toBe('rgb(10, 132, 255)')
 })
 
@@ -603,7 +552,6 @@ test('a long press on a room row opens its menu and not the room', async ({
   await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
-  // The runner has no touch: the events a finger would send
   await browser.evaluate(async text => {
     const element = [
       ...document.querySelectorAll('[data-testid="room-row"]')
@@ -624,7 +572,6 @@ test('a long press on a room row opens its menu and not the room', async ({
     )
   }, name)
   await expect(screen.getByTestId('toggle-mute')).toBeVisible()
-  // The click that ended the press opened no room: the page did not move
   await expect(row).not.toHaveAttribute('aria-current', 'page')
   expect(await browser.evaluate(() => location.pathname)).not.toContain(
     '/rooms/'
@@ -665,8 +612,6 @@ test('the line between two rooms runs from the start of the name to the time', a
     }
   })
   expect(gaps).not.toBeNull()
-  // Not from edge to edge: under the name, up to the end of the time, both
-  // counted from the edge of the item, whose 8 px inset they carry (D739)
   expect((gaps?.lineStart ?? 0) > 8).toBe(true)
   expect(
     Math.abs((gaps?.lineStart ?? 0) - (gaps?.nameStart ?? 99))

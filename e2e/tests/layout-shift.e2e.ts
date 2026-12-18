@@ -1,7 +1,3 @@
-// Nothing already on screen moves when something arrives late (Emil audit,
-// 2026-12-03, lot layout-shift): the error of a field is said in the line
-// reserved under it, the buttons and fields below stay where they were.
-// Written for the nightly run (D616), not run by hand.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

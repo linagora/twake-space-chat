@@ -1,4 +1,3 @@
-// The button of the window of a table and its title exist in every language
 import de from './de.json'
 import en from './en.json'
 import es from './es.json'

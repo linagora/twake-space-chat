@@ -1,6 +1,3 @@
-// A video of a message opens in the viewer of Chat and plays there, with its
-// controls (Clément, 2026-11-06: « on clique dessus ça ouvre le viewer dans
-// Chat et je peux regarder la vidéo dans Chat »). Nightly only (D411).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

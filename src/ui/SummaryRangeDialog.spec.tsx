@@ -5,10 +5,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { SummaryRangeDialog } from './SummaryRangeDialog'
 
-// « Custom range… » of the Summarize menu: a small dialog, From / To (dates
-// up to today, From not after To), a cross in the corner, Summarize alone in
-// the footer.
-
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))

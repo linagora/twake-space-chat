@@ -6,9 +6,6 @@ import { bobJoinsTheCall } from './callBob'
 import { signIn, type Fixtures } from './flows'
 import { createRoom, login } from './rooms'
 
-// The button of the notification of a call (public/push-sw.js): a system
-// notification cannot be clicked from a test, so this test leaves what the
-// click leaves for the page it opens (DECISION.md D578).
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -34,7 +31,6 @@ const clickedAnswer = (
 const HOMESERVER = 'http://127.0.0.1:8008'
 const DECLINE = 'org.matrix.msc4310.rtc.decline'
 
-/** The events of the room, newest first, of the types asked for. */
 async function eventsOf(
   roomId: string,
   types: string[]

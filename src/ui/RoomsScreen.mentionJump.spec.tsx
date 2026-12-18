@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// « When someone tags me, I need to scroll all messages to find the
-// message » (as Telegram does): in a room with unread mentions, a round « @ »
-// button with their number jumps to the oldest one, then the next, in the
-// conversation or in the window of its thread, and goes once none is left.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
@@ -36,16 +32,10 @@ import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { refreshChanges } from './queries'
 
-// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
-// run as CommonJS. This stands in for it: a path is matched against the
-// patterns of the <Route> elements, the paths of RoomsScreen being the ones
-// under test.
 let mockPath = '/'
 let mockSearch = new URLSearchParams()
 let mockLocationState: unknown = null
 let mockLocationKey = 0
-// As the router: a push is a new key, a replace keeps it; the screen renders
-// again at each
 let mockNavigationType = 'POP'
 let mockVersion = 0
 const mockRouterListeners = new Set<() => void>()
@@ -164,8 +154,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// The frame around the room and its threads is not what is tested: the
-// conversation, the thread, their composers and their menus are the real ones
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
 }))
@@ -244,14 +232,12 @@ jest.mock('./RoomList', () => ({
   RoomList: () => <nav aria-label="Rooms" />
 }))
 
-// Whole screens on real use cases: the first test also pays for the modules
 jest.setTimeout(120_000)
 
 const ME = '@me:test'
 const ROOM = '!room:test'
 const ROOT = '$root'
 
-/** A mention, in the main timeline or (`isInThread`) in the thread. */
 interface Named {
   id: string
   at: number
@@ -268,7 +254,6 @@ const TEXTS: Record<string, string> = {
   $deeper: 'another call in the thread'
 }
 
-/** The read state of the room while these mentions are unread. */
 function unread(...named: readonly Named[]): RoomReadState {
   const timeline = (inThread: boolean): TimelineReadState => {
     const mentions = named
@@ -293,26 +278,21 @@ function unread(...named: readonly Named[]): RoomReadState {
 const said = (named: Named): Message =>
   aMessage({ id: named.id, text: TEXTS[named.id], sentAt: named.at })
 
-/** The ids of the messages scrolled to, in order. */
 let scrolledTo: string[] = []
 
 interface Opened {
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
-  /** The sync brings the read state with only these mentions unread. */
   sync: (...named: readonly Named[]) => Promise<void>
-  /** The notifications of the room are set to this level. */
   setLevel: (level: NotificationLevel) => Promise<void>
 }
 
-/** Every read of the screen answered. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     await new Promise(resolve => setTimeout(resolve, 0))
   })
 
-/** The app on this repository, at the address of the router. */
 function renderRooms(repository: InMemoryChatRepository): InMemoryAnalytics {
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
@@ -325,7 +305,6 @@ function renderRooms(repository: InMemoryChatRepository): InMemoryAnalytics {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   })
-  // What LiveUpdates (mounted by App, not by RoomsScreen) does on a change
   repository.subscribe(changes => {
     void refreshChanges(client, ME, changes)
   })
@@ -393,7 +372,6 @@ async function openRoom(
 }
 
 beforeAll(() => {
-  // jsdom lays nothing out: every element counts as shown
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
     get(this: HTMLElement) {
@@ -424,7 +402,6 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolledTo.push(this.id)
   }
-  // A desktop: the list, the conversation and the windows side by side
   window.matchMedia = ((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
     const max = /max-width:\s*([\d.]+)px/.exec(query)
@@ -446,10 +423,8 @@ beforeEach(() => {
   mockNavigationType = 'POP'
 })
 
-// What the user sees
 const conversation = (): HTMLElement =>
   screen.getByRole('log', { name: 'chat.timeline' })
-/** The accessible name of the button over `count` unread mentions. */
 const nameFor = (count: number): string =>
   `chat.jumpToMention, chat.unreadMentions {"smart_count":${String(count)}}`
 const findButton = (count: number): Promise<HTMLElement> =>
@@ -473,7 +448,6 @@ const threadWindow = (): HTMLElement =>
   screen.getByRole('dialog', { name: 'chat.thread' })
 const threadLog = (): HTMLElement =>
   within(threadWindow()).getByRole('log', { name: 'chat.threadTimeline' })
-/** The thread window is unfolded, on this reply, scrolled to and highlighted. */
 const expectThreadOn = async (id: string): Promise<void> => {
   await waitFor(() => {
     expect(threadWindows()).toHaveLength(1)
@@ -482,7 +456,6 @@ const expectThreadOn = async (id: string): Promise<void> => {
     expect(scrolledTo).toContain(`message-${id}`)
   })
 }
-/** The message of the conversation, scrolled to and highlighted. */
 const expectConversationOn = async (id: string): Promise<void> => {
   await waitFor(() => {
     expect(isHighlighted(conversation(), id)).toBe(true)
@@ -517,8 +490,6 @@ describe('the « @ » button of a room with unread mentions', () => {
 
     fireEvent.mouseOver(await findButton(1))
 
-    // `hidden`: jsdom lays nothing out, so the tip is told its button is off
-    // screen; whether it is drawn is checked by the e2e
     const tip = await screen.findByRole(
       'tooltip',
       { hidden: true },
@@ -753,7 +724,6 @@ describe('a press of the « @ » button', () => {
       expect(told).toEqual([
         expect.objectContaining({ roomId: ROOM, isThread, count: 2 })
       ])
-      // Ids, counts and enums only: never what was said, nor by whom
       expect(Object.keys(told[0] ?? {}).toSorted()).toEqual([
         'count',
         'input',

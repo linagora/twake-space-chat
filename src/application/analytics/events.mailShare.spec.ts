@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// An e-mail shared in Chat from Twake Mail (contract C4): the catalogue and
-// docs/analytics.md name each event and its fields (events.spec.ts fails on
-// any event missing from the docs; this pins the three of the share).
 const read = (path: string): string =>
   readFileSync(join(__dirname, path), 'utf8')
 

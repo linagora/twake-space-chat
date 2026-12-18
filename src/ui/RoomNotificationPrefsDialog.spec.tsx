@@ -11,20 +11,6 @@ import { withToasts } from '@/test/withToasts'
 import { InfoPanel } from './InfoPanel'
 import { LiveUpdates } from './LiveUpdates'
 
-// « Advanced settings » of a room, after Discord's « Notification Settings »
-// of a server (Clément, 2026-12-10). At the top of the dialog:
-// 1. A radio group of the level of the room: « All messages », « Only
-//    @mentions », « Nothing ». The current level is checked; a click saves it.
-// 2. A select of the length of the mute, shown only when the level is not « All
-//    messages »: « For 15 minutes », « For 1 hour », « For 3 hours », « For 8
-//    hours », « For 24 hours », « Until I turn it back on » (the default). A
-//    timed choice saves its end (now + the length); the last one drops it.
-//    Choosing « All messages » drops the end.
-// 3. A switch « Suppress @room », off by default (a push rule of the server,
-//    which turns an @room of the room into an ordinary message).
-// The four switches of D770 stay, below. A refusal is said in a toast and the
-// control goes back to what is saved.
-
 const ROOM = '!info:localhost'
 const OTHER = '!other:localhost'
 const HOUR = 3_600_000
@@ -36,7 +22,6 @@ jest.mock('react-router', () => ({
   useParams: () => ({}),
   useMatch: () => null
 }))
-// The real English strings: the words of the need
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) => {
@@ -104,7 +89,6 @@ function setup(): InMemoryChatRepository {
   })
   repository.syncState = 'ready'
   renderInChatApp(
-    // As the app: the changes of the account reach the screens
     withToasts(
       <>
         <LiveUpdates />
@@ -133,7 +117,6 @@ const switchNamed = async (name: string): Promise<HTMLInputElement> =>
 const flagsOf = (repository: InMemoryChatRepository): Promise<RoomFlags> =>
   repository.fetchRoomFlags(ROOM)
 
-/** Picks an option of the select of the length, native or drawn. */
 async function pickLength(option: string): Promise<void> {
   const select = await screen.findByRole('combobox', { name: MUTE_LENGTH })
   if (select instanceof HTMLSelectElement) {
@@ -151,7 +134,6 @@ async function pickLength(option: string): Promise<void> {
   )
 }
 
-/** The text the select of the length shows now. */
 async function shownLength(): Promise<string> {
   const select = await screen.findByRole('combobox', { name: MUTE_LENGTH })
   if (select instanceof HTMLSelectElement) {

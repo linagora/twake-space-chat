@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// A video of a message opens in the viewer of Chat and plays there; it never
-// turns into a file to download (Clément, 2026-11-06: « on clique dessus ça
-// ouvre le viewer dans Chat et je peux regarder la vidéo dans Chat »).
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -19,7 +16,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    // The position says where it is; the other labels are their keys
     t: (key: string, params?: { index?: number; count?: number }) =>
       key === 'chat.imagePosition'
         ? `${String(params?.index)} of ${String(params?.count)}`
@@ -27,7 +23,6 @@ jest.mock('./useI18n', () => ({
     lang: 'en'
   })
 }))
-// jsdom has no service worker: a spec says when the media URL streams
 let mockStreams = false
 jest.mock('./mediaWorker', () => ({
   ...jest.requireActual<object>('./mediaWorker'),
@@ -71,12 +66,6 @@ beforeEach(() => {
   media = stubMediaBrowser()
 })
 
-/**
- * The messages of the room, each drawn; `served` are those whose file the
- * homeserver gives (the others fail to download), `streamed` those whose
- * media URL streams, `listed` those the client holds for the room (its
- * Media tab), `gifsOff` a room whose owner turned its GIFs off (D146).
- */
 function renderRoom(
   messages: Message[],
   {
@@ -122,7 +111,6 @@ const pressPlay = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'chat.videoPlayer.play' }))
 }
 
-/** The <video> of the open viewer, once it plays `src`. */
 async function viewerVideo(src: string): Promise<HTMLVideoElement | null> {
   const viewer = await screen.findByTestId('image-viewer')
   return waitFor(() => {
@@ -132,7 +120,6 @@ async function viewerVideo(src: string): Promise<HTMLVideoElement | null> {
   })
 }
 
-/** Every <video> on the screen that plays `src` fails, as a codec it lacks. */
 async function failVideos(src: string): Promise<void> {
   const videos = await waitFor(() => {
     const found = [
@@ -223,8 +210,6 @@ it('says in the viewer that a video cannot be played when its file does not down
   expect(within(viewer).getByTestId('image-viewer-download')).toBeTruthy()
 })
 
-// The report: « y'a eu la preview, j'ai cliqué dessus, ça s'est transformé
-// en ligne, j'ai cliqué dessus ça a téléchargé la vidéo »
 it('never turns a video whose stream and file both fail into a line that downloads it', async () => {
   const video = aVideo()
   renderRoom([video], { streamed: [video] })
@@ -257,7 +242,6 @@ it('gives back the video tile when the viewer is closed', async () => {
 
 it('steps from an image to the newer video of the room, the newest last', async () => {
   renderRoom([anImage(), aVideo()])
-  // The image opens once it is there
   await waitFor(() => {
     expect(document.querySelector('img[src="blob:image/png"]')).not.toBeNull()
   })
@@ -317,7 +301,6 @@ it('does not download the file of a video again once it cannot be played', async
   await viewerVideo('blob:video/mp4')
   await failVideos('blob:video/mp4')
   await screen.findByText('chat.videoUnplayable')
-  // Leave a refetch the time to start
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 20))
   })
@@ -415,7 +398,6 @@ it('says where the video opened stands among the media of the room', async () =>
   expect(await within(viewer).findByText('2 of 2')).toBeTruthy()
 })
 
-/** Opens the video in the viewer, then folds it into the corner. */
 async function foldPlaying(isPlaying: boolean): Promise<HTMLVideoElement> {
   renderRoom([aVideo()])
   pressPlay()

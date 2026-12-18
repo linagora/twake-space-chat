@@ -1,6 +1,3 @@
-// Local design system: an incoming call, centred over the app as a phone
-// shows it: who calls, a pulsing ring around them, decline in red and answer
-// in green. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Dialog, Typography, keyframes } from '@linagora/twake-mui'
@@ -47,7 +44,6 @@ function CallAction({
         sx={{
           width: 64,
           height: 64,
-          // Round, whatever the corners of the other buttons (theme)
           '&.MuiButtonBase-root.MuiIconButton-root': { borderRadius: '50%' },
           color: `${color}.contrastText`,
           backgroundColor: `${color}.main`,
@@ -87,15 +83,12 @@ export function CallInvite({
   open: boolean
   name: string
   avatar: ReactNode
-  /** « is calling you ». */
   subtitle: string
   declineLabel: string
   answerLabel: string
   onDecline: () => void
   onAnswer: () => void
-  /** Answered, the call connecting: no second answer. */
   isAnswering?: boolean
-  /** Static, on the root of the dialog: what `dialog_left` names it after. */
   'data-testid': string
   answerTestId?: string
   declineTestId?: string
@@ -110,8 +103,6 @@ export function CallInvite({
       slotProps={{
         paper: {
           'data-testid': `${testId}-card`,
-          // Sized to its content: the theme gives every dialog the whole
-          // width, which fills a narrow window (split screen)
           sx: {
             borderRadius: '24px',
             width: 'auto',
@@ -136,8 +127,6 @@ export function CallInvite({
           sx={{
             position: 'relative',
             mb: 1,
-            // A ring that grows and fades, as a phone rings; none with
-            // « reduce motion »
             '&::before, &::after': {
               content: '""',
               position: 'absolute',
@@ -155,8 +144,6 @@ export function CallInvite({
         >
           {avatar}
         </Box>
-        {/* Two lines at most, a Matrix id broken anywhere: Answer and
-            Decline stay where they are; the whole name in its tip */}
         <Typography
           id="call-invite-name"
           variant="h4"

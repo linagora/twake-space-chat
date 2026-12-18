@@ -1,6 +1,3 @@
-// The inbox of the activity view (DECISION.md D57): the unread rooms with
-// their count and last message; marking one read removes it, « Mark all
-// as read » all of them.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -31,8 +28,6 @@ test('the inbox groups unread rooms; marking one read removes it', async ({
   await expect(rowB).toBeVisible()
   await expect(rowB).toContainText(`Second ${stamp}`)
 
-  // The search above the chips keeps the lines that hold every word typed
-  // (sidebar of Library Twake)
   const search = screen.getByTestId('activity-search')
   await search.fill(`second ${stamp}`)
   await expect(rowB).toBeVisible()
@@ -42,7 +37,6 @@ test('the inbox groups unread rooms; marking one read removes it', async ({
   await search.fill('')
   await expect(rowA).toBeVisible()
 
-  // The check of a row shows on its hover only, not on every row
   const checkOpacity = (name: string): Promise<string> =>
     browser.evaluate(
       text =>
@@ -61,8 +55,6 @@ test('the inbox groups unread rooms; marking one read removes it', async ({
   await expect(rowA).toHaveCount(0)
   await expect(rowB).toBeVisible()
 
-  // « Mark all read » is an icon alone, named in its tooltip: the title
-  // beside it is no longer cut (D646)
   const markAll = screen.getByTestId('inbox-mark-all-read')
   await expect(markAll).toHaveAccessibleName('Mark all read')
   await expect(markAll).toHaveText('')
@@ -77,9 +69,7 @@ test('the inbox groups unread rooms; marking one read removes it', async ({
     })
   expect(await isTitleCut()).toBe(false)
 
-  // It empties the inbox, then has nothing left to do
   await markAll.click()
-  // Every unread room of the shared stack, not only these two
   await expect(screen.getByTestId('inbox-room')).toHaveCount(0, {
     timeout: 30_000
   })

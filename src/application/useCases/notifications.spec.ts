@@ -195,7 +195,6 @@ describe('watchNotifications', () => {
       onOpen: roomId => opened.push(roomId)
     })
 
-    // Shown by this tab, another one, or the push worker with the tab closed
     notifier.emitOpen('!a')
     stop()
     notifier.emitOpen('!b')
@@ -215,8 +214,6 @@ describe('watchNotifications', () => {
     expect(notifier.sounds).toBe(1)
   })
 
-  // The bug: no badge for a thread the user does not follow, but a sound
-  // when a reply arrives (D60: tell only what the badge counts)
   it('neither shows nor sounds a reply in a thread the user does not follow', async () => {
     const { chatRepository, notifier, watch } = setup()
     notifier.preferences = { browser: true, sound: true, showText: true }
@@ -226,7 +223,6 @@ describe('watchNotifications', () => {
       ...NOTICE,
       thread: { isFollowing: false, isMuted: false }
     })
-    // A followed thread still tells: the silence above is the thread's
     chatRepository.emitIncoming({
       ...NOTICE,
       messageId: '$2',
@@ -239,11 +235,6 @@ describe('watchNotifications', () => {
   })
 })
 
-/*
- * « Do not disturb » is the master push rule of the account (Clément,
- * 2026-11-10): while it is on, the tab tells nothing either, whatever the
- * room, the mention or the device settings; the server pushes nothing.
- */
 describe('watchNotifications in « Do not disturb »', () => {
   const loud = { browser: true, sound: true, showText: true }
 
@@ -311,7 +302,6 @@ describe('tellIncomingCall', () => {
     isInCall: false
   }
 
-  /** The push rules of an account, « Do not disturb » off unless asked. */
   const rulesOf = (doNotDisturb = false): InMemoryChatRepository => {
     const rules = new InMemoryChatRepository({})
     rules.changeDoNotDisturbElsewhere(doNotDisturb)
@@ -400,7 +390,6 @@ describe('tellIncomingCall', () => {
     expect(notifier.isRinging).toBe(true)
   })
 
-  // « Do not disturb » is the master push rule (Clément, 2026-11-10)
   it('in « Do not disturb », neither notifies nor rings', async () => {
     const notifier = new InMemoryNotifier()
 
@@ -426,7 +415,6 @@ describe('tellIncomingCall', () => {
     expect(notifier.isRinging).toBe(false)
   })
 
-  // D652: a call is never lost to an error
   it('rings and notifies when the rule cannot be read', async () => {
     const notifier = new InMemoryNotifier()
 

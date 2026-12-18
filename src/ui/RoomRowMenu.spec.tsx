@@ -8,9 +8,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomRowMenu } from './RoomRowMenu'
 
-// The toasts of the « … » of a row of the list (D186, D374, D636): an error
-// stays until closed and can be closed; a deleted chat says so with Undo
-
 jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
@@ -63,7 +60,6 @@ function renderRow(isDirect = false): void {
   )
 }
 
-// The time goes by, then what it closed leaves the screen
 async function wait(ms: number): Promise<void> {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms)

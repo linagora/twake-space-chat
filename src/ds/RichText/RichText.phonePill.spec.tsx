@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25: a phone number of a bubble is the same pill as a web
-// link and an e-mail address (RichText.linkPill.spec.tsx: blue block and
-// text, radius 4 px, padded, never underlined, the block stronger on hover),
-// with a phone icon before the number, hidden from screen readers: the name
-// of the link stays the number.
 import { screen } from '@testing-library/react'
 
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
@@ -60,7 +55,6 @@ describe('RichText in a bubble, a phone number', () => {
 
     const icon = iconOf(phoneLink())
     expect(icon).not.toBeNull()
-    // The name of the link is the number alone
     expect(screen.getByRole('link', { name: NUMBER })).toBe(phoneLink())
   })
 

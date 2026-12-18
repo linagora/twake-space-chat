@@ -1,6 +1,3 @@
-// Polls (DECISION.md D54, MSC3381): created in the composer, edited until a
-// vote (D414), voted, ended, never forwarded (D413);
-// in a room and in a space, which is also a channel.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -22,7 +19,6 @@ afterEach(async ({ browser }) => {
 
 type Screen = Fixtures['screen']
 
-/** Alice writes a poll in the open room. */
 async function createPoll(
   screen: Screen,
   question: string,
@@ -30,7 +26,6 @@ async function createPoll(
   isMultiple = false,
   isAnonymous = false
 ): Promise<void> {
-  // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-poll').click()
   await screen.getByTestId('poll-question').fill(question)
@@ -59,7 +54,6 @@ test('alice creates a poll, bob and alice vote, alice ends it', async ({
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   await expect(poll.getByTestId('poll-answer')).toHaveCount(3)
 
-  // Bob votes from another client, under the names Element uses
   const { pollId, answerIds } = await bobReadsLastPoll(roomId)
   await bobVotes(roomId, pollId, answerIds[1] ?? '')
   await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
@@ -107,7 +101,6 @@ test('alice creates a poll of several answers and picks two', async ({
     'Several answers allowed · 1 vote'
   )
 
-  // Pressed again, an answer is taken off, the other stays
   await answers.nth(0).click()
   await expect(answers.nth(0)).toHaveAttribute('aria-pressed', 'false')
   await expect(answers.nth(2)).toHaveAttribute('aria-pressed', 'true')
@@ -131,14 +124,12 @@ test('alice edits her poll until someone votes, never forwards it (D414)', async
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
-  // The same form, filled with the poll
   await expect(screen.getByTestId('poll-question')).toHaveValue(question)
   await screen.getByTestId('poll-answer-field').nth(1).fill('Salad')
   await screen.getByTestId('poll-submit').click()
   const poll = mine.getByTestId('poll')
   await expect(poll.getByTestId('poll-answer').nth(1)).toContainText('Salad')
 
-  // Once someone voted, the ids of the answers stay: no more edit
   const { pollId, answerIds } = await bobReadsLastPoll(roomId)
   await bobVotes(roomId, pollId, answerIds[0] ?? '')
   await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
@@ -157,10 +148,8 @@ test('a channel of a space takes a poll too', async ({
   const question = `Offsite ${stamp}?`
   await createSpaceWithChannel(`Poll space ${stamp}`, `Poll channel ${stamp}`)
   await signIn({ app, browser, screen })
-  // The space itself is no conversation (D170)
   await openRoom({ screen }, `Poll channel ${stamp}`)
 
-  // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-poll').click()
   await screen
@@ -187,11 +176,9 @@ test('in a broadcast channel made before D54, a poll of a moderator lets everyon
 
   await createPoll(screen, question, ['Yes', 'No'])
   const poll = screen.getByTestId('poll').filter({ hasText: question })
-  // Sent: the levels go down first, then the poll goes out
   await expect(poll.getByTestId('poll-answer').first()).toBeEnabled({
     timeout: 15_000
   })
-  // The levels of the vote were lowered with the poll: bob, a member, votes
   const { pollId, answerIds } = await bobReadsLastPoll(roomId)
   await bobVotes(roomId, pollId, answerIds[0] ?? '')
   await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
@@ -211,7 +198,6 @@ test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', 
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
 
-  // Who voted shows beside the votes of the answer
   await createPoll(screen, open, ['Yes', 'No'])
   const shown = screen.getByTestId('poll').filter({ hasText: open })
   await expect(shown.getByTestId('poll-answer')).toHaveCount(2)
@@ -221,7 +207,6 @@ test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', 
     timeout: 30_000
   })
 
-  // Anonymous: the votes count, nobody shows
   await createPoll(screen, secret, ['Yes', 'No'], false, true)
   const hidden = screen.getByTestId('poll').filter({ hasText: secret })
   await expect(hidden.getByTestId('poll-answer')).toHaveCount(2)
@@ -232,7 +217,6 @@ test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', 
   })
   await expect(hidden.getByTestId('poll-voters')).toHaveCount(0)
 
-  // The poll of bob: alice, owner of the room, may not end it
   await bobStartsPoll(roomId, theirs, ['Monday', 'Friday'])
   const others = screen.getByTestId('poll').filter({ hasText: theirs })
   await expect(others.getByTestId('poll-answer')).toHaveCount(2, {
@@ -278,7 +262,6 @@ test('a poll stays inside its bubble on a narrow screen', async ({
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   await expect(poll.getByTestId('poll-answer')).toHaveCount(2)
 
-  // Its right edge, and its widest answer, against the bubble around it
   const overflow = await browser.evaluate(text => {
     const card = [...document.querySelectorAll('[data-testid="poll"]')].find(
       element => element.textContent?.includes(text)
@@ -289,7 +272,6 @@ test('a poll stays inside its bubble on a narrow screen', async ({
       getComputedStyle(bubble).backgroundColor === 'rgba(0, 0, 0, 0)'
     )
       bubble = bubble.parentElement
-    // Not found: fails below
     if (!card || !bubble) return 9999
     const right = Math.max(
       card.getBoundingClientRect().right,
@@ -343,13 +325,9 @@ test('a long answer of another client stays three lines', async ({
   const answer = poll.getByTestId('poll-answer').first()
   await expect(answer).toHaveCount(1)
 
-  // Three lines of text and the padding of the button, never the whole text
   expect((await answer.boundingBox())?.height ?? 999).toBeLessThan(120)
 })
 
-// D534, « the first use does not wait »: the poll dialog was fetched on idle, so
-// its first opening in a page that is a few seconds old is as quick as the next
-// ones (~30 ms), not held ~300 ms behind a placeholder by React.lazy
 test('the first opening of the poll dialog, once the page is a few seconds old, waits for nothing', async ({
   app,
   browser,
@@ -360,14 +338,12 @@ test('the first opening of the poll dialog, once the page is a few seconds old, 
   await createRoom(name, 'Who is hungry')
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
-  // The idle prefetch runs at 5 s at the latest
   await browser.evaluate(
     () => new Promise(resolve => setTimeout(resolve, 7000))
   )
   await screen.getByTestId('composer-attach').click()
   await expect(screen.getByTestId('composer-poll')).toBeVisible()
 
-  // From the click on « Poll » to the first frame that holds its question
   await browser.evaluate(() => {
     const w = window as unknown as { pollOpenedIn?: number }
     document.addEventListener(
@@ -390,6 +366,5 @@ test('the first opening of the poll dialog, once the page is a few seconds old, 
   const openedIn = await browser.evaluate(
     () => (window as unknown as { pollOpenedIn?: number }).pollOpenedIn
   )
-  // Measured on the production image: 329 ms behind the placeholder, 32 ms warm
   expect(openedIn).toBeLessThan(150)
 })

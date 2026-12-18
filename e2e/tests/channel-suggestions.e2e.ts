@@ -1,6 +1,3 @@
-// The assistant of Twake listens to the channels that are not encrypted
-// (D74): its membership shows it and is the switch. Bob stands for the
-// listener, named in the well-known as the deployment does.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -47,7 +44,6 @@ async function listenerMembership(roomId: string): Promise<unknown> {
   return state.membership
 }
 
-/** The well-known names the listener, whatever the stack says. */
 async function nameListener({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -87,9 +83,6 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await showRoomInfo({ screen })
   await openRoomEdit({ screen })
 
-  // On by default: the listener is invited, and the section says so. Its row
-  // is checked, not « Invited »: a test beside that runs bob in the app
-  // joins every invitation at once
   await expect(screen.getByTestId('edit-room')).toContainText(
     'Twake Assistant analyzes messages to suggest actions, such as scheduling meetings. It does not post messages.',
     { timeout: 30_000 }
@@ -99,7 +92,6 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   const bob = panel.getByTestId('member').filter({ hasText: LISTENER })
   await expect(bob).toBeVisible({ timeout: 30_000 })
 
-  // A channel of the space gets it too
   await screen.getByTestId('space-create-channel').click()
   await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
   await screen.getByTestId('create-submit').click()
@@ -111,7 +103,6 @@ test('the assistant listens to a new space and a channel of it, and its switch r
     screen.getByTestId('member').filter({ hasText: LISTENER })
   ).toBeVisible({ timeout: 30_000 })
 
-  // Off: the listener is removed
   await openRoomEdit({ screen })
   const suggestions = screen.getByTestId('channel-suggestions')
   await expect(suggestions).toBeChecked()
@@ -126,7 +117,6 @@ test('the assistant listens to a new space and a channel of it, and its switch r
     screen.getByTestId('member').filter({ hasText: LISTENER })
   ).toHaveCount(0, { timeout: 30_000 })
 
-  // On again: invited anew
   await screen.getByTestId('info-edit').click()
   await screen.getByTestId('channel-suggestions').click()
   await expect(screen.getByTestId('channel-suggestions')).toBeChecked()

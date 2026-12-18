@@ -12,8 +12,6 @@ export type LoadOlderMessages = (
   anchorEventId?: string
 ) => Promise<Result<FetchOlderMessagesError>>
 
-/** The user scrolls up (or asks) for the history above the first message,
- * of the view around a message far back when one is given. */
 export function makeLoadOlderMessages(deps: {
   timelines: Pick<Timelines, 'saveOlderMessages'>
   analytics: Analytics

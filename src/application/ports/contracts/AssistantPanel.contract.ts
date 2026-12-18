@@ -1,7 +1,3 @@
-// One suite of behaviours for `AssistantPanel`, run against the fake and
-// against `TwakeAssistantPanel` (both in `npm test`, the second in jsdom
-// with the intent of the stack faked). A bug from a gap between the two adds
-// a case here.
 import {
   type AssistantContext,
   type AssistantPanel
@@ -9,17 +5,11 @@ import {
 
 export interface AssistantPanelSubject {
   port: AssistantPanel
-  /** An element, as the screen would own one. */
   makeContainer(): HTMLElement
-  /** The assistant shown last tells that it shows and can be used. */
   ready(): Promise<void>
-  /** The user picks « Insert » under an answer of the assistant shown last. */
   insert(text: string): Promise<void>
-  /** The user closes the assistant shown last from its own header. */
   closeByUser(): Promise<void>
-  /** The assistant shown last cannot show. */
   fail(): Promise<void>
-  /** The element the assistant shown last is drawn in; null when none. */
   drawnIn(): Promise<HTMLElement | null>
 }
 

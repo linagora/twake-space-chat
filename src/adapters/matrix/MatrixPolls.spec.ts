@@ -2,7 +2,6 @@ import { EventTimeline, type MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixPolls } from './MatrixPolls'
 
-/** A client with one room whose power levels are `levels`. */
 function fakeClient(
   levels: Record<string, unknown>,
   { canChange = true, isEncrypted = false, mayEncrypt = true } = {}
@@ -109,8 +108,6 @@ describe('MatrixPolls', () => {
   })
 })
 
-// D946: what the owner sends as a supervised bot account carries
-// `app.twake.bot.sent_by_owner: true`, a poll as a message.
 describe('MatrixPolls on a supervised bot account', () => {
   const MARK = 'app.twake.bot.sent_by_owner'
   it('marks the start of a poll', async () => {

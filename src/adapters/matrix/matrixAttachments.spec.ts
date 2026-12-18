@@ -19,7 +19,6 @@ const FILE = {
   data: new Uint8Array([1, 2, 3])
 }
 
-/** What the room receives for a file sent without encryption. */
 const sendInClear = async (
   file: Parameters<typeof sendAttachment>[2],
   replyToId: string | null = null
@@ -201,7 +200,6 @@ describe('buildCaptionEdit', () => {
       ...content,
       body: 'New',
       filename: 'photo.png',
-      // Nobody named: no server guesses mentions from the caption
       'm.mentions': {}
     })
   })
@@ -357,9 +355,6 @@ describe('attachmentStreamUrl', () => {
   })
 })
 
-// Sentry 384: matrix-js-sdk rejects an upload with an AbortError (XHR status
-// 0) or a ConnectionError when the connection drops. That is no bug: only a
-// breadcrumb. The caller still gets the rejection.
 describe('sendAttachment when the upload fails', () => {
   const errors: string[] = []
   const warnings: string[] = []

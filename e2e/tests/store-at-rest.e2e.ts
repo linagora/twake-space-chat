@@ -1,6 +1,3 @@
-// The keys of the device rest sealed in IndexedDB (DECISION.md D218): the
-// Rust crypto store opens with a key kept beside the session, so that a copy
-// of the database files shows no identity key. Still, a reload opens it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -12,12 +9,9 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** What the databases of the page hold, as a copy of the files would show. */
 interface Disk {
   cryptoDatabases: string[]
-  /** Every value of the crypto stores, as text. */
   cryptoText: string
-  /** The session vault has a wrapped key for the device, and no raw one. */
   hasWrappedStoreKey: boolean
 }
 
@@ -65,7 +59,6 @@ test('the crypto store holds no identity key in clear, and a reload opens it', a
           reject(request.error ?? new Error('cannot read'))
         }
       })
-    // The store keeps its records as base64 of JSON when it is not sealed
     const decoded = (item: string): string => {
       try {
         return atob(item)
@@ -129,8 +122,6 @@ test('the crypto store holds no identity key in clear, and a reload opens it', a
   expect(disk.cryptoText).not.toContain('diffie_hellman_key')
   expect(disk.hasWrappedStoreKey).toBe(true)
 
-  // The store opens again with its key: the message is still read, and the
-  // next one still goes out encrypted
   await browser.evaluate(() => {
     window.location.reload()
   })

@@ -9,7 +9,6 @@ import { I18n } from 'twake-i18n'
 import { CreatePage, orLoadFailed, PollDialog } from './lazyPanels'
 import en from '../locales/en.json'
 
-// A tab older than the deployment asks for chunks that are gone
 jest.mock('./PollDialog', () => {
   throw new Error('Loading chunk failed')
 })
@@ -59,7 +58,6 @@ test('a dialog that does not load says so, and the app stays on screen', async (
   screen.getByText('the rest of the app')
 })
 
-// The host keeps it open otherwise, and it could never be opened again
 test('closing the notice closes the dialog for its host', async () => {
   const onClose = jest.fn()
   renderInApp(pollDialog(onClose))
@@ -69,8 +67,6 @@ test('closing the notice closes the dialog for its host', async () => {
   expect(onClose).toHaveBeenCalledTimes(1)
 })
 
-// A screen has nothing to go back to: the notice takes its place, and the rest
-// of the app stays usable around it
 test('a screen that does not load says so in its place, with no dialog', async () => {
   renderInApp(<CreatePage />)
 
@@ -80,8 +76,6 @@ test('a screen that does not load says so in its place, with no dialog', async (
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
 })
 
-// React.lazy keeps its first result for the module's lifetime: a screen case
-// would only see the report of the first case to run, so it is checked here
 test('a part of the app that does not load is reported', async () => {
   const error = new Error('Loading chunk failed')
 
@@ -90,9 +84,6 @@ test('a part of the app that does not load is reported', async () => {
   expect(reported).toHaveBeenCalledWith(error)
 })
 
-// A chunk that is gone is the sign of a tab older than the deployment: the
-// app checks at once whether the server serves a new build (CHECK_VERSION_EVENT)
-// A lazy part loads once per page: the panels above are loaded already
 test('a part that does not load asks for a check of the version', async () => {
   const asked = jest.fn()
   window.addEventListener(CHECK_VERSION_EVENT, asked)

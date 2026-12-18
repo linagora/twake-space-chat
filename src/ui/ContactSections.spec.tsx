@@ -56,7 +56,6 @@ describe('ContactSections', () => {
     expect(screen.queryByText('No results found')).toBeNull()
     document.body.innerHTML = ''
 
-    // The directory still searching « zz »: not yet « nobody »
     const client = new QueryClient()
     void client.query({
       queryKey: contactSearchKey('a', 'zz'),

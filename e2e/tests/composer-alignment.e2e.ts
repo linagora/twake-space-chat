@@ -9,7 +9,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// The text is on top, the row of tools under it: « + » and Send share a line
 test('the row of tools sits under the text, « + » and Send on the same line', async ({
   app,
   browser,
@@ -28,12 +27,9 @@ test('the row of tools sits under the text, « + » and Send on the same line', 
   const middle = (box: { y: number; height: number }) => box.y + box.height / 2
   expect(attach!.y).toBeGreaterThanOrEqual(field!.y + field!.height - 1)
   expect(Math.abs(middle(attach!) - middle(send!))).toBeLessThanOrEqual(1)
-  // Send is at the right end of the row
   expect(send!.x).toBeGreaterThan(attach!.x)
 })
 
-// No round 48 px button any more: the microphone and Send are small, and
-// there is no Send while there is nothing to send
 test('the microphone and Send are small, and the one replaces the other', async ({
   app,
   browser,
@@ -53,7 +49,6 @@ test('the microphone and Send are small, and the one replaces the other', async 
   expect(send!.height).toBeLessThanOrEqual(32)
 })
 
-// What is typed looks as it will be sent: the font of a bubble (Clément, 2026-10-28)
 test('the composer types in the font of the bubbles', async ({
   app,
   browser,

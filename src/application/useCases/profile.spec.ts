@@ -50,8 +50,6 @@ describe('fetchIdentityWarnings', () => {
   })
 })
 
-// #1361, decision of 2026-11-28: a failed /members gives the members
-// already known by default; their identity warnings still show.
 describe('fetchIdentityWarnings when the full member list cannot be read (#1361)', () => {
   it('still names the known members whose identity changed', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })

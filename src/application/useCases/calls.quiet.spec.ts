@@ -7,19 +7,6 @@ import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeCallControls } from './calls'
 
-/*
- * Need of 2026-12-10 (Clément): starting a video call must not always
- * interrupt the other person. At the start there is a choice: « Call » (it
- * rings, as before) or « Start without ringing » (the others get a plain
- * notification, MSC4075 `notification_type: "notification"`, and join when
- * they want).
- *
- * Shape assumed (names are free where not listed): `CallChoice` gains
- * `withoutRing?: true`; `Calls.saveJoin` options gain `isQuiet?: true`, set
- * only for a quiet start, with `isRinging: false` then. `isQuiet` is absent
- * (not false) otherwise, so the existing exact assertions keep holding.
- * `call_started` gains `isQuiet: true` for a quiet start.
- */
 const QUIET = { ...DEFAULT_CALL_CHOICE, withoutRing: true as const }
 
 const room = (id: string, kind: Room['kind'], isVoice = false): Room => ({

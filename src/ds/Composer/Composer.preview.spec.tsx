@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// The Markdown preview of the composer (asked by Clément, 2026-11-25): the
-// field shows the raw Markdown (« Salut **ça va** ? »); the eye button
-// (aria-pressed) replaces it with the message rendered read-only, as the
-// bubble will show it. Pressed again, or a click on the preview, goes back
-// to editing, the text unchanged and the focus in the field. In the row of
-// the tool buttons, right after « Aa » (Clément, 2026-11-25: back to D803,
-// the top-right corner of D807 is dropped). Disabled while the text is
-// empty; off after a send; absent without `toHtml`.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -33,8 +25,6 @@ const emoji = {
   picker: () => <input aria-label="Search emoji" />
 }
 
-// A stand-in for markdownToHtml: bold only, null for a plain text (the ds
-// does not import the domain)
 const toHtml = (markdown: string): string | null =>
   markdown.includes('**')
     ? markdown.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -50,7 +40,6 @@ const renderComposer = (props: Partial<ComposerProps> = {}): void => {
       formatting={formatting}
       emoji={emoji}
       toHtml={toHtml}
-      // « + » in the row of tools, as in a room
       onAttach={() => undefined}
       {...props}
     />
@@ -74,7 +63,6 @@ const typeInto = (value: string): void => {
   fireEvent.input(field())
 }
 
-/** `a` comes before `b` in the page. */
 const isBefore = (a: Node, b: Node): boolean =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
@@ -203,29 +191,21 @@ describe('Composer, the Markdown preview', () => {
 })
 
 describe('Composer, where the eye button is', () => {
-  // Clément, 2026-11-25 (reverses D807, back to D803): the eye sits in the
-  // row of the tool buttons, beside « + », the Scribe, « Aa » and the smiley,
-  // right after « Aa »; nothing at the top right of the text any more. A button of the ds is wrapped in a span (IconAction): the
-  // place is read on the child of the row that holds it. jsdom has no
-  // layout: the pixels are checked by composer-preview.e2e.ts.
   const aa = (): HTMLElement =>
     screen.getByRole('button', { name: 'Formatting' })
   const attach = (): HTMLElement => screen.getByTestId('composer-attach')
 
-  /** The nearest element holding both. */
   const commonRow = (a: HTMLElement, b: HTMLElement): HTMLElement => {
     let row = a.parentElement
     while (row && !row.contains(b)) row = row.parentElement
     if (!row) throw new Error('no common row')
     return row
   }
-  /** The child of `row` that holds `el` (`el` itself, or its wrapper). */
   const childOf = (row: HTMLElement, el: HTMLElement): Element | null => {
     let child: HTMLElement | null = el
     while (child && child.parentElement !== row) child = child.parentElement
     return child
   }
-  /** The row of the tools of the new layout: « + », the Scribe, « Aa »… */
   const toolRow = (): HTMLElement => commonRow(aa(), attach())
 
   it('sits in the row of tools, the next one after « Aa »', () => {

@@ -36,28 +36,6 @@ import { InfoPanel } from './InfoPanel'
 import { LiveUpdates } from './LiveUpdates'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * The meetings associated with a room (lot 3 of « Meetings in Chat »,
- * Clément, 2026-11-20 and 2026-11-25), in the info pane of a channel or a
- * direct room, a section « Meetings » as the pinned messages are:
- * - the next three meetings not yet ended, the soonest first: a small tile
- *   of the date, the title, the hours;
- * - « See all » when there are more: a view of the pane, closed by « Back »;
- * - « Associate a meeting », for a member allowed to change them: a menu,
- *   « New meeting » the form of Twake Calendar (CREATE, as « Schedule a
- *   meeting »), the event created sent to the room as its card and
- *   associated, and « Pick from my calendar » (PICK, Clément, 2026-12-03),
- *   an event already in the calendar, a series too, sent and associated the
- *   same way and listed at its next occurrence;
- * - the « … » of a meeting: « See in your Calendar » (its link, none
- *   without), « Share in the room » (the card again), « Remove » (members
- *   allowed only);
- * - a meeting whose details cannot be read: « Details unavailable », still
- *   removable;
- * - no section when there is no meeting and the user may not associate one.
- */
-
-// react-router ships as ES modules only
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -67,8 +45,6 @@ jest.mock('react-router', () => ({
   useNavigationType: () => 'POP',
   NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
 }))
-// Twake Space is the other side of a frame: whether it takes a call is
-// played here
 jest.mock('@/app/twakeSpace', () => ({
   ...jest.requireActual<Record<string, unknown>>('@/app/twakeSpace'),
   openCallInTwakeSpace: jest.fn()
@@ -110,7 +86,6 @@ const meeting = (
   ...overrides
 })
 
-/** Far ahead, so that none is ever ended when the spec runs (TZ is UTC). */
 const REVIEW = meeting(
   'Sprint review',
   '2099-01-05T10:00:00Z',
@@ -134,7 +109,6 @@ const associated = (
   entry: AnnouncedMeeting | null
 ): RoomMeeting => ({ id, meeting: entry })
 
-/** The event Calendar gives back once saved, in the form of « Associate ». */
 const CREATED = {
   uid: 'uid-new',
   title: 'Design review',
@@ -159,14 +133,10 @@ const info: RoomInfo = {
 
 interface Seed {
   meetings?: readonly RoomMeeting[]
-  /** The user may send the state of the meetings; default: yes. */
   canChange?: boolean
   room?: Room
-  /** The form of Calendar in Chat; null: no stack of the workplace. */
   scheduler?: InMemoryMeetingScheduler | null
-  /** The Twake Calendar of the deployment; null: none. */
   calendarUrl?: string | null
-  /** The Meet of the deployment; null: none. */
   meetUrl?: string | null
   lang?: SupportedLanguage
 }
@@ -226,7 +196,6 @@ function renderPane({
               twakeCalendarUrl: calendarUrl
             }}
           >
-            {/* As the app: the changes of the account reach the screens */}
             {withToasts(
               <>
                 <LiveUpdates />
@@ -241,27 +210,22 @@ function renderPane({
   return {
     repository,
     analytics,
-    // The tests that give none never read it
     scheduler: scheduler ?? new InMemoryMeetingScheduler()
   }
 }
 
-/** The tiles are drawn once the room and its rights are read. */
 const paneShown = (): Promise<HTMLElement> => screen.findByTestId('info-search')
 
-/** Lets what comes late (the meetings, the rights) come. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
   })
 
-/** The section « Meetings » of the pane, once shown. */
 async function meetingsSection(heading = SECTION): Promise<HTMLElement> {
   await screen.findByRole('heading', { name: heading })
   return screen.getByTestId('room-meetings')
 }
 
-/** The titles among `titles` the element shows, in the order it shows them. */
 function titlesIn(element: HTMLElement, titles: readonly string[]): string[] {
   const text = element.textContent
   return titles
@@ -278,7 +242,6 @@ const ALL_TITLES = [
   CREATED.title
 ]
 
-/** Freezes the clock of `Date` at that instant; every timer still runs. */
 const clockAt = (iso: string): void => {
   jest.useFakeTimers({
     now: new Date(iso),
@@ -301,7 +264,6 @@ const clockAt = (iso: string): void => {
   })
 }
 
-/** The « … » of a meeting of the section, open. */
 async function openActionsOf(title: string): Promise<HTMLElement> {
   const section = await meetingsSection()
   fireEvent.click(
@@ -313,14 +275,12 @@ async function openActionsOf(title: string): Promise<HTMLElement> {
 const tracked = (analytics: InMemoryAnalytics, name: string): unknown[] =>
   analytics.events.filter(event => event.name === name)
 
-/** What Calendar does, and what Chat does of it. */
 const fromCalendar = (step: () => void): Promise<void> =>
   act(async () => {
     step()
     await Promise.resolve()
   })
 
-/** The cards of meetings the timeline of the room holds, by title. */
 const cardTitles = async (
   repository: InMemoryChatRepository
 ): Promise<string[]> =>
@@ -376,7 +336,6 @@ describe('the meetings of a room in its info pane', () => {
       await settle()
 
       expect(screen.queryByRole('button', { name: ASSOCIATE })).toBeNull()
-      // Nothing to show, nothing to do: no section at all
       expect(screen.queryByRole('heading', { name: SECTION })).toBeNull()
     })
 
@@ -416,8 +375,6 @@ describe('the meetings of a room in its info pane', () => {
       ])
     })
 
-    // Clément, 2026-12-16: each row keeps its date tile (the card's date icon);
-    // the date and hours stay as text
     it('gives each meeting the month and day of its tile, its title, its date and its hours', async () => {
       renderPane({ meetings: [associated('r', REVIEW)] })
 
@@ -428,20 +385,11 @@ describe('the meetings of a room in its info pane', () => {
       expect(within(row).getByText('5', { exact: true })).toBeTruthy()
       expect(within(row).getByText('Jan', { exact: true })).toBeTruthy()
       expect(within(row).queryByTestId('room-meeting-icon')).toBeNull()
-      // 10:00 – 11:00 UTC, the zone of the reader here, whatever the clock
       expect(row.textContent).toMatch(/Jan 5/)
       expect(row.textContent).toMatch(/10:00/)
       expect(row.textContent).toMatch(/11:00/)
     })
 
-    /*
-     * The hours of a row are never cut (Clément, 2026-12-03). jsdom measures
-     * no layout, so a clip (ellipsis, overflow) cannot be seen here, and a
-     * test of class names would pin the code, not the need. What it can see
-     * honestly: the whole range is in the text of the row, in one piece, with
-     * no ellipsis, in either language. The width itself is for the e2e
-     * (nightly) and the eyes.
-     */
     it.each([
       ['en' as const, SECTION, /10:00.*11:00/],
       ['fr' as const, 'Réunions', /10:00.*11:00/]
@@ -498,8 +446,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(await within(section).findByText(UNAVAILABLE)).toBeTruthy()
     })
 
-    // The rule of the plan: a card that failed to decrypt is read again when
-    // its keys arrive; the repository then tells the screens
     it('shows the meeting in place of « Details unavailable » once its keys arrive', async () => {
       const { repository } = renderPane({ meetings: [associated('x', null)] })
       const section = await meetingsSection()
@@ -548,7 +494,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(view.contains(back)).toBe(true)
       expect(screen.queryByTestId('room-meetings')).toBeNull()
       const shown = titlesIn(view, ALL_TITLES)
-      // Every one, the one already ended too
       expect([...shown].sort()).toEqual(
         [DEMO, KICKOFF, PLANNING, REVIEW, RETRO].map(m => m.title).sort()
       )
@@ -574,7 +519,6 @@ describe('the meetings of a room in its info pane', () => {
         '2021-06-07T09:00:00Z',
         '2021-06-07T10:00:00Z'
       )
-      // The room state gives them in no order of time
       renderPane({
         meetings: [
           associated('k', KICKOFF),
@@ -626,7 +570,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(screen.getByTestId('info-search')).toBeTruthy()
     })
 
-    /** The « … » of a meeting of the view « See all », open. */
     async function openActionsInView(title: string): Promise<HTMLElement> {
       const section = await meetingsSection()
       fireEvent.click(
@@ -734,7 +677,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(await cardTitles(repository)).toEqual([])
       expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
       expect(tracked(analytics, 'meeting_associated')).toEqual([])
-      // The way to try again stays
       const section = await meetingsSection()
       expect(
         within(section).getByRole('button', { name: ASSOCIATE })
@@ -759,15 +701,7 @@ describe('the meetings of a room in its info pane', () => {
     })
   })
 
-  /*
-   * « Associate a meeting » opens a menu (Clément, 2026-12-03): « Pick from
-   * my calendar », an event already in Twake Calendar, a recurring one too
-   * (« like a daily »), and « New meeting », the form as before. The event
-   * picked is sent to the room as its card and associated, like a new one.
-   * The stack has no PICK service today: it fails, and says so.
-   */
   describe('« Pick from my calendar »', () => {
-    /** A daily made in June: its master is months old. */
     const DAILY = {
       ...CREATED,
       uid: 'uid-daily',
@@ -812,7 +746,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(
         within(menu).getByRole('menuitem', { name: NEW_MEETING })
       ).toBeTruthy()
-      // Nothing is shown until one is chosen
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(scheduler.picked).toEqual([])
       expect(scheduler.scheduled).toEqual([])
@@ -848,7 +781,6 @@ describe('the meetings of a room in its info pane', () => {
         screen.getByRole('dialog').contains(asked?.container ?? null)
       ).toBe(true)
       expect(scheduler.scheduled).toEqual([])
-      // The skeleton is the form of a new event only (CREATE)
       expect(screen.getByTestId('meeting-dialog')).toBeTruthy()
       expect(screen.queryByTestId('meeting-skeleton')).toBeNull()
     })
@@ -917,8 +849,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(meetings[0]?.meeting?.recurrence).toEqual(DAILY.recurrence)
     })
 
-    // Every Matrix client reads this text: the next occurrence (Clément,
-    // 2026-12-03). Jest reads in UTC; Paris is GMT+1 in November, GMT+2 in June
     describe('the text sent for a series', () => {
       beforeEach(() => {
         clockAt('2026-11-25T12:00:00Z')
@@ -928,7 +858,6 @@ describe('the meetings of a room in its info pane', () => {
         jest.useRealTimers()
       })
 
-      /** The text of the one message the room got. */
       const textSent = async (
         repository: InMemoryChatRepository
       ): Promise<string> => {
@@ -947,7 +876,6 @@ describe('the meetings of a room in its info pane', () => {
         })
 
         const text = await textSent(repository)
-        // Tomorrow, 26 November, 11:00 – 12:00 in Paris
         expect(text).toContain(DAILY.title)
         expect(text).toContain('November')
         expect(text).toMatch(/\b26\b/)
@@ -1007,8 +935,6 @@ describe('the meetings of a room in its info pane', () => {
       })
     })
 
-    // The menu item that opened a dialog is gone when it ends: the focus
-    // goes back to the button that opened the menu
     describe('the focus', () => {
       const associateButton = async (): Promise<HTMLElement> =>
         within(await meetingsSection()).getByRole('button', {
@@ -1102,16 +1028,13 @@ describe('the meetings of a room in its info pane', () => {
       expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
       expect(tracked(analytics, 'meeting_associated')).toEqual([])
       expect(tracked(analytics, 'meeting_associate_failed')).toEqual([])
-      // Not an error: no toast
       expect(screen.queryByRole('alert')).toBeNull()
-      // The way to try again stays
       const section = await meetingsSection()
       expect(
         within(section).getByRole('button', { name: ASSOCIATE })
       ).toBeTruthy()
     })
 
-    // The stack has no PICK service yet (manifest: CREATE, OPEN)
     it('closes the dialog, says so in a toast and sends nothing when the intent fails, and opens no tab of Calendar', async () => {
       const tabs = stubTabs()
       const { scheduler, repository } = renderPane()
@@ -1128,17 +1051,14 @@ describe('the meetings of a room in its info pane', () => {
       await settle()
       expect(await cardTitles(repository)).toEqual([])
       expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
-      // Never the creation form of Calendar in a tab, nor a link to it
       expect(tabs.opened()).toEqual([])
       expect(screen.queryByTestId('meeting-tab-refused')).toBeNull()
-      // « New meeting » still works
       const section = await meetingsSection()
       expect(
         within(section).getByRole('button', { name: ASSOCIATE })
       ).toBeTruthy()
     })
 
-    // D901: the event picked is already in the room: an information, no failure
     it('says in a toast that the meeting is already in the room, and sends and associates nothing', async () => {
       const { scheduler, repository, analytics } = renderPane({
         meetings: [associated('r', REVIEW)]
@@ -1250,7 +1170,6 @@ describe('the meetings of a room in its info pane', () => {
           detail: 1
         })
 
-        // Asked at once, or the browser blocks the popup
         expect(scheduler.signInCount).toBe(1)
         await screen.findByRole('dialog')
         await waitFor(() => {
@@ -1320,11 +1239,6 @@ describe('the meetings of a room in its info pane', () => {
     })
   })
 
-  /*
-   * A series is listed at its next occurrence (Clément, 2026-12-03): the
-   * master of a daily made in June is « tomorrow at 9:00 » in November.
-   * Jest reads in UTC, the clock stands at 2026-11-25 12:00.
-   */
   describe('a series among the meetings', () => {
     const NOW_SERIES = '2026-11-25T12:00:00Z'
     const DAILY = meeting(
@@ -1365,8 +1279,6 @@ describe('the meetings of a room in its info pane', () => {
       jest.useRealTimers()
     })
 
-    // Clément, 2026-12-16: a series keeps the tile of its next occurrence,
-    // with its date and hours as text and no recurrence label
     it('gives a series the tile, the date and the hours of its next occurrence, not those of its master, and no recurrence label', async () => {
       renderPane({ meetings: [associated('d', DAILY)] })
 
@@ -1375,19 +1287,16 @@ describe('the meetings of a room in its info pane', () => {
       const row = title.closest('li') ?? section
 
       expect(within(row).queryByTestId('room-meeting-icon')).toBeNull()
-      // Tomorrow, 26 November, 9:00 – 10:00: not the master of June
       expect(within(row).getByText('26', { exact: true })).toBeTruthy()
       expect(within(row).getByText('Nov', { exact: true })).toBeTruthy()
       expect(row.textContent).toMatch(/Nov 26/)
       expect(row.textContent).toMatch(/9:00/)
       expect(row.textContent).toMatch(/10:00/)
       expect(row.textContent).not.toMatch(/Jun/)
-      // No « Daily », « Weekly »… beyond the title itself
       const rest = row.textContent.replace(DAILY.title, '')
       expect(rest).not.toMatch(/daily|weekly|monthly|yearly|repeat|recurr/i)
     })
 
-    // The text every Matrix client reads, as for a series picked
     it('gives the day and hours of its next occurrence in the text of « Share in the room »', async () => {
       const { repository } = renderPane({ meetings: [associated('d', DAILY)] })
       const menu = await openActionsOf(DAILY.title)
@@ -1398,12 +1307,10 @@ describe('the meetings of a room in its info pane', () => {
         expect(repository.sentMessages).toHaveLength(1)
       })
       const text = repository.sentMessages[0]?.text ?? ''
-      // Tomorrow, 26 November, 9:00 – 10:00
       expect(text).toContain('November')
       expect(text).toMatch(/\b26\b/)
       expect(text).toMatch(/\b9:00/)
       expect(text).not.toContain('June')
-      // The meeting of the card keeps the master's start and the recurrence
       const sent = (await repository.fetchRoomMessages(ROOM)).find(
         message => message.calendarEvent
       )
@@ -1477,10 +1384,7 @@ describe('the meetings of a room in its info pane', () => {
     })
   })
 
-  // The plan, lot 3: « Join » while one is on (start ≤ now < end), with its
-  // video conference, as « Join » of its card in the timeline
   describe('« Join » while a meeting is on', () => {
-    /** Today, 10:30 UTC: Stand-up is on, Lunch is ahead, Sync is over. */
     const NOW = '2099-01-04T10:30:00Z'
     const STANDUP = meeting(
       'Stand-up',
@@ -1510,7 +1414,6 @@ describe('the meetings of a room in its info pane', () => {
       jest.useRealTimers()
     })
 
-    /** The row of a meeting, by its title, once shown in `container`. */
     async function rowOf(
       container: HTMLElement,
       title: string
@@ -1519,7 +1422,6 @@ describe('the meetings of a room in its info pane', () => {
       return shown.closest('li') ?? container
     }
 
-    /** The view « See all », open, with all of `meetings`. */
     async function seeAll(): Promise<HTMLElement> {
       const section = await meetingsSection()
       fireEvent.click(
@@ -1542,7 +1444,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(join.getAttribute('rel')).toContain('noopener')
     })
 
-    // Beside the title and the « … »: the width of its words, not of its row
     it('keeps « Join » to the width of its label in the row', async () => {
       renderPane({
         meetings: [associated('s', STANDUP), associated('r', REVIEW)]
@@ -1573,7 +1474,6 @@ describe('the meetings of a room in its info pane', () => {
       )
 
       expect(openCallInTwakeSpace).toHaveBeenCalledWith(VIDEO, MEET)
-      // Twake Space opens its call window: no tab
       expect(isFollowed).toBe(false)
     })
 
@@ -1610,7 +1510,6 @@ describe('the meetings of a room in its info pane', () => {
       const row = await rowOf(section, LUNCH.title)
 
       expect(within(row).queryByRole('link', { name: JOIN })).toBeNull()
-      // The one that is on has it: one « Join » in the section
       expect(within(section).getAllByRole('link', { name: JOIN })).toHaveLength(
         1
       )
@@ -1630,7 +1529,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(within(section).queryByRole('link', { name: JOIN })).toBeNull()
     })
 
-    // As the card: « Join » vouches for a link of the Meet of the deployment
     it('offers no « Join » on a video conference that is not of Meet', async () => {
       renderPane({
         meetings: [
@@ -1730,8 +1628,6 @@ describe('the meetings of a room in its info pane', () => {
       expect(within(menu).getByRole('menuitem', { name: REMOVE })).toBeTruthy()
     })
 
-    // « See in your Calendar » vouches for the link: a page of the Calendar
-    // of the deployment only
     it.each([
       ['another site', 'https://calendar.evil.test/events/uid-1'],
       [
@@ -1754,7 +1650,6 @@ describe('the meetings of a room in its info pane', () => {
       }
     )
 
-    // A broken address in the configuration must not break the pane
     it.each([
       ['has no Twake Calendar', null],
       ['gives a broken address for Twake Calendar', 'not an address']
@@ -1783,7 +1678,6 @@ describe('the meetings of a room in its info pane', () => {
       await waitFor(async () => {
         expect(await cardTitles(repository)).toEqual([REVIEW.title])
       })
-      // Still one association
       expect(
         (await repository.fetchRoomMeetings(ROOM)).meetings.map(e => e.id)
       ).toEqual(['r'])

@@ -1,6 +1,3 @@
-// Sending in a thread must be as quick as sending in the room: the bubble
-// shows at once (local echo), before the server answers, and is confirmed
-// without a duplicate.
 import { execSync } from 'node:child_process'
 
 import { afterEach, test } from '@e2e-dev/web'
@@ -26,7 +23,6 @@ for (const encrypted of [false, true]) {
       await signIn({ app, browser, screen })
       await openRoom({ screen }, name)
 
-      /** ms from the click on Send to the bubble, and to its confirmation. */
       const measure = async (
         scope: typeof screen,
         text: string
@@ -61,9 +57,6 @@ for (const encrypted of [false, true]) {
       const kind = encrypted ? 'encrypted' : 'clear'
       recordPerf(`thread_reply_shown_${kind}`, second.shown, 'ms')
       recordPerf(`thread_reply_confirmed_${kind}`, second.confirmed, 'ms')
-      // The budgets are those of a developer machine on the production image
-      // (E2E_APP_URL): the dev server and the CI runner are slower, and this
-      // measure includes the round trips of the driver
       if (!process.env.CI && process.env.E2E_APP_URL) {
         expect(second.shown).toBeLessThan(1000)
         expect(second.confirmed).toBeLessThan(3000)
@@ -94,7 +87,6 @@ test('a thread reply shows while the server has not answered, then is confirmed 
   const text = `Slow server ${stamp}`
   const bubble = threadWindow.getByTestId('message').filter({ hasText: text })
   await threadWindow.getByTestId('composer-input').fill(text)
-  // The homeserver hangs: its answer never comes until it is released
   execSync('docker pause twake-chat-e2e-synapse-1')
   try {
     await threadWindow.getByTestId('composer-send').click()

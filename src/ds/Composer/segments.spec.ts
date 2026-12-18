@@ -56,7 +56,6 @@ describe('openCodeBlock and closeCodeBlock', () => {
   })
 
   it('takes off the fence typed before the card', () => {
-    // « ``` » then Enter at the end of a line
     expect(openCodeBlock([text('hi\n```')], 0, 3, 6, '')).toEqual([
       text('hi'),
       code(''),

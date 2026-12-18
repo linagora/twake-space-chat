@@ -7,24 +7,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/*
- * Regression of 2026-11-16 (found by review). `joinChoice()` and the screen
- * before the call now say microphone on; the LiveKit adapter opens the inputs
- * the choice names inside `connect` and fails the whole join (`media_failed`)
- * when the browser refuses one. Before, a join opened no input and the
- * microphone came on afterwards, a refusal leaving the call listen-only.
- *
- * Need (decision of the orchestrator, one place: `connectMedia` of
- * callJoin.ts, which every join path uses: the button, a ring, a voice room):
- * - the media connects with BOTH inputs off;
- * - then, for the inputs the choice asks only, the use case calls
- *   `callMedia.setMicrophone(true)` then `setCamera(true)` (microphone first);
- * - a refusal (they answer false, never throw) never fails the join: result
- *   ok, the user announced in the call;
- * - an input the choice leaves off is never opened.
- * The refusal is made visible by the UI (useJoinCall.spec.tsx), from the self
- * tile, so the use case adds no field to the result and no event.
- */
 const setup = (): {
   calls: InMemoryCalls
   callMedia: InMemoryCallMedia

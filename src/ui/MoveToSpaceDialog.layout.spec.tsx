@@ -11,11 +11,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomEditPanel } from './RoomEditPanel'
 
-// Dialog « Move to a Space » (Clément's screenshot, 2026-11-15): the rows show
-// the logo of each space, the title bar sits above the divider, the divider
-// crosses no text.
-
-// Pictures are mxc:// URLs: the app turns them into a URL an <img> can load
 jest.mock('./useMediaUrl', () => ({
   useMediaUrl: (mxc: string | null) =>
     mxc?.startsWith('mxc://') ? `blob:resolved-${mxc.slice(6)}` : mxc
@@ -117,8 +112,6 @@ describe('Move to a Space dialog: look', () => {
     ).toBeTruthy()
   })
 
-  // A negative bottom margin on the bar drags the content, and the divider
-  // that is its top border, up over the title.
   it('leaves the divider below the title, with no negative margin between', async () => {
     const dialog = await openDialog()
 
@@ -127,14 +120,9 @@ describe('Move to a Space dialog: look', () => {
     })
     const bar = title.parentElement?.parentElement
     if (!bar) throw new Error('title bar not found')
-    // jsdom keeps theme spacing as calc(-1 * var(...)): read the sign
     expect(getComputedStyle(bar).marginBottom).not.toMatch(/^(calc\(\s*)?-/)
   })
 
-  // Clément's screenshot (2026-11-17): with many Spaces the list was cut. The
-  // list scrolls inside the dialog, title and close stay in view. jsdom does
-  // not lay out, so this reads the CSS that makes it so: one scroll zone,
-  // below the title, with a height cap.
   describe('with many Spaces', () => {
     async function openCrowded(
       spaces = Array.from({ length: 40 }, (_, i) =>
@@ -188,8 +176,6 @@ describe('Move to a Space dialog: look', () => {
         repository,
         management
       )
-      // 41 rows under a loaded CI runner take more than the 1 s default
-      // (CI run 46196887076): wait longer, the need is unchanged.
       const slow = { timeout: 10_000 }
       fireEvent.click(
         await screen.findByRole('button', { name: 'Move to a Space' }, slow)
@@ -287,8 +273,6 @@ describe('Move to a Space dialog: look', () => {
       expect(within(none).queryByText(/^[A-Z]{2}$/)).toBeNull()
     })
 
-    // The top has room under the title bar; the last row must not touch the
-    // bottom edge of the dialog: the same room under the list.
     it('leaves as much room under the list as above it', async () => {
       const dialog = await openCrowded()
 
@@ -300,7 +284,6 @@ describe('Move to a Space dialog: look', () => {
         const c = getComputedStyle(el)
         return px(c[`padding${side}`]) + px(c[`margin${side}`])
       }
-      // from the zone to the tree, summed along the chain
       const room = (side: 'Top' | 'Bottom'): number => {
         let total = 0
         for (let el: HTMLElement | null = tree; el; el = el.parentElement) {

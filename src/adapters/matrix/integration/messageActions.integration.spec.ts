@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { type Message } from '@/domain/message'
 import { DEFAULT_SETTINGS } from '@/domain/notifications'
 
@@ -6,7 +5,6 @@ import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
 
-/** Edits and reactions are relations: encrypted, the worst case. */
 describe('message actions in an encrypted room of a real Synapse', () => {
   let author: ChatUser
   let reader: ChatUser
@@ -182,7 +180,6 @@ describe('message actions in an encrypted room of a real Synapse', () => {
       (await reader.app.rooms.fetchRoomList()).find(
         entry => entry.room.id === roomId
       )?.unread.unreadCount ?? -1
-    // Marked, at no count: the row shows a dot (Clément, 2026-11-09)
     const isMarked = async (): Promise<boolean> =>
       (await reader.app.rooms.fetchRoomList()).find(
         entry => entry.room.id === roomId
@@ -294,7 +291,6 @@ describe('message actions in an encrypted room of a real Synapse', () => {
       target.id,
       'pointer'
     )
-    // The list says a message was deleted rather than hide it
     const deleted = await readerSees(
       message => message.id === target.id && message.notice === 'deleted'
     )

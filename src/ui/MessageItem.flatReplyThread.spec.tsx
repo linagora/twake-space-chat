@@ -1,14 +1,4 @@
 /** @jest-environment jsdom */
-// Need (Clément, 2026-12-07, accepted design UG1C3sNohy7E9KMyKpDzsh), « All on
-// the left » only; bubbles stay as they are:
-// 1. a reply shows its recall line ABOVE the header of the message, with the
-//    16 px avatar of the quoted author (his initials: the quoted message
-//    carries no picture), his name and the text; the line opens the quoted
-//    message (the `event` of the address).
-// 2. the thread of a root is a button at the text edge: faces of 22 px, the
-//    count, « Last reply 10 min ago » (from `thread.lastReply.sentAt`, shown
-//    only when there is one), « View thread » for the hover; unread = a dot and
-//    a bold label; its name stays the count (+ unread).
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -27,7 +17,6 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 
-// The picture of an mxc address, as the media worker would serve it
 jest.mock('./useMediaUrl', () => ({
   useMediaUrl: (mxc: string | null) =>
     mxc === 'mxc://server/bob-picture' ? 'blob:bob-picture' : null
@@ -130,8 +119,6 @@ describe('a reply in « All on the left »', () => {
       true
     )
     const quote = await screen.findByTestId('message-quote')
-    // The avatar is decorative (aria-hidden, alt ""): no role to ask for, the
-    // name beside it says who
     expect(quote.querySelector('img')?.getAttribute('src')).toBe(
       'blob:bob-picture'
     )

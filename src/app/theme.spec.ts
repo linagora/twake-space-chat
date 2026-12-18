@@ -5,7 +5,6 @@ import {
 } from './theme'
 
 function luminance(hex: string | undefined): number {
-  // A token missing from the palette fails the test, never passes as black
   if (hex === undefined) throw new Error('missing colour')
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map(i => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255

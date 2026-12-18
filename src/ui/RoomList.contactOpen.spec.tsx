@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// A contact of the search of the chat list whose conversation cannot open
-// (PR #1379: the wait for the conversation ends in request_failed) stays
-// there to be pressed again. The failure itself shows under the filters of
-// the header (D707, RoomList.collapsingHeader.spec.tsx).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
@@ -28,7 +24,6 @@ const mockApp = {
     saveDoNotDisturb: () => Promise.resolve({ ok: true }),
     subscribeDoNotDisturb: () => () => undefined
   },
-  // The directory of ToM knows nobody
   contacts: {
     searchContacts: jest.fn((): Promise<Contact[]> => Promise.resolve([]))
   },
@@ -133,9 +128,6 @@ describe('RoomList, a contact whose conversation cannot open (PR #1379)', () => 
   })
 })
 
-// Writing to a person may take a few seconds right after the app loads (the
-// room index and the candidate rooms load first): the contact pressed shows
-// it, and a second press starts no second conversation
 describe('RoomList, a contact whose conversation is being opened', () => {
   const person = (userId: string, displayName: string): Contact => ({
     userId,
@@ -148,7 +140,6 @@ describe('RoomList, a contact whose conversation is being opened', () => {
   })
   type Opened = { ok: true; roomId: string } | { ok: false; error: string }
   let finish: (result: Opened) => void = () => undefined
-  // In progress: busy, or disabled, as a screen reader reads it
   const isInProgress = (element: HTMLElement): boolean =>
     element.getAttribute('aria-busy') === 'true' ||
     element.getAttribute('aria-disabled') === 'true'
@@ -173,7 +164,6 @@ describe('RoomList, a contact whose conversation is being opened', () => {
     searchZoe('zoe')
   })
   afterEach(async () => {
-    // Nothing left waiting for the next test
     await act(async () => {
       finish({ ok: true, roomId: '!dm' })
       await Promise.resolve()
@@ -187,9 +177,7 @@ describe('RoomList, a contact whose conversation is being opened', () => {
     await waitFor(() => {
       expect(isInProgress(zoe())).toBe(true)
     })
-    // The same row, in place: no spinner instead of the name
     expect(zoe().textContent).toContain(ZOE)
-    // Only the row being opened waits (D365)
     expect(isInProgress(zack())).toBe(false)
   })
 
@@ -214,8 +202,6 @@ describe('RoomList, a contact whose conversation is being opened', () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 
-  // Never a second conversation for one press, even when another contact
-  // was pressed in between; that other contact gets their own
   it('pressing A, then B, then A again while A is being opened starts one conversation for each', async () => {
     const pending: ((result: Opened) => void)[] = []
     mockApp.rooms.startDirectChat.mockImplementation(
@@ -233,7 +219,6 @@ describe('RoomList, a contact whose conversation is being opened', () => {
       expect(isInProgress(zoe())).toBe(true)
     })
     fireEvent.click(zack())
-    // As the user sees it: B waits too, then A is pressed again
     await waitFor(() => {
       expect(isInProgress(zack())).toBe(true)
     })

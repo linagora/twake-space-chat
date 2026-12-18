@@ -24,18 +24,6 @@ import { stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { ThreadConversation } from './ThreadConversation'
 
-/*
- * D946: « read only until Take over in that room ». The composer is not the
- * only way to write: reactions (quick ones, the menu, a pill), edit, delete,
- * pin and the composer of a thread window write as the bot too. None shows
- * on a supervised account until its owner takes the room over.
- *
- * Level chosen: the screens. Take-over is a state of the pane of a room
- * (ChatPaneFooter), not a fact the ports know, so a rule in quietServices
- * could not tell « taken over in this room » from « not yet ». Each write
- * entry point is therefore specified by what the owner sees.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -219,7 +207,6 @@ describe('the thread window of a supervised bot account', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Take over' }))
 
-    // The composer of the room and the one of the thread
     expect(await screen.findAllByRole('textbox')).toHaveLength(2)
   })
 
@@ -231,8 +218,6 @@ describe('the thread window of a supervised bot account', () => {
   })
 })
 
-// Everything else of the pane that writes as the bot: the call, the « … » of
-// the header, a file dropped on the conversation or on the thread.
 describe('the other write entry points of a supervised bot account before « Take over »', () => {
   const WRITES = { permissions: OWNER, hasCalls: true, ownName: 'Hermes' }
   const open = async (

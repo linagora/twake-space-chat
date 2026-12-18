@@ -1,9 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// A laptop that sleeps misses more events of a room than the sync window
-// (20): Synapse then answers `limited` with the latest ones, and the older
-// pages must still come in the order the server has them (bug seen on a
-// real Synapse, 2026-12-03: 1-20 | 41-45 | 21-40 | 46-65, the messages "lost";
-// for a reader that came after the 40 messages: 21-40 | 41-45 | ..., "misplaced").
 import { buildCreateRoomOptions } from '../MatrixRoomManagement'
 import { startUser, makeSharedRoom, waitFor, type ChatUser } from './chatUsers'
 
@@ -16,7 +10,6 @@ const headerOf = (init: RequestInit | undefined, name: string): string => {
   return headers.get(name) ?? ''
 }
 
-/** Fails the sync requests of one user, and only of that one: the network is gone. */
 function cutSyncOf(accessToken: string): { restore: () => void } {
   const realFetch = globalThis.fetch
   globalThis.fetch = (input, init) => {
@@ -49,7 +42,6 @@ describe('a gap in the sync of a room, on a real Synapse', () => {
     sender.chat.stop()
   })
 
-  /** The reader holds the latest messages, falls asleep, wakes, scrolls up to the first. */
   async function sleepThenScrollUp(
     roomId: string,
     sent: string[],
@@ -70,8 +62,6 @@ describe('a gap in the sync of a room, on a real Synapse', () => {
       (await who.app.messages.fetchChatView(roomId))?.messages.at(-1)?.id
     await waitFor(async () => (await lastIdOfReader()) === sent.at(-1))
 
-    // The laptop falls asleep: its sync requests fail. One message releases
-    // the request it had sent, the next ones are never reached
     const offline = cutSyncOf(who.chat.client.getAccessToken() ?? '')
     try {
       await send(1)
@@ -82,7 +72,6 @@ describe('a gap in the sync of a room, on a real Synapse', () => {
     }
     await waitFor(async () => (await lastIdOfReader()) === sent.at(-1))
 
-    // The reader scrolls up, page after page, to the first message
     for (let page = 0; page < 6; page += 1) {
       const view = await who.app.messages.fetchChatView(roomId)
       if (!view?.hasOlderMessages) break
@@ -120,7 +109,6 @@ describe('a gap in the sync of a room, on a real Synapse', () => {
   }, 180_000)
 
   it('lists every message once, in the order sent, for a reader who came after the first 40', async () => {
-    // Joins after the 40 messages: holds 21-40, not the creation of the room
     const late = await startUser(`gaplate${RUN}`)
     try {
       const roomId = (

@@ -1,5 +1,3 @@
-// Multiple selection in the room list (docs/implementation-plan.md phase 11,
-// ORG-15): tick rooms, then mark them read or leave them in one go.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -29,7 +27,6 @@ test('two rooms are selected, marked as read, then one is left', async ({
   await expect(rowOf(first).getByTestId('unread-badge')).toBeVisible()
   await expect(rowOf(second).getByTestId('unread-badge')).toBeVisible()
 
-  // The menu of a row starts the mode; a press on another row ticks it
   await screen.getByRole('button', { name: `Options for ${first}` }).click()
   await screen.getByTestId('select-rooms').click()
   await expect(screen.getByTestId('room-selection-count')).toHaveText(
@@ -41,11 +38,9 @@ test('two rooms are selected, marked as read, then one is left', async ({
   )
   await expect(rowOf(first)).toHaveAttribute('aria-checked', 'true')
   await expect(rowOf(second)).toHaveAttribute('aria-checked', 'true')
-  // A square at the end of the row, after the name (Figma « Unselect »)
   const check = await rowOf(first).getByTestId('room-row-check').boundingBox()
   const title = await rowOf(first).getByTestId('room-name').boundingBox()
   expect(check && title && check.x > title.x + title.width).toBe(true)
-  // The mode with its checkboxes and bar holds AA too
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('bulk-mark-read').click()
@@ -55,14 +50,12 @@ test('two rooms are selected, marked as read, then one is left', async ({
   })
   await expect(rowOf(second).getByTestId('unread-badge')).toHaveCount(0)
 
-  // Escape leaves the mode without doing anything
   await screen.getByRole('button', { name: `Options for ${first}` }).click()
   await screen.getByTestId('select-rooms').click()
   await expect(screen.getByTestId('room-selection-bar')).toBeVisible()
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
 
-  // Leave one of them, after one confirmation
   await screen.getByRole('button', { name: `Options for ${first}` }).click()
   await screen.getByTestId('select-rooms').click()
   await screen.getByTestId('bulk-leave').click()
@@ -99,7 +92,6 @@ test('the row menu mutes and pins, the cross closes the selection', async ({
   await expect(row.getByTestId('room-pinned')).toBeVisible({ timeout: 30_000 })
   await open()
   await expect(screen.getByTestId('toggle-favourite')).toHaveText('Unpin')
-  // Leave: icon and label in the error colour
   const colours = await browser.evaluate(() => {
     const item = document.querySelector('[data-testid="row-leave-room"]')
     const icon = item?.querySelector('svg')
@@ -111,7 +103,6 @@ test('the row menu mutes and pins, the cross closes the selection', async ({
   expect(colours[1]).toBe(colours[0])
   await screen.getByTestId('select-rooms').click()
 
-  // The cross ends the mode; Leave waits for a room to be ticked
   await expect(screen.getByTestId('bulk-leave')).toBeEnabled()
   await screen.getByTestId('bulk-done').click()
   await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
@@ -140,20 +131,17 @@ test('the bar offers Unmute once every ticked room is muted, Mute otherwise', as
     await screen.getByTestId('select-rooms').click()
     for (const name of names.slice(1)) await rowOf(name).click()
   }
-  // None muted: Mute, and it mutes them
   await select([first, second])
   await expect(screen.getByTestId('bulk-mute')).toHaveText('Mute')
   await screen.getByTestId('bulk-mute').click()
   await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
 
-  // Both muted: Unmute
   await select([first, second])
   await expect(screen.getByTestId('bulk-mute')).toHaveText('Unmute', {
     timeout: 15_000
   })
   await screen.getByTestId('bulk-done').click()
 
-  // Unmute one: the pair is mixed, so Mute
   await screen.getByRole('button', { name: `Options for ${first}` }).click()
   await screen.getByTestId('toggle-mute').click()
   await select([first, second])

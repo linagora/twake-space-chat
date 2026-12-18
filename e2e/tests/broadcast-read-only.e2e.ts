@@ -1,8 +1,3 @@
-// In a Broadcast (only moderators post), a plain member reads only: the
-// members and the profile say « Read only », never « Member ». And a
-// moderator who cannot set the canonical alias cannot list the room, so
-// « In directory » is not offered to them while « Who can join » is.
-// Written, not run here: the e2e suite runs at night (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -37,7 +32,6 @@ test('in a Broadcast a member is « Read only », in the members and in his prof
   await expect(bob).toContainText('Read only', { timeout: 30_000 })
   await expect(bob).not.toContainText('Member')
 
-  // His profile, from the members, says the same in its « Role » row
   await bob.click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText('Role')
@@ -52,7 +46,6 @@ test('a moderator who cannot set the canonical alias is not offered « In direct
 }) => {
   const name = `No listing ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello')
-  // Bob moderates; listing the room needs the level of the canonical alias
   const alice = await login('alice')
   const levels = (await readRoomState(roomId, 'm.room.power_levels', '')) ?? {}
   await putRoomState(alice, roomId, 'm.room.power_levels', '', {
@@ -77,7 +70,6 @@ test('a moderator who cannot set the canonical alias is not offered « In direct
   await expect(screen.getByTestId('edit-room-listed')).toHaveCount(0)
 })
 
-// D896: open access ("Anyone can follow") no longer turns the public page on
 test('a Broadcast made open has no public page: no link, its switch off, « In directory » free', async ({
   app,
   browser,

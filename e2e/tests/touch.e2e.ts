@@ -1,11 +1,3 @@
-// Chat on a touch screen (Emil skills audit, mobile-native and gestures,
-// D634): a long press on a message opens its « … » menu where the finger is,
-// as a right click does (D171, D234), the toolbar of a message shows on hover
-// with a mouse only, a tap leaves no hover look behind, the close button of
-// the mini player shows without a hover, the search fields are 16 px (iOS
-// zooms into a smaller one), and the frame keeps clear of the notch and of
-// the home indicator. The runner has no touch: `touch.ts` makes its Chromium
-// answer every media query as a phone does.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -29,7 +21,6 @@ afterEach(async ({ browser }) => {
 const MOV = new URL('../fixtures/screen-recording.mov', import.meta.url)
   .pathname
 
-/** The one message of a room just made: what bob said in it. */
 const MESSAGE = '[data-testid="message-hover"]'
 
 test('on a touch screen a long press on a message opens its actions where the finger is', async ({
@@ -46,7 +37,6 @@ test('on a touch screen a long press on a message opens its actions where the fi
   await openRoom({ screen }, name)
   await expect(screen.getByText(text)).toBeVisible({ timeout: 30_000 })
 
-  // The finger on the first words of the bubble, far from its « … »
   const box = await screen.getByText(text).boundingBox()
   if (!box) throw new Error('the message is not on screen')
   const finger = { x: Math.round(box.x + 12), y: Math.round(box.y + 8) }
@@ -54,8 +44,6 @@ test('on a touch screen a long press on a message opens its actions where the fi
 
   const menu = screen.getByRole('menu', { name: 'Message actions' })
   await expect(menu).toBeVisible()
-  // Where the finger is: the menu opens at that point (up to the 16 px it
-  // keeps from the edges of the page)
   const paper = await browser.evaluate(() => {
     const element = document
       .querySelector('[role="menu"][aria-label="Message actions"]')
@@ -74,9 +62,7 @@ test('on a touch screen a long press on a message opens its actions where the fi
   const dx = Math.max(paper.left - finger.x, 0, finger.x - paper.right)
   const dy = Math.max(paper.top - finger.y, 0, finger.y - paper.bottom)
   expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(16)
-  // The click that ended the press closed nothing: the menu stays open
   await expect(menu).toBeVisible()
-  // The message the menu is about shows it while the menu is open
   const openOnes = '[data-message][data-menu-open="true"]'
   expect(
     await browser.evaluate(
@@ -108,8 +94,6 @@ test('on a touch screen a message under the finger keeps its toolbar hidden: the
   await openRoom({ screen }, name)
   await expect(screen.getByText(text)).toBeVisible({ timeout: 30_000 })
 
-  // A tap on the message leaves the pointer on it, as a phone keeps its
-  // hover: Reply and « … » stay hidden and take no tap
   await screen.getByText(text).click()
   await restOn({ app, browser, screen }, MESSAGE)
   expect(
@@ -156,7 +140,6 @@ test('on a touch screen a tap leaves no hover look on the send button, the botto
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer')).toBeVisible({ timeout: 30_000 })
-  // The send button shows once there is something to send
   await screen.getByTestId('composer-input').fill('Draft')
   await expect(screen.getByTestId('composer-send')).toBeVisible()
 
@@ -165,10 +148,8 @@ test('on a touch screen a tap leaves no hover look on the send button, the botto
     '[data-testid="nav-contacts"]',
     '[data-testid="nav-chat"]',
     '[data-testid="open-settings"]',
-    // A chip of the filters of the list, the one chosen and another
     '[data-testid^="filter-"][aria-pressed="true"]',
     '[data-testid^="filter-"][aria-pressed="false"]',
-    // The open room, selected, and another row
     '[data-testid="room-row"][aria-current="page"]',
     '[data-testid="room-row"]:not([aria-current="page"])'
   ]
@@ -176,7 +157,6 @@ test('on a touch screen a tap leaves no hover look on the send button, the botto
   for (const control of controls) {
     await restAway({ browser })
     const atRest = await lookOf({ browser }, control)
-    // Where a tap leaves the pointer on a phone
     await restOn({ app, browser, screen }, control)
     const tapped = await lookOf({ browser }, control)
     if (JSON.stringify(tapped) !== JSON.stringify(atRest)) stuck.push(control)
@@ -206,7 +186,6 @@ test('on a touch screen the microphone and the camera show their state right aft
       timeout: 15_000
     })
     const before = await button.getAttribute('aria-pressed')
-    // A tap: the pointer stays on the button, as a finger leaves its hover
     await button.click()
     await expect(button).not.toHaveAttribute('aria-pressed', before ?? '', {
       timeout: 15_000
@@ -222,7 +201,6 @@ test('on a touch screen the microphone and the camera show their state right aft
       `[data-testid="${control}"]`,
       'background-color'
     )
-    // The look of its new state, not the tint of a hover over it
     expect(tapped).toBe(atRest)
   }
 
@@ -256,7 +234,6 @@ test('on a touch screen the mini player shows its close button without a hover',
   await viewer.getByTestId('video-viewer-compact').click()
   await expect(screen.getByTestId('video-mini')).toBeVisible()
 
-  // Nothing under the pointer, no focus in it: a finger sees the button
   await restAway({ browser })
   await browser.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
@@ -285,12 +262,10 @@ test('on a touch screen every search field is 16 px: iOS does not zoom into it',
   const sizeOf = async (selector: string): Promise<number> =>
     parseFloat(await cssOf({ browser }, selector, 'font-size'))
 
-  // The search of the room list
   expect(
     await sizeOf('[data-testid="sidebar-search"] input')
   ).toBeGreaterThanOrEqual(16)
 
-  // The search of the emoji picker
   await screen.getByTestId('composer-emoji').click()
   await expect(screen.getByTestId('emoji-search')).toBeVisible()
   expect(
@@ -298,7 +273,6 @@ test('on a touch screen every search field is 16 px: iOS does not zoom into it',
   ).toBeGreaterThanOrEqual(16)
   await browser.keyboard.press('Escape')
 
-  // The search in the room
   await screen.getByTestId('header-search').click()
   const inRoom = screen.getByPlaceholder('Search in this room')
   await expect(inRoom).toBeVisible()
@@ -324,8 +298,6 @@ test('the page reaches under the notch and the frame pads itself back with the s
   expect(viewport).toContain('viewport-fit=cover')
   expect(viewport).toContain('interactive-widget=resizes-content')
 
-  // `env(safe-area-inset-*)` is 0 on the desktop: what is read is that the
-  // frame asks for it, on the bottom bar (or around it) and on the app bar
   const bottomBar = 'ul:has(> li [data-testid="nav-chat"])'
   expect(await asksForSafeArea({ browser }, bottomBar, 'bottom')).toBe(true)
   expect(
@@ -349,7 +321,6 @@ test('in a room on a phone, where the bottom bar is gone, the composer keeps cle
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer')).toBeVisible({ timeout: 30_000 })
-  // The conversation alone: no bottom bar under the composer
   await expect(screen.getByTestId('nav-chat')).toBeHidden()
 
   expect(

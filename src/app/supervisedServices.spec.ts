@@ -12,9 +12,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { type MatrixServices } from './matrixSession'
 import { quietServices } from './supervisedServices'
 
-// D946: a supervised bot account is read only. Whatever the screens or the
-// use cases ask, the account sends no read receipt, no typing notice, no
-// presence, registers no web push and never rings. Reads go through.
 const ROOM = '!room:test'
 const SUBSCRIPTION = { endpoint: 'https://push.test/x', p256dh: 'k', auth: 'a' }
 const CONFIG = { vapidPublicKey: 'v', gatewayUrl: 'https://g.test', appId: 'a' }
@@ -25,7 +22,6 @@ const CONTENT = {
   ringsCalls: true
 } as Parameters<InMemoryPushPusher['save']>[2]
 
-// What the guard needs of the services: it answers for the ports it silences
 type QuietPorts = Pick<
   MatrixServices,
   'chatRepository' | 'timelines' | 'presence' | 'pushPusher' | 'calls'

@@ -14,7 +14,6 @@ import { tracked } from './tracked'
 
 export const MAX_TITLE_LENGTH = 200
 
-/** `empty_title`, `title_too_long`: refused before anything is sent. */
 export type CreatePostError = ForumError | 'empty_title' | 'title_too_long'
 
 export type CreatePost = (
@@ -46,7 +45,6 @@ export interface ForumUseCases {
   fetchCanSetStatus: (roomId: string) => Promise<boolean>
 }
 
-/** Without a forum port (tests): no room is a forum. */
 const NO_FORUM: Forum = {
   fetchPosts: () => Promise.resolve([]),
   fetchCanSetStatus: () => Promise.resolve(false),
@@ -61,7 +59,6 @@ function titleError(title: string): 'empty_title' | 'title_too_long' | null {
   return length > MAX_TITLE_LENGTH ? 'title_too_long' : null
 }
 
-/** Never tracks the title nor the text: only the kind. */
 function makeCreatePost(forum: Forum, analytics: Analytics): CreatePost {
   return async (roomId, post, input) => {
     const refused = titleError(post.title)
@@ -103,7 +100,6 @@ export function makeForum(deps: {
         forum.fetchPosts(roomId),
         accountPrefs.fetchDeletedChats()
       ])
-      // A post with nothing since the deletion is part of the deleted history
       return posts.filter(post =>
         isAfterDeletion(deleted, roomId, post.lastActivityAt)
       )

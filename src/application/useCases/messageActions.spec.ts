@@ -146,8 +146,6 @@ describe('toggleReaction', () => {
     ])
   })
 
-  // Clément, 2026-11-23: Bob's « 👍 » came first, the user's own under
-  // « 👍️ » after it; the toggle took Bob's entry and sent a new reaction
   it('takes back the user’s own though another entry of the same emoji comes first', async () => {
     const deps = setup()
     const toggle = makeToggleReaction(deps)

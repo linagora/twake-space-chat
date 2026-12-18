@@ -2,11 +2,6 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 const startOfDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0)
 
-/**
- * When a proposed meeting is, in the language of the user: « tomorrow
- * 8:00–8:30 » (the day by name for yesterday, today and tomorrow, by its
- * date otherwise).
- */
 export function describeMeetingTime(
   startTs: number,
   endTs: number,
@@ -32,10 +27,6 @@ export function describeMeetingTime(
   return `${day} ${hour.format(startTs)}–${hour.format(endTs)}`
 }
 
-/**
- * « Michel », « Michel, Paul », « Michel +2 » for more than two. `total` counts
- * the people with or without a name: the ones unnamed still count in « +N ».
- */
 export function describePeople(
   names: readonly string[],
   total = names.length

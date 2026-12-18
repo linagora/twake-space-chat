@@ -60,7 +60,6 @@ test('the switches of notices and member events write their push rules', async (
       })
       .toEqual([])
   } finally {
-    // Later tests find the defaults of the server
     const put = (rule: string, actions: unknown[]): Promise<Response> =>
       fetch(
         `${HOMESERVER}/_matrix/client/v3/pushrules/global/override/${rule}/actions`,
@@ -88,7 +87,6 @@ test('a request to bring an assistant in has a push rule: its state event matche
 }) => {
   const token = await aliceToken()
   await signIn({ app, browser, screen })
-  // The app past its loading screen, which the check of every test reads
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })

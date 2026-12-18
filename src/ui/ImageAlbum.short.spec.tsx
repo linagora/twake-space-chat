@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Short screen mode, PR 1 (need of 2026-12-02, point 5): an album too has its
-// seen avatars beside its bubble, on the side of its toolbar, on a short
-// screen; under it on a normal one. The pointer on a tile (toolbar hidden,
-// avatars shown) is a hover: `e2e/tests/short-screen-messages.e2e.ts`.
 import { screen, within } from '@testing-library/react'
 
 import { type MessageReader } from '@/domain/message'

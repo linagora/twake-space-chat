@@ -1,7 +1,3 @@
-/**
- * Runs `read` for `key` unless one is already running: concurrent callers
- * share its promise, a call made after it ended runs `read` again.
- */
 export function shareInFlight<T>(
   running: Map<string, Promise<T>>,
   key: string,

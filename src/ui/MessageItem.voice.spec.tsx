@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// A voice message in the timeline (Clément, 2026-11-13): the time and the
-// clock of the bubble stay; sent, it plays; failed, Retry and Discard stay.
-// The duration reads 00:05.
 import { screen } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'

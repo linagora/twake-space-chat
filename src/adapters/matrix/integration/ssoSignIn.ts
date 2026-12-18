@@ -1,16 +1,10 @@
 import { buildSsoLoginUrl, readLoginToken } from '@/adapters/matrix/matrixLogin'
 
-/** The id Synapse gives the identity provider of `homeserver.yaml`. */
 export const SSO_IDP_ID = 'oidc-twake'
 
 const CALLBACK_URL = 'http://127.0.0.1:3000/callback'
 const MAX_REDIRECTS = 15
 
-/**
- * Plays the part of the browser for the test stack: follows the redirects
- * from Synapse to Dex, fills the login form of Dex, and returns the
- * `loginToken` Synapse puts in the callback URL.
- */
 export async function signInThroughSso(
   homeserverUrl: string,
   email: string,
@@ -52,7 +46,6 @@ export async function signInThroughSso(
       continue
     }
 
-    // The login form of Dex
     const html = await response.text()
     const action = /action="([^"]*)"/.exec(html)?.[1]
     if (!html.includes('name="login"') || !action) {

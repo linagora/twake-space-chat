@@ -9,12 +9,6 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { CreatePage } from './CreatePage'
 
-/*
- * Need (D949, D187, Clément 2026-12-16): on the Create page (/new), a
- * « Forum » kind sits with the group chat, the feed, the Space and the
- * broadcast. It opens the form of a forum: /new/forum.
- */
-
 const mockNavigate = jest.fn()
 jest.mock('./AppFrame', () => ({
   useOwnProfile: () => ({ name: 'Me', mxcUrl: null })
@@ -50,7 +44,6 @@ describe('the Create page', () => {
 
     const entry = screen.getByTestId('create-forum')
     expect(entry.textContent).toContain('New forum')
-    // The description says what it is for, in words of the user
     expect(entry.textContent).toMatch(/bug|idea|vote/i)
   })
 
@@ -59,6 +52,17 @@ describe('the Create page', () => {
 
     for (const kind of ['group', 'feed', 'space', 'page', 'forum']) {
       expect(screen.getByTestId(`create-${kind}`)).toBeTruthy()
+    }
+  })
+
+  it('draws the forum with an icon of its own, not the one of the group chat', async () => {
+    await renderPage()
+
+    const iconOf = (kind: string): string =>
+      screen.getByTestId(`create-${kind}`).querySelector('svg')?.innerHTML ?? ''
+    expect(iconOf('forum')).not.toBe('')
+    for (const other of ['group', 'feed', 'space', 'page']) {
+      expect(iconOf('forum')).not.toBe(iconOf(other))
     }
   })
 

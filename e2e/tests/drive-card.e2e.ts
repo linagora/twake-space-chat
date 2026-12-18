@@ -1,12 +1,3 @@
-// A link to a public share of Twake Drive in a message
-// (`https://<label>-drive.<domain>/public?sharecode=<code>`, domain of
-// TWAKE_DRIVE_URL) is drawn as a card under its text: the name of the file,
-// its kind and size, « Twake Drive »; a click opens the share in a new tab.
-// The card is live: the browser of the reader asks the stack of the share
-// (`GET /permissions/self`, then `GET /files/{id}`, the sharecode alone as
-// Bearer: no SSO), never the homeserver (/preview_url is not asked). The
-// stack is outside the e2e stack: answered here with `page.route`, as the
-// real one answers.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -19,8 +10,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// `routeTwakeServices` sets TWAKE_DRIVE_URL to
-// `https://{workplaceFqdn.localpart}.twake.test`: the domain is twake.test
 const STACK = 'https://alice.twake.test'
 const LINK = 'https://alice-drive.twake.test/public?sharecode=SHARE1#/'
 const GONE = 'https://alice-drive.twake.test/public?sharecode=GONE'
@@ -56,8 +45,6 @@ test('a link to a Drive share shows its file card, read with the sharecode alone
     body: `Here is the file ${LINK} ${stamp}`
   })
   await routeTwakeServices(browser)
-  // The client in the page, as where there is no shared worker (D19): the
-  // routes of the page do not see the requests of a shared worker
   await browser.addInitScript('delete window.SharedWorker')
   const read: { url: string; authorization: string | undefined }[] = []
   await browser.route(`${STACK}/**`, route => {
@@ -83,7 +70,6 @@ test('a link to a Drive share shows its file card, read with the sharecode alone
       return route.fulfill({ status: 200, headers: cors, json: FILE })
     return route.fulfill({ status: 404, headers: cors, json: {} })
   })
-  // The homeserver is asked for no preview of a link to a share
   const previewed: string[] = []
   await browser.route('**/preview_url?**', route => {
     previewed.push(route.request.url)
@@ -99,12 +85,10 @@ test('a link to a Drive share shows its file card, read with the sharecode alone
   await expect(card.getByText(/ZIP/)).toBeVisible()
   await expect(card.getByText(/5\.9\s*MB/)).toBeVisible()
   await expect(card.getByText('Twake Drive')).toBeVisible()
-  // The text stays, the card opens the share in another tab
   await expect(message).toContainText('Here is the file')
   const open = card.getByRole('link', { name: /report\.zip/ })
   await expect(open).toHaveAttribute('href', LINK)
   await expect(open).toHaveAttribute('target', '_blank')
-  // Read live by the browser of the reader, with the sharecode alone
   expect(read.map(({ url }) => url)).toEqual([
     `${STACK}/permissions/self`,
     `${STACK}/files/f-1`

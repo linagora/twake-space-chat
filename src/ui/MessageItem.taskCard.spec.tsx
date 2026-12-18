@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// A link to a task of Twake Tasks in a message (`<TWAKE_TASKS_URL>/boards/
-// <boardId>?task=<key>`) shows a card under the text: the title, the status,
-// whether it is done, who it is assigned to and when it is due; a click opens
-// the task in a new tab. The card is live: the task is read when the message
-// is shown, by the reader's own browser with their Twake SSO token, never
-// kept in the event. A message is written by anyone: only the links on the
-// origin of Tasks are read, three cards at most. Failure, no access, no Tasks
-// or no SSO: no card, the link stays a plain link. What the card edits is in
-// MessageItem.taskCardEdit.spec.
 import { screen, waitFor, within } from '@testing-library/react'
 
 import { aMessage } from '@/test/builders'
@@ -43,7 +34,6 @@ describe('a link to a task of Twake Tasks in the conversation', () => {
     expect(within(shown).getByText(/Alice Martin/)).toBeTruthy()
     expect(within(shown).getByText(/Bob Durand/)).toBeTruthy()
     expect(within(shown).getByText(/Dec(ember)? 24/)).toBeTruthy()
-    // Under the text, which stays, as the other clients read it
     expect(screen.getByText(/Please look at/)).toBeTruthy()
   })
 
@@ -155,7 +145,6 @@ describe('what the card never does', () => {
 
     expect(within(await card()).getByText('Fix the login')).toBeTruthy()
     await settle()
-    // D211: the link is for the reader's browser and Tasks alone
     expect(preview).not.toHaveBeenCalled()
     expect(screen.queryByTestId('link-preview')).toBeNull()
     expect(reader?.asked).toHaveLength(1)

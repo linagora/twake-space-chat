@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient } from 'matrix-js-sdk'
 
 import { InMemoryDiagnostics } from '@/adapters/memory/InMemoryDiagnostics'
@@ -10,9 +9,6 @@ import { startUser, waitFor, type ChatUser } from './chatUsers'
 const HOMESERVER = 'http://127.0.0.1:8008'
 const RUN = String(Date.now())
 
-// Issue 1333 (Sentry TWAKE-CHAT-29): a device verified by another one tried
-// to restore the history before the other device had sent it the backup key,
-// and reported « No decryption key found in crypto store ».
 describe('the key backup of a device another one just verified, on a real Synapse', () => {
   let first: ChatUser
   let second: MatrixChat
@@ -34,7 +30,6 @@ describe('the key backup of a device another one just verified, on a real Synaps
   beforeAll(async () => {
     const username = `backupafterverify${RUN}`
     first = await startUser(username)
-    // The first device creates the identity and the key backup of the account
     const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(setUp.error)
     const login = await createClient({ baseUrl: HOMESERVER }).loginRequest({
@@ -72,7 +67,6 @@ describe('the key backup of a device another one just verified, on a real Synaps
     ])
     await phaseOf(onSecond, 'done')
 
-    // The other device sends the secrets once the verification is done
     const key = await waitFor(
       async () => await second.client.getCrypto()?.getSessionBackupPrivateKey()
     )

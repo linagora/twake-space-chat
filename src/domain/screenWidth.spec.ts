@@ -1,10 +1,5 @@
 import { widthBucketOf } from './screenWidth'
 
-/*
- * Need of 2026-12-16: product wants to know which composer people choose by
- * screen size, anonymously (D805): only coarse buckets, never exact pixels.
- * 769 is the phone layout limit of the app.
- */
 describe('the width bucket of a screen', () => {
   it.each([
     [0, 'under-769'],

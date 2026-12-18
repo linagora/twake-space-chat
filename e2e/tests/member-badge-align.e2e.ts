@@ -1,9 +1,3 @@
-// Clément, 2026-11-25: in the Members tab of the room info, the role badge
-// of a member (« Owner », « Moderator », « Read only », « Invited ») is
-// aligned to the right edge of the row, at the same x whatever the length of
-// the name and of the Matrix id, and whether the row has hover actions (the
-// owner's own row has none) or not.
-// Written, not run here: the e2e suite runs at night (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -37,7 +31,6 @@ test('the role badges of the members end at the same x, whatever the name and th
   const guest = await registerPerson('guest', `Guest ${stamp}`)
   const roomId = await aliceRoomWith(room, [jo, long, reader])
   const alice = await login('alice')
-  // Jo and the long name moderate, the one without a name reads only
   const levels = (await readRoomState(roomId, 'm.room.power_levels', '')) ?? {}
   await putRoomState(alice, roomId, 'm.room.power_levels', '', {
     ...levels,
@@ -48,7 +41,6 @@ test('the role badges of the members end at the same x, whatever the name and th
       [reader.userId]: -1
     }
   })
-  // Invited and nothing more
   await inviteAs(alice, roomId, guest.userId)
 
   await signIn({ app, browser, screen })
@@ -61,7 +53,6 @@ test('the role badges of the members end at the same x, whatever the name and th
     screen.getByTestId('member').filter({ hasText: 'Jo' }).first()
   ).toContainText('Moderator')
 
-  // The right edge of each badge, and of its row
   const edges = await browser.evaluate(
     ([css, words]) =>
       Array.from(document.querySelectorAll(css)).flatMap(row => {
@@ -83,15 +74,12 @@ test('the role badges of the members end at the same x, whatever the name and th
     [MEMBER, BADGES] as const
   )
 
-  // Owner (alice, no action on her own row), two moderators, read only,
-  // invited
   expect(edges.length).toBeGreaterThanOrEqual(5)
   const rights = edges.map(edge => edge.right)
   expect({
     edges,
     spread: Math.max(...rights) - Math.min(...rights) <= 1
   }).toEqual({ edges, spread: true })
-  // Inside its row
   for (const edge of edges)
     expect(edge.right).toBeLessThanOrEqual(edge.rowRight + 1)
 })

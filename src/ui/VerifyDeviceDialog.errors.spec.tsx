@@ -18,16 +18,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-/*
- * Need of issue #1571: a refused key said a generic « invalid » and the user
- * did not know what to do; « backup not ready » read as the generic failure.
- * Translation keys asserted (the mock of useI18n returns the key):
- * - `security.invalidKey`: why (the key or phrase does not open the secret
- *   storage of this account) and what to do (the key or phrase of the last
- *   reset, verify from another device, or reset the identity);
- * - `security.backupNotReady`: try again in a moment, or use another device.
- */
-
 async function submit(key: string): Promise<void> {
   fireEvent.change(await screen.findByTestId('recovery-key'), {
     target: { value: key }
@@ -74,8 +64,6 @@ describe('VerifyDeviceDialog, a backup not ready', () => {
       verification: encryption,
       analytics: new InMemoryAnalytics()
     })
-    // The use case asks for a missing backup to be made, so the fake never
-    // answers it: the screen is given the answer of the adapter
     app.encryption.verifyDevice = () =>
       Promise.resolve({ ok: false, error: 'backup_not_ready' })
     renderWithTheme(

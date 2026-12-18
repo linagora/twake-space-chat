@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// « Members can add channels » in the edit of a space (D952): a switch for the
-// owner of the space, nothing for a member or for a channel.
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'

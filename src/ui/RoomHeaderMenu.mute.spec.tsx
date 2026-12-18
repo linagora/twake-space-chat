@@ -8,11 +8,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 
-// Issue #1546: a room read under the « Unread » filter leaves the list, and
-// its row menu, the place of Mute (D247), with it. The « … » of the header of
-// the open room offers it: muted is level `none`; Mute sets `none`, Unmute
-// sets `all`; a room on `mentions` offers Mute.
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -134,7 +129,6 @@ describe('Mute from the « … » of the header (#1546)', () => {
   })
 
   it('after Mute, the menu offers « Unmute » at once, before the sync brings the push rules back', async () => {
-    // The level given stays « all »: the view has not read the new rules yet
     renderMenu('all')
     openMenu()
     fireEvent.click(await screen.findByTestId('menu-toggle-mute'))
@@ -146,8 +140,6 @@ describe('Mute from the « … » of the header (#1546)', () => {
     expect(within(item).getByText('rooms.unmute')).toBeTruthy()
   })
 
-  // The menu fades out for about 0.2 s after a press; the item must keep the
-  // words it had when the menu opened until the menu is gone.
   it.each([
     ['all', 'Mute', 'rooms.bulkMute', 'none'],
     ['none', 'Unmute', 'rooms.unmute', 'all']
@@ -168,7 +160,6 @@ describe('Mute from the « … » of the header (#1546)', () => {
           next,
           'pointer'
         )
-        // The menu is closing, not gone: the check cannot pass on an absent menu
         const item = screen.getByTestId('menu-toggle-mute')
         expect(item.isConnected).toBe(true)
         expect(within(item).getByText(words)).toBeTruthy()

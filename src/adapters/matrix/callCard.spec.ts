@@ -1,18 +1,3 @@
-// The call card is the root of the call thread (asked by Clément,
-// 2026-11-25; updates D105, D577, D682). In a channel, whoever starts a call
-// sends the root marked `app.twake.chat.call_thread` (D105), then rings
-// (MSC4075); at the end the caller writes `app.twake.chat.call` (D682). The
-// reader sees ONE card, the root: while the call goes on it says so (incoming
-// for the others, outgoing for the caller), with no « Missed »; once over,
-// « Missed » for one who never joined, the duration for one who did, and
-// « Canceled » or the duration for the caller. The ring and the call line of
-// that call are no longer listed of their own: the root carries them, with
-// its thread summary still under it. A root is the root of a call when the
-// ring has the same sender and came within 30 s of it. In a channel a missed
-// call counts (unread, mention, Activity) only once the call is over.
-//
-// Shape chosen here (the brief's proposal): `Message.call` on the root, and
-// `CallLine.outcome` gains 'ongoing'.
 import {
   createClient,
   EventType,
@@ -30,7 +15,6 @@ const PIERRE = '@pierre:twake.app'
 const BOB = '@bob:twake.app'
 const HOUR = 60 * 60 * 1000
 
-/** The root of the thread of a call (D105), as the app sends it. */
 const callRoot = (id: string, sender: string, at: number): MatrixEvent =>
   new MatrixEvent({
     event_id: id,
@@ -46,7 +30,6 @@ const callRoot = (id: string, sender: string, at: number): MatrixEvent =>
     }
   })
 
-/** The ring of the whole room (MSC4075), a video call of a minute. */
 const ring = (id: string, sender: string, at: number): MatrixEvent =>
   new MatrixEvent({
     event_id: id,
@@ -63,7 +46,6 @@ const ring = (id: string, sender: string, at: number): MatrixEvent =>
     }
   })
 
-/** A device of `sender` in the call of the room, or out of it. */
 const member = (sender: string, at: number, isIn: boolean): MatrixEvent =>
   new MatrixEvent({
     event_id: `$member${sender}${String(at)}${String(isIn)}`,
@@ -83,7 +65,6 @@ const member = (sender: string, at: number, isIn: boolean): MatrixEvent =>
       : {}
   })
 
-/** The call event the caller writes when leaving (D682). */
 const callLine = (
   id: string,
   sender: string,
@@ -109,7 +90,6 @@ async function channelWith(...events: MatrixEvent[]): Promise<Room> {
   return room
 }
 
-/** Pierre started the call `ago` ms ago in a channel: root, his device, ring. */
 const pierreStarted = (ago: number): MatrixEvent[] => {
   const start = Date.now() - ago
   return [
@@ -123,13 +103,8 @@ const shown = (room: Room): { id: string; call: unknown }[] =>
   readMessages(room, ME).map(({ id, call }) => ({ id, call }))
 
 const TEN_MINUTES = 10 * 60_000
-/** When Pierre left his call, 5 minutes after he started it. */
 const PIERRE_LEFT = 5 * 60_000
 
-/**
- * Pierre started a call 10 minutes ago, Bob took it, Pierre left 5 minutes
- * later and wrote its line (D682); Bob is still in the call.
- */
 const pierreLeftBobStays = (start: number): MatrixEvent[] => [
   callRoot('$root', PIERRE, start),
   member(PIERRE, start + 500, true),
@@ -157,7 +132,6 @@ describe('the card of a call, root of its thread, while the call goes on', () =>
   })
 
   it('shows no « Missed » once the ring is over, the call still on', async () => {
-    // The ring lasted a minute and a half ago; Pierre is still in the call
     const room = await channelWith(...pierreStarted(90_000))
 
     expect(shown(room).map(({ id }) => id)).toEqual(['$root'])
@@ -229,7 +203,6 @@ describe('the card of a call, root of its thread, while the call goes on', () =>
 })
 
 describe('the card of a call, root of its thread, once the call is over', () => {
-  /** Pierre's call, started 10 minutes ago, ended 5 minutes ago. */
   const START = (): number => Date.now() - 10 * 60_000
   const ended = (start: number): MatrixEvent =>
     member(PIERRE, start + 5 * 60_000, false)
@@ -258,7 +231,6 @@ describe('the card of a call, root of its thread, once the call is over', () => 
       member(PIERRE, start + 500, true),
       ring('$ring', PIERRE, start + 1_000),
       member(BOB, start + 3_000, true),
-      // Bob leaves too: nobody is left in the call, it is over
       member(BOB, start + 5 * 60_000 - 1_000, false),
       ended(start),
       callLine('$line', PIERRE, '$ring', {
@@ -381,8 +353,6 @@ describe('the card of a call, root of its thread, once the call is over', () => 
   })
 })
 
-// The call goes on while anyone is in it (Clément, 2026-11-25): the line the
-// caller writes when leaving does not end it for the others
 describe('the card of a call whose caller left, someone still in it', () => {
   it('still says the call goes on, incoming, to one who never joined, the line not listed of its own', async () => {
     const room = await channelWith(
@@ -596,7 +566,6 @@ describe('readMainState and the card of a call', () => {
 
     const state = readMainState(room, ME)
     expect(state).toMatchObject({ unreadCount: 1, mentionCount: 1 })
-    // Read once the receipt goes where it points, the ring hidden behind the root
     expect(readMainState(room, ME, state.latestEventId)).toMatchObject({
       unreadCount: 0,
       mentionCount: 0

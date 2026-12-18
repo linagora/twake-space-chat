@@ -1,7 +1,3 @@
-// Local design system: the tick of a row that is picked in a list, drawn
-// only (the row carries the checkbox role): round, or a square box before
-// the row, empty until picked (Flutter « Add people »).
-// Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Check, Icon } from '@linagora/twake-icons'
@@ -17,7 +13,6 @@ export function CheckCircle({
   isChecked: boolean
   isSquare?: boolean
 }): ReactElement {
-  // The tick of a press grows in; one drawn ticked with its list does not
   const isPressed = useHasChanged(isChecked)
   const tick = <Icon icon={Check} size={14} />
   return (

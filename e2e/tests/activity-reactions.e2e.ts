@@ -1,5 +1,3 @@
-// Reactions of others on the messages of the user, in the activity view
-// (DECISION.md D58): the emoji, who, the message, and a click opens it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -28,7 +26,6 @@ test('a reaction of bob on a message of alice shows in the activity view', async
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText('👍')
   await expect(row).toContainText(`Mine ${stamp}`)
-  // The name starts with a capital letter (D209)
   await expect(row).toContainText('Bob')
 
   await row.click()

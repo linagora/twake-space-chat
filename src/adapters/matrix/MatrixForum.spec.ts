@@ -1,9 +1,3 @@
-// The forum room (feat/forum-room). A post is a message of the main timeline
-// of the room (every message of a forum is one), whether or not anyone replied
-// yet: a root with no reply is no thread for Matrix, so the posts are not the
-// list of the threads. A vote is an `m.reaction` « 👍 » on the root; the
-// server holds the reactions of a root older than the history the client has,
-// so they are read from `/relations`.
 import {
   createClient,
   EventTimeline,
@@ -81,14 +75,9 @@ interface World {
   forum: MatrixForum
   room: Room
   client: MatrixClient
-  /** The bodies the server received, with the path they went to. */
   sent: { method: string; path: string; body: Record<string, unknown> }[]
 }
 
-/**
- * A forum room of the user, ready to send. `reactions`: what the server
- * answers for each root (by the id of the root).
- */
 async function world(
   options: {
     posts?: readonly MatrixEvent[]
@@ -97,7 +86,6 @@ async function world(
     state?: { stateKey: string; content: object }[]
     failState?: boolean
     powerLevels?: Record<string, unknown>
-    /** What the server says of a thread; else what its loaded replies say. */
     summaries?: Record<string, { length: number; latestReplyTs: number }>
   } = {}
 ): Promise<World> {
@@ -404,8 +392,6 @@ describe('MatrixForum.fetchPosts', () => {
   })
 
   it('takes the reply count and the latest activity from the summary of the thread when no reply is loaded', async () => {
-    // As in the app: sliding sync gives the server summary of a thread, not
-    // its replies, until the thread is opened
     const { forum } = await world({
       posts: [post('$root', BOB, 'T', 'bug', '', 1)],
       replies: { $root: [] },

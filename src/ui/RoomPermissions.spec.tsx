@@ -47,7 +47,6 @@ function setup(
 ): void {
   const rooms = new InMemoryRoomManagement(ME)
   rooms.members.set(ROOM, members)
-  // The user sits at 80: those at 80 and the creator cannot be changed
   rooms.permissions.set(ROOM, {
     ...NO_PERMISSIONS,
     canSetLevels: true,
@@ -120,8 +119,6 @@ describe('RoomPermissions, Assign roles', () => {
 
 describe('RoomPermissions, Assign roles, in a Broadcast', () => {
   it('names a follower, who cannot post, Read only and not Member', async () => {
-    // The user is a plain member too: Carol is at their level, so her role is
-    // greyed and told
     setup(
       [
         member(ME, 'Me', { isReadOnly: true }),
@@ -140,7 +137,6 @@ describe('RoomPermissions, Assign roles, in a Broadcast', () => {
 
 describe('RoomPermissions, Assign roles, step of the role', () => {
   it('draws a line between the roles only, none after the last one', async () => {
-    // At 100 the user may give both roles: moderator and admin
     setup([member(ME, 'Me'), member('@swann:test', 'Swann')], 100)
     const dialog = await openAssignRoles()
     fireEvent.click(await within(dialog).findByText('Swann'))
@@ -166,7 +162,6 @@ describe('RoomPermissions, Assign roles, step of the role', () => {
     const dialog = await openRoleStep()
 
     const chips = within(dialog).getByTestId('assign-picked')
-    // 2 theme units = 16 px (the e2e measures the pixels)
     const css = emittedCss(chips)
     expect(css).toMatch(/padding-left:\s*calc\(2 \*/)
     expect(css).toMatch(/padding-right:\s*calc\(2 \*/)
@@ -179,7 +174,6 @@ describe('RoomPermissions, Assign roles, step of the role', () => {
     const rows = within(dialog).getAllByTestId('assign-role-row')
     expect(rows).toHaveLength(2)
     for (const row of rows) {
-      // 1 theme unit = 8 px (the e2e measures the pixels)
       const css = emittedCss(row)
       expect(css).toMatch(/padding-top:\s*var\(--twake-spacing\)/)
       expect(css).toMatch(/padding-bottom:\s*var\(--twake-spacing\)/)
@@ -267,15 +261,12 @@ describe('RoomPermissions, after « Add admin » (#1206)', () => {
 })
 
 describe('RoomPermissions, the « Add » button', () => {
-  // Feedback 2026-11-18: the button floats over the list, which showed
-  // through it
   it('floats on an opaque background, the list never shows through', async () => {
     setup([member(ME, 'Me')])
 
     const add = await screen.findByTestId('permissions-add')
     const background =
       getComputedStyle(add).getPropertyValue('background-color')
-    // « rgba(r, g, b, .25) » or « rgba(var(--c) / 0.25) »: a fraction of opacity
     const alpha = /[,/]\s*([\d.]+)\)$/.exec(background)?.[1]
     expect(['', 'transparent', 'rgba(0, 0, 0, 0)']).not.toContain(background)
     expect(alpha === undefined ? 1 : Number(alpha)).toBe(1)

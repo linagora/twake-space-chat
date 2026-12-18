@@ -2,15 +2,8 @@ import type { MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 
-/*
- * The composer of the account (2026-11-13), kept in the account data
- * `app.twake.chat.composer_style` as `{ style }`: the new composer unless
- * the user chose the compact one, on every device of the account.
- */
-
 const TYPE = 'app.twake.chat.composer_style'
 
-/** A client whose account data is `stored`, and which writes there. */
 const clientWith = (
   stored: Record<string, unknown>,
   setAccountData: jest.Mock = jest.fn((type: string, content: unknown) => {

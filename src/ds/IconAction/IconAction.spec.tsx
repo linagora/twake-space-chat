@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// A button drawn as an icon, named by its tooltip (AGENTS.md, Accessibility).
-// Where a caller places it in a flex row (order, align-self, margins given in
-// `sx`), the row places it there: the Markdown eye of the composer, given
-// `order: 1`, showed at the left of the row on 0.18.0 instead of at its top
-// right (Clément, 2026-11-25). The layout engine places the direct child of
-// the flex container, so that is the element these specs read.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { Box } from '@linagora/twake-mui'
@@ -50,7 +44,6 @@ describe('IconAction, placed in a flex row by its sx', () => {
 
   it('the row keeps the margin of its sx beside it, once', () => {
     const item = renderInRow()
-    // What `mr: 1` gives any box of the theme
     renderWithTheme(<Box data-testid="reference" sx={{ mr: 1 }} />)
     const margin = getComputedStyle(screen.getByTestId('reference')).marginRight
 

@@ -18,11 +18,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-// Need of 2026-11-19 (a user of chat-ng): Settings › Security showed a
-// « Recovery key » row whose button had nothing to copy. ToM may answer 200
-// with blank words (empty or only spaces); such a copy is no key, as a 404 is
-// none.
-// jsdom has no `Response`: ToM answers 200 with these words
 const tomKeeps = (words: string): unknown => ({
   ok: true,
   status: 200,
@@ -68,7 +63,6 @@ describe('SecuritySettings, the recovery key kept by ToM', () => {
     async words => {
       setup(words)
 
-      // ToM was asked and its answer read, then the screen had its turn
       await waitFor(() => {
         expect(global.fetch).toHaveBeenCalled()
       })

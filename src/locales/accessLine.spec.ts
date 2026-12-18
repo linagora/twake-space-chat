@@ -6,8 +6,6 @@ import itLocale from './it.json'
 import ru from './ru.json'
 import vi from './vi.json'
 
-// The access line under « N members » (info of a room, Clément, 2026-11-17):
-// `info.accessLine.{invite,knock,public,other}`, in the seven languages.
 const KEYS = ['invite', 'knock', 'public', 'other'] as const
 const OTHERS = { fr, de, es, it: itLocale, ru, vi } as const
 

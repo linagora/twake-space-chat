@@ -1,5 +1,3 @@
-// A room opens where the reader left it, else at its first unread (D83,
-// updated): the position is kept in memory for the tab.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -23,7 +21,6 @@ test('a room opens at its first unread message, then where the reader left it', 
   await createRoom(`Place B ${stamp}`, 'other room')
   await signIn({ app, browser, screen })
 
-  // Never opened in this tab, with unread messages off screen: at the divider
   await openRoom({ screen }, `Place A ${stamp}`)
   const timeline = screen.getByTestId('timeline')
   await expect(timeline).toContainText('line 19')
@@ -38,7 +35,6 @@ test('a room opens at its first unread message, then where the reader left it', 
     })
   await expect.poll(dividerFromTop, { timeout: 15_000 }).toBeLessThan(120)
 
-  // Scrolled up to a message in the middle
   const middle = await browser.evaluate(() => {
     const list = document.querySelector('[data-testid="timeline"]')
     const items = [...document.querySelectorAll('[data-message]')]
@@ -58,7 +54,6 @@ test('a room opens at its first unread message, then where the reader left it', 
     }, id)
   const before = await topOffset(middle)
 
-  // Another room, and back: the same message is at the same place
   await openRoom({ screen }, `Place B ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('other room')
   await openRoom({ screen }, `Place A ${stamp}`)

@@ -13,14 +13,6 @@ import { canScheduleQuery, chatKeys, scheduledMessagesQuery } from './queries'
 import { showToast } from './toasts'
 import { type Translate } from './useI18n'
 
-/**
- * Reads the scheduled messages of a room again when a message reaches it:
- * the server sends a scheduled message without telling, so the arrival of
- * the message is the only sign. An Effect, because it subscribes to the
- * changes of the app (`app.subscribe`), outside React.
- *
- * Used by: useScheduledMessages.
- */
 function useReadOnArrival(roomId: string, isOn: boolean): void {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -28,9 +20,6 @@ function useReadOnArrival(roomId: string, isOn: boolean): void {
     if (!isOn) return undefined
     const queryKey = chatKeys.scheduled(accountKey, roomId)
     return app.subscribe(changes => {
-      // ponytail: one request per message received while some are scheduled
-      // here; with none, a message scheduled on another device shows at the
-      // next opening of the room or focus of the window
       const held =
         queryClient.getQueryData<readonly ScheduledMessage[]>(queryKey) ?? []
       const hasArrival = changes.some(
@@ -44,22 +33,10 @@ function useReadOnArrival(roomId: string, isOn: boolean): void {
   }, [app, accountKey, roomId, isOn, queryClient])
 }
 
-/**
- * The scheduled messages of a room (#1185), from the server alone.
- *
- * How it works: two TanStack queries, the list asked only once the server
- * said it schedules messages (`canSchedule`; false where `isOffered` is, as
- * in a thread, and nothing is asked). The list is read again when a message
- * reaches this room while some are scheduled (`useReadOnArrival`), so that a
- * delivered one leaves the list. No polling. `refresh` reads it again after an action.
- *
- * Used by: useScheduleMessage (the composer), ScheduledMessagesView.
- */
 export function useScheduledMessages(
   roomId: string,
   isOffered = true
 ): {
-  /** Undefined until the server answered. */
   canSchedule: boolean | undefined
   list: UseQueryResult<readonly ScheduledMessage[]>
   refresh: () => Promise<void>
@@ -86,7 +63,6 @@ export function useScheduledMessages(
   }
 }
 
-/** Why a schedule, or an action on a scheduled message, failed. */
 interface ScheduleFailure {
   error: string
   maxDelayMs?: number
@@ -114,12 +90,6 @@ function failureText(
   }
 }
 
-/**
- * The error toast of « Schedule message »: it stays until closed.
- * `fallback`: the sentence of a failure that has none of its own.
- *
- * Used by: useScheduleMessage, ScheduledMessagesView.
- */
 export function showScheduleFailed(
   t: Translate,
   lang: string,

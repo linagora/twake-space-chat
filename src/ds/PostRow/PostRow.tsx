@@ -1,19 +1,9 @@
-// Local design system: a row of a list of posts: something before it (the
-// vote), then a row that opens the post, as the rows of the room list.
-// Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ListItem } from '@linagora/twake-mui'
 
 import { ListRowButton } from '@/ds/ListRow/ListRow'
 
-/**
- * A `ListItem` holding `lead` (its own control, so no button sits in a
- * button) and the row button that opens the post; the open one is marked,
- * for the eye (`selected`) and for screen readers (`aria-current`).
- *
- * Used by: ForumPostRow.
- */
 export function PostRow({
   lead,
   isOpen,

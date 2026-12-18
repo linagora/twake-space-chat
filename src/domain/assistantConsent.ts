@@ -1,20 +1,9 @@
-/**
- * A member asks to bring their assistant into an encrypted direct
- * conversation; the other member accepts or refuses (DECISION.md D132). The
- * assistant comes in only once every other member accepted after the
- * request: the harness applies the same rule before it stays.
- */
-
-/** `app.twake.chat.assistant_request`, keyed by who asks. */
 export interface AssistantRequest {
   assistantId: string
-  /** Who asked: the owner of the assistant. */
   requesterId: string
-  /** When the server received it, in milliseconds. */
   at: number
 }
 
-/** `app.twake.chat.assistant_consent`, keyed by who answers. */
 export interface AssistantAnswer {
   assistantId: string
   userId: string
@@ -33,11 +22,6 @@ export type AssistantConsentStatus =
   | { kind: 'accepted'; request: AssistantRequest }
   | { kind: 'refused'; request: AssistantRequest; by: string }
 
-/**
- * Where the request for this assistant stands. Only an answer of another
- * member, given after the request, counts: an older one answered an older
- * request, and the requester cannot answer for the others.
- */
 export function assistantConsentStatus(
   consent: AssistantConsent,
   assistantId: string,
@@ -64,7 +48,6 @@ export function assistantConsentStatus(
   return { kind: 'accepted', request }
 }
 
-/** The requests made by others that wait for this user's answer. */
 export function requestsWaitingFor(
   consent: AssistantConsent,
   userId: string,
@@ -80,10 +63,6 @@ export function requestsWaitingFor(
   })
 }
 
-/**
- * The members whose yes counts: no bot nor any assistant someone asked to
- * bring in, which ask no one's yes and give none (D142).
- */
 export function peopleOf(
   members: readonly { userId: string; isBot: boolean }[],
   consent: AssistantConsent
@@ -94,7 +73,6 @@ export function peopleOf(
     .map(member => member.userId)
 }
 
-/** The request whose assistant is at work here: joined, not only invited. */
 export function presentRequest(
   consent: AssistantConsent,
   members: readonly { userId: string; isInvited: boolean }[]

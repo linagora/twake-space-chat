@@ -3,9 +3,6 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import { makeMoveToSpace } from './moveToSpace'
 
-// app.rooms.moveToSpace(roomId, spaceId | null, input): « Move to a Space »
-// puts an existing room in a space; null takes it out of its space
-
 const setup = (): {
   roomManagement: InMemoryRoomManagement
   analytics: InMemoryAnalytics

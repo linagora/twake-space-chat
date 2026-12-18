@@ -19,14 +19,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomMembers } from './RoomMembers'
 import { ChatAppProvider } from './chatAppContext'
 
-// Issue #1361 (twake-frontperf, 2026-11-20): while /members hung or failed,
-// the Members tab of the room info drew an empty list, with no spinner, no
-// error and no way to try again, and stayed so after the network was back.
-// The need: a spinner while the members load, an error with « Retry » when
-// the load fails (or exceeds its time limit, which the adapter turns into a
-// failure), and the members once the load succeeds again, on « Retry » or
-// when the network is back.
-
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), jest.fn()]
 }))
@@ -46,7 +38,6 @@ const BOB: RoomMemberDetail = {
   isOwner: false
 }
 
-/** The Members tab, served by a port whose `fetchMembers` the test drives. */
 function show(fetchMembers: InMemoryRoomManagement['fetchMembers']): jest.Mock {
   const rooms = new InMemoryRoomManagement(ME)
   const spy = jest.fn(fetchMembers)
@@ -55,7 +46,6 @@ function show(fetchMembers: InMemoryRoomManagement['fetchMembers']): jest.Mock {
   return spy
 }
 
-/** The Members tab, served by the in-memory port as it is. */
 function showWith(rooms: InMemoryRoomManagement): void {
   rooms.permissions.set(ROOM, { ...NO_PERMISSIONS, ownPowerLevel: 100 })
   const app = createChatApp({
@@ -66,7 +56,6 @@ function showWith(rooms: InMemoryRoomManagement): void {
     analytics: new InMemoryAnalytics()
   })
   renderWithTheme(
-    // The client of the app does not retry on its own (src/app/main.tsx)
     <QueryClientProvider
       client={
         new QueryClient({
@@ -109,7 +98,6 @@ describe('RoomMembers while the members load or fail (#1361)', () => {
 
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
     expect(screen.getByText(/could not be loaded/i)).toBeTruthy()
-    // A failure is not drawn as a room with nobody in it, nor as loading
     expect(screen.queryByTestId('member')).toBeNull()
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
@@ -117,7 +105,6 @@ describe('RoomMembers while the members load or fail (#1361)', () => {
   it('loads the members again on « Retry » and shows them', async () => {
     const fetchMembers = show(failing)
     const retry = await screen.findByRole('button', { name: 'Retry' })
-    // The server answers again
     fetchMembers.mockImplementation(withBob)
 
     fireEvent.click(retry)
@@ -175,8 +162,6 @@ describe('RoomMembers while the members load or fail (#1361)', () => {
     expect(document.activeElement).not.toBe(document.body)
   })
 
-  // Decision of 2026-11-28: the other screens get the members already known
-  // when /members fails; the Members tab alone asks strictly and says so.
   it('says the members could not be loaded rather than show the ones already known as all', async () => {
     const rooms = new InMemoryRoomManagement(ME)
     rooms.members.set(ROOM, [BOB])

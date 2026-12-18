@@ -40,7 +40,6 @@ describe('readAnswers', () => {
     expect(
       readAnswers({ answers: { [A]: { accepted: 'yes', ts: 1 } } }, 5)
     ).toEqual([])
-    // A list holds no answer, whatever the fields of before say
     expect(
       readAnswers({ answers: [], assistant_id: A, accepted: true }, 5)
     ).toEqual([])
@@ -55,7 +54,6 @@ describe('buildAnswerContent', () => {
       { assistantId: A, accepted: true, at: 110 },
       { assistantId: B, accepted: true, at: 210 }
     ])
-    // The fields of before name the answer just given
     expect(second).toMatchObject({ assistant_id: B, accepted: true, ts: 200 })
   })
 
@@ -68,7 +66,6 @@ describe('buildAnswerContent', () => {
   })
 
   it('leaves the date of the answer to the server, whatever the clock', () => {
-    // A clock an hour behind still dates the answer by its event
     const content = buildAnswerContent([], A, true, 1_000 - 3_600_000)
     expect(content.answers).toEqual({ [A]: { accepted: true } })
     expect(readAnswers(content, 1_000)).toEqual([

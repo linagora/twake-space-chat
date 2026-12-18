@@ -61,12 +61,6 @@ function Status({
   )
 }
 
-/**
- * The section of the edit of a space that says whether its members may add
- * the channels they administer to it, and lets its owner change that (D952).
- * Null for anything but a space. The switch shows the wanted state until the
- * room list brings it back.
- */
 export function useAddChannelsSection(roomId: string): PanelSection | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -92,7 +86,6 @@ export function useAddChannelsSection(roomId: string): PanelSection | null {
   }, [isOn, reset])
   if (!room?.isSpace) return null
 
-  // variables is undefined until the first click and after a reset (failure)
   const checked = toggle.isError ? isOn : (toggle.variables ?? isOn)
   return {
     title: t('info.spaceAddChannels.title'),

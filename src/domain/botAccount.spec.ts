@@ -1,15 +1,14 @@
 import {
   BOT_NAME_MAX,
   BOT_QUOTA,
+  botSlugAttempt,
   botSlugFromName,
+  botSlugOf,
   isBotSuspended,
   isValidBotName,
   isValidBotSlug
 } from './botAccount'
 
-// D946: the id of a bot account is `@bot.<owner localpart>.<slug>`, the slug
-// `[a-z0-9-]{2,32}` (no dot, so that the id reads from the right); the name
-// is chosen by the owner, 1 to 48 characters; 5 bots at most per owner.
 describe('the slug a bot account takes from its name', () => {
   it.each([
     ['Hermes', 'hermes'],
@@ -96,4 +95,50 @@ describe('a bot suspended by the side service (D946)', () => {
   it('is active when it carries nothing but its id and its name', () => {
     expect(isBotSuspended(ACTIVE)).toBe(false)
   })
+})
+
+describe('the identifier given to a bot whatever its name', () => {
+  it.each([
+    ['Hermes Agent', 'hermes-agent'],
+    ['Éloïse du Sud', 'eloise-du-sud'],
+    ['agent_v2.1 (test)', 'agent-v2-1-test'],
+    ['日本語 !!!', 'bot'],
+    ['', 'bot'],
+    ['a', 'bot'],
+    ['!a!', 'bot'],
+    ['a1', 'a1']
+  ])('turns « %s » into %s', (name, slug) => {
+    expect(botSlugOf(name)).toBe(slug)
+  })
+
+  it('is always a valid slug', () => {
+    for (const name of [
+      '',
+      'x',
+      'a'.repeat(80),
+      'a'.repeat(31) + ' bcdef',
+      '--'
+    ]) {
+      expect(isValidBotSlug(botSlugOf(name))).toBe(true)
+    }
+  })
+})
+
+describe('the identifier of the next try when one is taken', () => {
+  it('is the slug itself on the first try, then -2, -3', () => {
+    expect(botSlugAttempt('hermes', 1)).toBe('hermes')
+    expect(botSlugAttempt('hermes', 2)).toBe('hermes-2')
+    expect(botSlugAttempt('hermes', 3)).toBe('hermes-3')
+  })
+
+  it.each([2, 3, 10])(
+    'stays a valid slug of 32 characters at most on try %i',
+    attempt => {
+      const slug = botSlugAttempt('a'.repeat(32), attempt)
+
+      expect(slug.length).toBeLessThanOrEqual(32)
+      expect(slug.endsWith(`-${String(attempt)}`)).toBe(true)
+      expect(isValidBotSlug(slug)).toBe(true)
+    }
+  )
 })

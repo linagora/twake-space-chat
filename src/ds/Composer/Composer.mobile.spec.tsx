@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// The composer on a phone (below 769 px), `new` layout, as the designer's
-// Figma « mobile modern composer » draws it (Clément, 2026-12-09): idle and
-// empty it is one row, « + », the field, the microphone; focused, or holding a
-// text, a file or a reply, it is the full composer (text on top, the row of
-// tools under it). From 769 px up, nothing changes.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -60,10 +55,8 @@ const everything = (): Partial<ComposerProps> => ({
   scheduled: { label: 'Scheduled messages', onClick: () => undefined }
 })
 
-/** The two text colours of the theme, as the browser computes them. */
 function Probes(): ReactElement {
   const theme = useTheme()
-  // The theme draws its colours with CSS variables: compare what it names
   const { palette } = theme.vars
   return (
     <>
@@ -110,7 +103,6 @@ const expectCollapsed = (): void => {
   for (const name of TOOLS) expect(hasButton(name)).toBe(false)
 }
 
-/** `trailing`: the microphone while there is nothing to send, else Send. */
 const expectExpanded = (trailing = 'Record'): void => {
   for (const name of ['Attach', 'Scribe', 'Formatting', 'Emoji', trailing])
     expect(hasButton(name)).toBe(true)
@@ -266,8 +258,6 @@ describe('Composer on a phone', () => {
   })
 
   describe('pressing a tool of the expanded row', () => {
-    // On iOS a tapped button takes no focus: the field blurs with no
-    // relatedTarget, and the click follows the blur.
     it('opens the emoji picker though the blur of the field comes first', async () => {
       renderComposer()
       focusField()
@@ -336,7 +326,6 @@ describe('Composer on a phone', () => {
   })
 })
 
-/** The visual viewport of a phone: its height shrinks while the keyboard shows. */
 const FULL = 800
 const KEYBOARD = 400
 function mockVisualViewport(): EventTarget & { height: number } {
@@ -362,7 +351,6 @@ const elapse = (ms: number): void => {
   })
 }
 
-/** A computed length in px: the theme draws its spacing as `calc(n * var(--twake-spacing))`. */
 function px(value: string): number {
   if (!value) return 0
   const calc = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
@@ -371,10 +359,6 @@ function px(value: string): number {
   return parseFloat(value) || 0
 }
 
-/**
- * One side of a padding or a margin: jsdom leaves the longhand empty where the
- * theme wrote the shorthand (« 10px calc(…) 6px calc(…) »), so read that too.
- */
 function edge(
   style: CSSStyleDeclaration,
   kind: 'padding' | 'margin',
@@ -386,7 +370,6 @@ function edge(
   const [t = '0', r = t, b = t, l = r] = parts
   return px({ Top: t, Right: r, Bottom: b, Left: l }[side])
 }
-/** Offset of `node` from the edge of the field, by the paddings and margins above it. */
 function inset(node: HTMLElement, side: 'Left' | 'Right'): number {
   const field = screen.getByTestId('composer-field')
   let total = 0
@@ -397,7 +380,6 @@ function inset(node: HTMLElement, side: 'Left' | 'Right'): number {
   }
   return total
 }
-/** Sum of `read` over the ancestors of `node`, up to the child of the field. */
 function upToField(
   node: HTMLElement,
   read: (s: CSSStyleDeclaration) => number
@@ -413,7 +395,6 @@ function upToField(
   }
   return total
 }
-/** Paddings and margins above and under the text, in the ancestors of the textbox. */
 function aboveTheText(): { top: number; bottom: number } {
   const node = field()
   return {
@@ -427,11 +408,6 @@ function aboveTheText(): { top: number; bottom: number } {
     )
   }
 }
-/**
- * Everything between the right edge of the « + » button and the start of the
- * text: its margins and the ancestors' on the way out, the gap of the row,
- * then the margins and paddings of the ancestors of the textbox and its own.
- */
 function spaceAfterPlus(): number {
   const plus = button('Attach')
   const text = field()
@@ -471,10 +447,8 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     it('centres the text of the placeholder on the axis of « + » and the microphone', () => {
       renderComposer({}, compact)
 
-      // The placeholder takes the padding of the textbox itself: it must be even
       const own = getComputedStyle(field())
       expect(edge(own, 'padding', 'Top')).toBe(edge(own, 'padding', 'Bottom'))
-      // Nothing above it may shift the line: every ancestor up to the field
       expect(aboveTheText().top).toBe(aboveTheText().bottom)
       expect(
         getComputedStyle(screen.getByTestId('composer-field')).alignItems
@@ -493,7 +467,6 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     it('leaves exactly 8 px between the « + » button and the start of the text', () => {
       renderComposer({}, compact)
 
-      // 6 px of the button + 2 px of its glyph: 16 px of visible space
       expect(spaceAfterPlus()).toBe(8)
     })
   })
@@ -522,8 +495,6 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     expect(radiusOfField()).toBe('22px')
   })
 
-  // jsdom has no layout: this compares the paddings and margins from the
-  // button up to the edge of the field, not its pixel position.
   it('keeps « + » and the microphone at the same inset from the edges once expanded', async () => {
     renderComposer()
     const before = {

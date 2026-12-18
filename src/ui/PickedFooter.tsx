@@ -11,32 +11,15 @@ import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/** What shows in a pill: the first word of the name, or the localpart of an id. */
 function shortName(name: string): string {
   const word = name.trim().split(/\s+/)[0] ?? ''
   return word.startsWith('@') ? (word.slice(1).split(':')[0] ?? word) : word
 }
 
-/** The label of an action over several people: « Add », then « Add (3) ». */
 export function withCount(label: string, count: number): string {
   return count === 0 ? label : `${label} (${String(count)})`
 }
 
-/**
- * The people picked in `PeopleSelect`, over the action button of the screen
- * (« Add », « Next »): one line of pills, each removing its person, and
- * « Clear all » once somebody is picked. It sits outside the scroller of the
- * list, so that the first pick moves no row.
- *
- * With `children` (the action button of a dialog) « Clear all » sits on the
- * left of the same row as the action; without, on a row of its own (New group,
- * whose action is a wide pill at the foot of the screen).
- *
- * `searchRef` is the search field of the same `PeopleSelect`: a pill removed,
- * the field is ready for the next name.
- *
- * Used by: AddMembersDialog, CreateGroupPeople, RoomPermissions.
- */
 export function PickedFooter({
   idPrefix,
   picked,
@@ -44,7 +27,6 @@ export function PickedFooter({
   searchRef,
   children
 }: {
-  /** The prefix given to the `PeopleSelect`: `-footer`, `-picked`, `-deselect-all`. */
   idPrefix: string
   picked: PickedPeople
   onChange: (picked: PickedPeople) => void
@@ -98,7 +80,6 @@ export function PickedFooter({
               data-testid={`${idPrefix}-deselect-all`}
               onClick={() => {
                 onChange(new Map())
-                // The button unmounts: give the focus back, as a pill does
                 searchRef.current?.focus()
               }}
             >

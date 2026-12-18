@@ -11,7 +11,6 @@ import { useI18n } from '../useI18n'
 import { buildNewRoom, createErrorKey } from './roomForm'
 import { type CreateForm } from './useCreateForm'
 
-/** What the form shows of its submit: pending, the error, the name missing. */
 export interface CreateSubmit {
   submit: () => void
   isPending: boolean
@@ -23,7 +22,6 @@ export interface CreateSubmit {
 
 type Translate = ReturnType<typeof useI18n>['t']
 
-/** The picture read before the room exists: a failure here makes no half-made room. */
 interface Upload {
   name: string
   mimeType: string
@@ -40,10 +38,6 @@ async function readPicture(picture: File | null): Promise<Upload | null> {
     : null
 }
 
-/**
- * The picture and the people follow the new room, which opens at once; a
- * failure is said after the page closed: an error toast, until closed.
- */
 function finishInBackground(
   app: ChatApp,
   roomId: string,
@@ -74,12 +68,6 @@ function finishInBackground(
     })
 }
 
-/**
- * The submit of the Create form: makes the room (or opens the direct chat),
- * tells why it failed, and leaves for the new room. A direct conversation
- * starts on « Create », not on picking the person.
- * Used by: CreateRoomView.
- */
 export function useCreateSubmit(
   kind: CreateKind,
   form: CreateForm,
@@ -88,7 +76,6 @@ export function useCreateSubmit(
   const { t } = useI18n()
   const { app } = useChatApp()
   const [problem, setProblem] = useState<string | null>(null)
-  // Said under the name, never in the bubble of the browser (noValidate)
   const [isNameMissing, setIsNameMissing] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
   const describe = (error: string): string => {

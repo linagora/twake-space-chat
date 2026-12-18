@@ -4,7 +4,6 @@ import { RTC_NOTIFICATION_UNSTABLE } from '@/domain/extensions'
 
 import { MESSAGE_TYPES } from './readMessages'
 
-/** What lists a room again, beside its messages: a ring (D577), a sticker. */
 const LISTING_TYPES = new Set([
   ...MESSAGE_TYPES,
   EventType.Sticker,
@@ -13,10 +12,6 @@ const LISTING_TYPES = new Set([
   'm.rtc.notification'
 ])
 
-/**
- * The timeline loaded starts at the creation of the room and holds nothing
- * that lists it: no older message waits on the server (D774).
- */
 export function isKnownEmpty(room: Room): boolean {
   const events = room.getLiveTimeline().getEvents()
   return (

@@ -21,7 +21,6 @@ export interface ChatPorts<T extends AllPorts> {
   roomList: T
 }
 
-/** One fake serves every port the chat repository is split into. */
 export function chatPorts<T extends AllPorts>(repository: T): ChatPorts<T> {
   return {
     chatRepository: repository,

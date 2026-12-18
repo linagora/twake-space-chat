@@ -6,13 +6,6 @@ import { Stack } from '@/ds/Stack/Stack'
 import { PreviewMessage } from './PreviewMessage'
 import { type BubbleAlign } from './displayPreferences'
 
-/**
- * What a choice of « Messages » looks like: a message of someone else and one
- * of the user, the second on the right or on the left too. Real bubbles on
- * made-up text, inert.
- *
- * Used by: BubbleAlignCards.
- */
 export function BubbleAlignPreview({
   align
 }: {

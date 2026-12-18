@@ -346,7 +346,6 @@ import { type WebPushConfig } from '@/domain/webPush'
 import { lazyBots } from './lazyBots'
 import { startIntentService } from './startIntentService'
 
-/** The only place where the use cases get their ports. */
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- its return type is ChatApp
 export function createChatApp(deps: {
   chatRepository: ChatRepository
@@ -359,98 +358,56 @@ export function createChatApp(deps: {
   encryption: Encryption
   verification: Verification
   analytics: Analytics
-  /** Absent without a ToM server. */
   directory?: Directory
-  /** The ToM of other servers (D953); with `ownUserId`, absent in tests. */
   remotePeople?: RemotePeople
   ownUserId?: string
   botProvisioning?: BotProvisioning
-  /** The listener of the suggestions (D74); absent without one in the well-known. */
   suggestionsUserId?: string | null
-  /** The side service account of the well-known, invited when a call starts. */
   sideServiceUserId?: string | null
-  /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
-  /** Absent without ToM or without common settings (D38). */
   userSettings?: UserSettings
-  /** Absent without ToM: the visibility of the e-mail and phone is not offered (D78). */
   contactsVisibility?: ContactsVisibilityStore
-  /** Absent without ToM: the switch of the suggestions is not offered (D139). */
   assistantSuggestions?: AssistantSuggestions
-  /** Absent without a side service or a Twake SSO session: no bot accounts (D946). */
   botAccounts?: BotAccounts
-  /** Absent in tests: no card for the question of the assistant (D193). */
   assistantQuestions?: AssistantQuestions
   commonSettingsUrl?: string | null
-  /** Absent in tests: the names of the contacts are read at each start. */
   contactNamesCache?: ContactNamesCache
-  /** The messages read on this device, for the search of encrypted rooms. */
   searchIndex?: SearchIndex
   serverSearch?: ServerSearch
-  /** Absent in tests: nothing is shown nor played. */
   notifier?: Notifier
-  /** Absent without an analytics endpoint: nothing is asked. */
   consentStore?: ConsentStore
-  /** Absent without a push gateway (D22): no notification with the tab closed. */
   webPush?: {
     config: WebPushConfig
     subscriber: PushSubscriber
     pusher: PushPusher
   }
-  /** Absent in tests: no calls. */
   calls?: Calls
   callMedia?: CallMedia
-  /** Absent without Meet behind the calls (D30). */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
-  /** Where Meet is, to tell its rooms among the links of the messages (D30). */
   meetUrl?: string | null
-  /** The Matrix id of the support contact; absent: no « Contact support » (D12). */
   supportContact?: string | null
-  /** Bans in the members of a room (B2C); off when absent (D252). */
   bansEnabled?: boolean
-  /**
-   * The homeserver applies the notification schedule (well-known
-   * `quiet_hours`, D764); off when absent: the settings offer none (D768).
-   */
   quietHoursEnabled?: boolean
-  /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
-  /** Absent without Twake Drive and the Twake SSO: no « To Twake Drive ». */
   driveFiles?: DriveFiles
-  /** Absent in tests: no message was saved to Drive. */
   driveSaves?: DriveSaves
-  /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
-  /** Absent without the stack of the workplace and the Twake SSO (D933). */
   assistantPanel?: AssistantPanel
-  /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
-  /** Absent without the stack of the workplace: the page `/intents` cannot read its intent. */
   intentFetch?: IntentFetch
-  /** Absent without the stack of the workplace and the Twake SSO (D672). */
   meetingScheduler?: MeetingScheduler
-  /** Absent without the stack of the workplace and the Twake SSO. */
   taskCreator?: TaskCreator
-  /** Absent without Twake Tasks and the Twake SSO: no card of a task. */
   taskReader?: TaskReader
   driveShareReader?: DriveShareReader
-  /** Absent without Twake Tasks and the Twake SSO: a card of a task is read only. */
   taskEditor?: TaskEditor
-  /** Absent until an adapter draws the call of Meet in a frame (D657). */
   callFrame?: CallFrame
-  /** Absent without the API of Twake Calendar: no busy line. */
   calendarAvailability?: CalendarAvailability
-  /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
-  /** Absent in tests: no room is a forum. */
   forum?: Forum
-  /** Absent in tests: no scheduled messages (#1185). */
   scheduledMessages?: ScheduledMessages
-  /** Absent in tests: no edit of the user's own profile (D239). */
   ownProfile?: OwnProfile
-  /** Absent without a ToM server (D63). */
   gifs?: Gifs
 }) {
   const {
@@ -521,9 +478,7 @@ export function createChatApp(deps: {
     directory: directory ?? null,
     cache: contactNamesCache
   })
-  // Read while the sync starts: no list waits for ToM (D302)
   void contactNames.read()
-  // A change to the address book shows in the names at the next read
   const renames =
     <A extends unknown[], R>(
       run: (...args: A) => Promise<R>
@@ -531,11 +486,9 @@ export function createChatApp(deps: {
     async (...args) => {
       const result = await run(...args)
       contactNames.reset()
-      // Fetched now, so that the screens that read next find the new names
       void contactNames.read()
       return result
     }
-  // What a use case answers, under the names the user gave their contacts
   const named =
     <A extends unknown[], R>(
       run: (...args: A) => Promise<R>,
@@ -561,13 +514,11 @@ export function createChatApp(deps: {
     messageSender,
     analytics
   })
-  // Without an index of the device, what this page has read
   const searchIndex = deps.searchIndex ?? new InMemorySearchIndex()
   const openingDeps = { roomManagement, encryption }
   const openMyAssistant = botProvisioning
     ? makeOpenMyAssistant({ ...openingDeps, botProvisioning, analytics })
     : null
-  // Asking and activating open the room on the way: not an opening by the user
   const openQuietly = botProvisioning
     ? makeOpenMyAssistantUntracked({ ...openingDeps, botProvisioning })
     : null
@@ -590,16 +541,9 @@ export function createChatApp(deps: {
     meetUrl,
     bansEnabled,
     quietHoursEnabled,
-    /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
-    /** Null without Twake Drive and the Twake SSO: no « To Twake Drive ». */
     driveFiles: driveFiles ?? null,
-    /** Null without the stack of the workplace and the Twake SSO (D53). */
     scribe: scribe ? makeGuardedScribe(scribe, roomList) : null,
-    /**
-     * Opens Twake Assistant beside a room, on its messages (D933); null
-     * without the stack of the workplace: no button.
-     */
     openAssistantPanel: assistantPanel
       ? makeOpenAssistantPanel({
           assistantPanel,
@@ -610,42 +554,21 @@ export function createChatApp(deps: {
           analytics
         })
       : null,
-    /**
-     * Null without the stack of the workplace and the Twake SSO (D65): « Send
-     * an e-mail » opens Twake Mail in a tab.
-     */
     mailComposer: mailComposer ?? null,
-    /**
-     * The service of the intent the page `/intents` serves, its requests made
-     * with the token of the stack of the workplace; rejects (`no_workplace`)
-     * without it.
-     */
     startIntentService: () => startIntentService(requestIntent),
-    /**
-     * Null without the stack of the workplace (D672): « Schedule a meeting »
-     * opens Twake Calendar in a tab.
-     */
     meetingScheduler: meetingScheduler ?? null,
-    /** Null without the stack of the workplace: Twake Tasks opens in a tab. */
     taskCreator: taskCreator ?? null,
-    /** Null without Twake Tasks and the Twake SSO: no card of a task. */
     taskReader: taskReader ?? null,
-    /** Null without Twake Tasks and the Twake SSO: a card of a task is read only. */
     taskEditor: taskEditor ?? null,
-    /** Null without Twake Drive: no card of a share. */
     driveShareReader: driveShareReader ?? null,
-    /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
-    /** GIFs through twake-common-proxy (D63); null without it. */
     gifs: gifs ?? null,
-    /** Calls the listener after any change, with what changed; returns the unsubscribe function. */
     subscribe: (listener: (changes: readonly Change[]) => void) =>
       chatRepository.subscribe(listener),
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
       finishNewRoom: makeFinishNewRoom(manage),
       moveToSpace: makeMoveToSpace(manage),
-      /** Null without a listener in the well-known (D74): no section. */
       channelSuggestions: suggestionsUserId
         ? {
             userId: suggestionsUserId,
@@ -756,7 +679,6 @@ export function createChatApp(deps: {
     messages: {
       fetchChatView,
       sendMessage: makeSendMessage({ messageSender, analytics }),
-      /** An e-mail shared from Twake Mail, posted in a room (contract C4). */
       shareMail: makeShareMail({
         messageSender,
         startDirectChat: makeStartDirectChat(manage),
@@ -840,7 +762,6 @@ export function createChatApp(deps: {
             ? { ...result, messages: renameHits(result.messages, names) }
             : result
       ),
-      /** Spotchat: the messages of every room this device has read. */
       searchAllMessages: named(
         makeSearchAllMessages({
           timelines,
@@ -850,7 +771,6 @@ export function createChatApp(deps: {
         }),
         renameHits
       ),
-      /** Polls (D54); null without them (tests). */
       createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
       votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
       endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
@@ -858,9 +778,7 @@ export function createChatApp(deps: {
       ...makeDriveSaves({ driveSaves }),
       sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
     },
-    /** The meetings associated with a room (lot 3 of Meetings in Chat). */
     meetings: makeRoomMeetings({ chatRepository, analytics }),
-    /** « Schedule message » (#1185); null without the port (tests). */
     scheduled: scheduledMessages
       ? makeScheduledMessages({ scheduledMessages, analytics })
       : null,
@@ -905,7 +823,6 @@ export function createChatApp(deps: {
       )
     },
     calls: {
-      /** Null without calls (tests): the screens hide the call button. */
       callControls:
         calls && callMedia
           ? makeCallControls({
@@ -923,18 +840,11 @@ export function createChatApp(deps: {
           : null
     },
     contacts: {
-      /**
-       * User id to the name the user gave that contact (D302); empty without
-       * ToM. The pills of mentions in messages read it.
-       */
       fetchContactNames: contactNames.read,
-      /** Null when the homeserver has no ToM server: the screens hide contacts. */
       searchContacts: directory
         ? makeSearchContacts({ directory, analytics })
         : null,
-      /** Null without ToM: no contacts screen to fill. */
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
-      /** Null without ToM: the person of Chat whose e-mail is the sender's. */
       findMailSender: directory ? makeFindMailSender({ directory }) : null,
       fetchPerson: directory
         ? remotePeople && ownUserId
@@ -956,7 +866,6 @@ export function createChatApp(deps: {
       inviteContact: directory
         ? makeInviteContact({ directory, analytics })
         : null,
-      /** Who sees the e-mail and phone of the user (D78); null without ToM. */
       fetchContactsVisibility: contactsVisibility
         ? makeFetchContactsVisibility({ contactsVisibility })
         : null,
@@ -965,22 +874,17 @@ export function createChatApp(deps: {
         : null
     },
     assistant: {
-      /** The assistant of the user (D27); null without ToM. */
       fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
-      /** ToM again, once the assistant left its room; null without ToM. */
       fetchMyBotAgain: botProvisioning
         ? makeFetchMyBotAgain({ botProvisioning })
         : null,
-      /** Asks for the identity of the assistant back (D27); null without ToM. */
       recoverMyAssistant: botProvisioning
         ? makeRecoverMyAssistant({ botProvisioning, analytics })
         : null,
-      /** Null without ToM: no assistant to keep at the top of the list. */
       fetchMyAssistantRoomId: botProvisioning
         ? makeFetchMyAssistantRoomId({ botProvisioning, roomManagement })
         : null,
       openMyAssistant,
-      /** Creates the assistant on request, then opens its room (D98). */
       activateMyAssistant:
         botProvisioning && openQuietly
           ? makeActivateMyAssistant({
@@ -989,7 +893,6 @@ export function createChatApp(deps: {
               analytics
             })
           : null,
-      /** Sends a message to the assistant, on request only (D74). */
       askAssistant: openQuietly
         ? makeAskAssistant({
             openMyAssistant: openQuietly,
@@ -998,14 +901,12 @@ export function createChatApp(deps: {
             analytics
           })
         : null,
-      /** Trusts the assistant again on new keys (D27); null without ToM. */
       watchMyAssistantKeys: botProvisioning
         ? makeWatchMyAssistantKeys({ botProvisioning, encryption })
         : null,
       inviteMyAssistant: botProvisioning
         ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })
         : null,
-      /** Asks the other member of an encrypted direct conversation first (D132). */
       requestMyAssistant: botProvisioning
         ? makeRequestMyAssistant({ botProvisioning, roomManagement, analytics })
         : null,
@@ -1016,7 +917,6 @@ export function createChatApp(deps: {
       removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
       ...makeDismissedQuestions({ accountPrefs, analytics }),
       ...makeQuestionPopups({ accountPrefs, analytics }),
-      /** The open yes/no question of the assistant room, live (D193); null without ToM. */
       watchQuestions:
         botProvisioning && assistantQuestions
           ? makeWatchQuestions({
@@ -1026,7 +926,6 @@ export function createChatApp(deps: {
               assistantQuestions
             })
           : null,
-      /** Whether the assistant suggests from channels (D139); null without ToM. */
       fetchSuggestions: assistantSuggestions
         ? makeFetchAssistantSuggestions({ assistantSuggestions })
         : null,
@@ -1047,7 +946,6 @@ export function createChatApp(deps: {
       ),
       discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
       fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
-      /** Whether the crypto verified a device: the badge of the assistant reads it. */
       fetchDeviceVerified: makeFetchDeviceVerified({ encryption }),
       verification: makeVerification({
         verification,
@@ -1058,31 +956,23 @@ export function createChatApp(deps: {
       removeDevice: makeRemoveDevice({ encryption, analytics }),
       renameDevice: makeRenameDevice({ encryption, analytics }),
       blockDevice: makeBlockDevice({ encryption, analytics }),
-      /** A device of the account this browser has not seen (D14). */
       watchNewDevices: makeWatchNewDevices({ encryption }),
       answerNewDevices: makeAnswerNewDevices({ analytics }),
-      /** The public key of this device, to compare it with what another client shows. */
       fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
       resetIdentity: makeResetIdentity({
         encryption,
         analytics,
         recoveryVault
       }),
-      /**
-       * The recovery key ToM keeps for the user (D14), to copy it; null without
-       * ToM. Never keep what it returns longer than the copy.
-       */
       fetchRecoveryKey: recoveryVault
         ? () => recoveryVault.fetchRecoveryKey()
         : null,
-      /** Whether that key still opens the secret storage (#1571); null without ToM. */
       checkKeptKey: recoveryVault
         ? makeCheckKeptKey({ encryption, recoveryVault })
         : null,
       verifyDevice: makeVerifyDevice({ encryption, analytics }),
       restoreHistory: makeRestoreHistory({ encryption, analytics }),
       setUpRecovery: makeSetUpRecovery({ encryption, analytics }),
-      /** Null without a vault (no ToM server): the user enters their key. */
       unlockDevice: recoveryVault
         ? makeUnlockDevice({ encryption, recoveryVault })
         : null
@@ -1121,7 +1011,6 @@ export function createChatApp(deps: {
       saveDoNotDisturb: makeSaveDoNotDisturb({ notificationRules }),
       subscribeDoNotDisturb: (listener: (isOn: boolean) => void) =>
         notificationRules.subscribeDoNotDisturb(listener),
-      /** The ring of a call reaches every device of the user (D106). */
       saveCallRingRule: () => notificationRules.saveCallRingRule(),
       saveAssistantRequestRule: () =>
         notificationRules.saveAssistantRequestRule(),
@@ -1131,7 +1020,6 @@ export function createChatApp(deps: {
         analytics
       }),
       showTestNotification: makeShowTestNotification({ notifier }),
-      /** Null without a push gateway: notifications need the tab open. */
       syncWebPush: webPush
         ? makeSyncWebPush({
             ...webPush,
@@ -1157,7 +1045,6 @@ export function createChatApp(deps: {
       saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics }),
       fetchComposerStyle: makeFetchComposerStyle({ accountPrefs }),
       saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics }),
-      /** When the user is told (D764); null: none. */
       fetchNotificationSchedule: () => accountPrefs.fetchNotificationSchedule(),
       saveNotificationSchedule: makeSaveNotificationSchedule({
         accountPrefs,
@@ -1168,31 +1055,24 @@ export function createChatApp(deps: {
     },
     profile: {
       trackProfileOpened: makeTrackProfileOpened({ analytics }),
-      /** The status of a person (D54); null without presence (tests). */
       fetchStatus: presence ? makeFetchStatus({ presence }) : null,
-      /** Online state and last activity of a person (profile panel). */
       fetchPresence: presence ? makeFetchPresence({ presence }) : null,
-      /** The end of the meeting a person is in now; null without ToM and the calendar. */
       fetchBusyUntil:
         directory && calendarAvailability
           ? makeFetchBusyUntil({ directory, calendarAvailability })
           : null,
-      /** Live statuses; the unsubscribe function. */
       subscribeStatuses: presence
         ? (listener: StatusListener) => presence.subscribe(listener)
         : null,
-      /** The person is on screen: read again until the unshow. */
       watchPresence: presence
         ? (userId: string, options?: { priority?: boolean }) =>
             presence.subscribeShown(userId, options)
         : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
       setPreset: presence ? makeSetPreset({ presence, analytics }) : null,
-      /** The presence follows Do not disturb (D652, D893); null without presence. */
       watchDoNotDisturbPresence: presence
         ? makeWatchDoNotDisturbPresence({ notificationRules, presence })
         : null,
-      /** The name and picture of the user (D239); null in tests. */
       fetchOwnProfile: ownProfile ? () => ownProfile.fetchProfile() : null,
       fetchOwnProfileEditable: ownProfile
         ? () => ownProfile.fetchEditable()
@@ -1202,26 +1082,20 @@ export function createChatApp(deps: {
         : null
     },
     settings: {
-      /** Null without an analytics endpoint: nothing to consent to. */
       analyticsConsent: consentStore
         ? makeAnalyticsConsent({ analytics, consentStore })
         : null,
-      /**
-       * The theme and language of the common settings (D38, D67): they win over
-       * the choices made on this device. Null without ToM or common settings.
-       */
       fetchSharedSettings: userSettings
         ? () => userSettings.fetchSettings()
         : null,
-      /** Where the user changes the common settings; null without the page. */
       commonSettingsUrl,
-      /** Null without a support contact in the well-known. */
       openSupport: supportContact
         ? makeOpenSupport({ supportContact, roomManagement, analytics })
         : null
     },
-    /** The bot accounts of the user (D946); null without the side service. */
-    bots: botAccounts ? lazyBots({ botAccounts, analytics }) : null,
+    bots: botAccounts
+      ? lazyBots({ botAccounts, accountPrefs, analytics })
+      : null,
     tracking: {
       trackPage: makeTrackPage({ analytics }),
       trackUiAction: makeTrackUiAction({ analytics }),
@@ -1230,5 +1104,4 @@ export function createChatApp(deps: {
   }
 }
 
-/** What the screens receive from the composition root, through a context. */
 export type ChatApp = ReturnType<typeof createChatApp>

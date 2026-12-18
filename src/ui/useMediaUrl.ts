@@ -14,13 +14,6 @@ import {
 } from './mediaWorker'
 import { chatKeys, MEDIA_GC_MS } from './queries'
 
-/**
- * A picture of the homeserver as a URL an <img> can show. With the media
- * worker in control, it is the media URL itself: the worker adds the token
- * and keeps the thumbnail (D528). Otherwise, or once that URL failed, the
- * media is fetched with the token and handed over as a blob. Null while
- * loading, without a picture, or when it fails.
- */
 export function useMediaUrl(
   mxcUrl: string | null,
   size: number,
@@ -41,9 +34,7 @@ export function useMediaUrl(
   const isStreamed = streamUrl !== null && !isStreamFailed(streamUrl)
   const { data } = useQuery({
     queryKey: chatKeys.mediaUrl(accountKey, mxcUrl, size, method),
-    // Not before the homeserver is known: it would download what streams
     enabled: mxcUrl !== null && origin !== undefined && !isStreamed,
-    // A picture does not change; its blob URL is revoked with the query
     staleTime: Infinity,
     gcTime: MEDIA_GC_MS,
     queryFn: async () => {

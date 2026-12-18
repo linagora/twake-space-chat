@@ -15,7 +15,6 @@ import {
 
 import { CozyIntentCallFrame } from './CozyIntentCallFrame'
 
-// How long Meet has to say it is ready (`onReadyToUse`)
 const READY_MS = 30_000
 
 const options: CallFrameOptions = {
@@ -142,7 +141,6 @@ describe('CozyIntentCallFrame keeps the contract of CallFrame', () => {
         frame.attach(container)
       },
       open: async (opened, on) => {
-        // A token that tells no room: the service cannot be addressed
         const asked = unreachable
           ? { ...opened, server: { ...opened.server, token: 'garbage' } }
           : opened

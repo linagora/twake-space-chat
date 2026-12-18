@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Performance, 2026-12-04: every message of a timeline mounted its hover
-// toolbar (some 600 React fibers and 50 DOM nodes each, 38 MB for a room of
-// 100 messages), hidden by CSS alone. The toolbar (Reply, « … », the quick
-// reactions of the hover) is there only for a message the reader engages
-// with: the pointer on it, the keyboard on or in it, or a menu of it open.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
@@ -20,7 +15,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    // A reaction is named after its emoji; the other labels are their keys
     t: (key: string, params?: { emoji?: string }) =>
       key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
     lang: 'en'
@@ -69,13 +63,11 @@ function renderTimeline(): void {
   )
 }
 
-/** The row of the message, as the timeline's keyboard reaches it. */
 const rowOf = (index: number): HTMLElement =>
   present(document.querySelectorAll<HTMLElement>('[data-message]')[index])
 
 const replyIn = (row: HTMLElement): HTMLElement | null =>
   within(row).queryByRole('button', { name: 'chat.reply' })
-// hidden: an open menu hides the page behind it from the accessibility tree
 const moreIn = (row: HTMLElement): HTMLElement | null =>
   within(row).queryByRole('button', { name: 'chat.actions', hidden: true })
 const quickIn = (row: HTMLElement): HTMLElement | null =>
@@ -155,7 +147,6 @@ describe('MessageItem, the toolbar is mounted for the message the reader engages
     const bar = rowOf(0).querySelector<HTMLElement>('[data-message-toolbar]')
     const buttons = within(present(bar)).getAllByRole('button')
     expect(buttons.length).toBeGreaterThanOrEqual(2)
-    // The keyboard is on this message alone
     expect(screen.getAllByRole('button', { name: 'chat.reply' })).toHaveLength(
       1
     )
@@ -169,7 +160,6 @@ describe('MessageItem, the toolbar is mounted for the message the reader engages
     expect(document.activeElement).toBe(buttons[buttons.length - 1])
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Home' })
     expect(document.activeElement).toBe(buttons[0])
-    // The toolbar stayed while the keyboard moved inside it
     expect(replyIn(rowOf(0))).not.toBeNull()
   })
 

@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25: in the Members tab of the room info, the role badge
-// of a member (« Owner », « Moderator », « Read only », « Invited ») is
-// aligned to the right edge of the row, at the same x whatever the length of
-// the name and of the Matrix id: it never follows the identity.
-//
-// jsdom lays nothing out: these specs read the styles a browser places the
-// badge with (something takes the free space before it). The equal right
-// edges, with and without the hover actions, are measured by
-// `e2e/tests/member-badge-align.e2e.ts`.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 
@@ -77,7 +68,6 @@ function setup(): void {
   const rooms = new InMemoryRoomManagement(ME)
   rooms.members.set(ROOM, MEMBERS)
   rooms.bannedMembers.set(ROOM, [])
-  // The owner looks: the others get their hover actions (remove)
   rooms.permissions.set(ROOM, {
     ...NO_PERMISSIONS,
     ownPowerLevel: 100,
@@ -99,9 +89,6 @@ function setup(): void {
   )
 }
 
-/** The badge is pushed to the right: its own `margin-left: auto`, or the
- * element before it in the row grows over the free space and may shrink
- * below its text (min-width 0), so a long name never moves the badge. */
 function pushedRight(badge: HTMLElement): {
   marginLeft: string
   before: { flexGrow: string; minWidth: string } | null
@@ -149,10 +136,6 @@ describe('RoomMembers, the role badge of a member', () => {
     expect(new Set(ways.map(way => JSON.stringify(way))).size).toBe(1)
   })
 
-  // The owner sees no action on their own row, a remove (and a ban) on the
-  // others: at rest those actions are hidden, and the badge stays at the same
-  // x in every row. Either they take no room at rest (out of the flow), or
-  // every row keeps the same room after its badge.
   it('keeps the badge at the same x in a row with hover actions and in one without', async () => {
     setup()
 
@@ -169,9 +152,6 @@ describe('RoomMembers, the role badge of a member', () => {
   })
 })
 
-/** How many elements after the badge take room in the flow of the row: an
- * element hidden by opacity or visibility still takes it, one positioned
- * out of the flow or not displayed does not. */
 function inFlowAfter(badge: HTMLElement): number {
   let count = 0
   for (

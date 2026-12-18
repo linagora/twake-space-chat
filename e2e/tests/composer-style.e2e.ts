@@ -1,9 +1,3 @@
-// The composer of the account (need of Clément, 2026-12-16): Settings ›
-// Appearance chooses between Modern (one row of small tools under the text,
-// the default) and Compact (one row: « + », the field holding the Scribe,
-// « Aa » and the smiley, then the round microphone or Send; replaces
-// Classic). The choice is kept in the account data and the composer follows it.
-// Written, not run here: the e2e run nightly (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -19,7 +13,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Alice's choice, as the server keeps it: her account data. */
 async function aliceComposerStyle(content?: object): Promise<unknown> {
   const token = await login('alice')
   const url = `${HOMESERVER}/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/account_data/${COMPOSER_STYLE}`
@@ -46,20 +39,17 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   screen
 }) => {
   await routeTwakeServices(browser)
-  // Another run may have left it on compact: start from the default
   await aliceComposerStyle({ style: 'new' })
   const name = `Composer style ${String(Date.now())}`
   const roomId = await createRoom(name, 'Which composer?')
   await signIn({ app, browser, screen })
   await openRoom({ screen }, name)
 
-  // Modern: « + » in the field, no Send while empty
   await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
   await expect(screen.getByTestId('composer-send')).toHaveCount(0)
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  // Two choices, Modern chosen, no Classic
   await expect(screen.getByTestId('composer-style-new')).toBeChecked()
   await expect(screen.getByTestId('composer-style-compact')).not.toBeChecked()
   await expect(screen.getByTestId('composer-style-classic')).toHaveCount(0)
@@ -72,8 +62,6 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   await screen.getByTestId('nav-chat').click()
   await openRoom({ screen }, name)
 
-  // Compact: one row, « + » outside the field, Scribe, « Aa » and the smiley
-  // inside it at its right, the microphone outside after it
   const input = screen.getByTestId('composer-input')
   const field = (await screen.getByTestId('composer-field').boundingBox())!
   const plus = (await screen.getByTestId('composer-attach').boundingBox())!
@@ -95,7 +83,6 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   expect(voice.height).toBe(field.height)
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
 
-  // One row: the round button is centred on the pill, not sunk below it
   const centreY = (box: { y: number; height: number }): number =>
     box.y + box.height / 2
   expect(
@@ -103,7 +90,6 @@ test('a user chooses the compact composer in Settings, types and sends from its 
     'the microphone is centred on the one-row field'
   ).toBeLessThanOrEqual(0.5)
 
-  // « Aa » opens the formats over the field, the icons of the row stay
   const aaBefore = (await screen
     .getByTestId('composer-formatting-toggle')
     .boundingBox())!
@@ -119,7 +105,6 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   await input.press('Escape')
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
 
-  // Several rows: the field grows upwards and the button stays at its bottom
   await input.fill('one')
   await input.press('Shift+Enter')
   await input.pressSequentially('two')
@@ -134,7 +119,6 @@ test('a user chooses the compact composer in Settings, types and sends from its 
   await input.fill('')
   await expect(screen.getByTestId('composer-voice')).toBeVisible()
 
-  // Type, Send takes the place of the microphone, send
   await input.fill('hello compact')
   await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
   await expect(screen.getByTestId('composer-send')).toBeVisible()
@@ -147,7 +131,6 @@ test('a user chooses the compact composer in Settings, types and sends from its 
     .poll(async () => (await bobReadsLastContent(roomId)).body)
     .toBe('hello compact')
 
-  // The choice survives a reload: it is in the account
   await browser.reload()
   await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-voice')).toBeVisible()
@@ -159,7 +142,6 @@ test('a user chooses the compact composer in Settings, types and sends from its 
     reloaded.x + 1
   )
 
-  // Back to Modern
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await expect(screen.getByTestId('composer-style-compact')).toBeChecked()
@@ -185,11 +167,9 @@ test('a user who chose Compact on another device finds it in the room', async ({
   }
   expect(await inField()).toBe(true)
 
-  // Another device chooses Compact: the open room follows, with no reload
   await aliceComposerStyle({ style: 'compact' })
   await expect.poll(inField, { timeout: 30_000 }).toBe(false)
 
-  // Back to the default for the tests that follow
   await aliceComposerStyle({ style: 'new' })
 })
 

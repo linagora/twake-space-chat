@@ -1,8 +1,3 @@
-// Local design system: a file the user is sending, shown at once at the end
-// of the timeline from the file itself (an image, the first frame of a video,
-// or the name and size of any other file), under a ring of its upload with
-// its percentage and a button to stop it, until the message arrives. One
-// that failed offers to try again or to drop it. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -19,22 +14,16 @@ import { PlayArrow } from '../icons'
 
 export interface OutgoingAttachmentProps {
   kind: 'image' | 'video' | 'file'
-  /** An object URL of the file; null for a file shown by its name. */
   src: string | null
-  /** The box of an image or a video, the size of the message it becomes. */
   width: number
   height: number
   name: string
-  /** « 2.4 MB ». */
   sizeLabel: string
-  /** 0 to 100 of the file going up, null before the first byte. */
   progress: number | null
   isFailed: boolean
   labels: {
-    /** « Sending the file… ». */
     sending: string
     cancel: string
-    /** « Not sent. ». */
     failed: string
     retry: string
     discard: string
@@ -42,14 +31,11 @@ export interface OutgoingAttachmentProps {
   onCancel: () => void
   onRetry: () => void
   onDiscard: () => void
-  /** « All on the left »: stands at the left edge of a flat row's content. */
   isStart?: boolean
 }
 
-// Room for the ring and the button over the picture
 const MIN_SIDE = 112
 
-/** A round button over a picture: white on a dark disc, readable on any image. */
 export const ON_PICTURE = {
   color: 'common.white',
   bgcolor: 'rgba(0, 0, 0, 0.5)',
@@ -59,7 +45,6 @@ export const ON_PICTURE = {
   }
 } as const
 
-/** The ring of the upload, its percentage inside. */
 export function ProgressRing({
   progress,
   label,
@@ -139,7 +124,6 @@ export function OutgoingAttachment({
         flexDirection: 'column',
         alignItems: isStart ? 'flex-start' : 'flex-end',
         gap: 0.5,
-        // px, not spacing units: the spec reads a computed length
         px: `${String(ROW_PADDING_PX)}px`,
         ...(isStart ? { pl: `${String(flatContentEdge(AVATAR_SIZE))}px` } : {}),
         py: 0.5
@@ -172,8 +156,6 @@ export function OutgoingAttachment({
         <Box
           sx={{
             position: 'relative',
-            // ponytail: a tiny picture grows to hold its ring and button,
-            // then shrinks to its size once sent
             width: Math.max(width, MIN_SIDE),
             height: Math.max(height, MIN_SIDE),
             maxWidth: '70%',
@@ -185,7 +167,6 @@ export function OutgoingAttachment({
           <Box
             component={kind === 'video' ? 'video' : 'img'}
             src={src}
-            // The first frame of a video, muted and never played here
             {...(kind === 'video'
               ? { muted: true, playsInline: true, preload: 'metadata' }
               : { alt: '' })}

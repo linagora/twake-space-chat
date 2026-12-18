@@ -9,8 +9,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// An icon button with no size is `medium`: its hover is 48 px, not the 56 px
-// of twake-mui that touched the edges of a bar (Clément, 2026-10-28)
 test('an icon button hovers in 48 px', async ({ app, browser, screen }) => {
   const stamp = String(Date.now())
   await createRoom(`Icon hover ${stamp}`, 'Hello')

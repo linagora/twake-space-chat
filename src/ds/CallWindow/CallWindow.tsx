@@ -1,8 +1,3 @@
-// Local design system: the window a call floats in (D571). Dragged by its
-// bar and resized by its edges, freely, up to the edges of the screen; its one
-// button opens a menu that does the same without dragging (WCAG 2.5.7). Its
-// bands stand in for it on a phone, and while the call is out of the tab.
-// Candidate for twake-ui.
 import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 
 import {
@@ -29,7 +24,6 @@ import {
 } from './windowDrag'
 import { IconAction } from '../IconAction/IconAction'
 
-/** A part of a small window, in fractions, to draw where an action leads. */
 export interface CallWindowMark {
   x: number
   y: number
@@ -40,9 +34,7 @@ export interface CallWindowMark {
 export interface CallWindowAction {
   id: string
   label: string
-  /** Its own picture, or the part of the window it stands for. */
   icon: ReactNode | CallWindowMark
-  /** A line above it: the actions of another kind. */
   startsGroup?: boolean
   onClick: () => void
 }
@@ -79,33 +71,15 @@ function MarkPicture({ mark }: { mark: CallWindowMark }): ReactElement {
 
 interface CallWindowProps extends WindowDragCallbacks {
   title: string
-  /** The name of the one button of the bar. */
   menuLabel: string
   menuIcon: ReactNode
   actions: readonly CallWindowAction[]
   rect: CallWindowRect
   children: ReactNode
-  /**
-   * The call is drawn by an element outside the window (D657), laid under it:
-   * the root and the body let it show and take the clicks; the bar, the edges
-   * and the menu stay the window's.
-   */
   clearBody?: boolean
   'data-testid'?: string
 }
 
-/**
- * The window a call floats in (D571): a bar to drag, eight edges to resize,
- * one button for its menu.
- *
- * How it works: the pointer is captured on the pressed part; at each move
- * `onDrag` answers where the window goes and `showAt` writes it to the DOM
- * through a ref, so React draws nothing during the drag (D629). On release
- * `onDone` hands the last rect to the parent, which commits it as `rect`.
- * An action of the menu that moves the window glides there (`useGlide`).
- *
- * Used by: FloatingCall (`CallInWindow`).
- */
 export function CallWindow({
   title,
   menuLabel,
@@ -120,13 +94,11 @@ export function CallWindow({
 }: CallWindowProps): ReactElement {
   const theme = useTheme()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  // Where the window stood when a menu action was chosen, until `rect` follows
   const glideFrom = useRef<CallWindowRect | null>(null)
   const { box, dragging } = useWindowDrag({
     rect,
     onDrag,
     onDone: (kind, next) => {
-      // A drag is no glide
       glideFrom.current = null
       onDone(kind, next)
     }
@@ -139,7 +111,6 @@ export function CallWindow({
       role="dialog"
       aria-label={title}
       data-testid={testId}
-      // Not in sx: it changes with each drag
       style={{
         left: rect.x,
         top: rect.y,
@@ -148,8 +119,6 @@ export function CallWindow({
       }}
       sx={{
         position: 'fixed',
-        // Over the windows of the threads and the corner player, under the
-        // menus and dialogs
         zIndex: theme.zIndex.drawer + 2,
         borderRadius: 3,
         boxShadow: 8,
@@ -158,8 +127,6 @@ export function CallWindow({
         color: theme.palette.common.white
       }}
     >
-      {/* The clip of the corners, inside: the edges of a finger reach past
-          the window */}
       <Box
         sx={{
           height: '100%',
@@ -182,7 +149,6 @@ export function CallWindow({
             cursor: 'move',
             userSelect: 'none',
             touchAction: 'none',
-            // The root is dark only without a frame under it
             backgroundColor: clearBody ? theme.palette.grey[900] : undefined,
             pointerEvents: 'auto'
           }}
@@ -196,14 +162,12 @@ export function CallWindow({
             aria-expanded={anchor !== null}
             data-testid="call-window-menu"
             size="small"
-            // The press of the button drags nothing
             onPointerDown={event => {
               event.stopPropagation()
             }}
             onClick={event => {
               setAnchor(event.currentTarget)
             }}
-            // Over the larger edges of a finger: they never take its press
             sx={{ color: 'inherit', position: 'relative', zIndex: 1 }}
           >
             {menuIcon}
@@ -271,15 +235,6 @@ export function CallWindow({
   )
 }
 
-/**
- * The call while it shows out of the tab (D618): a band that says so, with
- * the way back and the hang up, so the call is never out of reach.
- *
- * How it works: a status `Alert` of the theme, two controls in its action
- * slot; the band itself does nothing on a click, unlike `CallBand`.
- *
- * Used by: PipCall.
- */
 export function CallOutBand({
   label,
   icon,

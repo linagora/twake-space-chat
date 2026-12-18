@@ -1,4 +1,3 @@
-/** Who sees the e-mail and phone of the user in ToM (D78). */
 export type ContactsVisibility = 'private' | 'contacts' | 'public'
 
 export const CONTACTS_VISIBILITIES: readonly ContactsVisibility[] = [

@@ -1,6 +1,3 @@
-// The forum room: feedback of the users, each post a bug or an idea that
-// people vote for and the team gives a status. A post is the root of a
-// thread; what other clients show of it is its body.
 import { FORUM_POST_FIELD, FORUM_STATUS_TYPE } from './extensions'
 import { isRecord } from './json'
 
@@ -16,10 +13,8 @@ export const FORUM_STATUSES = [
 export type ForumStatus = (typeof FORUM_STATUSES)[number]
 
 export interface ForumPost {
-  /** Id of its root event. */
   id: string
   title: string
-  /** Null for a root written by another client. */
   kind: ForumKind | null
   body: string
   authorId: string
@@ -39,12 +34,10 @@ export interface NewForumPost {
 }
 
 export type ForumSort = 'votes' | 'recent'
-export type ForumFilter = 'all' | ForumKind | 'open'
+export type ForumFilter = 'all' | ForumKind | 'open' | 'closed'
 
-/** What the room needs to say who may set a status: the power levels. */
 export type PowerLevels = Readonly<Record<string, unknown>>
 
-/** The level a Matrix room asks for a state event it gives no level to. */
 const DEFAULT_STATE_LEVEL = 50
 const SIMILARITY_STEM = 5
 const SMALL_WORD = 5
@@ -57,7 +50,6 @@ function parseKind(value: unknown): ForumKind | null {
   return value === 'bug' || value === 'idea' ? value : null
 }
 
-/** A root as a post: its field when it has one, else its first line. */
 export function parseForumRoot(content: object): {
   title: string
   kind: ForumKind | null
@@ -74,14 +66,12 @@ export function parseForumRoot(content: object): {
   }
 }
 
-/** The content of the root of a post, as any client reads it. */
 export interface ForumPostContent {
   msgtype: string
   body: string
   [FORUM_POST_FIELD]: { title: string; kind: ForumKind }
 }
 
-/** The title on one line, the body « Title, blank line, text ». */
 export function buildForumPostContent(post: NewForumPost): ForumPostContent {
   const title = post.title.replace(/\s+/g, ' ').trim()
   const text = post.text.trim()
@@ -111,13 +101,13 @@ export function filterForumPosts(
   return posts.filter(post => {
     if (filter === 'all') return true
     if (filter === 'open') return post.status !== 'done'
+    if (filter === 'closed') return post.status === 'done'
     return post.kind === filter
   })
 }
 
 const stem = (word: string): string => word.slice(0, SIMILARITY_STEM)
 
-/** Lower case, no accent, cut to its first letters: « notifier » is « notifications ». */
 function stemsOf(text: string): string[] {
   return text
     .normalize('NFD')
@@ -128,10 +118,6 @@ function stemsOf(text: string): string[] {
     .map(word => (word.length < SMALL_WORD ? word : stem(word)))
 }
 
-/**
- * The posts close to what is being typed, to find a duplicate before posting.
- * With several words, two must match; small words never count.
- */
 export function findSimilarPosts(
   posts: readonly ForumPost[],
   query: string
@@ -150,7 +136,6 @@ function levelOf(value: unknown, fallback: number): number {
   return typeof value === 'number' ? value : fallback
 }
 
-/** Whether the user's level reaches the one the room asks for the status. */
 export function canSetForumStatus(
   levels: PowerLevels,
   userId: string

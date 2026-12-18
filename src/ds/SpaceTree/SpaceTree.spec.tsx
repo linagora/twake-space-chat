@@ -68,8 +68,6 @@ describe('SpaceTree', () => {
     expect(onPick).not.toHaveBeenCalled()
   })
 
-  // The audit of the real app: every row had padding-left 16px, the depth
-  // was lost. Read from the styles emotion injects (jsdom cascades them).
   it('indents a row more than its parent, level after level', () => {
     const deep: SpaceTreeItem[] = [
       { id: '!a', name: 'Alpha', depth: 0, isCurrent: false },
@@ -84,7 +82,6 @@ describe('SpaceTree', () => {
     const sorted = [...pads].sort((a, b) => a - b)
     expect(new Set(pads).size).toBe(3)
     expect(pads).toEqual(sorted)
-    // Each level steps in far enough to be seen, not by a hair
     const [p0, p1, p2] = pads
     if (p0 === undefined || p1 === undefined || p2 === undefined)
       throw new Error('expected three rows')
@@ -151,7 +148,6 @@ describe('SpaceTree', () => {
       expect(document.activeElement).toBe(none)
     })
 
-    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the tree
     it.each([
       ['Alt+↓', { key: 'ArrowDown', altKey: true }],
       ['Alt+↑', { key: 'ArrowUp', altKey: true }],
@@ -184,9 +180,6 @@ describe('SpaceTree', () => {
   })
 })
 
-// The app runs in <StrictMode> (src/app/main.tsx): in dev it unmounts and
-// remounts the effects once, and the focus trap of the dialog must not keep
-// the focus off the row the room is in.
 function OpenerAndDialog({ rows }: { rows: SpaceTreeItem[] }): ReactElement {
   const [isOpen, setOpen] = useState(false)
   return (
@@ -233,9 +226,6 @@ describe('SpaceTree in a dialog under StrictMode', () => {
   })
 })
 
-// D632: a name with no break (a bridged id, a long German word) never pushes
-// the row wider than its dialog. The name was bare text in the flex button:
-// an item that cannot shrink under its longest word.
 describe('SpaceTree, a name with no break', () => {
   const name = 'Benachrichtigungseinstellungen'.repeat(4)
 

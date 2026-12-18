@@ -1,8 +1,3 @@
-// A call is one line of the conversation (Clément, 2026-11-13): the caller's
-// client writes one event `app.twake.chat.call` when the call ends or the
-// ring lapses (custom name under `app.twake.*`, D418; in the clear, D108).
-// `toCallLine(content, isOwn)` reads its content for one reader: `isOwn` is
-// « the reader sent it » (the caller). Null for anything not a call event.
 import { CALL_LINE_TYPE, toCallLine } from './callLine'
 
 const ended = { intent: 'video', started_ts: 1_000, ended_ts: 61_000 }

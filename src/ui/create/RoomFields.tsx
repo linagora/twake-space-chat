@@ -11,7 +11,6 @@ import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 import { lengthHint } from '../lengthHint'
 import { useI18n } from '../useI18n'
 
-/** The picture and the name of a new room; the name says when it is missing. */
 export function NameFields({
   isGroup,
   name,
@@ -65,10 +64,6 @@ export function NameFields({
   )
 }
 
-/**
- * « Encrypted » (a group or a forum) and « Public »: one turns the other off,
- * a public room being in the clear.
- */
 export function AccessToggles({
   isGroup,
   isEncryptable,
@@ -111,7 +106,6 @@ export function AccessToggles({
   )
 }
 
-/** The topic of a new room. */
 export function TopicField({
   topic,
   onTopic

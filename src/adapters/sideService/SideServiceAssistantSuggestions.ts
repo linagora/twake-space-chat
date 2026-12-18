@@ -3,11 +3,6 @@ import { type AssistantSuggestions } from '@/application/ports/AssistantSuggesti
 import { isRecord } from '@/domain/json'
 import { type Result } from '@/domain/result'
 
-/**
- * The suggestions switch of the user at the harness (D139), through the side
- * service: `{ enabled }`, read and turned with an OpenID token of the user.
- * It needs no assistant.
- */
 export class SideServiceAssistantSuggestions implements AssistantSuggestions {
   readonly #url: string
   readonly #openId: OpenIdFetch

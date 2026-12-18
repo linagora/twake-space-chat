@@ -1,14 +1,10 @@
 /** @jest-environment jsdom */
-// Issue #1351 (D762): one Escape closes one thing, the innermost first. The
-// rule of who an Escape belongs to, alone: every case below is a sentence of
-// the need, asked of the page as a listener on the page asks it.
 import { claimsEscape, isEscapeClaimed, isFreeEscape } from './escapeKey'
 
 afterEach(() => {
   document.body.replaceChildren()
 })
 
-/** Puts on the page a chain of nested elements; answers them, outermost first. */
 function nest<Layers extends Record<string, string>[]>(
   ...layers: Layers
 ): { [Layer in keyof Layers]: HTMLElement } {
@@ -24,10 +20,6 @@ function nest<Layers extends Record<string, string>[]>(
   return made as { [Layer in keyof Layers]: HTMLElement }
 }
 
-/**
- * Presses a key on `target` and answers what a listener on the page is told:
- * whether `own` may take it.
- */
 function press(
   target: EventTarget,
   own: Element | null = null,
@@ -54,8 +46,6 @@ function press(
   return isFree
 }
 
-// Not typed as the init of a key: `keyCode` is deprecated, and Safari's only
-// sign of a composition on that key
 const SAFARI_COMPOSITION = { keyCode: 229 }
 const field = { 'data-field': '' }
 const menu = { role: 'menu' }
@@ -100,7 +90,6 @@ describe('an Escape nothing used yet (#1351)', () => {
     expect(press(target, null, { isComposing: true })).toBe(false)
   })
 
-  // WebKit bug 165004: Safari says `isComposing` false on that key
   it('is not free on the key of a composition as Safari reports it (keyCode 229)', () => {
     const [target] = nest(field)
 

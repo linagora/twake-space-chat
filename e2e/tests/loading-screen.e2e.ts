@@ -1,5 +1,3 @@
-// D-loading: the start of the app shows the animation of the Flutter loading
-// screen until the room list is there.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

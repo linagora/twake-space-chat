@@ -3,15 +3,6 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import { hasCommandModifier } from '../commandModifier'
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 
-/**
- * The word whose list Escape closed: `isDismissed(start)` says whether the
- * word starting there is that one, `dismiss(start)` closes it.
- *
- * It keeps the position and the trigger character (« @ », « # »…) found
- * there. The dismissal lasts while that character stays in place; once it is
- * erased or replaced (or the message sent) the state is dropped during
- * render, so that a trigger typed anew at the same place gets its list.
- */
 function useDismissal(text: string): {
   isDismissed: (start: number) => boolean
   dismiss: (start: number) => void
@@ -20,9 +11,6 @@ function useDismissal(text: string): {
     start: number
     mark: string
   } | null>(null)
-  // State adjusted during render, not in an Effect: « @ », emptied, « @ »
-  // ends on the same text as « @ » left alone, only the text in between
-  // tells them apart
   if (dismissed && text.charAt(dismissed.start) !== dismissed.mark) {
     setDismissed(null)
   }
@@ -34,14 +22,6 @@ function useDismissal(text: string): {
   }
 }
 
-/**
- * The suggestions of the word the caret is in, from the first trigger that
- * finds one. `apply` writes the text with the suggestion in; `onPicked`
- * hears the suggestions of a mention. Escape closes the list for the word
- * being typed only (`useDismissal`).
- *
- * Used by: Composer.
- */
 export function useSuggestions({
   triggers,
   text,
@@ -62,11 +42,9 @@ export function useSuggestions({
   suggestions: readonly ComposerSuggestion[]
   activeIndex: number
   pick: (suggestion: ComposerSuggestion, input?: 'keyboard' | 'pointer') => void
-  /** Arrows, Enter, Tab, Escape while the list shows; true: handled. */
   handleKey: (event: KeyboardEvent) => boolean
 } {
   const listId = useId()
-  // The text it was moved in: another text puts it back on the first
   const [active, setActive] = useState({ text, index: 0 })
   const { isDismissed, dismiss } = useDismissal(text)
   let found: {
@@ -98,7 +76,6 @@ export function useSuggestions({
       suggestion.run(query.start, caret, input)
       return
     }
-    // A command keeps its « / »: the text shows what the bot gets
     const inserted =
       suggestion.insert ??
       `${trigger.kind === 'command' ? '/' : ''}${suggestion.label} `
@@ -115,7 +92,6 @@ export function useSuggestions({
     const chosen = suggestions[activeIndex]
     if (!chosen || !query) return false
     const count = suggestions.length
-    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the list
     if (
       (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
       !hasCommandModifier(event)
@@ -135,8 +111,6 @@ export function useSuggestions({
     }
     if (event.key === 'Escape') {
       event.preventDefault()
-      // The list alone closes: a dialog around the composer (the caption of
-      // a photo) would close on it too, the photo and its caption lost
       event.stopPropagation()
       dismiss(query.start)
       return true

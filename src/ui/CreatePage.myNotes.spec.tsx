@@ -10,13 +10,6 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { CreatePage } from './CreatePage'
 
-/*
- * Need: « My notes (you) » (« Mes notes (vous) »), a room to message oneself,
- * is the first row of the Create page, before the contacts, with the avatar
- * of the user. Pressing it opens the notes room, made on the first press, the
- * same room on the next ones. A failure is told, nobody is taken anywhere.
- */
-
 const mockNavigate = jest.fn<undefined, [string]>()
 jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate,

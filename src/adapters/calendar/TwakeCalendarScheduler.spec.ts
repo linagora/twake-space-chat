@@ -9,16 +9,6 @@ import {
   TwakeCalendarScheduler
 } from './TwakeCalendarScheduler'
 
-/*
- * « Schedule a meeting » (D672): the form of Twake Calendar for a new event,
- * a cozy-stack intent (`CREATE io.cozy.calendar.events`, data
- * `{ attendees }`), that the stack of the workplace sends to Calendar, as the
- * composer of Twake Mail (D65). Calendar gives back the event created, or
- * null when the form was closed without saving (README of
- * twake-calendar-frontend, « Cozy-stack intents »).
- */
-
-/** The event as Calendar gives it once saved. */
 const EVENT = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -28,23 +18,17 @@ const EVENT = {
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://calendar.twake.app/events/uid-1',
-  // Every attendee, the organizer too (contract of 2026-11-20)
   attendees: [
     { email: 'alice@twake.app', name: 'Alice Martin' },
     { email: 'bob@twake.app', name: null }
   ]
 }
 
-/** What the stack answers to create(): the scheduler reads none of it */
 const INTENT: IntentDocument = {
   id: 'intent-1',
   attributes: { action: 'CREATE', type: 'io.cozy.calendar.events' }
 }
 
-/**
- * What the card of the meeting shows, as Chat gives it to the port; Calendar
- * gets it as `expected` and checks it before it answers
- */
 const CARD = { title: EVENT.title, start: EVENT.start }
 
 const DRAFT = { attendees: ['bob@twake.app', 'eve@twake.app'] }
@@ -60,10 +44,6 @@ interface StartOptions {
   onHideCross?: () => void
 }
 
-/**
- * cozy-interapp, its intent created at once; `start` shows the service,
- * played by `service` with the options Chat gave.
- */
 async function serviceIs(
   service: (options: StartOptions) => Promise<unknown>
 ): Promise<{ create: jest.SpyInstance; stop: jest.Mock }> {
@@ -83,13 +63,11 @@ async function serviceIs(
   return { create, stop }
 }
 
-/** A form of Calendar shown by cozy-interapp: its own stop, closed by the test. */
 interface ShownForm {
   stop: jest.Mock
   close: (result: unknown) => void
 }
 
-/** cozy-interapp, each form it shows open until the test closes it. */
 async function formsOfCalendar(): Promise<ShownForm[]> {
   const intents = await import('cozy-interapp')
   const forms: ShownForm[] = []
@@ -109,7 +87,6 @@ async function formsOfCalendar(): Promise<ShownForm[]> {
   return forms
 }
 
-/** Lets the steps of the stack and of cozy-interapp run. */
 async function settle(): Promise<void> {
   for (let tries = 0; tries < 10; tries += 1) {
     await new Promise(resolve => {
@@ -122,7 +99,6 @@ describe('TwakeCalendarScheduler', () => {
   const realFetch = global.fetch
 
   beforeEach(() => {
-    // Only what the SDK reads of a response
     global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
   })
 
@@ -145,7 +121,6 @@ describe('TwakeCalendarScheduler', () => {
     ).toBe(false)
   })
 
-  // As the Drive picker (Clément, 2026-11-11, « Se connecter comme Drive »)
   it('signs in to the Twake SSO by the hidden frame while its session lives, no popup', async () => {
     const silently = jest.fn(() => Promise.resolve())
     const scheduler = new TwakeCalendarScheduler(
@@ -215,7 +190,6 @@ describe('TwakeCalendarScheduler', () => {
     expect(create).toHaveBeenCalledWith('CREATE', 'io.cozy.calendar.events', {
       attendees: ['bob@twake.app', 'eve@twake.app']
     })
-    // Calendar hides the close button of Chat: it draws its own
     given.onHideCross?.()
     expect(onHideCross).toHaveBeenCalled()
   })
@@ -270,8 +244,6 @@ describe('TwakeCalendarScheduler', () => {
     ).resolves.toBeNull()
   })
 
-  // Calendar throws to its client when it cannot serve the intent: session
-  // ended, token or intent refused by the stack, data of another shape
   it('fails, and removes the frame, when Calendar cannot show its form', async () => {
     const { stop } = await serviceIs(() =>
       Promise.reject(new Error('session ended'))
@@ -320,7 +292,6 @@ describe('TwakeCalendarScheduler', () => {
     await expect(scheduling).resolves.toEqual(EVENT)
   })
 
-  // The dialog closed, then opened again at once
   it('closes the form opened again when the dialog closes again', async () => {
     const forms = await formsOfCalendar()
     const scheduler = signedIn()
@@ -349,7 +320,6 @@ describe('TwakeCalendarScheduler', () => {
   describe('when Calendar does not show', () => {
     let released = false
     let answer: (() => void) | null = null
-    // Letting it go before the exchange asks is as good as after
     const release = (): void => {
       released = true
       answer?.()
@@ -358,7 +328,6 @@ describe('TwakeCalendarScheduler', () => {
     beforeEach(() => {
       released = false
       answer = null
-      // The token exchange answers when the test lets it
       global.fetch = jest.fn(
         () =>
           new Promise(resolve => {
@@ -372,7 +341,6 @@ describe('TwakeCalendarScheduler', () => {
 
     it('gives up after 30 s and removes the frame', async () => {
       jest.useFakeTimers()
-      // Calendar never says it is ready nor answers
       const { stop } = await serviceIs(
         () => new Promise<never>(() => undefined)
       )
@@ -382,7 +350,6 @@ describe('TwakeCalendarScheduler', () => {
         DRAFT,
         quiet
       )
-      // Caught at once: the rejection comes while the timers run
       const failure = scheduling.then(
         () => null,
         (error: unknown) => error
@@ -461,7 +428,6 @@ describe('TwakeCalendarScheduler', () => {
         if (input.toString().endsWith('/auth/token_exchange')) {
           return stackAnswer(TOKEN_EXCHANGE)
         }
-        // POST /intents: answered when the test lets it
         return new Promise(resolve => {
           answerIntent = () => {
             resolve(
@@ -541,13 +507,6 @@ describe('TwakeCalendarScheduler', () => {
     })
   })
 
-  /*
-   * The answer of an invited reader (meeting card v2, 2026-11-20): « Yes » or
-   * « No » opens the event in Calendar, a second cozy-stack intent (`OPEN
-   * io.cozy.calendar.events`, data `{ uid, partstat }`), which sends that
-   * answer first and shows the event with every reply; it gives back the
-   * answer of the user when it closes, `{ partstat }`, or null.
-   */
   it('asks the stack for the event in Calendar with the answer, and gives the answer back', async () => {
     const { create } = await serviceIs(() =>
       Promise.resolve({ partstat: 'ACCEPTED' })
@@ -561,8 +520,6 @@ describe('TwakeCalendarScheduler', () => {
       )
     ).resolves.toBe('ACCEPTED')
 
-    // What the card shows goes along: Calendar sends the answer at once only
-    // when the event it finds is that one (« Vérifier puis envoyer », 2026-11-21)
     expect(create).toHaveBeenCalledWith('OPEN', 'io.cozy.calendar.events', {
       uid: 'uid-1',
       partstat: 'ACCEPTED',
@@ -633,7 +590,6 @@ describe('TwakeCalendarScheduler', () => {
     ).rejects.toThrow('not_signed_in')
   })
 
-  // A stack or a Calendar without the OPEN intent refuses it
   it('fails, and removes the frame, when Calendar cannot show the event', async () => {
     const { stop } = await serviceIs(() =>
       Promise.reject(new Error('no service for OPEN'))
@@ -665,12 +621,6 @@ describe('TwakeCalendarScheduler', () => {
     expect(forms[0]?.stop).toHaveBeenCalled()
   })
 
-  /*
-   * « Pick from my calendar » (Clément, 2026-12-03): the intent
-   * `PICK io.cozy.calendar.events` with no data shows Calendar's own list of
-   * events; it gives back the event chosen, as CREATE does, with its
-   * `recurrence` (null for a one-off), or null when closed without choosing.
-   */
   describe('picking an event of Calendar', () => {
     const SERIES = {
       rrule: 'FREQ=WEEKLY;BYDAY=MO',
@@ -783,7 +733,6 @@ describe('TwakeCalendarScheduler', () => {
       ).rejects.toThrow('not_signed_in')
     })
 
-    // The stack has no service for PICK today (manifest: CREATE, OPEN)
     it('fails, and removes the frame, when the stack has no PICK', async () => {
       const { stop } = await serviceIs(() =>
         Promise.reject(new Error('no service for PICK'))

@@ -2,8 +2,6 @@ import { answer } from '@/test/http'
 
 import { SideServiceBotAccounts } from './SideServiceBotAccounts'
 
-// D946: the bot accounts of the user at the side service, always with the
-// Authorization header of the Twake SSO (never the OpenID token of Matrix).
 const BOT = '@bot.alice.hermes:localhost'
 const ENCODED = encodeURIComponent(BOT)
 
@@ -26,7 +24,6 @@ describe('SideServiceBotAccounts', () => {
     global.fetch = realFetch
   })
 
-  /** The request number `index`, as the server sees it. */
   function sent(index = 0): {
     url: string
     method: string
@@ -205,6 +202,54 @@ describe('SideServiceBotAccounts', () => {
     })
   })
 
+  it('asks for a supervision device with POST /bots/:userId/supervision and reads its credentials', async () => {
+    fetchMock.mockResolvedValue(
+      answer(201, { accessToken: 'syt_sup', deviceId: 'SUPERVISION_AB12CD34' })
+    )
+
+    expect(await port.superviseBot(BOT)).toEqual({
+      ok: true,
+      accessToken: 'syt_sup',
+      deviceId: 'SUPERVISION_AB12CD34'
+    })
+    expect(sent()).toMatchObject({
+      url: `https://side/bots/${ENCODED}/supervision`,
+      method: 'POST',
+      authorization: 'Bearer sso-token'
+    })
+  })
+
+  it('says request_failed when the supervision answer has no credentials', async () => {
+    fetchMock.mockResolvedValue(
+      answer(201, { deviceId: 'SUPERVISION_AB12CD34' })
+    )
+
+    expect(await port.superviseBot(BOT)).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+  })
+
+  it.each([
+    [404, 'not_found'],
+    [429, 'rate_limited'],
+    [500, 'request_failed']
+  ])('maps a %i of the supervision to %s', async (status, error) => {
+    fetchMock.mockResolvedValue(answer(status, {}))
+
+    expect(await port.superviseBot(BOT)).toEqual({ ok: false, error })
+  })
+
+  it('asks for the sign-in when there is no token to send the supervision with', async () => {
+    authorization = null
+
+    expect(await port.superviseBot(BOT)).toEqual({
+      ok: false,
+      error: 'signin_required'
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['a 409 of an unknown errcode', { errcode: 'M_UNKNOWN' }],
     ['a 409 without errcode', { error: 'Conflict' }]
@@ -319,12 +364,16 @@ describe('SideServiceBotAccounts', () => {
     })
   })
 
-  it('sends nothing without a session of the Twake SSO', async () => {
+  it('sends nothing without a session of the Twake SSO, and says the sign-in is missing', async () => {
     authorization = null
 
     expect(await port.fetchBots()).toEqual({
       ok: false,
-      error: 'request_failed'
+      error: 'signin_required'
+    })
+    expect(await port.createBot({ slug: 'hermes', name: 'Hermes' })).toEqual({
+      ok: false,
+      error: 'signin_required'
     })
     expect(fetchMock).not.toHaveBeenCalled()
   })

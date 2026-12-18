@@ -7,8 +7,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { staticIdOr } from '../analyticsCapture'
 import { CallButton } from './CallEntry'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS: the
-// query of the page stands in for it
 let mockSearch = new URLSearchParams()
 let mockReplaced: boolean | undefined
 jest.mock('react-router', () => ({
@@ -79,8 +77,6 @@ describe('CallButton on ?call=start', () => {
   })
 })
 
-// Need of 2026-11-09 (every page viewed is tracked): `dialog_left` names a
-// dialog after the test id of its root on the body
 describe('the screen before the call', () => {
   test('names its dialog on its root', () => {
     renderAsked(false)

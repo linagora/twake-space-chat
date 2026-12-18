@@ -1,8 +1,3 @@
-// The Create flow takes the main view in place of the open room, the room
-// list beside it, and back returns to the room (D326, reverses D232); the
-// contacts are the rows of the Contacts tab, and the list has no « Browse
-// public groups ». The page takes the whole width of the main view (D340);
-// the fields of a form a centred column of 680 px (D361).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -32,14 +27,11 @@ test('a group is created in the main view, the room list beside it', async ({
 
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()
-  // The room list stays; the conversation gives its place to Create
   await expect(screen.getByTestId('room-list')).toBeVisible()
   await expect(screen.getByTestId('timeline')).toHaveCount(0)
   await expect(screen.getByTestId('create-contact').first()).toBeVisible({
     timeout: 30_000
   })
-  // The page fills the main view to its right edge, not a column in its
-  // centre (D340, updates D326)
   const edges = await browser.evaluate(() => {
     const list = document.querySelector('[data-testid="room-list"]')!
     const hub = document.querySelector('[data-testid="create-hub"]')!
@@ -51,7 +43,6 @@ test('a group is created in the main view, the room list beside it', async ({
   })
   expect(edges.gap).toBeLessThan(48)
   expect(edges.right).toBeLessThan(48)
-  // Back returns to the room
   await screen.getByTestId('create-back').click()
   await expect(
     screen.getByTestId('timeline').getByText(`Hello ${stamp}`)
@@ -59,15 +50,11 @@ test('a group is created in the main view, the room list beside it', async ({
 
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
-  // The steps of a group are in the centre, in place of the conversation;
-  // the room list is back at the left (workshop 1.3)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
   await expect(screen.getByTestId('timeline')).toHaveCount(0)
   await screen.getByTestId('create-group-next').click()
   await expect(screen.getByTestId('create-name')).toBeVisible()
-  // The page still fills the main view; its fields and button are a column
-  // of 680 px in its centre, the button at the right edge of it (D361)
   const form = await browser.evaluate(() => {
     const box = (id: string): DOMRect =>
       document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
@@ -116,9 +103,6 @@ test('a new group opens as soon as it exists, with the person picked', async ({
   await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
     timeout: 30_000
   })
-  // The person picked is invited behind the room: it joins the creator in
-  // the list of members. (An invitation that fails is not cheap to force
-  // from here: covered by the unit test of finishNewRoom.)
   await screen.getByTestId('header-more').click()
   await screen.getByTestId('menu-room-info').click()
   await screen.getByTestId('info-tab-members').click()
@@ -135,7 +119,6 @@ test('the Create page and its button follow twake-mui: primary light icons of 48
   await signIn({ app, browser, screen })
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()
-  // Each kind says what it is (D379)
   await expect(screen.getByTestId('create-group')).toContainText(
     'A conversation where everyone can participate.'
   )
@@ -194,7 +177,6 @@ test('in the dark theme, the icons of the Create page are not pale blue discs', 
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-group')).toBeVisible()
 
-  // The disc, over the page behind it: dark, and the icon readable on it
   const ratio = (): Promise<number> =>
     browser.evaluate(() => {
       const disc = document.querySelector(
@@ -239,7 +221,6 @@ test('people you already talk to are offered before any search, and the cross of
   screen
 }) => {
   await signIn({ app, browser, screen })
-  // A direct chat with the first contact makes that person someone talked to
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-contact').first()).toBeVisible({
     timeout: 30_000
@@ -255,8 +236,6 @@ test('people you already talk to are offered before any search, and the cross of
   const next = screen.getByTestId('create-group-next')
   await screen.getByTestId('create-people-option').first().click()
   await expect(next).toHaveText('Next (1)')
-  // Picking a person leaves the search ready for the next name (A10Y-3),
-  // and shows them in the strip of the people picked, in the footer
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
   await expect(
     screen
@@ -266,8 +245,6 @@ test('people you already talk to are offered before any search, and the cross of
   await screen.getByTestId('create-people-option').nth(1).click()
   await expect(next).toHaveText('Next (2)')
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(2)
-  // The cross sits on the top corner of the avatar, whole, never under the
-  // name where the strip cuts it (#935)
   const person = await screen
     .getByTestId('create-people-picked-person')
     .first()
@@ -279,12 +256,10 @@ test('people you already talk to are offered before any search, and the cross of
   const strip = await screen.getByTestId('create-people-picked').boundingBox()
   expect((cross?.y ?? 999) - (person?.y ?? 0)).toBeLessThan(8)
   expect(cross?.y ?? 0).toBeGreaterThanOrEqual(strip?.y ?? 999)
-  // The cross of the strip deselects one and gives the focus back to the search
   await screen.getByTestId('create-people-picked-remove').first().click()
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
   await expect(next).toHaveText('Next (1)')
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
-  // A search says what it found (#729, WCAG 4.1.3)
   await screen.getByTestId('create-people-search').fill('zzz-nobody')
   await expect(
     screen.getByRole('status').filter({ hasText: '0 people found' })
@@ -312,7 +287,6 @@ test('every creation flow has « Cancel » right before « Create », same size,
     await screen.getByTestId('create-cancel-button').click()
     await expect(screen.getByTestId('create-submit')).toHaveCount(0)
   }
-  // A group: « Next » has its « Cancel », then the second step goes back
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
   await expect(screen.getByTestId('create-group-next')).toBeVisible()

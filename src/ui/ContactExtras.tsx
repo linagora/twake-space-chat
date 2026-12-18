@@ -14,11 +14,6 @@ import { membersQuery, roomListQuery } from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
-/**
- * « Share contact »: the matrix.to link of the person to the sharing of the
- * system (Web Share API), or copied where the browser has none (Firefox
- * desktop).
- */
 export function ShareContactAction({
   userId,
   name
@@ -50,7 +45,6 @@ export function ShareContactAction({
           })
           return
         }
-        // A closed sheet rejects: nothing to report
         void navigator
           .share({ title: name, url })
           .then(() => {
@@ -67,7 +61,6 @@ export function ShareContactAction({
   )
 }
 
-/** The chats the user has in common with a person (`chatsInCommon`). */
 export function SharedChats({
   userId
 }: {

@@ -1,4 +1,3 @@
-// Needs the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient, Method } from 'matrix-js-sdk'
 
 import { makeUnlockDevice } from '@/application/useCases/unlockDevice'
@@ -16,10 +15,6 @@ const SECRETS = [
   'm.megolm_backup.v1'
 ]
 
-/**
- * What a reset cut short leaves on a real account (D271): an identity
- * published by a device gone since, no secret storage, no key backup.
- */
 async function strandAccount(): Promise<void> {
   await registerUser(HOMESERVER, USER, PASSWORD)
   const client = createClient({ baseUrl: HOMESERVER })
@@ -55,7 +50,6 @@ async function strandAccount(): Promise<void> {
   await gone.logout(true)
 }
 
-/** The account data of the user as the server holds it. */
 async function readAccountData(
   user: ChatUser,
   type: string
@@ -78,14 +72,11 @@ describe('the reset of a stranded identity on a real Synapse', () => {
   }, 60_000)
 
   afterAll(async () => {
-    // A verified device restores its backup in the background: let it end
     await new Promise(resolve => setTimeout(resolve, 2000))
     for (const user of users) user.chat.stop()
   })
 
   it('stores the new identity and the backup key in the secret storage, this device verified', async () => {
-    // The proof takes a while, as the SSO popup of the app does: meanwhile
-    // the sync brings the old identity, still the one the server publishes
     const stranded = await startUser(USER, {
       isNewDevice: true,
       proofDelayMs: 3000

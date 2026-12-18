@@ -18,11 +18,6 @@ export interface ChatRow {
   avatarUrl: string | null
 }
 
-/**
- * A titled card of chats, with the rows of the room list: avatar, one line
- * cut by an ellipsis, the whole row opens the chat. « Chats in common » of a
- * profile and the channels of a space.
- */
 export function ChatRows({
   title,
   rows,

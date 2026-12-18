@@ -1,6 +1,5 @@
 import { isRecord } from '@/domain/json'
 
-/** A number field of `m.room.power_levels`, 0 when absent. */
 export function readPowerLevel(
   powerLevels: Record<string, unknown>,
   key: string
@@ -9,11 +8,6 @@ export function readPowerLevel(
   return typeof value === 'number' ? value : 0
 }
 
-/**
- * Members may write `m.space.child` (D952): its own level, set and at most
- * `users_default`. No fallback to `events_default`, the spec uses
- * `state_default` for a state event.
- */
 export function membersMayAddChannels(
   powerLevels: Record<string, unknown>
 ): boolean {
@@ -26,10 +20,6 @@ export function membersMayAddChannels(
   )
 }
 
-/**
- * What it takes to send an event of `eventType`: rooms restrict events per
- * type or through the default level.
- */
 export function readEventPowerLevel(
   powerLevels: Record<string, unknown>,
   eventType: string

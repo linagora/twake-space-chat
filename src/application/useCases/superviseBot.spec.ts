@@ -1,10 +1,5 @@
 import { makeSuperviseBot } from './superviseBot'
 
-// D946: Settings › Bots hands Chat the SUPERVISION credentials of a new bot.
-// Chat adds the bot as an account (D373), sets its encryption up on that
-// device as a new account does (recovery key reserved in ToM, then saved),
-// and only then says « identity ready »: Settings may then ask for the
-// AGENT token. A bot whose identity is not ready must never be reported ready.
 const CREDENTIALS = {
   homeserverUrl: 'https://matrix.test',
   userId: '@bot.alice.hermes:test',
@@ -16,6 +11,10 @@ function setup(
   overrides: {
     add?: () => Promise<{ ok: true } | { ok: false; error: string }>
     unlock?: () => Promise<{ status: string }>
+    request?: () => Promise<
+      | { ok: true; accessToken: string; deviceId: string }
+      | { ok: false; error: string }
+    >
   } = {}
 ): {
   steps: string[]
@@ -26,6 +25,16 @@ function setup(
     addAccount: async credentials => {
       steps.push(`add ${credentials.userId} ${credentials.deviceId}`)
       return overrides.add ? overrides.add() : { ok: true }
+    },
+    requestSupervision: async userId => {
+      steps.push(`request ${userId}`)
+      return overrides.request
+        ? overrides.request()
+        : {
+            ok: true,
+            accessToken: 'syt_fresh',
+            deviceId: 'SUPERVISION_FRESH123'
+          }
     },
     unlockAccount: async userId => {
       steps.push(`unlock ${userId}`)
@@ -154,5 +163,94 @@ describe('supervising a new bot', () => {
     finishUnlock({ status: 'set_up' })
     await new Promise(resolve => setTimeout(resolve))
     expect(answered).toHaveBeenCalledWith({ ok: true })
+  })
+})
+
+describe('supervising a bot this page holds no credentials for', () => {
+  const BY_ID = {
+    homeserverUrl: CREDENTIALS.homeserverUrl,
+    userId: CREDENTIALS.userId
+  }
+
+  it('asks the side service for a supervision device, adds that account, unlocks it, and is ready', async () => {
+    const added: unknown[] = []
+    const supervise = makeSuperviseBot({
+      requestSupervision: () =>
+        Promise.resolve({
+          ok: true,
+          accessToken: 'syt_fresh',
+          deviceId: 'SUPERVISION_FRESH123'
+        }),
+      addAccount: credentials => {
+        added.push(credentials)
+        return Promise.resolve({ ok: true })
+      },
+      unlockAccount: () => Promise.resolve({ status: 'verified_from_vault' })
+    })
+
+    expect(await supervise(BY_ID)).toEqual({ ok: true })
+    expect(added).toEqual([
+      {
+        ...BY_ID,
+        accessToken: 'syt_fresh',
+        deviceId: 'SUPERVISION_FRESH123'
+      }
+    ])
+  })
+
+  it('asks nothing of the side service when it already holds credentials', async () => {
+    const { steps, supervise } = setup()
+
+    await supervise(CREDENTIALS)
+
+    expect(steps.some(step => step.startsWith('request'))).toBe(false)
+  })
+
+  it.each(['request_failed', 'not_found', 'rate_limited', 'signin_required'])(
+    'says identity_failed (retry offered), never not_supervised_here, when the side service answers %s, and adds nothing',
+    async error => {
+      const { steps, supervise } = setup({
+        request: () => Promise.resolve({ ok: false, error })
+      })
+
+      expect(await supervise(BY_ID)).toEqual({
+        ok: false,
+        error: 'identity_failed'
+      })
+      expect(steps).toEqual([`request ${BY_ID.userId}`])
+    }
+  )
+
+  it('says identity_failed when the request itself throws', async () => {
+    const { supervise } = setup({
+      request: () => Promise.reject(new Error('network'))
+    })
+
+    expect(await supervise(BY_ID)).toEqual({
+      ok: false,
+      error: 'identity_failed'
+    })
+  })
+
+  it('is not ready when the bot recovery key is not in the vault', async () => {
+    const { supervise } = setup({
+      unlock: () => Promise.resolve({ status: 'needs_key' })
+    })
+
+    expect(await supervise(BY_ID)).toEqual({
+      ok: false,
+      error: 'identity_failed'
+    })
+  })
+
+  it('says the limit is reached when the new account cannot be added', async () => {
+    const { supervise } = setup({
+      add: () => Promise.resolve({ ok: false, error: 'too_many_accounts' })
+    })
+
+    expect(await supervise(BY_ID)).toEqual({
+      ok: false,
+      error: 'too_many_accounts'
+    })
   })
 })

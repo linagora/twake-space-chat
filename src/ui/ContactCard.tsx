@@ -11,11 +11,6 @@ import { useComposeMail } from './MailCompose'
 import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
 
-/**
- * The white card of a person (Contact info, D188): Matrix id, phone and
- * e-mail (what ToM knows), each with its copy button, then `children` rows
- * (`PanelAction`).
- */
 export function ContactCard({
   userId,
   person: given,
@@ -23,7 +18,6 @@ export function ContactCard({
   children
 }: {
   userId: string
-  /** Already read by the caller (a profile reads it again at each opening). */
   person?: Contact | null
   extraSections?: PanelSection[]
   children?: ReactNode

@@ -20,7 +20,6 @@ function uploadOf(
   )
 }
 
-/** A state event of the room made of one flag or value, with an empty key. */
 export function changeRoomState(
   client: MatrixClient,
   roomId: string,
@@ -32,7 +31,6 @@ export function changeRoomState(
   })
 }
 
-/** The switch of D952: the power levels of the space, or `not_found`. */
 export function changeMembersAddChannels(
   client: MatrixClient,
   spaceId: string,

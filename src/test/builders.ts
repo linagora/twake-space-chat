@@ -3,7 +3,6 @@ import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { type ThreadSummary } from '@/domain/thread'
 
-/** A message of a stranger, sent; a spec overrides what it looks at. */
 export const aMessage = (overrides: Partial<Message> = {}): Message => ({
   id: '$1',
   senderId: '@a:t',
@@ -36,7 +35,6 @@ export const aRoom = (overrides: Partial<Room> = {}): Room => ({
   ...overrides
 })
 
-/** A thread with one reply by a stranger, which the user follows. */
 export const aThread = (
   overrides: Partial<ThreadSummary> = {}
 ): ThreadSummary => ({
@@ -50,7 +48,6 @@ export const aThread = (
   ...overrides
 })
 
-/** A post of a forum room with no vote and no reply; a spec overrides what it looks at. */
 export const aForumPost = (overrides: Partial<ForumPost> = {}): ForumPost => ({
   id: '$post',
   title: 'A post',

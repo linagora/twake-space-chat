@@ -5,12 +5,6 @@ import { type useConversationRoom } from './useConversationRoom'
 
 type Room = ReturnType<typeof useConversationRoom>
 
-/**
- * The card of a room that has little or nothing in it (created, joined, empty
- * direct room, assistant, broadcast): which card is decided by
- * `emptyCardForRoom`, the room's own data fills it.
- * Used by: ConversationPane.
- */
 export function ConversationCard({
   room,
   roomId,

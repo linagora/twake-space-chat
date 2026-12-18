@@ -6,10 +6,6 @@ interface Holder {
   steal: () => void
 }
 
-/**
- * Web Locks with `ifAvailable`, `steal` and the shared mode, as the store
- * lock asks them; a request that waits is tried again.
- */
 function fakeLocks(): Pick<LockManager, 'request'> {
   const held = new Map<string, Holder[]>()
   const request = (
@@ -24,7 +20,6 @@ function fakeLocks(): Pick<LockManager, 'request'> {
       (mode === 'shared' && holders.every(other => other.mode === 'shared'))
     if (!isFree && !options.steal) {
       if (options.ifAvailable) return Promise.resolve(callback(null))
-      // Waits its turn, as the browser queues it
       return new Promise(resolve => setTimeout(resolve, 0)).then(() =>
         request(name, options, callback)
       )
@@ -76,7 +71,6 @@ describe('holdStoreLock', () => {
   })
 
   it('keeps out a build that holds the lock of the homeserver alone', async () => {
-    // An older build names the lock after the homeserver only
     void navigator.locks.request(
       `twake-chat:${ALICE.homeserverUrl}`,
       {},
@@ -105,7 +99,6 @@ describe('holdStoreLock', () => {
 
     releaseAccount()
     await new Promise(resolve => setTimeout(resolve, 0))
-    // The lock of the homeserver was given back: both are free again
     expect(
       await holdStoreLock(ALICE, { ifAvailable: true }, jest.fn())
     ).not.toBe(null)
@@ -126,7 +119,6 @@ describe('holdStoreLock', () => {
     const onLost = jest.fn()
     await holdStoreLock(ALICE, { ifAvailable: true }, onLost)
 
-    // A later build steals the lock of the account alone
     void navigator.locks.request(
       `twake-chat:${ALICE.userId}`,
       { steal: true },

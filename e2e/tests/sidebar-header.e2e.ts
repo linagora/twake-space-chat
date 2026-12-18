@@ -6,9 +6,6 @@ import { signIn, untilUnlocked } from './flows'
 
 type Box = { x: number; y: number; width: number; height: number } | null
 
-// The top of the left column is one component in every tab (D343): going
-// from Contacts to Chat moves neither the title nor the search, in either
-// density
 test('the title and the search keep their place between Contacts and Chat', async ({
   app,
   browser,
@@ -24,7 +21,6 @@ test('the title and the search keep their place between Contacts and Chat', asyn
     await title.boundingBox(),
     await search.boundingBox()
   ]
-  // The width of the title follows its words: its left, top and height stay
   const place = ([t, s]: [Box, Box]): unknown => [
     t && { x: t.x, y: t.y, height: t.height },
     s
@@ -42,7 +38,6 @@ test('the title and the search keep their place between Contacts and Chat', asyn
 
   await compare()
 
-  // Compact: smaller, the same in both tabs
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('density-compact').click()
@@ -52,8 +47,6 @@ test('the title and the search keep their place between Contacts and Chat', asyn
   await screen.getByTestId('density-comfortable').click()
 })
 
-// One focus outline for the search of the room list: the blue line of the
-// whole pill, never a square ring around the input inside it
 test('a focused search draws its line around the pill, nothing around the input', async ({
   app,
   browser,

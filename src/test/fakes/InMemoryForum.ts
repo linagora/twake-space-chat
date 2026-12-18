@@ -6,10 +6,6 @@ import {
 } from '@/domain/forum'
 import { type Result } from '@/domain/result'
 
-/**
- * The forum rooms as the server keeps them: posts, the 👍 of each person, a
- * status per post. Every room it was given exists; any other is unknown.
- */
 export class InMemoryForum implements Forum {
   private readonly posts = new Map<string, ForumPost[]>()
   private readonly voters = new Map<string, Set<string>>()
@@ -23,7 +19,6 @@ export class InMemoryForum implements Forum {
     for (const room of rooms) this.posts.set(room, [])
   }
 
-  /** Another member votes, from their own device. */
   voteAs(userId: string, postId: string): void {
     const set = this.voters.get(postId) ?? new Set<string>()
     set.add(userId)
@@ -97,7 +92,6 @@ export class InMemoryForum implements Forum {
       return Promise.resolve({ ok: false, error: 'room_not_found' })
     }
     if (post) {
-      // As the server: the notice of the change is a reply of the thread
       this.clock += 1
       post.status = status
       post.replyCount += 1

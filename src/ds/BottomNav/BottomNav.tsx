@@ -1,10 +1,3 @@
-// Local design system: the bar at the bottom of the left column of the Twake
-// Chat frame, under the list, as the « bottom nav » of Library Twake: the
-// icon above its label, the current item on a grey pill with its filled
-// icon, in the grey of the others (D615), a blue badge for what waits, in a
-// ring of the page. An item without an action is shown disabled, never
-// hidden. The landmark around it belongs to ChatShell.
-// Candidate for twake-ui.
 import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
@@ -17,14 +10,10 @@ import { UnreadBadge } from '../RoomRow/RoomRow'
 export interface BottomNavItem {
   key: string
   icon: ReactNode
-  /** The icon of the current item, its filled form; `icon` without (D615). */
   selectedIcon?: ReactNode
   label: string
-  /** The section on screen: on the pill, `aria-current="page"`. */
   isSelected?: boolean
-  /** What waits there; nothing is drawn at 0. `isAlert`: red, it targets the user. */
   badge?: { count: number; label: string; isAlert?: boolean }
-  /** Absent: the item is disabled. */
   onClick?: (event: MouseEvent<HTMLElement>) => void
   'data-testid'?: string
 }
@@ -34,7 +23,6 @@ export function BottomNav({
 }: {
   items: readonly BottomNavItem[]
 }): ReactElement {
-  // CSS variables: the colours follow the light or dark scheme
   const palette = useTheme().vars.palette
   return (
     <Box
@@ -44,8 +32,6 @@ export function BottomNav({
         margin: 0,
         padding: 0,
         paddingTop: 1,
-        // Clear of the home indicator and of the rounded corners of a phone
-        // (viewport-fit=cover, D634); 0 elsewhere
         paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)',
@@ -65,8 +51,6 @@ export function BottomNav({
               flexDirection: 'column',
               gap: 0.5,
               borderRadius: 2,
-              // The same grey selected or not: the pill and the filled icon
-              // tell the current one (D615)
               color: palette.text.secondary,
               '&.Mui-disabled': { color: palette.text.disabled },
               '&.Mui-focusVisible': { outline: 2, outlineOffset: -2 },
@@ -99,9 +83,6 @@ export function BottomNav({
               {item.badge && item.badge.count > 0 ? (
                 <Box
                   component="span"
-                  // A 2 px ring of the page parts the pill from the icon;
-                  // `flex` makes the span as tall as the pill, the radius is
-                  // the pill's
                   sx={{
                     position: 'absolute',
                     top: -6,
@@ -122,8 +103,6 @@ export function BottomNav({
             </Box>
             <Typography
               variant="caption"
-              // Between words rather than cut, when the reader widens the
-              // spacing of the text (WCAG 1.4.12)
               sx={{
                 maxWidth: '100%',
                 color: 'inherit',

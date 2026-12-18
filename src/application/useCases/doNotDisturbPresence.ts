@@ -3,11 +3,6 @@ import { type Presence } from '@/application/ports/Presence'
 
 export type WatchDoNotDisturbPresence = () => () => void
 
-/**
- * The presence follows Do not disturb (D652) wherever the rule changes: it
- * is read once at start, then followed; the presence is told each change of
- * value only. Returns the stop.
- */
 export function makeWatchDoNotDisturbPresence(deps: {
   notificationRules: Pick<
     NotificationRules,

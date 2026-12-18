@@ -35,22 +35,13 @@ type FooterRoom = Pick<
   'view' | 'listedRoom' | 'isBroadcast' | 'messages'
 >
 
-/**
- * Under the conversation: the dialog that adds followers, the files going
- * up, « is typing » for a screen reader, and the bar that takes the place of
- * the composer (`footerOf`, domain). Put away while the call thread shows.
- *
- * Used by: ChatPane.
- */
 export function ChatPaneFooter({
   isHidden,
   addFollowers,
   footer,
   ...bar
 }: {
-  /** The call thread shows in place of the conversation. */
   isHidden: boolean
-  /** « Add followers », open (`useBroadcastFollowers`). */
   addFollowers: ReactElement | null
   footer: Footer | null
 } & FooterBarProps): ReactElement | null {
@@ -60,11 +51,9 @@ export function ChatPaneFooter({
   return (
     <>
       {addFollowers}
-      {/* The timeline runs under the footer wherever the composer floats (the `new` layout, any width, D930): the bar stays over it */}
       <OverTimeline isOver={isFloating}>
         {bar.composer.uploads.progress}
       </OverTimeline>
-      {/* The header shows it; a screen reader hears it */}
       <LiveStatus text={bar.composer.typingLabel ?? ''} />
       <FooterBar footer={footer} {...bar} />
     </>
@@ -102,12 +91,10 @@ function FooterBar({
   }
 }
 
-/** The name of the room as read: the blocked person's direct room. */
 function nameOf({ view }: FooterRoom): string {
   return view?.info.name ?? ''
 }
 
-/** The composer stays, disabled: its hint says why, or it awaits the room. */
 function DisabledFooter({
   kind,
   roomId,
@@ -125,8 +112,6 @@ function DisabledFooter({
       />
     )
   }
-  // The usual hint and the formats row, so that it is as tall as the real
-  // composer (Compact draws its second row over the field)
   return (
     <DisabledComposer
       placeholder={t('chat.composer')}
@@ -135,11 +120,6 @@ function DisabledFooter({
   )
 }
 
-/**
- * The composer, disabled: its hint says why (cannot post) or nothing (the
- * room is awaited). Not the real field, which mounts anew once the room is
- * there, so that its draft and its focus start as ever.
- */
 function DisabledComposer({
   placeholder,
   testId,
@@ -166,12 +146,6 @@ function DisabledComposer({
   )
 }
 
-/**
- * The composer, except in a supervised bot account (D946): there a bar says
- * the room is read only, and « Take over » shows the composer. The take-over
- * is kept per room (`takeOver.ts`), so the thread window and the menus of
- * its messages follow it; taking over one room never unlocks another.
- */
 function ComposerOrReadOnly(props: FooterBarProps): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -218,13 +192,10 @@ function RoomComposerField({
 }: FooterBarProps): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  // Opened from Spotchat: the caret goes to the message field even after a
-  // key, which otherwise leaves the focus on the title (D509)
   const isToCompose =
     (useLocation().state as { compose?: boolean } | null)?.compose === true
   const { listedRoom } = room
   const openScheduled = useOpenScheduled()
-  // The new composer: the conversation runs under it
   const isFloating = useIsFloating(useComposerStyle())
   return (
     <FloatingComposer isFloating={isFloating}>
@@ -280,16 +251,6 @@ function RoomComposerField({
   )
 }
 
-/**
- * The buttons under an empty broadcast channel (`useBroadcastActions`) and
- * the dialog its « Invite followers » opens.
- *
- * How it works: keeps the open state of the dialog here, in the pane, so
- * that it outlives the card (which moves as the conversation fills) and the
- * call thread, as it did when ChatPane kept it.
- *
- * Used by: ChatPane (the empty card and the footer).
- */
 export function useBroadcastFollowers(
   roomId: string,
   room: Pick<
@@ -300,7 +261,6 @@ export function useBroadcastFollowers(
   const { accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [isAdding, setIsAdding] = useState(false)
-  // Under an empty broadcast channel, framed or not
   const actions = useBroadcastActions({
     roomId,
     canInvite: room.permissions?.canInvite === true,

@@ -1,7 +1,3 @@
-// Local design system: a square action of the info panel, icon above its
-// label, as in the mockups (Mute, Search). The one row of actions of the
-// info of a room and of the profile of a person (D355). Candidate for
-// twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
@@ -14,9 +10,7 @@ export interface PanelTileProps {
   label: string
   isActive?: boolean
   disabled?: boolean
-  /** `anchor`: the tile, to open a menu beside it. */
   onClick: (anchor: HTMLElement) => void
-  /** The tile opens a menu: no pressed state then. */
   hasMenu?: boolean
   'data-testid'?: string
 }
@@ -45,23 +39,16 @@ export function PanelTile({
         flexDirection: 'column',
         gap: 0.5,
         minWidth: 0,
-        // Little side padding: « Rechercher » holds on one line at 360 px
         px: 0.25,
         py: isDense ? 1 : 1.5,
         borderRadius: 3,
-        // A white card on the grey of the panel, a blue icon, a dark label
-        // (Twake Chat mockup)
         color: 'primary.main',
         backgroundColor: isActive ? 'action.selected' : 'background.paper',
         [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
-        // On the paper of the page inside Twake Space (D158)
         'html[data-embedded] &': { border: 1, borderColor: 'divider' }
       }}
     >
       {icon}
-      {/* A label is one line, never hyphenated nor broken (D713, which
-          reverses the hyphens of the audit of 2026-11-09): the tile makes
-          room, or the locale is shorter */}
       <Typography
         variant="caption"
         sx={{
@@ -77,7 +64,6 @@ export function PanelTile({
   )
 }
 
-/** The tiles of the panel share its row, with a narrow gap and margin so that a label holds on one line. */
 export function PanelTiles({
   children
 }: {

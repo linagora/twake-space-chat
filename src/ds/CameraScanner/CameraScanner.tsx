@@ -1,5 +1,3 @@
-// Local design system: the camera, read for a QR code a few times a second
-// (`readQrCode`). Candidate for twake-ui.
 import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
@@ -15,14 +13,11 @@ export function CameraScanner({
   onError
 }: {
   label: string
-  /** The bytes of the first code read; the camera stops. */
   onCode: (code: Uint8Array) => void
-  /** No camera, or the user refused it. */
   onError: () => void
 }): ReactElement {
   const theme = useTheme()
   const videoRef = useRef<HTMLVideoElement>(null)
-  // The callbacks of the last render, so that the camera is opened once
   const callbacks = useRef({ onCode, onError })
   callbacks.current = { onCode, onError }
 

@@ -20,14 +20,6 @@ import { formatDay, formatTime } from './format'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * Calls `close` once, the first time `failed` is true.
- *
- * How it works: an Effect, since the failure is learnt from a query result
- * (TanStack Query v5 has no `onError` on `useQuery`); a ref remembers that it
- * ran, so that the double run of StrictMode or a later render never closes
- * twice. Used by: MessageVersionsDialog.
- */
 function useCloseOnceFailed(failed: boolean, close: () => void): void {
   const closed = useRef(false)
   useEffect(() => {
@@ -37,11 +29,6 @@ function useCloseOnceFailed(failed: boolean, close: () => void): void {
   }, [failed, close])
 }
 
-/**
- * The « Edit history » of a message, newest first. It closes with a toast
- * when the history cannot be loaded, or comes back empty (the server no
- * longer knows the message). Used by: MessageDialogs.
- */
 export function MessageVersionsDialog({
   roomId,
   message,
@@ -51,7 +38,6 @@ export function MessageVersionsDialog({
   roomId: string
   message: Message
   onClose: () => void
-  /** The error to show when the history cannot be loaded. */
   onFailed: (problem: string) => void
 }): ReactElement {
   const { t, lang } = useI18n()

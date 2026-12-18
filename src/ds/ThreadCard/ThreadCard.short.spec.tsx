@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Short screen mode, PR 1 (need of 2026-12-02, point 3): the row of a thread is
-// 28 px tall instead of 41 (8 + 24 + 8 + its line). The exact height needs a
-// layout: it is measured in `e2e/tests/short-screen-messages.e2e.ts`. What
-// jsdom can say: the row takes less padding, and it is the same button.
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 
 import { DensityProvider } from '@/ds/Density/Density'
@@ -29,7 +25,6 @@ function renderCard(isShort: boolean, isCompact: boolean): jest.Mock {
 
 const row = (): HTMLElement =>
   screen.getByRole('button', { name: /3 comments/ })
-/** What sets the height of the row, as declared (jsdom does not resolve spacing). */
 const paddings = (): string[] => {
   const style = getComputedStyle(row())
   return [style.paddingTop, style.paddingBottom, style.height, style.maxHeight]

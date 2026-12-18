@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// What a message of a room sends to the Drive of the user (Clément,
-// 2026-12-10): « Save to Drive » goes through the UPLOAD intent of Twake
-// Drive, local-files shape, never through the files API of the stack. The
-// files reach the service at the handshake (`sendData` of cozy-interapp,
-// which replaces the data of the intent before `ready`): a `File` cannot go
-// through the JSON of the stack.
 import { waitFor } from '@testing-library/react'
 import Intents from 'cozy-interapp'
 
@@ -24,31 +18,20 @@ type Outcome =
   // cozy-interapp resolves a cancel with null
   | { cancelled: true }
 
-/** The Drive of the fake: what it received, what it answers. */
 class FakeDrive {
-  /** The documents `done` resolves with; or the error of the intent. */
   outcome: Outcome = { done: [] }
-  /** Answers per intent, from the data it was created with; default: `outcome`. */
   respond: ((action: string, data: unknown) => Outcome) | undefined
-  /** Every intent created, in order. */
   creates: { action: string; doctype: string; data: unknown }[] = []
-  /** The options Chat gave `start` (cozy-interapp's `onReadyToUse`). */
   startOptions: { onReadyToUse?: () => void }[] = []
-  /** The service says `readyToUse` as soon as it is shown. */
   isReadyAtOnce = false
-  /** Whether the element the intent was started in was hidden. */
   hiddenAtStart: boolean | undefined
   action: unknown
   doctype: unknown
   createData: unknown
-  /** The data the service gets at the handshake: the last one sent, or the one of the intent. */
   handshake: Handshake | undefined
   requests: string[] = []
-  /** What the frame left in the page once the intent settled. */
   elements: HTMLElement[] = []
-  /** The service never answers: the intent stays open until it is stopped. */
   isOpenEnded = false
-  /** How many started intents were stopped. */
   stops = 0
 
   install(): () => void {
@@ -83,9 +66,7 @@ class FakeDrive {
             this.hiddenAtStart = element.hidden === true
             const settled = new Promise((resolve, reject) => {
               if (this.isOpenEnded) return
-              // The service answers once the caller had its turn to hand the data
               setTimeout(() => {
-                // Like uploadFiles.js of Drive: `references`, when present, has one entry per file
                 const { references, files } = this.handshake ?? {}
                 if (
                   this.action === 'UPLOAD' &&
@@ -229,8 +210,6 @@ describe('TwakeDriveFiles.saveFile', () => {
   })
 })
 
-// See in Drive (Clément, 2026-12-10): the save gives Drive a reference, the
-// event id of the message, and Drive finds the file again through LOOKUP.
 const EVENT = '$abc_DEF-123'
 
 describe('TwakeDriveFiles.saveFile, reference and file id', () => {
@@ -559,7 +538,6 @@ describe('TwakeDriveFiles.openFile', () => {
   })
 })
 
-/** What `pending` resolves to, or 'pending' when it has not settled after 200 ms. */
 async function settledWithin<T>(pending: Promise<T>): Promise<T | 'pending'> {
   return Promise.race([
     pending,
@@ -574,7 +552,6 @@ async function settledWithin<T>(pending: Promise<T>): Promise<T | 'pending'> {
 describe('TwakeDriveFiles.organizeFile', () => {
   let drive: FakeDrive
   let restore: () => void
-  // The box of the dialog of Chat: the picker of Drive shows in it, as the viewer
   let container: HTMLElement
   const MOVED = {
     _id: 'file-1',

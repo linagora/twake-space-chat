@@ -15,11 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SettingsScreen } from './SettingsScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Settings › Shortcuts (Clément, 2026-11-20): a section of its own, right
- * after « Appearance », at /settings/shortcuts.
- */
-
 let mockSection: string | undefined
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({

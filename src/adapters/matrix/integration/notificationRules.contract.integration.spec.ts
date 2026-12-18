@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { PushRuleKind, RuleId } from 'matrix-js-sdk'
 
 import { describeNotificationRulesContract } from '@/application/ports/contracts/NotificationRules.contract'
@@ -13,8 +12,6 @@ describe('MatrixNotificationSettings', () => {
     for (const user of users) user.chat.stop()
   })
 
-  // A new user for each case, so that the rule starts off; the other device
-  // of the same user plays the other client (Element, a phone)
   let count = 0
   describeNotificationRulesContract(async () => {
     count += 1

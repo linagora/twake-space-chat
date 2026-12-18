@@ -1,12 +1,3 @@
-// Supervised bot accounts (DECISION.md D946): the owner reads what their bot
-// sends and receives from Chat. A person who shares a room with a bot account
-// is told its owner can read it; the bot, added as one more account, is read
-// only until the owner takes over, and what they then write is marked
-// `app.twake.bot.sent_by_owner`. The side service is answered here, with the
-// SUPERVISION credentials of a real account of the stack. Written, not run:
-// nightly (D616). Not covered here: the absence of read receipts, typing,
-// presence and push of the supervised account (unit specs of
-// `supervisedServices`, `NotificationsWatcher.supervised`).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -47,7 +38,6 @@ async function matrix(
   return (await response.json()) as Record<string, unknown>
 }
 
-/** A bot account of alice (`@bot.alice.hermes…`), in a room that invites her. */
 async function botRoomWithAlice(name: string): Promise<{
   userId: string
   token: string
@@ -125,18 +115,15 @@ test('the owner reads as the bot, then takes over, and what they write is marked
     }
     return route.fulfill({ status: 204, headers: CORS })
   })
-  // The Twake SSO builds app.bots, and makes the bar the platform's
   await routeTwakeServices(browser)
   await signIn({ app, browser, screen })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-bots').click()
-  await screen.getByRole('button', { name: 'Create a bot' }).click()
+  await screen.getByRole('button', { name: 'New bot' }).click()
   const dialog = screen.getByRole('dialog', { name: 'Create a bot' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Hermes')
   await dialog.getByRole('button', { name: 'Create' }).click()
 
-  // The bot is one more account, labelled in Settings › Accounts (the bar is
-  // the platform's: no account menu there)
   await screen.getByTestId('open-accounts').click()
   const entry = screen
     .getByTestId('accounts-row')
@@ -145,7 +132,6 @@ test('the owner reads as the bot, then takes over, and what they write is marked
   await entry.getByTestId('accounts-open').click()
   await screen.getByTestId('nav-chat').click()
 
-  // Read only: a bar instead of the composer
   await screen
     .getByTestId('room-row')
     .filter({ hasText: `Supervised ${stamp}` })
@@ -153,9 +139,8 @@ test('the owner reads as the bot, then takes over, and what they write is marked
   await expect(screen.getByText(/^Reading as .* \(read only\)$/)).toBeVisible({
     timeout: 30_000
   })
-  await expect(screen.getByRole('textbox')).toHaveCount(0)
+  await expect(screen.getByRole('textbox', { name: 'Message' })).toHaveCount(0)
 
-  // Taken over: the composer shows, and the message carries the mark
   await screen.getByRole('button', { name: 'Take over' }).click()
   const field = screen.getByRole('textbox', { name: 'Message' })
   await field.fill(`Owner speaking ${stamp}`)

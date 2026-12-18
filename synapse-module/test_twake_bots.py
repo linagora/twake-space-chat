@@ -318,6 +318,16 @@ class FakeApi:
         self.userinfo = {}
         self.userinfo_calls = []
         self.http_client = SimpleNamespace(post_json_get_json=self.post_json_get_json)
+        self.account_data = {}
+        self.account_rules = {}
+        # No private store (`_hs`): the module may only use the public ModuleApi
+        self.account_data_manager = SimpleNamespace(get_global=self.get_global)
+
+    async def get_global(self, user_id, data_type):
+        return self.account_data.get((user_id, data_type))
+
+    def register_account_data_callbacks(self, **callbacks):
+        self.account_rules.update(callbacks)
 
     def register_spam_checker_callbacks(self, **callbacks):
         self.spam.update(callbacks)
@@ -463,6 +473,252 @@ class Entering(unittest.TestCase):
         self.assertEqual(
             run(api.spam["user_may_invite"](ALICE, BOB, "!far:other.org")), NOT_SPAM
         )
+
+
+SCOPES = "app.twake.bot.scopes"
+ELSEWHERE = "!elsewhere:example.com"
+
+
+def scoped(api, scopes):
+    api.account_data[(ALICE, SCOPES)] = scopes
+
+
+class ScopedEntering(unittest.TestCase):
+    """The owner limits a bot to chosen rooms, in their account data (D946)."""
+
+    def rooms(self):
+        return {ROOM: state(member(ALICE)), ELSEWHERE: state(member(ALICE))}
+
+    def join(self, api, bot, room):
+        return run(api.spam["user_may_join_room"](bot, room, True))
+
+    def invite(self, api, bot, room):
+        return run(api.spam["user_may_invite"](ALICE, bot, room))
+
+    def test_a_scoped_bot_joins_a_room_listed(self):
+        bots, api = build(self.rooms())
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.join(api, HELPER, ROOM), NOT_SPAM)
+
+    def test_a_scoped_bot_is_invited_to_a_room_listed(self):
+        bots, api = build(self.rooms())
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.invite(api, HELPER, ROOM), NOT_SPAM)
+
+    def test_a_scoped_bot_does_not_join_a_room_not_listed_though_its_owner_is_there(self):
+        bots, api = build(self.rooms())
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.join(api, HELPER, ELSEWHERE), FORBIDDEN)
+
+    def test_a_scoped_bot_is_not_invited_to_a_room_not_listed(self):
+        bots, api = build(self.rooms())
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.invite(api, HELPER, ELSEWHERE), FORBIDDEN)
+
+    def test_a_listed_room_without_the_owner_is_still_refused(self):
+        bots, api = build({ROOM: state(member(BOB))})
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.join(api, HELPER, ROOM), FORBIDDEN)
+
+    def test_a_bot_absent_from_the_map_keeps_the_rule_of_all_the_rooms_of_its_owner(self):
+        bots, api = build(self.rooms())
+        scoped(api, {OTHER_BOT: {"rooms": []}})
+        self.assertEqual(self.join(api, HELPER, ROOM), NOT_SPAM)
+        self.assertEqual(self.join(api, HELPER, ELSEWHERE), NOT_SPAM)
+
+    def test_without_the_account_data_the_rule_is_unchanged(self):
+        bots, api = build(self.rooms())
+        self.assertEqual(self.join(api, HELPER, ROOM), NOT_SPAM)
+
+    def test_the_limit_of_one_bot_does_not_bind_another_bot_of_the_owner(self):
+        bots, api = build(self.rooms())
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.join(api, OTHER_BOT, ELSEWHERE), NOT_SPAM)
+
+    def test_an_empty_list_refuses_every_room(self):
+        bots, api = build(self.rooms())
+        scoped(api, {HELPER: {"rooms": []}})
+        self.assertEqual(self.join(api, HELPER, ROOM), FORBIDDEN)
+        self.assertEqual(self.invite(api, HELPER, ROOM), FORBIDDEN)
+
+    def test_an_entry_without_a_list_of_rooms_refuses_every_room(self):
+        bots, api = build(self.rooms())
+        scoped(api, {HELPER: {}})
+        self.assertEqual(self.join(api, HELPER, ROOM), FORBIDDEN)
+
+    def test_only_the_account_data_of_the_owner_counts(self):
+        bots, api = build(self.rooms())
+        api.account_data[(BOB, SCOPES)] = {HELPER: {"rooms": []}}
+        self.assertEqual(self.join(api, HELPER, ROOM), NOT_SPAM)
+
+    def test_a_person_is_never_limited(self):
+        bots, api = build(self.rooms())
+        scoped(api, {ALICE: {"rooms": []}, BOB: {"rooms": []}})
+        self.assertEqual(self.join(api, BOB, ROOM), NOT_SPAM)
+        self.assertEqual(self.invite(api, BOB, ELSEWHERE), NOT_SPAM)
+        self.assertEqual(self.join(api, ALICE, ELSEWHERE), NOT_SPAM)
+
+
+class ScopeChanged(unittest.TestCase):
+    """The owner changes the limit: the side service is told, it makes the bots leave."""
+
+    URL = "https://side.example.com/_twake/bots/scope-changed"
+    SCOPES_NOW = {HELPER: {"rooms": [ROOM]}, OTHER_BOT: {"rooms": []}}
+
+    def update(self, api, user=ALICE, kind=SCOPES, room_id=None, content=None):
+        content = self.SCOPES_NOW if content is None else content
+        run(api.account_rules["on_account_data_updated"](user, room_id, kind, content))
+
+    def build(self):
+        bots, api = build()
+        return api
+
+    def test_the_callback_is_registered(self):
+        self.assertIn("on_account_data_updated", self.build().account_rules)
+
+    def test_the_side_service_hears_of_the_new_scopes_with_the_hs_token(self):
+        api = self.build()
+        self.update(api)
+        self.assertEqual(
+            api.posts,
+            [
+                (
+                    self.URL,
+                    {"owner": ALICE, "scopes": self.SCOPES_NOW},
+                    {b"Authorization": [b"Bearer hs-secret"]},
+                )
+            ],
+        )
+
+    def test_the_content_of_the_update_is_what_is_sent(self):
+        api = self.build()
+        self.update(api, content={})
+        self.assertEqual(api.posts[0][1], {"owner": ALICE, "scopes": {}})
+
+    def test_a_slash_at_the_end_of_the_url_changes_nothing(self):
+        bots, api = build(config={**CONFIG, "side_service_url": "https://side.example.com/"})
+        self.update(api)
+        self.assertEqual([post[0] for post in api.posts], [self.URL])
+
+    def test_the_module_leaves_no_room_itself_and_touches_no_private_api(self):
+        api = self.build()
+        scoped(api, self.SCOPES_NOW)
+        self.update(api)  # the fake has no `_hs`: touching it would raise
+        self.assertEqual(api.memberships, [])
+
+    def test_another_account_data_type_calls_nothing(self):
+        api = self.build()
+        self.update(api, kind="m.direct")
+        self.assertEqual(api.posts, [])
+
+    def test_the_account_data_of_a_room_calls_nothing(self):
+        api = self.build()
+        self.update(api, room_id=ROOM)
+        self.assertEqual(api.posts, [])
+
+    def test_a_bot_cannot_set_its_own_limit(self):
+        api = self.build()
+        self.update(api, user=HELPER)
+        self.assertEqual(api.posts, [])
+
+    def failing(self, failures):
+        api = self.build()
+        calls, waits = [], []
+
+        async def post_json_get_json(uri, post_json, headers=None):
+            calls.append(uri)
+            if len(calls) <= failures:
+                raise RuntimeError("side service down")
+            return {}
+
+        async def sleep(seconds):
+            waits.append(seconds)
+
+        api.http_client = SimpleNamespace(post_json_get_json=post_json_get_json)
+        with mock.patch("asyncio.sleep", sleep):
+            self.update(api)
+        return calls, waits
+
+    def test_a_failed_call_is_tried_again_and_stops_once_it_works(self):
+        calls, waits = self.failing(2)
+        self.assertEqual((len(calls), len(waits)), (3, 2))
+
+    def test_it_tries_three_times_then_gives_up_without_raising(self):
+        calls, waits = self.failing(10)
+        self.assertEqual((len(calls), len(waits)), (3, 2))
+
+    def test_a_call_that_works_waits_for_nothing(self):
+        calls, waits = self.failing(0)
+        self.assertEqual((len(calls), waits), (1, []))
+
+
+class BotWritesOutsideItsScope(unittest.TestCase):
+    """The eviction is asynchronous: until it ran, a bot outside its scope sends nothing."""
+
+    def check(self, api, event):
+        return run(api.spam["check_event_for_spam"](event))
+
+    def sent(self, sender, room_id=ROOM, kind="m.room.message", content=None, **more):
+        return SimpleNamespace(
+            type=kind, sender=sender, room_id=room_id, content=content or {"body": "hi"}, **more
+        )
+
+    def test_the_callback_is_registered(self):
+        bots, api = build()
+        self.assertIn("check_event_for_spam", api.spam)
+
+    def test_a_scoped_bot_writes_in_a_room_listed(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.check(api, self.sent(HELPER)), NOT_SPAM)
+
+    def test_a_scoped_bot_is_refused_in_a_room_not_listed(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": [ROOM]}})
+        self.assertEqual(self.check(api, self.sent(HELPER, ELSEWHERE)), FORBIDDEN)
+
+    def test_a_bot_limited_to_nowhere_is_refused_everywhere(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": []}})
+        self.assertEqual(self.check(api, self.sent(HELPER)), FORBIDDEN)
+
+    def test_state_events_and_reactions_are_refused_too(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": []}})
+        for kind in ("m.reaction", "m.room.topic", "m.room.member"):
+            ev = self.sent(HELPER, kind=kind, state_key="@someone:example.com")
+            self.assertEqual(self.check(api, ev), FORBIDDEN, kind)
+
+    def test_its_own_leave_is_allowed_so_it_can_go(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": []}})
+        leave = self.sent(
+            HELPER, kind="m.room.member", state_key=HELPER, content={"membership": "leave"}
+        )
+        self.assertEqual(self.check(api, leave), NOT_SPAM)
+
+    def test_its_own_join_outside_the_scope_is_not_allowed(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": []}})
+        join = self.sent(
+            HELPER, kind="m.room.member", state_key=HELPER, content={"membership": "join"}
+        )
+        self.assertEqual(self.check(api, join), FORBIDDEN)
+
+    def test_a_bot_without_an_entry_is_not_limited(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": []}})
+        self.assertEqual(self.check(api, self.sent(OTHER_BOT, ELSEWHERE)), NOT_SPAM)
+
+    def test_a_bot_whose_owner_has_no_scopes_is_not_limited(self):
+        bots, api = build()
+        self.assertEqual(self.check(api, self.sent(HELPER, ELSEWHERE)), NOT_SPAM)
+
+    def test_a_person_is_not_limited(self):
+        bots, api = build()
+        scoped(api, {HELPER: {"rooms": []}})
+        for person in (ALICE, BOB, OUTSIDER):
+            self.assertEqual(self.check(api, self.sent(person, ELSEWHERE)), NOT_SPAM, person)
 
 
 class OwnerLeaves(unittest.TestCase):

@@ -1,15 +1,12 @@
 import { type Rule } from './meetingRule'
 import { DAY_MS } from './meetingZone'
 
-/** Periods walked at most. */
 const MAX_PERIODS = 20_000
-/** How far after `now` a day is looked for: a rule that never matches ends there. */
 const HORIZON_DAYS = 50 * 366
 
 const dayNumber = (year: number, month: number, dom: number): number =>
   Math.floor(Date.UTC(year, month, dom) / DAY_MS)
 
-/** Monday is 0; the day 0 is Thursday 1 January 1970. */
 const weekdayOf = (day: number): number => (((day + 3) % 7) + 7) % 7
 
 interface Calendar {
@@ -38,7 +35,6 @@ function calendarOf(day: number): Calendar {
   }
 }
 
-/** What an unsaid part of the rule is: the day of the master. */
 function withDefaults(rule: Rule, master: Calendar): Rule {
   const noDay = rule.byMonthDay.length === 0 && rule.byDay.length === 0
   if (rule.freq === 'WEEKLY' && rule.byDay.length === 0) {
@@ -57,7 +53,6 @@ function withDefaults(rule: Rule, master: Calendar): Rule {
   return rule
 }
 
-/** The nth such weekday of the month, or of the year, from either end. */
 function ordinalMatches(rule: Rule, ordinal: number, c: Calendar): boolean {
   const inYear = rule.freq === 'YEARLY' && rule.byMonth.length === 0
   const index = inYear ? c.dayOfYear : c.dom
@@ -83,7 +78,6 @@ function matches(rule: Rule, day: number): boolean {
   )
 }
 
-/** The first and last day of the period `k` and the days of the master's. */
 function periodOf(rule: Rule, master: number, k: number): [number, number] {
   const step = rule.interval * k
   const c = calendarOf(master)
@@ -107,7 +101,6 @@ function periodOf(rule: Rule, master: number, k: number): [number, number] {
   }
 }
 
-/** The days of a period the rule keeps, BYSETPOS applied, from the master on. */
 function periodDays(
   rule: Rule,
   from: number,
@@ -126,14 +119,8 @@ function periodDays(
   return chosen.filter(day => day >= master)
 }
 
-/** The longest a period of the frequency lasts, in days, to start a walk late. */
 const LONGEST = { DAILY: 1, WEEKLY: 7, MONTHLY: 31, YEARLY: 366 }
 
-/**
- * The days the rule gives, in order, from the master's. Without COUNT the walk
- * starts near `nowDay` (what came before is over); the work is bounded in
- * periods and in how far after `now` it looks.
- */
 export function* candidateDays(
   rawRule: Rule,
   master: number,
@@ -141,7 +128,6 @@ export function* candidateDays(
 ): Generator<number> {
   const rule = withDefaults(rawRule, calendarOf(master))
   const span = LONGEST[rule.freq] * rule.interval
-  // Back by a month and a year too: the days of a period reach before its end
   const jump =
     rule.count === null
       ? Math.max(0, Math.floor((nowDay - 400 - master) / span) - 1)
@@ -150,7 +136,6 @@ export function* candidateDays(
     const [from, to] = periodOf(rule, master, k)
     if (from > nowDay + HORIZON_DAYS) return
     const days = periodDays(rule, from, to, master)
-    // RFC 5545 3.3.10: the master always counts as the first occurrence
     yield* k === 0 && !days.includes(master) ? [master, ...days] : days
   }
 }

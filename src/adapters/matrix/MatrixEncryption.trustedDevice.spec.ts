@@ -3,16 +3,6 @@ import { DeviceVerificationStatus } from 'matrix-js-sdk/lib/crypto-api'
 
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 
-// Issue #1448. Two needs of the device of the assistant (D212):
-// - the master key the harness attests and the signature of the device are
-//   checked on one answer of the server: the identity the crypto holds, the
-//   one its `signedByOwner` is computed from. A second `/keys/query` of its
-//   own lets a server answer the master key check and the device check
-//   differently;
-// - whether a device is verified is what the crypto says of it
-//   (`fetchDeviceVerified`), never who the user is: the « Verified by Twake »
-//   badge reads it.
-
 const BOT = '@bot_a:localhost'
 const DEVICE = 'BOTDEVICE'
 const ATTESTED = 'YXR0ZXN0ZWQgbWFzdGVy'
@@ -29,13 +19,9 @@ const masterKeyInfo = (
 })
 
 interface Setup {
-  /** The master key the crypto holds for the bot, read on each call. */
   heldMasterKey: () => string | null
-  /** What the server answers to a `/keys/query` sent by the adapter itself. */
   queriedMasterKey?: string
-  /** The device is tracked from that call of `getUserDeviceInfo` on. */
   trackedFrom?: number
-  /** Called the first time the device is found tracked. */
   onTracked?: () => void
   signedByOwner?: boolean
   localVerified?: boolean
@@ -43,7 +29,6 @@ interface Setup {
 
 interface Subject {
   encryption: MatrixEncryption
-  /** The requests the adapter sent through the client itself. */
   requests: string[]
   setDeviceVerified: jest.Mock
 }
@@ -107,8 +92,6 @@ describe('MatrixEncryption.saveTrustedDevice, one answer of the server', () => {
   it('refuses the device when the identity the crypto holds is not the one attested, whatever another query says', async () => {
     const { encryption, setDeviceVerified } = setup({
       heldMasterKey: () => FORGED,
-      // A server that tells the adapter what the harness attests, and the
-      // crypto another identity, the one that signed the device
       queriedMasterKey: ATTESTED
     })
 
@@ -134,7 +117,6 @@ describe('MatrixEncryption.saveTrustedDevice, one answer of the server', () => {
   it('reads the identity the crypto learnt once it tracks the device', async () => {
     let isTracked = false
     const { encryption } = setup({
-      // The crypto knows the user once the sync makes it track them
       heldMasterKey: () => (isTracked ? ATTESTED : null),
       trackedFrom: 2,
       onTracked: () => {

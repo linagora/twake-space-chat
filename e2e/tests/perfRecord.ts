@@ -2,12 +2,6 @@ import { appendFileSync, mkdirSync } from 'node:fs'
 
 import type { Fixtures } from './flows'
 
-/**
- * Where the measures of a perf run go, one `{name, value, unit}` per line.
- * `scripts/run.sh` sets PERF_RECORD for its perf pass only (alone on the
- * machine, one worker): a measure taken beside other tests means nothing.
- * `scripts/perf-report.mjs` reads the file (docs/performance.md).
- */
 const FILE = new URL('../.e2e/perf/current.jsonl', import.meta.url)
 
 export function recordPerf(name: string, value: number, unit: string): void {
@@ -19,12 +13,6 @@ export function recordPerf(name: string, value: number, unit: string): void {
   )
 }
 
-/**
- * Clicks the row named `name` inside the page and returns the ms until a new
- * message is drawn (rAF), and the long tasks (> 50 ms) of the second after:
- * the page's own time, not the round trips of the driver. The row is found by
- * its leaf text and scrolled to: content-visibility empties innerText.
- */
 export async function openRoomInPage(
   { browser }: Pick<Fixtures, 'browser'>,
   name: string
@@ -66,7 +54,6 @@ export async function openRoomInPage(
   }, name)
 }
 
-/** Heap (MB, Chrome only) and the JavaScript downloaded (kB, encoded). */
 export async function pageWeight({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<{ heapMb: number; jsKb: number }> {
@@ -89,11 +76,6 @@ export async function pageWeight({
 const median = (xs: number[]): number =>
   [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? -1
 
-/**
- * `openRoomInPage` three times (from another room each time, so that the
- * messages are drawn again) and the median of each measure: one noisy open
- * does not move the history.
- */
 export async function openRoomMedian(
   fixtures: Pick<Fixtures, 'browser'>,
   name: string,

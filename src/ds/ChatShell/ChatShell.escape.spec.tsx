@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1351 (D762), D220: the side pane that floats over the conversation
-// closes on Escape, and one Escape closes one thing, the innermost first. A
-// menu or a dialog over the pane takes the key before it; so do the windows
-// that float over the page and are dialogs of their own (the call window,
-// D571; the corner player of a video, D300), as they did before #1351.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
@@ -22,11 +17,9 @@ import { ChatShell } from './ChatShell'
 import { CallWindow } from '../CallWindow/CallWindow'
 import { MiniPlayer, setMiniVideo } from '../VideoPreview/MiniPlayer'
 
-// A machine under load: the menus and dialogs leave after a transition
 jest.setTimeout(60_000)
 const SOON = { timeout: 20_000 }
 
-// Safari's only sign of a composition on that key (WebKit bug 165004)
 const SAFARI_COMPOSITION = { keyCode: 229 }
 
 const labels = {
@@ -36,7 +29,6 @@ const labels = {
   bottomBar: 'Sections'
 }
 
-// jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -52,7 +44,6 @@ afterEach(() => {
   })
 })
 
-/** What the side pane holds: a field, a menu and a dialog of its own. */
 function Details(): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [isAsking, setIsAsking] = useState(false)
@@ -95,7 +86,6 @@ function Details(): ReactElement {
   )
 }
 
-/** The frame with its side pane open, which `onEndClose` really closes. */
 function Screen(): ReactElement {
   const [hasDetails, setHasDetails] = useState(true)
   return (
@@ -109,8 +99,6 @@ function Screen(): ReactElement {
           setHasDetails(false)
         }}
       />
-      {/* Over every screen of the frame, outside it, as FloatingCall and the
-          corner player are */}
       <CallWindow
         title="Call in General"
         menuLabel="Move and resize"
@@ -137,7 +125,6 @@ function Screen(): ReactElement {
 const details = (): HTMLElement | null =>
   screen.queryByRole('complementary', { name: 'Details' })
 
-/** Escape, where the keyboard is. */
 function pressEscape(init: KeyboardEventInit = {}): void {
   fireEvent.keyDown(document.activeElement ?? document.body, {
     key: 'Escape',

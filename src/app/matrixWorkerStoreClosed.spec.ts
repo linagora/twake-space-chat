@@ -7,22 +7,6 @@ import {
   type SharedSessionEvent
 } from './matrixWorker'
 
-// chat-ng, 2026-11-21, evening: the browser closed the keys store under the
-// shared worker, whose client went on syncing while every send failed.
-// Decided on 2026-11-22: the worker tells its tabs, which reload by
-// themselves. It stops nothing at that moment: the signalling of a call goes
-// through the client, and a tab in a call reloads only once the call is
-// over. The tab that comes back must not be handed the dead client again:
-// its start replaces it by a fresh one, once, however many tabs come back.
-//
-// Accepted limit, not pinned: with two tabs of one account, one of them in a
-// call, the reload of the other replaces the client and that call may drop.
-//
-// The worker is driven as a tab drives it: through the `control` it serves
-// on the port. The Matrix client, the Web Locks and the watch of the store
-// are doubles; the lock double refuses a second holder and tells the first
-// one when it is stolen from, as `holdStoreLock` does.
-
 const HS = 'https://hs.test'
 const credentials = (name: string): MatrixCredentials => ({
   homeserverUrl: HS,
@@ -32,7 +16,6 @@ const credentials = (name: string): MatrixCredentials => ({
 })
 const A = credentials('a')
 const B = credentials('b')
-// The event is not in the type of the worker yet
 const STORE_CLOSED = 'store-closed' as SharedSessionEvent
 
 interface FakeClient {
@@ -40,26 +23,14 @@ interface FakeClient {
   stop: jest.Mock
   messageSender: object
   calls: object
-  /** Its sync stopped for good (D-sync-stopped): the session tells it. */
   syncStops: (cause: 'loop-ended' | 'no-response') => void
 }
-// What the worker sent the tab to report, in order
 let tabReports: [Error, DiagnosticContext][] = []
-// What the worker gave each start, and what it asked the tab for the key
 let startOptions: { storeKey: StoreKeySource }[] = []
 let tabKeyCalls: [string, unknown][] = []
-// Every client started, in order
 let clients: FakeClient[] = []
 let lockHolders = new Map<string, () => void>()
-/**
- * Web Locks, when a holder released its lock and the browser does not know
- * it yet: the lock still looks held, the next owner takes it by force, and
- * the old holder is told it lost it (`holdStoreLock` calls its `onLost`),
- * either while the next client starts or once it runs. Null: a release
- * frees the lock at once.
- */
 let lateRelease: 'told-while-starting' | 'told-once-running' | null = null
-// The holders the lock was taken from, not told yet
 let losses: (() => void)[] = []
 let lossesTold = 0
 function tellLoss(holder: () => void): void {
@@ -74,9 +45,7 @@ function loseLock(holder: () => void): void {
     })
   } else tellLoss(holder)
 }
-// What the worker gave the watch of the keys store
 let watches: { onClosed?: () => void }[] = []
-// What the worker serves on the port of the tab, by name
 const port: { served: ((target: string) => object | undefined) | null } = {
   served: null
 }
@@ -125,7 +94,6 @@ jest.mock('./storeLock', () => ({
     if (holder) loseLock(holder)
     return Promise.resolve({
       release: () => {
-        // Not known to the browser yet: the lock still looks held
         if (lateRelease) return
         if (lockHolders.get(account.userId) === onLost) {
           lockHolders.delete(account.userId)
@@ -178,15 +146,11 @@ const ask = (target: string): object | undefined => port.served?.(target)
 
 interface Worker {
   control: SharedSessionControl
-  /** The events the tabs were sent, in order. */
   events: [string, SharedSessionEvent][]
-  /** The port of the client of an account, as a tab reaches it. */
   portOf: (service: string, userId: string) => object | undefined
-  /** The browser closes the keys store under the worker. */
   storeCloses: () => void
 }
 
-/** A worker with one tab connected, the accounts started. */
 async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
   jest.resetModules()
   clients = []
@@ -199,7 +163,6 @@ async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
   watches = []
   tabReports = []
   forgetPort()
-  // The scope of a shared worker: what the module listens on
   const listeners = new Map<string, ((event: unknown) => void)[]>()
   Object.assign(globalThis, {
     self: globalThis,
@@ -224,7 +187,6 @@ async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
     events,
     portOf: (service, userId) => ask(`${service} ${userId}`),
     storeCloses: () => {
-      // The watch the worker started last: a closure is told once per watch
       expect(watches.length).toBeGreaterThan(0)
       watches.at(-1)?.onClosed?.()
     }
@@ -234,7 +196,6 @@ async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
 const START = { liveKitUrl: null }
 
 describe('the shared worker whose keys store the browser closed', () => {
-  // D899: Safari keeps no key in a shared worker, the page holds it
   it('reads and makes the key of the store through the tab that started it', async () => {
     const worker = await workerWith()
     await worker.control.start(A, START)
@@ -286,9 +247,6 @@ describe('the shared worker whose keys store the browser closed', () => {
     expect(await worker.control.running()).toEqual([A])
   })
 
-  // The fresh client takes the lock of the store the dead one held: taken
-  // by force, the worker would tell its tabs « taken over » and they would
-  // reload a second time
   it('replaces the client without telling the tabs that the store was taken', async () => {
     const worker = await workerWith(A)
     worker.storeCloses()
@@ -352,8 +310,6 @@ describe('the shared worker whose keys store the browser closed', () => {
   })
 })
 
-// One closure is one report and one event per account: the worker holds one
-// watch, however many accounts it runs, and a new one for the next closure
 describe('the watch of the keys store in the shared worker', () => {
   it('is one for the worker, whatever the accounts and the tabs', async () => {
     const worker = await workerWith(A, B)
@@ -373,11 +329,7 @@ describe('the watch of the keys store in the shared worker', () => {
   })
 })
 
-// A client that was replaced stays deaf to its lock; a running one does not:
-// the worker of another build of the app that takes its keys store (D124)
-// stops it, and its tabs are told
 describe('the keys store taken by another owner from a running client', () => {
-  /** Another owner takes the lock of the account by force. */
   const takenFrom = (userId: string): void => {
     const holder = lockHolders.get(userId)
     expect(holder).toBeDefined()
@@ -409,22 +361,15 @@ describe('the keys store taken by another owner from a running client', () => {
   })
 })
 
-// The dead client frees its lock when it is replaced, but the browser may
-// not know yet when the fresh client asks for it: the lock is then taken by
-// force, and the dead client is told it lost a lock it had given back. That
-// is no theft: no tab may reload a second time for it, and the fresh client
-// must stay the one of the account.
 describe.each(['told-while-starting', 'told-once-running'] as const)(
   'the dead client whose lock is taken before its release is known (%s)',
   moment => {
-    /** The tabs come back at the same time; the dead client learns its loss. */
     async function comeBack(worker: Worker, tabs = 1): Promise<void> {
       lateRelease = moment
       await Promise.all(
         Array.from({ length: tabs }, () => worker.control.start(A, START))
       )
       for (const holder of losses.splice(0)) tellLoss(holder)
-      // The dead client was told, or the cases below prove nothing
       expect(lossesTold).toBe(1)
     }
 
@@ -466,13 +411,6 @@ describe.each(['told-while-starting', 'told-once-running'] as const)(
   }
 )
 
-// Dia, v0.17.2, 2026-11-25: a tab came back after a while without the new
-// messages; a reload showed them. The sliding sync of the client had stopped
-// for good, silently: the screens stopped updating while sends still went
-// out. The worker repairs it the way of D781: it tells the tabs of that
-// account (`sync-stopped`), which reload, and the start of the tab that comes
-// back replaces the client by a fresh one, whose sync starts again. It says
-// once which way the sync stopped, with no id.
 const SYNC_STOPPED = 'sync-stopped' as SharedSessionEvent
 
 describe('the shared worker whose client stopped syncing', () => {

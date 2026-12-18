@@ -10,11 +10,6 @@ import { CallFrameHost } from './CallFrameHost'
 import { CallSurface } from './CallSurface'
 import { FrameCallBar } from './FrameCallBar'
 
-// While the call is drawn by the page of Meet in a frame (D657), Chat draws
-// the way out itself, beside the frame: the buttons of Meet can be out of
-// sight in a small window, and the room had none at all. The same names and
-// test ids as the native call (`leave-call`, `call-detach`).
-
 jest.mock('@/app/twakeSpace', () => ({ claimPage: () => undefined }))
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
@@ -179,9 +174,6 @@ describe('the way out of a call in a frame of Meet, drawn by Chat', () => {
   })
 })
 
-// The bar is drawn by Chat, outside the frame: the host lies over the slot
-// alone, so the bar is never covered; and the host never changes parent, so
-// the bar showing does not reload the page of Meet (D661).
 describe('where the bar stands', () => {
   it('is not inside the host nor the slot, which stay empty of it', () => {
     renderSurface({ onDetach: () => undefined })
@@ -238,8 +230,6 @@ describe('where the bar stands', () => {
   })
 })
 
-// The type of `callControls` allows null anywhere in the app: Leave then
-// does nothing, without an error.
 describe('the bar without call controls', () => {
   it('Leave does not throw and ends no call', () => {
     mockNoControls.value = true

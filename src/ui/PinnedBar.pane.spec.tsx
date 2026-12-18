@@ -18,11 +18,6 @@ import { PinnedBar } from './PinnedBar'
 import { PinnedView } from './PinnedView'
 import { ChatAppProvider } from './chatAppContext'
 
-// The banner and the pane of the pins, side by side as on a wide screen
-// (ui-auditor, 2026-11-28): « Go to message » on a card of the pane shows
-// that message in the banner, its counter and its segment.
-
-// One address shared by the banner and the pane, as the router keeps it
 jest.mock('react-router', () => {
   let params = new URLSearchParams()
   const listeners = new Set<() => void>()
@@ -54,12 +49,10 @@ jest.mock('react-router', () => {
 
 const pin = (word: string): Message =>
   aMessage({ id: `$${word}`, senderName: 'Bob', text: `Pin ${word}` })
-/** The order of the banner, « 1/5 » to « 5/5 ». */
 const FIVE = ['one', 'two', 'three', 'four', 'five'].map(pin)
 
 function renderBannerAndPane(): void {
   const repository = new InMemoryChatRepository({ messages: { '!r': FIVE } })
-  // The fake keeps the last pinned last and serves it first
   repository.pinnedIds.set('!r', FIVE.map(message => message.id).toReversed())
   const app = createChatApp({
     ...chatPorts(repository),

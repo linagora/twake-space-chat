@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-06: « remet le badge rouge de notif à droite des tiles, on
-// les voit mal à la place des icons de type de room. Quand le badge est
-// présent l'heure n'est pas affichée, et le badge est centré verticalement
-// dans la tile. » The unread count at the right end of the row, centred on
-// it, the time hidden while it shows; the kind stays on the avatar.
 import { cleanup, screen, type RenderResult } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -20,6 +15,8 @@ import { px } from '@/test/cssPx'
 import { isolatesText } from '@/test/isolatesText'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
+
+import { Icon, Lightbulb } from '@linagora/twake-icons'
 
 import { GroupsFilled, PublicFilled, WorkspacesFilled } from '../icons'
 import { EASE_OUT } from '../motion'
@@ -45,14 +42,12 @@ const rowOf = (props: Partial<RoomRowProps> = {}): ReactElement => (
 const renderRow = (props: Partial<RoomRowProps> = {}): RenderResult =>
   renderWithTheme(rowOf(props))
 
-/** The avatar of the row: the box that holds its picture. */
 const avatarArea = (): HTMLElement => {
   const area = screen.getByTestId('picture').parentElement
   if (!area) throw new Error('the picture has no avatar box')
   return area
 }
 
-/** The row itself: what a press opens. */
 const theRow = (): HTMLElement => {
   const row = screen
     .getByTestId('picture')
@@ -61,7 +56,6 @@ const theRow = (): HTMLElement => {
   return row
 }
 
-/** Shown: in the page, and neither it nor what holds it hidden. */
 const isShown = (element: HTMLElement | null): boolean => {
   for (let at = element; at; at = at.parentElement) {
     const style = getComputedStyle(at)
@@ -70,11 +64,9 @@ const isShown = (element: HTMLElement | null): boolean => {
   return Boolean(element)
 }
 
-/** The badge sits at the end of the row, off the avatar and off the text. */
 const expectAtRight = (badge: HTMLElement): void => {
   expect(avatarArea().contains(badge)).toBe(false)
   expect(badge.closest('[data-row-text]')).toBeNull()
-  // After the name and the last message, in the order of the row
   const text = theRow().querySelector('[data-row-text]')
   if (!text) throw new Error('the row has no text column')
   expect(
@@ -82,7 +74,6 @@ const expectAtRight = (badge: HTMLElement): void => {
   ).toBeTruthy()
 }
 
-/** The kind of the room, on the corner of its avatar. */
 const expectKindOnAvatar = (kind: string): void => {
   const badge = screen.getByTestId('room-kind-badge')
   expect(badge.dataset.kind).toBe(kind)
@@ -106,8 +97,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     expectKindOnAvatar('channel')
   })
 
-  // #1110: the digit sat off-centre in its badge, the row's line-height
-  // making the line box taller than the digit.
   it('the unread count is centred in its badge', () => {
     renderRow({
       kind: 'channel',
@@ -166,10 +155,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     expectKindOnAvatar('channel')
   })
 
-  // jsdom draws nothing: the pixels of the centring are the e2e's
-  // (room-list-figma.e2e.ts). Here, how the row lays it out: the badge is an
-  // item of the row itself, centred across it, not of the name line nor of
-  // the line of the last message
   it('the badge is centred on the whole height of the row, not on one of its lines', () => {
     renderRow({
       kind: 'channel',
@@ -185,8 +170,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     while (item.parentElement && item.parentElement !== row) {
       item = item.parentElement
     }
-    // Its own item of the row button (the e2e find it in « room-row »):
-    // neither the avatar nor the column of the name and its lines
     expect(item.parentElement).toBe(row)
     expect(item).not.toBe(avatarArea())
     expect(item.hasAttribute('data-row-text')).toBe(false)
@@ -202,8 +185,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
   })
 
-  // Clément, 2026-11-06: « quand on est tag on a @ ET 1, si on est tag je
-  // veux juste @ »
   it.each([1, 5])(
     'a mention shows « @ » alone at the end of the row, without its count (%i unread)',
     unreadCount => {
@@ -293,8 +274,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     expect(screen.getByRole('img', { name: 'Read' })).toBeTruthy()
   })
 
-  // The menu of the row shows at its right end, where the badge is: the
-  // badge gives way, as the time and the ticks do
   it('the badge gives way to the open menu of the row', () => {
     renderRow({
       kind: 'channel',
@@ -304,8 +283,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
       menu: <button type="button" aria-label="More" data-open="true" />
     })
 
-    // By its test id: a hidden element has no accessible name, so a query
-    // by role would skip the very badge this case checks
     const badge = screen.getByTestId('unread-badge')
     expect(badge.getAttribute('aria-label')).toBe('3 unread messages')
     expect(isShown(badge)).toBe(false)
@@ -326,7 +303,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
   })
 })
 
-/** The drawn size of the kind badge and of its glyph, in px. */
 const kindBadgeSize = (): { badge: string; glyph: string | null } => {
   const badge = screen.getByTestId('room-kind-badge')
   const style = getComputedStyle(badge)
@@ -336,9 +312,6 @@ const kindBadgeSize = (): { badge: string; glyph: string | null } => {
   }
 }
 
-// The kind as in the Figma list: 20 px on the avatar of 48 px, its glyph
-// 14 px (Clément, 2026-10-20, Swann V3); 16 px with a 12 px glyph in compact;
-// 14 px with a 9 px glyph on the smaller avatar of a room of a space (D191)
 describe('RoomRow, the size of the kind badge', () => {
   it('20 px with a 14 px glyph on the avatar of 48 px', () => {
     renderRow({ kind: 'channel' })
@@ -359,11 +332,6 @@ describe('RoomRow, the size of the kind badge', () => {
   })
 })
 
-// Clément, 2026-11-09 (after a preview; reverses the « all blue » of D615 for
-// alerts): a colour says what the badge means. Blue for an unread count, red
-// for a mention (it targets the user), grey for a muted room, even with a
-// mention (D187). No ring of the page on a room row (D601): the ring is for a
-// badge that sits on an icon.
 describe('RoomRow, the colour of the unread badge says what it means', () => {
   it('an unread count is white on blue', () => {
     renderRow({ kind: 'channel', unreadCount: 3 })
@@ -451,9 +419,6 @@ describe('RoomRow, the colour of the unread badge says what it means', () => {
   })
 })
 
-// Clément, 2026-11-09: « Mark as unread » on a room with nothing really
-// unread shows a dot, no number. The row is told by `isMarkedUnread`; its
-// name comes, as the badge's, from `unreadLabel` (« Marked as unread »)
 describe('RoomRow, a room marked unread shows a dot', () => {
   const MARKED = 'Marked as unread'
   const marked = (props: Partial<RoomRowProps> = {}): RenderResult =>
@@ -538,16 +503,9 @@ describe('RoomRow, a room marked unread shows a dot', () => {
   })
 })
 
-/** The row as the user points at it: the button that opens the room. */
 const rowButton = (): HTMLElement =>
   screen.getByRole('button', { name: /Design team/ })
 
-/**
- * A length as the browser would draw it, in px. jsdom keeps the spacing of
- * the theme as `var(--twake-spacing)` (or `calc(n * var(…))`) without
- * resolving it: the variable is read where the theme sets it, on the root.
- * Anything else throws rather than guess.
- */
 const toPx = (value: string): number => {
   if (value === '' || value === '0') return 0
   const unit = parseFloat(
@@ -563,7 +521,6 @@ const toPx = (value: string): number => {
   throw new Error(`cannot read the length « ${value} »`)
 }
 
-/** The horizontal margin and padding of the row, in px, as drawn. */
 const horizontalBox = (
   element: HTMLElement
 ): { ml: number; mr: number; pl: number; pr: number } => {
@@ -576,17 +533,12 @@ const horizontalBox = (
   }
 }
 
-// Clément, 2026-11-06: the gap of 8 px on each side is padding inside the
-// row, so its avatar, name, time and chevron stay put. Reversed on 2026-11-19
-// (WhatsApp pill): the grey no longer reaches the edges of the list, the item
-// keeps 8 px on each side; the button still has no margin of its own.
 describe('RoomRow, its background fills the item, 8 px in from the list edges', () => {
   it('a selected row has no margin on its sides: its grey fills the item, which keeps 8 px each side', () => {
     renderRow({ isSelected: true })
 
     const box = horizontalBox(rowButton())
     expect([box.ml, box.mr]).toEqual([0, 0])
-    // Nor does the item of the list around it hold the grey back
     const item = rowButton().closest('li')
     if (!item) throw new Error('the row is not an item of its list')
     const around = horizontalBox(item)
@@ -627,7 +579,6 @@ describe('RoomRow, its background fills the item, 8 px in from the list edges', 
 const NAME = 'Weekly sync'
 const SENDER = 'René CORDIER'
 
-/** The size the text is drawn at: the first one set up its ancestors, in px. */
 function fontPx(element: Element | null): number {
   for (let at = element; at; at = at.parentElement) {
     const size = getComputedStyle(at).fontSize
@@ -637,7 +588,6 @@ function fontPx(element: Element | null): number {
   return Number.NaN
 }
 
-/** The size of the name and of the last message line, in one view. */
 function sizes(isDense: boolean): { name: number; preview: number } {
   renderWithTheme(
     <RoomRow
@@ -661,8 +611,6 @@ function sizes(isDense: boolean): { name: number; preview: number } {
 }
 
 describe('RoomRow', () => {
-  // Clément, 2026-11-06: the line under the name is drawn at 13 px in the
-  // comfortable view, 2 px less in the compact one (D589); the name stays 14 px.
   it('draws the last message at 13 px in the comfortable view and 11 px in the compact one, the name at 14 px', () => {
     const comfortable = sizes(false)
     const compact = sizes(true)
@@ -672,13 +620,11 @@ describe('RoomRow', () => {
   })
 })
 
-/** What the kind badge paints under its glyph: its colour and any layer. */
 const badgeFill = (): string => {
   const style = getComputedStyle(screen.getByTestId('room-kind-badge'))
   return `${style.backgroundColor} ${style.backgroundImage}`.trim()
 }
 
-/** The fill of the kind badge on a read channel row, then unmounted. */
 const kindBadgeFill = (isSelected: boolean): string => {
   renderRow({ kind: 'channel', isSelected })
   const fill = badgeFill()
@@ -686,8 +632,6 @@ const kindBadgeFill = (isSelected: boolean): string => {
   return fill
 }
 
-// Clément, 2026-11-06: the kind badge as in Figma, its fill the colour of
-// the background around it, with no border.
 describe('RoomRow, the kind badge is flat', () => {
   it('the kind badge on the avatar draws no ring or border', () => {
     renderRow({ kind: 'channel' })
@@ -703,8 +647,6 @@ describe('RoomRow, the kind badge is flat', () => {
   })
 })
 
-// The chevron of a space turns with the rooms that unfold under it: the same
-// 200 ms and the same curve as their Collapse (D34; Emil skills audit, D633)
 describe('RoomRow, the chevron of a space', () => {
   it('turns in 200 ms, on the curve of the rooms that unfold', () => {
     renderRow({
@@ -726,9 +668,6 @@ describe('RoomRow, the chevron of a space', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
-// a name in Arabic cut by the ellipsis loses its end, never its start, and
-// the « : » after the author stays after it (D632).
 describe('RoomRow, names written right to left', () => {
   const ARABIC_ROOM = 'نور الهدى عبد الرحمن — فريق المبيعات الإقليمي'
   const ARABIC_AUTHOR = 'نور الهدى'
@@ -747,10 +686,6 @@ describe('RoomRow, names written right to left', () => {
   })
 })
 
-// Bob, 2026-11-09: a folded space with unread rooms under it shows their
-// count right beside its chevron, one group « [25] ⌄ », the count first (the
-// look of the room badges, D615). Open, its rooms show their own: nothing
-// beside the chevron.
 describe('RoomRow, the count of a folded space beside its chevron', () => {
   const SPACE_LABEL = 'Show the rooms of Engineering'
 
@@ -767,11 +702,9 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
       ...props
     })
 
-  /** The row of the space: the button that opens it. */
   const spaceButton = (): HTMLElement =>
     screen.getByRole('button', { name: /^Engineering/ })
 
-  /** The smallest box that holds both: the badge and the chevron. */
   const groupOf = (badge: HTMLElement, chevron: HTMLElement): HTMLElement => {
     let at = badge.parentElement
     while (at && !at.contains(chevron)) at = at.parentElement
@@ -779,11 +712,9 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
     return at
   }
 
-  /** The badge and the chevron make one group, the badge first. */
   const expectBesideChevron = (badge: HTMLElement): void => {
     const chevron = screen.getByRole('button', { name: SPACE_LABEL })
     const group = groupOf(badge, chevron)
-    // Nothing of the row but them: neither its name nor its last message
     expect(group.querySelector('[data-row-text]')).toBeNull()
     expect(group.textContent).not.toContain('Engineering')
     expect(
@@ -838,9 +769,6 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
   })
 })
 
-// Clément, 2026-11-13: in the airy list the unread badge is a little larger
-// (20 px, text 12 px; the « marked unread » dot 10 px); in compact, and in
-// every other place that shows one, it keeps 16 px / 10 px / 8 px.
 describe('RoomRow, the size of the unread badge follows the density', () => {
   const sizeOf = (testId: string): { height: number; fontSize: number } => {
     const { height, fontSize } = getComputedStyle(screen.getByTestId(testId))
@@ -875,8 +803,6 @@ describe('RoomRow, the size of the unread badge follows the density', () => {
 })
 
 describe('RoomRow kind badge icons are filled', () => {
-  // Feedback 2026-11-19: the type icons of the room list are solid, not
-  // outlined. The badge draws the filled path of ds/icons.
   const pathOf = (root: ParentNode): string | null | undefined =>
     root.querySelector('svg path')?.getAttribute('d')
 
@@ -893,12 +819,33 @@ describe('RoomRow kind badge icons are filled', () => {
   })
 })
 
-// Clément, 2026-11-28: a draft in the list reads « Draft: half written »,
-// its label in the red of errors (weight 500), the text after it upright and
-// grey, still one line cut by an ellipsis. Typing and the space of a
-// favourite stay in grey italics.
+describe('RoomRow, the badge of a forum', () => {
+  it('draws the lightbulb, not the icon of a group', () => {
+    renderRow({ kind: 'forum' as RoomRowProps['kind'] })
+    const drawn = screen
+      .getByTestId('room-kind-badge')
+      .querySelector('svg path')
+      ?.getAttribute('d')
+    const lightbulb = renderWithTheme(<Icon icon={Lightbulb} />)
+      .container.querySelector('svg path')
+      ?.getAttribute('d')
+    const group = renderWithTheme(<GroupsFilled />)
+      .container.querySelector('svg path')
+      ?.getAttribute('d')
+
+    expect(drawn).toBeTruthy()
+    expect(drawn).not.toBe(group)
+    expect(drawn).toBe(lightbulb)
+  })
+
+  it('is marked as a forum on the avatar', () => {
+    renderRow({ kind: 'forum' as RoomRowProps['kind'] })
+
+    expectKindOnAvatar('forum')
+  })
+})
+
 describe('RoomRow, a draft in place of the last message', () => {
-  /** A style as drawn: the first value set on the element or its ancestors. */
   const drawn = (
     element: Element,
     property: 'color' | 'fontStyle' | 'fontWeight'
@@ -910,7 +857,6 @@ describe('RoomRow, a draft in place of the last message', () => {
     return ''
   }
 
-  /** The line under the name that holds both the label and the text. */
   const lineOf = (label: HTMLElement, text: HTMLElement): HTMLElement => {
     let line: HTMLElement | null = label
     while (line && !line.contains(text)) line = line.parentElement
@@ -973,7 +919,6 @@ describe('RoomRow, a draft in place of the last message', () => {
   })
 })
 
-// Clément, 2026-12-02: the name of the last file, shown as it is
 describe('RoomRow, a plain preview', () => {
   it.each(['__init__.py', '1. Contract.pdf', '```notes.txt'])(
     'shows « %s » whole, its signs not read as Markdown',

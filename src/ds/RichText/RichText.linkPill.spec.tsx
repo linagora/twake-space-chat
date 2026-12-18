@@ -1,18 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25 (choice 1-B of the mockup « Liens et pseudos »): a web
-// link and an e-mail address of a bubble are drawn as a pill with an icon,
-// the shape of the mention pill (radius 4 px, a small padding, never
-// underlined) in the blue of the app: a link icon before a web link, an
-// envelope before an e-mail address; the block stronger on hover. A mention
-// keeps its own pill, without an icon. The icon is hidden from screen
-// readers: the name of the link stays its text.
-//
-// jsdom applies no `:hover` and no media query: the hover is read from the
-// rules of the page, as MessageBubble.avatarHover.spec.tsx does. The links
-// are drawn inside a bubble, whose own rule on links is part of what the
-// reader sees. The dark theme is left to the e2e (link-pill.e2e.ts): MUI
-// writes it under `*:where([data-theme="dark"]) &`, which jsdom does not
-// cascade.
 import { screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -37,7 +23,6 @@ const email: NonNullable<RichTextProps['email']> = {
   onCompose: () => undefined
 }
 
-// Stands for the parser of the app: matrix.to, ids decoded
 const parseLink: NonNullable<RichTextProps['parseLink']> = href => {
   const match = /^https:\/\/matrix\.to\/#\/([^/?]+)/.exec(href)
   const id = decodeURIComponent(match?.[1] ?? '')
@@ -84,11 +69,6 @@ const webLink = (): HTMLElement =>
 const emailLink = (): HTMLElement =>
   screen.getByRole('link', { name: 'ann@twake.app' })
 
-/**
- * The icon drawn before the text of the link: its first child when that is
- * an element hidden from screen readers, else a `::before` that paints an
- * image. Null when there is none.
- */
 function iconOf(link: Element): string | null {
   const first = [...link.childNodes].find(
     node => node.nodeType !== Node.TEXT_NODE || node.textContent?.trim()
@@ -103,8 +83,6 @@ function iconOf(link: Element): string | null {
   return before?.cssText ?? null
 }
 
-/** How much of the colour shows: the percentage of a `color-mix()`, the
- * alpha of rgba(), 1 for an opaque colour. */
 function strengthOf(value: string): number {
   const mix = /color-mix\(.*?(\d+(?:\.\d+)?)%/.exec(value)
   if (mix) return Number(mix[1]) / 100
@@ -118,8 +96,6 @@ const expectBlue = (value: string): void => {
   expect({ value, isBlue: isBlue(value) }).toEqual({ value, isBlue: true })
 }
 
-/** The block of the link at rest: the last rule that reaches the link and
- * sets it, when jsdom computes none. */
 function restBackground(link: HTMLElement): string {
   const computed = getComputedStyle(link).backgroundColor
   if (computed) return computed
@@ -138,8 +114,6 @@ function restBackground(link: HTMLElement): string {
   return set.at(-1) ?? ''
 }
 
-/** The pill: blue block and text, radius 4 px, padded, never underlined,
- * the block stronger on hover. */
 function expectPill(link: HTMLElement): void {
   const style = getComputedStyle(link)
   expect(style.textDecorationLine || style.textDecoration).toMatch(/none/)
@@ -152,7 +126,6 @@ function expectPill(link: HTMLElement): void {
   expectBlue(rest)
 
   const hover = hoverRules(link)
-  // Never underlined, on hover either
   expect(underlining(hover)).toEqual([])
   const hoverBackgrounds = hover
     .map(rule => declared(rule, 'background-color'))
@@ -175,7 +148,6 @@ describe('RichText in a bubble, a web link of a plain text', () => {
     renderPlain()
 
     expect(iconOf(webLink())).not.toBeNull()
-    // The name of the link is its text alone
     expect(screen.getByRole('link', { name: 'https://twake.app/docs' })).toBe(
       webLink()
     )
@@ -224,25 +196,16 @@ describe('RichText in a bubble, the links of a formatted message', () => {
 
     const mention = screen.getByRole('link', { name: 'bob' })
     expect(mention.hasAttribute('data-mention')).toBe(true)
-    // The shape the links take after: the mention pill
     expectPill(mention)
     expect(iconOf(mention)).toBeNull()
   })
 })
-
-// Clément, 2026-11-27: a pill whose text is the address itself stays on one
-// line, its end cut with « … » by CSS when wider than the bubble (a long
-// Figma URL wrapped over lines and left the icon alone at a line end). The
-// text stays the whole address (copy, name), the pointer shows it whole.
-// A link under a label, a mention, an e-mail and a phone number wrap as
-// before. jsdom lays nothing out: the line itself is measured by the e2e.
 
 const LONG =
   'https://www.figma.com/design/6Sf5ux54xWxOjwN3j7gL78/Library-Twake?node-id=4521-18973&t=Zk3pQ9vXbR2mLw8c-1'
 const WWW = 'www.figma.com/design/6Sf5ux54xWxOjwN3j7gL78/Library-Twake'
 
 function expectOneLine(link: HTMLElement, text: string, href: string): void {
-  // The whole address, in the page and in the name: only CSS cuts it
   expect(link.textContent).toBe(text)
   expect(screen.getByRole('link', { name: text })).toBe(link)
   expect(link.getAttribute('href')).toBe(href)
@@ -252,10 +215,7 @@ function expectOneLine(link: HTMLElement, text: string, href: string): void {
   expect(style.overflow).toBe('hidden')
   expect(style.textOverflow).toBe('ellipsis')
   expect(style.maxWidth).toBe('100%')
-  // A box `max-width` applies to, still in the line of the text
   expect(style.display).toBe('inline-block')
-  // An inline-block that hides its overflow sits on its bottom edge: it has
-  // to be aligned with the row of text
   expect(style.verticalAlign).toMatch(/^(bottom|text-bottom|top)$/)
 }
 

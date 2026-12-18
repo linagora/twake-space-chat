@@ -1,8 +1,3 @@
-// « In a meeting until 15:00 » (Twake Calendar): under the name of the person
-// of a direct message and in their card, when they are busy now in their
-// calendar. The Twake SSO, the address book of ToM and the calendar server are
-// stubs, answered as the real ones are (esn-sabre: `GET api/users?email=`
-// then one `POST dav/calendars/freebusy`, with the bearer of the Twake SSO).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -24,7 +19,6 @@ const cors = {
   'access-control-allow-methods': 'GET, POST'
 }
 
-/** Bob and his address, as ToM gives them. */
 async function stubAddressBook({
   browser
 }: Pick<Fixtures, 'browser'>): Promise<void> {
@@ -46,10 +40,6 @@ async function stubAddressBook({
   })
 }
 
-/**
- * The calendar server: Bob is busy for `busy` (blocks relative to now, in
- * hours), or the server answers `status`. Returns what it was asked.
- */
 async function stubCalendar(
   { browser }: Pick<Fixtures, 'browser'>,
   { busy, status = 200 }: { busy: [number, number][]; status?: number }
@@ -100,7 +90,6 @@ test('a direct message says that the person is in a meeting, until when, in the 
 }) => {
   await routeTwakeServices(browser, undefined, ENV)
   await stubAddressBook({ browser })
-  // Two meetings back to back: the line runs to the end of the second
   const asked = await stubCalendar(
     { browser },
     {
@@ -121,7 +110,6 @@ test('a direct message says that the person is in a meeting, until when, in the 
   expect(asked.bearers.every(bearer => bearer === 'Bearer sso-access')).toBe(
     true
   )
-  // One freebusy for the person, whatever the screens that show them
   expect(asked.freebusyCalls).toBeGreaterThan(0)
 
   await showRoomInfo({ screen })
@@ -177,7 +165,6 @@ test('without the calendar of the deployment, nothing is asked of it', async ({
   browser,
   screen
 }) => {
-  // No TWAKE_CALENDAR_API_URL in the `.env.js`
   await routeTwakeServices(browser)
   await stubAddressBook({ browser })
   const asked = await stubCalendar({ browser }, { busy: [[-1, 1]] })

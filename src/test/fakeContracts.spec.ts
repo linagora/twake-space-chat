@@ -1,8 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-// D446: every fake of a port has a `<Fake>.contract.spec.ts`.
-// Ratchet: this list may only shrink. Add a contract suite, then delete the line.
 const WITHOUT_CONTRACT = [
   'InMemoryBotProvisioning',
   'InMemoryDirectory',

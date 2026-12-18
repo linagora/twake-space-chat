@@ -2,13 +2,8 @@ import { type OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { ignoreExpected } from '@/domain/expected'
 import { isRecord } from '@/domain/json'
 
-// The start of the account waits for it: the token and the answer together
 const FEATURES_TIMEOUT_MS = 3000
 
-/**
- * What the side service offers the user: `{ scribe }`, the Scribe of their
- * plan on SaaS, on for everyone on-prem.
- */
 export class SideServiceFeatures {
   readonly #url: string
   readonly #openId: OpenIdFetch
@@ -24,10 +19,6 @@ export class SideServiceFeatures {
     this.#timeoutMs = timeoutMs
   }
 
-  /**
-   * Off on an error, an answer it cannot read or after the timeout: the
-   * Scribe is a paid feature.
-   */
   async isScribeOffered(): Promise<boolean> {
     let timer: ReturnType<typeof setTimeout> | undefined
     const late = new Promise<boolean>(resolve => {

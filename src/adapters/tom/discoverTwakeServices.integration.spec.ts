@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { discoverTwakeServices } from './discoverTwakeServices'
 
 describe('discoverTwakeServices on a real Synapse', () => {

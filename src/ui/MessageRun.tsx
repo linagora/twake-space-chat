@@ -22,12 +22,6 @@ import { formatDay } from './format'
 import { useI18n } from './useI18n'
 import { type useMessageActions } from './useMessageActions'
 
-/**
- * The messages of a conversation one after the other, a divider at each new
- * day: the room and a thread draw them the same way. Images sent together
- * make one album (`groupAlbums`), except while messages are being ticked; a
- * GIF of a room that has them off never joins one (D146).
- */
 export function MessageRun({
   roomId,
   messages,
@@ -45,32 +39,20 @@ export function MessageRun({
   messages: readonly Message[]
   actionsFor: ReturnType<typeof useMessageActions>['actionsFor']
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
-  /** Absent in a thread: no thread inside it. */
   onOpenThread?: (threadId: string) => void
-  /** Replaces the jump of a reply quote (a thread window: its room). */
   onOpenQuote?: (messageId: string) => void
-  /** The message a link points to: highlighted. */
   focusEventId?: string | null
-  /** The first message that was unread when the room opened. */
   firstNewId?: string | null
-  /** Selection mode: the ticked messages, and how to tick one. */
   selection?: ReturnType<typeof useMessageActions>['selection']
-  /** The yes/no question that buttons answer, under its message. */
   openQuestion?: OpenQuestion | null
-  /** Created, added, left, renamed: each above the first message after it. */
   lines?: readonly RoomLine[]
 }): ReactElement {
   const { t, lang } = useI18n()
-  // Read once here, not by each message
   const gifsOff = useGifsOff(roomId)
-  // Read ticks only on the newest own sent message: computed once, passed as
-  // a boolean so the memoised rows stay still
   const ticksId = lastOwnSentId(messages)
   const runs = selection?.ids
     ? messages.map(message => [message])
     : groupAlbums(messages, firstNewId, gifsOff)
-  // What a message that fails to render shows in its own row: the rest of
-  // the conversation stays usable (#1446)
   const unshown = <LineRow>{t('chat.messageUnshown')}</LineRow>
   let index = 0
   let lineIndex = 0
@@ -132,7 +114,6 @@ export function MessageRun({
     )
   }
 
-  /** The next message starts another group: the avatar goes on this one. */
   function endsGroup(index: number): boolean {
     return (
       messages[index + 1]?.id === firstNewId || startsGroup(messages, index + 1)

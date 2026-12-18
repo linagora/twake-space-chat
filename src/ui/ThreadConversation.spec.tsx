@@ -14,7 +14,6 @@ const mockReadOnScreen = jest
   .fn<Promise<{ ok: boolean }>, unknown[]>()
   .mockResolvedValue({ ok: true })
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
 let mockAddress = ''
 let mockLocation = { key: 'k' }
 let mockNavigationType = 'POP'
@@ -83,7 +82,6 @@ const renderThread = (): void => {
 }
 
 describe('ThreadConversation', () => {
-  // jsdom lays nothing out
   beforeAll(() => {
     globalThis.ResizeObserver = class {
       observe = jest.fn()
@@ -167,11 +165,6 @@ describe('ThreadConversation', () => {
     reply.remove()
   })
 
-  // Bug of 2026-11-25 (unread not cleared): the thread pins itself down
-  // (848), its replies come and it goes down to them (909), the last one
-  // grows 61 px before the one scroll event. The move is the thread's, not
-  // the reader's: it goes through the Timeline (moveToBottom), which keeps
-  // the reader at the bottom
   it('keeps the reader at the bottom when its replies grow before the scroll event of its move down to them', async () => {
     let resized = (): void => undefined
     const stub = globalThis.ResizeObserver

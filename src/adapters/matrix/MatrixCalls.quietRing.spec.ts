@@ -4,12 +4,6 @@ import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 
 import { MatrixCalls } from './MatrixCalls'
 
-/*
- * Need of 2026-12-10 (Clément): a call Alice started « Without ringing »
- * (MSC4075 `notification`, legacy `notify`) must reach Bob's client as a
- * known quiet ring, or it falls back to « a direct call rings ». Port shape
- * assumed: `CallRing.isQuiet: true`, `until` = send time + 120 s.
- */
 const NOW = 1_700_000_000_000
 const ROOM_ID = '!room:server'
 const ALICE = '@alice:server'

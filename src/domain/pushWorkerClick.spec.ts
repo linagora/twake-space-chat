@@ -15,7 +15,6 @@ interface Tab {
 
 const source = readFileSync(join(__dirname, '../../public/push-sw.js'), 'utf8')
 
-/** The worker as it is, with the browser around it standing in. */
 function clickOn(
   tabs: Tab[],
   action: string,
