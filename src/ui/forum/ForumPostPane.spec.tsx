@@ -340,9 +340,7 @@ describe('replying', () => {
 describe('the card of the post', () => {
   it('stands off the pane header by as much as it does the sides', async () => {
     await open()
-    const stack = (await screen.findByTestId('forum-post-author'))
-      .parentElement as HTMLElement
-    const card = stack.parentElement as HTMLElement
+    const card = await screen.findByTestId('forum-post-card')
 
     expect(
       insetFromPane(card, 'Top', '[data-testid="pane-header"]')
