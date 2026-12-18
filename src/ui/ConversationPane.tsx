@@ -9,10 +9,10 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { CallThreadBand, useCallThread } from './CallThreadBand'
 import { ChatPaneCall } from './ChatPaneCall'
-import { ConversationCard } from './ConversationCard'
 import { ChatPaneFooter, useBroadcastFollowers } from './ChatPaneFooter'
 import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
+import { ConversationCard } from './ConversationCard'
 import { useAdoptOnOpen } from './FormerConversations'
 import { MessageRun } from './MessageRun'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
@@ -244,6 +244,7 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
           isHidden={callThread.isCovered}
           onResize={history.keepPlace}
           onScroll={history.onScroll}
+          onStuck={history.onStuck}
           onPress={highlight.onPress}
           newBelow={newBelow}
           mentionJump={mentionJump}
