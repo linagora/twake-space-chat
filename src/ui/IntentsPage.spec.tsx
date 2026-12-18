@@ -290,15 +290,20 @@ describe('the direct chat intent', () => {
         const onData = service.onData.mock.lastCall?.[0]
         act(() => onData?.({ chatDockMinimized: true }))
         expect(composer.closest('.u-hide')).not.toBeNull()
-        fireEvent.click(
-          screen.getByRole('button', { name: 'Restore chat with Bob' })
-        )
+        const restore = screen.getByRole('button', {
+          name: 'Restore chat with Bob'
+        })
+        restore.focus()
+        fireEvent.click(restore)
         expect(service.sendResult).toHaveBeenLastCalledWith({
           chatDockAction: 'restore'
         })
         act(() => onData?.({ chatDockMinimized: false }))
         expect(screen.getByTestId('composer-input')).toBe(composer)
         expect(composer.closest('.u-hide')).toBeNull()
+        expect(document.activeElement).toBe(
+          screen.getByTestId('direct-chat-intent-minimize')
+        )
       } else {
         expect(screen.queryByTestId('direct-chat-intent-minimize')).toBeNull()
       }

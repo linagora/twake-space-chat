@@ -39,24 +39,36 @@ export function IntentDock({
   client: IntentDockClient | null
   children: ReactNode
 }): ReactElement {
-  const [{ isMinimized, focusAvatar }, setDock] = useState({
+  const [{ isMinimized, focusAvatar, focusConversation }, setDock] = useState({
     isMinimized: false,
-    focusAvatar: false
+    focusAvatar: false,
+    focusConversation: false
   })
+  const conversation = useRef<HTMLDivElement>(null)
   useEffect(() => {
     return client?.onData(data => {
       if (isRecord(data) && typeof data.chatDockMinimized === 'boolean') {
+        const focused = document.hasFocus()
+          ? document.activeElement?.getAttribute('data-testid')
+          : null
         setDock({
           isMinimized: data.chatDockMinimized,
           focusAvatar:
-            data.chatDockMinimized &&
-            document.hasFocus() &&
-            document.activeElement?.getAttribute('data-testid') ===
-              'direct-chat-intent-minimize'
+            data.chatDockMinimized && focused === 'direct-chat-intent-minimize',
+          focusConversation:
+            !data.chatDockMinimized && focused === 'direct-chat-intent-restore'
         })
       }
     })
   }, [client])
+  useEffect(() => {
+    if (isMinimized || !focusConversation) return
+    conversation.current
+      ?.querySelector<HTMLElement>(
+        '[data-testid="direct-chat-intent-minimize"]'
+      )
+      ?.focus({ preventScroll: true })
+  }, [isMinimized, focusConversation])
   if (!client) return <>{children}</>
   return (
     <IntentDockMinimize.Provider
@@ -64,7 +76,9 @@ export function IntentDock({
         client.sendResult({ chatDockAction: 'minimize' })
       }}
     >
-      <div className={isMinimized ? 'u-hide' : 'u-dc'}>{children}</div>
+      <div ref={conversation} className={isMinimized ? 'u-hide' : 'u-dc'}>
+        {children}
+      </div>
       {isMinimized && (
         <RestoreChatAvatar
           roomId={roomId}
