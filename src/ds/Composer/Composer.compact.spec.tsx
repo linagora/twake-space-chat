@@ -707,8 +707,8 @@ describe('Compact Composer, the height of the field follows its content', () => 
         constructor(callback: () => void) {
           observers.push(callback)
         }
-        observe(): void {}
-        disconnect(): void {}
+        observe = (): void => undefined
+        disconnect = (): void => undefined
       }
     })
   })

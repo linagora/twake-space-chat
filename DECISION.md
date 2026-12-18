@@ -4208,14 +4208,11 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Matrix spec** (D418): not concerned, the account data is unchanged.
 - `src/domain/composerArm.ts`, `src/ui/useComposerChoice.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PreferenceCards.tsx`; specs `composerArm.spec.ts`, `PersonalizeDialog.spec.tsx`; e2e `personalize-new-steps.e2e.ts`.
 
-## D951. The assistant icon plays on mouse hover only; the mic is centred on a one-row Compact field (asked by Clément, 2026-12-16; updates PR #1734, D948)
+## D951. The assistant icon plays on mouse hover only (asked by Clément, 2026-12-16; updates PR #1734, D948)
 
-- **Why**: the icon moved when it appeared, and on touch screens a tap played it; the round button of the Compact composer sat 1 px low against the one-row pill.
-- **What**: `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. In Compact, the row of « + », field and microphone / Send is centred while the field has one row and stays at the bottom once it has more (`isTall`); Modern unchanged.
-- **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
-- **Matrix spec** (D418): not concerned.
-- The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
-- `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
+> Its centring of the Compact row while the field has one row is reversed by D960; the full text is in `docs/decisions-archive.md`.
+
+- `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
 
 ## D952. Members may add channels to a space (2026-12-16)
 
@@ -4274,9 +4271,8 @@ The owner renews the token of a bot from any browser, not only the one that crea
 
 Ghost tint of twake-mui over `background.paper`: messages never show through.
 
-## D960. The Compact composer grows as one piece: height animated, radius 24 px, « + » turns (asked by Clément from the designers' feedback, 2026-12-18; updates D948 and D951)
+## D960. The Compact composer grows as one piece (asked by Clément from the designers' feedback, 2026-12-18; updates D948, reverses the centring of D951)
 
-- **Why**: the field jumped between two shapes (radius 100 px, then 24 px), the « + » swapped to another icon, and the Scribe star went on playing while its options were open.
-- **What**: the field keeps a 24 px radius at every height (46 px high, so one row still reads as the pill); only its height animates (200 ms, `EASE_OUT`), measured from its content (`useMeasuredHeight`); the popups stay outside the clipped content. The « + » keeps its Plus and turns 45° while its menu is open. While its options are open the Scribe star stays on its first frame (`AssistantIcon isStill`), on the opened background of « Aa ». The content is anchored at the bottom of the box, so the input line never moves while the row above appears or goes. « + », microphone and Send stay at the bottom of the row at every height (they are as tall as the one-row field since #1766, so a one-row field still has them centred): replaces the centring while one row of D951, which made them jump when the field shrank. No transition with reduced motion. Modern unchanged.
-- **Risk**: during the 200 ms the content is clipped to the animated height; a browser without `ResizeObserver` keeps the height of the content, without animation.
-- **Matrix spec** (D418): not concerned.
+- The field keeps a 24 px radius at every height; only its height animates (200 ms), measured from its content (`useMeasuredHeight`). The content sits at the bottom of the clipped box, so the input line never moves; popups stay outside the clip. « + », microphone and Send stay at the bottom at every height.
+- The « + » keeps its Plus and turns 45° while open. The Scribe star stays still while its options are open (`AssistantIcon isStill`).
+- No transition with reduced motion; Modern unchanged. Matrix spec (D418): not concerned.
