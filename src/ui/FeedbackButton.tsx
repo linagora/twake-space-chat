@@ -20,7 +20,8 @@ function EnabledFeedbackButton({
   const { lang } = useI18n()
   const { colorScheme = 'system' } = useColorScheme()
   useEffect(() => {
-    feedback.setColorScheme(colorScheme)
+    // The feedback widget knows light and dark only: the contrast scheme is light.
+    feedback.setColorScheme(colorScheme === 'contrast' ? 'light' : colorScheme)
   }, [feedback, colorScheme])
   const attach = useCallback(
     (el: HTMLElement) => feedback.attach(el, getFeedbackLabels(lang)),
