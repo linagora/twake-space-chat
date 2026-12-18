@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, type ReactElement, type RefObject } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject
+} from 'react'
 
 import { Typography } from '@linagora/twake-mui'
 
@@ -35,11 +41,36 @@ function useScrollToSent(
     before.current = lastOwn.current
     isWaiting.current = true
   }, [sentCount])
+  const [isFollowing, setIsFollowing] = useState(false)
   useEffect(() => {
     if (!isWaiting.current || newestOwnId === before.current) return
     isWaiting.current = false
     list.current?.scrollIntoView({ block: 'end' })
+    setIsFollowing(true)
   }, [list, newestOwnId])
+  // The new reply grows after it is first drawn (its image, its caption), and
+  // what grows pushes its bottom under the composer: scroll again at each
+  // growth until the user scrolls by hand.
+  useEffect(() => {
+    const element = list.current
+    if (!isFollowing || !element || typeof ResizeObserver === 'undefined') {
+      return undefined
+    }
+    const follow = new ResizeObserver(() => {
+      element.scrollIntoView({ block: 'end' })
+    })
+    const stop = (): void => {
+      setIsFollowing(false)
+    }
+    follow.observe(element)
+    document.addEventListener('wheel', stop, { once: true })
+    document.addEventListener('touchmove', stop, { once: true })
+    return () => {
+      follow.disconnect()
+      document.removeEventListener('wheel', stop)
+      document.removeEventListener('touchmove', stop)
+    }
+  }, [list, isFollowing])
 }
 
 export function ForumReplies({
