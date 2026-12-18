@@ -232,9 +232,11 @@ async function deleteBot(
   bot: BotAccount,
   onForget: ((userId: string) => Promise<void>) | undefined
 ): Promise<BotOutcome> {
+  // Forget first: once the server removes the account its sync gets a 401,
+  // which the session machine would show as a sign-out banner.
+  await onForget?.(bot.userId)
   const outcome = await actions.settle(bots.remove(bot.userId, 'pointer'))
   if (!outcome.ok) return outcome
   if (actions.issued?.bot.userId === bot.userId) actions.forgetToken()
-  await onForget?.(bot.userId)
   return outcome
 }
