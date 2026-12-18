@@ -143,12 +143,10 @@ describe('an open post', () => {
 
     const reply = (await screen.findByText('Same on my laptop')).closest(
       '[data-message]'
-    ) as HTMLElement
+    )
     expect(
-      within(reply.parentElement as HTMLElement)
-        .getAllByRole('img')
-        .some(img => img.getAttribute('src') === 'blob:peer-pic')
-    ).toBe(true)
+      reply?.parentElement?.querySelector('img[src="blob:peer-pic"]')
+    ).not.toBeNull()
   })
 
   it('the close button leaves the post', async () => {
