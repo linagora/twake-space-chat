@@ -12,6 +12,7 @@ import { useDisplayPreferences } from '../displayPreferences'
 import { formatTime } from '../format'
 import { chatKeys, LOCAL_READ } from '../queries'
 import { useI18n } from '../useI18n'
+import { useReadForum } from './useReadForum'
 
 export function ForumReplies({
   roomId,
@@ -28,6 +29,7 @@ export function ForumReplies({
     queryFn: () => app.threads.fetchThreadMessages(roomId, postId),
     networkMode: LOCAL_READ
   })
+  useReadForum(roomId, postId, messages)
   const replies = messages?.filter(message => message.id !== postId) ?? []
   if (replies.length === 0) return null
   return (
