@@ -9,6 +9,7 @@ import { type ComposerLayout } from './types'
 export const ROW_BUTTON = 32
 export const COMPACT_FIELD = 46
 export const ROW_ICON = 20
+export const CLOSE_ICON = 14
 export const SCRIBE_ICON = 19
 export const rowButtonSx = {
   width: ROW_BUTTON,

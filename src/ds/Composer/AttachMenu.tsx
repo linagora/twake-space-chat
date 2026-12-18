@@ -5,7 +5,7 @@ import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 
-import { useAttachLook } from './rowButton'
+import { CLOSE_ICON, useAttachLook } from './rowButton'
 import { type ComposerLayout } from './types'
 import { type PlusMenu } from './usePlusMenu'
 
@@ -74,7 +74,11 @@ export function AttachMenu({
             else fileInput.current?.click()
           }}
         >
-          <Icon icon={isOpen ? Cross : look.icon} size={look.iconSize} />
+          <Icon
+            {...(isOpen
+              ? { icon: Cross, size: CLOSE_ICON }
+              : { icon: look.icon, size: look.iconSize })}
+          />
         </IconAction>
       ) : layout === 'compact' ? null : (
         <Box sx={{ width: 8 }} />
