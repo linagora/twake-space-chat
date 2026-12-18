@@ -33,7 +33,7 @@ test('a user posts a bug with a picture, sees it on the post, and answers in the
   await screen.getByTestId('forum-form-kind-bug').click()
   await screen.getByTestId('forum-form-text').fill('See the picture')
   await expect(screen.getByRole('button', { name: 'Add image' })).toBeVisible()
-  await screen.locator('input[type="file"]').setInputFiles(PHOTO)
+  await screen.getByTestId('forum-form-image').setInputFiles(PHOTO)
   await expect(screen.getByText('photo.png')).toBeVisible()
   await screen.getByTestId('forum-form-submit').click()
 
@@ -75,7 +75,7 @@ test('a user removes the picture of a new post before sending it, and the post h
 
   await screen.getByTestId('forum-new-post').click()
   await screen.getByTestId('forum-form-title').fill(title)
-  await screen.locator('input[type="file"]').setInputFiles(PHOTO)
+  await screen.getByTestId('forum-form-image').setInputFiles(PHOTO)
   await expect(screen.getByText('photo.png')).toBeVisible()
   await screen.getByRole('button', { name: /remove image/i }).click()
   await expect(screen.getByText('photo.png')).toHaveCount(0)

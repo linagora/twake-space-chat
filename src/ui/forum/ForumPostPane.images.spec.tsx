@@ -82,21 +82,17 @@ describe('images in the replies of a post', () => {
 
     pick(PHOTO)
     await screen.findByTestId('composer-attachment')
-    await act(async () => {
+    act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     })
 
     await waitFor(() => {
-      expect(repository.sentAttachments).toContainEqual(
-        expect.objectContaining({
-          roomId: FORUM_ROOM,
-          threadId: POST,
-          file: expect.objectContaining({
-            name: 'crash.png',
-            mimeType: 'image/png'
-          })
-        })
+      const sent = repository.sentAttachments.find(
+        each => each.file.name === 'crash.png'
       )
+      expect(sent?.roomId).toBe(FORUM_ROOM)
+      expect(sent?.threadId).toBe(POST)
+      expect(sent?.file.mimeType).toBe('image/png')
     })
   })
 
@@ -114,17 +110,15 @@ describe('images in the replies of a post', () => {
 
     pick(PHOTO)
     await screen.findByTestId('composer-attachment')
-    await act(async () => {
+    act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     })
 
     await waitFor(() => {
-      expect(repository.sentAttachments).toContainEqual(
-        expect.objectContaining({
-          threadId: POST,
-          file: expect.objectContaining({ caption: 'Here is the crash' })
-        })
+      const sent = repository.sentAttachments.find(
+        each => each.file.caption === 'Here is the crash'
       )
+      expect(sent?.threadId).toBe(POST)
     })
   })
 
@@ -163,11 +157,47 @@ describe('images in the replies of a post', () => {
 
     pick(PHOTO)
     await screen.findByTestId('composer-attachment')
-    await act(async () => {
+    act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     })
 
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+  })
+})
+
+const report: Attachment = {
+  kind: 'file',
+  name: 'report.pdf',
+  mimeType: 'application/pdf',
+  size: 2048,
+  isEncrypted: false,
+  dimensions: null,
+  duration: null
+}
+
+describe('the file of a reply', () => {
+  it('shows a file that is not an image as a chip that downloads it, with its name', async () => {
+    await open({ replies: [{ id: '$r1', text: '', attachment: report }] })
+
+    expect(
+      await screen.findByRole('button', { name: /report\.pdf/ })
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { description: 'Download report.pdf' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open report.pdf' })).toBeNull()
+  })
+
+  it('opens the viewer on the image of a reply when « Open » is pressed', async () => {
+    await open({
+      replies: [{ id: '$r1', text: 'See this', attachment: picture }]
+    })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Open screenshot.png' })
+    )
+
+    expect(await screen.findByTestId('image-viewer')).toBeTruthy()
   })
 })
 

@@ -79,3 +79,32 @@ describe('parseForumRoot on a post with an image', () => {
     ).toEqual({ title: 'Crash', kind: 'idea', body: '' })
   })
 })
+
+describe('buildForumPostContent with media but no file name', () => {
+  it('keeps the upload result as it is, with no filename, instead of failing', () => {
+    expect(
+      buildForumPostContent(
+        { title: 'Crash', kind: 'bug', text: '' },
+        { file: { url: 'mxc://hs.test/enc' }, info: { size: 3 } }
+      )
+    ).toEqual({
+      msgtype: 'm.image',
+      body: 'Crash',
+      file: { url: 'mxc://hs.test/enc' },
+      info: { size: 3 },
+      [FIELD]: { title: 'Crash', kind: 'bug' }
+    })
+  })
+
+  it('carries the encrypted file of the upload beside the filename', () => {
+    expect(
+      buildForumPostContent(
+        { title: 'Crash', kind: 'bug', text: '', image },
+        { file: { url: 'mxc://hs.test/enc' }, info: { size: 3 } }
+      )
+    ).toMatchObject({
+      filename: 'crash.png',
+      file: { url: 'mxc://hs.test/enc' }
+    })
+  })
+})
