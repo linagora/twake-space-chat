@@ -66,7 +66,7 @@ export function ForumPostPane({
       />
       {post ? (
         <>
-          <Stack grow scroll gap={1.5} paddingBottom={1.5}>
+          <Stack grow scroll gap={1.5} paddingY={2}>
             <ForumPostCard roomId={roomId} post={post} />
             <ForumReplies roomId={roomId} postId={postId} />
           </Stack>
