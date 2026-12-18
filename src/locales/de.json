@@ -1600,7 +1600,6 @@
     "deleteText": "%{name} wird mit seinem Agenten gelöscht, der sofort den Zugriff verliert. Das lässt sich nicht rückgängig machen.",
     "tokenOnce": "Das Token wird nur dieses eine Mal angezeigt. Wenn Sie es verlieren, fordern Sie ein Neues Token an: das alte funktioniert dann nicht mehr.",
     "identityFailed": "Die Identität dieses Bots konnte nicht eingerichtet werden, daher hat er noch kein Token.",
-    "notSupervisedHere": "Öffnen Sie diesen Bot in dem Browser, in dem Sie ihn erstellt haben.",
     "suspendedLabel": "Gesperrt",
     "suspendedReason": {
       "unknown_device": "Seine Geräte haben sich ohne Ihr Zutun geändert: Sein Agent wurde getrennt.",

@@ -1600,7 +1600,6 @@
     "deleteText": "%{name} se eliminará con su agente, que pierde el acceso al instante. No se puede deshacer.",
     "tokenOnce": "Esta es la única vez que se muestra el token. Si lo pierdes, pide un Nuevo token: el anterior deja de funcionar.",
     "identityFailed": "No se pudo configurar la identidad de este bot, así que aún no tiene token.",
-    "notSupervisedHere": "Abre este bot desde el navegador donde lo creaste.",
     "suspendedLabel": "Suspendido",
     "suspendedReason": {
       "unknown_device": "Sus dispositivos cambiaron sin ti: su agente fue desconectado.",
