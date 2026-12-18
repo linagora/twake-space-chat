@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
@@ -53,6 +53,7 @@ export function ForumPostPane({
   const suggestMembers = useMemberSuggestions(roomId)
   const composerStyle = useComposerStyle()
   useScrolledToTop(postId)
+  const [sentCount, setSentCount] = useState(0)
   const files = useAttachmentSender(roomId, postId, problem => {
     if (problem) showToast({ message: problem, isError: true })
   })
@@ -75,7 +76,11 @@ export function ForumPostPane({
         <>
           <Stack grow scroll gap={1.5} paddingY={2}>
             <ForumPostCard roomId={roomId} post={post} />
-            <ForumReplies roomId={roomId} postId={postId} />
+            <ForumReplies
+              roomId={roomId}
+              postId={postId}
+              sentCount={sentCount}
+            />
             {files.outgoing}
           </Stack>
           <Stack paddingX={1.5} paddingBottom={1}>
@@ -100,6 +105,7 @@ export function ForumPostPane({
                 files.send([file])
               }}
               onSend={(text, picked) => {
+                setSentCount(count => count + 1)
                 if (files.composerAttachments) files.confirm(text, picked)
                 else reply(text, pickedMentions(picked))
               }}
