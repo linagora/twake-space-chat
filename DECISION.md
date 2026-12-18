@@ -4179,7 +4179,7 @@ People hand the token of their own account to an AI agent, which then reads the 
 
 - **Why**: the composer A/B test (step 2 of 4) keeps two composers: Modern (`new`, unchanged, D675) and Compact. Classic is removed everywhere, code, locales and specs.
 - **Setting**: `ComposerStyle` and `ComposerLayout` are `new` | `compact`; labels « Modern » / « Compact » (Settings and the first-run dialog). A stored `classic`, or any unknown value, reads as `new`, in the adapter and in the fake (D446). Analytics: `composer_style_changed` and `settings_snapshot` value `new` | `compact`.
-- **Shape (from 769 px)**: one row. « + » (46 px round, as tall as the field, `primary.light`, a plain 16 px plus: `primary.main`, the contrast text of the theme in dark) 8 px, a pill field (46 px high, radius 100 px, 24 px once it has more than one row: a line break, a card, a file, a reply, an open second row; 1 px `divider` border, placeholder « Message ») holding Scribe, « Aa » and the smiley (32 px, at its right, at the bottom), 8 px, then the microphone while empty or Send (46 px round, `primary.main`; the three round buttons are as tall as the one-row field, in both densities: Clément, 2026-12-17, `COMPACT_FIELD`). The field grows to about 180 px, then scrolls; the buttons stay at the bottom.
+- **Shape (from 769 px)**: one row. « + » (46 px round, as tall as the field, `primary.light`, a plain 16 px plus: `primary.main`, the contrast text of the theme in dark) 8 px, a pill field (46 px high, radius 24 px at every height, D960; 1 px `divider` border, placeholder « Message ») holding Scribe, « Aa » and the smiley (32 px, at its right, at the bottom), 8 px, then the microphone while empty or Send (46 px round, `primary.main`; the three round buttons are as tall as the one-row field, in both densities: Clément, 2026-12-17, `COMPACT_FIELD`). The field grows to about 180 px, then scrolls; the buttons stay at the bottom.
 - **Second row**: « Aa » (the formats, then the eye of the Markdown preview at their end) or the Scribe (its options) opens as a row inside the field box, above the input line and a 1 px divider, one at a time; Escape folds it; the icons of the field never move; the opened icon is `primary.main` at 12% (designers' `#E3F1FF`). Colours come from the theme (D245): `#D2E9FF` is `primary.light`, `#0A84FF` is `primary.main`, `#E3F1FF` is `alpha(primary.main, 0.12)`.
 - **Scribe**: its icon plays `anim-scribe.json` on hover (`AssistantIcon`, not with reduced motion). On an empty field it stays enabled, says « Write a message first » (`scribe.emptyHint`) for 3 s, opens nothing and calls nothing.
 - **Phone**: below 769 px Compact draws the Modern phone composer (D906, one row until used); `effectiveLayout` (`ds/Composer/types.ts`) decides it in `Composer` alone. Compact floats over the conversation as Modern, at every width (D930).
@@ -4208,14 +4208,11 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Matrix spec** (D418): not concerned, the account data is unchanged.
 - `src/domain/composerArm.ts`, `src/ui/useComposerChoice.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PreferenceCards.tsx`; specs `composerArm.spec.ts`, `PersonalizeDialog.spec.tsx`; e2e `personalize-new-steps.e2e.ts`.
 
-## D951. The assistant icon plays on mouse hover only; the mic is centred on a one-row Compact field (asked by Clément, 2026-12-16; updates PR #1734, D948)
+## D951. The assistant icon plays on mouse hover only (asked by Clément, 2026-12-16; updates PR #1734, D948)
 
-- **Why**: the icon moved when it appeared, and on touch screens a tap played it; the round button of the Compact composer sat 1 px low against the one-row pill.
-- **What**: `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. In Compact, the row of « + », field and microphone / Send is centred while the field has one row and stays at the bottom once it has more (`isTall`); Modern unchanged.
-- **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
-- **Matrix spec** (D418): not concerned.
-- The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
-- `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
+> Its centring of the Compact row while the field has one row is reversed by D960; the full text is in `docs/decisions-archive.md`.
+
+- `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
 
 ## D952. Members may add channels to a space (2026-12-16)
 
@@ -4273,3 +4270,9 @@ The owner renews the token of a bot from any browser, not only the one that crea
 ## D959. « Jump to latest » and « @ » are ghost (Clément, 2026-12-18; updates D319)
 
 Ghost tint of twake-mui over `background.paper`: messages never show through.
+
+## D960. The Compact composer grows as one piece (asked by Clément from the designers' feedback, 2026-12-18; updates D948, reverses the centring of D951)
+
+- The field keeps a 24 px radius at every height; only its height animates (200 ms), measured from its content (`useMeasuredHeight`). The content sits at the bottom of the clipped box, so the input line never moves; popups stay outside the clip. « + », microphone and Send stay at the bottom at every height.
+- The « + » keeps its Plus and turns 45° while open. The Scribe star stays still while its options are open (`AssistantIcon isStill`).
+- No transition with reduced motion; Modern unchanged. Matrix spec (D418): not concerned.

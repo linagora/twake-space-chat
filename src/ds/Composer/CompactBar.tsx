@@ -13,8 +13,10 @@ import {
 import { ScribeOptions, ScribeToggle } from './ScribeBar'
 import { COMPACT_FIELD } from './rowButton'
 import { type Formatting } from './useFormatting'
+import { useMeasuredHeight } from './useMeasuredHeight'
 
 const HINT_MS = 3000
+const BORDER = 1
 
 export function useScribeHint(isTextEmpty: boolean): {
   isShown: boolean
@@ -202,7 +204,6 @@ export function CompactLayout({
   fields,
   tools,
   trailing,
-  isTall,
   fieldRef
 }: {
   attach: ReactNode
@@ -212,10 +213,10 @@ export function CompactLayout({
   fields: ReactNode
   tools: ReactNode
   trailing: ReactNode
-  isTall: boolean
   fieldRef: (element: HTMLElement | null) => void
 }): ReactElement {
   const theme = useTheme()
+  const content = useMeasuredHeight<HTMLDivElement>()
   return (
     <>
       {attach}
@@ -226,33 +227,60 @@ export function CompactLayout({
           position: 'relative',
           flex: 1,
           minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
           boxSizing: 'border-box',
           minHeight: COMPACT_FIELD,
-          borderWidth: 1,
+          height:
+            content.height === undefined
+              ? undefined
+              : Math.max(COMPACT_FIELD, content.height + BORDER * 2),
+          borderWidth: BORDER,
           borderStyle: 'solid',
           borderColor: theme.vars.palette.divider,
-          borderRadius: isTall ? '24px' : '100px',
-          transition: `border-radius 150ms ${EASE_OUT}`,
+          borderRadius: '24px',
+          transition: `height 200ms ${EASE_OUT}`,
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
           backgroundColor: 'background.paper'
         }}
       >
-        {above}
         {popups}
-        {row}
-        <Box sx={{ display: 'flex', alignItems: 'flex-end' }}>
-          <Box sx={{ flex: 1, minWidth: 0, pl: 2 }}>{fields}</Box>
+        {/* Popups stay outside the clip below so they are not cut. */}
+        {/* Bottom-anchored so the growing height reveals the new row from the
+            top and the input line never moves. */}
+        <Box
+          sx={{
+            overflow: 'hidden',
+            borderRadius: 'inherit',
+            height: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end'
+          }}
+        >
           <Box
+            ref={content.ref}
             sx={{
               display: 'flex',
-              alignItems: 'center',
-              gap: 0.25,
-              p: '6px 7px 6px 4px',
-              flex: 'none'
+              flexDirection: 'column',
+              flex: 'none',
+              minHeight: COMPACT_FIELD - BORDER * 2
             }}
           >
-            {tools}
+            {above}
+            {row}
+            <Box sx={{ display: 'flex', alignItems: 'flex-end' }}>
+              <Box sx={{ flex: 1, minWidth: 0, pl: 2 }}>{fields}</Box>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.25,
+                  p: '6px 7px 6px 4px',
+                  flex: 'none'
+                }}
+              >
+                {tools}
+              </Box>
+            </Box>
           </Box>
         </Box>
       </Box>

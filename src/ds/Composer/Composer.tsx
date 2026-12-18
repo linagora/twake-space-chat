@@ -748,13 +748,6 @@ export function Composer({
       {plus.isOpen ? <PlusSearch menu={plus} labels={attachMenu} /> : null}
     </>
   )
-  const isTall =
-    segments.length > 1 ||
-    text.includes('\n') ||
-    Boolean(context) ||
-    (attachments?.items.length ?? 0) > 0 ||
-    formats.tool !== null ||
-    hint.isShown
   return (
     <Box
       sx={theme => {
@@ -774,7 +767,7 @@ export function Composer({
         ref={setRowBox}
         sx={{
           display: 'flex',
-          alignItems: isCompact && !isTall ? 'center' : 'flex-end',
+          alignItems: 'flex-end',
           gap: 1
         }}
       >
@@ -810,7 +803,6 @@ export function Composer({
               />
             }
             trailing={trailing}
-            isTall={isTall}
           />
         ) : (
           <Box

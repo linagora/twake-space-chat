@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { type AnimationItem } from 'lottie-web'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject
+} from 'react'
 
 import {
   // eslint-disable-next-line no-restricted-syntax -- the still frame of the animation itself
@@ -9,8 +16,32 @@ import { Box } from '@linagora/twake-mui'
 
 import { prefersReducedMotion } from '../motion'
 
-export function AssistantIcon({ size = 24 }: { size?: number }): ReactElement {
+function useStillWhile(
+  isStill: boolean,
+  animationRef: RefObject<AnimationItem | null>
+): RefObject<boolean> {
+  const isStillRef = useRef(isStill)
+  useEffect(() => {
+    isStillRef.current = isStill
+    if (isStill) animationRef.current?.goToAndStop(0, true)
+  }, [isStill, animationRef])
+  return isStillRef
+}
+
+function isMouse(event: Event): boolean {
+  return (event as PointerEvent).pointerType === 'mouse'
+}
+
+export function AssistantIcon({
+  size = 24,
+  isStill = false
+}: {
+  size?: number
+  isStill?: boolean
+}): ReactElement {
   const box = useRef<HTMLSpanElement>(null)
+  const animationRef = useRef<AnimationItem>(null)
+  const isStillRef = useStillWhile(isStill, animationRef)
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
@@ -29,13 +60,14 @@ export function AssistantIcon({ size = 24 }: { size?: number }): ReactElement {
           autoplay: false,
           path: '/lottie/anim-scribe.json'
         })
+        animationRef.current = animation
         animation.addEventListener('DOMLoaded', () => {
           setLoaded(true)
           animation.goToAndStop(0, true)
         })
         const target = node.closest('button, a, [role="menuitem"]') ?? node
         const replay = (event: Event): void => {
-          if (!still && (event as PointerEvent).pointerType === 'mouse') {
+          if (!still && !isStillRef.current && isMouse(event)) {
             animation.goToAndPlay(0, true)
           }
         }
@@ -56,7 +88,7 @@ export function AssistantIcon({ size = 24 }: { size?: number }): ReactElement {
       gone = true
       destroy?.()
     }
-  }, [])
+  }, [isStillRef])
 
   return (
     <Box

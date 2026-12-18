@@ -8706,3 +8706,12 @@ Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is so
 - The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
 - With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
 - `src/ui/ImageAlbum.tsx`, `reactionChips`.
+
+## D951. The assistant icon plays on mouse hover only; the mic is centred on a one-row Compact field (asked by Clément, 2026-12-16; updates PR #1734, D948)
+
+- **Why**: the icon moved when it appeared, and on touch screens a tap played it; the round button of the Compact composer sat 1 px low against the one-row pill.
+- **What**: `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. In Compact, the row of « + », field and microphone / Send is centred while the field has one row and stays at the bottom once it has more (`isTall`); Modern unchanged.
+- **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
+- **Matrix spec** (D418): not concerned.
+- The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
+- `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.

@@ -96,7 +96,7 @@ export function ScribeToggle({
       {isBusy ? (
         <CircularProgress size={SCRIBE_ICON} data-testid="scribe-busy" />
       ) : (
-        <AssistantIcon size={SCRIBE_ICON} />
+        <AssistantIcon size={SCRIBE_ICON} isStill={isOpen} />
       )}
     </IconAction>
   )
