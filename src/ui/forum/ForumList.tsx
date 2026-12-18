@@ -115,9 +115,13 @@ export function ForumList({
           <CloseNotice count={closeCount} />
         </Stack>
       )}
-      <Stack direction="row" gap={1} align="center" paddingY={1} wrap>
-        <Stack basis="16rem">
+      <Stack direction="row" gap={1} align="center" paddingY={1}>
+        <Stack grow>
           <FilterChips
+            scrollLabels={{
+              more: t('common.moreFilters'),
+              back: t('common.previousFilters')
+            }}
             label={t('forum.filters')}
             data-testid="forum-filter"
             options={[
