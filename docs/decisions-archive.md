@@ -8761,3 +8761,11 @@ drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
 - A click beside the dialog or Escape close it until Mail shows, and do
   nothing once it does (`hideCross`); when Mail does not show within 30 s (no flag, page in
   error), the dialog closes on the snackbar with a link to Twake Mail.
+
+## D941. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
+
+- **Before**: a dark band at the top of the timeline, under the glass header (D914), which covered it.
+- **Now**: in a room, the header shows the selection instead of the room: the cross and the count on the left, the actions (Forward, Download, Copy, Pin, Delete) in the glass pill on the right, as icons with a tooltip below `md`. One layer, the same height: nothing overlaps, nothing jumps. Escape or the cross brings the room back.
+- **Unchanged**: the thread window and the room list keep the band (`ds/SelectionBar`): neither has a floating header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/SelectionBar/SelectionHeader.tsx`, `PaneHeader` `bar`, `src/ui/MessageSelectionBar.tsx` `inHeader`.

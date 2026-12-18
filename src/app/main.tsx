@@ -20,7 +20,7 @@ import { revokeMediaUrls } from '@/ui/revokeMediaUrls'
 import { followSystemByDefault } from '@/ui/useThemeMode'
 
 import { loadConfig, readSentry, type AppConfig } from './config'
-import { isEmbedded, relayEmbedCallback } from './embedSignIn'
+import { isEmbedded, isSpaceEmbed, relayEmbedCallback } from './embedSignIn'
 import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
@@ -37,7 +37,7 @@ const sentryChunk = readSentry(window)
 sentryChunk?.catch(() => undefined)
 connectTwakeSpace()
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
-const overlay = isEmbedded() ? connectChatOverlay() : null
+const overlay = isSpaceEmbed() ? connectChatOverlay() : null
 const theme =
   overlay === null
     ? ACCESSIBLE_THEME

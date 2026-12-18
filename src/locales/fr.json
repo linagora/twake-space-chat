@@ -1920,6 +1920,11 @@
     "taken": "Déjà prise par « %{action} »",
     "help": "Ces touches valent pour cet appareil seulement."
   },
+  "intent": {
+    "minimizeChat": "Réduire la conversation",
+    "restoreChat": "Restaurer la conversation avec %{name}",
+    "unavailable": "Impossible d’ouvrir cette demande dans Chat."
+  },
   "mailShare": {
     "title": "Discuter dans Chat",
     "to": "Envoyer à",

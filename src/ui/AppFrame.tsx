@@ -44,7 +44,6 @@ import {
 } from '@/ds/icons'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
-import { AddAccountDialog } from './AddAccountDialog'
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
@@ -56,7 +55,12 @@ import { addOtherAccounts, useAccountsUnread } from './accounts'
 import { useCallRoomId } from './calls/useCall'
 import { useNotePlacement } from './calls/useNotePlacement'
 import { useChatApp } from './chatAppContext'
-import { FloatingCall, PipCall, StatusDialog } from './lazyPanels'
+import {
+  AddAccountDialog,
+  FloatingCall,
+  PipCall,
+  StatusDialog
+} from './lazyPanels'
 import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
@@ -490,6 +494,26 @@ function LocalMenus({ menus }: { menus: LocalBarMenus }): ReactElement {
   )
 }
 
+export function RoomShell(props: ChatShellProps): ReactElement {
+  const isInCall = useCallRoomId() !== null
+  return (
+    <>
+      <MiniPlayer />
+      <ChatShell
+        {...props}
+        banner={
+          <>
+            <OfflineBanner />
+            {isInCall ? <FloatingCall /> : <CallPlacementNote />}
+            {isInCall && <PipCall />}
+            {props.banner}
+          </>
+        }
+      />
+    </>
+  )
+}
+
 function CallPlacementNote(): null {
   useNotePlacement()
   return null
@@ -502,22 +526,12 @@ export function FramedShell(
   const { platform = null } = useChatApp()
   const { signOut } = useSession()
   const menus = useLocalBarMenus()
-  const isInCall = useCallRoomId() !== null
   return (
     <>
       <QuickSwitcher />
       <PersonalizeDialog />
-      <MiniPlayer />
-      <ChatShell
+      <RoomShell
         {...props}
-        banner={
-          <>
-            <OfflineBanner />
-            {isInCall ? <FloatingCall /> : <CallPlacementNote />}
-            {isInCall && <PipCall />}
-            {props.banner}
-          </>
-        }
         labels={{
           ...props.labels,
           bottomBar: t('frame.rail'),

@@ -23,7 +23,7 @@ import {
 import { NewVersionDialog } from '@linagora/twake-react-new-version'
 
 import { BUILD_ID } from '@/app/config'
-import { isEmbedded } from '@/app/embedSignIn'
+import { isSpaceEmbed } from '@/app/embedSignIn'
 import { assignPage } from '@/app/navigatePage'
 import { type InputMethod } from '@/application/analytics/events'
 import { EVERYONE_MENTION } from '@/domain/mention'
@@ -39,7 +39,7 @@ import { MainColumn } from '@/ds/MainColumn/MainColumn'
 
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
-import { FramedShell } from './AppFrame'
+import { FramedShell, RoomShell } from './AppFrame'
 import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { ChatPane } from './ChatPane'
 import { ContactsList, ContactsScreen } from './ContactsScreen'
@@ -99,7 +99,7 @@ const SettingsScreen = lazy(
     }))
   )
 )
-const embedEntry = isEmbedded()
+const embedEntry = isSpaceEmbed()
   ? window.location.pathname + window.location.search
   : null
 
@@ -474,8 +474,17 @@ function forumPostPane(
 
 interface RoomScreenProps {
   isEmbedded?: boolean
+  intentActions?: ReactElement
   onThread: (thread: OpenThread) => void
   expandedThread: ExpandedThread | null
+}
+
+function shellForRoom(
+  isEmbedded: boolean,
+  isIntentRoom: boolean
+): typeof ChatShell {
+  if (isEmbedded) return ChatShell
+  return isIntentRoom ? RoomShell : FramedShell
 }
 
 function RoomScreen(props: RoomScreenProps): ReactElement {
@@ -502,7 +511,9 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
     info.setInfoPanel('closed')
     openThread(threadId, input, eventId)
   }
-  const Shell = isEmbedded ? ChatShell : FramedShell
+  const isIntentRoom = props.intentActions !== undefined
+  const isRoomOnly = isEmbedded || isIntentRoom
+  const Shell = shellForRoom(isEmbedded, isIntentRoom)
   return (
     <Shell
       labels={labels}
@@ -514,7 +525,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
       isStartFolded={isListFolded}
       onEndClose={endCloser(profile, forum, closeInfo)}
       banner={<SecurityBanner />}
-      start={listPane(isEmbedded, tab)}
+      start={listPane(isRoomOnly, tab)}
       main={
         inPlaceOfChat(createKind, shownThread, scheduled) ?? (
           <ChatPane
@@ -542,6 +553,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
             focusEventId={focusEventId}
             isListFolded={isListFolded}
             onToggleList={toggleList}
+            intentActions={props.intentActions}
           />
         )
       }
@@ -731,9 +743,57 @@ function releaseNotesReload(
   }
 }
 
-export function RoomsScreen(): ReactElement {
+function IntentRoomRoute({
+  isOutsideRoom,
+  ...room
+}: RoomScreenProps & { isOutsideRoom: boolean }): ReactElement | null {
+  if (isOutsideRoom) return null
+  return (
+    <Routes>
+      <Route path="/rooms/:roomId" element={<RoomScreen {...room} />} />
+    </Routes>
+  )
+}
+
+function RoomNotices({
+  isInEmbed,
+  intentRoomId
+}: {
+  isInEmbed: boolean
+  intentRoomId: string | undefined
+}): ReactElement {
+  if (isInEmbed) {
+    return (
+      <>
+        <EmbedCall />
+        <EmbedNotifications />
+        <AssistantQuestionHost isEmbedded />
+      </>
+    )
+  }
+  return (
+    <>
+      {!intentRoomId && (
+        <>
+          <NotificationsWatcher />
+          <NotificationPrompt />
+          <AssistantQuestionHost />
+        </>
+      )}
+      <IncomingCallBanner onlyRoomId={intentRoomId} />
+      <CallDeclinedNotice />
+      <CallFailedNotice />
+    </>
+  )
+}
+
+export function RoomsScreen({
+  intentRoom
+}: {
+  intentRoom?: { roomId: string; actions: ReactElement; isOutsideRoom: boolean }
+} = {}): ReactElement {
   const location = useLocation()
-  const isPathEmbedded = isEmbedded(location.pathname)
+  const isPathEmbedded = isSpaceEmbed(location.pathname)
   const isInEmbed = embedEntry !== null || isPathEmbedded
   const lastEmbedPath = useRef(embedEntry ?? '/')
   useEffect(() => {
@@ -747,6 +807,7 @@ export function RoomsScreen(): ReactElement {
   useEffect(() => prefetchPanels(lang), [lang])
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
+  const intentRoomId = intentRoom?.roomId
   const [threads, setThreads] = useState<OpenThread[]>([])
   const openThread = useCallback((thread: OpenThread): void => {
     setThreads(open =>
@@ -774,14 +835,16 @@ export function RoomsScreen(): ReactElement {
     if (!unreadThreads) return
     const seen = seenCounts.current
     const grown = unreadThreads.filter(
-      unread => unread.unreadCount > (seen.get(threadKey(unread)) ?? 0)
+      unread =>
+        (!intentRoomId || unread.roomId === intentRoomId) &&
+        unread.unreadCount > (seen.get(threadKey(unread)) ?? 0)
     )
     seenCounts.current = new Map(
       unreadThreads.map(unread => [threadKey(unread), unread.unreadCount])
     )
     if (grown.length === 0) return
     setThreads(open => withUnreadWindows(open, grown))
-  }, [unreadThreads])
+  }, [intentRoomId, unreadThreads])
   const setExpanded = useCallback((thread: OpenThread | null): void => {
     setThreads(open =>
       open.map(other => ({ ...other, isExpanded: other === thread }))
@@ -902,22 +965,7 @@ export function RoomsScreen(): ReactElement {
     <>
       <MailComposeHost />
       <CallFrameHost />
-      {isInEmbed ? (
-        <>
-          <EmbedCall />
-          <EmbedNotifications />
-          <AssistantQuestionHost isEmbedded />
-        </>
-      ) : (
-        <>
-          <NotificationsWatcher />
-          <NotificationPrompt />
-          <AssistantQuestionHost />
-          <IncomingCallBanner />
-          <CallDeclinedNotice />
-          <CallFailedNotice />
-        </>
-      )}
+      <RoomNotices isInEmbed={isInEmbed} intentRoomId={intentRoomId} />
       <PageViews />
       <NewVersionDialog
         running={BUILD_ID}
@@ -929,7 +977,14 @@ export function RoomsScreen(): ReactElement {
       <DeletedChatNotice />
       <AnalyticsConsentBar />
       <DeviceVerificationDialog />
-      {embedEntry !== null && !isPathEmbedded ? (
+      {intentRoom ? (
+        <IntentRoomRoute
+          isOutsideRoom={intentRoom.isOutsideRoom}
+          intentActions={intentRoom.actions}
+          onThread={openThread}
+          expandedThread={expandedThread}
+        />
+      ) : embedEntry !== null && !isPathEmbedded ? (
         <StayInFrame back={lastEmbedPath.current} />
       ) : (
         <Routes>

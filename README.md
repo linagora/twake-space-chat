@@ -142,6 +142,25 @@ cp public/.env.example.js public/.env.js   # change the homeserver without a reb
 
 The image serves `/config.json`, the same format as the Flutter client. Mount yours over `/usr/share/nginx/html/config.json`. Priority: **environment → `config.json` → defaults**.
 
+### Open a direct conversation from another Twake app
+
+Create the Cozy intent `OPEN io.cozy.chat.conversations` with
+`{ userId: '@person:matrix.example.com' }` or `{ email: 'person@example.com' }`.
+Chat resolves an email against the ToM directory and requires an exact email
+match. The caller can use
+`intents.create('OPEN', 'io.cozy.chat.conversations', { userId }).start(container)`
+with `cozy-interapp`. Chat serves it at `/intents`, reuses the direct
+conversation when one exists, and completes the intent when the user closes
+the room. The caller receives no room ID or message content.
+
+Install the updated Chat manifest in the workplace and set
+`chatng.embedded-app-url` to the base URL of Chat. The stack needs to supply
+`frameAncestors` on the intent. Chat's Docker image allows the configured
+Calendar, Mail and Space origins to frame this route. For calls and voice
+messages, the caller must delegate `camera` and `microphone` on the intent
+iframe and any enclosing frames. Give the iframe a title and size its
+container to the available space.
+
 ### Homeserver side
 
 - Add `https://<chat host>/callback` and `https://<chat host>/embed/callback` to `sso.client_whitelist` of Synapse, never the host alone.

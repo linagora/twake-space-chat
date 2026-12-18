@@ -1920,6 +1920,11 @@
     "taken": "Already used by %{action}",
     "help": "These keys work on this device only."
   },
+  "intent": {
+    "minimizeChat": "Minimize chat",
+    "restoreChat": "Restore chat with %{name}",
+    "unavailable": "This request could not be opened in Chat."
+  },
   "mailShare": {
     "title": "Discuss in Chat",
     "to": "Send to",

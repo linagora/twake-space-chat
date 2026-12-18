@@ -6,9 +6,10 @@ describe('manifest/manifest.webapp', () => {
     readFileSync(join(__dirname, '../../manifest/manifest.webapp'), 'utf8')
   ) as { intents?: unknown; slug: string }
 
-  it('declares the intent SHARE of e-mails, served at /intents', () => {
+  it('declares mail sharing and direct chat intents at /intents', () => {
     expect(manifest.intents).toEqual([
-      { action: 'SHARE', type: ['io.cozy.mails'], href: '/intents' }
+      { action: 'SHARE', type: ['io.cozy.mails'], href: '/intents' },
+      { action: 'OPEN', type: ['io.cozy.chat.conversations'], href: '/intents' }
     ])
   })
 

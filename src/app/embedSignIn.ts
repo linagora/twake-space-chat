@@ -9,8 +9,12 @@ const SILENT_TIMEOUT_MS = 10_000
 export const PROMPT_NONE_TIMEOUT_MS = 3_000
 export const POPUP_FEATURES = 'popup,width=520,height=680'
 
+export function isSpaceEmbed(path: string = window.location.pathname): boolean {
+  return path.startsWith(EMBED_PREFIX)
+}
+
 export function isEmbedded(path: string = window.location.pathname): boolean {
-  return path.startsWith(EMBED_PREFIX) || path === INTENTS_PATH
+  return isSpaceEmbed(path) || path === INTENTS_PATH
 }
 
 export function relayEmbedCallback(

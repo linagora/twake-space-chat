@@ -9,14 +9,13 @@ import { useSession } from '@/app/session'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
-import { AddAccountDialog } from './AddAccountDialog'
 import { BackgroundAccount } from './BackgroundAccount'
 import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { setDraftAccount } from './drafts'
-import { IntentsPage } from './lazyPanels'
+import { AddAccountDialog, IntentsPage } from './lazyPanels'
 import { SharedLanguage } from './sharedLanguage'
 import { ToastHost, showToast } from './toasts'
 import { useI18n } from './useI18n'
@@ -115,9 +114,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         <LiveUpdates />
         <SharedTheme />
         <SharedLanguage />
-        <BrowserRouter>
-          <Screen />
-        </BrowserRouter>
+        <Screen />
         {addAgain ? (
           <AddAccountDialog
             initialServer={addAgain}
@@ -132,10 +129,11 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
 }
 
 function Screen(): ReactElement {
-  return window.location.pathname === INTENTS_PATH ? (
-    <IntentsPage />
-  ) : (
-    <RoomsScreen />
+  if (window.location.pathname === INTENTS_PATH) return <IntentsPage />
+  return (
+    <BrowserRouter>
+      <RoomsScreen />
+    </BrowserRouter>
   )
 }
 

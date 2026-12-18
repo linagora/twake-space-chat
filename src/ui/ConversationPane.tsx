@@ -42,6 +42,7 @@ export interface ChatPaneProps {
   isInfoOpen: boolean
   isListFolded: boolean
   onToggleList: () => void
+  intentActions?: ReactElement | undefined
   isEmbedded?: boolean
   isAwayFromFrame?: boolean
   onToggleInfo: () => void
@@ -159,6 +160,7 @@ export function ConversationPane(props: ChatPaneProps): ReactElement {
       isListFolded={props.isListFolded}
       onShowPins={props.onShowPins}
       onToggleList={props.onToggleList}
+      intentActions={props.intentActions}
       isAssistantRoom={assistant.isAssistantRoom}
       hasAssistant={assistant.hasAssistant}
       assistantOffer={assistant.offer}

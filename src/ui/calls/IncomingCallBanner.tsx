@@ -105,10 +105,13 @@ function RingingCall({
 
 export function IncomingCallBanner({
   isEmbedded = false,
-  onAnswer
+  onAnswer,
+  onlyRoomId
 }: {
   isEmbedded?: boolean
   onAnswer?: (roomId: string) => void
+  /** A direct-chat intent only shows calls from its room. */
+  onlyRoomId?: string
 } = {}): ReactElement | null {
   const { t } = useI18n()
   const { app, userId } = useChatApp()
@@ -119,7 +122,7 @@ export function IncomingCallBanner({
   const doNotDisturb = useDoNotDisturb() !== false
   const [answering, setAnswering] = useState<string | null>(null)
   const [answerError, setAnswerError] = useState<string | null>(null)
-  const ringing = useRingingRoom(answering)
+  const ringing = useRingingRoom(answering, onlyRoomId)
   const { roomId, room } = ringing
   const caller = useCaller(room, roomId)
   const isAnswering = roomId === answering
