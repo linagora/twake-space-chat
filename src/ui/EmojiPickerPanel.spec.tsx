@@ -2,12 +2,12 @@
 import { act, render, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
-import { EmojiPickerPanel } from './EmojiPickerPanel'
+import { ACCESSIBLE_THEME } from '@/app/theme'
 
-const theme = createTheme({ cssVariables: true })
+import { EmojiPickerPanel } from './EmojiPickerPanel'
 
 const mockNetwork = { online: false }
 jest.mock('emojibase-data/en/compact.json', () => {
@@ -24,14 +24,14 @@ test('a picker opened after a failed load of the emojis shows them once the netw
       polyglot={null}
       context={null}
     >
-      <ThemeProvider theme={theme}>
+      <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
         <EmojiPickerPanel
           label="Emojis"
           labelFor={emoji => emoji}
           recent={[]}
           onPick={jest.fn()}
         />
-      </ThemeProvider>
+      </TwakeMuiThemeProvider>
     </I18n>
   )
 

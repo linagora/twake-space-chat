@@ -1,15 +1,14 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { EmojiPicker } from './EmojiPicker'
 
-const theme = createTheme({ cssVariables: true })
-
 const renderPicker = (onPick = jest.fn()): jest.Mock => {
-  render(
+  renderWithTheme(
     <I18n
       lang="en"
       defaultLang="en"
@@ -17,23 +16,21 @@ const renderPicker = (onPick = jest.fn()): jest.Mock => {
       polyglot={null}
       context={null}
     >
-      <ThemeProvider theme={theme}>
-        <EmojiPicker
-          label="Emojis"
-          categories={[
-            { label: 'Recent', emojis: ['🎉'] },
-            { label: 'Smileys', emojis: ['😀', '😃'] }
-          ]}
-          labelFor={emoji => `Insert ${emoji}`}
-          search={{
-            label: 'Search',
-            resultsLabel: 'Results',
-            emptyLabel: 'Nothing',
-            find: query => (query === 'sm' ? ['😃'] : [])
-          }}
-          onPick={onPick}
-        />
-      </ThemeProvider>
+      <EmojiPicker
+        label="Emojis"
+        categories={[
+          { label: 'Recent', emojis: ['🎉'] },
+          { label: 'Smileys', emojis: ['😀', '😃'] }
+        ]}
+        labelFor={emoji => `Insert ${emoji}`}
+        search={{
+          label: 'Search',
+          resultsLabel: 'Results',
+          emptyLabel: 'Nothing',
+          find: query => (query === 'sm' ? ['😃'] : [])
+        }}
+        onPick={onPick}
+      />
     </I18n>
   )
   return onPick
