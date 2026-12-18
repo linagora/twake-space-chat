@@ -209,18 +209,18 @@ describe('Compact Composer, the one row', () => {
     expect(heightOf(button('Send'))).toBe(46)
   })
 
-  it('draws the field as a pill, with a border', () => {
+  it('draws the field with a 24 px radius and a border, in the one-row state too', () => {
     renderComposer(everything())
 
     const style = getComputedStyle(pill())
-    expect(px(style.borderRadius)).toBe(100)
+    expect(px(style.borderRadius)).toBe(24)
     expect(px(style.borderTopWidth)).toBe(1)
   })
 
   it.each([
     ['a row of formats is open', () => fireEvent.click(button('Formatting'))],
     ['Scribe options are open', () => fireEvent.click(button('Scribe'))]
-  ])('rounds the field to 24 px, not 100, while %s', (_, open) => {
+  ])('keeps the field at 24 px while %s', (_, open) => {
     renderComposer(everything())
     typeInto('helo')
     open()
@@ -228,13 +228,13 @@ describe('Compact Composer, the one row', () => {
     expect(px(getComputedStyle(pill()).borderRadius)).toBe(24)
   })
 
-  it('rounds the field to 24 px, not 100, with a file attached', () => {
+  it('keeps the field at 24 px with a file attached', () => {
     renderComposer({ ...everything(), attachments })
 
     expect(px(getComputedStyle(pill()).borderRadius)).toBe(24)
   })
 
-  it('rounds the field to 24 px, not 100, with a reply shown', () => {
+  it('keeps the field at 24 px with a reply shown', () => {
     renderComposer({
       ...everything(),
       context: {
@@ -248,12 +248,12 @@ describe('Compact Composer, the one row', () => {
     expect(px(getComputedStyle(pill()).borderRadius)).toBe(24)
   })
 
-  it('goes back to 100 px when the row closes', () => {
+  it('keeps the field at 24 px when the row closes', () => {
     renderComposer(everything())
     fireEvent.click(button('Formatting'))
     fireEvent.click(button('Formatting'))
 
-    expect(px(getComputedStyle(pill()).borderRadius)).toBe(100)
+    expect(px(getComputedStyle(pill()).borderRadius)).toBe(24)
   })
 
   it('picks a file at once from « + » alone', () => {
@@ -650,4 +650,116 @@ describe('Compact composer: round buttons as tall as the field (Clément, 2026-1
       expect(size(screen.getByTestId('composer-send'))).toEqual([46, 46])
     }
   )
+})
+
+describe('Compact Composer, motion (design feedback, 2026-12-18)', () => {
+  it('never transitions the radius of the field', () => {
+    renderComposer(everything())
+
+    expect(getComputedStyle(pill()).transition).not.toContain('border-radius')
+    fireEvent.click(button('Formatting'))
+    expect(getComputedStyle(pill()).transition).not.toContain('border-radius')
+  })
+
+  it('animates the height of the field with a CSS transition', () => {
+    renderComposer(everything())
+
+    expect(getComputedStyle(pill()).transition).toContain('height')
+  })
+
+  it('shows the scribe button as open with the same background and colour as « Aa »', () => {
+    renderComposer(everything())
+    typeInto('helo')
+    fireEvent.click(button('Scribe'))
+    const scribeLook = getComputedStyle(button('Scribe'))
+    fireEvent.click(button('Formatting'))
+    const aaLook = getComputedStyle(button('Formatting'))
+    fireEvent.click(button('Scribe'))
+    const scribeOpen = getComputedStyle(button('Scribe'))
+
+    expect(scribeLook.backgroundColor).not.toBe('')
+    expect(scribeOpen.backgroundColor).toBe(aaLook.backgroundColor)
+    expect(scribeOpen.color).toBe(aaLook.color)
+    expect(scribeOpen.backgroundColor).toContain('0.12')
+  })
+})
+
+describe('Compact Composer, the height of the field follows its content', () => {
+  let content = 0
+  const observers: (() => void)[] = []
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    'offsetHeight'
+  )
+  const hadObserver = 'ResizeObserver' in globalThis
+
+  beforeEach(() => {
+    content = 0
+    observers.length = 0
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => content
+    })
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      configurable: true,
+      writable: true,
+      value: class {
+        constructor(callback: () => void) {
+          observers.push(callback)
+        }
+        observe(): void {}
+        disconnect(): void {}
+      }
+    })
+  })
+
+  afterEach(() => {
+    if (original)
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', original)
+    if (!hadObserver) Reflect.deleteProperty(globalThis, 'ResizeObserver')
+  })
+
+  const resize = (height: number): void => {
+    content = height
+    act(() => {
+      observers.forEach(callback => {
+        callback()
+      })
+    })
+  }
+
+  it('is at least 46 px when the content is smaller', () => {
+    content = 30
+    renderComposer(everything())
+
+    expect(pill().style.height || getComputedStyle(pill()).height).toBe('46px')
+  })
+
+  it('is the content plus its two borders when the content is taller', () => {
+    content = 85
+    renderComposer(everything())
+
+    expect(getComputedStyle(pill()).height).toBe('87px')
+  })
+
+  it('is exactly 46 px at the content that fits (44 px) and 47 px one pixel above', () => {
+    content = 44
+    renderComposer(everything())
+    expect(getComputedStyle(pill()).height).toBe('46px')
+
+    resize(45)
+    expect(getComputedStyle(pill()).height).toBe('47px')
+  })
+
+  it('follows a later resize of its content, taller then smaller', () => {
+    content = 60
+    renderComposer(everything())
+    expect(getComputedStyle(pill()).height).toBe('62px')
+
+    resize(120)
+    expect(getComputedStyle(pill()).height).toBe('122px')
+
+    resize(20)
+    expect(getComputedStyle(pill()).height).toBe('46px')
+  })
 })

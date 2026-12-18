@@ -221,3 +221,60 @@ test('the compact composer keeps the Scribe: its options open over the field, an
 
   await aliceComposerStyle({ style: 'new' })
 })
+
+test('the compact composer keeps a 24 px field that grows with « Aa », and its « + » turns 45° while the menu is open', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await routeTwakeServices(browser)
+  await aliceComposerStyle({ style: 'compact' })
+  const name = `Composer compact motion ${String(Date.now())}`
+  await createRoom(name, 'Does it move well?')
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  const field = screen.getByTestId('composer-field')
+  const radius = (): Promise<string> =>
+    browser.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector('[data-testid="composer-field"]')!
+        ).borderRadius
+    )
+  const height = async (): Promise<number> =>
+    (await field.boundingBox())!.height
+
+  expect(await radius()).toBe('24px')
+  await expect.poll(height).toBe(46)
+
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect.poll(height).toBeGreaterThan(46)
+  expect(await radius()).toBe('24px')
+
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await expect(screen.getByTestId('composer-formatting')).toBeHidden()
+  await expect.poll(height).toBe(46)
+  expect(await radius()).toBe('24px')
+
+  const turn = (): Promise<string> =>
+    browser.evaluate(() => {
+      const icon = document.querySelector(
+        '[data-testid="composer-attach"] svg'
+      )!.parentElement!
+      return getComputedStyle(icon).transform
+    })
+  const turned = 'matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)'
+  await expect.poll(turn).not.toBe(turned)
+
+  await screen.getByTestId('composer-attach').click()
+  await expect(screen.getByTestId('composer-poll')).toBeVisible()
+  await expect.poll(turn).toBe(turned)
+
+  await screen.getByTestId('composer-attach').click()
+  await expect(screen.getByTestId('composer-poll')).toBeHidden()
+  await expect.poll(turn).not.toBe(turned)
+
+  await aliceComposerStyle({ style: 'new' })
+})

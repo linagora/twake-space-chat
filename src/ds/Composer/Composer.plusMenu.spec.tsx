@@ -133,14 +133,15 @@ describe.each<ComposerLayout>(['new', 'compact'])(
         expect(screen.queryByRole('button', { name: 'Attach' })).toBeNull()
       })
 
-      it('draws the Close cross at 14 px while the panel is open', () => {
+      it('draws the Close cross at 14 px (Modern) or keeps the 16 px Plus (Compact) while the panel is open', () => {
         render()
 
         open()
 
-        const cross = plus().querySelector('svg')
-        expect(cross?.getAttribute('width')).toBe('14')
-        expect(cross?.getAttribute('height')).toBe('14')
+        const size = layout === 'new' ? '14' : '16'
+        const icon = plus().querySelector('svg')
+        expect(icon?.getAttribute('width')).toBe(size)
+        expect(icon?.getAttribute('height')).toBe(size)
       })
 
       it('closes on a second click on the Close button', () => {
@@ -476,3 +477,50 @@ describe.each<ComposerLayout>(['new', 'compact'])(
     })
   }
 )
+
+describe('the Compact « + » rotates instead of changing icon (design feedback, 2026-12-18)', () => {
+  const rotations = (): string[] =>
+    [plus(), ...plus().querySelectorAll('*')].map(
+      node => getComputedStyle(node).transform
+    )
+  const transitions = (): string[] =>
+    [plus(), ...plus().querySelectorAll('*')].map(
+      node => getComputedStyle(node).transition
+    )
+
+  it('keeps the same Plus drawing when the menu opens', () => {
+    renderComposer('compact', sources(spies()))
+    const closed = plus().querySelector('svg')?.innerHTML
+
+    open()
+
+    expect(closed).toBeTruthy()
+    expect(plus().querySelector('svg')?.innerHTML).toBe(closed)
+  })
+
+  it('turns the icon 45 degrees while open, and not while closed', () => {
+    renderComposer('compact', sources(spies()))
+    expect(rotations().some(t => t.includes('rotate(45deg)'))).toBe(false)
+
+    open()
+    expect(rotations().some(t => t.includes('rotate(45deg)'))).toBe(true)
+
+    open()
+    expect(rotations().some(t => t.includes('rotate(45deg)'))).toBe(false)
+  })
+
+  it('animates the turn with a transform transition', () => {
+    renderComposer('compact', sources(spies()))
+
+    expect(transitions().some(t => t.includes('transform'))).toBe(true)
+  })
+
+  it('leaves the Modern « + » alone: no rotation, a Cross when open', () => {
+    renderComposer('new', sources(spies()))
+    const closed = plus().querySelector('svg')?.innerHTML
+    open()
+
+    expect(rotations().some(t => t.includes('rotate'))).toBe(false)
+    expect(plus().querySelector('svg')?.innerHTML).not.toBe(closed)
+  })
+})
