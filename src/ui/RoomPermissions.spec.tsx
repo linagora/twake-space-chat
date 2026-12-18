@@ -93,6 +93,12 @@ describe('RoomPermissions, Assign roles', () => {
       })
     ])
 
+    const heading = await screen.findByRole('heading', {
+      name: 'Group admins (1)'
+    })
+    expect(heading.textContent).toBe('Group admins (1)')
+    expect(emittedCss(heading)).toContain('text-transform: uppercase')
+
     const dialog = await openAssignRoles()
 
     expect(within(dialog).getByText('Owner')).toBeTruthy()

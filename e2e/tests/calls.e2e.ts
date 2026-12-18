@@ -1021,6 +1021,9 @@ describe('calls', { serial: true }, () => {
         await expect(microphone).toHaveAttribute('aria-pressed', 'false', {
           timeout: 15_000
         })
+        await expect(
+          screen.getByTestId('call-tile').filter({ hasText: 'You' })
+        ).toContainText('Microphone off')
         await microphone.click()
         await expect(microphone).toHaveAttribute('aria-pressed', 'true', {
           timeout: 15_000

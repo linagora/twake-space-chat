@@ -459,8 +459,8 @@
   "info": {
     "title": {
       "contact": "Contact info",
-      "group": "Information",
-      "channel": "Information",
+      "group": "Group info",
+      "channel": "Channel info",
       "space": "Space info"
     },
     "members": "%{smart_count} member |||| %{smart_count} members",
@@ -630,7 +630,7 @@
     "invalidKey": "This key or Security Phrase does not open the encryption of your account: it may date from before a reset. Enter the key or phrase of the last reset, verify from another device, or reset your identity.",
     "backupNotReady": "Your message backup is not ready yet. Try again in a moment, or use another device.",
     "failed": "Verification failed, try again.",
-    "done": "Device verified.",
+    "done": "Device verified",
     "noBackup": "Your account has no recovery key and no key backup. If no other device can verify this one, reset your identity.",
     "unlocking": "Unlocking your encrypted messages…",
     "keepKey": "Couldn’t save your recovery key. Keep a copy somewhere safe: if you lose this device, you’ll need the key to recover your encrypted messages.",
@@ -1183,7 +1183,7 @@
     "noDevice": "No device found",
     "defaultDevice": "Default device",
     "go": "Join",
-    "muted": "microphone off",
+    "muted": "Microphone off",
     "share": "Share the screen",
     "leave": "Leave the call",
     "detach": "Detach the call",
@@ -1560,7 +1560,7 @@
     "explain": "Your Twake account keeps it for you: it unlocks your encrypted messages on a new device.",
     "copy": "Copy",
     "warning": "Anyone with this key can read all your encrypted messages. Keep it safe and never share it.",
-    "copied": "Recovery key copied to the clipboard.",
+    "copied": "Recovery key copied to the clipboard",
     "failed": "The recovery key could not be copied.",
     "stale": "The key kept by your Twake account no longer opens your encrypted messages: the encryption was reset elsewhere. Use the key of the last reset, or verify this device from another one."
   },

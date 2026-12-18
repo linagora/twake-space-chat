@@ -12,7 +12,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the menu of a group says « Information », and so does the panel it opens', async ({
+test('the menu of a group says « Group info », and so does the panel it opens', async ({
   app,
   browser,
   screen
@@ -23,7 +23,7 @@ test('the menu of a group says « Information », and so does the panel it opens
   await openRoom({ screen }, name)
 
   await screen.getByTestId('header-more').click()
-  const item = screen.getByRole('menuitem', { name: 'Information' })
+  const item = screen.getByRole('menuitem', { name: 'Group info' })
   await expect(item).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByRole('menuitem', { name: 'Room info' })).toHaveCount(
     0
@@ -33,11 +33,11 @@ test('the menu of a group says « Information », and so does the panel it opens
   await expect(
     screen
       .getByTestId('info-panel')
-      .getByRole('heading', { name: 'Information' })
+      .getByRole('heading', { name: 'Group info' })
   ).toBeVisible({ timeout: 30_000 })
 })
 
-test('the menu of a channel of a space says « Information », and so does the panel it opens', async ({
+test('the menu of a channel of a space says « Channel info », and so does the panel it opens', async ({
   app,
   browser,
   screen
@@ -55,13 +55,13 @@ test('the menu of a channel of a space says « Information », and so does the p
   })
 
   await screen.getByTestId('header-more').click()
-  const item = screen.getByRole('menuitem', { name: 'Information' })
+  const item = screen.getByRole('menuitem', { name: 'Channel info' })
   await expect(item).toBeVisible({ timeout: 30_000 })
   await item.click()
 
   await expect(
     screen
       .getByTestId('info-panel')
-      .getByRole('heading', { name: 'Information' })
+      .getByRole('heading', { name: 'Channel info' })
   ).toBeVisible({ timeout: 30_000 })
 })

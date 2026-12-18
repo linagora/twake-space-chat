@@ -61,6 +61,13 @@ function mount(
 const dismiss = (): HTMLElement =>
   screen.getByRole('button', { name: 'Dismiss' })
 
+it('announces successful automatic device verification', async () => {
+  mount(nextAccount(), { status: 'verified_from_vault' })
+
+  const status = await screen.findByTestId('device-unlocked')
+  expect(status.textContent).toBe('Device verified')
+})
+
 describe('SecurityBanner, closing the warning', () => {
   beforeEach(() => {
     localStorage.clear()

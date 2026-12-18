@@ -31,12 +31,12 @@ test('a user copies the recovery key ToM keeps, after a warning', async ({
 
   await row.getByTestId('recovery-key-copy').click()
   const warning = screen.getByRole('dialog')
-  await expect(warning).toContainText('do not share it')
+  await expect(warning).toContainText('never share it')
   await warning.getByRole('button', { name: 'Copy' }).click()
 
   // Copied, or told so where the browser refuses the clipboard
   await expect(screen.getByTestId('settings-security')).toContainText(
-    /Recovery key copied|could not be copied/
+    /Recovery key copied to the clipboard|could not be copied/
   )
 })
 
