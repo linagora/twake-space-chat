@@ -146,7 +146,7 @@ describe('an open post', () => {
     )
     expect(
       reply?.parentElement?.querySelector('img[src="blob:peer-pic"]')
-    ).not.toBeNull()
+    ).toBeTruthy()
   })
 
   it('the close button leaves the post', async () => {
