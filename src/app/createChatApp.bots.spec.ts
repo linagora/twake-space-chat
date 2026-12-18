@@ -25,7 +25,7 @@ describe('app.bots', () => {
     expect(build().bots).toBeNull()
   })
 
-  it('groups list, create, rename, issueAgentToken, suspend and remove', async () => {
+  it('groups list, create, rename, issueAgentToken, requestSupervision, suspend and remove', async () => {
     const { bots } = build(new InMemoryBotAccounts())
     if (!bots) throw new Error('no bots')
 
@@ -36,6 +36,7 @@ describe('app.bots', () => {
       'list',
       'remove',
       'rename',
+      'requestSupervision',
       'saveScope',
       'suspend'
     ])
