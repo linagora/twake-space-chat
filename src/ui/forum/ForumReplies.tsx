@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -32,6 +33,33 @@ const replyElement = (
   )
 
 /**
+ * Scrolls `element` to the bottom of the view at each change of its size, until
+ * the user scrolls or types (`onStop`). The sent reply grows after it is first
+ * drawn (its image, its caption) and its bottom would slip under the composer.
+ */
+function useFollowWhileGrowing(
+  element: HTMLElement | undefined,
+  onStop: () => void
+): void {
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === 'undefined') return undefined
+    const follow = new ResizeObserver(() => {
+      element.scrollIntoView({ block: 'end' })
+    })
+    follow.observe(element)
+    STOP_EVENTS.forEach(type => {
+      document.addEventListener(type, onStop, { once: true })
+    })
+    return () => {
+      follow.disconnect()
+      STOP_EVENTS.forEach(type => {
+        document.removeEventListener(type, onStop)
+      })
+    }
+  }, [element, onStop])
+}
+
+/**
  * Brings the reply the user just sent into view, and keeps it there while it
  * grows. `sentCount` goes up at each send; the reply arrives later, so the
  * newest own reply at that moment is remembered and the scroll waits for
@@ -61,30 +89,15 @@ function useScrollToSent(
     replyElement(list.current, newestOwnId)?.scrollIntoView({ block: 'end' })
     setSentId(newestOwnId)
   }, [list, newestOwnId])
-  // The sent reply grows after it is first drawn (its image, its caption) and
-  // its bottom slips under the composer: scroll again at each growth of it,
-  // and only of it, until a newer reply comes or the user scrolls or types.
+  // Stable, so that the follower is not set up again at each render.
+  const stop = useCallback(() => {
+    setSentId(null)
+  }, [])
   const followed = sentId !== null && sentId === newestId ? sentId : null
-  useEffect(() => {
-    const element = followed ? replyElement(list.current, followed) : undefined
-    if (!element || typeof ResizeObserver === 'undefined') return undefined
-    const follow = new ResizeObserver(() => {
-      element.scrollIntoView({ block: 'end' })
-    })
-    const stop = (): void => {
-      setSentId(null)
-    }
-    follow.observe(element)
-    STOP_EVENTS.forEach(type => {
-      document.addEventListener(type, stop, { once: true })
-    })
-    return () => {
-      follow.disconnect()
-      STOP_EVENTS.forEach(type => {
-        document.removeEventListener(type, stop)
-      })
-    }
-  }, [list, followed])
+  useFollowWhileGrowing(
+    followed ? replyElement(list.current, followed) : undefined,
+    stop
+  )
 }
 
 export function ForumReplies({
