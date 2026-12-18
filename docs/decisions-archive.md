@@ -8700,3 +8700,9 @@ Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is so
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
 - `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
+
+## D936. The reactions of an album caption show under the bubble (asked by Clément, 2026-12-15; updates D89)
+
+- The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
+- With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
+- `src/ui/ImageAlbum.tsx`, `reactionChips`.

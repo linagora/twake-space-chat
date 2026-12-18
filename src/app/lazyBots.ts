@@ -15,6 +15,7 @@ export interface LazyBots {
   create: ReturnType<typeof BotUseCases.makeCreateBot>
   rename: ReturnType<typeof BotUseCases.makeRenameBot>
   issueAgentToken: ReturnType<typeof BotUseCases.makeIssueAgentToken>
+  requestSupervision: ReturnType<typeof BotUseCases.makeRequestSupervision>
   suspend: ReturnType<typeof BotUseCases.makeSuspendBot>
   remove: ReturnType<typeof BotUseCases.makeRemoveBot>
   fetchScopes: ReturnType<typeof BotScopeUseCases.makeFetchBotScopes>
@@ -30,6 +31,8 @@ export function lazyBots(deps: Deps): LazyBots {
     rename: async (...args) => (await load()).makeRenameBot(deps)(...args),
     issueAgentToken: async (...args) =>
       (await load()).makeIssueAgentToken(deps)(...args),
+    requestSupervision: async (...args) =>
+      (await load()).makeRequestSupervision(deps)(...args),
     suspend: async (...args) => (await load()).makeSuspendBot(deps)(...args),
     remove: async (...args) => (await load()).makeRemoveBot(deps)(...args),
     fetchScopes: async () =>

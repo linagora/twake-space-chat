@@ -112,6 +112,22 @@ export class InMemoryBotAccounts implements BotAccounts {
     })
   }
 
+  superviseBot(userId: string): Promise<BotOutcome<BotCredentials>> {
+    const refused = this.#refused() ?? this.#missing(userId)
+    if (refused) return Promise.resolve(refused)
+    this.#issued += 1
+    const suffix = (this.#issued * 2654435761)
+      .toString(36)
+      .toUpperCase()
+      .padStart(8, '0')
+      .slice(-8)
+    return Promise.resolve({
+      ok: true,
+      accessToken: `supervision-token-${String(this.#issued)}`,
+      deviceId: `SUPERVISION_${suffix}`
+    })
+  }
+
   suspendBot(userId: string): Promise<BotOutcome> {
     return Promise.resolve(
       this.#refused() ?? this.#missing(userId) ?? { ok: true }

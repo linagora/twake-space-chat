@@ -4102,12 +4102,6 @@ A type error and a budget over its limit were found only at night and held `main
 - **Matrix spec** (D418): not concerned, CI only.
 - `.github/workflows/ci.yml`.
 
-## D936. The reactions of an album caption show under the bubble (asked by Clément, 2026-12-15; updates D89)
-
-- The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
-- With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
-- `src/ui/ImageAlbum.tsx`, `reactionChips`.
-
 ## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
 
 Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) mints a one-time code with the stack token (`POST /auth/session_code`) and puts it on the address of its service (`?session_code=`): the stack turns it into the session cookie of the app, so the frame never walks the SSO login chain, which cannot finish in a frame (on chat-ng, the first « Summarise the thread » ended in a browser page). A refused code leaves the frame as before. Matrix spec (D418): not concerned.
@@ -4267,3 +4261,11 @@ An owner may limit a bot to chosen rooms; with no choice it keeps all the rooms 
 - **Matrix spec** (D418): account data under `app.twake.*`, nothing outside the spec.
 - **Risk**: a stolen `hs_token` can only make bots leave rooms. A call lost after its three tries is caught by the periodic sweep of the side service. A bot only leaves on a change of the map: one already in a room when the limit is first set leaves at that write.
 - Files: `src/domain/botScopes.ts`, `src/application/useCases/botScopes.ts`; specs `botScopes.spec.ts`, `MatrixAccountPrefs.botScopes.spec.ts`, `test_twake_bots.py`.
+
+## D958. A bot is supervised from any browser of its owner (asked by Clément, 2026-12-18; updates D946, D957)
+
+The owner renews the token of a bot from any browser, not only the one that created it.
+
+- **Side service**: `POST /bots/:userId/supervision` answers 201 `{ accessToken, deviceId }`, a fresh `SUPERVISION_XXXXXXXX` device (same body as `POST /bots/:userId/agent`), issued to the SSO owner of the bot. Up to 5 extra supervision devices per bot, each recorded; the watch accepts only recorded ones.
+- **Chat**: when the page holds no supervised account for the bot, `makeSuperviseBot` asks `app.bots.requestSupervision` (port `BotAccounts.superviseBot`) for one, adds it, then unlocks the bot with its recovery key kept in ToM. Any refusal or error of the request is `identity_failed`, with « Retry »; `not_supervised_here` is no longer produced. A bot already known in the session is only unlocked.
+- **Risk**: two simultaneous requests may leave an unrecorded device; the watch then suspends the bot until a new token is issued.

@@ -110,6 +110,11 @@ export function makeIssueAgentToken({ botAccounts, analytics }: Deps) {
     )
 }
 
+export function makeRequestSupervision({ botAccounts }: Deps) {
+  return (userId: string): Promise<BotOutcome<BotCredentials>> =>
+    botAccounts.superviseBot(userId)
+}
+
 export function makeSuspendBot({ botAccounts, analytics }: Deps) {
   return (userId: string, input: InputMethod): Promise<BotOutcome> =>
     tracking(analytics, 'suspend', { name: 'bot_suspended', input }, () =>

@@ -114,6 +114,16 @@ export class SideServiceBotAccounts implements BotAccounts {
     return credentials ? { ok: true, ...credentials } : FAILED
   }
 
+  async superviseBot(userId: string): Promise<BotOutcome<BotCredentials>> {
+    const answer = await this.#send(
+      'POST',
+      `/${encodeURIComponent(userId)}/supervision`
+    )
+    if (!answer.ok) return answer
+    const credentials = credentialsOf(answer.body)
+    return credentials ? { ok: true, ...credentials } : FAILED
+  }
+
   async suspendBot(userId: string): Promise<BotOutcome> {
     return done(
       await this.#send('DELETE', `/${encodeURIComponent(userId)}/agent`)
