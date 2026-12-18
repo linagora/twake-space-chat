@@ -11,6 +11,7 @@ import { type ReactElement, type ReactNode, type RefObject } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import { reportDiagnostic } from '@/app/errorReporting'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -19,6 +20,8 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { ChatAppProvider } from './chatAppContext'
 import { useTimelineHistory } from './useTimelineHistory'
+
+jest.mock('@/app/errorReporting', () => ({ reportDiagnostic: jest.fn() }))
 
 const mockSetSearchParams = jest.fn<
   undefined,
@@ -880,5 +883,94 @@ describe.each([
 
     expect(document.getElementById('message-m0')).not.toBeNull()
     expect(list.distanceOf(seen.id)).toBe(seen.distance)
+  })
+})
+
+describe('the diagnostic of a timeline stuck above its bottom (Sentry)', () => {
+  const report = jest.mocked(reportDiagnostic)
+
+  beforeEach(() => report.mockClear())
+
+  function firstReport(): {
+    error: Error
+    context: Parameters<typeof reportDiagnostic>[1]
+  } {
+    const call = report.mock.calls[0]
+    if (!call || !(call[0] instanceof Error)) {
+      throw new Error('no error was reported')
+    }
+    return { error: call[0], context: call[1] }
+  }
+
+  function renderIn(roomId: string): {
+    result: { current: ReturnType<typeof useTimelineHistory> }
+    rerender: (roomId: string) => void
+  } {
+    const scroller = scrollerOf(1000, 500)
+    const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+          {children}
+        </ChatAppProvider>
+      </QueryClientProvider>
+    )
+    const { result, rerender } = renderHook(
+      ({ id }) =>
+        useTimelineHistory({
+          roomId: id,
+          view,
+          focusEventId: null,
+          scroller
+        }),
+      { wrapper, initialProps: { id: roomId } }
+    )
+    return {
+      result,
+      rerender: id => {
+        rerender({ id })
+      }
+    }
+  }
+
+  it('reports the stuck state with no user data, as the stay-at-bottom of the timeline', () => {
+    const { result } = renderIn('!secret-room:x')
+
+    act(() => {
+      result.current.onStuck('resize')
+    })
+
+    const { error, context } = firstReport()
+    expect(error.message).toBe('timeline off bottom')
+    expect(context).toMatchObject({
+      area: 'timeline',
+      operation: 'stay-at-bottom'
+    })
+    expect(JSON.stringify([error.message, context])).not.toContain('secret')
+  })
+
+  it('reports once per opening of a room, not on every frame', () => {
+    const { result } = renderIn('!r:x')
+
+    act(() => {
+      result.current.onStuck('resize')
+      result.current.onStuck('resize')
+      result.current.onStuck('focus')
+    })
+
+    expect(report).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports again when another room is opened', () => {
+    const { result, rerender } = renderIn('!a:x')
+    act(() => {
+      result.current.onStuck('visible')
+    })
+
+    rerender('!b:x')
+    act(() => {
+      result.current.onStuck('visible')
+    })
+
+    expect(report).toHaveBeenCalledTimes(2)
   })
 })

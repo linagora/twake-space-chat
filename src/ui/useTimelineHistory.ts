@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { reportDiagnostic } from '@/app/errorReporting'
 import { watchConversationScroll } from '@/app/twakeSpace'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
+import { type StuckTrigger } from '@/ds/Timeline/stuckWatch'
 
 import { useChatApp } from './chatAppContext'
 import { type PlacedMessage } from './scrollMemory'
@@ -51,6 +53,7 @@ export function useTimelineHistory({
   isAway: boolean
   newBelow: number
   onScroll: (isAtBottom: boolean) => void
+  onStuck: (trigger: StuckTrigger) => void
   keepPlace: () => void
   leave: () => void
 } {
@@ -119,6 +122,7 @@ export function useTimelineHistory({
     toBottom,
     ...refs
   })
+  const reportedRoom = useRef<string | null>(null)
   const away = useAwayFromBottom(messages, farBack.isDetached)
 
   return {
@@ -129,6 +133,15 @@ export function useTimelineHistory({
     atBottom,
     leave,
     keepPlace,
+    onStuck: () => {
+      // Once per opening: the check runs on every resize and focus.
+      if (reportedRoom.current === roomId) return
+      reportedRoom.current = roomId
+      reportDiagnostic(new Error('timeline off bottom'), {
+        area: 'timeline',
+        operation: 'stay-at-bottom'
+      })
+    },
     isAway: away.isAway,
     newBelow: away.newBelow,
     onScroll: isAtBottom => {

@@ -19,45 +19,26 @@ import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { wallpaper } from '../wallpaper'
 import { type FloatingAction, FloatingButtons } from './FloatingButtons'
-
-const AT_BOTTOM_PX = 16
-
-const EDGE_FADE_PX = 16
-
-const BELOW_HEADER_PX = 16
-
-const topFadeStops = (inset: number): string =>
-  [
-    'transparent 0',
-    `transparent ${String(inset - 40)}px`,
-    `rgba(0,0,0,.05) ${String(inset - 24)}px`,
-    `rgba(0,0,0,.15) ${String(inset - 8)}px`,
-    `#000 ${String(inset + 8)}px`
-  ].join(', ')
-
-function fadeMask(
-  topInset: number | undefined,
-  bottomFadePx: number | undefined
-): string | undefined {
-  const topStops = topInset === undefined ? '' : topFadeStops(topInset)
-  const bottom =
-    bottomFadePx === undefined
-      ? ''
-      : `#000 calc(100% - ${String(bottomFadePx)}px), transparent`
-  const stops = [topStops, bottom].filter(Boolean).join(', ')
-  return stops === '' ? undefined : `linear-gradient(to bottom, ${stops})`
-}
-
-const PAGE_FADE_PX = 40
+import { AT_BOTTOM_PX, type StuckTrigger, watchStuck } from './stuckWatch'
+import {
+  BELOW_HEADER_PX,
+  EDGE_FADE_PX,
+  PAGE_FADE_PX,
+  fadeMask,
+  markFaded
+} from './timelineFade'
 
 export const COMPOSER_HEIGHT_VAR = '--composer-height'
 export const COMPOSER_FLOATS_ATTR = 'data-composer-floats'
 const FLOATS = `[${COMPOSER_FLOATS_ATTR}]`
 const COMPOSER_HEIGHT = `var(${COMPOSER_HEIGHT_VAR}, 0px)`
 
-function markFaded(element: HTMLElement): void {
-  const below = element.scrollHeight - element.scrollTop - element.clientHeight
-  element.toggleAttribute('data-faded', below > 1)
+/**
+ * Scroll anchoring would move the view when a read receipt changes place
+ * without changing the height, so it is off while the reader is at the bottom.
+ */
+function markAtBottom(element: HTMLElement, isAtBottom: boolean): void {
+  element.toggleAttribute('data-at-bottom', isAtBottom)
 }
 
 export interface TimelineProps {
@@ -66,6 +47,7 @@ export interface TimelineProps {
   atBottom: RefObject<boolean>
   onScroll?: (isAtBottom: boolean) => void
   onResize?: () => void
+  onStuck?: (trigger: StuckTrigger) => void
   isHidden?: boolean
   onPress?: () => void
   newBelow?: FloatingAction
@@ -113,6 +95,7 @@ export function moveToBottom(
   atBottom: RefObject<boolean>
 ): void {
   atBottom.current = true
+  markAtBottom(element, true)
   pin(element)
 }
 
@@ -156,6 +139,7 @@ export function Timeline({
   atBottom,
   onScroll,
   onResize,
+  onStuck,
   isHidden = false,
   onPress,
   newBelow,
@@ -170,13 +154,19 @@ export function Timeline({
   told.current = onScroll
   const resized = useRef(onResize)
   resized.current = onResize
+  const stuck = useRef(onStuck)
+  stuck.current = onStuck
   useEffect(() => {
     const element = scroller.current
     if (!element || !content.current) return
+    markAtBottom(element, atBottom.current)
+    const watch = watchStuck(element, atBottom, pin, () => stuck.current)
     const observer = new ResizeObserver(() => {
       if (element.clientHeight === 0) return
+      markAtBottom(element, atBottom.current)
       if (atBottom.current) {
         pin(element)
+        watch.afterResize()
         return
       }
       resized.current?.()
@@ -184,6 +174,7 @@ export function Timeline({
         element.scrollHeight - element.scrollTop - element.clientHeight
       if (fromBottom < AT_BOTTOM_PX) {
         atBottom.current = true
+        markAtBottom(element, true)
         told.current?.(true)
       }
     })
@@ -191,6 +182,7 @@ export function Timeline({
     observer.observe(content.current)
     const hideBar = showBarOnScroll(element)
     return () => {
+      watch.stop()
       observer.disconnect()
       hideBar()
     }
@@ -222,6 +214,7 @@ export function Timeline({
           atBottom.current = followScroll(event.currentTarget, atBottom.current)
           markFaded(event.currentTarget)
           onScroll?.(atBottom.current)
+          markAtBottom(event.currentTarget, atBottom.current)
         }}
         sx={theme => ({
           flex: 1,
@@ -230,6 +223,7 @@ export function Timeline({
           containerType: 'inline-size',
           containerName: 'timeline',
           maskImage: fadeMask(topInset, undefined),
+          '&[data-at-bottom]': { overflowAnchor: 'none' },
           '&[data-faded]': { maskImage: fadeMask(topInset, EDGE_FADE_PX) },
           [`${FLOATS} &[data-faded]`]: {
             maskImage: fadeMask(topInset, PAGE_FADE_PX)
