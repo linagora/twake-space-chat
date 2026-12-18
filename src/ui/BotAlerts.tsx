@@ -22,10 +22,8 @@ export function NoticeAlert({ notice }: { notice: BotNotice }): ReactElement {
 }
 
 export function IdentityAlert({
-  error,
   onRetry
 }: {
-  error: string | undefined
   onRetry: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -35,23 +33,17 @@ export function IdentityAlert({
       role="alert"
       data-testid="bots-identity-error"
       action={
-        error === 'not_supervised_here' ? undefined : (
-          <Button
-            color="inherit"
-            size="small"
-            data-testid="bots-identity-retry"
-            onClick={onRetry}
-          >
-            {t('common.retry')}
-          </Button>
-        )
+        <Button
+          color="inherit"
+          size="small"
+          data-testid="bots-identity-retry"
+          onClick={onRetry}
+        >
+          {t('common.retry')}
+        </Button>
       }
     >
-      {t(
-        error === 'not_supervised_here'
-          ? 'bots.notSupervisedHere'
-          : 'bots.identityFailed'
-      )}
+      {t('bots.identityFailed')}
     </Alert>
   )
 }

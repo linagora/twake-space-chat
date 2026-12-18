@@ -4,11 +4,13 @@ import { renderHook } from '@testing-library/react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { type ReadyAccount } from '@/app/session'
+import { InMemoryBotAccounts } from '@/test/fakes/InMemoryBotAccounts'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
+import { ChatAppProvider } from './chatAppContext'
 import { useSuperviseBot } from './useSuperviseBot'
 
 const CREDENTIALS = {
@@ -19,13 +21,15 @@ const CREDENTIALS = {
 }
 
 const steps: string[] = []
+const added: unknown[] = []
 let mockAdd: () => Promise<ReadyAccount>
 let mockKnown: ReadyAccount[] = []
 
 jest.mock('@/app/session', () => ({
   useSession: () => ({
-    addSupervisedAccount: () => {
+    addSupervisedAccount: (credentials: unknown) => {
       steps.push('add')
+      added.push(credentials)
       return mockAdd()
     },
     state: { status: 'ready', accounts: mockKnown, activeUserId: '@a:test' }
@@ -34,14 +38,20 @@ jest.mock('@/app/session', () => ({
 
 type Status = 'set_up' | 'verified_from_vault' | 'needs_key'
 
-const accountWith = (status: Status): ReadyAccount => {
-  const app = createChatApp({
+const makeApp = (
+  botAccounts?: InMemoryBotAccounts
+): ReturnType<typeof createChatApp> =>
+  createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics: new InMemoryAnalytics()
+    analytics: new InMemoryAnalytics(),
+    botAccounts
   })
+
+const accountWith = (status: Status): ReadyAccount => {
+  const app = makeApp()
   app.encryption.unlockDevice = () => {
     steps.push('unlock')
     return Promise.resolve({ status })
@@ -58,11 +68,32 @@ const accountWith = (status: Status): ReadyAccount => {
 
 beforeEach(() => {
   steps.length = 0
+  added.length = 0
   mockKnown = []
 })
 
-const supervise = (): ReturnType<typeof useSuperviseBot> =>
-  renderHook(() => useSuperviseBot()).result.current
+const supervise = (
+  botAccounts?: InMemoryBotAccounts
+): ReturnType<typeof useSuperviseBot> =>
+  renderHook(() => useSuperviseBot(), {
+    wrapper: ({ children }) => (
+      <ChatAppProvider
+        value={{
+          app: makeApp(botAccounts),
+          accountKey: '@alice:test',
+          userId: '@alice:test'
+        }}
+      >
+        {children}
+      </ChatAppProvider>
+    )
+  }).result.current
+
+const BOT = { userId: CREDENTIALS.userId, name: 'Hermes' }
+const BY_ID = {
+  userId: CREDENTIALS.userId,
+  homeserverUrl: CREDENTIALS.homeserverUrl
+}
 
 describe('useSuperviseBot', () => {
   it('adds the account, then unlocks that account, and answers ok', async () => {
@@ -108,19 +139,32 @@ describe('useSuperviseBot', () => {
     })
   })
 
-  it('answers not_supervised_here for a bot with no credentials that this browser does not hold, and unlocks nothing', async () => {
-    mockAdd = () => Promise.reject(new Error('no credentials'))
+  it('supervises a bot of another browser from the credentials the side service gives, unlocks it, and answers ok', async () => {
+    mockAdd = () => Promise.resolve(accountWith('verified_from_vault'))
 
     expect(
-      await supervise()({
-        userId: CREDENTIALS.userId,
-        homeserverUrl: CREDENTIALS.homeserverUrl
-      })
-    ).toEqual({
+      await supervise(
+        new InMemoryBotAccounts({ bots: [BOT], owner: 'alice', server: 'test' })
+      )(BY_ID)
+    ).toEqual({ ok: true })
+    expect(steps).toEqual(['add', 'unlock'])
+    const [credentials] = added as Record<string, string>[]
+    expect(added).toHaveLength(1)
+    expect(credentials).toMatchObject(BY_ID)
+    expect(credentials?.accessToken).toBeTruthy()
+    expect(credentials?.deviceId).toMatch(/^SUPERVISION_/)
+  })
+
+  it('answers identity_failed, not not_supervised_here, when the side service refuses, and adds nothing', async () => {
+    mockAdd = () => Promise.reject(new Error('never called'))
+    const port = new InMemoryBotAccounts({ bots: [BOT], server: 'test' })
+    port.failNext('request_failed')
+
+    expect(await supervise(port)(BY_ID)).toEqual({
       ok: false,
-      error: 'not_supervised_here'
+      error: 'identity_failed'
     })
-    expect(steps).not.toContain('unlock')
+    expect(steps).toEqual([])
   })
 
   it('unlocks a bot of this browser asked by its id alone', async () => {

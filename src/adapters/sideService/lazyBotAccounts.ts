@@ -20,6 +20,7 @@ export function lazyBotAccounts(
     renameBot: async (userId, name) => (await port()).renameBot(userId, name),
     issueAgentToken: async (userId, options) =>
       (await port()).issueAgentToken(userId, options),
+    superviseBot: async userId => (await port()).superviseBot(userId),
     suspendBot: async userId => (await port()).suspendBot(userId),
     removeBot: async userId => (await port()).removeBot(userId)
   }

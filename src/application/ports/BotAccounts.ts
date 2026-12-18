@@ -15,6 +15,7 @@ export interface BotAccounts {
     userId: string,
     options?: { identityReady?: boolean }
   ): Promise<BotOutcome<BotCredentials>>
+  superviseBot(userId: string): Promise<BotOutcome<BotCredentials>>
   suspendBot(userId: string): Promise<BotOutcome>
   removeBot(userId: string): Promise<BotOutcome>
 }

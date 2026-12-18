@@ -122,7 +122,6 @@ function BotsPanel({
       {notice ? <NoticeAlert notice={notice} /> : null}
       {failed ? (
         <IdentityAlert
-          error={failed.error}
           onRetry={() => {
             void supervise(failed)
           }}

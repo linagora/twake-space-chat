@@ -1600,7 +1600,6 @@
     "deleteText": "%{name} sera supprimé avec son agent, qui perd l'accès aussitôt. Impossible de revenir en arrière.",
     "tokenOnce": "C’est la seule fois que le jeton s’affiche. Si vous le perdez, demandez un Nouveau jeton : l’ancien cesse de fonctionner.",
     "identityFailed": "L'identité de ce bot n'a pas pu être mise en place : il n'a pas encore de jeton.",
-    "notSupervisedHere": "Ouvrez ce bot depuis le navigateur où vous l'avez créé.",
     "suspendedLabel": "Suspendu",
     "suspendedReason": {
       "unknown_device": "Ses appareils ont changé sans vous : son agent a été déconnecté.",

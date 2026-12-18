@@ -1600,7 +1600,6 @@
     "deleteText": "%{name} will be deleted with its agent, which loses access at once. This cannot be undone.",
     "tokenOnce": "This is the only time the token is shown. If you lose it, ask for a New token: the old one stops working.",
     "identityFailed": "The identity of this bot could not be set up, so it has no token yet.",
-    "notSupervisedHere": "Open this bot from the browser where you created it",
     "suspendedLabel": "Suspended",
     "suspendedReason": {
       "unknown_device": "Its devices changed without you: its agent was disconnected.",

@@ -1024,12 +1024,11 @@ describe('Settings › Bots, the token of a bot that already exists', () => {
   })
 })
 
-describe('Settings › Bots, a bot not supervised in this browser', () => {
-  it('says to open it where it was created, with no « Retry », and asks for no token', async () => {
+describe('Settings › Bots, a bot whose supervision fails in this browser', () => {
+  it('says the identity could not be set up, offers « Retry », and asks for no token', async () => {
     const { port } = setup({
       bots: [HERMES],
-      supervise: () =>
-        Promise.resolve({ ok: false, error: 'not_supervised_here' })
+      supervise: () => Promise.resolve({ ok: false, error: 'identity_failed' })
     })
     const issue = jest.spyOn(port, 'issueAgentToken')
 
@@ -1040,9 +1039,10 @@ describe('Settings › Bots, a bot not supervised in this browser', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain(
-      'Open this bot from the browser where you created it'
+      'The identity of this bot could not be set up'
     )
-    expect(within(alert).queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(alert.textContent).not.toContain('Open this bot from the browser')
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toBeTruthy()
     expect(issue).not.toHaveBeenCalled()
   })
 })

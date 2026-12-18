@@ -101,6 +101,20 @@ export function describeBotAccountsContract(
     expect(issued.deviceId).toBe('AGENT')
   })
 
+  it('gives the owner a fresh supervision device of its bot, on a SUPERVISION_ id', async () => {
+    const userId = await create('hermes')
+
+    const first = await port.superviseBot(userId)
+    const second = await port.superviseBot(userId)
+
+    expectOk(first)
+    expectOk(second)
+    expect(first.accessToken).not.toBe('')
+    expect(first.deviceId).toMatch(/^SUPERVISION_[A-Za-z0-9]{8}$/)
+    expect(second.deviceId).not.toBe(first.deviceId)
+    expect(second.accessToken).not.toBe(first.accessToken)
+  })
+
   it('gives a new token at each regeneration', async () => {
     const userId = await create('hermes')
     const first = await port.issueAgentToken(userId)
@@ -129,7 +143,13 @@ export function describeBotAccountsContract(
     expect(Object.keys(await names())).toHaveLength(1)
   })
 
-  it.each(['renameBot', 'issueAgentToken', 'suspendBot', 'removeBot'] as const)(
+  it.each([
+    'renameBot',
+    'issueAgentToken',
+    'superviseBot',
+    'suspendBot',
+    'removeBot'
+  ] as const)(
     "answers not_found to %s for a bot that is not its owner's",
     async method => {
       const stranger = '@bot.mallory.hermes:localhost'

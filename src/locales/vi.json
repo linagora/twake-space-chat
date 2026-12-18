@@ -1600,7 +1600,6 @@
     "deleteText": "%{name} sẽ bị xóa cùng tác tử của nó, tác tử mất quyền truy cập ngay lập tức. Không thể hoàn tác.",
     "tokenOnce": "Token chỉ hiển thị một lần này. Nếu bạn làm mất, hãy yêu cầu Token mới: token cũ sẽ ngừng hoạt động.",
     "identityFailed": "Không thể thiết lập danh tính của bot này nên nó chưa có token.",
-    "notSupervisedHere": "Hãy mở bot này từ trình duyệt bạn đã dùng để tạo nó.",
     "suspendedLabel": "Đã tạm ngừng",
     "suspendedReason": {
       "unknown_device": "Thiết bị của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối.",
