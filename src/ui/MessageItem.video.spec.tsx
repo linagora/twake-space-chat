@@ -432,9 +432,20 @@ describe('reporting a video the viewer cannot play (Sentry)', () => {
     name: 'secret-holiday.mov',
     mimeType: 'video/quicktime'
   }
-  const report = reportDiagnostic as jest.Mock
+  const report = jest.mocked(reportDiagnostic)
 
   beforeEach(() => report.mockClear())
+
+  function firstReport(): {
+    error: Error
+    context: Parameters<typeof reportDiagnostic>[1]
+  } {
+    const call = report.mock.calls[0]
+    if (!call || !(call[0] instanceof Error)) {
+      throw new Error('no error was reported')
+    }
+    return { error: call[0], context: call[1] }
+  }
 
   async function failFileWith(
     src: string,
@@ -442,11 +453,12 @@ describe('reporting a video the viewer cannot play (Sentry)', () => {
     message: string
   ): Promise<void> {
     const video = await viewerVideo(src)
+    if (!video) throw new Error('no video in the viewer')
     Object.defineProperty(video, 'error', {
       configurable: true,
       value: { code, message }
     })
-    fireEvent.error(video as HTMLVideoElement)
+    fireEvent.error(video)
   }
 
   it('reports once, as a play failure with the media error code, its message and the mime type, when the file fails after the stream', async () => {
@@ -465,7 +477,7 @@ describe('reporting a video the viewer cannot play (Sentry)', () => {
     await waitFor(() => {
       expect(report).toHaveBeenCalledTimes(1)
     })
-    const [error, context] = report.mock.calls[0] as [Error, unknown]
+    const { error, context } = firstReport()
     expect(error).toBeInstanceOf(Error)
     expect(error.message).toContain('DEMUXER_ERROR_COULD_NOT_OPEN')
     expect(error.message).toContain('video/quicktime')
@@ -487,14 +499,13 @@ describe('reporting a video the viewer cannot play (Sentry)', () => {
     await waitFor(() => {
       expect(report).toHaveBeenCalledTimes(1)
     })
-    expect(report.mock.calls[0][1]).toEqual({
+    const { error, context } = firstReport()
+    expect(context).toEqual({
       area: 'video',
       operation: 'play',
       cause: { errorClass: 'MEDIA_ERR_3' }
     })
-    expect((report.mock.calls[0][0] as Error).message).not.toContain(
-      'secret-holiday'
-    )
+    expect(error.message).not.toContain('secret-holiday')
   })
 
   it('reports once, as a download failure, when the file does not download', async () => {
@@ -506,7 +517,7 @@ describe('reporting a video the viewer cannot play (Sentry)', () => {
     await waitFor(() => {
       expect(report).toHaveBeenCalledTimes(1)
     })
-    const [error, context] = report.mock.calls[0] as [Error, unknown]
+    const { error, context } = firstReport()
     expect(error).toBeInstanceOf(Error)
     expect(error.message).toContain('video/quicktime')
     expect(error.message).not.toContain('secret-holiday')
