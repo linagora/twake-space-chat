@@ -61,15 +61,23 @@ function FloatingButton({
         tooltip={label}
         data-testid={testId}
         onClick={onClick}
-        sx={theme => ({
-          bgcolor: theme.vars.palette.primary.main,
-          color: theme.vars.palette.primary.contrastText,
-          boxShadow: 2,
-          '&:hover': {
-            bgcolor: theme.vars.palette.primary.dark,
-            [CANNOT_HOVER]: { bgcolor: theme.vars.palette.primary.main }
+        sx={theme => {
+          const tint = (opacity: number): string => {
+            const color = theme.alpha(theme.vars.palette.primary.main, opacity)
+            return `linear-gradient(${color}, ${color})`
           }
-        })}
+          return {
+            bgcolor: theme.vars.palette.background.paper,
+            backgroundImage: tint(0.25),
+            color: theme.vars.palette.text.primary,
+            boxShadow: 2,
+            '&:hover': {
+              bgcolor: theme.vars.palette.background.paper,
+              backgroundImage: tint(0.32),
+              [CANNOT_HOVER]: { backgroundImage: tint(0.25) }
+            }
+          }
+        }}
       >
         {children}
       </IconAction>

@@ -8,9 +8,13 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { insetFromPane } from '@/test/insets'
 import { FORUM_ROOM, ME, renderForum } from '@/test/renderForum'
 
+import { saveDisplayPreferences } from '../displayPreferences'
 import { showToast } from '../toasts'
 import { ForumPostPane } from './ForumPostPane'
 
+jest.mock('../useMediaUrl', () => ({
+  useMediaUrl: (mxc: string | null) => (mxc ? 'blob:peer-pic' : null)
+}))
 jest.mock('../toasts', () => ({ showToast: jest.fn() }))
 
 jest.mock('react-router', () => ({
@@ -35,6 +39,7 @@ async function open(
     lang?: 'fr'
     composerStyle?: 'new' | 'compact'
     seed?: (forum: InMemoryForum) => Promise<void>
+    peerAvatarUrl?: string
     forum?: Forum
   } = {}
 ): Promise<{ forum: Forum; renderedAs: ReturnType<typeof renderForum> }> {
@@ -63,7 +68,13 @@ async function open(
       ],
       replies: {
         [POST]: [
-          { id: '$r1', text: 'Same on my laptop' },
+          {
+            id: '$r1',
+            text: 'Same on my laptop',
+            ...(options.peerAvatarUrl
+              ? { senderAvatarUrl: options.peerAvatarUrl }
+              : {})
+          },
           { id: '$r2', text: 'Fixed in the next build' }
         ]
       }
@@ -115,6 +126,31 @@ describe('an open post', () => {
 
     expect(await screen.findByText('Same on my laptop')).toBeTruthy()
     expect(screen.getByText('Fixed in the next build')).toBeTruthy()
+  })
+
+  it('draws a reply flat, as the timeline does, when messages are all on the left', async () => {
+    saveDisplayPreferences({ bubbleAlign: 'left' })
+    try {
+      await open()
+
+      const reply = (await screen.findByText('Same on my laptop')).closest(
+        '[data-message]'
+      )
+      expect(reply?.getAttribute('data-flat')).toBe('true')
+    } finally {
+      saveDisplayPreferences({ bubbleAlign: 'own-right' })
+    }
+  })
+
+  it('shows the picture of a replier who has one', async () => {
+    await open({ peerAvatarUrl: 'mxc://test/peer' })
+
+    const reply = (await screen.findByText('Same on my laptop')).closest(
+      '[data-message]'
+    )
+    expect(
+      reply?.parentElement?.querySelector('img[src="blob:peer-pic"]')
+    ).toBeTruthy()
   })
 
   it('the close button leaves the post', async () => {
@@ -338,6 +374,17 @@ describe('replying', () => {
     ])
     expect(renderedAs.repository.sentMessages).toEqual([])
     expect(await screen.findByText('I can reproduce this')).toBeTruthy()
+  })
+})
+
+describe('the card of the post', () => {
+  it('stands off the pane header by as much as it does the sides', async () => {
+    await open()
+    const card = await screen.findByTestId('forum-post-card')
+
+    expect(
+      insetFromPane(card, 'Top', '[data-testid="pane-header"]')
+    ).toBeGreaterThanOrEqual(2)
   })
 })
 
