@@ -850,51 +850,13 @@ As Twake Space (its PR 250): `@linagora/twake-bar` on `@linagora/twake-sdk`.
 - `img-src` of the CSP allows the origin of the stack: the home icon and the
   avatar of the bar come from it.
 
-## D65. An e-mail from a profile, in a compose window of Chat (decided, 2026-10-07; plan)
+## D65. An e-mail from a profile goes to Twake Mail (decided, 2026-10-07; updated by Quentin the same day)
 
-« Send an e-mail » on a profile opens Twake Mail with a new message to that
-person. Today in a new tab (`TWAKE_MAIL_URL` + `/mailto/?uri=`); next, in a
-compose window at the bottom right, as Gmail does, once the React rework of
-Twake Mail serves it.
+> Its first plan, a compose window drawn by Chat, was dropped the same day; the full text is in `docs/decisions-archive.md`.
 
-- A feature of Twake Chat only. Twake Space does not take part: no intent of
-  Space, no message of `@linagora/twake-embed` towards the Space page.
-- Inside Twake Space (`/embed/`), the button keeps opening a new tab.
-- Standalone, Chat draws the window: Twake Mail in a frame on a compose
-  route without its chrome, given the address (to, subject, body) once
-  ready; the draft is saved in Drafts by Mail, so closing the window loses
-  nothing. One window at a time; full screen on a phone.
-- When Mail does not answer, the new tab stays the way.
-- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`; Mail allows the
-  origin of Chat in `frame-ancestors` and signs in inside the frame.
-
-Update (2026-10-07, Quentin): no compose route framed by Chat, no window
-drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
-(twake-mail-frontend `docs/cozy-intents.md`), as Drive serves its picker
-(D36); the embed of Mail stays for Twake Space.
-
-- The stack of the workplace (`TWAKE_DRIVE_URL`, the token of the Twake SSO
-  exchanged as for Drive) creates the intent and sends it to Twake Mail,
-  shown with cozy-interapp in a dialog of Chat (the one of the Drive
-  picker), kept over every screen.
-- Data `{ to }`; Mail answers sent, kept as a draft, or cancelled, said in a
-  snackbar. Mail draws its own title and close button: the dialog draws
-  none. For the Drive picker, the dialog shows its close button while
-  Drive loads, on an error, or on `showCross` (until `hideCross`); once
-  ready, Drive keeps its own. Both take 900 × 800, or the size the service
-  asks for (`resize`), within the screen.
-- A tab as before inside Twake Space, without the Twake SSO in the page,
-  without the stack or without `TWAKE_MAIL_URL`; when the intent fails, a
-  snackbar with a link to Twake Mail.
-- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`, the origin of
-  the `mailng.embedded-app-url` flag of the stack. Mail lets any page frame
-  `/intents` and checks the client itself: the handshake with the origin the
-  stack gives and, once linagora/cozy-stack#4978 (open) is merged, the
-  `frameAncestors` of the intent; the `frame-ancestors 'none'` of Chat keeps
-  another page from framing it around the composer.
-- A click beside the dialog or Escape close it until Mail shows, and do
-  nothing once it does (`hideCross`); when Mail does not show within 30 s (no flag, page in
-  error), the dialog closes on the snackbar with a link to Twake Mail.
+- « Send an e-mail » on a profile creates the Cozy intent `CREATE io.cozy.mails` of Twake Mail (data `{ to }`) through the stack of the workplace, shown with cozy-interapp in the dialog of the Drive picker (D36); Mail answers sent, draft or cancelled, said in a snackbar.
+- A new tab (`TWAKE_MAIL_URL` + `/mailto/?uri=`) inside Twake Space, without the stack or without `TWAKE_MAIL_URL`; an intent that fails or does not show within 30 s closes on a snackbar with a link to Twake Mail.
+- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`.
 
 ## D66. The unread messages of each space, on its tab in Twake Space (decided, 2026-10-08)
 
@@ -4276,3 +4238,14 @@ Ghost tint of twake-mui over `background.paper`: messages never show through.
 - The field keeps a 24 px radius at every height; only its height animates (200 ms), measured from its content (`useMeasuredHeight`). The content sits at the bottom of the clipped box, so the input line never moves; popups stay outside the clip. « + », microphone and Send stay at the bottom at every height.
 - The « + » keeps its Plus and turns 45° while open. The Scribe star stays still while its options are open (`AssistantIcon isStill`).
 - No transition with reduced motion; Modern unchanged. Matrix spec (D418): not concerned.
+
+## D961. A service worker under /web/ retires the one of the Flutter client (asked by Crash--, CTO, 2026-11-30)
+
+On twake.app this client takes the host of the Flutter one, which serves under `/web/` and registers a worker there: `/web/push_sw.js` today (push and notification clicks), `/web/flutter_service_worker.js` in older builds (its cache). That worker outlives the switch: the first keeps showing the notifications of the Flutter pusher, the second may keep serving the cached Flutter app.
+
+- **Retirement**: the image serves `public/web/flutter_service_worker.js`, and `public/web/push_sw.js`, which imports it. At its next update check the browser installs it in place of the Flutter one: it deletes the `flutter-*` caches, unregisters, and reloads the pages it controlled, which then load this app. The other caches of the origin stay.
+- **Both side by side**: while the Flutter client still serves on the same host, `REMOVE_CHAT_FLUTTER=false` answers those two addresses 404 (a rule the container writes at start, `/tmp/nginx/flutter-retirement.conf`). A 404 to the update check rejects the update and leaves the Flutter worker installed (checked in Chromium 156). On by default: a deployment turns it off.
+- **Old links**: `/web/…` serves `index.html`, whose routes show the room list (`*`); the Flutter fragment `#/rooms/…` is not read.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: none on a host that never served Flutter, where nothing registers this file.
+- `public/web/flutter_service_worker.js`, `public/web/push_sw.js`, `docker/40-twake-env.sh`, `docker/nginx/default.conf`, `docs/deploy.md`; specs `src/domain/retireFlutterWorker.spec.ts`, `src/app/flutterRetirement.spec.ts`.

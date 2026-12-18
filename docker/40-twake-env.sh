@@ -149,4 +149,13 @@ if [ -z "$mail_origin" ]; then
   echo "twake-chat: TWAKE_MAIL_URL unset, Twake Mail cannot frame /intents"
 fi
 
+# The Flutter client may still serve under /web/ on this host while both run
+# side by side (D961): REMOVE_CHAT_FLUTTER=false answers its workers 404, which
+# leaves the Flutter ones installed instead of retiring them
+if [ "$(printf '%s' "${REMOVE_CHAT_FLUTTER:-}" | tr -d ' ')" = "false" ]; then
+  echo 'location ~ ^/web/(flutter_service_worker|push_sw)\.js$ { return 404; }' >/tmp/nginx/flutter-retirement.conf
+else
+  : >/tmp/nginx/flutter-retirement.conf
+fi
+
 echo "twake-chat: runtime configuration and CSP written for ${HOMESERVER_URL:-the default homeserver}"

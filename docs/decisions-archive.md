@@ -8715,3 +8715,49 @@ Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is so
 - **Matrix spec** (D418): not concerned.
 - The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
 - `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
+
+## D65. An e-mail from a profile, in a compose window of Chat (decided, 2026-10-07; plan)
+
+« Send an e-mail » on a profile opens Twake Mail with a new message to that
+person. Today in a new tab (`TWAKE_MAIL_URL` + `/mailto/?uri=`); next, in a
+compose window at the bottom right, as Gmail does, once the React rework of
+Twake Mail serves it.
+
+- A feature of Twake Chat only. Twake Space does not take part: no intent of
+  Space, no message of `@linagora/twake-embed` towards the Space page.
+- Inside Twake Space (`/embed/`), the button keeps opening a new tab.
+- Standalone, Chat draws the window: Twake Mail in a frame on a compose
+  route without its chrome, given the address (to, subject, body) once
+  ready; the draft is saved in Drafts by Mail, so closing the window loses
+  nothing. One window at a time; full screen on a phone.
+- When Mail does not answer, the new tab stays the way.
+- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`; Mail allows the
+  origin of Chat in `frame-ancestors` and signs in inside the frame.
+
+Update (2026-10-07, Quentin): no compose route framed by Chat, no window
+drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
+(twake-mail-frontend `docs/cozy-intents.md`), as Drive serves its picker
+(D36); the embed of Mail stays for Twake Space.
+
+- The stack of the workplace (`TWAKE_DRIVE_URL`, the token of the Twake SSO
+  exchanged as for Drive) creates the intent and sends it to Twake Mail,
+  shown with cozy-interapp in a dialog of Chat (the one of the Drive
+  picker), kept over every screen.
+- Data `{ to }`; Mail answers sent, kept as a draft, or cancelled, said in a
+  snackbar. Mail draws its own title and close button: the dialog draws
+  none. For the Drive picker, the dialog shows its close button while
+  Drive loads, on an error, or on `showCross` (until `hideCross`); once
+  ready, Drive keeps its own. Both take 900 × 800, or the size the service
+  asks for (`resize`), within the screen.
+- A tab as before inside Twake Space, without the Twake SSO in the page,
+  without the stack or without `TWAKE_MAIL_URL`; when the intent fails, a
+  snackbar with a link to Twake Mail.
+- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`, the origin of
+  the `mailng.embedded-app-url` flag of the stack. Mail lets any page frame
+  `/intents` and checks the client itself: the handshake with the origin the
+  stack gives and, once linagora/cozy-stack#4978 (open) is merged, the
+  `frameAncestors` of the intent; the `frame-ancestors 'none'` of Chat keeps
+  another page from framing it around the composer.
+- A click beside the dialog or Escape close it until Mail shows, and do
+  nothing once it does (`hideCross`); when Mail does not show within 30 s (no flag, page in
+  error), the dialog closes on the snackbar with a link to Twake Mail.
