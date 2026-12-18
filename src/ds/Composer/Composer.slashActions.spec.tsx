@@ -100,7 +100,7 @@ const renderComposer = (props: Partial<ComposerProps> = {}): Own => {
       }}
       meeting={{
         label: 'Schedule a meeting',
-        description: 'Calendar • Create a new event invite',
+        description: 'Calendar • Invite participants to an event',
         onClick: own.meeting
       }}
       associateMeeting={{

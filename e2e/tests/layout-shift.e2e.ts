@@ -48,7 +48,9 @@ test('the error of a folder name already used does not push the chats below it',
   await screen.getByTestId('folder-new').click()
   const before = await screen.getByTestId('folder-search').boundingBox()
   await screen.getByTestId('folder-name').fill(name)
-  await expect(screen.getByText('A folder has this name already')).toBeVisible()
+  await expect(
+    screen.getByText('A folder with this name already exists.')
+  ).toBeVisible()
   const after = await screen.getByTestId('folder-search').boundingBox()
   expect(after?.y).toBe(before?.y)
 })

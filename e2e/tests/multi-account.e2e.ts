@@ -140,7 +140,7 @@ test('adding an account says when no server answers, and refuses one already the
   await screen.getByTestId('add-account-server').fill('http://127.0.0.1:9')
   await screen.getByTestId('add-account-continue').click()
   await expect(screen.getByTestId('add-account-error')).toHaveText(
-    'No Matrix server answers at this address.',
+    'No Matrix server found at this address.',
     { timeout: 30_000 }
   )
 
@@ -246,7 +246,7 @@ test('a server whose SSO sends the sign-in on to the SSO of the deployment never
   await screen.getByTestId('add-account-sso').click({ timeout: 30_000 })
 
   await expect(screen.getByTestId('add-account-error')).toHaveText(
-    'This sign-in came back with your Twake account, not one of this server: it was stopped. Do not add this server.',
+    'Sign-in stopped because this server returned your Twake account instead of its own. Don’t add this server.',
     { timeout: 60_000 }
   )
   expect(logins).toEqual([])

@@ -43,11 +43,13 @@ describe('FolderPage, the name of the folder', () => {
     expect(placeId).not.toBeNull()
     const place = document.getElementById(placeId ?? '')
     expect(place).not.toBeNull()
-    expect(screen.queryByText('A folder has this name already')).toBeNull()
+    expect(
+      screen.queryByText('A folder with this name already exists.')
+    ).toBeNull()
 
     fireEvent.change(field, { target: { value: 'Work' } })
 
     expect(field.getAttribute('aria-describedby')).toBe(placeId)
-    expect(place?.textContent).toBe('A folder has this name already')
+    expect(place?.textContent).toBe('A folder with this name already exists.')
   })
 })

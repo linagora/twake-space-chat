@@ -25,10 +25,11 @@ jest.mock('react-router', () => ({
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 
 const UNREACHABLE =
-  "This person's server does not answer: check the ID, or try again later."
-const UNKNOWN = 'No account answers to @vexmira:far.example: check the ID.'
+  'Couldn’t reach this person’s server. Check their Matrix ID or try again later.'
+const UNKNOWN =
+  'No account found for @vexmira:far.example. Check the Matrix ID.'
 const UNKNOWN_OR_DELETE =
-  'No account answers to @vexmira:far.example: check the ID, or delete this contact.'
+  'No account found for @vexmira:far.example. Check the Matrix ID or delete this contact.'
 
 const COLLEAGUE: Contact = {
   userId: '@vexmira:far.example',

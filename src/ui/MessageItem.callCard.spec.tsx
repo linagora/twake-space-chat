@@ -108,7 +108,7 @@ describe('the card of a call that goes on, root of its thread', () => {
   it('says the call goes on, with « Join » for one who is not in it', async () => {
     renderCard(callRoot(ongoing))
 
-    expect(within(card()).getByText('Incoming Video Call')).toBeTruthy()
+    expect(within(card()).getByText('Incoming video call')).toBeTruthy()
     expect(within(card()).getByText('Ongoing')).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Join' })).toBeTruthy()
     expect(screen.queryByText('Missed')).toBeNull()
@@ -157,7 +157,7 @@ describe('the card of a call that goes on, root of its thread', () => {
       )
     )
 
-    expect(within(card()).getByText('Outgoing Video Call')).toBeTruthy()
+    expect(within(card()).getByText('Outgoing video call')).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Join' })).toBeTruthy()
   })
 
@@ -178,7 +178,7 @@ describe('the card of a call that is over, root of its thread', () => {
       callRoot({ direction: 'incoming', isVideo: true, outcome: 'missed' })
     )
 
-    expect(await within(card()).findByText('Incoming Video Call')).toBeTruthy()
+    expect(await within(card()).findByText('Incoming video call')).toBeTruthy()
     expect(screen.getByTestId('call-line-status').textContent).toContain(
       'Missed'
     )

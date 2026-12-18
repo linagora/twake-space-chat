@@ -105,7 +105,7 @@ test('a « mentions only » room shows the same shapes in grey, and « Mark as r
   expect(colours.drawn.includes(colours.primary)).toBe(false)
 
   await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByRole('button', { name: `Options for ${name}` }).click()
   await screen.getByTestId('mark-read').click()
   await expect(threadIcon).toHaveCount(0, { timeout: 30_000 })
   await expect(row.getByText('1', { exact: true })).toHaveCount(0)

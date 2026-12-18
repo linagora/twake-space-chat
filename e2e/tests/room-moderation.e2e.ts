@@ -106,7 +106,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await openRoomEdit({ screen }, { toPermissions: true })
 
   await expect(
-    screen.getByRole('button', { name: 'Add Admins/moderators' })
+    screen.getByRole('button', { name: 'Add admins or moderators' })
   ).toBeVisible()
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
@@ -153,7 +153,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()
   await dialog
-    .getByRole('button', { name: 'What the role Moderator can do' })
+    .getByRole('button', { name: 'Permissions for Moderator' })
     .click()
   await expect(
     dialog.getByRole('switch', { name: 'Remove a member' })
@@ -289,7 +289,7 @@ test('an empty room does not invite a read-only member to write', async ({
     'You can read this conversation but not post in it.'
   )
   const empty = screen.getByTestId('empty-conversation')
-  await expect(empty).toContainText('No message yet')
+  await expect(empty).toContainText('No messages yet')
   await expect(empty).not.toContainText('Send a message')
   await expect(screen.getByTestId('composer-input')).toBeDisabled()
 })
@@ -340,7 +340,9 @@ test('« Admin » asks first, and says what it does in the room', async ({
   await bob.getByTestId('role-select').click()
   await screen.getByTestId('role-admin').click()
   const dialog = screen.getByRole('dialog')
-  await expect(dialog).toContainText('you keep the upper hand')
+  await expect(dialog).toContainText(
+    'As the creator, you can change their role back at any time.'
+  )
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(bob).not.toContainText('Admin')
 
@@ -369,8 +371,10 @@ test('the owner of a room below v12 makes a member Admin at 80 after a confirmat
   await bob.getByTestId('role-select').click()
   await screen.getByTestId('role-admin').click()
   const dialog = screen.getByRole('dialog')
-  await expect(dialog).toContainText('but not its power levels or encryption')
-  await expect(dialog).toContainText('keep the upper hand')
+  await expect(dialog).toContainText('except for permissions and encryption')
+  await expect(dialog).toContainText(
+    'You can change their role back at any time.'
+  )
   await expect(dialog).not.toContainText('same rights as you')
   await screen.getByTestId('confirm').click()
   await expect(bob).toContainText('Admin', { timeout: 30_000 })
@@ -532,7 +536,9 @@ test('the creator of a room v12 adds an owner from « Edit », as ownership cann
 
   const row = screen.getByTestId('edit-ownership')
   await expect(row).toContainText('Add an owner')
-  await expect(row).toContainText('cannot be handed over')
+  await expect(row).toContainText(
+    'They can share ownership but can’t transfer it.'
+  )
   await row.click()
   const dialog = screen.getByTestId('ownership-dialog')
   await dialog
@@ -541,7 +547,7 @@ test('the creator of a room v12 adds an owner from « Edit », as ownership cann
     .click()
   await dialog.getByTestId('ownership-next').click()
   await expect(screen.getByRole('dialog')).toContainText(
-    'you keep the upper hand'
+    'As the creator, you can change their role back at any time.'
   )
   await screen.getByTestId('confirm').click()
 

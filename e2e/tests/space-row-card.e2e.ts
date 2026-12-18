@@ -26,7 +26,7 @@ const weightOf = (browser: Browser, name: string): Promise<string | null> =>
     return found ? getComputedStyle(found).fontWeight : null
   }, name)
 
-test('a space is a row like the others, round avatar and no card, with its summary and « Add a room »', async ({
+test('a space is a row like the others, round avatar and no card, with its summary and « Create in space »', async ({
   app,
   browser,
   screen
@@ -101,9 +101,9 @@ test('a space is a row like the others, round avatar and no card, with its summa
   await expect.poll(() => weightOf(browser, first)).toBe('700')
   await expect.poll(() => weightOf(browser, second)).toBe('500')
 
-  const addRoom = list.getByRole('button', { name: `Add a room to ${space}` })
+  const addRoom = list.getByRole('button', { name: `Create in space ${space}` })
   await expect(addRoom).toBeVisible()
-  await expect(addRoom).toHaveText('Add a room')
+  await expect(addRoom).toHaveText('Create in space')
 
   await screen
     .getByRole('button', { name: `Hide the rooms of ${space}` })
@@ -117,7 +117,7 @@ test('a space is a row like the others, round avatar and no card, with its summa
   await expect(spaceRow.getByTestId('room-time')).toHaveCount(0)
   await expect.poll(() => weightOf(browser, space)).toBe('700')
   await expect(
-    list.getByRole('button', { name: `Add a room to ${space}` })
+    list.getByRole('button', { name: `Create in space ${space}` })
   ).toHaveCount(0)
   const colours = await browser.evaluate((name: string) => {
     const summary = [
@@ -141,7 +141,7 @@ test('a space is a row like the others, round avatar and no card, with its summa
     .click()
   await expect(row(first)).toBeVisible()
   await expect.poll(() => weightOf(browser, space)).toBe('500')
-  await list.getByRole('button', { name: `Add a room to ${space}` }).click()
+  await list.getByRole('button', { name: `Create in space ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()

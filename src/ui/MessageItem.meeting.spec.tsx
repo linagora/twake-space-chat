@@ -354,7 +354,9 @@ describe('a meeting of Twake Calendar in the conversation', () => {
 
     fireEvent.click(screen.getByRole('button', { name: COPY }))
 
-    expect(await screen.findByText(/refused to copy/)).toBeTruthy()
+    expect(
+      await screen.findByText('Your browser blocked copying.')
+    ).toBeTruthy()
   })
 
   it('joins inside Twake Space as a link to Meet in a message does', async () => {

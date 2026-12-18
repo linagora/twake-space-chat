@@ -92,6 +92,12 @@ describe('RoomPermissions, Assign roles', () => {
       })
     ])
 
+    const heading = await screen.findByRole('heading', {
+      name: 'Group admins (1)'
+    })
+    expect(heading.textContent).toBe('Group admins (1)')
+    expect(emittedCss(heading)).toContain('text-transform: uppercase')
+
     const dialog = await openAssignRoles()
 
     expect(within(dialog).getByText('Owner')).toBeTruthy()
@@ -188,20 +194,25 @@ describe('RoomPermissions, promoting an admin', () => {
     fireEvent.click(await screen.findByTestId('role-admin'))
   }
 
-  it('tells the sole owner of a room before v12 what the admin cannot do, and that they keep the upper hand', async () => {
+  it('tells the sole owner of a room before v12 what the admin cannot do and that they can change the role back', async () => {
     await promoteDan({ isOwner: true, isCreator: false })
 
     expect(
-      await screen.findByText(/but not its power levels or encryption/)
+      await screen.findByText(
+        'Dan will be able to manage this room and its members, except for permissions and encryption. You can change their role back at any time.'
+      )
     ).toBeTruthy()
-    expect(screen.getByText(/You keep the upper hand/)).toBeTruthy()
     expect(screen.queryByText(/same rights as you/)).toBeNull()
   })
 
-  it('tells the creator of a room v12 that they keep the upper hand', async () => {
+  it('tells the creator of a room v12 that they can change the role back', async () => {
     await promoteDan({ isOwner: true, isCreator: true })
 
-    expect(await screen.findByText(/keep the upper hand/)).toBeTruthy()
+    expect(
+      await screen.findByText(
+        'Dan will be able to manage this room and its members. As the creator, you can change their role back at any time.'
+      )
+    ).toBeTruthy()
     expect(screen.queryByText(/same rights as you/)).toBeNull()
   })
 })

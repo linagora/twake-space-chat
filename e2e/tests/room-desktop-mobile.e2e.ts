@@ -69,7 +69,7 @@ test('Desktop and Mobile notifications of a room: on by default, saved off, and 
       dialog.getByText(/You.ll see a banner when new messages come in\./)
     ).toBeVisible()
     await expect(
-      dialog.getByText('Your phone is told about new messages.')
+      dialog.getByText('Your phone gets notifications about new messages.')
     ).toBeVisible()
     await expect(desktop).toBeChecked()
     await expect(mobile).toBeChecked()

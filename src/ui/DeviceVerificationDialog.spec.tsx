@@ -229,7 +229,7 @@ describe('DeviceVerificationDialog, what each step says', () => {
     [
       'incoming',
       'Verify a new device',
-      'One of your other devices asks to be verified. Do it only if you just signed in there.'
+      'Only approve this request if you just signed in on your other device.'
     ],
     [
       'waiting',
@@ -250,7 +250,7 @@ describe('DeviceVerificationDialog, what each step says', () => {
     [
       'choosing',
       'Waiting for the other device',
-      'Your other device shows a code, or compare the emojis instead.'
+      'Scan the code on your other device or compare emojis.'
     ],
     [
       'qr_scanned',
@@ -260,7 +260,7 @@ describe('DeviceVerificationDialog, what each step says', () => {
     [
       'scanned',
       'Code scanned',
-      'Confirm on your other device that it shows a success.'
+      'Check that your other device shows verification was successful.'
     ],
     [
       'done',
@@ -270,7 +270,7 @@ describe('DeviceVerificationDialog, what each step says', () => {
     [
       'cancelled',
       'Verification stopped',
-      'Nothing was trusted. You can start again from the security banner.'
+      'Verification didn’t finish. Try again from the security banner.'
     ]
   ] as const)(
     'with another device of the user, %s: « %s »',
@@ -317,7 +317,7 @@ describe('DeviceVerificationDialog, what each step says', () => {
     [
       'cancelled',
       'Verification stopped',
-      'Nothing was trusted. You can start again from their profile.'
+      'Verification didn’t finish. Try again from their profile.'
     ]
   ] as const)('with a person, %s: « %s »', async (phase, title, text) => {
     const { mount } = setup(state(phase, { peer: BOB }))
@@ -616,7 +616,7 @@ describe('DeviceVerificationDialog, the QR code', () => {
 describe('DeviceVerificationDialog, scanning the code of the other device', () => {
   const qrCode = new Uint8Array([1, 2, 3, 4])
   const scanButton = { name: 'Scan the code of the other device' }
-  const cameraLabel = 'Camera, pointed at the code of the other device'
+  const cameraLabel = 'Point the camera at the code on your other device'
   const cameraError =
     'The camera is not available. Show your code or compare the emojis instead.'
 

@@ -142,13 +142,16 @@ describe('the header menu item that opens the info says what the panel is titled
   it('in English, no item of the menu still reads « Room info », a group reads « Group info »', async () => {
     mockEnglish = true
     renderBoth(aRoom({ id: ROOM, name: 'Team' }))
-    fireEvent.click(screen.getByTestId('header-more'))
-    const menu = await screen.findByRole('menu')
+    await expectSameWords('Group info')
+    const menu = screen.getByRole('menu')
     expect(
       within(menu).queryByRole('menuitem', { name: 'Room info' })
     ).toBeNull()
-    expect(
-      within(menu).getByRole('menuitem', { name: 'Group info' })
-    ).toBeTruthy()
+  })
+
+  it('in English, the channel menu and panel both say « Channel info »', async () => {
+    mockEnglish = true
+    renderBoth(aRoom({ id: ROOM, name: 'Team', parentSpaceIds: ['!s:test'] }))
+    await expectSameWords('Channel info')
   })
 })

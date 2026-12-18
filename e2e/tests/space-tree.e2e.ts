@@ -96,7 +96,7 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     )
   ).toBe('200ms')
 
-  await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
+  await screen.getByRole('button', { name: `Create in space ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
@@ -130,7 +130,7 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   }
 })
 
-test('« Add a room » of a space opens Create for that space, each kind in it', async ({
+test('« Create in space » of a space opens Create for that space, each kind in it', async ({
   app,
   browser,
   screen
@@ -146,7 +146,7 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
   await openRoom({ screen }, channel)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 
-  await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
+  await screen.getByRole('button', { name: `Create in space ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
@@ -185,7 +185,7 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
 })
 
-test('« Add a room » of a space offers the contacts, and one opens its direct conversation', async ({
+test('« Create in space » of a space offers the contacts, and one opens its direct conversation', async ({
   app,
   browser,
   screen
@@ -194,7 +194,9 @@ test('« Add a room » of a space offers the contacts, and one opens its direct 
   const space = `Hub people ${stamp}`
   await createSpaceWithChannel(space, `Hub people leaf ${stamp}`)
   await signIn({ app, browser, screen })
-  const addRoom = screen.getByRole('button', { name: `Add a room to ${space}` })
+  const addRoom = screen.getByRole('button', {
+    name: `Create in space ${space}`
+  })
   await expect(addRoom).toBeVisible({ timeout: 30_000 })
 
   await addRoom.click()
@@ -235,7 +237,7 @@ test('a new channel or subspace is offered only in the spaces the user may add a
     screen.getByRole('button', { name: `Hide the rooms of ${foreign}` })
   ).toHaveCount(0)
   const addRoom = (name: string) =>
-    screen.getByRole('button', { name: `Add a room to ${name}` })
+    screen.getByRole('button', { name: `Create in space ${name}` })
   await expect(addRoom(own)).toBeVisible()
   await expect(addRoom(foreign)).toHaveCount(0)
 

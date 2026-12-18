@@ -30,7 +30,7 @@ test('a user files a room among the favourites, then low priority', async ({
   await expect(row).toBeVisible({ timeout: 30_000 })
 
   await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByRole('button', { name: `Options for ${name}` }).click()
   await screen.getByTestId('toggle-favourite').click()
 
   await screen.getByTestId('room-view-favourites').click()
@@ -62,7 +62,7 @@ test('a user leaves an open room from the options of its row, after confirming',
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 
   await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByRole('button', { name: `Options for ${name}` }).click()
   await screen.getByTestId('row-leave-room').click()
   await screen.getByTestId('confirm').click()
 
@@ -84,7 +84,7 @@ test('the header of a conversation has no star: the options of its row do', asyn
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByRole('button', { name: `Options for ${name}` }).click()
   await screen.getByTestId('toggle-favourite').click()
   await screen.getByTestId('room-view-favourites').click()
   await expect(row).toBeVisible()
@@ -515,7 +515,7 @@ test('an empty name is said under the field of a new feed', async ({
 
   await screen.getByTestId('create-submit').click()
 
-  await expect(screen.getByText('Give it a name.')).toBeVisible({
+  await expect(screen.getByText('This field cannot be empty.')).toBeVisible({
     timeout: 10_000
   })
   await expect(screen.getByTestId('create-name')).toBeFocused()
@@ -539,7 +539,7 @@ test('a pinned channel comes first under its space, and shows no space name at t
 
   await olderRow.first().hover()
   await screen
-    .getByRole('button', { name: `Options of ${older}` })
+    .getByRole('button', { name: `Options for ${older}` })
     .first()
     .click()
   await screen.getByTestId('toggle-favourite').click()

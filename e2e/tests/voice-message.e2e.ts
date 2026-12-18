@@ -114,7 +114,9 @@ test('a missing microphone is not told as a refused one', async ({
 
   await failWith('NotFoundError')
   await screen.getByTestId('composer-voice').click()
-  await expect(alert).toHaveText(/No microphone was found/)
+  await expect(alert).toHaveText(
+    'Connect a microphone to record a voice message.'
+  )
   await expect(screen.getByTestId('voice-recorder')).toHaveCount(0)
 
   await failWith('NotAllowedError')

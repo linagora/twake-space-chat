@@ -766,7 +766,7 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
   const chat = browser.frameLocator('iframe[title="Chat"]')
   const empty = chat.getByTestId('empty-conversation')
   const illustration = chat.locator('[data-testid="empty-conversation"] img')
-  await expect(empty).toContainText('There are no messages in this chat yet', {
+  await expect(empty).toContainText('No messages yet', {
     timeout: 30_000
   })
   await expect(illustration).toHaveCount(1)
@@ -777,7 +777,7 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
 
   framed = broadcast
   await app.open(SPACE_PAGE)
-  await expect(empty).toContainText(`Channel "${broadcastName}" is created`, {
+  await expect(empty).toContainText(`Channel "${broadcastName}" created`, {
     timeout: 30_000
   })
   await expect(illustration).toHaveCount(1)

@@ -93,7 +93,7 @@ const startsWith = (name: string): RegExp => new RegExp(`^${name}`)
 const KINDS = [
   ['New group chat', 'group'],
   ['New feed', 'feed'],
-  ['New Space', 'space'],
+  ['New space', 'space'],
   ['New broadcast', 'page']
 ] as const
 

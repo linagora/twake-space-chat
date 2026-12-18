@@ -166,7 +166,7 @@ test('« Mark as read » on a folded space reads its rooms', async ({
     .click()
   await expect(row).toContainText('1 unread')
 
-  await screen.getByRole('button', { name: `Options of ${space}` }).click()
+  await screen.getByRole('button', { name: `Options for ${space}` }).click()
   await screen.getByTestId('mark-read').click()
 
   await expect(row).not.toContainText('unread', { timeout: 30_000 })
@@ -331,7 +331,7 @@ test('a favourite space shows once with its channel, and a favourite channel nam
 
   for (const name of [space, channel]) {
     await screen
-      .getByRole('button', { name: `Options of ${name}` })
+      .getByRole('button', { name: `Options for ${name}` })
       .first()
       .click()
     await screen.getByTestId('toggle-favourite').click()
@@ -356,7 +356,7 @@ test('the Favourites filter lists a favourite channel of a space once', async ({
   await expect(row(space)).toBeVisible({ timeout: 30_000 })
 
   await screen
-    .getByRole('button', { name: `Options of ${channel}` })
+    .getByRole('button', { name: `Options for ${channel}` })
     .first()
     .click()
   await screen.getByTestId('toggle-favourite').click()

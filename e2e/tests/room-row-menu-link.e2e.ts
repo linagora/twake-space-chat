@@ -30,7 +30,7 @@ test('the menu of a group row copies its link', async ({
   await screen.getByRole('menuitem', { name: 'Copy link' }).click()
 
   await expect(
-    screen.getByText(/Link copied|The browser refused to copy the link/)
+    screen.getByText(/Link copied|Your browser blocked copying the link\./)
   ).toBeVisible()
   await expect(screen.getByRole('menu')).toHaveCount(0)
 })
@@ -56,7 +56,7 @@ test('the menu of a space row copies its link and creates a group in it', async 
   ).toBeVisible()
   await screen
     .getByRole('menuitem')
-    .filter({ hasText: /^New group$/ })
+    .filter({ hasText: /^New group chat$/ })
     .click()
 
   await expect.poll(() => browser.url()).toContain('/new/group')
@@ -66,7 +66,7 @@ test('the menu of a space row copies its link and creates a group in it', async 
   ).toBeVisible()
 })
 
-test('a space with a long name keeps « New group » on one line and the menu narrow', async ({
+test('a space with a long name keeps « New group chat » on one line and the menu narrow', async ({
   app,
   browser,
   screen
@@ -87,7 +87,9 @@ test('a space with a long name keeps « New group » on one line and the menu na
 
   await row.click({ button: 'right' })
   const copy = screen.getByRole('menuitem', { name: 'Copy link' })
-  const group = screen.getByRole('menuitem').filter({ hasText: /^New group$/ })
+  const group = screen
+    .getByRole('menuitem')
+    .filter({ hasText: /^New group chat$/ })
   await expect(group).toBeVisible()
 
   const copyBox = (await copy.boundingBox())!
@@ -134,7 +136,7 @@ test('a space the user may not add to offers no group in it, a direct message no
     screen.getByRole('menuitem', { name: 'Copy link' })
   ).toBeVisible()
   await expect(
-    screen.getByRole('menuitem').filter({ hasText: /^New group$/ })
+    screen.getByRole('menuitem').filter({ hasText: /^New group chat$/ })
   ).toHaveCount(0)
   await browser.keyboard.press('Escape')
 

@@ -184,8 +184,8 @@ const addRoomIn = (where: HTMLElement, label: RegExp): HTMLElement | null =>
 
 const findAddRoom = (where: HTMLElement): Promise<HTMLElement> =>
   waitFor(() => {
-    const found = addRoomIn(where, /Add a room/)
-    if (!found) throw new Error('no « Add a room »')
+    const found = addRoomIn(where, /Create in space/)
+    if (!found) throw new Error('no « Create in space »')
     return found
   })
 
@@ -547,7 +547,7 @@ describe('the rooms of a space', () => {
   })
 })
 
-describe('« Add a room » after the rooms of a space', () => {
+describe('« Create in space » after the rooms of a space', () => {
   const lastNavigation = (): { path: string; parent: string | null } => {
     const target = (mockNavigate.mock.calls as unknown[][]).at(-1)?.[0]
     if (typeof target !== 'string') throw new Error('no navigation')
@@ -575,15 +575,15 @@ describe('« Add a room » after the rooms of a space', () => {
     })
   })
 
-  it('is named « Add a room to <space> », and still reads « Add a room »', async () => {
+  it('is named « Create in space <space> », and still reads « Create in space »', async () => {
     await renderRooms(projet())
 
     const line = await waitFor(() =>
       within(document.body).getByRole('button', {
-        name: 'Add a room to Projet'
+        name: 'Create in space Projet'
       })
     )
-    expect(line.textContent).toBe('Add a room')
+    expect(line.textContent).toBe('Create in space')
   })
 
   it('is named « Ajouter un salon dans <space> » in French', async () => {
@@ -610,14 +610,14 @@ describe('« Add a room » after the rooms of a space', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a room to Projet' })
+        screen.getByRole('button', { name: 'Create in space Projet' })
       ).toBeTruthy()
       expect(
-        screen.getByRole('button', { name: 'Add a room to Equipe' })
+        screen.getByRole('button', { name: 'Create in space Equipe' })
       ).toBeTruthy()
     })
     expect(
-      screen.queryAllByRole('button', { name: /^Add a room$/ })
+      screen.queryAllByRole('button', { name: /^Create in space$/ })
     ).toHaveLength(0)
   })
 
@@ -626,20 +626,20 @@ describe('« Add a room » after the rooms of a space', () => {
     await renderRooms(projet())
     await new Promise(resolve => setTimeout(resolve, 50))
 
-    expect(addRoomIn(document.body, /Add a room/)).toBeNull()
-    expect(screen.queryByText('Add a room')).toBeNull()
+    expect(addRoomIn(document.body, /Create in space/)).toBeNull()
+    expect(screen.queryByText('Create in space')).toBeNull()
   })
 
   it('is not there once the space is folded', async () => {
     await renderRooms(projet())
     await waitFor(() => {
-      expect(addRoomIn(document.body, /Add a room/)).not.toBeNull()
+      expect(addRoomIn(document.body, /Create in space/)).not.toBeNull()
     })
 
     await fold('Projet', 'Dev')
 
     await waitFor(() => {
-      expect(screen.queryByText('Add a room')).toBeNull()
+      expect(screen.queryByText('Create in space')).toBeNull()
     })
   })
 

@@ -49,7 +49,7 @@ const MOBILE = 'Mobile notifications'
 const FOLLOW = 'Follow every thread'
 const BADGE = 'Badge every new message'
 const DESKTOP_HELP = /^You.ll see a banner when new messages come in\.$/
-const MOBILE_HELP = /^Your phone is told about new messages\.$/
+const MOBILE_HELP = /^Your phone gets notifications about new messages\.$/
 
 const ALL_ON = {
   followAllThreads: false,

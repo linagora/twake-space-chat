@@ -240,9 +240,7 @@ test('in a broadcast channel made before D54, a member sees the poll of another 
 
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   await expect(poll.getByTestId('poll-answer').first()).toBeDisabled()
-  await expect(poll).toContainText(
-    'Only the people who may post here can vote.'
-  )
+  await expect(poll).toContainText('Only people who can post here can vote.')
 })
 
 test('a poll stays inside its bubble on a narrow screen', async ({

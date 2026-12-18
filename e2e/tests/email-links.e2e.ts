@@ -38,7 +38,7 @@ test('an e-mail address in a message is a link with a compose and open in Mail m
       )
   })
   await expect(
-    screen.getByRole('menuitem', { name: 'Compose an e-mail' })
+    screen.getByRole('menuitem', { name: 'Compose an email' })
   ).toBeVisible()
   const openInMail = screen.getByRole('menuitem', { name: 'Open in Mail' })
   await expect(openInMail).toBeVisible()

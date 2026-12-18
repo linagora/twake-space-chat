@@ -519,7 +519,7 @@ test('a contact whose Matrix id nobody holds says so and can be deleted, the lis
   await screen.getByTestId('contact').filter({ hasText: 'Nobody' }).click()
   const toast = screen
     .getByRole('status')
-    .filter({ hasText: /no account answers/i })
+    .filter({ hasText: /no account found/i })
   await expect(toast).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('contact').first()).toBeEnabled()
 
@@ -602,7 +602,7 @@ test('the Create page says a Matrix id nobody holds at its top, its other rows n
   await hub.getByTestId('create-search').fill(nobody)
   await hub.getByTestId('create-contact').first().click()
   const error = hub.getByTestId('contact-open-error')
-  await expect(error).toContainText(/no account answers/i, { timeout: 30_000 })
+  await expect(error).toContainText(/no account found/i, { timeout: 30_000 })
   await expect(error).not.toContainText(/delete/i)
   const errorBox = await error.boundingBox()
   const searchBox = await hub.getByTestId('create-search').boundingBox()
@@ -622,7 +622,7 @@ test('a search of people highlights the id on one line and says « no match » o
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
   const search = screen.getByTestId('create-people-search')
-  const noMatch = screen.getByText('No contact matches.')
+  const noMatch = screen.getByText('No results found')
 
   await search.fill('q')
   await expect(noMatch).toHaveCount(0)
@@ -643,9 +643,7 @@ test('a search of people highlights the id on one line and says « no match » o
 
   await screen.getByTestId('nav-contacts').click()
   await screen.getByTestId('contacts-search').fill('qzxwv')
-  await expect(screen.getByTestId('contacts')).toContainText(
-    'No contact matches.'
-  )
+  await expect(screen.getByTestId('contacts')).toContainText('No results found')
   await expect(screen.getByTestId('contacts')).not.toContainText(
     'No contacts yet.'
   )

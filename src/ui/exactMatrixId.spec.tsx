@@ -57,7 +57,7 @@ describe('a Matrix id typed in full (#1244)', () => {
     type('contacts-search', ID)
 
     expect((await screen.findAllByText(ID)).length).toBeGreaterThan(0)
-    expect(screen.queryByText('No contact matches.')).toBeNull()
+    expect(screen.queryByText('No results found')).toBeNull()
   })
 
   it('offers the person when picking the people of a new group', async () => {

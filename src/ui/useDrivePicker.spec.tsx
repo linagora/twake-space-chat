@@ -22,7 +22,7 @@ import { ChatAppProvider } from './chatAppContext'
 import { useDrivePicker } from './useDrivePicker'
 import en from '../locales/en.json'
 
-const FAILED = 'Twake Drive could not be opened, or gave no file. Try again.'
+const FAILED = 'Couldn’t open Twake Drive or retrieve the file. Try again.'
 const reported = jest.fn()
 
 beforeEach(() => {

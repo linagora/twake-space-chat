@@ -47,9 +47,9 @@ describe('ContactsList', () => {
     fireEvent.change(screen.getByTestId('contacts-search'), {
       target: { value: 'zz' }
     })
-    expect(await screen.findAllByText('No contact matches.')).toHaveLength(2)
+    expect(await screen.findAllByText('No results found')).toHaveLength(2)
     expect(screen.queryByText('No contacts yet.')).toBeNull()
-    expect(screen.getByRole('status').textContent).toBe('No contact matches.')
+    expect(screen.getByRole('status').textContent).toBe('No results found')
   })
 
   it('with ToM down, says there are no contacts, as with an empty book', async () => {
@@ -105,7 +105,7 @@ describe('ContactsList', () => {
       target: { value: 'zz' }
     })
     await new Promise(resolve => setTimeout(resolve, 50))
-    expect(screen.queryByText('No contact matches.')).toBeNull()
+    expect(screen.queryByText('No results found')).toBeNull()
   })
 })
 

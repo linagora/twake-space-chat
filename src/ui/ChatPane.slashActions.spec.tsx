@@ -206,13 +206,13 @@ describe('« / » offers the app actions in a room', () => {
       expect(offered()).not.toContain(WITH_ASSISTANT)
     })
 
-    it('lists « Create event » and « Associate a meeting » where Calendar shows in Chat and the user may change the meetings', async () => {
+    it('lists « Schedule a meeting » and « Associate a meeting » where Calendar shows in Chat and the user may change the meetings', async () => {
       renderPane({ calendar: true })
       await typeInto('/')
       await settle()
 
       expect(offered()).toEqual(
-        expect.arrayContaining(['Create event', 'Associate a meeting'])
+        expect.arrayContaining(['Schedule a meeting', 'Associate a meeting'])
       )
     })
 
@@ -221,7 +221,7 @@ describe('« / » offers the app actions in a room', () => {
       await typeInto('/')
       await settle()
 
-      expect(offered()).toContain('Create event')
+      expect(offered()).toContain('Schedule a meeting')
       expect(offered()).not.toContain('Associate a meeting')
     })
 
@@ -230,7 +230,7 @@ describe('« / » offers the app actions in a room', () => {
       await typeInto('/')
       await settle()
 
-      expect(offered()).not.toContain('Create event')
+      expect(offered()).not.toContain('Schedule a meeting')
       expect(offered()).not.toContain('Associate a meeting')
     })
 
@@ -355,12 +355,12 @@ describe('« / » offers the app actions in a room', () => {
   })
 
   describe('the meeting actions', () => {
-    it('« Create event » opens the form of Calendar in its dialog, as the « + » does', async () => {
+    it('« Schedule a meeting » opens the form of Calendar in its dialog, as the « + » does', async () => {
       const { scheduler } = renderPane({ calendar: true })
-      const input = await typeInto('/cre')
+      const input = await typeInto('/sch')
       await settle()
 
-      fireEvent.click(option('Create event'))
+      fireEvent.click(option('Schedule a meeting'))
 
       await screen.findByRole('dialog', { name: 'Schedule a meeting' })
       await waitFor(() => {

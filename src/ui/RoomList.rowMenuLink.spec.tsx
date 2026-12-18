@@ -182,7 +182,7 @@ describe('« Copy link » in the menu of a row of the room list', () => {
   it('is there when the menu opens by its « … » button as well', async () => {
     renderList()
 
-    const menu = await openByButton('Team', 'Options of Team')
+    const menu = await openByButton('Team', 'Options for Team')
 
     expect(
       within(menu).getByRole('menuitem', { name: 'Copy link' })
@@ -251,7 +251,7 @@ describe('« Copy link » in the menu of a row of the room list', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Copy link' }))
 
     expect(
-      await screen.findByText('The browser refused to copy the link')
+      await screen.findByText('Your browser blocked copying the link.')
     ).toBeTruthy()
     expect(screen.queryByText('Link copied')).toBeNull()
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
@@ -315,7 +315,10 @@ describe('« Copy link » in the menu of a row of the room list', () => {
   })
 })
 
-const newGroupItem = (menu: HTMLElement, label = 'New group'): HTMLElement => {
+const newGroupItem = (
+  menu: HTMLElement,
+  label = 'New group chat'
+): HTMLElement => {
   const item = within(menu)
     .getAllByRole('menuitem')
     .find(element => element.textContent.trim() === label)
@@ -326,7 +329,7 @@ const newGroupItem = (menu: HTMLElement, label = 'New group'): HTMLElement => {
 const offersGroup = (menu: HTMLElement): boolean =>
   itemNames(menu).some(name => /new group|create a group/i.test(name))
 
-describe('« New group » in the menu of a space row', () => {
+describe('« New group chat » in the menu of a space row', () => {
   it('is offered on a space the user may add a room to', async () => {
     renderList()
 
@@ -335,12 +338,12 @@ describe('« New group » in the menu of a space row', () => {
     expect(newGroupItem(menu)).toBeTruthy()
   })
 
-  it('reads « New group » alone, without the name of the space', async () => {
+  it('reads « New group chat » alone, without the name of the space', async () => {
     renderList()
 
     const menu = await rightClick('Alpha')
 
-    expect(itemNames(menu)).toContain('New group')
+    expect(itemNames(menu)).toContain('New group chat')
     expect(itemNames(menu).some(name => name.includes('Alpha'))).toBe(false)
   })
 
@@ -368,7 +371,7 @@ describe('« New group » in the menu of a space row', () => {
 
   it('is not offered on a space the user may not add a room to', async () => {
     renderList()
-    await screen.findByRole('button', { name: 'Add a room to Alpha' })
+    await screen.findByRole('button', { name: 'Create in space Alpha' })
 
     const menu = await rightClick('Beta')
 

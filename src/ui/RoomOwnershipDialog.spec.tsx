@@ -87,7 +87,7 @@ describe('RoomOwnershipDialog', () => {
       target: { value: 'zzz' }
     })
 
-    expect(await screen.findByText('No contact matches.')).toBeTruthy()
+    expect(await screen.findByText('No results found')).toBeTruthy()
     expect(screen.queryByText('No other members to choose from')).toBeNull()
   })
 

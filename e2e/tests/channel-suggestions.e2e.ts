@@ -84,7 +84,7 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await openRoomEdit({ screen })
 
   await expect(screen.getByTestId('edit-room')).toContainText(
-    'The Twake assistant reads the messages',
+    'Twake Assistant analyzes messages to suggest actions, such as scheduling meetings. It does not post messages.',
     { timeout: 30_000 }
   )
   await screen.getByTestId('edit-room-back').click()

@@ -33,7 +33,7 @@ const ANN: Contact = {
   avatarUrl: null
 }
 
-const NO_MATCH = 'No contact matches.'
+const NO_MATCH = 'No results found'
 
 const settle = async (ms: number): Promise<void> => {
   await act(() => new Promise(resolve => setTimeout(resolve, ms)))
@@ -94,7 +94,7 @@ describe('the Create page, searching the directory', () => {
     })
   }
 
-  it('never says « No contact matches. » while the directory has not answered', async () => {
+  it('never says « No results found » while the directory has not answered', async () => {
     stubMediaBrowser()
     const directory = new InMemoryDirectory({})
     jest

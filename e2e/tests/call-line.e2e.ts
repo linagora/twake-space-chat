@@ -9,7 +9,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a call nobody answered is a bubble « Incoming Call · Missed », on the left, with no actions', async ({
+test('a call nobody answered is a bubble « Incoming call · Missed », on the left, with no actions', async ({
   app,
   browser,
   screen
@@ -22,7 +22,7 @@ test('a call nobody answered is a bubble « Incoming Call · Missed », on the l
 
   const line = screen.getByTestId('call-line')
   await expect(line).toBeVisible({ timeout: 30_000 })
-  await expect(line).toContainText('Incoming Call')
+  await expect(line).toContainText('Incoming call')
   await expect(screen.getByTestId('call-line-status')).toHaveText('Missed')
   await expect(screen.getByTestId('call-line-arrow')).toHaveAttribute(
     'data-direction',
@@ -34,7 +34,7 @@ test('a call nobody answered is a bubble « Incoming Call · Missed », on the l
   await expect(screen.getByTestId('notice-missedCall')).toHaveCount(0)
 })
 
-test('a call the user starts and leaves unanswered is « Outgoing Call · Canceled », on the right', async ({
+test('a call the user starts and leaves unanswered is « Outgoing call · Canceled », on the right', async ({
   app,
   browser,
   screen

@@ -51,7 +51,7 @@ test('Done with an empty name says why and focuses the name (D377, A10Y-5)', asy
   await screen.getByTestId('edit-room-name').fill('')
   await expect(screen.getByTestId('edit-room-save')).toBeEnabled()
   await screen.getByTestId('edit-room-save').click()
-  await expect(screen.getByText('Give it a name.')).toBeVisible()
+  await expect(screen.getByText('This field cannot be empty.')).toBeVisible()
   await expect(screen.getByTestId('edit-room-name')).toBeFocused()
   await expect(screen.getByTestId('edit-room')).toBeVisible()
 })
@@ -194,7 +194,7 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
     })
   ).not.toBe('rgba(66, 66, 68, 0.32)')
 
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByRole('button', { name: `Options for ${name}` }).click()
   await screen.getByTestId('select-rooms').click()
   await expect(screen.getByTestId('bulk-leave')).toBeDisabled()
 })

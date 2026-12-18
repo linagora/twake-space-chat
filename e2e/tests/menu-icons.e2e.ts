@@ -27,7 +27,7 @@ test('every item of the account and room row menus has an icon', async ({
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByRole('button', { name: `Options for ${name}` }).click()
   await expect(screen.getByTestId('row-leave-room')).toBeVisible()
   expect(await browser.evaluate(itemsWithoutIcon)).toEqual([])
   await expectNoAxeViolations(browser)

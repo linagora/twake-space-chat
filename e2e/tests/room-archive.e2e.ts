@@ -54,7 +54,7 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   const rowOf = screen.getByTestId('room-row').filter({ hasText: name })
   let titleChecked = false
   const leave = async (): Promise<void> => {
-    await screen.getByRole('button', { name: `Options of ${name}` }).click()
+    await screen.getByRole('button', { name: `Options for ${name}` }).click()
     await screen.getByTestId('select-rooms').click()
     await screen.getByTestId('bulk-leave').click()
     if (!titleChecked)
@@ -72,6 +72,9 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await expect(rowOf).toBeVisible({ timeout: 30_000 })
   await leave()
   await openArchive()
+  await expect(
+    screen.getByText("Here are the chats you've left.")
+  ).toBeVisible()
   await expect(archived).toBeVisible({ timeout: 30_000 })
 
   expect(
@@ -100,6 +103,9 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await openArchive()
   await expect(archived).toBeVisible({ timeout: 30_000 })
   await archived.getByTestId('archive-forget').click()
+  await expect(screen.getByRole('dialog')).toContainText(
+    'The chat will be removed from your archive.'
+  )
   await screen
     .getByRole('dialog')
     .getByRole('button', { name: 'Close' })
@@ -124,7 +130,7 @@ test('the leave dialog of a public room says it can be joined again, a private o
   await signIn({ app, browser, screen })
   const leaveDialog = async (name: string): Promise<void> => {
     await screen
-      .getByRole('button', { name: `Options of ${name}` })
+      .getByRole('button', { name: `Options for ${name}` })
       .click({ timeout: 30_000 })
     await screen.getByTestId('row-leave-room').click()
   }
@@ -170,7 +176,7 @@ test('the last member leaving a public room is warned nobody can join it again',
   await alicePublicRoomAlone(name)
   await signIn({ app, browser, screen })
   await screen
-    .getByRole('button', { name: `Options of ${name}` })
+    .getByRole('button', { name: `Options for ${name}` })
     .click({ timeout: 30_000 })
   await screen.getByTestId('row-leave-room').click()
   await expect(screen.getByRole('dialog')).toContainText(

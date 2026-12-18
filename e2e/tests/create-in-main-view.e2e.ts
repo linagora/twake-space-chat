@@ -119,8 +119,17 @@ test('the Create page and its button follow twake-mui: primary light icons of 48
   await signIn({ app, browser, screen })
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()
+  await expect(screen.getByTestId('create-group')).toContainText(
+    'A conversation where everyone can participate.'
+  )
   await expect(screen.getByTestId('create-feed')).toContainText(
-    'Only you and the moderators post.'
+    'A channel where only authorized members can post.'
+  )
+  await expect(screen.getByTestId('create-space')).toContainText(
+    'A collection of related chats, channels and users.'
+  )
+  await expect(screen.getByTestId('create-page')).toContainText(
+    'Share updates with followers, with an optional public web page.'
   )
 
   const icon = await browser.evaluate(() => {

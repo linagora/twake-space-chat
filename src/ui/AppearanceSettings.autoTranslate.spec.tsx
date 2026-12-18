@@ -28,7 +28,7 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 const ACCOUNT = '@me:twake.app'
 
 const HELP =
-  'The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate with Scribe” on a message signs you in to the Scribe.'
+  'Your workplace’s Scribe service receives incoming messages for translation, except in encrypted chats. Selecting “Translate with Scribe” for the first time signs you in.'
 
 beforeAll(() => {
   Object.assign(window, {

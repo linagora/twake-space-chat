@@ -292,7 +292,7 @@ describe('the other write entry points of a supervised bot account before « Tak
 
     const labels = await menuLabels()
 
-    for (const writes of ['Report room', 'Delete chat', 'Leave']) {
+    for (const writes of ['Report', 'Delete chat', 'Leave']) {
       expect(labels).not.toContain(writes)
     }
   })
@@ -312,7 +312,7 @@ describe('the other write entry points of a supervised bot account before « Tak
     await takeOver()
 
     expect(await menuLabels()).toEqual(
-      expect.arrayContaining(['Report room', 'Delete chat', 'Leave'])
+      expect.arrayContaining(['Report', 'Delete chat', 'Leave'])
     )
   })
 

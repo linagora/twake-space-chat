@@ -34,7 +34,7 @@ const app = createChatApp({
 })
 
 describe('CreateRoomView', () => {
-  it('says « Give it a name. » under an empty name', async () => {
+  it('says « This field cannot be empty. » under an empty name', async () => {
     renderWithTheme(
       <I18nProvider lang="en">
         <QueryClientProvider client={new QueryClient()}>
@@ -50,7 +50,7 @@ describe('CreateRoomView', () => {
     fireEvent.click(screen.getByTestId('create-submit'))
 
     await waitFor(() => {
-      expect(screen.getByText('Give it a name.')).toBeTruthy()
+      expect(screen.getByText('This field cannot be empty.')).toBeTruthy()
     })
     expect(screen.getByTestId('create-name').getAttribute('aria-invalid')).toBe(
       'true'

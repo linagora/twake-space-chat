@@ -42,7 +42,7 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T 
     await browser.keyboard.press('Control+b')
     await expect(recorder).toHaveAttribute('aria-invalid', 'true')
     await expect(
-      screen.getByText('This key belongs to the browser or the app')
+      screen.getByText('This shortcut is reserved by your browser or the app.')
     ).toBeVisible()
     await browser.keyboard.press('Alt+n')
     await expect(recorder).toHaveCount(0)
