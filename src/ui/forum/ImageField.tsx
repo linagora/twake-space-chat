@@ -43,6 +43,7 @@ export function ImageField({
           </Typography>
           <Button
             size="small"
+            data-testid="forum-form-remove-image"
             onClick={() => {
               onChange(null)
             }}
@@ -53,6 +54,7 @@ export function ImageField({
       ) : (
         <Button
           size="small"
+          data-testid="forum-form-add-image"
           onClick={() => {
             picker.current?.click()
           }}
