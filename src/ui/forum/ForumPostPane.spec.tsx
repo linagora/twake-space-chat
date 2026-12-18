@@ -373,6 +373,17 @@ describe('replying', () => {
   })
 })
 
+describe('the card of the post', () => {
+  it('stands off the pane header by as much as it does the sides', async () => {
+    await open()
+    const card = await screen.findByTestId('forum-post-card')
+
+    expect(
+      insetFromPane(card, 'Top', '[data-testid="pane-header"]')
+    ).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('the composer of the post', () => {
   it('stands off the edges of the pane, as the composer of a room does', async () => {
     await open()
