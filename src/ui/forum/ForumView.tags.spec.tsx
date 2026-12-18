@@ -61,8 +61,9 @@ describe('the forum list, with tags', () => {
       await post(forum, 'Slow start', ['Android', 'perf'])
     })
 
-    const [row] = await screen.findAllByRole('listitem')
-    const tags = within(row as HTMLElement).getAllByTestId('forum-post-tag')
+    const row = (await screen.findAllByRole('listitem'))[0]
+    if (!row) throw new Error('no row')
+    const tags = within(row).getAllByTestId('forum-post-tag')
 
     expect(tags.map(tag => tag.textContent)).toEqual(['Android', 'perf'])
   })

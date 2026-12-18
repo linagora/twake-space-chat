@@ -50,6 +50,14 @@ describe('buildForumPostContent with tags', () => {
     })
   })
 
+  it('carries a single tag as a list of one', () => {
+    expect(buildForumPostContent({ ...base, tags: ['perf'] })[FIELD]).toEqual({
+      title: 'Crash',
+      kind: 'bug',
+      tags: ['perf']
+    })
+  })
+
   it('leaves the field as it was when there is no tag', () => {
     expect(buildForumPostContent(base)[FIELD]).toEqual({
       title: 'Crash',

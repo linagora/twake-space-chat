@@ -10,7 +10,7 @@ function setup(): { forum: InMemoryForum; app: ReturnType<typeof makeForum> } {
   const app = makeForum({
     forum,
     analytics: new InMemoryAnalytics(),
-    accountPrefs: { fetchDeletedChats: () => Promise.resolve([]) }
+    accountPrefs: { fetchDeletedChats: () => Promise.resolve({}) }
   })
   return { forum, app }
 }
