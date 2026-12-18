@@ -1,5 +1,5 @@
 import { type Forum } from '@/application/ports/Forum'
-import { type ForumPost } from '@/domain/forum'
+import { type ForumPost, type NewForumPost } from '@/domain/forum'
 
 export interface ForumSubject {
   port: Forum
@@ -28,7 +28,7 @@ export function describeForumContract(make: () => Promise<ForumSubject>): void {
 
   async function newPost(
     roomId = subject.roomId,
-    post: typeof bug = bug
+    post: NewForumPost = bug
   ): Promise<string> {
     const result = await port.savePost(roomId, post)
     if (!result.ok) throw new Error(result.error)
@@ -197,5 +197,36 @@ export function describeForumContract(make: () => Promise<ForumSubject>): void {
     const after = await postWhen(postId, p => p.replyCount === 1)
     expect(after.lastActivityAt).toBeGreaterThanOrEqual(before.lastActivityAt)
     expect(after.replyCount).toBe(before.replyCount + 1)
+  })
+
+  it('lists a post saved with an image with that image, and the same title and text as a post without one', async () => {
+    const result = await port.savePost(subject.roomId, {
+      ...bug,
+      image: {
+        name: 'crash.png',
+        mimeType: 'image/png',
+        data: new Uint8Array([137, 80, 78, 71])
+      }
+    })
+    if (!result.ok) throw new Error(result.error)
+
+    const post = await postWhen(result.postId)
+
+    expect(post).toMatchObject({
+      title: 'Notifications en double',
+      kind: 'bug',
+      body: 'Chaque message sonne deux fois.'
+    })
+    expect(post.image).toMatchObject({
+      kind: 'image',
+      name: 'crash.png',
+      mimeType: 'image/png'
+    })
+  })
+
+  it('lists a post saved without an image with no image', async () => {
+    const postId = await newPost()
+
+    expect((await postWhen(postId)).image).toBeNull()
   })
 }

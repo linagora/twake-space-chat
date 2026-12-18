@@ -61,5 +61,6 @@ export const aForumPost = (overrides: Partial<ForumPost> = {}): ForumPost => ({
   replyCount: 0,
   lastActivityAt: 1,
   status: null,
+  image: null,
   ...overrides
 })

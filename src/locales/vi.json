@@ -1979,7 +1979,9 @@
       "title": "Tiêu đề",
       "kind": "Loại",
       "text": "Mô tả",
-      "submit": "Đăng"
+      "submit": "Đăng",
+      "addImage": "Thêm ảnh",
+      "removeImage": "Xóa ảnh"
     },
     "meToo": "Tôi cũng vậy · %{count}",
     "setStatus": "Đặt trạng thái",

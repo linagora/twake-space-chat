@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
@@ -14,6 +14,8 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from '../chatAppContext'
 import { pickedMentions } from '../pickedMentions'
+import { showToast } from '../toasts'
+import { useAttachmentSender } from '../useAttachmentSender'
 import { useComposerStyle } from '../useComposerStyle'
 import { useI18n } from '../useI18n'
 import { useMemberSuggestions } from '../useMemberSuggestions'
@@ -51,6 +53,10 @@ export function ForumPostPane({
   const suggestMembers = useMemberSuggestions(roomId)
   const composerStyle = useComposerStyle()
   useScrolledToTop(postId)
+  const [sentCount, setSentCount] = useState(0)
+  const files = useAttachmentSender(roomId, postId, problem => {
+    if (problem) showToast({ message: problem, isError: true })
+  })
   return (
     <Stack grow>
       <PaneHeader
@@ -70,7 +76,12 @@ export function ForumPostPane({
         <>
           <Stack grow scroll gap={1.5} paddingY={2}>
             <ForumPostCard roomId={roomId} post={post} />
-            <ForumReplies roomId={roomId} postId={postId} />
+            <ForumReplies
+              roomId={roomId}
+              postId={postId}
+              sentCount={sentCount}
+            />
+            {files.outgoing}
           </Stack>
           <Stack paddingX={1.5} paddingBottom={1}>
             <Composer
@@ -89,10 +100,17 @@ export function ForumPostPane({
                 }
               ]}
               mentionPattern={mentionPattern}
+              attachments={files.composerAttachments}
+              onAttach={file => {
+                files.send([file])
+              }}
               onSend={(text, picked) => {
-                reply(text, pickedMentions(picked))
+                setSentCount(count => count + 1)
+                if (files.composerAttachments) files.confirm(text, picked)
+                else reply(text, pickedMentions(picked))
               }}
             />
+            {files.viewer}
           </Stack>
         </>
       ) : (

@@ -1979,7 +1979,9 @@
       "title": "Title",
       "kind": "Kind",
       "text": "Description",
-      "submit": "Post"
+      "submit": "Post",
+      "addImage": "Add image",
+      "removeImage": "Remove image"
     },
     "meToo": "Me too · %{count}",
     "setStatus": "Set the status",

@@ -13,6 +13,7 @@ import { UserText } from '@/ds/UserText/UserText'
 import { useChatApp } from '../chatAppContext'
 import { formatListTime } from '../format'
 import { useI18n } from '../useI18n'
+import { ForumAttachment } from './ForumAttachment'
 import { PostChips } from './ForumChips'
 import { StatusMenu } from './StatusMenu'
 import { canSetStatusQuery } from './queries'
@@ -56,6 +57,15 @@ export function ForumPostCard({
           <Typography variant="body2">
             <UserText>{post.body}</UserText>
           </Typography>
+        ) : null}
+        {post.image ? (
+          <ForumAttachment
+            roomId={roomId}
+            messageId={post.id}
+            attachment={post.image}
+            caption={post.body || post.title}
+            isBelowText={false}
+          />
         ) : null}
         <Stack direction="row" gap={1} wrap>
           <Button

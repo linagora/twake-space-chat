@@ -10,18 +10,30 @@ import {
 } from '@linagora/twake-mui'
 
 import { MAX_TITLE_LENGTH } from '@/application/useCases/forum'
+import { inferMimeType, type AttachmentUpload } from '@/domain/attachment'
 import { type ForumKind } from '@/domain/forum'
 import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 
 import { ClosableDialogTitle } from '../ClosableDialogTitle'
 import { useChatApp } from '../chatAppContext'
 import { lengthHint } from '../lengthHint'
+import { readImageInfo } from '../mediaInfo'
 import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
+import { ImageField } from './ImageField'
 import { forumKeys } from './queries'
 
 const focusOnMount = (input: HTMLInputElement | null): void => {
   input?.focus()
+}
+
+async function upload(file: File): Promise<AttachmentUpload> {
+  return {
+    name: file.name,
+    mimeType: inferMimeType(file.name, file.type),
+    data: new Uint8Array(await file.arrayBuffer()),
+    ...(await readImageInfo(file))
+  }
 }
 
 const KINDS: readonly ForumKind[] = ['bug', 'idea']
@@ -42,11 +54,12 @@ export function NewPostDialog({
   const [title, setTitle] = useState(initialTitle)
   const [kind, setKind] = useState<ForumKind>('idea')
   const [text, setText] = useState('')
+  const [image, setImage] = useState<File | null>(null)
   const send = useMutation({
     mutationFn: async () => {
       const result = await app.forum.createPost(
         roomId,
-        { title, kind, text },
+        { title, kind, text, ...(image && { image: await upload(image) }) },
         'pointer'
       )
       if (!result.ok) throw new Error(result.error)
@@ -111,6 +124,7 @@ export function NewPostDialog({
             setText(event.target.value)
           }}
         />
+        <ImageField image={image} onChange={setImage} />
       </DialogContent>
       <DialogActions>
         <Button data-testid="forum-form-cancel" onClick={onClose}>

@@ -1979,7 +1979,9 @@
       "title": "Título",
       "kind": "Tipo",
       "text": "Descripción",
-      "submit": "Publicar"
+      "submit": "Publicar",
+      "addImage": "Añadir imagen",
+      "removeImage": "Quitar imagen"
     },
     "meToo": "Yo también · %{count}",
     "setStatus": "Definir el estado",

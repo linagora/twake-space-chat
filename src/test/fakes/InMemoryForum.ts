@@ -4,6 +4,7 @@ import {
   type ForumStatus,
   type NewForumPost
 } from '@/domain/forum'
+import { computeAttachmentKind } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 
 export class InMemoryForum implements Forum {
@@ -58,7 +59,18 @@ export class InMemoryForum implements Forum {
       voted: false,
       replyCount: 0,
       lastActivityAt: this.clock,
-      status: null
+      status: null,
+      image: post.image
+        ? {
+            kind: computeAttachmentKind(post.image.mimeType),
+            name: post.image.name,
+            mimeType: post.image.mimeType,
+            size: post.image.data.length,
+            isEncrypted: false,
+            dimensions: post.image.dimensions ?? null,
+            duration: null
+          }
+        : null
     })
     return Promise.resolve({ ok: true, postId: id })
   }
