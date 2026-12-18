@@ -338,6 +338,7 @@ async function onSessionEvent(
     othersStay: othersStay(userId),
     isEmbedded: isEmbedded(),
     isConfiguredServer: sameHomeserver(homeserverUrl, config.homeserverUrl),
+    isSupervised: credentials.isSupervised === true,
     userId
   })
   await runEffects(config, credentials, forgotten.effects)

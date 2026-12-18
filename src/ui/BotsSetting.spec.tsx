@@ -38,6 +38,7 @@ function setup(
     needsSignIn?: boolean
     signIn?: () => Promise<void>
     supervise?: () => Promise<{ ok: true } | { ok: false; error: string }>
+    onForget?: (userId: string) => Promise<void>
   } = {}
 ): {
   port: InMemoryBotAccounts
@@ -85,6 +86,7 @@ function setup(
               homeserverUrl={HOMESERVER}
               onSupervise={onSupervise}
               onSignIn={onSignIn}
+              onForget={options.onForget}
             />
           )}
         </ChatAppProvider>
@@ -859,6 +861,31 @@ describe('Settings › Bots, suspend, rename, delete', () => {
       name: 'bot_removed',
       input: 'pointer'
     })
+  })
+})
+
+describe('Settings › Bots, deleting a bot', () => {
+  const confirmDelete = async (): Promise<void> => {
+    await pickFromMenu('Hermes', 'Delete bot')
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete this bot?'
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+  }
+
+  it('says the delete can be tried again when the server refuses it', async () => {
+    const { port } = setup({
+      bots: [HERMES],
+      onForget: () => Promise.resolve()
+    })
+    await rowOf('Hermes')
+    port.failNext('request_failed')
+
+    await confirmDelete()
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Not done. Try again.'
+    )
   })
 })
 

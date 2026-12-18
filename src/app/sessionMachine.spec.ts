@@ -48,6 +48,7 @@ const forgotten = (
   isEmbedded: false,
   isConfiguredServer: true,
   userId: '@a:hs.test',
+  isSupervised: false,
   ...over
 })
 
@@ -115,6 +116,21 @@ describe('transition: end of a session', () => {
     [
       'hard, others stay: dropped as ended',
       forgotten('hard', { othersStay: true }),
+      [{ kind: 'drop-account', reason: 'ended' }]
+    ],
+    [
+      'soft, others stay, supervised: dropped without a notice',
+      forgotten('soft', { othersStay: true, isSupervised: true }),
+      [{ kind: 'drop-account', reason: 'signed-out' }]
+    ],
+    [
+      'hard, others stay, supervised: dropped without a notice',
+      forgotten('hard', { othersStay: true, isSupervised: true }),
+      [{ kind: 'drop-account', reason: 'signed-out' }]
+    ],
+    [
+      'hard, others stay, not supervised: still dropped as ended',
+      forgotten('hard', { othersStay: true, isSupervised: false }),
       [{ kind: 'drop-account', reason: 'ended' }]
     ],
     [

@@ -69,6 +69,8 @@ type LifecycleEvent =
       othersStay: boolean
       isEmbedded: boolean
       isConfiguredServer: boolean
+      /** A bot run in the page: it ends with its server account, never a notice. */
+      isSupervised: boolean
       userId: string
     }
   /** The account left the page: drops it from the state. */
@@ -175,7 +177,10 @@ export function transition(
           effects: [
             {
               kind: 'drop-account',
-              reason: event.reason === 'signed-out' ? 'signed-out' : 'ended'
+              reason:
+                event.reason === 'signed-out' || event.isSupervised
+                  ? 'signed-out'
+                  : 'ended'
             }
           ]
         }
