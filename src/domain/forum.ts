@@ -1,3 +1,4 @@
+import { type Attachment, type AttachmentUpload } from './attachment'
 import { FORUM_POST_FIELD, FORUM_STATUS_TYPE } from './extensions'
 import { isRecord } from './json'
 
@@ -25,12 +26,14 @@ export interface ForumPost {
   replyCount: number
   lastActivityAt: number
   status: ForumStatus | null
+  image: Attachment | null
 }
 
 export interface NewForumPost {
   title: string
   kind: ForumKind
   text: string
+  image?: AttachmentUpload
 }
 
 export type ForumSort = 'votes' | 'recent'
@@ -66,18 +69,34 @@ export function parseForumRoot(content: object): {
   }
 }
 
+/** What the upload of the image of a post gave: its `url` (or `file` when encrypted) and its `info`. */
+export type ForumPostMedia = Readonly<Record<string, unknown>> & {
+  info: object
+}
+
 export interface ForumPostContent {
   msgtype: string
   body: string
+  filename?: string
+  info?: object
   [FORUM_POST_FIELD]: { title: string; kind: ForumKind }
 }
 
-export function buildForumPostContent(post: NewForumPost): ForumPostContent {
+/**
+ * The content of the root of a post. With `media` the root is an `m.image`
+ * whose caption is the title and the text (Matrix 1.10 captions, `filename`
+ * holds the name of the file); without, an `m.text`.
+ */
+export function buildForumPostContent(
+  post: NewForumPost,
+  media?: ForumPostMedia
+): ForumPostContent {
   const title = post.title.replace(/\s+/g, ' ').trim()
   const text = post.text.trim()
   return {
-    msgtype: 'm.text',
+    msgtype: media ? 'm.image' : 'm.text',
     body: text === '' ? title : `${title}\n\n${text}`,
+    ...(media && { filename: post.image?.name, ...media }),
     [FORUM_POST_FIELD]: { title, kind: post.kind }
   }
 }

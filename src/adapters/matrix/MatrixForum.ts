@@ -7,16 +7,18 @@ import {
   type Room as ClientRoom,
   type Thread
 } from 'matrix-js-sdk'
+import { type RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events'
 
 import { type Forum, type ForumError } from '@/application/ports/Forum'
 import { expected, ignoreExpected } from '@/domain/expected'
-import { FORUM_POST_FIELD, FORUM_STATUS_TYPE } from '@/domain/extensions'
+import { FORUM_STATUS_TYPE } from '@/domain/extensions'
 import {
   buildForumPostContent,
   canSetForumStatus,
   parseForumRoot,
   parseForumStatus,
   type ForumPost,
+  type ForumPostMedia,
   type ForumStatus,
   type NewForumPost
 } from '@/domain/forum'
@@ -24,7 +26,9 @@ import { type Result } from '@/domain/result'
 
 import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
+import { readAttachment, uploadAttachment } from './matrixAttachments'
 import { displayNameOf } from './members'
+import { isRoomEncrypted } from './roomEncryption'
 
 const VOTE_KEY = '👍'
 
@@ -86,7 +90,8 @@ export class MatrixForum implements Forum {
       status: parseForumStatus(
         liveState(room)?.getStateEvents(FORUM_STATUS_TYPE, id)?.getContent()
           .status
-      )
+      ),
+      image: readAttachment(root)
     }
   }
 
@@ -120,18 +125,32 @@ export class MatrixForum implements Forum {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      const { body, [FORUM_POST_FIELD]: field } = buildForumPostContent(post)
-      const content = {
-        msgtype: MsgType.Text as const,
-        body,
-        [FORUM_POST_FIELD]: field
-      }
-      const sent = await this.#client.sendMessage(roomId, content)
+      const content = buildForumPostContent(
+        post,
+        await this.#upload(roomId, post)
+      )
+      const sent = await this.#client.sendMessage(
+        roomId,
+        content as RoomMessageEventContent
+      )
       return { ok: true, postId: sent.event_id }
     } catch (error) {
       ignoreExpected(error, 'the result tells the user the post did not go')
       return { ok: false, error: 'request_failed' }
     }
+  }
+
+  async #upload(
+    roomId: string,
+    { image }: NewForumPost
+  ): Promise<ForumPostMedia | undefined> {
+    if (!image) return undefined
+    const { url, file, info } = await uploadAttachment(
+      this.#client,
+      image,
+      await isRoomEncrypted(this.#client, roomId)
+    )
+    return { url, file, info: info as object }
   }
 
   async saveVote(

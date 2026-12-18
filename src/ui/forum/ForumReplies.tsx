@@ -12,6 +12,7 @@ import { useDisplayPreferences } from '../displayPreferences'
 import { formatTime } from '../format'
 import { chatKeys, LOCAL_READ } from '../queries'
 import { useI18n } from '../useI18n'
+import { ForumAttachment } from './ForumAttachment'
 import { useReadForum } from './useReadForum'
 
 export function ForumReplies({
@@ -57,7 +58,17 @@ export function ForumReplies({
           time={formatTime(reply.sentAt, lang, display.clock)}
           isFirstOfGroup
           isLastOfGroup
-        />
+        >
+          {reply.attachment ? (
+            <ForumAttachment
+              roomId={roomId}
+              messageId={reply.id}
+              attachment={reply.attachment}
+              caption={reply.text}
+              isBelowText={reply.text !== ''}
+            />
+          ) : null}
+        </MessageBubble>
       ))}
     </Stack>
   )

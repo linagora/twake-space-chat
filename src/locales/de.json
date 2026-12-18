@@ -1979,7 +1979,9 @@
       "title": "Titel",
       "kind": "Art",
       "text": "Beschreibung",
-      "submit": "Veröffentlichen"
+      "submit": "Veröffentlichen",
+      "addImage": "Bild hinzufügen",
+      "removeImage": "Bild entfernen"
     },
     "meToo": "Ich auch · %{count}",
     "setStatus": "Status setzen",

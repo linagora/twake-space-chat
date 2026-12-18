@@ -4153,6 +4153,7 @@ No spec nor MSC defines a forum: threads and reactions of the spec carry it.
 - **Risk**: one request per post for the votes; other clients see threads and 👍.
 - **Screens**: « New forum » on /new; the list replaces the conversation (duplicate search, New post, filters, sort, votes); a post opens in the side pane by ?thread=, never a window; failures are toasts, loading a skeleton; the screens load on demand.
 - **Polish (Clément, 2026-12-17)**: the room wears the lightbulb badge (`RoomKindBadge` `forum`, after space and voice); filters All, Bug, Idea, Open, **Closed** (status done; a done post stays in All, leaves Open); « Mark as done » (`forum-mark-done`) in the post for who may set a status; « @ » in the thread of a post offers the people of the room and the reply carries the mention, as in a room.
+- **Images (Clément, 2026-12-18)**: a post carries one image: its root is an `m.image` whose caption is « Title\n\nText » with `filename` (Matrix 1.10 captions) and `app.twake.chat.forum_post`, so other clients see a captioned image; « Add image » of the form (`NewPostDialog`, `ImageField`) uploads it first (`MatrixForum.savePost`, encrypted rooms too), the card shows it (`ForumAttachment`, as the timeline does). A reply may carry any attachment: the composer of the post pane sends it into the thread (`useAttachmentSender`) and the reply shows it. Several images: in the replies. E2e `forum-images.e2e.ts`.
 
 ## D950. The composer choice is mandatory, preselected by a 50/50 arm (decided, 2026-12-16; updates D261, D681)
 

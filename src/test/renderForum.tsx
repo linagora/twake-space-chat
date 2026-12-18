@@ -5,6 +5,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
 import { type Forum } from '@/application/ports/Forum'
+import { type Attachment } from '@/domain/attachment'
 import { type ComposerStyle } from '@/domain/composerStyle'
 import { ChatAppProvider } from '@/ui/chatAppContext'
 
@@ -54,7 +55,12 @@ export function renderForum(
     replies?: Readonly<
       Record<
         string,
-        readonly { id: string; text: string; senderAvatarUrl?: string }[]
+        readonly {
+          id: string
+          text: string
+          senderAvatarUrl?: string
+          attachment?: Attachment
+        }[]
       >
     >
   } = {}
@@ -77,7 +83,8 @@ export function renderForum(
           text: reply.text,
           senderId: '@peer:test',
           senderName: 'Peer',
-          senderAvatarUrl: reply.senderAvatarUrl ?? null
+          senderAvatarUrl: reply.senderAvatarUrl ?? null,
+          attachment: reply.attachment ?? null
         })
       )
     ])
