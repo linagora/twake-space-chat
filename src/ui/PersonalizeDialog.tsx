@@ -56,7 +56,7 @@ export function PersonalizeDialog(): ReactElement | null {
   if (local === null || account.data === undefined) return null
   const seen = unionSteps(local, account.data)
   const steps = PERSONALIZE_STEPS.filter(
-    id => !seen.includes(id) && !(isPhone && id === 'composer-choice')
+    id => !seen.includes(id) && !(isPhone && id === 'composer-choice-2')
   )
   if (steps.length === 0) return null
   return (

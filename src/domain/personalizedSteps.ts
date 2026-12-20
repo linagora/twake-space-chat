@@ -3,7 +3,7 @@ export const PERSONALIZE_STEPS = [
   'order',
   'theme',
   'seen-style',
-  'composer-choice',
+  'composer-choice-2',
   'align'
 ] as const
 export type PersonalizeStep = (typeof PERSONALIZE_STEPS)[number]

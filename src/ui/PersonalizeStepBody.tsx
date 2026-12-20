@@ -161,7 +161,7 @@ const STEPS: Record<
     help: 'personalize.helpSeenStyle',
     body: () => <SeenStyleCards testIdPrefix="personalize-seen" />
   },
-  'composer-choice': {
+  'composer-choice-2': {
     title: 'display.composerStyle',
     help: 'personalize.helpComposer',
     body: composer => (

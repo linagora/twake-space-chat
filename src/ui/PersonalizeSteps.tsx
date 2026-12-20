@@ -38,7 +38,7 @@ export function PersonalizeSteps({
   if (!isOpen || !id) return null
 
   const leave = (): void => {
-    if (id === 'composer-choice') composer.save()
+    if (id === 'composer-choice-2') composer.save()
   }
 
   const close = (): void => {

@@ -37,7 +37,8 @@ jest.mock('react-router', () => ({
 const ACCOUNT = '@me:twake.app'
 const KEY = 'twake-chat.personalized'
 const FIRST_RUN = ['density', 'order', 'theme']
-const ALL_STEPS = [...FIRST_RUN, 'seen-style', 'composer-choice', 'align']
+const ALL_STEPS = [...FIRST_RUN, 'seen-style', 'composer-choice-2', 'align']
+const D950_STEPS = [...FIRST_RUN, 'seen-style', 'composer-choice', 'align']
 const OLD_STEPS = [...FIRST_RUN, 'seen-style', 'composer', 'align']
 
 const userWithArm = (arm: ComposerStyle): string => {
@@ -348,7 +349,48 @@ describe('a user who saw the old message field step', () => {
     fireEvent.click(screen.getByTestId('personalize-done'))
     await waitFor(() => {
       expect(account.repository.personalizedSeen).toEqual(
-        expect.arrayContaining(['composer-choice', ...OLD_STEPS])
+        expect.arrayContaining(['composer-choice-2', ...OLD_STEPS])
+      )
+    })
+    cleanup()
+    open(account)
+    await settled()
+
+    expect(has('personalize-dialog')).toBe(false)
+  })
+})
+
+describe('a user who chose the composer under the first re-ask (D950)', () => {
+  it.each<ComposerStyle>(['new', 'compact'])(
+    'is asked the message field again, alone, preselected on the arm %s',
+    async arm => {
+      const account = newAccount(D950_STEPS)
+      account.repository.composerStyle = arm === 'new' ? 'compact' : 'new'
+      open(account, userWithArm(arm))
+
+      await dialog()
+      await settled()
+
+      expect(step()).toBe('Step 1 of 1')
+      expect(has('personalize-done')).toBe(true)
+      expect(has('personalize-next')).toBe(false)
+      expect(has('personalize-seen-ticks')).toBe(false)
+      expect(
+        screen.getByTestId<HTMLInputElement>(`personalize-composer-${arm}`)
+          .checked
+      ).toBe(true)
+    }
+  )
+
+  it('is asked once: « Done » adds composer-choice-2, keeps the old ids', async () => {
+    const account = newAccount(D950_STEPS)
+    open(account)
+    await dialog()
+
+    fireEvent.click(screen.getByTestId('personalize-done'))
+    await waitFor(() => {
+      expect(account.repository.personalizedSeen).toEqual(
+        expect.arrayContaining(['composer-choice-2', ...D950_STEPS])
       )
     })
     cleanup()
@@ -593,7 +635,9 @@ describe('on a phone, below 769 px', () => {
     await waitFor(() => {
       expect(account.repository.personalizedSeen.length).toBeGreaterThan(0)
     })
-    expect(account.repository.personalizedSeen).not.toContain('composer-choice')
+    expect(account.repository.personalizedSeen).not.toContain(
+      'composer-choice-2'
+    )
     expect(account.repository.personalizedSeen).toEqual(
       expect.arrayContaining([
         'density',
@@ -604,7 +648,7 @@ describe('on a phone, below 769 px', () => {
       ])
     )
     expect(JSON.parse(localStorage.getItem(KEY) ?? '[]')).not.toContain(
-      'composer-choice'
+      'composer-choice-2'
     )
     expect(save).not.toHaveBeenCalled()
   })
