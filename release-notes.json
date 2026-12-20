@@ -1,4 +1,4 @@
 {
-  "en": "- Forum rooms: add an image to a post or a reply, and free tags that also work as filters.\n- Message field: in Compact, it grows and shrinks smoothly; the « + » menu shows app icons.\n- Conversation: lighter « Jump to latest » and « @ » buttons, and the view stays at its bottom when messages come in.\n- Clearer English texts across the app.",
-  "fr": "- Salons forum : une image dans un post ou une réponse, et des tags libres qui servent aussi de filtres.\n- Champ de message : en Compact, il grandit et rétrécit en douceur ; le menu « + » montre les icônes des apps.\n- Conversation : boutons « Aller aux plus récents » et « @ » plus légers, et la vue reste en bas quand des messages arrivent.\n- Des textes anglais plus clairs dans toute l’app."
+  "en": "- Message field: the choice between Modern and Compact is asked again once, since Compact changed. Pick the one you prefer; you can change it later in Settings.",
+  "fr": "- Champ de message : le choix entre Moderne et Compact est reposé une fois, car Compact a changé. Choisissez celui que vous préférez ; vous pourrez le changer plus tard dans les Réglages."
 }
