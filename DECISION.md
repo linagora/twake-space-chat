@@ -4249,3 +4249,11 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - The manifest registers `OPEN io.cozy.chat.conversations` at `/intents`. The Cozy stack selects the service. Twake Space keeps its separate room frame at `/embed/`.
 - Send exactly one target, a Matrix `userId` or an `email` resolved through the same ToM lookup as D924.
 - **Risk**. An allowed client can create a DM and invite its recipient by opening the intent without a confirmation click. The CSP allows the configured Mail, Calendar and Space origins and Chat itself. The direct-chat handshake also requires the stack's `frameAncestors`.
+
+## D963. The composer choice is asked again, since Compact changed (asked by Clément, 2026-12-20; updates D950, follows D960)
+
+- **Why**: Compact now grows as one piece (D960); whoever chose before saw another composer. Every user picks again.
+- **What**: the step `composer-choice` of the first-run dialog becomes `composer-choice-2`, so every account that saw it is asked that step alone. As in D950: « Done » alone closes it, the cards start on the 50/50 arm (`composerArm`, Clément: keeps the `kept` measure), the old ids stay in the seen list. Below 769 px it is not asked.
+- **Risk**: same as D950 (not inside Twake Space, not with blocked storage). A user who keeps Compact still has to click « Done ».
+- **Matrix spec** (D418): not concerned, the account data is unchanged.
+- `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PersonalizeSteps.tsx`; spec `PersonalizeDialog.spec.tsx`; e2e `flows.ts`.
