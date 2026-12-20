@@ -20,7 +20,7 @@ export async function skipPersonalization({
         'order',
         'theme',
         'seen-style',
-        'composer-choice',
+        'composer-choice-2',
         'align'
       ])
     )
