@@ -75,7 +75,6 @@ describe('the sign-in of the page (#1802)', () => {
     ).catch((caught: unknown) => caught)
 
     expect(error).toMatchObject({ httpStatus: 403, errcode: 'M_FORBIDDEN' })
-    expect(String(error)).toContain('Nope')
   })
 
   it('says null for a token the homeserver did not issue, even without a body', async () => {

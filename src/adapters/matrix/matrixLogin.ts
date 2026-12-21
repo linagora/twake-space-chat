@@ -6,7 +6,6 @@ import { isRecord } from '@/domain/json'
 
 interface LoginErrorBody {
   errcode?: string
-  error?: string
   retry_after_ms?: number
 }
 
@@ -18,10 +17,17 @@ class LoginError extends Error {
     readonly httpStatus: number,
     readonly data: LoginErrorBody
   ) {
-    super(`[${String(httpStatus)}] ${data.error ?? data.errcode ?? 'login'}`)
-    this.name = 'LoginError'
+    super(data.errcode ?? String(httpStatus))
     this.errcode = data.errcode
   }
+}
+
+const SESSION_FIELDS = ['user_id', 'device_id', 'access_token']
+
+function isLoginResponse(value: unknown): value is LoginResponse {
+  return (
+    isRecord(value) && SESSION_FIELDS.every(k => typeof value[k] === 'string')
+  )
 }
 
 // A fetch rather than matrix-js-sdk: the page would evaluate the whole library
@@ -48,15 +54,6 @@ async function login(
   const json: unknown = await response.json()
   if (!isLoginResponse(json)) throw new Error('login_response_invalid')
   return json
-}
-
-function isLoginResponse(value: unknown): value is LoginResponse {
-  return (
-    isRecord(value) &&
-    typeof value.user_id === 'string' &&
-    typeof value.device_id === 'string' &&
-    typeof value.access_token === 'string'
-  )
 }
 
 export function deviceIdStorageKey(account: string): string {
