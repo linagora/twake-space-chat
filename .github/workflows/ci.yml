@@ -73,22 +73,10 @@ jobs:
       - name: Build and size budgets
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build && npm run budget
-      # The compiled files and the duration of each spec, written by the runs of
-      # main alone: one entry a pull request would push the others out (10 GB)
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/jest-cache
-          key: jest-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
-          restore-keys: jest-${{ hashFiles('package-lock.json') }}-
       # A pull request plays the specs its changes reach (DECISION.md D922)
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: ${{ github.event_name == 'pull_request' && 'scripts/test-changed.sh' || 'npm test -- --ci' }} --cacheDirectory=/tmp/jest-cache
-      - if: github.ref == 'refs/heads/main'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/jest-cache
-          key: jest-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
+        run: ${{ github.event_name == 'pull_request' && 'scripts/test-changed.sh' || 'npm test -- --ci' }}
 
   image:
     # main or a tag only: a branch run by hand gets the checks, no image
