@@ -4227,7 +4227,7 @@ The `linagora` runners are shared by the organisation: in seven days this reposi
 
 - **Now**: the job `check` of `ci.yml` installs once, on `ubuntu-latest` (4 cores, free for a public repository), and runs the lint, knip, the audits, the typecheck, the build, the budgets and the specs. `image` alone, at night, by hand or for a tag, stays on `linagora`.
 - **Unchanged**: every check, and which specs a pull request plays (D922). The specs now hold the merge back: `check` is the only required status, and they were outside it.
-- **Faster specs**: `patches/jsdom+26.1.0.patch` skips the CSS rules made for a class that neither an element nor its ancestors have (`ByRole` queries: 172 s to 25 s for `RoomsScreen.threadEscape.spec`); `src/test/mediaCannotDecode.ts` fails a media probe at once, where jsdom answered nothing and each test waited the real 10 s (167 s to 8 s for `useAttachmentSender.gallery.spec`).
+- **Faster specs**: `patches/jsdom+26.1.0.patch` skips the CSS rules made for a class that neither an element nor its ancestors have (`ByRole` queries: half the CPU time of `RoomsScreen.threadEscape.spec`, 66 s to 34 s; on the 1,047 spec files, no rule left out that jsdom would have matched); `src/test/mediaCannotDecode.ts` fails a media probe at once, where jsdom answered nothing and each test waited the real 10 s (167 s to 8 s for `useAttachmentSender.gallery.spec`).
 - **No Jest cache**: 656 s without, 666 s with.
 - **One job, not several**: the organisation shares 20 GitHub-hosted jobs at once (free plan).
 - **Risk**: depends on GitHub-hosted runners and on the repository staying public.
