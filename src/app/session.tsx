@@ -64,6 +64,7 @@ import {
 } from './deadWorker'
 import { deviceDisplayName } from './deviceName'
 import {
+  INTENTS_PATH,
   isEmbedded,
   signInInPopup,
   signInSilently,
@@ -153,7 +154,8 @@ const stops = new Map<string, () => Promise<void>>()
 const apps = new Map<string, ChatApp>()
 const leaving = new Set<string>()
 let setSessionState:
-  ((update: (state: SessionState) => SessionState) => void) | null = null
+  | ((update: (state: SessionState) => SessionState) => void)
+  | null = null
 let pageState: SessionState = { status: 'loading', homeserverUrl: '' }
 
 const TAKE_OVER_KEY = STORAGE_KEYS.takeOver
@@ -741,6 +743,12 @@ let bootstrapPromise: Promise<SessionState> | null = null
 function bootstrap(config: AppConfig): Promise<SessionState> {
   bootstrapPromise ??= (async (): Promise<SessionState> => {
     const url = new URL(window.location.href)
+    if (url.pathname === INTENTS_PATH && config.twakeDriveUrl) {
+      // The intent needs the stack session as soon as Matrix is up: start it now, the first stack request shares it.
+      twakeSsoOf(config)
+        ?.startLoginSilently()
+        .catch(() => undefined)
+    }
     await completeTwakeSso(config, url)
     if (url.pathname === CALLBACK_PATH) {
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
@@ -899,10 +907,12 @@ export function SessionProvider({
     let isCurrent = true
     void bootstrap(config)
       // Said on the sign-in screen: never an endless splash (issue #1210)
-      .catch((): SessionState => ({
-        status: 'signed-out',
-        error: 'chat_start_failed'
-      }))
+      .catch(
+        (): SessionState => ({
+          status: 'signed-out',
+          error: 'chat_start_failed'
+        })
+      )
       .then(next => {
         if (isCurrent) setState(next)
         return next

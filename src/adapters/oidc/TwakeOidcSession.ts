@@ -114,6 +114,12 @@ export function createTwakeOidcSession(
     remember(tokenSet, userinfo)
   }
 
+  let silent: Promise<void> | null = null
+  const startLoginSilently = (): Promise<void> =>
+    (silent ??= loginThrough(signInInFrame, 'none').finally(() => {
+      silent = null
+    }))
+
   return {
     getAuthorizationHeader: () => {
       const token = getAccessToken()
@@ -125,7 +131,7 @@ export function createTwakeOidcSession(
     },
     startLogin: isPopupOnly ? () => loginThrough(signInInPopup) : startLogin,
     startLoginInPopup: () => loginThrough(signInInPopup),
-    startLoginSilently: () => loginThrough(signInInFrame, 'none'),
+    startLoginSilently,
     completeLogin: async () => {
       const result = await completeLogin()
       if (!result) return null
