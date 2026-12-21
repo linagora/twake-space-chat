@@ -8778,3 +8778,31 @@ Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGa
 - **Card**: white, 12 px radius; header band tinted with the warning orange; date icon 50 px, a white rounded square whose top third is an orange band with the month in white, the day under it; « See in your Calendar » in the primary colour. Title, date, zone, participants, Join, copy and answers stay.
 - **Orange of the band**: `palette.warning.main` of the theme, the month in `palette.warning.contrastText` (D245: no raw hex); Figma's `#f67e35` is the nearest, not the same.
 - **Room panel**: each row keeps its date tile, now in the card's new look (orange band, month in white, day below; Clément, 2026-12-16); the date and hours text stays as it was, for a series too, with no recurrence label (a room may hold several series, daily or weekly).
+
+## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
+
+- **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.
+- **Now**: the job `test` runs `jest --shard=N/8` on eight runners beside `check`, which keeps the rest. The image waits for both. The limit of both jobs is 20 minutes.
+- **Unchanged**: every spec file runs, once. A pull request still runs the lint alone (D412).
+- **Risk**: nine runners at once, shared with the other repositories.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
+
+## D911. The typecheck runs on a GitHub runner (asked by Clément, 2026-12-09; updates D881)
+
+- **Was**: `npm run typecheck` ran in `check`, on a `linagora` runner (2 GiB in all, heap capped at 1536 MB). On 2026-12-09 `tsc` ran out of heap there (it needs about 1.55 GB): no image, no deploy.
+- **Now**: a job `typecheck` runs it on `ubuntu-latest` (16 GB, free for a public repository); the image waits for it too. Still nightly, by hand or for a tag, never on a pull request (D411).
+- **Why not more heap**: no more memory on `linagora` (Romain, 2026-10-27), and a heap near 2 GiB gets the runner's process killed (exit 137).
+- **Risk**: depends on GitHub-hosted runners, and on the repository staying public.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
+
+## D935. A pull request also runs the typecheck and the size budgets (asked by Clément, 2026-12-15; updates D412, D922)
+
+A type error and a budget over its limit were found only at night and held `main` red (#1684, 9c68821d) while D922 kept them off pull requests.
+
+- **Now**: the `typecheck` job of `ci.yml` runs on a pull request too, and a `budget` job builds and checks the budgets there; both on a GitHub runner (D911): the 2 GiB `linagora` runners cannot hold tsc or the build.
+- **Unchanged**: the specs of a pull request (D922); the lint (D884); the image at night, by hand and for a tag (D411).
+- **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.

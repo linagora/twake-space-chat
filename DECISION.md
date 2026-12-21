@@ -3642,15 +3642,6 @@ Clément asked for usage statistics of the assistant (messages exchanged per use
 - **Matrix spec** (D418): not concerned, analytics only.
 - `src/adapters/analytics/HttpAnalytics.ts`, `src/ui/QuestionAnswers.tsx`, `src/ui/AssistantQuestionHost.tsx`, `src/application/useCases/assistant.ts`, `src/application/analytics/events.ts`; `docs/analytics.md`, `docs/assistant-analytics-plan.md`.
 
-## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
-
-- **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.
-- **Now**: the job `test` runs `jest --shard=N/8` on eight runners beside `check`, which keeps the rest. The image waits for both. The limit of both jobs is 20 minutes.
-- **Unchanged**: every spec file runs, once. A pull request still runs the lint alone (D412).
-- **Risk**: nine runners at once, shared with the other repositories.
-- **Matrix spec** (D418): not concerned, CI only.
-- `.github/workflows/ci.yml`.
-
 ## D884. A pull request runs ESLint on its changed files alone (asked by Clément, 2026-12-03; updates D412, D541)
 
 Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request. Tried on Oxlint 1.93.0 and given up: it has no equivalent of `eslint-suppressions.json` (D582), and it ignores the 118 `eslint-disable` comments of `no-restricted-syntax` once the rule comes from a JS plugin.
@@ -3922,15 +3913,6 @@ Mac, the banner of the second replaces the first after about 1 s.
   specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).
 
 
-## D911. The typecheck runs on a GitHub runner (asked by Clément, 2026-12-09; updates D881)
-
-- **Was**: `npm run typecheck` ran in `check`, on a `linagora` runner (2 GiB in all, heap capped at 1536 MB). On 2026-12-09 `tsc` ran out of heap there (it needs about 1.55 GB): no image, no deploy.
-- **Now**: a job `typecheck` runs it on `ubuntu-latest` (16 GB, free for a public repository); the image waits for it too. Still nightly, by hand or for a tag, never on a pull request (D411).
-- **Why not more heap**: no more memory on `linagora` (Romain, 2026-10-27), and a heap near 2 GiB gets the runner's process killed (exit 137).
-- **Risk**: depends on GitHub-hosted runners, and on the repository staying public.
-- **Matrix spec** (D418): not concerned, CI only.
-- `.github/workflows/ci.yml`.
-
 ## D912. Initial JavaScript budget at 660 kB (decided by Clément, 2026-12-09; updates D644)
 
 - **Was**: 650 kB gzip (D644), to go back to 640 once code left the first page.
@@ -4053,16 +4035,6 @@ Decided in a meeting with the assistant team: the side panel is Twake Assistant,
 - **Matrix spec** (D418): not concerned, nothing is sent to the homeserver.
 - **Risk**: a message may hold instructions for the model; it has no tool, and nothing is sent without a click of the user.
 - `src/domain/roomTranscript.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/adapters/assistant/TwakeAssistantPanel.ts`, `src/ui/AssistantPanel.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
-
-## D935. A pull request also runs the typecheck and the size budgets (asked by Clément, 2026-12-15; updates D412, D922)
-
-A type error and a budget over its limit were found only at night and held `main` red (#1684, 9c68821d) while D922 kept them off pull requests.
-
-- **Now**: the `typecheck` job of `ci.yml` runs on a pull request too, and a `budget` job builds and checks the budgets there; both on a GitHub runner (D911): the 2 GiB `linagora` runners cannot hold tsc or the build.
-- **Unchanged**: the specs of a pull request (D922); the lint (D884); the image at night, by hand and for a tag (D411).
-- **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
-- **Matrix spec** (D418): not concerned, CI only.
-- `.github/workflows/ci.yml`.
 
 ## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
 
@@ -4248,3 +4220,14 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - **Risk**: same as D950 (not inside Twake Space, not with blocked storage). A user who keeps Compact still has to click « Done ».
 - **Matrix spec** (D418): not concerned, the account data is unchanged.
 - `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PersonalizeSteps.tsx`; spec `PersonalizeDialog.spec.tsx`; e2e `flows.ts`.
+
+## D965. The CI is one job on a GitHub runner (asked by Clément, 2026-12-21; updates D922, reverses D881, D882, D911, D935)
+
+The `linagora` runners are shared by the organisation: in seven days this repository sent them about 2,480 CI jobs, 235 hours, up to 37 at once. Each push of a pull request took nine, and each of the nine installed the project again to run one spec file at a time.
+
+- **Now**: the job `check` of `ci.yml` installs once, on `ubuntu-latest` (4 cores, free for a public repository), and runs the lint, knip, the audits, the typecheck, the build, the budgets and the specs. `image` alone, at night, by hand or for a tag, stays on `linagora`.
+- **Unchanged**: every check, and which specs a pull request plays (D922). The specs now hold the merge back: `check` is the only required status, and they were outside it.
+- **One job, not several**: the organisation shares 20 GitHub-hosted jobs at once (free plan).
+- **Risk**: depends on GitHub-hosted runners and on the repository staying public.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`, `scripts/test-changed.sh`; spec `ciRunners.spec.ts`.
