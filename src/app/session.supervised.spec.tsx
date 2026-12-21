@@ -58,7 +58,8 @@ jest.mock('./twakeSso', () => ({
       : {
           isAuthenticated: () => true,
           getSubject: () => mockSsoName,
-          getEmail: () => null
+          getEmail: () => null,
+          silentLoginPending: () => Promise.resolve()
         },
   platformOf: () => ({ name: 'platform' }),
   twakeSsoAsked: () => Promise.resolve()

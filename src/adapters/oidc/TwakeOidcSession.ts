@@ -19,6 +19,7 @@ export interface TwakeOidcSession {
   startLogin: () => Promise<void>
   startLoginInPopup: () => Promise<void>
   startLoginSilently: () => Promise<void>
+  silentLoginPending: () => Promise<void>
   completeLogin: () => Promise<{ returnTo: string } | null>
   isAuthenticated: () => boolean
   getSubject: () => string | null
@@ -132,6 +133,8 @@ export function createTwakeOidcSession(
     startLogin: isPopupOnly ? () => loginThrough(signInInPopup) : startLogin,
     startLoginInPopup: () => loginThrough(signInInPopup),
     startLoginSilently,
+    silentLoginPending: () =>
+      silent?.catch(() => undefined) ?? Promise.resolve(),
     completeLogin: async () => {
       const result = await completeLogin()
       if (!result) return null

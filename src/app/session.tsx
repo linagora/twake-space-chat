@@ -501,7 +501,7 @@ async function startAccountNow(
   const stored = (await readPersistentSessions(sessionVault)).accounts
   await twakeSsoAsked()
   // The identity that decides the ownership must not depend on when the sign-in answers
-  await intentSignIn
+  await twakeSsoOf(config)?.silentLoginPending()
   const hasWorkplace = ownsWorkplace(config, started, others, [
     ...others,
     ...stored
@@ -740,17 +740,15 @@ async function validOthers(
 }
 
 let bootstrapPromise: Promise<SessionState> | null = null
-let intentSignIn: Promise<unknown> = Promise.resolve()
 
 function bootstrap(config: AppConfig): Promise<SessionState> {
   bootstrapPromise ??= (async (): Promise<SessionState> => {
     const url = new URL(window.location.href)
     if (url.pathname === INTENTS_PATH && config.twakeDriveUrl) {
       // The intent needs the stack session as soon as Matrix is up: start it now, the first stack request shares it.
-      intentSignIn =
-        twakeSsoOf(config)
-          ?.startLoginSilently()
-          .catch(() => undefined) ?? Promise.resolve()
+      twakeSsoOf(config)
+        ?.startLoginSilently()
+        .catch(() => undefined)
     }
     await completeTwakeSso(config, url)
     if (url.pathname === CALLBACK_PATH) {
