@@ -15,11 +15,7 @@ import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { setDraftAccount } from './drafts'
-import {
-  AddAccountDialog,
-  IntentsPage,
-  preloadIntentsPage
-} from './lazyPanels'
+import { AddAccountDialog, IntentsPage, preloadIntentsPage } from './lazyPanels'
 import { SharedLanguage } from './sharedLanguage'
 import { ToastHost, showToast } from './toasts'
 import { useI18n } from './useI18n'
