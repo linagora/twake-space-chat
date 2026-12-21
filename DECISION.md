@@ -4248,3 +4248,9 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - **Risk**: same as D950 (not inside Twake Space, not with blocked storage). A user who keeps Compact still has to click « Done ».
 - **Matrix spec** (D418): not concerned, the account data is unchanged.
 - `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PersonalizeSteps.tsx`; spec `PersonalizeDialog.spec.tsx`; e2e `flows.ts`.
+
+## D964. A video leaves with its index first (asked by Clément, 2026-12-21; completes D526)
+
+- The homeserver ignores `Range`: a `.mov` or `.mp4` whose `moov` follows its media plays only once downloaded whole. `uploadAttachment` moves it first, no re-encoding, in a clear room only. In any doubt the file leaves unchanged. Videos already sent stay slow.
+- **Matrix spec** (D418): not concerned.
+- `src/domain/videoIndex.ts`.
