@@ -15,11 +15,17 @@ import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { setDraftAccount } from './drafts'
-import { AddAccountDialog, IntentsPage } from './lazyPanels'
+import {
+  AddAccountDialog,
+  IntentsPage,
+  preloadIntentsPage
+} from './lazyPanels'
 import { SharedLanguage } from './sharedLanguage'
 import { ToastHost, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { SharedTheme } from './useThemeMode'
+
+if (window.location.pathname === INTENTS_PATH) preloadIntentsPage()
 
 export function App({ config }: { config: AppConfig }): ReactElement | null {
   const { state, takeOver, dismissEnded } = useSession()
