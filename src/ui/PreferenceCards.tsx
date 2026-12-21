@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
+import { OptionCards } from '@linagora/twake-mui'
+
 import { COMPOSER_STYLES, type ComposerStyle } from '@/domain/composerStyle'
 import { markdownToHtml } from '@/domain/markdown'
 import { ComposerPreview } from '@/ds/Composer/Preview'
-import { OptionCards } from '@/ds/OptionCards/OptionCards'
 
 import { BubbleAlignPreview } from './BubbleAlignPreview'
 import { ComposerStylePreview } from './ComposerStylePreview'
@@ -56,7 +57,7 @@ export function SeenStyleCards({
       choices={SEEN_STYLES.map(choice => ({
         value: choice,
         label: t(`display.seenStyleChoice.${choice}`),
-        testId: `${testIdPrefix}-${choice}`,
+        'data-testid': `${testIdPrefix}-${choice}`,
         preview: <SeenStylePreview seenStyle={choice} />
       }))}
       onChange={value => {
@@ -86,7 +87,7 @@ export function BubbleAlignCards({
             ? 'display.alignChoice.left'
             : 'display.alignChoice.ownRight'
         ),
-        testId: `${testIdPrefix}-${align}`,
+        'data-testid': `${testIdPrefix}-${align}`,
         preview: <BubbleAlignPreview align={align} />
       }))}
       onChange={value => {
@@ -114,7 +115,7 @@ export function ComposerStyleChoices({
       choices={COMPOSER_STYLES.map(choice => ({
         value: choice,
         label: t(`display.composerStyleChoice.${choice}`),
-        testId: `${testIdPrefix}-${choice}`,
+        'data-testid': `${testIdPrefix}-${choice}`,
         preview: <ComposerStylePreview composerStyle={choice} />
       }))}
       onChange={picked => {
@@ -175,7 +176,7 @@ export function MarkdownPreviewCards(): ReactElement {
       choices={(['off', 'on'] as const).map(choice => ({
         value: choice,
         label: t(`display.markdownPreviewChoice.${choice}`),
-        testId: `markdown-preview-${choice}`,
+        'data-testid': `markdown-preview-${choice}`,
         preview: (
           <ComposerStylePreview
             testId={`markdown-preview-picture-${choice}`}
