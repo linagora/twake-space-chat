@@ -114,7 +114,10 @@ describe('moveVideoIndexFirst, index moved', () => {
   it('keeps every stco offset on the same sample bytes', () => {
     const out = moveVideoIndexFirst(lastIndexFile().file)
 
-    expectSamplesIntact(out, readOffsets(out, 'stco'))
+    const [a, b, c] = readOffsets(out, 'stco')
+    expect(sampleAt(out, a ?? 0, 4)).toBe('AAAA')
+    expect(sampleAt(out, b ?? 0, 6)).toBe('BBBBBB')
+    expect(sampleAt(out, c ?? 0, 2)).toBe('CC')
   })
 
   it('keeps every co64 offset on the same sample bytes', () => {
@@ -185,22 +188,6 @@ describe('moveVideoIndexFirst, index moved', () => {
     expectSamplesIntact(out, readOffsets(out, 'stco'))
   })
 
-  it('handles moov of size 0 (to the end) correctly or leaves it as is', () => {
-    const head = ftyp()
-    const data = box('mdat', mdatPayload())
-    const at = head.length + 8
-    const index = toEnd(
-      'moov',
-      box('mvhd', new Uint8Array(20)),
-      track(stco(at, at + 4, at + 10))
-    )
-    const file = cat(head, data, index)
-
-    const out = moveVideoIndexFirst(file)
-
-    expectSamplesIntact(out, readOffsets(out, 'stco'))
-  })
-
   it('does not change the array it is given', () => {
     const { file } = lastIndexFile()
     const before = Array.from(file)
@@ -226,12 +213,9 @@ describe('moveVideoIndexFirst, index moved', () => {
 })
 
 describe('moveVideoIndexFirst, returned as is', () => {
-  const asIs = (data: Part): void => {
-    expect(moveVideoIndexFirst(data)).toBe(data)
-  }
-
   it('when moov is already first', () => {
-    asIs(cat(ftyp(), moov(stco(1)), box('mdat', mdatPayload())))
+    const data = cat(ftyp(), moov(stco(1)), box('mdat', mdatPayload()))
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it.each([
@@ -240,22 +224,40 @@ describe('moveVideoIndexFirst, returned as is', () => {
     ['empty', new Uint8Array(0)],
     ['a few bytes', Uint8Array.from([0, 0, 0])]
   ])('for %s, which is no ISO container', (_name, data) => {
-    asIs(data)
+    expect(moveVideoIndexFirst(data)).toBe(data)
+  })
+
+  it('when moov has size 0 (runs to the end of the file)', () => {
+    const head = ftyp()
+    const at = head.length + 8
+    const file = cat(
+      head,
+      box('mdat', mdatPayload()),
+      toEnd(
+        'moov',
+        box('mvhd', new Uint8Array(20)),
+        track(stco(at, at + 4, at + 10))
+      )
+    )
+    expect(moveVideoIndexFirst(file)).toBe(file)
   })
 
   it('when a box size runs past the end of the file', () => {
     const { file } = lastIndexFile()
-    asIs(cat(file.subarray(0, file.length - 5)))
+    const data = cat(file.subarray(0, file.length - 5))
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it('when a box size is below 8', () => {
     const { file } = lastIndexFile()
-    asIs(cat(file, u32(4), text('free')))
+    const data = cat(file, u32(4), text('free'))
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it('for a fragmented file with a top-level moof', () => {
     const { file } = lastIndexFile()
-    asIs(cat(file, box('moof', new Uint8Array(8))))
+    const data = cat(file, box('moof', new Uint8Array(8)))
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it('for a moov with mvex', () => {
@@ -264,38 +266,40 @@ describe('moveVideoIndexFirst, returned as is', () => {
       box('mdat', mdatPayload()),
       box('moov', box('mvex', new Uint8Array(4)), track(stco(20)))
     )
-    asIs(fragmented)
+    expect(moveVideoIndexFirst(fragmented)).toBe(fragmented)
   })
 
   it('for a compressed moov (cmov)', () => {
-    asIs(
-      cat(
-        ftyp(),
-        box('mdat', mdatPayload()),
-        box('moov', box('cmov', new Uint8Array(8)))
-      )
+    const data = cat(
+      ftyp(),
+      box('mdat', mdatPayload()),
+      box('moov', box('cmov', new Uint8Array(8)))
     )
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it('for two moov', () => {
     const { file } = lastIndexFile()
-    asIs(cat(file, moov(stco(1))))
+    const data = cat(file, moov(stco(1)))
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it('without mdat', () => {
-    asIs(cat(ftyp(), box('free', new Uint8Array(4)), moov(stco(1))))
+    const data = cat(ftyp(), box('free', new Uint8Array(4)), moov(stco(1)))
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it('with a top-level meta', () => {
     const { file } = lastIndexFile()
-    asIs(cat(file, box('meta', new Uint8Array(8))))
+    const data = cat(file, box('meta', new Uint8Array(8)))
+    expect(moveVideoIndexFirst(data)).toBe(data)
   })
 
   it('with a saio in a stbl', () => {
     const { file } = build([ftyp()], at => [
       cat(stco(at, at + 4, at + 10), box('saio', new Uint8Array(12)))
     ])
-    asIs(file)
+    expect(moveVideoIndexFirst(file)).toBe(file)
   })
 
   it('when a chunk count is larger than its box', () => {
@@ -303,21 +307,124 @@ describe('moveVideoIndexFirst, returned as is', () => {
     const bad = file.slice()
     const at = indexOf(bad, 'stco')
     new DataView(bad.buffer).setUint32(at + 12, 1000)
-    asIs(bad)
+    expect(moveVideoIndexFirst(bad)).toBe(bad)
   })
 
   it('when a chunk offset is outside the file', () => {
     const { file } = build([ftyp()], at => [stco(at, at + 100_000)])
-    asIs(file)
+    expect(moveVideoIndexFirst(file)).toBe(file)
   })
 
   it('when a chunk offset is inside the old moov', () => {
     const { file } = build([ftyp()], at => [stco(at, at + 14)])
-    asIs(file)
+    expect(moveVideoIndexFirst(file)).toBe(file)
   })
 
   it('when a co64 offset is outside the file', () => {
     const { file } = build([ftyp()], at => [co64(at, 2 ** 40)])
-    asIs(file)
+    expect(moveVideoIndexFirst(file)).toBe(file)
+  })
+})
+
+describe('moveVideoIndexFirst, offsets at the edges of the old index', () => {
+  const tail = box('free', text('tail'))
+  const TAIL = [tail]
+  const oldMoovEnd = (at: number): number =>
+    at + mdatPayload().length + moov(stco(0, 0)).length
+
+  it('keeps a chunk offset on the first byte after the old moov', () => {
+    let wanted = 0
+    const { file } = build(
+      [ftyp()],
+      at => {
+        wanted = oldMoovEnd(at)
+        return [stco(at, wanted)]
+      },
+      p => box('mdat', p),
+      TAIL
+    )
+
+    const out = moveVideoIndexFirst(file)
+
+    expect(out).not.toBe(file)
+    expect(readOffsets(out, 'stco')[1]).toBe(wanted)
+  })
+
+  it('accepts a box of 8 bytes, with nothing in it, as the last box', () => {
+    const { file } = build(
+      [ftyp()],
+      at => [stco(at, at + 4)],
+      p => box('mdat', p),
+      [box('free')]
+    )
+
+    const out = moveVideoIndexFirst(file)
+
+    expect(out).not.toBe(file)
+    expect(out.length).toBe(file.length)
+    const [first, second] = readOffsets(out, 'stco')
+    expect(sampleAt(out, first ?? 0, 4)).toBe('AAAA')
+    expect(sampleAt(out, second ?? 0, 6)).toBe('BBBBBB')
+  })
+
+  it('accepts a chunk table with no entry', () => {
+    const { file } = build([ftyp()], () => [stco()])
+
+    const out = moveVideoIndexFirst(file)
+
+    expect(out).not.toBe(file)
+    expect(indexOf(out, 'moov')).toBeLessThan(indexOf(out, 'mdat'))
+  })
+
+  it('returns the file as is for an offset on the first byte of the old moov', () => {
+    const { file } = build([ftyp()], at => [
+      stco(at, at + mdatPayload().length)
+    ])
+    expect(moveVideoIndexFirst(file)).toBe(file)
+  })
+
+  it('returns the file as is for an offset on the length of the file', () => {
+    const { file } = build(
+      [ftyp()],
+      at => [stco(at, oldMoovEnd(at) + tail.length)],
+      p => box('mdat', p),
+      TAIL
+    )
+    expect(moveVideoIndexFirst(file)).toBe(file)
+  })
+
+  it('returns the file as is for an offset one byte before the first mdat box', () => {
+    const { file } = build([ftyp()], at => [stco(at, at - 9)])
+    expect(moveVideoIndexFirst(file)).toBe(file)
+  })
+})
+
+describe('moveVideoIndexFirst, damaged boxes', () => {
+  it('returns the file as is when a box of the moov runs one byte past its end', () => {
+    const file = cat(
+      ftyp(),
+      box('mdat', mdatPayload()),
+      box('moov', box('mvhd', new Uint8Array(20)), cat(u32(9), text('free')))
+    )
+    expect(moveVideoIndexFirst(file)).toBe(file)
+  })
+
+  it('returns the file as is when a chunk table has no room for its count', () => {
+    const file = cat(
+      ftyp(),
+      box('mdat', mdatPayload()),
+      moov(box('stco', new Uint8Array(7)))
+    )
+    expect(moveVideoIndexFirst(file)).toBe(file)
+  })
+
+  it('returns the file as is when a 64-bit size has fewer than 16 bytes to read', () => {
+    const cut = cat(
+      lastIndexFile().file,
+      u32(1),
+      text('free'),
+      new Uint8Array(7)
+    )
+    expect(moveVideoIndexFirst(cut)).toBe(cut)
   })
 })

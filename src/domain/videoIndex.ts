@@ -10,6 +10,8 @@ type MoveOffset = (offset: number) => number | null
 const HEADER_SIZE = 8
 const LARGE_HEADER_SIZE = 16
 const TABLE_HEADER_SIZE = 8
+// Past it, a moved 32-bit chunk offset could wrap.
+const MAX_FILE_SIZE = 0xffffffff
 
 const TRACK_CONTAINERS = ['trak', 'mdia', 'minf', 'stbl']
 // Each holds, or hides, file positions this module does not rewrite.
@@ -86,6 +88,7 @@ function moveIndexOffsets(
 }
 
 function findLateIndex(data: Uint8Array): { media: Box; index: Box } | null {
+  if (data.length > MAX_FILE_SIZE) return null
   const boxes = readBoxes(viewOf(data), 0, data.length)
   if (!boxes || boxes.some(box => UNMOVABLE_TOP_LEVEL.includes(box.type))) {
     return null

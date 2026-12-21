@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobReadsLastContent, createRoom, login } from './rooms'
+import { bobReadsLastContent, createRoom, downloadMedia } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -20,16 +20,6 @@ function boxOffsets(data: Uint8Array): Record<string, number> {
     if (view.getUint32(at) < 8) break
   }
   return found
-}
-
-async function downloadedBy(user: string, mxc: string): Promise<Uint8Array> {
-  const token = await login(user)
-  const response = await fetch(
-    `http://127.0.0.1:8008/_matrix/client/v1/media/download/${mxc.replace('mxc://', '')}`,
-    { headers: { authorization: `Bearer ${token}` } }
-  )
-  expect(response.ok).toBe(true)
-  return new Uint8Array(await response.arrayBuffer())
 }
 
 test('a .mov whose index comes last plays and is stored with its index first', async ({
@@ -66,7 +56,7 @@ test('a .mov whose index comes last plays and is stored with its index first', a
 
   const content = await bobReadsLastContent(roomId)
   expect(content).toMatchObject({ msgtype: 'm.video' })
-  const stored = boxOffsets(await downloadedBy('bob', content.url as string))
+  const stored = boxOffsets(await downloadMedia('bob', content.url as string))
   expect(stored.moov).toBeDefined()
   expect(stored.moov).toBeLessThan(stored.mdat ?? -1)
 })
