@@ -2,7 +2,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { DensityProvider } from '@/ds/Density/Density'
-import { px } from '@/test/cssPx'
+import { px, resolvePx } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Composer, type ComposerProps } from './Composer'
@@ -762,4 +762,52 @@ describe('Compact Composer, the height of the field follows its content', () => 
     resize(20)
     expect(getComputedStyle(pill()).height).toBe('46px')
   })
+})
+
+describe('Compact Composer, the tool row keeps its size from one tool to the next', () => {
+  const TOOL = 32
+  const PADDING = 4 * 2
+  const BORDER = 1
+
+  const rowOf = (inside: HTMLElement): HTMLElement => {
+    if (!inside.parentElement) throw new Error('no row')
+    return inside.parentElement
+  }
+
+  const openRow = (tool: 'formats' | 'scribe' | 'hint'): HTMLElement => {
+    renderComposer(everything())
+    if (tool === 'formats') {
+      fireEvent.click(button('Formatting'))
+      return rowOf(formatsRow())
+    }
+    if (tool === 'scribe') {
+      typeInto('helo')
+      fireEvent.click(button('Scribe'))
+      return rowOf(scribeRow())
+    }
+    fireEvent.click(button('Scribe'))
+    return rowOf(screen.getByRole('status'))
+  }
+
+  const outerHeight = (row: HTMLElement): number => {
+    const style = getComputedStyle(row)
+    const own = Math.max(
+      resolvePx(row, style.height || '0px'),
+      resolvePx(row, style.minHeight || '0px')
+    )
+    if (style.boxSizing === 'border-box') return own
+    return (
+      own +
+      resolvePx(row, style.paddingTop || '0px') +
+      resolvePx(row, style.paddingBottom || '0px') +
+      resolvePx(row, style.borderBottomWidth || '0px')
+    )
+  }
+
+  for (const tool of ['formats', 'scribe', 'hint'] as const)
+    it(`is 41 px (32 of tools, 4 above and below, 1 of border) with ${tool}, whatever its content`, () => {
+      const row = openRow(tool)
+
+      expect(outerHeight(row)).toBe(TOOL + PADDING + BORDER)
+    })
 })

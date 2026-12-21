@@ -1942,6 +1942,7 @@
     "newPost": "Bài viết mới",
     "filters": "Lọc bài viết",
     "sorts": "Sắp xếp bài viết",
+    "hideDone": "Ẩn đã đóng",
     "filter": {
       "all": "Tất cả",
       "bug": "Lỗi",

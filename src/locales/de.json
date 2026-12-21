@@ -1942,6 +1942,7 @@
     "newPost": "Neuer Beitrag",
     "filters": "Beiträge filtern",
     "sorts": "Beiträge sortieren",
+    "hideDone": "Abgeschlossene ausblenden",
     "filter": {
       "all": "Alle",
       "bug": "Fehler",

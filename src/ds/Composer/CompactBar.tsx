@@ -11,7 +11,7 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { ScribeOptions, ScribeToggle } from './ScribeBar'
-import { COMPACT_FIELD } from './rowButton'
+import { COMPACT_FIELD, ROW_BUTTON } from './rowButton'
 import { type Formatting } from './useFormatting'
 import { useMeasuredHeight } from './useMeasuredHeight'
 
@@ -123,6 +123,8 @@ export function CompactRow({
       sx={{
         display: 'flex',
         alignItems: 'center',
+        boxSizing: 'content-box',
+        height: ROW_BUTTON,
         gap: 0.25,
         px: 1,
         py: 0.5,
