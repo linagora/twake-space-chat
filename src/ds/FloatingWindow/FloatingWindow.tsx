@@ -15,6 +15,7 @@ import {
   THREAD_WINDOW_WIDTH
 } from '../ChatShell/layout'
 import { FIELD_MAX_VAR } from '../Composer/fieldMax'
+import { PhoneSizedArea } from '../Composer/rowButton'
 import { arriving, EASE_DRAWER } from '../motion'
 import { updateFloatingWindowsGaps } from './FloatingWindowsGap'
 
@@ -191,7 +192,7 @@ export function FloatingWindow({
           flexDirection: 'column'
         }}
       >
-        {children}
+        <PhoneSizedArea.Provider value>{children}</PhoneSizedArea.Provider>
       </Box>
     </Box>
   )
