@@ -21,9 +21,14 @@ import { ToastHost, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { SharedTheme } from './useThemeMode'
 
-if (window.location.pathname === INTENTS_PATH) {
+// After the load event: started earlier, the two chunks would hold it back.
+function preloadIntentChunks(): void {
   preloadIntentsPage()
   void import('@/app/startIntentService').catch(() => null)
+}
+if (window.location.pathname === INTENTS_PATH) {
+  if (document.readyState === 'complete') preloadIntentChunks()
+  else window.addEventListener('load', preloadIntentChunks, { once: true })
 }
 
 export function App({ config }: { config: AppConfig }): ReactElement | null {
