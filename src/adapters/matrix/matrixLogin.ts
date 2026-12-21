@@ -1,13 +1,62 @@
-import { type LoginResponse, type MatrixClient } from 'matrix-js-sdk'
+import { type LoginResponse } from 'matrix-js-sdk'
 
 import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
+import { expected } from '@/domain/expected'
+import { isRecord } from '@/domain/json'
 
-async function sdkClient(homeserverUrl: string): Promise<MatrixClient> {
-  const { createClient } = await import('matrix-js-sdk')
-  return createClient({
-    baseUrl: homeserverUrl,
-    localTimeoutMs: REQUEST_TIMEOUT_MS
-  })
+interface LoginErrorBody {
+  errcode?: string
+  retry_after_ms?: number
+}
+
+// The fields of MatrixError that readRetryAfterSeconds and accountErrorKey read
+class LoginError extends Error {
+  readonly errcode: string | undefined
+
+  constructor(
+    readonly httpStatus: number,
+    readonly data: LoginErrorBody
+  ) {
+    super(data.errcode ?? String(httpStatus))
+    this.errcode = data.errcode
+  }
+}
+
+const SESSION_FIELDS = ['user_id', 'device_id', 'access_token']
+
+function isLoginResponse(value: unknown): value is LoginResponse {
+  return (
+    isRecord(value) &&
+    SESSION_FIELDS.every(k => typeof value[k] === 'string' && value[k] !== '')
+  )
+}
+
+// A fetch rather than matrix-js-sdk: the page would evaluate the whole library
+// for this one request on every first sign-in (#1802)
+async function login(
+  homeserverUrl: string,
+  body: Record<string, unknown>
+): Promise<LoginResponse> {
+  const response = await fetch(
+    `${homeserverUrl.replace(/\/+$/, '')}/_matrix/client/v3/login`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    }
+  )
+  if (!response.ok) {
+    const json: unknown = await response
+      .json()
+      .catch(expected('a proxy answers an error page, not JSON', {}))
+    throw new LoginError(response.status, isRecord(json) ? json : {})
+  }
+  const json: unknown = await response.json()
+  if (!isLoginResponse(json)) throw new Error('login_response_invalid')
+  return json
 }
 
 export function deviceIdStorageKey(account: string): string {
@@ -126,9 +175,7 @@ export async function loginWithToken(
   loginToken: string,
   options: LoginOptions = {}
 ): Promise<MatrixCredentials> {
-  const response = await (
-    await sdkClient(homeserverUrl)
-  ).loginRequest({
+  const response = await login(homeserverUrl, {
     type: 'm.login.token',
     token: loginToken,
     ...deviceFields(options)
@@ -143,8 +190,14 @@ export async function claimLoginToken(
   try {
     return await loginWithToken(homeserverUrl, loginToken)
   } catch (error) {
-    const { MatrixError } = await import('matrix-js-sdk')
-    if (error instanceof MatrixError && error.httpStatus === 403) return null
+    // A 403 that is no Matrix answer (a proxy's page) says nothing of the token
+    if (
+      error instanceof LoginError &&
+      error.httpStatus === 403 &&
+      error.errcode
+    ) {
+      return null
+    }
     throw error
   }
 }
@@ -155,9 +208,7 @@ export async function loginWithPassword(
   password: string,
   options: LoginOptions = {}
 ): Promise<MatrixCredentials> {
-  const response = await (
-    await sdkClient(homeserverUrl)
-  ).loginRequest({
+  const response = await login(homeserverUrl, {
     type: 'm.login.password',
     identifier: { type: 'm.id.user', user },
     password,
