@@ -110,7 +110,7 @@ export function FilterChips<T extends string>({
 }: {
   label: string
   options: readonly FilterChipOption<T>[]
-  value: T
+  value: T | null
   onChange: (value: T) => void
   scrollLabels?: { more: string; back: string }
   'data-testid'?: string

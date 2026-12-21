@@ -1942,6 +1942,7 @@
     "newPost": "Nueva publicación",
     "filters": "Filtrar las publicaciones",
     "sorts": "Ordenar las publicaciones",
+    "hideDone": "Ocultar cerrados",
     "filter": {
       "all": "Todos",
       "bug": "Error",

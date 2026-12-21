@@ -207,6 +207,7 @@ export const STORAGE_KEYS = {
   foldedSpaces: 'twake-chat.folded-spaces',
   foldedSections: 'twake-chat.folded-sections',
   roomListView: 'twake-chat.room-list-view',
+  forumHideDone: 'twake-chat.forum-hide-done',
   driveReopen: 'twake-chat.drive-reopen',
   question: 'twake-chat.question',
   answered: 'twake-chat.answered:',
