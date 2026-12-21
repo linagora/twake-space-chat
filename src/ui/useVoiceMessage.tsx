@@ -6,6 +6,7 @@ import { RecordingBar } from '@/ds/Composer/RecordingBar'
 
 import { useChatApp } from './chatAppContext'
 import { problemOf } from './outgoingFiles'
+import { openSoundLevel, type SoundLevel } from './soundLevel'
 import { useI18n } from './useI18n'
 
 const MIME_TYPES = [
@@ -24,6 +25,7 @@ interface Recording {
   chunks: Blob[]
   startedAt: number
   limit: number
+  sound: SoundLevel
 }
 
 function mayRecord(): boolean {
@@ -37,14 +39,15 @@ function mayRecord(): boolean {
 }
 
 async function readWaveform(data: ArrayBuffer): Promise<number[]> {
-  const context = new AudioContext()
+  let context: AudioContext | null = null
   try {
+    context = new AudioContext()
     const sound = await context.decodeAudioData(data.slice(0))
     return computeWaveform(sound.getChannelData(0))
   } catch {
     return []
   } finally {
-    void context.close()
+    void context?.close()
   }
 }
 
@@ -88,6 +91,7 @@ export function useVoiceMessage(
       holder.current = null
       if (!current) return
       clearTimeout(current.limit)
+      current.sound.close()
       current.recorder.stop()
       stopTracks(current.recorder)
     }
@@ -99,6 +103,7 @@ export function useVoiceMessage(
     setStartedAt(null)
     if (!current) return Promise.resolve(null)
     clearTimeout(current.limit)
+    current.sound.close()
     const duration = Math.min(Date.now() - current.startedAt, MAX_VOICE_MS)
     return new Promise(resolve => {
       current.recorder.addEventListener(
@@ -187,6 +192,7 @@ export function useVoiceMessage(
     recording.current = {
       recorder,
       chunks,
+      sound: openSoundLevel(stream),
       startedAt: begin,
       limit: window.setTimeout(() => {
         void send(true)
@@ -202,15 +208,17 @@ export function useVoiceMessage(
     focusTestId('voice-send')
   }
 
+  const elapsed = formatDuration(Math.max(0, now - (startedAt ?? now)))
   const recorder =
     startedAt === null ? null : (
       <RecordingBar
-        time={t('voice.recording', {
-          time: formatDuration(Math.max(0, now - startedAt))
-        })}
-        cancelLabel={t('voice.cancel')}
+        time={elapsed}
+        recordingLabel={t('voice.recording', { time: elapsed })}
+        cancelLabel={t('common.cancel')}
+        cancelTooltip={t('voice.cancel')}
         sendLabel={t('common.send')}
         sendTooltip={t('voice.send')}
+        readLevel={() => recording.current?.sound.read() ?? 0}
         onCancel={cancel}
         onSend={() => {
           void send(false)
