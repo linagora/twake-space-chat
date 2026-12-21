@@ -16,6 +16,7 @@ import { AUDIO_KEY, BATCH_KEY, VOICE_KEY } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { stripBidi } from '@/domain/text'
+import { moveVideoIndexFirst } from '@/domain/videoIndex'
 
 import {
   buildTextContent,
@@ -307,6 +308,12 @@ export async function sendUploadedContent(
   } as never)
 }
 
+function streamableBytes(file: AttachmentUpload): Uint8Array {
+  return computeAttachmentKind(file.mimeType) === 'video'
+    ? moveVideoIndexFirst(file.data)
+    : file.data
+}
+
 export async function uploadAttachment(
   client: MatrixClient,
   file: AttachmentUpload,
@@ -330,10 +337,14 @@ export async function uploadAttachment(
           { abortController }
         )
       : null,
-    uploadBytes(client, file.data, file.mimeType, file.name, isRoomEncrypted, {
-      progressHandler,
-      abortController
-    })
+    uploadBytes(
+      client,
+      isRoomEncrypted ? file.data : streamableBytes(file),
+      file.mimeType,
+      file.name,
+      isRoomEncrypted,
+      { progressHandler, abortController }
+    )
   ])
   abortController?.signal.throwIfAborted()
   if (fileResult.status === 'rejected') {

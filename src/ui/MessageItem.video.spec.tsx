@@ -524,6 +524,104 @@ describe('reporting a video the viewer cannot play (Sentry)', () => {
     expect(context).toMatchObject({ area: 'video', operation: 'download' })
   })
 
+  it('reports the reason of a download that finds no file: not_found', async () => {
+    renderRoom([aVideo({ attachment: mov })], { served: [] })
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    expect(firstReport().context).toEqual({
+      area: 'video',
+      operation: 'download',
+      cause: { errorClass: 'not_found' }
+    })
+  })
+
+  it('reports the reason of a download that fails: request_failed', async () => {
+    const repository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: [aVideo({ attachment: mov })] }
+    })
+    repository.fetchAttachmentContent = () =>
+      Promise.resolve({ ok: false, error: 'request_failed' })
+    renderInChatApp(
+      <MessageItem
+        roomId={ROOM}
+        message={aVideo({ attachment: mov })}
+        isFirstOfGroup
+        isLastOfGroup
+      />,
+      repository
+    )
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    expect(firstReport().context).toEqual({
+      area: 'video',
+      operation: 'download',
+      cause: { errorClass: 'request_failed' }
+    })
+  })
+
+  it('reports a failed download once per opening when the shared list then hands the viewer an equal attachment', async () => {
+    const message = aVideo({ attachment: mov })
+    const repository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: [message] }
+    })
+    const app = renderInChatApp(
+      <MessageItem
+        roomId={ROOM}
+        message={message}
+        isFirstOfGroup
+        isLastOfGroup
+      />,
+      repository
+    )
+    let listed: () => void = () => undefined
+    const shared = jest.fn(
+      () =>
+        new Promise<
+          Awaited<ReturnType<typeof app.attachments.fetchSharedContent>>
+        >(resolve => {
+          listed = () => {
+            resolve({
+              media: [
+                {
+                  messageId: message.id,
+                  attachment: { ...mov },
+                  senderName: 'Alice',
+                  sentAt: 2
+                }
+              ],
+              links: [],
+              files: []
+            })
+          }
+        })
+    )
+    app.attachments.fetchSharedContent = shared
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    listed()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 50))
+    })
+
+    expect(report).toHaveBeenCalledTimes(1)
+  })
+
   it('does not report when only the stream fails and the file then plays', async () => {
     const video = aVideo({ attachment: mov })
     renderRoom([video], { streamed: [video] })

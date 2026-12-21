@@ -52,13 +52,15 @@ async function svgToPngUrl(data: Uint8Array): Promise<string | null> {
   }
 }
 
-export function useAttachmentPreview(
+export type PreviewFailure = 'not_found' | 'request_failed'
+
+export function useAttachmentPreviewResult(
   roomId: string,
   messageId: string,
   attachment: Attachment | null,
   isWanted = true,
   isStreamOff = false
-): string | null | undefined {
+): { src: string | null | undefined; failure: PreviewFailure | undefined } {
   const { app, accountKey } = useChatApp()
   const isImage =
     attachment !== null &&
@@ -102,7 +104,7 @@ export function useAttachmentPreview(
               type: blobSafeMimeType(attachment?.mimeType ?? '')
             })
           )
-        : null
+        : { failure: result.error }
     }
   })
   useEffect(() => {
@@ -113,7 +115,28 @@ export function useAttachmentPreview(
     check()
     return subscribeStreamFailures(check)
   }, [data])
-  return isImage && !isError ? data : null
+  if (!isImage) return { src: null, failure: undefined }
+  if (isError) return { src: null, failure: 'request_failed' }
+  if (typeof data === 'object' && data !== null) {
+    return { src: null, failure: data.failure }
+  }
+  return { src: data, failure: undefined }
+}
+
+export function useAttachmentPreview(
+  roomId: string,
+  messageId: string,
+  attachment: Attachment | null,
+  isWanted = true,
+  isStreamOff = false
+): string | null | undefined {
+  return useAttachmentPreviewResult(
+    roomId,
+    messageId,
+    attachment,
+    isWanted,
+    isStreamOff
+  ).src
 }
 
 const jpegUrl = (data: Uint8Array): string =>
