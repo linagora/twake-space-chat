@@ -3,7 +3,8 @@ import {
   captureException,
   flush,
   init,
-  reactErrorHandler
+  reactErrorHandler,
+  type ErrorEvent
 } from '@sentry/react'
 
 import {
@@ -89,6 +90,11 @@ function captureDiagnostic(
   })
 }
 
+// The worker leaves a breadcrumb, and the page is on its way to a reload
+const isAccountNotRunning = (event: ErrorEvent): boolean =>
+  event.exception?.values?.length === 1 &&
+  event.exception.values[0]?.value === 'account_not_running'
+
 export function startSentry(options: SentryOptions): StartedSentry {
   const feedback = options.isFeedbackEnabled ? makeFeedbackIntegration() : null
   init({
@@ -98,7 +104,8 @@ export function startSentry(options: SentryOptions): StartedSentry {
     release: options.release,
     transport: makeShrinkingTransport,
     initialScope: { tags: { app: 'twake-chat' } },
-    beforeSend: scrubEvent,
+    beforeSend: event =>
+      isAccountNotRunning(event) ? null : scrubEvent(event),
     beforeBreadcrumb: scrubBreadcrumb,
     integrations: feedback ? [feedback] : []
   })
