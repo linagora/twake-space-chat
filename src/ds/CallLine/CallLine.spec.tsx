@@ -194,7 +194,7 @@ describe('CallLine', () => {
 
     const messageBubble = (
       isOwn: boolean,
-      { isFirstOfGroup = false, isDense = false } = {}
+      { isFirstOfGroup = false, isDense = false, isAllLeft = false } = {}
     ): HTMLElement => {
       renderWithTheme(
         <MessageBubble
@@ -205,6 +205,7 @@ describe('CallLine', () => {
           isFirstOfGroup={isFirstOfGroup}
           isLastOfGroup={false}
           isDense={isDense}
+          isAllLeft={isAllLeft}
         />
       )
       return screen.getByTestId('message-bubble')
@@ -285,6 +286,79 @@ describe('CallLine', () => {
 
       expect(indent).toBeGreaterThan(0)
       expect(px(callRow.paddingLeft) + px(call.marginLeft)).toBe(indent)
+    })
+
+    describe('all on the left (flat)', () => {
+      const flatTextIndent = (isOwn: boolean): number => {
+        renderWithTheme(
+          <MessageBubble
+            isOwn={isOwn}
+            author="Alice"
+            content="hello"
+            time="10:31"
+            isFirstOfGroup
+            isLastOfGroup
+            isAllLeft
+          />
+        )
+        const text = screen.getByText('hello')
+        const row = rowOf(text)
+        let left = px(getComputedStyle(row).paddingLeft)
+        for (
+          let el: HTMLElement | null = text;
+          el && el !== row;
+          el = el.parentElement
+        ) {
+          const style = getComputedStyle(el)
+          const siblings = Array.from(el.parentElement?.children ?? [])
+          const parent = getComputedStyle(el.parentElement ?? el)
+          const before =
+            parent.flexDirection === 'column'
+              ? []
+              : siblings.slice(0, siblings.indexOf(el))
+          left += px(style.marginLeft) + px(style.paddingLeft)
+          for (const sibling of before) {
+            left += px(getComputedStyle(sibling).width) + px(parent.gap)
+          }
+        }
+        document.body.innerHTML = ''
+        return left
+      }
+
+      const cardIndent = (isOwn: boolean): number => {
+        render({ isOwn, isFlat: true, direction: isOwn ? 'out' : 'in' })
+        const row = getComputedStyle(rowOf(screen.getByTestId('call-line')))
+        const call = getComputedStyle(screen.getByTestId('call-line'))
+        return px(row.paddingLeft) + px(call.marginLeft)
+      }
+
+      it.each([false, true])('own %s: the call stands on the left', isOwn => {
+        render({ isOwn, isFlat: true, direction: isOwn ? 'out' : 'in' })
+
+        expect(
+          getComputedStyle(rowOf(screen.getByTestId('call-line')))
+            .justifyContent
+        ).toBe('flex-start')
+      })
+
+      it.each([false, true])(
+        'own %s: the left edge of the card is that of the text of a flat message',
+        isOwn => {
+          const expected = flatTextIndent(isOwn)
+
+          expect(expected).toBeGreaterThan(16 + 32)
+          expect(cardIndent(isOwn)).toBe(expected)
+        }
+      )
+    })
+
+    it('with bubbles, an own call has no indent and stands on the right', () => {
+      render({ isOwn: true, isFlat: false, direction: 'out' })
+      const row = getComputedStyle(rowOf(screen.getByTestId('call-line')))
+      const call = getComputedStyle(screen.getByTestId('call-line'))
+
+      expect(row.justifyContent).toBe('flex-end')
+      expect(px(call.marginLeft)).toBe(0)
     })
 
     it('an own call stands on the right, as own bubbles', () => {

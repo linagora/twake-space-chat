@@ -3,6 +3,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Icon } from '@linagora/twake-icons'
 import { Box, Button, Typography, useTheme } from '@linagora/twake-mui'
 
+import { ROW_PADDING_PX, flatContentEdge } from '../MessageBubble/FlatRow'
 import { AVATAR_GAP, AVATAR_SIZE } from '../MessageBubble/MessageBubble'
 import { CallHandset, Videocam, icon } from '../icons'
 import { tabularNums } from '../text'
@@ -98,6 +99,24 @@ function threadLayout(isFlat: boolean | undefined): ThreadLayout {
   return isFlat ? FLAT_LAYOUT : EDGE_LAYOUT
 }
 
+function cardSide(
+  isOwn: boolean,
+  isFlat: boolean | undefined
+): { justifyContent: string; ml: string | number } {
+  if (isFlat) {
+    return {
+      justifyContent: 'flex-start',
+      ml: `${String(flatContentEdge(AVATAR_SIZE) - ROW_PADDING_PX)}px`
+    }
+  }
+  return isOwn
+    ? { justifyContent: 'flex-end', ml: 0 }
+    : {
+        justifyContent: 'flex-start',
+        ml: `${String(AVATAR_SIZE + AVATAR_GAP)}px`
+      }
+}
+
 function statusColor(
   palette: {
     text: { secondary: string }
@@ -126,6 +145,7 @@ export function CallLine({
 }: CallLineProps): ReactElement {
   const palette = useTheme().vars.palette
   const layout = threadLayout(isFlat)
+  const side = cardSide(isOwn, isFlat)
   const bubbleColor = isOwn
     ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
     : palette.background.paper
@@ -151,7 +171,7 @@ export function CallLine({
       tabIndex={-1}
       sx={{
         display: 'flex',
-        justifyContent: isOwn ? 'flex-end' : 'flex-start',
+        justifyContent: side.justifyContent,
         px: 2,
         pt: isDense ? 1 : 2
       }}
@@ -167,7 +187,7 @@ export function CallLine({
           alignItems: 'center',
           gap: 1.5,
           maxWidth: layout.maxWidth,
-          ml: isOwn ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
+          ml: side.ml,
           px: 2,
           py: 1,
           borderRadius: '16px',
