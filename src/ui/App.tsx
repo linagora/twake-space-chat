@@ -21,7 +21,10 @@ import { ToastHost, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { SharedTheme } from './useThemeMode'
 
-if (window.location.pathname === INTENTS_PATH) preloadIntentsPage()
+if (window.location.pathname === INTENTS_PATH) {
+  preloadIntentsPage()
+  void import('@/app/startIntentService').catch(() => null)
+}
 
 export function App({ config }: { config: AppConfig }): ReactElement | null {
   const { state, takeOver, dismissEnded } = useSession()
