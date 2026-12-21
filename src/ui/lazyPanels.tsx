@@ -203,9 +203,15 @@ export const DriveFileCardOf = panel<{ link: DriveShareLink }>(() =>
   }))
 )
 
-export const IntentsPage = panel<object>(() =>
+const loadIntentsPage: Loader<object> = () =>
   import('./IntentsPage').then(module => ({ default: module.IntentsPage }))
-)
+export const IntentsPage = panel(loadIntentsPage)
+
+// Loaded before the session is ready, the panel mounts with no Suspense
+// fallback: a fallback would hold the reveal back by React's 300 ms throttle.
+export function preloadIntentsPage(): void {
+  void remember(loadIntentsPage)().catch(() => null)
+}
 
 export const AddAccountDialog = panel<
   ComponentProps<typeof AddAccountDialogType>
