@@ -51,8 +51,10 @@ test('a user hides the posts that are done, keeps the choice across a reload, an
   const toggle = screen.getByRole('button', { name: 'Hide done' })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
 
+  const before = await toggle.boundingBox()
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  expect(await toggle.boundingBox()).toEqual(before)
   await expect(row(shipped)).toHaveCount(0)
   await expect(row(pending)).toBeVisible()
 

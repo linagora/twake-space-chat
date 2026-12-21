@@ -213,12 +213,14 @@ export function FilterChips<T extends string>({
               fontWeight: 500,
               letterSpacing: '0.5px',
               color: 'text.primary',
+              border: '1px solid',
               borderColor: 'divider',
               '& .MuiChip-label': { px: 1.5 },
               '&.MuiChip-clickable:hover': {
                 [CANNOT_HOVER]: { backgroundColor: 'transparent' }
               },
               ...(option.value === value && {
+                borderColor: 'transparent',
                 color: 'primary.dark',
                 '[data-theme="dark"] &': { color: 'text.primary' },
                 backgroundColor: theme =>
