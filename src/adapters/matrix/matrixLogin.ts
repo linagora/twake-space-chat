@@ -30,22 +30,15 @@ async function login(
   homeserverUrl: string,
   body: Record<string, unknown>
 ): Promise<LoginResponse> {
-  const abort = new AbortController()
-  const timer = setTimeout(() => {
-    abort.abort()
-  }, REQUEST_TIMEOUT_MS)
-  const answer = fetch(
+  const response = await fetch(
     `${homeserverUrl.replace(/\/+$/, '')}/_matrix/client/v3/login`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: abort.signal
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     }
   )
-  const response = await answer.finally(() => {
-    clearTimeout(timer)
-  })
   const json: unknown = await response
     .json()
     .catch(expected('a proxy answers an error page, not JSON', {}))
