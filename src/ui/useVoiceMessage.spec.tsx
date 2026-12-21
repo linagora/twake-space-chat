@@ -1,5 +1,11 @@
 /** @jest-environment jsdom */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor
+} from '@testing-library/react'
 
 import { controlFrames, stylesOf, type Frames } from '@/test/animationFrames'
 import { aMessage } from '@/test/builders'
@@ -25,6 +31,9 @@ let level = 0
 let isAnalysisBroken = false
 let contexts: FakeAudioContext[] = []
 let frames: Frames
+let microphone: jest.Mock
+let tracks: { stop: jest.Mock }[] = []
+let startedRecorders = 0
 const drawn: string[] = []
 
 const sample =
@@ -70,12 +79,17 @@ class FakeAudioContext {
 class Recorder {
   static isTypeSupported = (): boolean => true
   mimeType = 'audio/webm'
-  stream = { getTracks: (): unknown[] => [] }
+  readonly stream: { getTracks: () => unknown[] }
   private readonly stops: (() => void)[] = []
+  constructor(stream: { getTracks: () => unknown[] }) {
+    this.stream = stream
+  }
   addEventListener = (type: string, listener: () => void): void => {
     if (type === 'stop') this.stops.push(listener)
   }
-  start = (): void => undefined
+  start = (): void => {
+    startedRecorders += 1
+  }
   stop = (): void => {
     for (const listener of this.stops) listener()
   }
@@ -86,6 +100,13 @@ beforeEach(() => {
   isAnalysisBroken = false
   contexts = []
   drawn.length = 0
+  tracks = []
+  startedRecorders = 0
+  microphone = jest.fn(() => {
+    const track = { stop: jest.fn() }
+    tracks.push(track)
+    return Promise.resolve({ getTracks: () => [track] })
+  })
   frames = controlFrames()
   const context = new Proxy(
     {},
@@ -109,7 +130,7 @@ beforeEach(() => {
     configurable: true
   })
   Object.defineProperty(navigator, 'mediaDevices', {
-    value: { getUserMedia: () => Promise.resolve({ getTracks: () => [] }) },
+    value: { getUserMedia: microphone },
     configurable: true
   })
   Blob.prototype.arrayBuffer = () => Promise.resolve(new ArrayBuffer(0))
@@ -276,6 +297,133 @@ describe('a voice message with no sound analysis', () => {
 
     await waitFor(() => {
       expect(screen.queryByTestId('voice-recorder')).toBeNull()
+    })
+  })
+})
+
+const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  })
+
+const clickMicrophone = async (): Promise<ReturnType<typeof renderPane>> => {
+  const pane = renderPane({
+    room: channel(),
+    info: anInfo(),
+    messages: [aMessage()]
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'voice.record' }))
+  return pane
+}
+
+const noMicrophoneStaysOpen = (): void => {
+  expect(startedRecorders).toBe(0)
+  expect(tracks.every(track => track.stop.mock.calls.length > 0)).toBe(true)
+}
+
+describe('a voice message whose bar is still loading', () => {
+  setUpChatPaneSpec()
+
+  it('opens the microphone only once the bar is ready, and puts the focus on Send', async () => {
+    await clickMicrophone()
+    expect(microphone).not.toHaveBeenCalled()
+
+    await screen.findByTestId('voice-recorder')
+    await waitFor(() => {
+      expect(microphone).toHaveBeenCalledTimes(1)
+    })
+    await waitFor(() => {
+      frames.run(1)
+      expect(document.activeElement).toBe(screen.getByTestId('voice-send'))
+    })
+  })
+
+  it('starts no recording when the room changes meanwhile', async () => {
+    const pane = await clickMicrophone()
+
+    pane.reopen()
+    await settle()
+
+    expect(screen.queryByTestId('voice-recorder')).toBeNull()
+    noMicrophoneStaysOpen()
+  })
+
+  it('starts no recording when the pane is gone meanwhile', async () => {
+    await clickMicrophone()
+
+    cleanup()
+    await settle()
+
+    noMicrophoneStaysOpen()
+  })
+})
+
+describe('a voice message started twice, or left while the microphone answers', () => {
+  setUpChatPaneSpec()
+
+  it('keeps one recording after two quick clicks, and no track stays live after Cancel', async () => {
+    renderPane({ room: channel(), info: anInfo(), messages: [aMessage()] })
+    const record = await screen.findByRole('button', { name: 'voice.record' })
+
+    fireEvent.click(record)
+    fireEvent.click(record)
+    await screen.findByTestId('voice-recorder')
+    await settle()
+
+    expect(startedRecorders).toBe(1)
+    fireEvent.click(screen.getByTestId('voice-cancel'))
+    await waitFor(() => {
+      expect(screen.queryByTestId('voice-recorder')).toBeNull()
+    })
+    await settle()
+    expect(tracks.length).toBeGreaterThan(0)
+    expect(tracks.every(track => track.stop.mock.calls.length > 0)).toBe(true)
+  })
+
+  describe('while getUserMedia is still pending', () => {
+    let answer = (): void => undefined
+
+    beforeEach(() => {
+      microphone.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            answer = () => {
+              const track = { stop: jest.fn() }
+              tracks.push(track)
+              resolve({ getTracks: () => [track] })
+            }
+          })
+      )
+    })
+
+    const isMicrophoneAsked = (): Promise<void> =>
+      waitFor(() => {
+        expect(microphone).toHaveBeenCalledTimes(1)
+      })
+
+    it('records nothing and stops the tracks when the room changes', async () => {
+      const pane = await clickMicrophone()
+      await isMicrophoneAsked()
+
+      pane.reopen()
+      answer()
+      await settle()
+
+      expect(screen.queryByTestId('voice-recorder')).toBeNull()
+      expect(tracks).toHaveLength(1)
+      noMicrophoneStaysOpen()
+    })
+
+    it('records nothing and stops the tracks when the pane is gone', async () => {
+      await clickMicrophone()
+      await isMicrophoneAsked()
+
+      cleanup()
+      answer()
+      await settle()
+
+      expect(tracks).toHaveLength(1)
+      noMicrophoneStaysOpen()
     })
   })
 })

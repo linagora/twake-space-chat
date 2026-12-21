@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { computeWaveform, MAX_VOICE_MS } from '@/domain/attachment'
 import { formatDuration } from '@/domain/format'
-import { RecordingBar } from '@/ds/Composer/RecordingBar'
+import type * as RecordingBarModule from '@/ds/Composer/RecordingBar'
 
 import { useChatApp } from './chatAppContext'
+import { onLoadFailed } from './lazyPanels'
 import { problemOf } from './outgoingFiles'
-import { openSoundLevel, type SoundLevel } from './soundLevel'
+import type * as SoundLevelModule from './soundLevel'
+import type { SoundLevel } from './soundLevel'
 import { useI18n } from './useI18n'
 
 const MIME_TYPES = [
@@ -27,6 +29,10 @@ interface Recording {
   limit: number
   sound: SoundLevel
 }
+
+const loadRecordingBar = (): Promise<
+  [typeof RecordingBarModule, typeof SoundLevelModule]
+> => Promise.all([import('@/ds/Composer/RecordingBar'), import('./soundLevel')])
 
 function mayRecord(): boolean {
   const { featurePolicy } = document as Document & {
@@ -73,6 +79,10 @@ export function useVoiceMessage(
   const recording = useRef<Recording | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [now, setNow] = useState(0)
+  const [Bar, setBar] = useState<typeof RecordingBarModule.RecordingBar | null>(
+    null
+  )
+  const attempt = useRef(0)
 
   useEffect(() => {
     if (startedAt === null) return
@@ -86,7 +96,9 @@ export function useVoiceMessage(
 
   useEffect(() => {
     const holder = recording
+    const attempts = attempt
     return () => {
+      attempts.current += 1
       const current = holder.current
       holder.current = null
       if (!current) return
@@ -170,6 +182,17 @@ export function useVoiceMessage(
 
   const start = async (): Promise<void> => {
     report(null)
+    attempt.current += 1
+    const id = attempt.current
+    let loaded: Awaited<ReturnType<typeof loadRecordingBar>>
+    try {
+      loaded = await loadRecordingBar()
+    } catch (error) {
+      onLoadFailed(error)
+      report(t('common.panelLoadFailed'))
+      return
+    }
+    if (attempt.current !== id) return
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -177,6 +200,10 @@ export function useVoiceMessage(
       const missing =
         error instanceof DOMException && error.name === 'NotFoundError'
       report(t(missing ? 'voice.noMicrophone' : 'voice.denied'))
+      return
+    }
+    if (attempt.current !== id) {
+      for (const track of stream.getTracks()) track.stop()
       return
     }
     const mimeType = MIME_TYPES.find(type =>
@@ -192,12 +219,13 @@ export function useVoiceMessage(
     recording.current = {
       recorder,
       chunks,
-      sound: openSoundLevel(stream),
+      sound: loaded[1].openSoundLevel(stream),
       startedAt: begin,
       limit: window.setTimeout(() => {
         void send(true)
       }, MAX_VOICE_MS)
     }
+    setBar(() => loaded[0].RecordingBar)
     setStartedAt(begin)
     setNow(begin)
     app.tracking.trackUiAction({
@@ -210,8 +238,8 @@ export function useVoiceMessage(
 
   const elapsed = formatDuration(Math.max(0, now - (startedAt ?? now)))
   const recorder =
-    startedAt === null ? null : (
-      <RecordingBar
+    startedAt === null || !Bar ? null : (
+      <Bar
         time={elapsed}
         recordingLabel={t('voice.recording', { time: elapsed })}
         cancelLabel={t('common.cancel')}
