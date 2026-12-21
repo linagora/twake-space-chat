@@ -22,6 +22,7 @@ import { ForumPostRow } from './ForumPostRow'
 import { NewPostDialog } from './NewPostDialog'
 import { listForum } from './shownPosts'
 import { useForumVote } from './useForumVote'
+import { useHideDone } from './useHideDone'
 
 const FILTERS = [
   'all',
@@ -65,8 +66,14 @@ export function ForumList({
   const [filter, setFilter] = useState<ForumFilter>('all')
   const [sort, setSort] = useState<ForumSort>('votes')
   const [isWriting, setIsWriting] = useState(false)
+  const [hidesDone, toggleHideDone] = useHideDone()
   const { vote } = useForumVote(roomId)
-  const { shown, closeCount } = listForum(posts, { query, filter, sort })
+  const { shown, closeCount } = listForum(posts, {
+    query,
+    filter,
+    sort,
+    hidesDone
+  })
   return (
     <>
       <Stack
@@ -149,6 +156,20 @@ export function ForumList({
             }))}
             value={sort}
             onChange={setSort}
+          />
+        </Stack>
+        <Stack width="max-content">
+          <FilterChips
+            label={t('forum.hideDone')}
+            options={[
+              {
+                value: 'hideDone',
+                label: t('forum.hideDone'),
+                'data-testid': 'forum-hide-done'
+              }
+            ]}
+            value={hidesDone ? 'hideDone' : null}
+            onChange={toggleHideDone}
           />
         </Stack>
       </Stack>
