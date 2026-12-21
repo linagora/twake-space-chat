@@ -105,4 +105,19 @@ describe('listForum, hiding the done posts', () => {
     expect(ids(result.shown)).not.toContain('shipped')
     expect(result.closeCount).toBeNull()
   })
+
+  it('takes a query of exactly 3 characters for a search', () => {
+    const result = listForum(posts, { ...base, query: 'abc', hidesDone: true })
+    expect(result.closeCount).not.toBeNull()
+  })
+
+  it('counts 0 close posts, not none, for a search that finds nothing', () => {
+    const result = listForum(posts, {
+      ...base,
+      query: 'unrelated wording entirely',
+      hidesDone: true
+    })
+    expect(result.shown).toEqual([])
+    expect(result.closeCount).toBe(0)
+  })
 })
