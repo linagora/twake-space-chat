@@ -77,17 +77,47 @@ describe('the sign-in of the page (#1802)', () => {
     expect(error).toMatchObject({ httpStatus: 403, errcode: 'M_FORBIDDEN' })
   })
 
-  it('says null for a token the homeserver did not issue, even without a body', async () => {
+  it('throws on a 403 that is no Matrix answer, so that a proxy never vouches for a token', async () => {
     globalThis.fetch = jest.fn(() =>
       Promise.resolve(new Response('Forbidden', { status: 403 }))
     ) as typeof fetch
 
+    await expect(claimLoginToken('https://hs.test', 'tok')).rejects.toThrow()
+  })
+
+  it('says null for a token the homeserver refuses with a Matrix error', async () => {
+    answer = { status: 403, body: { errcode: 'M_FORBIDDEN' } }
+
     await expect(claimLoginToken('https://hs.test', 'tok')).resolves.toBeNull()
+  })
+
+  it('sends no cookie and no referrer, as the SDK did', async () => {
+    answer = {
+      status: 200,
+      body: { user_id: '@a:hs', device_id: 'D', access_token: 't' }
+    }
+
+    await loginWithToken('https://hs.test', 'tok')
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer'
+      })
+    )
   })
 
   it.each([
     ['an HTML page', new Response('<html>', { status: 200 })],
     ['a body cut short', new Response('{"user_id":', { status: 200 })],
+    [
+      'a body with an empty access token',
+      new Response(
+        JSON.stringify({ user_id: '@a:hs', device_id: 'D', access_token: '' }),
+        { status: 200 }
+      )
+    ],
     [
       'a body with no access token',
       new Response(JSON.stringify({ user_id: '@a:hs', device_id: 'D' }), {

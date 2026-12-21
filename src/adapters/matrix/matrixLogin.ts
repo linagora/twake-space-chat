@@ -26,7 +26,8 @@ const SESSION_FIELDS = ['user_id', 'device_id', 'access_token']
 
 function isLoginResponse(value: unknown): value is LoginResponse {
   return (
-    isRecord(value) && SESSION_FIELDS.every(k => typeof value[k] === 'string')
+    isRecord(value) &&
+    SESSION_FIELDS.every(k => typeof value[k] === 'string' && value[k] !== '')
   )
 }
 
@@ -42,6 +43,8 @@ async function login(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     }
   )
@@ -187,7 +190,14 @@ export async function claimLoginToken(
   try {
     return await loginWithToken(homeserverUrl, loginToken)
   } catch (error) {
-    if (error instanceof LoginError && error.httpStatus === 403) return null
+    // A 403 that is no Matrix answer (a proxy's page) says nothing of the token
+    if (
+      error instanceof LoginError &&
+      error.httpStatus === 403 &&
+      error.errcode
+    ) {
+      return null
+    }
     throw error
   }
 }
