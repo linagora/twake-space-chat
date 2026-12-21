@@ -9,7 +9,7 @@ set -euo pipefail
 
 base=${BASE_REF:-origin/main}
 changed=$(git diff --name-only --diff-filter=d "$base" HEAD)
-test_setup='^(jest\.config\.js|package(-lock)?\.json|\.nvmrc|tsconfig.*\.json|src/test/(resetStagedFiles|asyncUtilTimeout|snoozeNotificationPrompt)\.ts|scripts/test-changed\.sh|\.github/workflows/ci\.yml)$'
+test_setup='^(jest\.config\.js|package(-lock)?\.json|\.nvmrc|tsconfig.*\.json|src/test/(resetStagedFiles|asyncUtilTimeout|snoozeNotificationPrompt|mediaCannotDecode)\.ts|scripts/test-changed\.sh|patches/.*|\.github/workflows/ci\.yml)$'
 
 if grep -qE "$test_setup" <<<"$changed"; then
   echo 'The test setup changed: every spec'
