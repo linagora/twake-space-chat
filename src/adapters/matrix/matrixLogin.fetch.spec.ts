@@ -85,4 +85,22 @@ describe('the sign-in of the page (#1802)', () => {
 
     await expect(claimLoginToken('https://hs.test', 'tok')).resolves.toBeNull()
   })
+
+  it.each([
+    ['an HTML page', new Response('<html>', { status: 200 })],
+    ['a body cut short', new Response('{"user_id":', { status: 200 })],
+    [
+      'a body with no access token',
+      new Response(JSON.stringify({ user_id: '@a:hs', device_id: 'D' }), {
+        status: 200
+      })
+    ]
+  ])(
+    'refuses a success that is %s, so that nothing is stored',
+    async (_, reply) => {
+      globalThis.fetch = jest.fn(() => Promise.resolve(reply)) as typeof fetch
+
+      await expect(loginWithToken('https://hs.test', 'tok')).rejects.toThrow()
+    }
+  )
 })

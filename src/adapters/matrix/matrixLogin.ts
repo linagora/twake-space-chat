@@ -39,13 +39,24 @@ async function login(
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     }
   )
-  const json: unknown = await response
-    .json()
-    .catch(expected('a proxy answers an error page, not JSON', {}))
   if (!response.ok) {
+    const json: unknown = await response
+      .json()
+      .catch(expected('a proxy answers an error page, not JSON', {}))
     throw new LoginError(response.status, isRecord(json) ? json : {})
   }
-  return json as LoginResponse
+  const json: unknown = await response.json()
+  if (!isLoginResponse(json)) throw new Error('login_response_invalid')
+  return json
+}
+
+function isLoginResponse(value: unknown): value is LoginResponse {
+  return (
+    isRecord(value) &&
+    typeof value.user_id === 'string' &&
+    typeof value.device_id === 'string' &&
+    typeof value.access_token === 'string'
+  )
 }
 
 export function deviceIdStorageKey(account: string): string {
