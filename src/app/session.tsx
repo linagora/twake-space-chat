@@ -186,8 +186,10 @@ function restart(): void {
   else window.location.assign('/')
 }
 
-// The identity that decides the ownership must not depend on when the sign-in answers
+// The identity that decides the ownership must not depend on when the sign-in answers.
+// Only /intents waits: the other routes keep the 3 s race of signInTwakeSso.
 async function settleIntentSignIn(config: AppConfig): Promise<void> {
+  if (window.location.pathname !== INTENTS_PATH) return
   await twakeSsoOf(config)?.silentLoginPending()
 }
 
