@@ -154,8 +154,7 @@ const stops = new Map<string, () => Promise<void>>()
 const apps = new Map<string, ChatApp>()
 const leaving = new Set<string>()
 let setSessionState:
-  | ((update: (state: SessionState) => SessionState) => void)
-  | null = null
+  ((update: (state: SessionState) => SessionState) => void) | null = null
 let pageState: SessionState = { status: 'loading', homeserverUrl: '' }
 
 const TAKE_OVER_KEY = STORAGE_KEYS.takeOver
@@ -907,12 +906,10 @@ export function SessionProvider({
     let isCurrent = true
     void bootstrap(config)
       // Said on the sign-in screen: never an endless splash (issue #1210)
-      .catch(
-        (): SessionState => ({
-          status: 'signed-out',
-          error: 'chat_start_failed'
-        })
-      )
+      .catch((): SessionState => ({
+        status: 'signed-out',
+        error: 'chat_start_failed'
+      }))
       .then(next => {
         if (isCurrent) setState(next)
         return next
