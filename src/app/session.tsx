@@ -47,6 +47,7 @@ import {
   isKeysStoreTaken
 } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
+import { expected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { clearDrafts } from '@/ui/drafts'
 
@@ -183,6 +184,11 @@ async function holdTabLock(
 function restart(): void {
   if (isEmbedded()) window.location.reload()
   else window.location.assign('/')
+}
+
+// The identity that decides the ownership must not depend on when the sign-in answers
+async function settleIntentSignIn(config: AppConfig): Promise<void> {
+  await twakeSsoOf(config)?.silentLoginPending()
 }
 
 function ownsWorkplace(
@@ -500,8 +506,7 @@ async function startAccountNow(
   )
   const stored = (await readPersistentSessions(sessionVault)).accounts
   await twakeSsoAsked()
-  // The identity that decides the ownership must not depend on when the sign-in answers
-  await twakeSsoOf(config)?.silentLoginPending()
+  await settleIntentSignIn(config)
   const hasWorkplace = ownsWorkplace(config, started, others, [
     ...others,
     ...stored
@@ -739,17 +744,20 @@ async function validOthers(
   return checked.filter(account => account !== null)
 }
 
+// The intent needs the stack session as soon as Matrix is up: start it now, the first stack request shares it.
+function startIntentSignIn(config: AppConfig, url: URL): void {
+  if (url.pathname !== INTENTS_PATH || !config.twakeDriveUrl) return
+  twakeSsoOf(config)
+    ?.startLoginSilently()
+    .catch(expected('the first stack request signs in again and reports it'))
+}
+
 let bootstrapPromise: Promise<SessionState> | null = null
 
 function bootstrap(config: AppConfig): Promise<SessionState> {
   bootstrapPromise ??= (async (): Promise<SessionState> => {
     const url = new URL(window.location.href)
-    if (url.pathname === INTENTS_PATH && config.twakeDriveUrl) {
-      // The intent needs the stack session as soon as Matrix is up: start it now, the first stack request shares it.
-      twakeSsoOf(config)
-        ?.startLoginSilently()
-        .catch(() => undefined)
-    }
+    startIntentSignIn(config, url)
     await completeTwakeSso(config, url)
     if (url.pathname === CALLBACK_PATH) {
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
