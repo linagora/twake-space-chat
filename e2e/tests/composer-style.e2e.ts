@@ -278,3 +278,38 @@ test('the compact composer keeps a 24 px field that grows with « Aa », and its
 
   await aliceComposerStyle({ style: 'new' })
 })
+
+test('the compact composer keeps its size when « Aa » gives way to the Scribe', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await routeTwakeServices(browser)
+  await aliceComposerStyle({ style: 'compact' })
+  const name = `Composer compact tools ${String(Date.now())}`
+  await createRoom(name, 'Same size?')
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  await screen.getByTestId('composer-input').fill('same size')
+  const box = async (): Promise<{ y: number; height: number }> => {
+    const { y, height } = (await screen
+      .getByTestId('composer-field')
+      .boundingBox())!
+    return { y, height }
+  }
+
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect.poll(async () => (await box()).height).toBeGreaterThan(46)
+  await browser.waitForTimeout(300)
+  const withFormats = await box()
+
+  await screen.getByTestId('scribe-toggle').click()
+  await expect(screen.getByTestId('scribe-correct-grammar')).toBeVisible()
+  await browser.waitForTimeout(300)
+
+  expect(await box()).toEqual(withFormats)
+
+  await aliceComposerStyle({ style: 'new' })
+})
