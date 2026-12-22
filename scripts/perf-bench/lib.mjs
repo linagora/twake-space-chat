@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module'
 
+import { PERSONALIZE_STEPS } from '../../src/domain/personalizedSteps.ts'
+
 const require = createRequire(
   new URL('../../e2e/package.json', import.meta.url)
 )
@@ -9,20 +11,17 @@ export const APP = process.env.BENCH_APP_URL ?? 'http://127.0.0.1:3100'
 export const VIEWPORT = { width: 1440, height: 900 }
 
 export async function signIn(page, user = 'perf') {
-  await page.context().addInitScript(origin => {
-    if (location.origin !== origin) return
-    localStorage.setItem(
-      'twake-chat.personalized',
-      JSON.stringify([
-        'density',
-        'order',
-        'theme',
-        'seen-style',
-        'composer',
-        'align'
-      ])
-    )
-  }, new URL(APP).origin)
+  await page.context().addInitScript(
+    ({ origin, steps }) => {
+      if (location.origin !== origin) return
+      localStorage.setItem('twake-chat.personalized', JSON.stringify(steps))
+      localStorage.setItem(
+        'twake-chat.notification-prompt-snoozed',
+        String(Date.now() + 864e5)
+      )
+    },
+    { origin: new URL(APP).origin, steps: PERSONALIZE_STEPS }
+  )
   await page.goto(`${APP}/`)
   await page.getByLabel('Email Address').fill(`${user}@twake.test`)
   await page.getByLabel('Password').fill('password')
