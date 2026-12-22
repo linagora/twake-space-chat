@@ -69,6 +69,7 @@ import { watchParticipatedThreads } from './participatedThreads'
 import { readActivity, readRoomThreads, type Activity } from './readActivity'
 import { readMainState } from './readMainState'
 import { isRoomEncrypted } from './roomEncryption'
+import { RoomEventFinder } from './roomEventFinder'
 import {
   fetchRoomIndex,
   findIndexedRooms,
@@ -90,6 +91,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #client: MatrixClient
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
   readonly #slidingSync: SlidingSync
+  readonly #events: RoomEventFinder
   readonly notificationRules: MatrixNotificationSettings
   readonly messageSender: MatrixMessageSender
   readonly scheduledMessages: MatrixScheduledMessages
@@ -127,6 +129,7 @@ export class MatrixChatRepository implements ChatRepository {
     options: { isSupervised?: boolean } = {}
   ) {
     this.#client = client
+    this.#events = new RoomEventFinder(client)
     this.#slidingSync = slidingSync
     this.notificationRules = new MatrixNotificationSettings(client)
     this.messageSender = new MatrixMessageSender(
@@ -337,7 +340,7 @@ export class MatrixChatRepository implements ChatRepository {
     messageId: string,
     thumbnail = false
   ): Promise<AttachmentContentResult> {
-    const event = this.#client.getRoom(roomId)?.findEventById(messageId)
+    const event = await this.#events.find(roomId, messageId)
     if (!event) return { ok: false, error: 'not_found' }
     try {
       const data = await downloadAttachment(this.#client, event, thumbnail)
@@ -347,17 +350,15 @@ export class MatrixChatRepository implements ChatRepository {
     }
   }
 
-  fetchAttachmentStreamUrl(
+  async fetchAttachmentStreamUrl(
     roomId: string,
     messageId: string,
     thumbnail?: boolean
   ): Promise<string | null> {
-    const event = this.#client.getRoom(roomId)?.findEventById(messageId)
-    return Promise.resolve(
-      event && !event.isEncrypted()
-        ? attachmentStreamUrl(this.#client, event, thumbnail)
-        : null
-    )
+    const event = await this.#events.find(roomId, messageId)
+    return event && !event.isEncrypted()
+      ? attachmentStreamUrl(this.#client, event, thumbnail)
+      : null
   }
 
   fetchMediaAuth(): Promise<MediaAuth | null> {

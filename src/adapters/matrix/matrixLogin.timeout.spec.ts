@@ -4,6 +4,14 @@ describe('loginWithToken, a homeserver that never answers (#1360)', () => {
   const realFetch = globalThis.fetch
   beforeEach(() => {
     jest.useFakeTimers()
+    // Node runs AbortSignal.timeout on timers that fake timers do not reach
+    jest.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
+      const abort = new AbortController()
+      setTimeout(() => {
+        abort.abort()
+      }, ms)
+      return abort.signal
+    })
     globalThis.fetch = jest.fn(
       (_input: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
@@ -15,6 +23,7 @@ describe('loginWithToken, a homeserver that never answers (#1360)', () => {
   })
   afterEach(() => {
     jest.useRealTimers()
+    jest.restoreAllMocks()
     globalThis.fetch = realFetch
   })
 

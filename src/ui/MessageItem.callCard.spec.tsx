@@ -13,6 +13,7 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
 
 import { MessageItem } from './MessageItem'
+import { saveDisplayPreferences } from './displayPreferences'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -209,4 +210,39 @@ describe('the card of a call that is over, root of its thread', () => {
     const summary = await screen.findByTestId('thread-card')
     expect(within(summary).getByText('1 comment')).toBeTruthy()
   })
+})
+
+describe('the card of a call the reader started, by the display preference', () => {
+  const started: NonNullable<Message['call']> = {
+    direction: 'outgoing',
+    isVideo: false,
+    outcome: 'ongoing',
+    isQuiet: true
+  }
+  const rowOf = (): HTMLElement => {
+    const row = card().closest<HTMLElement>('[data-message]')
+    if (!row) throw new Error('no message row')
+    return row
+  }
+
+  it.each([
+    ['left', 'flex-start'],
+    ['own-right', 'flex-end']
+  ] as const)(
+    'bubbleAlign %s (%s): « You started a call » stands on its side',
+    async (bubbleAlign, side) => {
+      saveDisplayPreferences({ bubbleAlign })
+      renderCard(
+        callRoot(started, {
+          senderId: '@me:twake.app',
+          senderName: 'Me',
+          isOwn: true,
+          thread: null
+        })
+      )
+
+      expect(await screen.findByText('You started a call')).toBeTruthy()
+      expect(getComputedStyle(rowOf()).justifyContent).toBe(side)
+    }
+  )
 })

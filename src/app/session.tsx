@@ -435,6 +435,57 @@ async function startAccount(
   }
 }
 
+type SharedWorker = NonNullable<ReturnType<typeof connectSharedSession>>
+
+// Registered before the worker starts the account: a `taken-over` sent
+// while it starts would otherwise be lost.
+async function startInWorker(
+  shared: SharedWorker,
+  config: AppConfig,
+  credentials: MatrixCredentials,
+  services: Awaited<ReturnType<typeof discoverTwakeServices>>
+): Promise<MatrixCredentials> {
+  listenToWorker(shared, config)
+  workerAccounts.set(credentials.userId, credentials)
+  try {
+    return await withTimeout(
+      shared.control.start(credentials, {
+        liveKitUrl: services.liveKitUrl,
+        suggestionsUserId: services.suggestionsUserId,
+        sideServiceUserId: services.sideServiceUserId,
+        openRoomId: roomIdOfPath(window.location.pathname),
+        ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
+      }),
+      START_TIMEOUT_MS + (isEmbedded() ? EMBED_LOCK_WAIT_MS : 0),
+      'chat_start_failed'
+    )
+  } catch (error) {
+    workerAccounts.delete(credentials.userId)
+    throw error
+  }
+}
+
+function listenToWorker(shared: SharedWorker, config: AppConfig): void {
+  if (isListeningToWorker) return
+  isListeningToWorker = true
+  probeWorkerOnShow(
+    shared.control,
+    () =>
+      [...workerAccounts.values()].filter(
+        each => stops.has(each.userId) && !leaving.has(each.userId)
+      ),
+    onStoreClosed
+  )
+  shared.control.subscribeEvents((userId, event) => {
+    if (event === 'started') {
+      void joinStartedElsewhere(config, userId)
+      return
+    }
+    const account = workerAccounts.get(userId)
+    if (account) void onSessionEvent(config, account, event)
+  })
+}
+
 async function startAccountNow(
   config: AppConfig,
   credentials: MatrixCredentials,
@@ -449,39 +500,10 @@ async function startAccountNow(
   let matrix: MatrixServices
   let started = credentials
   if (shared) {
-    started = await withTimeout(
-      shared.control.start(credentials, {
-        liveKitUrl: services.liveKitUrl,
-        suggestionsUserId: services.suggestionsUserId,
-        sideServiceUserId: services.sideServiceUserId,
-        openRoomId: roomIdOfPath(window.location.pathname),
-        ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
-      }),
-      START_TIMEOUT_MS + (isEmbedded() ? EMBED_LOCK_WAIT_MS : 0),
-      'chat_start_failed'
-    )
+    started = await startInWorker(shared, config, credentials, services)
     await storePersistentSession(sessionVault, started)
     saveDeviceId(localStorage, started)
     workerAccounts.set(started.userId, started)
-    if (!isListeningToWorker) {
-      isListeningToWorker = true
-      probeWorkerOnShow(
-        shared.control,
-        () =>
-          [...workerAccounts.values()].filter(
-            each => stops.has(each.userId) && !leaving.has(each.userId)
-          ),
-        onStoreClosed
-      )
-      shared.control.subscribeEvents((userId, event) => {
-        if (event === 'started') {
-          void joinStartedElsewhere(config, userId)
-          return
-        }
-        const account = workerAccounts.get(userId)
-        if (account) void onSessionEvent(config, account, event)
-      })
-    }
     matrix = shared.servicesOf(started.userId)
   } else {
     const isOwner = await holdTabLock(credentials, steal)

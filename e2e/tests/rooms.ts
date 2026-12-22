@@ -37,6 +37,19 @@ export async function login(user: string): Promise<string> {
   return json.access_token as string
 }
 
+export async function downloadMedia(
+  user: string,
+  mxc: string
+): Promise<Uint8Array> {
+  const response = await fetch(
+    `${HOMESERVER}/_matrix/client/v1/media/download/${mxc.replace('mxc://', '')}`,
+    { headers: { authorization: `Bearer ${await login(user)}` } }
+  )
+  if (!response.ok)
+    throw new Error(`download ${mxc}: ${String(response.status)}`)
+  return new Uint8Array(await response.arrayBuffer())
+}
+
 let sequence = 0
 async function send(
   token: string,

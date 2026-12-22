@@ -80,6 +80,9 @@ test('the time of a recording, of a voice message and of an audio file keeps its
   await screen.getByTestId('composer-voice').click()
   await pause(1500)
   await expect(screen.getByTestId('voice-elapsed')).toContainText('0:0')
+  await expect(screen.getByTestId('voice-elapsed')).not.toContainText(
+    'Recording'
+  )
   expect(await figuresOf({ app, browser, screen }, 'voice-elapsed')).toContain(
     'tabular-nums'
   )

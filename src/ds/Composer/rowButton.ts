@@ -1,3 +1,5 @@
+import { createContext, useContext } from 'react'
+
 import { Plus } from '@linagora/twake-icons'
 import { useMediaQuery, useTheme, type Theme } from '@linagora/twake-mui'
 
@@ -64,9 +66,17 @@ export function useAttachLook(layout: ComposerLayout): {
   }
 }
 
-export function useIsPhone(): boolean {
+export const PhoneSizedArea = createContext(false)
+
+export function useIsRealPhone(): boolean {
   const theme = useTheme()
   return useMediaQuery(theme.breakpoints.down('md'))
+}
+
+export function useIsPhone(): boolean {
+  const isRealPhone = useIsRealPhone()
+  const isPhoneSized = useContext(PhoneSizedArea)
+  return isRealPhone || isPhoneSized
 }
 
 export function useRowColor(): 'text.primary' | 'text.secondary' {

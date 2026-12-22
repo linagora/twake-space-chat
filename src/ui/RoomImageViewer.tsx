@@ -13,7 +13,11 @@ import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'
 import { downloadAttachment } from './downloadAttachment'
 import { sharedContentQuery } from './queries'
-import { useAttachmentPreview, useVideoPoster } from './useAttachmentPreview'
+import {
+  useAttachmentPreviewResult,
+  useVideoPoster,
+  type PreviewFailure
+} from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 
 interface GalleryImage {
@@ -148,32 +152,37 @@ function isStreamOff(attachment: Attachment, fallback: Fallback): boolean {
 }
 
 function reportUnplayable(
-  attachment: Attachment,
+  mimeType: string,
   operation: 'play' | 'download',
-  failure?: { code?: number; message?: string }
+  failure?: { code?: number; message?: string },
+  errorClass = failure?.code !== undefined
+    ? `MEDIA_ERR_${String(failure.code)}`
+    : undefined
 ): void {
   // Never the file name: it is the user's content.
-  const detail = [failure?.message, attachment.mimeType].filter(Boolean)
+  const detail = [failure?.message, mimeType].filter(Boolean)
   reportDiagnostic(
     new Error(`video ${operation} failed: ${detail.join(' ')}`),
     {
       area: 'video',
       operation,
-      ...(failure?.code !== undefined && {
-        cause: { errorClass: `MEDIA_ERR_${String(failure.code)}` }
-      })
+      ...(errorClass !== undefined && { cause: { errorClass } })
     }
   )
 }
 
 function useReportFailedDownload(
-  src: string | null | undefined,
+  failure: PreviewFailure | undefined,
   attachment: Attachment
 ): void {
-  const isFailed = src === null && attachment.kind === 'video'
+  // Keyed on the mime type, not the attachment: the shared list may hand the
+  // viewer an equal copy, which must not report the same failure again.
+  const { mimeType, kind } = attachment
   useEffect(() => {
-    if (isFailed) reportUnplayable(attachment, 'download')
-  }, [isFailed, attachment])
+    if (failure && kind === 'video') {
+      reportUnplayable(mimeType, 'download', undefined, failure)
+    }
+  }, [failure, kind, mimeType])
 }
 
 /** Logs and reports a playback failure, and returns the fallback to try next. */
@@ -189,7 +198,7 @@ function nextFallback(
     stream: !isFile(src)
   })
   if (!isFile(src)) return { isStreamOff: true, isUnplayable: false }
-  reportUnplayable(attachment, 'play', player.error ?? undefined)
+  reportUnplayable(attachment.mimeType, 'play', player.error ?? undefined)
   return { ...fallback, isUnplayable: true }
 }
 
@@ -201,7 +210,7 @@ function useShownMedia(
   const { t } = useI18n()
   const [failures, setFailures] = useState<Record<string, Fallback>>({})
   const fallback = failures[item.messageId] ?? NO_FALLBACK
-  const src = useAttachmentPreview(
+  const { src, failure } = useAttachmentPreviewResult(
     roomId,
     item.messageId,
     item.attachment,
@@ -209,7 +218,7 @@ function useShownMedia(
     isStreamOff(item.attachment, fallback)
   )
   const poster = useVideoPoster(roomId, item.messageId, item.attachment)
-  useReportFailedDownload(src, item.attachment)
+  useReportFailedDownload(failure, item.attachment)
   if (item.attachment.kind !== 'video') return { src, video: undefined }
   return {
     src,

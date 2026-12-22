@@ -3642,15 +3642,6 @@ Clément asked for usage statistics of the assistant (messages exchanged per use
 - **Matrix spec** (D418): not concerned, analytics only.
 - `src/adapters/analytics/HttpAnalytics.ts`, `src/ui/QuestionAnswers.tsx`, `src/ui/AssistantQuestionHost.tsx`, `src/application/useCases/assistant.ts`, `src/application/analytics/events.ts`; `docs/analytics.md`, `docs/assistant-analytics-plan.md`.
 
-## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
-
-- **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.
-- **Now**: the job `test` runs `jest --shard=N/8` on eight runners beside `check`, which keeps the rest. The image waits for both. The limit of both jobs is 20 minutes.
-- **Unchanged**: every spec file runs, once. A pull request still runs the lint alone (D412).
-- **Risk**: nine runners at once, shared with the other repositories.
-- **Matrix spec** (D418): not concerned, CI only.
-- `.github/workflows/ci.yml`.
-
 ## D884. A pull request runs ESLint on its changed files alone (asked by Clément, 2026-12-03; updates D412, D541)
 
 Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request. Tried on Oxlint 1.93.0 and given up: it has no equivalent of `eslint-suppressions.json` (D582), and it ignores the 118 `eslint-disable` comments of `no-restricted-syntax` once the rule comes from a JS plugin.
@@ -3723,9 +3714,9 @@ only asked for after that sign-in.
 Clément: the presence dots must show a moon when Do not disturb is on, and the Matrix status must follow it.
 
 - **Published**: while the master rule is on (D652), the presence is `unavailable` (the status text kept) and the profile field `app.twake.chat.do_not_disturb` is `true` (MSC4133, stable in Matrix spec v1.16: `setExtendedProfileProperty`). Off: the field is deleted and the presence goes back to online if it was Do not disturb. `watchDoNotDisturbPresence` (`ChatApp.profile`, run by `LiveUpdates`) reads the rule at start and follows it, so a reload, another device or quiet hours (D764) keep the presence right.
-- **Read**: only for a person whose presence is `unavailable`: one more GET of the field for them alone. Online or offline: no moon, no GET. The poll compares the moon too.
+- **Read**: only for a person whose presence is `unavailable`: one more GET, of their whole profile (`getExtendedProfile`), for them alone: the SDK keeps a single field it has read and never asks again, and a missing field answers 404. Online or offline: no moon, no GET. The poll compares the moon too.
 - **Matrix spec** (D418): a custom field under `app.twake.chat.*` of a stable MSC4133 route, no new event type.
-- **Risk**: the field is not pushed, the others read it on the presence poll (up to a minute); a server without MSC4133, or a refused read, shows no moon (away only).
+- **Risk**: the field is not pushed, the others read it on the presence poll (up to a minute); a server without MSC4133, or a refused read (403, 404), shows no moon (away only); a passing error keeps the last answer.
 - `src/adapters/matrix/MatrixPresence.ts`, `doNotDisturbField.ts`, `src/application/useCases/doNotDisturbPresence.ts`.
 
 ## D896. Anyone lists a room in the directory, no public web page by default (decided by Clément, 2026-12-04; reverses the creation rule of D178 and « the page and the directory go together » of D388)
@@ -3922,15 +3913,6 @@ Mac, the banner of the second replaces the first after about 1 s.
   specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).
 
 
-## D911. The typecheck runs on a GitHub runner (asked by Clément, 2026-12-09; updates D881)
-
-- **Was**: `npm run typecheck` ran in `check`, on a `linagora` runner (2 GiB in all, heap capped at 1536 MB). On 2026-12-09 `tsc` ran out of heap there (it needs about 1.55 GB): no image, no deploy.
-- **Now**: a job `typecheck` runs it on `ubuntu-latest` (16 GB, free for a public repository); the image waits for it too. Still nightly, by hand or for a tag, never on a pull request (D411).
-- **Why not more heap**: no more memory on `linagora` (Romain, 2026-10-27), and a heap near 2 GiB gets the runner's process killed (exit 137).
-- **Risk**: depends on GitHub-hosted runners, and on the repository staying public.
-- **Matrix spec** (D418): not concerned, CI only.
-- `.github/workflows/ci.yml`.
-
 ## D912. Initial JavaScript budget at 660 kB (decided by Clément, 2026-12-09; updates D644)
 
 - **Was**: 650 kB gzip (D644), to go back to 640 once code left the first page.
@@ -4054,16 +4036,6 @@ Decided in a meeting with the assistant team: the side panel is Twake Assistant,
 - **Risk**: a message may hold instructions for the model; it has no tool, and nothing is sent without a click of the user.
 - `src/domain/roomTranscript.ts`, `src/application/useCases/openAssistantPanel.ts`, `src/adapters/assistant/TwakeAssistantPanel.ts`, `src/ui/AssistantPanel.tsx`; `e2e/tests/assistant-panel.e2e.ts` (nightly).
 
-## D935. A pull request also runs the typecheck and the size budgets (asked by Clément, 2026-12-15; updates D412, D922)
-
-A type error and a budget over its limit were found only at night and held `main` red (#1684, 9c68821d) while D922 kept them off pull requests.
-
-- **Now**: the `typecheck` job of `ci.yml` runs on a pull request too, and a `budget` job builds and checks the budgets there; both on a GitHub runner (D911): the 2 GiB `linagora` runners cannot hold tsc or the build.
-- **Unchanged**: the specs of a pull request (D922); the lint (D884); the image at night, by hand and for a tag (D411).
-- **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
-- **Matrix spec** (D418): not concerned, CI only.
-- `.github/workflows/ci.yml`.
-
 ## D937. A Cozy intent frame opens signed in, by a session code of the stack (reported by Clément, 2026-12-15; completes D892)
 
 Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) mints a one-time code with the stack token (`POST /auth/session_code`) and puts it on the address of its service (`?session_code=`): the stack turns it into the session cookie of the app, so the frame never walks the SSO login chain, which cannot finish in a frame (on chat-ng, the first « Summarise the thread » ended in a browser page). A refused code leaves the frame as before. Matrix spec (D418): not concerned.
@@ -4125,7 +4097,7 @@ People hand the token of their own account to an AI agent, which then reads the 
 - **Why**: the composer A/B test (step 2 of 4) keeps two composers: Modern (`new`, unchanged, D675) and Compact. Classic is removed everywhere, code, locales and specs.
 - **Setting**: `ComposerStyle` and `ComposerLayout` are `new` | `compact`; labels « Modern » / « Compact » (Settings and the first-run dialog). A stored `classic`, or any unknown value, reads as `new`, in the adapter and in the fake (D446). Analytics: `composer_style_changed` and `settings_snapshot` value `new` | `compact`.
 - **Shape (from 769 px)**: one row. « + » (46 px round, as tall as the field, `primary.light`, a plain 16 px plus: `primary.main`, the contrast text of the theme in dark) 8 px, a pill field (46 px high, radius 24 px at every height, D960; 1 px `divider` border, placeholder « Message ») holding Scribe, « Aa » and the smiley (32 px, at its right, at the bottom), 8 px, then the microphone while empty or Send (46 px round, `primary.main`; the three round buttons are as tall as the one-row field, in both densities: Clément, 2026-12-17, `COMPACT_FIELD`). The field grows to about 180 px, then scrolls; the buttons stay at the bottom.
-- **Second row**: « Aa » (the formats, then the eye of the Markdown preview at their end) or the Scribe (its options) opens as a row inside the field box, above the input line and a 1 px divider, one at a time; Escape folds it; the icons of the field never move; the opened icon is `primary.main` at 12% (designers' `#E3F1FF`). Colours come from the theme (D245): `#D2E9FF` is `primary.light`, `#0A84FF` is `primary.main`, `#E3F1FF` is `alpha(primary.main, 0.12)`.
+- **Second row**: « Aa » (the formats, then the eye of the Markdown preview at their end) or the Scribe (its options) opens as a row inside the field box, above the input line and a 1 px divider, one at a time; Escape folds it; the row is 41 px whatever it holds, the hint too, so a change of tool changes its content alone (Clément, 2026-12-21); the icons of the field never move; the opened icon is `primary.main` at 12% (designers' `#E3F1FF`). Colours come from the theme (D245): `#D2E9FF` is `primary.light`, `#0A84FF` is `primary.main`, `#E3F1FF` is `alpha(primary.main, 0.12)`.
 - **Scribe**: its icon plays `anim-scribe.json` on hover (`AssistantIcon`, not with reduced motion). On an empty field it stays enabled, says « Write a message first » (`scribe.emptyHint`) for 3 s, opens nothing and calls nothing.
 - **Phone**: below 769 px Compact draws the Modern phone composer (D906, one row until used); `effectiveLayout` (`ds/Composer/types.ts`) decides it in `Composer` alone. Compact floats over the conversation as Modern, at every width (D930).
 - **No voice yet**: the round button stays, Send disabled while empty, with no voice (no jump). The reply and the file tiles sit inside the box, above the input line.
@@ -4248,3 +4220,22 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - **Risk**: same as D950 (not inside Twake Space, not with blocked storage). A user who keeps Compact still has to click « Done ».
 - **Matrix spec** (D418): not concerned, the account data is unchanged.
 - `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PersonalizeSteps.tsx`; spec `PersonalizeDialog.spec.tsx`; e2e `flows.ts`.
+
+## D964. A video leaves with its index first (asked by Clément, 2026-12-21; completes D526)
+
+- The homeserver ignores `Range`: a `.mov` or `.mp4` whose `moov` follows its media plays only once downloaded whole. `uploadAttachment` moves it first, no re-encoding, in a clear room only. In any doubt the file leaves unchanged. Videos already sent stay slow.
+- **Matrix spec** (D418): not concerned.
+- `src/domain/videoIndex.ts`.
+
+## D965. The CI is one job on a GitHub runner (asked by Clément, 2026-12-21; updates D922, reverses D881, D882, D911, D935)
+
+The `linagora` runners are shared by the organisation: in seven days this repository sent them about 2,480 CI jobs, 235 hours, up to 37 at once. Each push of a pull request took nine, and each of the nine installed the project again to run one spec file at a time.
+
+- **Now**: the job `check` of `ci.yml` installs once, on `ubuntu-latest` (4 cores, free for a public repository), and runs the lint, knip, the audits, the typecheck, the build, the budgets and the specs. `image` alone, at night, by hand or for a tag, stays on `linagora`.
+- **Unchanged**: every check, and which specs a pull request plays (D922). The specs now hold the merge back: `check` is the only required status, and they were outside it.
+- **Faster specs**: `patches/jsdom+26.1.0.patch` skips the CSS rules made for a class that neither an element nor its ancestors have (`ByRole` queries: half the CPU time of `RoomsScreen.threadEscape.spec`, 66 s to 34 s; on the 1,047 spec files, no rule left out that jsdom would have matched); `src/test/mediaCannotDecode.ts` fails a media probe at once, where each test waited the real 10 s; the held-messages specs draw a light bubble (150 s of CPU to 8 s, ten planted bugs still caught).
+- **No Jest cache**: 656 s without, 666 s with.
+- **One job, not several**: the organisation shares 20 GitHub-hosted jobs at once (free plan).
+- **Risk**: depends on GitHub-hosted runners and on the repository staying public.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`, `scripts/test-changed.sh`; spec `ciRunners.spec.ts`.

@@ -287,7 +287,7 @@ function useRoomThreads(
   isCreate: boolean,
   searchParams: URLSearchParams,
   setSearchParams: SetURLSearchParams,
-  { onThread, expandedThread }: RoomScreenProps
+  { onThread, expandedThread, onRoomShown }: RoomScreenProps
 ): {
   openThread: (threadId: string, input?: InputMethod, eventId?: string) => void
   shownThread: ExpandedThread | null
@@ -319,12 +319,19 @@ function useRoomThreads(
   }, [threadId])
   const shownThread =
     expandedThread?.thread.roomId === id && !isCreate ? expandedThread : null
-  const collapseThread = useEffectEvent(() => {
-    expandedThread?.onCollapse()
-  })
   useEffect(() => {
-    if (expandedThread && !shownThread) collapseThread()
-  }, [expandedThread, shownThread])
+    onRoomShown(isCreate ? null : id)
+    return () => {
+      onRoomShown(null)
+    }
+  }, [id, isCreate, onRoomShown])
+  const collapseThreadOfAnotherRoom = useEffectEvent(() => {
+    if (expandedThread && !shownThread) expandedThread.onCollapse()
+  })
+  // On leaving only: a thread expanded from another room is on its way to its room.
+  useEffect(() => {
+    collapseThreadOfAnotherRoom()
+  }, [id, isCreate])
   return {
     openThread,
     shownThread,
@@ -477,6 +484,7 @@ interface RoomScreenProps {
   intentActions?: ReactElement
   onThread: (thread: OpenThread) => void
   expandedThread: ExpandedThread | null
+  onRoomShown: (roomId: string | null) => void
 }
 
 function shellForRoom(
@@ -580,6 +588,15 @@ function frameRoomOf(path: string): string {
   return safeDecode(id) ?? id
 }
 
+function useIsOutsideFrame(
+  isInEmbed: boolean,
+  embedPath: string
+): (roomId: string) => boolean {
+  const frameRoom = frameRoomOf(embedPath)
+  const shownRoom = useShownRoomId(frameRoom, true)
+  return roomId => isInEmbed && roomId !== frameRoom && roomId !== shownRoom
+}
+
 function StayInFrame({ back }: { back: string }): null {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
@@ -623,26 +640,14 @@ function ActivityRoute(): ReactElement {
   )
 }
 
-function EmbedRoomRoute({
-  onThread,
-  expandedThread
-}: {
-  onThread: (thread: OpenThread) => void
-  expandedThread: ExpandedThread | null
-}): ReactElement {
+function EmbedRoomRoute(room: RoomScreenProps): ReactElement {
   const { roomId } = useParams()
   const [searchParams] = useSearchParams()
   const kind = searchParams.get('create')
   const labels = useShellLabels()
   if (kind !== null && roomId !== undefined)
     return <CreateRoomScreen labels={labels} kind={kind} parentId={roomId} />
-  return (
-    <RoomScreen
-      isEmbedded
-      onThread={onThread}
-      expandedThread={expandedThread}
-    />
-  )
+  return <RoomScreen {...room} isEmbedded />
 }
 
 function CreateRoute(): ReactElement {
@@ -866,15 +871,33 @@ export function RoomsScreen({
     })
   }
   useRoomsScreenKeys(threads, closeThread)
-  const goToMessage = (
+  const openMessage = (
     roomId: string,
     eventId: string,
     inThreadId?: string
   ): void => {
-    setExpanded(null)
     const thread = inThreadId ? `thread=${encodeURIComponent(inThreadId)}&` : ''
     void navigate(
       `/rooms/${encodeURIComponent(roomId)}?${thread}event=${encodeURIComponent(eventId)}`
+    )
+  }
+  const goToMessage: typeof openMessage = (roomId, eventId, inThreadId) => {
+    setExpanded(null)
+    openMessage(roomId, eventId, inThreadId)
+  }
+  const roomShown = useRef<string | null>(null)
+  const showRoom = useCallback((roomId: string | null): void => {
+    roomShown.current = roomId
+  }, [])
+  const isOutsideFrame = useIsOutsideFrame(isInEmbed, lastEmbedPath.current)
+  // The tab opened for a room outside the frame has no window of the thread.
+  const expand = (thread: OpenThread): void => {
+    setExpanded(thread)
+    if (thread.roomId === roomShown.current) return
+    openMessage(
+      thread.roomId,
+      thread.threadId,
+      isOutsideFrame(thread.roomId) ? thread.threadId : undefined
     )
   }
   const renderThread = (thread: OpenThread): ReactElement => (
@@ -892,7 +915,8 @@ export function RoomsScreen({
       }
       isExpanded={thread.isExpanded}
       onToggleExpanded={() => {
-        setExpanded(thread.isExpanded ? null : thread)
+        if (thread.isExpanded) setExpanded(null)
+        else expand(thread)
       }}
       onToggleFolded={() => {
         toggleFolded(thread)
@@ -945,9 +969,12 @@ export function RoomsScreen({
   )
   const expandedOne = threads.find(thread => thread.isExpanded)
   const isRoomRoute = /^(\/embed)?\/rooms\//.test(location.pathname)
-  useEffect(() => {
+  const collapseOutsideRooms = useEffectEvent(() => {
     if (expandedOne && !isRoomRoute) setExpanded(null)
-  }, [expandedOne, isRoomRoute, setExpanded])
+  })
+  useEffect(() => {
+    collapseOutsideRooms()
+  }, [isRoomRoute])
   const expandedThread: ExpandedThread | null = expandedOne
     ? {
         thread: expandedOne,
@@ -983,6 +1010,7 @@ export function RoomsScreen({
           intentActions={intentRoom.actions}
           onThread={openThread}
           expandedThread={expandedThread}
+          onRoomShown={showRoom}
         />
       ) : embedEntry !== null && !isPathEmbedded ? (
         <StayInFrame back={lastEmbedPath.current} />
@@ -994,6 +1022,7 @@ export function RoomsScreen({
               <RoomScreen
                 onThread={openThread}
                 expandedThread={expandedThread}
+                onRoomShown={showRoom}
               />
             }
           />
@@ -1006,6 +1035,7 @@ export function RoomsScreen({
                 <EmbedRoomRoute
                   onThread={openThread}
                   expandedThread={expandedThread}
+                  onRoomShown={showRoom}
                 />
               </>
             }

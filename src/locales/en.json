@@ -1942,6 +1942,7 @@
     "newPost": "New post",
     "filters": "Filter the posts",
     "sorts": "Sort the posts",
+    "hideDone": "Hide done",
     "filter": {
       "all": "All",
       "bug": "Bug",

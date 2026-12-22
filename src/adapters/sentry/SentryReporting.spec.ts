@@ -129,6 +129,41 @@ describe('startSentry', () => {
     expect(sent).not.toHaveProperty('user')
   })
 
+  describe('an unhandled rejection of an account the worker no longer runs', () => {
+    const rejection = (message: string): object => ({
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value: message,
+            mechanism: { type: 'onunhandledrejection', handled: false }
+          }
+        ]
+      }
+    })
+    const beforeSend = (): ((event: object) => object | null) => {
+      startSentry(options)
+      return jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+        event: object
+      ) => object | null
+    }
+
+    it('is not sent as an event: the page reloads', () => {
+      expect(beforeSend()(rejection('account_not_running'))).toBeNull()
+    })
+
+    it('is sent when the message only starts with it', () => {
+      expect(
+        beforeSend()(rejection('account_not_running: more'))
+      ).not.toBeNull()
+    })
+
+    it('is sent for any other error, an unknown rpc port included', () => {
+      expect(beforeSend()(rejection('rpc: no rooms.list'))).not.toBeNull()
+      expect(beforeSend()(rejection('something else'))).not.toBeNull()
+    })
+  })
+
   it('sends no Matrix id nor token from the messages, breadcrumbs and headers of an error', () => {
     startSentry(options)
     const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
