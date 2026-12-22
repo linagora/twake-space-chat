@@ -45,7 +45,9 @@ export function atWidth(width: number): void {
     const max = /max-width:\s*([\d.]+)px/.exec(query)
     return {
       matches:
-        (!min || width >= Number(min[1])) && (!max || width <= Number(max[1])),
+        !query.includes('prefers-reduced-motion') &&
+        (!min || width >= Number(min[1])) &&
+        (!max || width <= Number(max[1])),
       media: query,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,

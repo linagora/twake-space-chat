@@ -106,14 +106,18 @@ const loaders = {
     }))
 }
 
+export function onLoadFailed(error: unknown): void {
+  reportError(error)
+  requestVersionCheck()
+}
+
 export function orLoadFailed<P extends object>(
   load: () => Promise<{ default: ComponentType<P> }>,
   Frame: ComponentType<{ children?: ReactNode }> = Fragment
 ): () => Promise<{ default: ComponentType<P> }> {
   return () =>
     load().catch((error: unknown) => {
-      reportError(error)
-      requestVersionCheck()
+      onLoadFailed(error)
       return {
         default: (({ onClose }: { onClose?: () => void }) => (
           <Frame>

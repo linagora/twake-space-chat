@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { type Fixtures, openRoom, signIn } from './flows'
 import { bobReadsLastContent, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -11,6 +11,19 @@ afterEach(async ({ browser }) => {
 
 const pause = (ms: number): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, ms))
+
+const paintedPixels = (browser: Fixtures['browser']): Promise<number> =>
+  browser.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-testid="voice-waveform"]'
+    )
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context || canvas.width === 0 || canvas.height === 0) {
+      return 0
+    }
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+    return data.filter((value, at) => at % 4 === 3 && value > 0).length
+  })
 
 test('a user records a voice message, sends it, and plays it', async ({
   app,
@@ -38,6 +51,18 @@ test('a user records a voice message, sends it, and plays it', async ({
   await screen.getByTestId('composer-voice').click()
   await pause(2000)
   await expect(screen.getByTestId('voice-elapsed')).toContainText('0:0')
+  await expect(screen.getByTestId('voice-waveform')).toBeVisible()
+  await expect(screen.getByTestId('voice-halo')).toHaveCount(1)
+  await expect(screen.getByTestId('voice-halo')).toHaveAttribute(
+    'aria-hidden',
+    'true'
+  )
+  expect(await paintedPixels(browser)).toBeGreaterThan(0)
+  await expect(screen.getByTestId('voice-cancel')).toContainText('Cancel')
+  await expect(screen.getByTestId('voice-send').locator('svg')).toHaveAttribute(
+    'width',
+    '24'
+  )
   await expect(screen.getByTestId('voice-send')).toHaveAttribute(
     'aria-label',
     'Send'
