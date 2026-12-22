@@ -17,7 +17,7 @@ interface Server {
   fields: Map<string, unknown>
   profileFails: (error: Error) => void
   sent: Sent[]
-  fieldReads: string[]
+  profileReads: string[]
   fieldWrites: [string, unknown][]
   fieldDeletes: string[]
 }
@@ -26,7 +26,7 @@ function server(): Server {
   const presences = new Map<string, string>()
   const fields = new Map<string, unknown>()
   const sent: Sent[] = []
-  const fieldReads: string[] = []
+  const profileReads: string[] = []
   const fieldWrites: [string, unknown][] = []
   const fieldDeletes: string[] = []
   let failure: Error | null = null
@@ -46,13 +46,17 @@ function server(): Server {
       presences.set(OWN, body.presence)
       return Promise.resolve()
     },
-    getExtendedProfileProperty: (userId: string, key: string) => {
-      fieldReads.push(`${userId}/${key}`)
+    getExtendedProfile: (userId: string) => {
+      profileReads.push(userId)
       const refused = guard()
       if (refused) return refused
-      return fields.has(`${userId}/${key}`)
-        ? Promise.resolve(fields.get(`${userId}/${key}`))
-        : Promise.reject(new MatrixError({ errcode: 'M_NOT_FOUND' }, 404))
+      const own = [...fields]
+        .filter(([path]) => path.startsWith(`${userId}/`))
+        .map(([path, value]) => [path.slice(userId.length + 1), value])
+      return Promise.resolve({
+        displayname: 'Bob',
+        ...Object.fromEntries(own)
+      })
     },
     setExtendedProfileProperty: (key: string, value: unknown) => {
       fieldWrites.push([key, value])
@@ -77,7 +81,7 @@ function server(): Server {
       failure = error
     },
     sent,
-    fieldReads,
+    profileReads,
     fieldWrites,
     fieldDeletes
   }
@@ -97,11 +101,12 @@ describe('MatrixPresence, reading Do not disturb of a person', () => {
     expect(await dndOf(s, BOB)).toBe(true)
   })
 
-  it('does not say it for a person who is away and has no field (404)', async () => {
+  it('does not say it for a person who is away and has no field', async () => {
     const s = server()
     s.presences.set(BOB, 'unavailable')
 
     expect(await dndOf(s, BOB)).toBe(false)
+    expect(s.profileReads).toEqual([BOB])
   })
 
   it('does not say it, and does not throw, when the profile cannot be read', async () => {
@@ -111,6 +116,7 @@ describe('MatrixPresence, reading Do not disturb of a person', () => {
     s.profileFails(new MatrixError({ errcode: 'M_UNKNOWN' }, 500))
 
     expect(await dndOf(s, BOB)).toBe(false)
+    expect(s.profileReads).toEqual([BOB])
   })
 
   it('does not say it when the field is not true', async () => {
@@ -119,17 +125,18 @@ describe('MatrixPresence, reading Do not disturb of a person', () => {
     s.fields.set(`${BOB}/${FIELD}`, 'yes')
 
     expect(await dndOf(s, BOB)).toBe(false)
+    expect(s.profileReads).toEqual([BOB])
   })
 
   it.each(['online', 'offline'])(
-    'does not read the field of a person who is %s, and does not say it',
+    'does not read the profile of a person who is %s, and does not say it',
     async presence => {
       const s = server()
       s.presences.set(BOB, presence)
       s.fields.set(`${BOB}/${FIELD}`, true)
 
       expect(await dndOf(s, BOB)).toBe(false)
-      expect(s.fieldReads).toEqual([])
+      expect(s.profileReads).toEqual([])
     }
   )
 })

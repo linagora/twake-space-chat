@@ -8,9 +8,10 @@ export async function readDoNotDisturb(
   userId: string
 ): Promise<boolean> {
   try {
-    return (await client.getExtendedProfileProperty(userId, FIELD)) === true
+    const profile = await client.getExtendedProfile(userId)
+    return profile[FIELD] === true
   } catch (error) {
-    ignoreExpected(error, 'no field (404), or a server without MSC4133')
+    ignoreExpected(error, 'no profile (404), or a server without MSC4133')
     return false
   }
 }
