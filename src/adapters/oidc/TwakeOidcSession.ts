@@ -11,7 +11,7 @@ import {
   type AuthConfig
 } from '@linagora/twake-oidc'
 
-import { ignoreExpected } from '@/domain/expected'
+import { expected, ignoreExpected } from '@/domain/expected'
 
 export interface TwakeOidcSession {
   getAuthorizationHeader: () => Promise<string | null>
@@ -19,6 +19,7 @@ export interface TwakeOidcSession {
   startLogin: () => Promise<void>
   startLoginInPopup: () => Promise<void>
   startLoginSilently: () => Promise<void>
+  silentLoginPending: () => Promise<void>
   completeLogin: () => Promise<{ returnTo: string } | null>
   isAuthenticated: () => boolean
   getSubject: () => string | null
@@ -114,6 +115,12 @@ export function createTwakeOidcSession(
     remember(tokenSet, userinfo)
   }
 
+  let silent: Promise<void> | null = null
+  const startLoginSilently = (): Promise<void> =>
+    (silent ??= loginThrough(signInInFrame, 'none').finally(() => {
+      silent = null
+    }))
+
   return {
     getAuthorizationHeader: () => {
       const token = getAccessToken()
@@ -125,7 +132,10 @@ export function createTwakeOidcSession(
     },
     startLogin: isPopupOnly ? () => loginThrough(signInInPopup) : startLogin,
     startLoginInPopup: () => loginThrough(signInInPopup),
-    startLoginSilently: () => loginThrough(signInInFrame, 'none'),
+    startLoginSilently,
+    silentLoginPending: () =>
+      silent?.catch(expected('the caller of the sign-in reports it')) ??
+      Promise.resolve(),
     completeLogin: async () => {
       const result = await completeLogin()
       if (!result) return null

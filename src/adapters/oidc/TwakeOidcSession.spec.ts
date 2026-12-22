@@ -63,6 +63,28 @@ describe('createTwakeOidcSession', () => {
     spy.mockRestore()
   })
 
+  it('opens one silent frame for concurrent calls, and tries again after a failure', async () => {
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
+    frame.mockReset()
+    let fail: (error: Error) => void = () => undefined
+    frame.mockReturnValueOnce(
+      new Promise<URL>((_resolve, reject) => {
+        fail = reject
+      })
+    )
+
+    const first = session.startLoginSilently()
+    const second = session.startLoginSilently()
+    expect(frame).toHaveBeenCalledTimes(1)
+    fail(new Error('login_required'))
+    await expect(first).rejects.toThrow('login_required')
+    await expect(second).rejects.toThrow('login_required')
+
+    frame.mockRejectedValueOnce(new Error('login_required'))
+    await expect(session.startLoginSilently()).rejects.toThrow()
+    expect(frame).toHaveBeenCalledTimes(2)
+  })
+
   it('configures the package with the given settings', () => {
     createTwakeOidcSession(CONFIG, popup, frame)
 

@@ -1,8 +1,13 @@
 /** @jest-environment jsdom */
-import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import {
+  readDeviceId,
+  type MatrixCredentials
+} from '@/adapters/matrix/matrixLogin'
+import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { type AppConfig } from './config'
 import { type SharedSessionEvent } from './matrixWorker'
+import { type SessionState } from './sessionMachine'
 
 const HS = 'https://hs.test'
 const credentials = (name: string): MatrixCredentials => ({
@@ -12,10 +17,15 @@ const credentials = (name: string): MatrixCredentials => ({
   accessToken: `t${name}`
 })
 const A = credentials('a')
+const B = credentials('b')
 
 type Listener = (userId: string, event: SharedSessionEvent) => void
 let listener: Listener | null = null
 let stored: MatrixCredentials[] = []
+let startedElsewhere: MatrixCredentials[] = []
+let rendered: SessionState[] = []
+let silentLogin: Promise<void> | null = null
+const replaced = jest.fn()
 let hasSharedWorker = true
 const reload = jest.fn()
 let starts = 0
@@ -52,7 +62,7 @@ jest.mock('./sharedSession', () => ({
       ? {
           control: {
             running: () => {
-              return answer(stored)
+              return answer([...stored, ...startedElsewhere])
             },
             probe: () => answer(true),
             stopAll: () => answer(undefined),
@@ -97,7 +107,9 @@ jest.mock('./reloadPage', () => ({
 }))
 jest.mock('./navigatePage', () => ({
   assignPage: () => undefined,
-  replacePage: () => undefined
+  replacePage: (url: string) => {
+    replaced(url)
+  }
 }))
 jest.mock('./wireChatApp', () => ({
   wireChatApp: () => ({
@@ -118,7 +130,13 @@ jest.mock('./wireChatApp', () => ({
 jest.mock('./twakeSso', () => ({
   completeTwakeSso: () => Promise.resolve(),
   signInTwakeSso: () => () => Promise.resolve(false),
-  twakeSsoOf: () => null,
+  twakeSsoOf: () =>
+    silentLogin && {
+      isAuthenticated: () => false,
+      getSubject: () => null,
+      getEmail: () => null,
+      silentLoginPending: () => silentLogin
+    },
   platformOf: () => null,
   twakeSsoAsked: () => Promise.resolve()
 }))
@@ -132,11 +150,20 @@ jest.mock('@/adapters/matrix/persistentSession', () => ({
   STORE_KEY_UNREADABLE: 'unreadable',
   indexedDbSessionVault: () => ({}),
   readPersistentSessions: () =>
-    Promise.resolve({ accounts: stored, active: stored[0]?.userId ?? null }),
-  forgetPersistentSession: () => Promise.resolve(),
-  storePersistentSession: () =>
+    Promise.resolve({
+      accounts: [...stored],
+      active: stored[0]?.userId ?? null
+    }),
+  forgetPersistentSession: (_vault: unknown, userId: string) => {
+    stored = stored.filter(each => each.userId !== userId)
+    return Promise.resolve()
+  },
+  storePersistentSession: (_vault: unknown, added: MatrixCredentials) =>
     new Promise<void>(resolve => {
-      release = resolve
+      release = () => {
+        stored = [...stored.filter(each => each.userId !== added.userId), added]
+        resolve()
+      }
     }),
   saveActiveSession: () => Promise.resolve()
 }))
@@ -155,6 +182,9 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   stored = [A]
+  startedElsewhere = []
+  rendered = []
+  silentLogin = null
   hasSharedWorker = true
   workerAnswers = 'at-once'
   starts = 0
@@ -176,9 +206,17 @@ async function bootWhileStartingIsNotDone(): Promise<
   jest.resetModules()
   process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
   const { render, act } = await import('@testing-library/react')
-  const { SessionProvider } = await import('./session')
+  const { SessionProvider, useSession } = await import('./session')
+  function Watch(): null {
+    rendered.push(useSession().state)
+    return null
+  }
   act(() => {
-    render(<SessionProvider config={config}>{null}</SessionProvider>)
+    render(
+      <SessionProvider config={config}>
+        <Watch />
+      </SessionProvider>
+    )
   })
   const later = async (ms: number): Promise<void> => {
     await act(async () => {
@@ -209,5 +247,122 @@ describe('the worker ends the account while the page is still starting it', () =
     await later(SECOND)
 
     expect(starts).toBe(1)
+  })
+})
+
+const stateOnScreen = (): SessionState | undefined => rendered.at(-1)
+const idsOf = (state: SessionState | undefined): string[] =>
+  state?.status === 'ready' ? state.accounts.map(each => each.userId) : []
+const keptAccounts = (): string[] => stored.map(each => each.userId)
+const deviceKept = (who: MatrixCredentials): string | null =>
+  readDeviceId(localStorage, who)
+const flag = (key: 'sessionEnded' | 'noAutoSignIn'): string | null =>
+  sessionStorage.getItem(STORAGE_KEYS[key])
+
+async function settleStart(
+  later: (ms: number) => Promise<void>
+): Promise<void> {
+  release()
+  await later(SECOND)
+}
+
+describe('the server ends the only account while the page is still starting it', () => {
+  it.each([
+    ['hard', '1'],
+    ['signed-out', null]
+  ] as const)(
+    'forgets it and its device after a %s end, and leaves the page for home once the start settles',
+    async (reason, sessionEnded) => {
+      const later = await bootWhileStartingIsNotDone()
+
+      listener?.(A.userId, reason)
+      await later(SECOND)
+      await settleStart(later)
+
+      expect(keptAccounts()).toEqual([])
+      expect(deviceKept(A)).toBeNull()
+      expect(flag('sessionEnded')).toBe(sessionEnded)
+      expect(flag('noAutoSignIn')).toBe('1')
+      expect(replaced).not.toHaveBeenCalled()
+    }
+  )
+
+  it('sends it to the SSO again after a soft end, on the same device', async () => {
+    const later = await bootWhileStartingIsNotDone()
+
+    listener?.(A.userId, 'soft')
+    await later(SECOND)
+    await settleStart(later)
+
+    expect(keptAccounts()).toEqual([])
+    expect(deviceKept(A)).toBe(A.deviceId)
+    expect(replaced).toHaveBeenCalledTimes(1)
+    expect(replaced).toHaveBeenCalledWith(expect.stringContaining(HS))
+    expect(flag('sessionEnded')).toBeNull()
+  })
+
+  it('is not lost on /intents, while the page still waits for the silent sign-in', async () => {
+    window.history.pushState(null, '', '/intents')
+    let settleSignIn: () => void = () => undefined
+    silentLogin = new Promise<void>(resolve => {
+      settleSignIn = resolve
+    })
+    const later = await bootWhileStartingIsNotDone()
+    await settleStart(later)
+
+    listener?.(A.userId, 'hard')
+    await later(SECOND)
+    settleSignIn()
+    await later(SECOND)
+    window.history.pushState(null, '', '/')
+
+    expect(keptAccounts()).toEqual([])
+    expect(flag('sessionEnded')).toBe('1')
+  })
+})
+
+describe('the server ends one of two accounts while the page is still starting it', () => {
+  it.each([
+    ['first', A, B],
+    ['second', B, A]
+  ])(
+    'drops the %s one and keeps the other ready, with no sign-in page',
+    async (_position, ended, other) => {
+      stored = [A, B]
+      const later = await bootWhileStartingIsNotDone()
+      if (ended === B) await settleStart(later)
+
+      listener?.(ended.userId, 'hard')
+      await later(SECOND)
+      await settleStart(later)
+      if (ended === A) await settleStart(later)
+
+      expect(idsOf(stateOnScreen())).toEqual([other.userId])
+      expect(stateOnScreen()).toMatchObject({
+        activeUserId: other.userId,
+        endedUserId: ended.userId
+      })
+      expect(keptAccounts()).toEqual([other.userId])
+      expect(deviceKept(ended)).toBeNull()
+      expect(flag('noAutoSignIn')).toBeNull()
+      expect(replaced).not.toHaveBeenCalled()
+    }
+  )
+
+  it('never shows an account started by another tab and ended during its start here', async () => {
+    const later = await bootWhileStartingIsNotDone()
+    await settleStart(later)
+    startedElsewhere = [B]
+
+    listener?.(B.userId, 'started')
+    await later(SECOND)
+    expect(starts).toBe(2)
+    listener?.(B.userId, 'hard')
+    await later(SECOND)
+    await settleStart(later)
+
+    expect(rendered.flatMap(idsOf)).not.toContain(B.userId)
+    expect(idsOf(stateOnScreen())).toEqual([A.userId])
+    expect(keptAccounts()).toEqual([A.userId])
   })
 })
