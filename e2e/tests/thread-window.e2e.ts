@@ -129,6 +129,44 @@ test('an expanded thread takes the middle column, then goes back to its window',
   await expect(screen.getByTestId('timeline').first()).not.toContainText(answer)
 })
 
+test('a thread window of another room expands into the middle column of its room (#1809)', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  const room = `Window expand away ${stamp}`
+  const other = `Window expand away elsewhere ${stamp}`
+  const reply = `Expand away reply ${stamp}`
+  await createRoom(room, `Window expand away root ${stamp}`, [reply])
+  await createRoom(other, `Expand away elsewhere root ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+  await expect(threadWindow).toContainText(reply, { timeout: 30_000 })
+  await openRoom({ screen }, other)
+
+  await threadWindow.getByRole('button', { name: 'Expand the thread' }).click()
+  await expect(threadWindow).toHaveCount(0)
+  const main = screen.getByRole('main')
+  await expect(main).toContainText(reply)
+  await expect(
+    main.getByRole('button', { name: 'Shrink the thread' })
+  ).toBeVisible()
+
+  await main.getByRole('button', { name: 'Shrink the thread' }).click()
+  await expect(threadWindow).toContainText(reply)
+  await expect(screen.getByTestId('timeline').first()).toContainText(
+    `Window expand away root ${stamp}`,
+    { timeout: 30_000 }
+  )
+})
+
 test('several thread windows stay open side by side, each folding on its own', async ({
   app,
   browser,

@@ -34,11 +34,22 @@ let mockSearch = new URLSearchParams()
 let mockLocationState: unknown = null
 let mockLocationKey = 0
 let mockPushed: string[] = []
+let mockDefersNavigation = false
+let mockPendingNavigation: (() => void) | null = null
 function mockNavigate(
   to: string | number | { pathname?: string; search?: string },
   options?: { state?: unknown }
 ): void {
   if (typeof to === 'number') return
+  if (mockDefersNavigation) {
+    mockPendingNavigation = () => {
+      mockPendingNavigation = null
+      mockDefersNavigation = false
+      mockNavigate(to, options)
+      mockDefersNavigation = true
+    }
+    return
+  }
   if (typeof to === 'string') mockPushed.push(to)
   const [pathname = '', query = ''] =
     typeof to === 'string'
@@ -226,12 +237,14 @@ async function openThread({
   mayPost = true,
   levelPending = false,
   withQuote = false,
-  quoteOf = '$reply'
+  quoteOf = '$reply',
+  alias
 }: {
   mayPost?: boolean
   levelPending?: boolean
   withQuote?: boolean
   quoteOf?: string
+  alias?: string
 } = {}): Promise<Screen> {
   mockPath = `/rooms/${ROOM}`
   mockSearch = new URLSearchParams(`thread=${ROOT}`)
@@ -248,6 +261,7 @@ async function openThread({
       aRoom({
         id: ROOM,
         hasName: true,
+        ...(alias ? { alias } : {}),
         ...(mayPost ? {} : { kind: 'broadcast', postPowerLevel: 50 })
       })
     ],
@@ -343,6 +357,7 @@ let mockLiveUpdate = (): Promise<void> => Promise.resolve()
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
+    mockPendingNavigation?.()
     mockRerender()
     await new Promise(resolve => setTimeout(resolve, 0))
   })
@@ -709,4 +724,133 @@ describe('Going to the room from an expanded thread (D406)', () => {
 
     await expectWindowBesideConversation()
   })
+})
+
+describe('Expanding the window of a thread of another room (#1809)', () => {
+  beforeEach(() => {
+    mockDefersNavigation = true
+  })
+  afterEach(() => {
+    mockDefersNavigation = false
+    mockPendingNavigation = null
+  })
+  const awayAt = async (path: string): Promise<void> => {
+    await openThread()
+    mockPath = path
+    mockSearch = new URLSearchParams()
+    await settle()
+  }
+  const expand = async (): Promise<void> => {
+    fireEvent.click(screen.getByTestId('thread-expand'))
+    await settle()
+    await settle()
+  }
+  const expectExpandedInItsRoom = (): void => {
+    expect(
+      screen.getByRole('button', { name: 'chat.shrinkThread' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'chat.thread' })).toBeNull()
+    expect(screen.queryByRole('log', { name: 'chat.timeline' })).toBeNull()
+    expect(mockPath).toBe(`/rooms/${encodeURIComponent(ROOM)}`)
+  }
+
+  it('opens the room at the root, which the conversation shows once the thread is shrunk', async () => {
+    await awayAt('/rooms/!other:test')
+
+    await expand()
+
+    expect(mockPushed.at(-1)).toBe(
+      `/rooms/${encodeURIComponent(ROOM)}?event=${encodeURIComponent(ROOT)}`
+    )
+  })
+
+  it('names the thread too from a frame of another room, for the tab its room opens in', async () => {
+    await awayAt('/embed/rooms/!other:test')
+
+    await expand()
+
+    expect(mockPushed.at(-1)).toBe(
+      `/rooms/${encodeURIComponent(ROOM)}?thread=${encodeURIComponent(ROOT)}&event=${encodeURIComponent(ROOT)}`
+    )
+  })
+
+  it('opens the room of the thread and shows the thread full screen', async () => {
+    await awayAt('/rooms/!other:test')
+
+    await expand()
+
+    expectExpandedInItsRoom()
+  })
+
+  it('does the same from a screen that is no room', async () => {
+    await awayAt('/activity')
+
+    await expand()
+
+    expectExpandedInItsRoom()
+  })
+
+  it('sends the thread back to its window, beside its room, once shrunk', async () => {
+    await awayAt('/rooms/!other:test')
+    await expand()
+
+    fireEvent.click(screen.getByRole('button', { name: 'chat.shrinkThread' }))
+    await settle()
+
+    expect(screen.getByRole('log', { name: 'chat.timeline' })).toBeTruthy()
+    expect(threadWindow()).toBeTruthy()
+  })
+})
+
+describe('Expanding the window of a thread of the room on screen (#1809)', () => {
+  const expandAt = async (path: string, alias?: string): Promise<void> => {
+    await openThread({ alias })
+    mockPath = path
+    mockSearch = new URLSearchParams()
+    await settle()
+    mockPushed = []
+    fireEvent.click(screen.getByTestId('thread-expand'))
+    await settle()
+    await settle()
+  }
+
+  it('stays on the address of the room when the room is opened by its alias', async () => {
+    await expandAt(
+      `/rooms/${encodeURIComponent('#general:test')}`,
+      '#general:test'
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'chat.shrinkThread' })
+    ).toBeTruthy()
+    expect(mockPushed).toEqual([])
+  })
+
+  it('leaves Create for the room and shows the thread full screen', async () => {
+    await expandAt(`/rooms/${ROOM}/new`)
+
+    expect(
+      screen.getByRole('button', { name: 'chat.shrinkThread' })
+    ).toBeTruthy()
+    expect(mockPath).toBe(`/rooms/${encodeURIComponent(ROOM)}`)
+  })
+
+  it.each(['/settings', '/activity'])(
+    'sends the expanded thread back to its window once the user goes to %s',
+    async path => {
+      await expandAt(`/rooms/${ROOM}`)
+      expect(
+        screen.getByRole('button', { name: 'chat.shrinkThread' })
+      ).toBeTruthy()
+
+      mockPath = path
+      await settle()
+
+      expect(
+        within(threadWindow()).getByRole('button', {
+          name: 'chat.expandThread'
+        })
+      ).toBeTruthy()
+    }
+  )
 })
