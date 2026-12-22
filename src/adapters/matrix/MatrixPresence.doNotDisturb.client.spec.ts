@@ -1,5 +1,7 @@
 import { createClient } from 'matrix-js-sdk'
 
+import { answer } from '@/test/http'
+
 import { MatrixPresence } from './MatrixPresence'
 
 const FIELD = 'app.twake.chat.do_not_disturb'
@@ -18,7 +20,7 @@ function homeserver(): Homeserver {
   const notFound: string[] = []
   const profileReads: string[] = []
 
-  const answer = (path: string): [number, unknown] => {
+  const reply = (path: string): [number, unknown] => {
     if (path.endsWith('/versions')) {
       return [
         200,
@@ -45,16 +47,9 @@ function homeserver(): Homeserver {
   const fetchFn = (input: RequestInfo | URL): Promise<Response> => {
     const url = input instanceof Request ? input.url : input.toString()
     const path = decodeURIComponent(new URL(url).pathname)
-    const [status, body] = answer(path)
+    const [status, body] = reply(path)
     if (status === 404) notFound.push(path)
-    // eslint-disable-next-line no-restricted-syntax -- jsdom has no Response
-    return Promise.resolve({
-      ok: status < 300,
-      status,
-      headers: new Headers({ 'Content-Type': 'application/json' }),
-      text: () => Promise.resolve(JSON.stringify(body)),
-      json: () => Promise.resolve(body)
-    } as Response)
+    return Promise.resolve(answer(status, body))
   }
 
   const client = createClient({

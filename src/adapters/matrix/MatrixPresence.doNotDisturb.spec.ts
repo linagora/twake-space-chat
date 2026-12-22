@@ -1,4 +1,4 @@
-import { MatrixError, type MatrixClient } from 'matrix-js-sdk'
+import { ConnectionError, MatrixError, type MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixPresence } from './MatrixPresence'
 
@@ -15,7 +15,7 @@ interface Server {
   presence: MatrixPresence
   presences: Map<string, string>
   fields: Map<string, unknown>
-  profileFails: (error: Error) => void
+  profileFails: (error: Error | null) => void
   sent: Sent[]
   profileReads: string[]
   fieldWrites: [string, unknown][]
@@ -171,6 +171,120 @@ describe('MatrixPresence, the poll and Do not disturb', () => {
     unshow()
     blur()
     stop()
+  })
+})
+
+function show(s: Server, userId: string): () => void {
+  return s.presence.subscribeShown(userId, { priority: true })
+}
+
+async function knownAsDnd(): Promise<Server> {
+  const s = server()
+  s.presences.set(BOB, 'unavailable')
+  s.fields.set(`${BOB}/${FIELD}`, true)
+  show(s, BOB)
+  expect(await dndOf(s, BOB)).toBe(true)
+  s.profileReads.length = 0
+  return s
+}
+
+describe('MatrixPresence, one fetch of a shown person who is away', () => {
+  function shownAway(): Server {
+    const s = server()
+    s.presences.set(BOB, 'unavailable')
+    show(s, BOB)
+    return s
+  }
+
+  it('reads the profile once for one fetchPresence', async () => {
+    const s = shownAway()
+
+    await s.presence.fetchPresence(BOB)
+
+    expect(s.profileReads).toEqual([BOB])
+  })
+
+  it('reads the profile once for fetchPresence and fetchStatus at the same time', async () => {
+    const s = shownAway()
+
+    await Promise.all([
+      s.presence.fetchPresence(BOB),
+      s.presence.fetchStatus(BOB)
+    ])
+
+    expect(s.profileReads).toEqual([BOB])
+  })
+})
+
+describe('MatrixPresence, a profile read that fails for a moment', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it.each([
+    [
+      '429 M_LIMIT_EXCEEDED',
+      new MatrixError({ errcode: 'M_LIMIT_EXCEEDED' }, 429)
+    ],
+    ['500', new MatrixError({ errcode: 'M_UNKNOWN' }, 500)],
+    ['a network error', new ConnectionError('fetch failed')]
+  ])(
+    'keeps the moon of a person known as Do not disturb on %s, until a read says otherwise',
+    async (_name, failure) => {
+      const s = await knownAsDnd()
+      const heard: (boolean | undefined)[] = []
+      const stop = s.presence.subscribe((userId, _status, state) => {
+        if (userId === BOB) {
+          heard.push((state as { isDoNotDisturb?: boolean }).isDoNotDisturb)
+        }
+      })
+      const blur = s.presence.subscribeFocus()
+
+      s.profileFails(failure)
+      await jest.advanceTimersByTimeAsync(30_000)
+
+      expect(s.profileReads).not.toEqual([])
+      expect(heard).not.toContain(false)
+      expect(await dndOf(s, BOB)).toBe(true)
+
+      s.profileFails(null)
+      s.fields.delete(`${BOB}/${FIELD}`)
+      await jest.advanceTimersByTimeAsync(30_000)
+
+      expect(heard).toContain(false)
+      blur()
+      stop()
+    }
+  )
+})
+
+describe('MatrixPresence, a profile answer that refuses', () => {
+  it.each([
+    [404, 'M_NOT_FOUND'],
+    [403, 'M_FORBIDDEN']
+  ])(
+    'no longer says Do not disturb once the profile answers %i %s',
+    async (status, errcode) => {
+      const s = await knownAsDnd()
+
+      s.profileFails(new MatrixError({ errcode }, status))
+
+      expect(await dndOf(s, BOB)).toBe(false)
+      expect(s.profileReads).not.toEqual([])
+    }
+  )
+
+  it('does not say it, and does not throw, for a shown person whose first read fails', async () => {
+    const s = server()
+    s.presences.set(BOB, 'unavailable')
+    s.fields.set(`${BOB}/${FIELD}`, true)
+    s.profileFails(new ConnectionError('fetch failed'))
+    show(s, BOB)
+
+    expect(await dndOf(s, BOB)).toBe(false)
   })
 })
 

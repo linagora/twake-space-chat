@@ -1,19 +1,26 @@
-import { type MatrixClient } from 'matrix-js-sdk'
+import { MatrixError, type MatrixClient } from 'matrix-js-sdk'
 
 import { ignoreExpected } from '@/domain/expected'
 import { DO_NOT_DISTURB_PROFILE_FIELD as FIELD } from '@/domain/extensions'
 
 export async function readDoNotDisturb(
   client: MatrixClient,
-  userId: string
+  userId: string,
+  known: boolean
 ): Promise<boolean> {
   try {
     const profile = await client.getExtendedProfile(userId)
     return profile[FIELD] === true
   } catch (error) {
-    ignoreExpected(error, 'no profile (404), or a server without MSC4133')
-    return false
+    return isAnswer(error) ? false : known
   }
+}
+
+function isAnswer(error: unknown): boolean {
+  return (
+    error instanceof MatrixError &&
+    (error.httpStatus === 404 || error.httpStatus === 403)
+  )
 }
 
 export async function writeDoNotDisturb(
