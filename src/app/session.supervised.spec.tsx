@@ -24,6 +24,8 @@ const storeCalls = jest.fn()
 const signOutCalls = jest.fn()
 const forgetCalls = jest.fn()
 let mockSsoName: string | null = null
+const silentCalls = jest.fn()
+const pendingCalls = jest.fn()
 
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
@@ -59,7 +61,14 @@ jest.mock('./twakeSso', () => ({
           isAuthenticated: () => true,
           getSubject: () => mockSsoName,
           getEmail: () => null,
-          silentLoginPending: () => Promise.resolve()
+          startLoginSilently: () => {
+            silentCalls()
+            return Promise.resolve()
+          },
+          silentLoginPending: () => {
+            pendingCalls()
+            return Promise.resolve()
+          }
         },
   platformOf: () => ({ name: 'platform' }),
   twakeSsoAsked: () => Promise.resolve()
@@ -121,7 +130,7 @@ beforeEach(() => {
 
 async function boot(
   existing: MatrixCredentials[],
-  { keepsCalls = false } = {}
+  { keepsCalls = false, drive = false } = {}
 ): Promise<void> {
   stored = existing
   jest.resetModules()
@@ -136,7 +145,12 @@ async function boot(
   }
   await act(async () => {
     render(
-      <SessionProvider config={config}>
+      <SessionProvider
+        config={{
+          ...config,
+          twakeDriveUrl: drive ? 'https://drive.test' : null
+        }}
+      >
         <Watch />
       </SessionProvider>
     )
@@ -159,6 +173,8 @@ const inAct = async (work: () => Promise<unknown>): Promise<void> => {
 
 beforeEach(() => {
   mockSsoName = null
+  silentCalls.mockClear()
+  pendingCalls.mockClear()
   forgetCalls.mockClear()
   startCalls.mockClear()
   storeCalls.mockClear()
@@ -303,5 +319,39 @@ describe('the workplace with a supervised bot account in the browser', () => {
     await boot([{ ...BOT, isSupervised: true }, credentials('a')])
 
     expect(platformOf(BOT.userId)).toBeNull()
+  })
+})
+
+describe('the silent sign-in of the stack at the start of the page', () => {
+  afterEach(() => {
+    window.history.pushState(null, '', '/')
+  })
+
+  it('starts on /intents once, before the account, and waits for it', async () => {
+    window.history.pushState(null, '', '/intents')
+    mockSsoName = 'a'
+
+    await boot([credentials('a')], { drive: true })
+
+    expect(silentCalls).toHaveBeenCalledTimes(1)
+    expect(pendingCalls).toHaveBeenCalled()
+  })
+
+  it('starts nothing on /intents when no Twake Drive is configured', async () => {
+    window.history.pushState(null, '', '/intents')
+    mockSsoName = 'a'
+
+    await boot([credentials('a')])
+
+    expect(silentCalls).not.toHaveBeenCalled()
+  })
+
+  it('neither starts nor waits on the other routes', async () => {
+    mockSsoName = 'a'
+
+    await boot([credentials('a')], { drive: true })
+
+    expect(silentCalls).not.toHaveBeenCalled()
+    expect(pendingCalls).not.toHaveBeenCalled()
   })
 })
