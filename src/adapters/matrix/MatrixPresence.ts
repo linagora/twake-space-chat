@@ -12,6 +12,11 @@ import { presenceOfPreset, type StatusPreset } from '@/domain/text'
 
 import { readDoNotDisturb, writeDoNotDisturb } from './doNotDisturbField'
 import {
+  toPresenceState,
+  toStatus,
+  type PresenceContent
+} from './presenceContent'
+import {
   inParallel,
   isDue,
   KEEP_ONLINE_EVERY,
@@ -26,36 +31,16 @@ import { shareInFlight } from './shareInFlight'
 const MAX_RETRY_WAIT_MS = 10_000
 const MAX_RETRIES = 3
 
-interface PresenceContent {
-  status_msg?: unknown
-  presence?: unknown
-  currently_active?: unknown
-  last_active_ago?: unknown
-}
-
-function toStatus(content: PresenceContent): string | null {
-  const status = content.status_msg
-  return typeof status === 'string' && status.trim() !== '' ? status : null
-}
-
-function toPresenceState(content: PresenceContent): PresenceState {
-  return {
-    isOnline:
-      content.presence === 'online' || content.currently_active === true,
-    isAway: content.presence === 'unavailable',
-    isDoNotDisturb: false,
-    lastActiveAt:
-      typeof content.last_active_ago === 'number'
-        ? Date.now() - content.last_active_ago
-        : null
-  }
-}
-
 interface Seen {
   status: string | null
   isOnline: boolean
   isAway: boolean
   isDoNotDisturb: boolean
+}
+
+interface Reading {
+  status: string | null
+  state: PresenceState
 }
 
 function sameSeen(
@@ -88,7 +73,7 @@ export class MatrixPresence implements Presence {
   #pending: { text: string | null } | null = null
   #saved: string | null = null
   #saves = 0
-  readonly #reading = new Map<string, Promise<PresenceContent | null>>()
+  readonly #reading = new Map<string, Promise<Reading | null>>()
 
   subscribe(listener: StatusListener): () => void {
     this.#listeners.add(listener)
@@ -190,21 +175,22 @@ export class MatrixPresence implements Presence {
     }
   }
 
-  #readShown(userId: string): Promise<PresenceContent | null> {
+  #readShown(userId: string): Promise<Reading | null> {
     return shareInFlight(this.#reading, userId, () => this.#readNow(userId))
   }
 
-  async #readNow(userId: string): Promise<PresenceContent | null> {
+  async #readNow(userId: string): Promise<Reading | null> {
     if (this.#shown.has(userId)) this.#readAt.set(userId, Date.now())
     const content = await this.#read(userId)
+    const reading = content && {
+      status: toStatus(content),
+      state: await this.#stateOf(userId, content)
+    }
     if (this.#shown.has(userId)) {
       this.#seen.set(
         userId,
-        content
-          ? {
-              status: toStatus(content),
-              ...(await this.#stateOf(userId, content))
-            }
+        reading
+          ? { status: reading.status, ...reading.state }
           : {
               status: null,
               isOnline: false,
@@ -213,7 +199,7 @@ export class MatrixPresence implements Presence {
             }
       )
     }
-    return content
+    return reading
   }
 
   async #stateOf(
@@ -224,18 +210,20 @@ export class MatrixPresence implements Presence {
     if (!state.isAway) return state
     return {
       ...state,
-      isDoNotDisturb: await readDoNotDisturb(this.#client, userId)
+      isDoNotDisturb: await readDoNotDisturb(
+        this.#client,
+        userId,
+        this.#seen.get(userId)?.isDoNotDisturb ?? false
+      )
     }
   }
 
   async fetchStatus(userId: string): Promise<string | null> {
-    const content = await this.#readShown(userId)
-    return content ? toStatus(content) : null
+    return (await this.#readShown(userId))?.status ?? null
   }
 
   async fetchPresence(userId: string): Promise<PresenceState | null> {
-    const content = await this.#readShown(userId)
-    return content ? this.#stateOf(userId, content) : null
+    return (await this.#readShown(userId))?.state ?? null
   }
 
   async saveStatus(

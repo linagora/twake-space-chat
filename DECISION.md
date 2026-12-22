@@ -3714,9 +3714,9 @@ only asked for after that sign-in.
 Clément: the presence dots must show a moon when Do not disturb is on, and the Matrix status must follow it.
 
 - **Published**: while the master rule is on (D652), the presence is `unavailable` (the status text kept) and the profile field `app.twake.chat.do_not_disturb` is `true` (MSC4133, stable in Matrix spec v1.16: `setExtendedProfileProperty`). Off: the field is deleted and the presence goes back to online if it was Do not disturb. `watchDoNotDisturbPresence` (`ChatApp.profile`, run by `LiveUpdates`) reads the rule at start and follows it, so a reload, another device or quiet hours (D764) keep the presence right.
-- **Read**: only for a person whose presence is `unavailable`: one more GET of the field for them alone. Online or offline: no moon, no GET. The poll compares the moon too.
+- **Read**: only for a person whose presence is `unavailable`: one more GET, of their whole profile (`getExtendedProfile`), for them alone: the SDK keeps a single field it has read and never asks again, and a missing field answers 404. Online or offline: no moon, no GET. The poll compares the moon too.
 - **Matrix spec** (D418): a custom field under `app.twake.chat.*` of a stable MSC4133 route, no new event type.
-- **Risk**: the field is not pushed, the others read it on the presence poll (up to a minute); a server without MSC4133, or a refused read, shows no moon (away only).
+- **Risk**: the field is not pushed, the others read it on the presence poll (up to a minute); a server without MSC4133, or a refused read (403, 404), shows no moon (away only); a passing error keeps the last answer.
 - `src/adapters/matrix/MatrixPresence.ts`, `doNotDisturbField.ts`, `src/application/useCases/doNotDisturbPresence.ts`.
 
 ## D896. Anyone lists a room in the directory, no public web page by default (decided by Clément, 2026-12-04; reverses the creation rule of D178 and « the page and the directory go together » of D388)
