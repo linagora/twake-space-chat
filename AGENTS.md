@@ -118,8 +118,15 @@ adapter adds a case there; the fake follows the adapter.
 
 ## Checks
 
+Run the list below once, at the end. Write the specs, but leave playing them to
+the CI, which runs those of the changed files on a pull request (D922):
+`npm test` locally only when asked. Do not re-run a green check, benchmark, or
+compare old and new unless asked. Check as much as needed for a bug that is
+hard to reproduce, a migration, encryption or sync. Other work worth doing goes
+in your final reply, not in the diff.
+
 ```bash
-npm run lint && npm run knip && npm run format:check && npm run typecheck && npm test
+npm run lint && npm run knip && npm run format:check && npm run typecheck
 ```
 
 Quality gates as a ratchet (D582): ESLint `complexity` 10 and `max-lines` 300
