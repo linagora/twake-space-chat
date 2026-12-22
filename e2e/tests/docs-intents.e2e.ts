@@ -52,14 +52,17 @@ parent.postMessage({ type: '${INTENT}:ready' }, '*')
 
 const FRAME = '[data-testid="docs-picker"] iframe'
 
-test('a user makes a document of a message, then reads it in the same dialog', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user makes a document of a message, then reads it in the same dialog', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const text = `Plan of the week ${stamp}`
   const services = await routeTwakeServices(browser, DOCS_PAGE, ENV)
   const roomId = await createRoom(`Docs ${stamp}`, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Docs ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Docs ${stamp}`)
 
   const message = screen.getByTestId('message').filter({ hasText: text })
   await message.getByTestId('message-hover').hover()
@@ -92,14 +95,17 @@ test('a user makes a document of a message, then reads it in the same dialog', a
   await expect(dialog).toHaveCount(0)
 })
 
-test('a click on a link to Twake Docs opens the document in a dialog of Chat', async fixtures => {
-  const { browser, screen } = fixtures
+test('a click on a link to Twake Docs opens the document in a dialog of Chat', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const text = `Read ${DOCUMENT} ${stamp}`
   const services = await routeTwakeServices(browser, DOCS_PAGE, ENV)
   await createRoom(`Docs link ${stamp}`, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Docs link ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Docs link ${stamp}`)
 
   await screen
     .getByTestId('message')
