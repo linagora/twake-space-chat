@@ -5,11 +5,6 @@ import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
 import { type Translate } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 
-/**
- * « Copy link » of the web addresses in a message's text: one item that
- * copies the URL, or, with several, an item whose submenu has a row per URL.
- * Nothing without a link. Used by: MessageToolbarFor (the menu « … »).
- */
 export function webLinkItems(
   t: Translate,
   actions: Pick<MessageActions, 'webLinks' | 'onCopyWebLink'>
@@ -51,16 +46,11 @@ export function webLinkItems(
   ]
 }
 
-/**
- * « Download » of a file: with Twake Drive a submenu « To Twake Drive » /
- * « To my device », otherwise the plain item. Nothing without a file.
- * Used by: MessageToolbarFor (the menu « … »).
- */
 export function downloadItems(
   t: Translate,
-  actions: Pick<MessageActions, 'onDownload' | 'onSaveToDrive'>
+  actions: Pick<MessageActions, 'onDownload' | 'onSaveToDrive' | 'onSeeInDrive'>
 ): MessageToolbarMenuItem[] {
-  const { onDownload, onSaveToDrive } = actions
+  const { onDownload, onSaveToDrive, onSeeInDrive } = actions
   if (!onDownload) return []
   const base = {
     label: t('chat.downloadFile'),
@@ -75,13 +65,21 @@ export function downloadItems(
       submenu: {
         label: base.label,
         rows: [
-          {
-            key: 'drive',
-            label: t('chat.downloadToDrive'),
-            avatar: <Icon icon={Drive} size={16} />,
-            'data-testid': 'message-download-drive',
-            onClick: onSaveToDrive
-          },
+          onSeeInDrive
+            ? {
+                key: 'see-in-drive',
+                label: t('chat.seeInDrive'),
+                avatar: <Icon icon={Drive} size={16} />,
+                'data-testid': 'message-see-in-drive',
+                onClick: onSeeInDrive
+              }
+            : {
+                key: 'drive',
+                label: t('chat.downloadToDrive'),
+                avatar: <Icon icon={Drive} size={16} />,
+                'data-testid': 'message-download-drive',
+                onClick: onSaveToDrive
+              },
           {
             key: 'device',
             label: t('chat.downloadToDevice'),

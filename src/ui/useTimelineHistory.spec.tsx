@@ -11,6 +11,7 @@ import { type ReactElement, type ReactNode, type RefObject } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import { reportDiagnostic } from '@/app/errorReporting'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -20,7 +21,8 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { ChatAppProvider } from './chatAppContext'
 import { useTimelineHistory } from './useTimelineHistory'
 
-// react-router ships as ES modules only
+jest.mock('@/app/errorReporting', () => ({ reportDiagnostic: jest.fn() }))
+
 const mockSetSearchParams = jest.fn<
   undefined,
   [(params: URLSearchParams) => URLSearchParams, { replace: boolean }]
@@ -38,7 +40,6 @@ jest.mock('react-router', () => ({
   NavigationType: { Replace: 'REPLACE' }
 }))
 
-// jsdom has no PointerEvent, which useReaderMoves tests every key against
 if (typeof PointerEvent === 'undefined') {
   Object.assign(window, { PointerEvent: class extends MouseEvent {} })
 }
@@ -51,7 +52,6 @@ const app = createChatApp({
   analytics: new InMemoryAnalytics()
 })
 
-// The hook reads the messages and the flag only
 // eslint-disable-next-line no-restricted-syntax
 const view = { messages: [], hasOlderMessages: true } as unknown as ChatView
 
@@ -88,10 +88,6 @@ function render(
   ).result
 }
 
-/**
- * A view far back around `anchorEventId` (null: none), newer messages below
- * it unless `hasNewerMessages` is false, nothing older to read.
- */
 function renderFarBack(
   scroller: { current: HTMLDivElement },
   {
@@ -104,7 +100,6 @@ function renderFarBack(
     isJumping?: boolean
   }
 ): void {
-  // The hook reads the messages and the flags only
   // eslint-disable-next-line no-restricted-syntax
   const farBack = {
     messages: [{ id: '$far' }],
@@ -133,10 +128,6 @@ function renderFarBack(
   )
 }
 
-/**
- * The pages below, counted; each comes a moment later, as from the worker,
- * and `onPage` runs as it comes.
- */
 function newerPages(onPage: () => void = () => undefined): jest.SpyInstance {
   return jest.spyOn(app.messages, 'loadNewerMessages').mockImplementation(
     () =>
@@ -149,7 +140,6 @@ function newerPages(onPage: () => void = () => undefined): jest.SpyInstance {
   )
 }
 
-/** Time for a page asked to come, and for the next one to be asked. */
 const pageArrived = (): Promise<void> =>
   act(() => new Promise<void>(resolve => setTimeout(resolve, 50)))
 
@@ -164,7 +154,6 @@ describe('useTimelineHistory', () => {
     jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
       top: 0
     } as DOMRect)
-    // The hook reads the ids of the messages only
     // eslint-disable-next-line no-restricted-syntax
     const withMessages = {
       ...view,
@@ -204,7 +193,6 @@ describe('useTimelineHistory', () => {
     const scroller = scrollerOf(1000, 500)
     render(scroller)
     expect(load).not.toHaveBeenCalled()
-    // The timeline opens at the bottom: the reader went up to the very top
     scroller.current.scrollTop = 0
     act(() => {
       scroller.current.dispatchEvent(new Event('wheel'))
@@ -245,8 +233,6 @@ describe('useTimelineHistory', () => {
     })
   })
 
-  // Behind the thread of a call, with no height: a space typed in the thread
-  // paged its whole history in (2026-11-09)
   describe('a timeline put away', () => {
     it('pages nothing back by itself', async () => {
       const load = jest
@@ -277,9 +263,7 @@ describe('useTimelineHistory', () => {
     })
   })
 
-  // After a jump to a message far back (Clément, 2026-11-06)
   it('offers the way down while the messages shown stop short of the latest', () => {
-    // The hook reads the messages and the flags only
     // eslint-disable-next-line no-restricted-syntax
     const farBack = {
       messages: [{ id: 'far' }],
@@ -289,7 +273,6 @@ describe('useTimelineHistory', () => {
 
     const history = render(scrollerOf(1000, 400), farBack)
 
-    // At the bottom of what is shown, still away from the latest
     expect(history.current.isAway).toBe(true)
   })
 
@@ -303,7 +286,6 @@ describe('useTimelineHistory', () => {
     })
   })
 
-  // The pages below a message far back (Clément, 2026-11-06)
   it('asks for the page below by itself when a view far back does not fill the timeline', async () => {
     const load = newerPages()
     renderFarBack(scrollerOf(500, 500), { anchorEventId: '$far' })
@@ -332,12 +314,9 @@ describe('useTimelineHistory', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
-  // Without a shared worker the page runs the client: a page it holds
-  // answers at once (Clément, 2026-11-06)
   it('keeps asking for pages below until a view far back fills the timeline, even when each page comes at once', async () => {
     let pagesIn = 0
     const element = document.createElement('div')
-    // Two pages below fill the timeline
     Object.defineProperty(element, 'scrollHeight', {
       get: () => (pagesIn >= 2 ? 1000 : 500)
     })
@@ -372,7 +351,6 @@ describe('useTimelineHistory', () => {
 
   it('asks for no page below a new message far back before its view comes', async () => {
     const load = newerPages()
-    // The previous view far back still shows, the new one is on its way
     renderFarBack(scrollerOf(500, 500), {
       anchorEventId: '$next',
       isJumping: true
@@ -385,7 +363,6 @@ describe('useTimelineHistory', () => {
     const FOUND_TOP = 40
     const BOTTOM = 1000
 
-    /** A list of a few messages, its reader on the message of `?event=`. */
     function openOnFound(hasOlderMessages = true): {
       scroller: { current: HTMLDivElement }
       history: { current: ReturnType<typeof useTimelineHistory> }
@@ -399,7 +376,6 @@ describe('useTimelineHistory', () => {
         scroller.current.scrollTop = FOUND_TOP
       }
       document.body.append(found)
-      // The hook reads the messages and the flag only
       // eslint-disable-next-line no-restricted-syntax
       const opened = {
         messages: [{ id: 'found' }, { id: 'last' }],
@@ -435,7 +411,6 @@ describe('useTimelineHistory', () => {
       }
     }
 
-    /** The next page of history comes when the test says so. */
     function holdNextPage(): {
       load: jest.SpyInstance
       finish: () => void
@@ -463,7 +438,6 @@ describe('useTimelineHistory', () => {
     it('leaves a reader sent to the bottom there when a page of history arrives', async () => {
       const { load, finish } = holdNextPage()
       const { scroller, history } = openOnFound()
-      // The reader went up, which asks for a page, and pressed the arrow
       scroller.current.scrollTop = 0
       act(() => {
         scroller.current.dispatchEvent(new Event('wheel'))
@@ -482,8 +456,6 @@ describe('useTimelineHistory', () => {
       expect(scroller.current.scrollTop).toBe(BOTTOM)
     })
 
-    // A message far back is reached by a jump to it, never by paging the
-    // latest messages back to it (Clément, 2026-11-06)
     it('reads no page of history back to a message not loaded', async () => {
       const { load } = holdNextPage()
       const { setFocus } = openOnFound()
@@ -515,7 +487,6 @@ describe('useTimelineHistory', () => {
       mockAddress = 'q=hello&event=found'
       openOnFound(false)
       mockAddress = ''
-      // No navigation at all: a new one would count as a new link
       expect(mockSetSearchParams).not.toHaveBeenCalled()
     })
 
@@ -525,7 +496,6 @@ describe('useTimelineHistory', () => {
       openOnFound(false)
       mockAddress = ''
       const call = mockSetSearchParams.mock.calls.at(0)
-      // So that Back does not repeat the jump
       expect(call?.[1]).toEqual({ replace: true })
       expect(call?.[0](new URLSearchParams('event=found')).has('event')).toBe(
         false
@@ -535,7 +505,6 @@ describe('useTimelineHistory', () => {
     it('does not go back to the message when the page it asked for arrives', async () => {
       const { finish } = holdNextPage()
       const { scroller } = openOnFound()
-      // The reader goes on reading, up to the next page, and below it
       scroller.current.scrollTop = 0
       act(() => {
         scroller.current.dispatchEvent(new Event('wheel'))
@@ -557,7 +526,6 @@ describe('useTimelineHistory', () => {
       act(() => {
         history.current.stickToBottom()
       })
-      // The bar closed, then Back: the same location comes again
       setFocus(null)
       setFocus('found')
       expect(scroller.current.scrollTop).toBe(FOUND_TOP)
@@ -582,7 +550,6 @@ describe('useTimelineHistory', () => {
       act(() => {
         history.current.stickToBottom()
       })
-      // A call asked for: `call=start` joins the search in the address
       mockLocation.key = 'k3'
       mockNavigationType = 'REPLACE'
       setFocus('found')
@@ -606,23 +573,16 @@ describe('useTimelineHistory', () => {
   })
 })
 
-// « When you scroll until "Load older messages" and keep scrolling, you jump
-// straight to the next "Load older messages" » (Clément, 2026-11-10): a page
-// of older messages comes above what the reader sees, never moves it
 describe.each([
   ['with scroll anchoring (Chrome, Firefox)', true],
   ['without scroll anchoring', false]
 ])('a page of older messages, in a browser %s', (_browser, anchoring) => {
-  // jsdom lays nothing out: every message is a row of ROW px, the list
-  // shows LIST px of them, LIST_TOP px down the page, under the app bar and
-  // the header of the room
   const ROW = 60
   const LIST = 500
   const LIST_TOP = 120
   let layout: jest.SpyInstance | undefined
   let rooms = 0
 
-  // jsdom has no pointer events; the reader's moves are told from them
   const hadPointerEvent = 'PointerEvent' in globalThis
   beforeAll(() => {
     if (!hadPointerEvent) {
@@ -636,11 +596,6 @@ describe.each([
     layout?.mockRestore()
   })
 
-  /**
-   * A list laid out as a browser does: its rows from the messages in the
-   * page, its scroll kept within them and, with scroll anchoring, the row
-   * at the top kept in place when rows come above it.
-   */
   function laidOutList(): {
     scroller: RefObject<HTMLDivElement | null>
     list: () => HTMLDivElement
@@ -664,7 +619,6 @@ describe.each([
       const row = rows()[index]
       anchor = row ? { id: row.id, distance: index * ROW - top } : null
     }
-    // Run before every read of the layout, as a browser lays out then
     const lay = (): void => {
       const index = anchor ? rows().findIndex(row => row.id === anchor?.id) : -1
       if (anchoring && anchor && index >= 0) {
@@ -731,7 +685,6 @@ describe.each([
     }
   }
 
-  /** The messages `from` to `to` (excluded), oldest first. */
   const messagesFrom = (from: number, to: number): { id: string }[] =>
     Array.from({ length: to - from }, (_, index) => ({
       id: `m${String(from + index)}`,
@@ -743,11 +696,9 @@ describe.each([
     messages: { id: string }[],
     hasOlderMessages: boolean
   ): ChatView =>
-    // The hook reads the messages and the flag only
     // eslint-disable-next-line no-restricted-syntax
     ({ messages, hasOlderMessages }) as unknown as ChatView
 
-  /** The list of a conversation as ChatPane and Timeline mount it. */
   function Conversation({
     roomId,
     view: held,
@@ -768,7 +719,6 @@ describe.each([
         ref={scroller}
         onScroll={event => {
           const element = event.currentTarget
-          // As Timeline tells it
           history.atBottom.current =
             element.scrollHeight - element.scrollTop - element.clientHeight < 1
           history.onScroll(history.atBottom.current)
@@ -781,13 +731,11 @@ describe.each([
     )
   }
 
-  /** Opens a conversation holding `held`, its reader at the bottom. */
   function open(held: ChatView): {
     list: ReturnType<typeof laidOutList>
     showView: (next: ChatView) => void
   } {
     rooms += 1
-    // A room of its own: where the previous one was left stays in memory
     const roomId = `!older${String(rooms)}:x`
     const list = laidOutList()
     const { rerender } = mount(
@@ -815,14 +763,12 @@ describe.each([
     }
   }
 
-  /** The reader turns the wheel and the list scrolls to `scrollTop`. */
   function readTo(list: HTMLDivElement, scrollTop: number): void {
     fireEvent.wheel(list)
     list.scrollTop = scrollTop
     fireEvent.scroll(list)
   }
 
-  /** The page from the server comes when the test says so. */
   function holdServerPage(): {
     load: jest.SpyInstance
     answer: () => void
@@ -846,9 +792,6 @@ describe.each([
       }
     })
 
-  // 50 messages of 60 px: the reader 320 px down is in the top 20 % of the
-  // history, which asks for the next page, the first message in view 20 px
-  // over the top of the list
   const READING_AT = 320
 
   it('keeps the message the reader is on in place when a page from the server comes above it', async () => {
@@ -872,7 +815,6 @@ describe.each([
 
   it('keeps the message the reader is on in place when a page held in memory shows above it', async () => {
     const { load } = holdServerPage()
-    // 120 held, the latest 50 shown: the next page needs no request
     const { list } = open(viewOf(messagesFrom(0, 120), false))
     expect(document.getElementById('message-m69')).toBeNull()
     readTo(list.list(), READING_AT)
@@ -894,7 +836,6 @@ describe.each([
       expect(load).toHaveBeenCalled()
     })
 
-    // The request answered; the views of the room are read again
     act(() => {
       answer()
     })
@@ -931,7 +872,6 @@ describe.each([
     await waitFor(() => {
       expect(load).toHaveBeenCalled()
     })
-    // The reader keeps scrolling up while the page is on its way
     readTo(list.list(), 200)
     const seen = list.firstInView()
 
@@ -943,5 +883,94 @@ describe.each([
 
     expect(document.getElementById('message-m0')).not.toBeNull()
     expect(list.distanceOf(seen.id)).toBe(seen.distance)
+  })
+})
+
+describe('the diagnostic of a timeline stuck above its bottom (Sentry)', () => {
+  const report = jest.mocked(reportDiagnostic)
+
+  beforeEach(() => report.mockClear())
+
+  function firstReport(): {
+    error: Error
+    context: Parameters<typeof reportDiagnostic>[1]
+  } {
+    const call = report.mock.calls[0]
+    if (!call || !(call[0] instanceof Error)) {
+      throw new Error('no error was reported')
+    }
+    return { error: call[0], context: call[1] }
+  }
+
+  function renderIn(roomId: string): {
+    result: { current: ReturnType<typeof useTimelineHistory> }
+    rerender: (roomId: string) => void
+  } {
+    const scroller = scrollerOf(1000, 500)
+    const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+          {children}
+        </ChatAppProvider>
+      </QueryClientProvider>
+    )
+    const { result, rerender } = renderHook(
+      ({ id }) =>
+        useTimelineHistory({
+          roomId: id,
+          view,
+          focusEventId: null,
+          scroller
+        }),
+      { wrapper, initialProps: { id: roomId } }
+    )
+    return {
+      result,
+      rerender: id => {
+        rerender({ id })
+      }
+    }
+  }
+
+  it('reports the stuck state with no user data, as the stay-at-bottom of the timeline', () => {
+    const { result } = renderIn('!secret-room:x')
+
+    act(() => {
+      result.current.onStuck('resize')
+    })
+
+    const { error, context } = firstReport()
+    expect(error.message).toBe('timeline off bottom')
+    expect(context).toMatchObject({
+      area: 'timeline',
+      operation: 'stay-at-bottom'
+    })
+    expect(JSON.stringify([error.message, context])).not.toContain('secret')
+  })
+
+  it('reports once per opening of a room, not on every frame', () => {
+    const { result } = renderIn('!r:x')
+
+    act(() => {
+      result.current.onStuck('resize')
+      result.current.onStuck('resize')
+      result.current.onStuck('focus')
+    })
+
+    expect(report).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports again when another room is opened', () => {
+    const { result, rerender } = renderIn('!a:x')
+    act(() => {
+      result.current.onStuck('visible')
+    })
+
+    rerender('!b:x')
+    act(() => {
+      result.current.onStuck('visible')
+    })
+
+    expect(report).toHaveBeenCalledTimes(2)
   })
 })

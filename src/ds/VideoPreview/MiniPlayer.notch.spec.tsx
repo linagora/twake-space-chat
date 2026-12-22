@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-03 (Emil audit, notch): the corner player sits 16 px from
-// the right and 96 px from the bottom of the page, which is drawn under the
-// notch and the home bar (`viewport-fit=cover`, D634): in landscape its right
-// edge went under the notch. It keeps clear of the insets it is placed against.
 import { act, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'

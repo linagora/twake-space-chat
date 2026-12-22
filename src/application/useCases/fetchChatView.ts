@@ -6,27 +6,17 @@ import { toRoomLines, type RoomLine } from '@/domain/roomLine'
 
 import { renameSenders, type ContactNames } from './contactNames'
 
-/**
- * Pages read back, at most, when the sync window of a room holds no message.
- * ponytail: 10 pages of 30 events; a room with more state in a row shows the
- * « Load earlier » button
- */
 const MAX_EMPTY_PAGES = 10
 
 export interface ChatView {
   info: RoomInfo
   messages: readonly Message[]
-  /** Created, added, joined, left, renamed, among the messages (UX-1). */
   lines: readonly RoomLine[]
-  /** There is more history to load above the first message. */
   hasOlderMessages: boolean
-  /** The view is around a message far back: the latest ones lie below it. */
   hasNewerMessages: boolean
-  /** When the user deleted the earlier messages, which stay hidden (D186). */
   deletedBefore?: number
 }
 
-/** What the Chat screen shows for a room: its info panel and its messages. */
 export type FetchChatView = (
   roomId: string,
   anchorEventId?: string
@@ -43,11 +33,8 @@ export function makeFetchChatView(deps: {
     | 'saveOlderMessages'
   >
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
-  /** What the user calls their contacts (D238); none when absent. */
   contactNames?: () => Promise<ContactNames>
-  /** The listener of the suggestions (D102), none without one. */
   suggestionsUserId?: string | null
-  /** The side service account, quiet like the listener. */
   sideServiceUserId?: string | null
 }): FetchChatView {
   const {
@@ -70,9 +57,6 @@ export function makeFetchChatView(deps: {
         timelines.fetchHasNewerMessages(roomId, anchorEventId)
       ])
     let [all, hasOlder] = [firstAll, firstHasOlder]
-    // A sync window of state events alone (members a space adds in bursts)
-    // while the room list shows the last message, asked to the server (#583):
-    // read the history back to it, as nothing on an empty page would
     for (
       let page = 0;
       info && all.length === 0 && hasOlder && page < MAX_EMPTY_PAGES;
@@ -84,8 +68,6 @@ export function makeFetchChatView(deps: {
         timelines.fetchHasOlderMessages(roomId, anchorEventId)
       ])
     }
-    // The history the user deleted stays hidden (D186); once some of the
-    // loaded messages are hidden, what lies above them is too
     const messages = renameSenders(withoutDeleted(deleted, roomId, all), names)
     const hasOlderMessages = hasOlder && messages.length === all.length
     const peerName =

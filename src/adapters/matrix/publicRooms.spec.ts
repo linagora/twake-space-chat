@@ -10,7 +10,6 @@ const clientWith = (): MatrixClient =>
     userId: '@me:twake.app'
   })
 
-/** A room of the public directory, as the homeserver lists it. */
 const listed = (
   id: string,
   extra: Record<string, unknown> = {}
@@ -278,7 +277,6 @@ describe('fetchRoomPreview', () => {
     ).resolves.toMatchObject({ isJoined: true })
   })
 
-  // Asked to join (knock): still asked after a reload, not offered again
   it('tells a room the user asked to join', async () => {
     const client = clientWith()
     jest

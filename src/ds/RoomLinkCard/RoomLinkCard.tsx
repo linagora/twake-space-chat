@@ -1,6 +1,3 @@
-// Local design system: the room a link points at, drawn as a card in the
-// message that links it (Clément, 2026-12-03, mock-up « A »), of the family
-// of `LinkedMessageCard`. Candidate for twake-ui.
 import { type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
@@ -11,32 +8,18 @@ import { EASE_OUT } from '../motion'
 import { clampLines, oneLine } from '../text'
 
 export interface RoomLinkCardProps {
-  /** « Open the room Club »: the name of the clickable area. */
   label: string
-  /** The picture of the room, 40 px. */
   avatar: ReactNode
   name: string
-  /** « Channel · 128 members », already written for the reader. */
   details: string
   topic?: string
-  /** The word of the one button; none, no button. */
   actionLabel?: string
   onAction?: () => void
-  /** The button shows but does not act (« Request sent », or busy). */
   isActionDisabled?: boolean
-  /** A click on the card outside its button. */
   onOpen: () => void
-  /** Words of the message above it: it keeps its distance from them. */
   isBelowText?: boolean
 }
 
-/**
- * The round 40 px mark of a card that has no picture to show (a link read
- * as it is, a room nobody describes): a neutral disc with an icon, never
- * initials that would read as a name. Decorative (`aria-hidden`).
- *
- * Used by: `ui/LinkedRoom`.
- */
 export function RoomLinkMark({
   icon
 }: {
@@ -63,18 +46,6 @@ export function RoomLinkMark({
   )
 }
 
-/**
- * The card of a room: its picture, name, « kind · members », its topic cut
- * at two lines and, in a foot, at most one small button.
- *
- * How it works: plain layout, no state. The card is NOT one button: a button
- * must not hold another, so the clickable area (named by `label`) and the
- * action button are siblings in a container. Border, radius and paper are
- * those of `LinkedMessageCard`; colours are the CSS variables of the theme
- * (`theme.vars`), so they follow the dark scheme.
- *
- * Used by: `ui/LinkedRoom` (in a bubble of MessageItem).
- */
 export function RoomLinkCard({
   label,
   avatar,

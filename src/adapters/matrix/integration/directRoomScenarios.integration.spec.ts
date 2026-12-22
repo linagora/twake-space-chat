@@ -1,26 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// « Write to a person » (D758, D760) measured from both sides, on rooms seeded
-// as old clients made them (raw client-server calls, as
-// e2e/scripts/seed-old-groups.mjs). Every scenario has its own pair of users.
-// DM_SCENARIOS_OUT=<file> appends one JSON line per scenario: what each step
-// opened, m.direct of both sides, the rows of both lists. DM_MIGRATE_DRY_RUN=1
-// adds what synapse-module/migrate-direct.mjs would do (slow on a used stack).
-// PR #1379: the other side opens that room from its list (adoption), every
-// room added to m.direct is recorded in app.twake.chat.direct_migrated, and
-// each side ends with one direct room listed for the other. An empty
-// duplicate DM is hidden from the list while empty, never left: a message
-// written there later lists it again (Clément, 2026-11-20, evening).
-// PR #1379, cold (measured 2026-11-21: a click on a big account waited for
-// the whole room list and a 10 s timer decided): every scenario runs a second
-// time on its own pair, seeded alike, each side behind 40 rooms touched after
-// the seed. The first « Message » of A, then B's open, are fired as their
-// client starts, its first response held 12 s. A's list is kept to the first
-// window: the candidates of the click can only come by the room index and the
-// subscriptions. B's open forces no index (D774): its list widens as a page's
-// does, and the open waits for the index asked once the list settled (with
-// ~45 rooms the widened list holds them all). Each opens the same room and
-// writes the same m.direct as the warm run; DM_SCENARIOS_OUT records the time
-// from click to open (`ms`).
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -73,7 +50,6 @@ type Side = 'a' | 'b' | 'c'
 interface SeededRoom {
   label: string
   roomId: string
-  /** A group D758 never reuses: named, topic, avatar, space, three people. */
   excluded: boolean
 }
 
@@ -84,7 +60,6 @@ interface Pair {
   rooms: SeededRoom[]
 }
 
-/** What one scenario seeds, with raw calls, as an older client would have. */
 class Seed {
   #seq = 0
   constructor(readonly pair: Pair) {}
@@ -101,7 +76,6 @@ class Seed {
     return room.roomId
   }
 
-  /** A room made by `from` (preset private_chat), joined by the others. */
   async room(
     label: string,
     options: {
@@ -139,7 +113,6 @@ class Seed {
     return roomId
   }
 
-  /** `count` messages, sent in turn by a and b (encrypted: fake ciphertext). */
   async talk(label: string, count: number, encrypted = false): Promise<void> {
     const roomId = this.#room(label)
     for (let i = 0; i < count; i++) {
@@ -155,7 +128,6 @@ class Seed {
     }
   }
 
-  /** m.direct of `side`: the other person mapped to these rooms. */
   async direct(side: 'a' | 'b', labels: string[]): Promise<void> {
     const other = side === 'a' ? 'b' : 'a'
     await call(
@@ -166,10 +138,6 @@ class Seed {
     )
   }
 
-  /**
-   * A new display name: a new member event in every room, whose
-   * prev_content is the join, no longer the is_direct invitation.
-   */
   async rename(side: Side, name: string): Promise<void> {
     await call(
       'PUT',
@@ -203,18 +171,9 @@ const encryption = {
 interface Scenario {
   id: string
   title: string
-  /**
-   * A conversation D758 must reuse exists: a DM, or a group of two of class
-   * B. 'open' when the need does not say (recorded, not asserted).
-   */
   hasConversation: boolean | 'open'
-  /** The room both sides must end in, where the need names it. */
   conversation?: string
   withThird?: boolean
-  /**
-   * The empty DM the list hides beside the conversation: still joined by
-   * both at the end, listed again once the other side writes in it.
-   */
   emptyDuplicate?: string
   seed(seed: Seed): Promise<void>
 }
@@ -262,7 +221,6 @@ const SCENARIOS: Scenario[] = [
     id: '5',
     title: 'empty DM in m.direct + group with history',
     hasConversation: true,
-    // Rule 2: the empty DM stays joined on both sides, hidden: one DM row each
     conversation: 'grp',
     emptyDuplicate: 'dm',
     seed: async s => {
@@ -364,7 +322,6 @@ const SCENARIOS: Scenario[] = [
     title:
       'is_direct DM missing from m.direct of both, both renamed since (invite no longer readable) + newer group',
     hasConversation: true,
-    // Rule 1: the invitation read in the history makes it the DM
     conversation: 'dm',
     seed: async s => {
       await s.room('dm', { create: isDirect })
@@ -380,7 +337,6 @@ const SCENARIOS: Scenario[] = [
     title:
       'DM in m.direct of A only, both renamed since (invite no longer readable) + newer group',
     hasConversation: true,
-    // Rule 1: B reads the invitation in the history and converges on A's room
     conversation: 'dm',
     seed: async s => {
       await s.room('dm', { create: isDirect })
@@ -552,14 +508,11 @@ const SCENARIOS: Scenario[] = [
   }
 ]
 
-/** DM_SCENARIOS=9p,10p seeds and runs those alone: seeding is slow on a busy stack. */
 const CHOSEN = process.env.DM_SCENARIOS
   ? SCENARIOS.filter(scenario =>
       process.env.DM_SCENARIOS?.split(',').includes(scenario.id)
     )
   : SCENARIOS
-
-// --- reading the server ----------------------------------------------------
 
 async function readDirect(pair: Pair, side: 'a' | 'b'): Promise<Json> {
   try {
@@ -573,10 +526,6 @@ async function readDirect(pair: Pair, side: 'a' | 'b'): Promise<Json> {
   }
 }
 
-/**
- * The record of what the app changed in m.direct, to undo it (rule 3);
- * `left` as written, absent when the app wrote none.
- */
 async function readRecord(
   pair: Pair,
   side: 'a' | 'b'
@@ -631,7 +580,6 @@ async function readMembership(
   )?.content.membership as string | undefined
 }
 
-/** Message ids and membership of every seeded room, for a and b. */
 async function readHistory(pair: Pair): Promise<Json> {
   const out: Json = {}
   for (const room of pair.rooms) {
@@ -645,8 +593,6 @@ async function readHistory(pair: Pair): Promise<Json> {
   return out
 }
 
-// --- the clients -----------------------------------------------------------
-
 const sortedJson = (value: unknown): string =>
   JSON.stringify(
     Object.entries((value ?? {}) as Json)
@@ -657,7 +603,6 @@ const sortedJson = (value: unknown): string =>
       .sort()
   )
 
-/** The client holds what the server has: its rooms and its m.direct. */
 async function settle(
   user: ChatUser,
   pair: Pair,
@@ -678,36 +623,24 @@ async function settle(
 
 interface StepRecord {
   actor: 'a' | 'b'
-  /** `write`: the Message button; `open`: the room opened from the list. */
   how: 'write' | 'open'
   opened: string
   created: boolean
   error?: string
-  /** From the click (or the open) to its answer. */
   ms: number
-  /** Cold: what the client held when the click was fired. */
   atClick?: { rooms: number; hasDirect: boolean; isOwnHold?: boolean }
   directAfterOpen: { a: Json; b: Json }
-  /** Rooms this step added to m.direct for the other, not made by it. */
   addedByStep: string[]
-  /** Those of them missing from the record of rule 3, or under someone else. */
   unrecorded: string[]
   directAfterList: { a: Json; b: Json }
   rows: { a: Record<string, string>; b: Record<string, string> }
 }
 
-/**
- * `warm`: both clients hold every room before the first click. `cold`: the
- * first click of A, then the open of B, are fired as their client starts,
- * behind `ColdStart`.
- */
 type Mode = 'warm' | 'cold'
 
-/** The key of a seeded pair: the cold run has its own, seeded alike. */
 const keyOf = (scenario: Scenario, mode: Mode): string =>
   mode === 'warm' ? scenario.id : `${scenario.id}c`
 
-/** What a run opened and wrote, by room label: warm and cold must match. */
 type Summary = {
   actor: string
   how: string
@@ -741,14 +674,10 @@ async function run(
     )
     await settle(user, pair, side, joined)
   }
-  // Cold: B runs and holds its rooms first (its sync seen before the gate
-  // is armed), then A starts cold for its click
   const startB = (): Promise<ChatUser> =>
     startUser(pair.names.b, { isNewDevice: true })
   const b0 = isCold ? await startB() : null
   if (b0) {
-    // Its first response in, case 18 too (no room to settle on): the gate
-    // armed next holds A's first request, never B's
     await waitFor(
       async () => (await b0.chat.repository.fetchSyncState()) === 'ready'
     )
@@ -774,16 +703,13 @@ async function run(
     )
   }
   const steps: StepRecord[] = []
-  /** Joined rooms a list never showed (the hidden empty duplicate aside). */
   const unlisted: string[] = []
   const links: Record<string, string | null> = {}
   const emptyId = pair.rooms.find(
     room => room.label === scenario.emptyDuplicate
   )?.roomId
-  /** The empty DM listed again for a, unread, once b wrote in it. */
   let reappeared: boolean | undefined
   try {
-    // Cold: A holds nothing yet, as a page that just loaded; B is settled
     if (!isCold) {
       for (const side of ['a', 'b'] as const) {
         await settleJoined(users[side], side)
@@ -794,8 +720,6 @@ async function run(
       b: await readDirect(pair, 'b')
     }
 
-    // A writes, B opens that room from its list without the Message button
-    // (a notification, the list: adoption, rule 4), then B writes, A writes
     let conversation = ''
     for (const [index, [actor, how]] of (
       [
@@ -807,7 +731,6 @@ async function run(
     ).entries()) {
       const other = actor === 'a' ? 'b' : 'a'
       const isColdStep = isCold && index < 2
-      // Cold: B opens the room on a client that starts as it opens it
       if (isColdStep && actor === 'b') {
         users.b.chat.stop()
         coldStart.arm()
@@ -846,7 +769,6 @@ async function run(
         a: await readDirect(pair, 'a'),
         b: await readDirect(pair, 'b')
       }
-      // What this step added to m.direct for the other, a room it made aside
       const listedBefore = (directBefore[pair.ids[other]] ?? []) as string[]
       const addedByStep = (
         (directAfterOpen[actor][pair.ids[other]] ?? []) as string[]
@@ -856,7 +778,6 @@ async function run(
         result.ok &&
         !before.includes(opened) &&
         !pair.rooms.some(room => room.roomId === opened)
-      // The other side joins the invitation, as LiveUpdates does (D248)
       if (
         result.ok &&
         (await readMembership(admin, opened, pair.ids[other])) === 'invite'
@@ -871,8 +792,6 @@ async function run(
           id => label.has(id) || id === opened
         )
         await settle(users[side], pair, side, joined)
-        // ponytail: a space may be listed apart; only conversations awaited.
-        // The empty duplicate is hidden while empty: not awaited either
         const awaited = joined.filter(
           id => nameOf(id) !== 'space' && id !== emptyId
         )
@@ -898,7 +817,6 @@ async function run(
           }
         }
       }
-      // The list writes m.direct too (#repairDirect): read after it settles
       for (const side of ['a', 'b'] as const) {
         await settle(users[side], pair, side, [])
       }
@@ -922,8 +840,6 @@ async function run(
         rows
       })
     }
-    // Rule 5: every room of two with messages leads to the conversation;
-    // a group D758 never reuses leads nowhere
     for (const side of ['a', 'b'] as const) {
       const still = await readJoined(pair.tokens[side] ?? '')
       for (const room of pair.rooms) {
@@ -944,8 +860,6 @@ async function run(
         ? nameOf(own.conversationRoomId)
         : null
     }
-    // B, on a client that never moved, writes in the empty DM: A sees it
-    // listed again, unread, as any room (nothing lost, nothing left)
     if (emptyId) {
       await call(
         'PUT',
@@ -984,8 +898,6 @@ async function run(
     b: await readRecord(pair, 'b')
   }
   record.records = records
-  // The message B sent last in the empty DM is new: only rooms that had
-  // messages are compared
   record.historyKept = Object.entries(historyBefore).every(
     ([room, ids]) =>
       (ids as string[]).length === 0 ||
@@ -995,12 +907,9 @@ async function run(
     appendFileSync(process.env.DM_SCENARIOS_OUT, `${JSON.stringify(record)}\n`)
   }
 
-  // The invariants of the need, every broken one listed at once
   const broken: string[] = [...new Set(unlisted)]
   if (!record.historyKept) broken.push('history changed (D679, D758)')
   for (const side of ['a', 'b'] as const) {
-    // No room is ever left, the empty duplicate DM of cases 5 and 11
-    // neither: hidden from the list, still joined by both
     for (const roomId of joinedBefore.get(`${key}/${side}`) ?? []) {
       if (!joinedAfter[side].includes(roomId)) {
         broken.push(`${side} left ${nameOf(roomId)}`)
@@ -1018,7 +927,6 @@ async function run(
     )
   }
   for (const step of steps) {
-    // The cold run is cold: nothing held at the click but what the index gives
     if (step.atClick && step.atClick.rooms > 0) {
       broken.push(
         `${step.actor} held ${String(step.atClick.rooms)} rooms at the click: not a cold start`
@@ -1059,7 +967,6 @@ async function run(
     )
   }
   if (scenario.hasConversation !== 'open') {
-    // The list ends with one direct room per person, on each side
     const last = steps.at(-1)
     for (const side of ['a', 'b'] as const) {
       const direct = Object.entries(last?.rows[side] ?? {})
@@ -1076,7 +983,6 @@ async function run(
         `the conversation is ${steps[0]?.opened ?? 'none'}, not ${scenario.conversation}`
       )
     }
-    // Rule 5: each side leads its rooms of two to the conversation
     const expected = steps[0]?.opened ?? ''
     for (const [room, link] of Object.entries(links)) {
       const roomLabel = room.split('/')[0] ?? ''
@@ -1089,7 +995,6 @@ async function run(
       }
     }
   }
-  // m.direct by room label and side, comparable from one pair to the other
   const sideOf = (userId: string): string =>
     (['a', 'b', 'c'] as const).find(s => pair.ids[s] === userId) ?? userId
   const labelled = (direct: Json): Json =>
@@ -1118,30 +1023,14 @@ async function run(
   return { broken, summary }
 }
 
-// --- the cold start --------------------------------------------------------
-
-/**
- * Longer than a first response of a big account (10.9 s measured on alice,
- * 486 rooms) and than the 10 s the client waited before: no timer of the
- * client may decide in place of the rooms.
- */
 const HOLD_MS = 12_000
-/** The first window of the room list (D559): 30 rooms. */
 const FIRST_WINDOW: number[][] = [[0, 29]]
 
-/**
- * The next client that syncs once `arm` is called starts cold: the first
- * response of its room list is held HOLD_MS, and its list kept to the first
- * window until `lift`. The room index (its own connection) and the room
- * subscriptions are left as they are: the candidates can come only by them.
- * Keyed by access token: the other client of the pair syncs untouched.
- */
 class ColdStart {
   readonly #seen = new Set<string>()
   readonly #clamped = new Set<string>()
   #isArmed = false
   #onHeld: (token: string) => void = () => undefined
-  /** Resolves, with its authorization, once the armed client sent the first request of its list. */
   held: Promise<string> = Promise.resolve('')
   #realFetch: typeof fetch | null = null
 
@@ -1204,12 +1093,6 @@ class ColdStart {
 
 const coldStart = new ColdStart()
 
-/**
- * An open as the page loads (D774) forces no index: it waits for the one the
- * list asks once settled. The list widens as a page's does, its first response
- * still held: a clamped widening would be held by the server as unchanged for
- * the whole long poll (30 s), past the deadline of the open.
- */
 async function openCold(opening: Promise<unknown>): Promise<void> {
   await coldStart.held
   coldStart.lift()
@@ -1218,11 +1101,6 @@ async function openCold(opening: Promise<unknown>): Promise<void> {
 
 const FILLER_COUNT = 40
 
-/**
- * Rooms touched after the seed, more than the first window holds: the
- * window of the sliding sync, filled by the last event of any type, keeps
- * them and leaves the candidates out.
- */
 class Fillers {
   #owner = { id: '', token: '' }
   #roomIds: string[] = []
@@ -1256,7 +1134,6 @@ class Fillers {
     )
   }
 
-  /** A new name of their owner: a new event in every one of them. */
   async touch(): Promise<void> {
     await call(
       'PUT',
@@ -1269,17 +1146,13 @@ class Fillers {
 
 const fillers = new Fillers()
 
-// --- seeding, before any client starts -------------------------------------
-
 let admin = ''
 const pairs = new Map<string, Pair>()
 const history = new Map<string, Json>()
 const joinedBefore = new Map<string, string[]>()
 const seedDirect = new Map<string, Json>()
-/** room id → what migrate-direct.mjs would do, in a dry run on the seed. */
 const migrate = new Map<string, string>()
 
-/** The users of one scenario and its rooms, under `key`. */
 async function seedPair(
   scenario: Scenario,
   key: string,
@@ -1327,9 +1200,6 @@ beforeAll(async () => {
   for (const scenario of CHOSEN) {
     await seedPair(scenario, scenario.id, `dm${RUN}s`)
   }
-  // What the migration of D679 would do on the same rooms, untouched yet.
-  // ponytail: opt-in, it reads every room of the server (minutes on a used
-  // stack); the invariants below do not depend on it
   if (!process.env.DM_MIGRATE_DRY_RUN) return
   const dry = spawnSync(
     'node',
@@ -1372,7 +1242,6 @@ describe('writing to a person on a real Synapse, both sides (D758, D760)', () =>
       warmSummaries.set(scenario.id, summary)
       expect(broken).toEqual([])
     },
-    // Four steps, then the links and the records: ~1.5 s a call on a busy stack
     480_000
   )
 })
@@ -1390,7 +1259,6 @@ describe('writing to a person as the page loads, the candidates out of the first
       await fillers.join(pair.tokens.a ?? '')
       await fillers.join(pair.tokens.b ?? '')
     }
-    // After every seed: the 40 rooms are the most recent of each account
     await fillers.touch()
     coldStart.install()
   }, 1_800_000)
@@ -1407,12 +1275,9 @@ describe('writing to a person as the page loads, the candidates out of the first
       const { broken, summary } = await run(scenario, 'cold')
       expect({ broken, summary }).toEqual({ broken: [], summary: warm })
     },
-    // Two cold starts held 12 s each, then the warm steps
     600_000
   )
 })
-
-// --- review of PR #1379 ------------------------------------------------------
 
 describe('the review of PR #1379 on a real Synapse', () => {
   interface Account {
@@ -1431,7 +1296,6 @@ describe('the review of PR #1379 on a real Synapse', () => {
     }
   }
 
-  /** An unnamed room of two made in the clear, joined, with messages: class B. */
   async function groupOfTwo(owner: Account, other: Account): Promise<string> {
     const { room_id: roomId } = (await call(
       'POST',
@@ -1522,10 +1386,6 @@ describe('the review of PR #1379 on a real Synapse', () => {
     }
   }, 120_000)
 
-  /**
-   * The same two cases cold (PR #1379): the rooms behind 40 more recent
-   * ones, the client opening them as it starts, its first response held.
-   */
   async function startedCold(user: Account): Promise<ChatUser> {
     await fillers.create()
     await fillers.join(user.token)

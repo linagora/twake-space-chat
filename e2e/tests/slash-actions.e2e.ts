@@ -1,10 +1,3 @@
-// « / » at the start of a line of the composer also offers the app actions
-// (Clément, 2026-12-09): « Schedule a meeting » and « Create a task » run the
-// same action as the « + » and the menu of a message (the forms of Twake
-// Calendar and Twake Tasks, cozy-stack intents played by `routeTwakeServices`),
-// « /query » taken out of the field. The e2e stack gives no assistant, so
-// « Create a task with the assistant » is asserted absent here; the menu of a
-// message offers the form alone (with an assistant it offers both: unit specs).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,8 +10,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// The `.env.js` of `routeTwakeServices` takes the place of the one of
-// e2e.config.ts: both services are given again here
 const CALENDAR = 'https://calendar.twake.test'
 const TASKS = 'https://tasks.twake.test'
 const ENV = [
@@ -26,7 +17,6 @@ const ENV = [
   `window.TWAKE_TASKS_URL = '${TASKS}'`
 ]
 
-/** A form that answers the intent of Calendar, then of Tasks, and cancels. */
 const FORM = `<!doctype html><html lang="en"><title>Twake</title><body><main><script>
 let started = false
 window.addEventListener('message', event => {
@@ -46,13 +36,16 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-test('« / » lists the actions of the app, and « Schedule a meeting » opens the form of Calendar', async fixtures => {
-  const { browser, screen } = fixtures
+test('« / » lists the actions of the app, and « Schedule a meeting » opens the form of Calendar', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const services = await routeTwakeServices(browser, FORM, ENV)
   await createRoom(`Slash ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Slash ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Slash ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
   await input.click()
@@ -62,8 +55,8 @@ test('« / » lists the actions of the app, and « Schedule a meeting » opens t
   for (const name of [
     'Quote',
     'Schedule a meeting',
-    'Create a task',
-    'Add from device'
+    'Create task',
+    'Upload from device'
   ]) {
     await expect(list.getByRole('option', { name })).toBeVisible()
   }
@@ -82,13 +75,16 @@ test('« / » lists the actions of the app, and « Schedule a meeting » opens t
   })
 })
 
-test('« / » then « Create a task » opens the form of Tasks, empty, and the text typed stays', async fixtures => {
-  const { browser, screen } = fixtures
+test('« / » then « Create a task » opens the form of Tasks, empty, and the text typed stays', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const services = await routeTwakeServices(browser, FORM, ENV)
   await createRoom(`Slash task ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Slash task ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Slash task ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
   await input.click()
@@ -112,14 +108,17 @@ test('« / » then « Create a task » opens the form of Tasks, empty, and the t
   await expect(input).not.toContainText('/cre')
 })
 
-test('the menu of a message offers « Create a task », and no request to an assistant the user has not', async fixtures => {
-  const { browser, screen } = fixtures
+test('the menu of a message offers « Create a task », and no request to an assistant the user has not', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const text = `Fix the login page ${stamp}`
   await routeTwakeServices(browser, FORM, ENV)
   await createRoom(`Menu task ${stamp}`, text)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Menu task ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Menu task ${stamp}`)
 
   const message = screen.getByTestId('message').filter({ hasText: text })
   await message.getByTestId('message-hover').hover()
@@ -129,13 +128,16 @@ test('the menu of a message offers « Create a task », and no request to an ass
   await expect(screen.getByTestId('assistant-task')).toHaveCount(0)
 })
 
-test('the « + » of the composer offers « Create a task » and opens the form of Tasks', async fixtures => {
-  const { browser, screen } = fixtures
+test('the « + » of the composer offers « Create a task » and opens the form of Tasks', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const services = await routeTwakeServices(browser, FORM, ENV)
   await createRoom(`Plus task ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Plus task ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Plus task ${stamp}`)
 
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-task').click()

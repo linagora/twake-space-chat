@@ -1,10 +1,3 @@
-// The viewer of the images on a phone (Emil skills audit, 2026-12-03,
-// mobile-native and gestures): the two arrows no longer take width from the
-// picture, a horizontal swipe on it goes to the next or the previous one
-// (a vertical move and a pinch do nothing), the arrows and the keys still
-// work, and the viewer keeps clear of the notch and the home bar. The runner
-// has no finger: `touch.ts` makes the page answer as a phone, the swipe is
-// sent as the pointer events a finger makes.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,9 +10,8 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** A finger from (`fromX`, `fromY`) to (`toX`, `toY`) on the picture shown. */
 async function swipe(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   [fromX, fromY]: [number, number],
   [toX, toY]: [number, number]
 ): Promise<void> {
@@ -56,13 +48,16 @@ async function swipe(
   )
 }
 
-test('on a touch screen a swipe on the picture steps through the images, and the arrows leave it its width', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a touch screen a swipe on the picture steps through the images, and the arrows leave it its width', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Swipe ${stamp}`, 'Two photos')
-  await emulateTouchScreen(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Swipe ${stamp}`)
+  await emulateTouchScreen({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Swipe ${stamp}`)
   for (const caption of ['First photo', 'Second photo']) {
     await screen
       .getByTestId('composer-file')
@@ -77,7 +72,6 @@ test('on a touch screen a swipe on the picture steps through the images, and the
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer).toContainText('2 of 2')
 
-  // The arrows float over the picture: the middle row is as wide as the screen
   const widths = await browser.evaluate(() => ({
     row: document
       .querySelector('[data-testid="image-viewer-backdrop"] > div')
@@ -86,22 +80,18 @@ test('on a touch screen a swipe on the picture steps through the images, and the
   }))
   expect(widths.row).toBeGreaterThanOrEqual(widths.screen - 2)
 
-  // A vertical move does nothing
-  await swipe(fixtures, [195, 200], [195, 420])
+  await swipe({ browser }, [195, 200], [195, 420])
   await expect(viewer).toContainText('2 of 2')
-  // To the right: the previous one; to the left: the next one
-  await swipe(fixtures, [100, 300], [300, 300])
+  await swipe({ browser }, [100, 300], [300, 300])
   await expect(viewer).toContainText('1 of 2')
-  await swipe(fixtures, [300, 300], [100, 300])
+  await swipe({ browser }, [300, 300], [100, 300])
   await expect(viewer).toContainText('2 of 2')
-  // The arrows and the keys still work
   await viewer.getByLabel('Previous image').click()
   await expect(viewer).toContainText('1 of 2')
   await browser.keyboard.press('ArrowRight')
   await expect(viewer).toContainText('2 of 2')
 
-  // Clear of the notch and the home bar
   expect(
-    await asksForSafeArea(fixtures, '[data-testid="image-viewer"]', 'top')
+    await asksForSafeArea({ browser }, '[data-testid="image-viewer"]', 'top')
   ).toBe(true)
 })

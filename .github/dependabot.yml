@@ -13,6 +13,9 @@ updates:
       # must follow the version matrix-js-sdk uses: two copies leave the app's
       # one uninitialised (encrypted attachments fail); bump both by hand
       - dependency-name: '@matrix-org/matrix-sdk-crypto-wasm'
+      # must equal the exact version @livekit/track-processors depends on
+      # (rsbuild.config.ts refuses any other): bump both together, by hand
+      - dependency-name: '@mediapipe/tasks-vision'
   - package-ecosystem: npm
     directory: /e2e
     schedule: { interval: weekly }

@@ -10,11 +10,6 @@ import { type Translate } from './useI18n'
 
 const KIND = 'chat-deleted'
 
-/**
- * Shows « Chat deleted » with Undo once `deleteChat` succeeded (D186, D374):
- * a toast with an action, so it stays until closed, or until a room opens.
- * Used by RoomHeaderMenu and RoomRowMenu.
- */
 export function announceDeletedChat(
   app: ChatApp,
   roomId: string,
@@ -42,11 +37,6 @@ export function announceDeletedChat(
   })
 }
 
-/**
- * Closes the « Chat deleted » toasts once the user opens a room (D374): it
- * watches the path of the router, the one thing outside React it follows.
- * Mounted once by RoomsScreen; it draws nothing.
- */
 export function DeletedChatNotice(): null {
   const { pathname } = useLocation()
   useEffect(() => {

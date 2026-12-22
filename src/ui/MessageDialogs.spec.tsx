@@ -46,11 +46,9 @@ const mockApp = {
     )
   }
 }
-// jest.config resets every mock before each test
 beforeEach(() => {
   mockApp.messages.forwardMessage.mockResolvedValue({ ok: true })
   mockApp.messages.reportMessage.mockResolvedValue({ ok: true })
-  // A message the server knows has at least its current version
   mockApp.messages.fetchMessageVersions.mockResolvedValue([
     { text: 'Hello', sentAt: 0 }
   ])
@@ -58,7 +56,6 @@ beforeEach(() => {
 afterEach(() => {
   saveDisplayPreferences({ clock: 'auto' })
 })
-// The poll form is lazy and heavy: a stand-in shows what it was given
 jest.mock('./lazyPanels', () => {
   const { createElement } = jest.requireActual<{
     createElement: typeof createElementType
@@ -120,7 +117,6 @@ const betaGeneral = entryOf({
 const lobby = entryOf({ id: '!lobby', name: 'Lobby' })
 
 function openForward(
-  /** Undefined: the room list is not loaded yet. */
   entries: readonly RoomListEntry[] | undefined,
   onDone: (notice: string) => void = () => undefined,
   messages: readonly Message[] = [aMessage({ id: '$m' })],
@@ -430,7 +426,6 @@ function openDialog(
     defaultOptions: { queries: { staleTime: Infinity, retry: false } }
   })
   client.setQueryData(chatKeys.rooms('account'), entries)
-  // A new element each time, as a parent drawing again would give
   const tree = (): ReactElement => (
     <QueryClientProvider client={client}>
       <MessageDialogs
@@ -443,7 +438,6 @@ function openDialog(
     </QueryClientProvider>
   )
   const { rerender } = renderWithTheme(tree())
-  // The parent drawing the same dialog again, before it takes it away
   return {
     renderAgain: () => {
       rerender(themed(tree()))
@@ -721,7 +715,6 @@ describe('MessageDialogs, the earlier versions of a message', () => {
     expect(rows[2]?.textContent).toMatch(/09:00 AM$/)
   })
 
-  // D632: what the user wrote is shown as written, in its own direction
   it('keeps the line breaks of a version', async () => {
     const text = 'Dear all,\n\nthe meeting is at noon.'
     mockApp.messages.fetchMessageVersions.mockResolvedValue([

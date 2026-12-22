@@ -2,24 +2,14 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
-/** What Bob's app shows him, as he last said it. */
 export interface BobInTheApp {
-  /** His device: a new one at each call. */
   deviceId: string
-  /** The texts of the messages shown, in the order they appeared. */
   read: () => readonly string[]
-  /** How many messages show « Unable to decrypt ». */
   undecryptable: () => number
-  /** Writes in the composer of his room. */
   say: (text: string) => void
   stop: () => void
 }
 
-/**
- * Bob, in the app, in a process of his own (tests/bob-in-the-app.mjs): the
- * e2e browser is alice's. Resolves once his room shows. A new device of bob
- * at each call.
- */
 export function bobInTheApp(
   baseUrl: string,
   roomId: string,
@@ -35,7 +25,6 @@ export function bobInTheApp(
     ],
     {
       stdio: ['pipe', 'pipe', 'inherit'],
-      // As for bob-in-a-call.mjs: not the environment of the e2e worker
       env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
     }
   )

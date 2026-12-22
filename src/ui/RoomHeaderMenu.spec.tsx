@@ -1,14 +1,11 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
 import { RoomHeaderMenu } from './RoomHeaderMenu'
-
-// The toasts of the « … » of the header (D374, D488, D636): one duration for
-// a plain message, an error stays until closed and can be closed.
 
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
@@ -59,7 +56,6 @@ function renderMenu(): void {
   )
 }
 
-// The time goes by, then what it closed leaves the screen
 async function wait(ms: number): Promise<void> {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms)
@@ -69,7 +65,6 @@ async function wait(ms: number): Promise<void> {
   })
 }
 
-/** Picks an item of the « … », confirms it, and lets its dialog close. */
 async function choose(item: string): Promise<void> {
   fireEvent.click(screen.getByTestId('header-more'))
   fireEvent.click(screen.getByTestId(item))
@@ -168,7 +163,6 @@ describe('the toasts of the header menu', () => {
     expect(await screen.findByText('header.deleted')).toBeTruthy()
 
     await choose('menu-report')
-    // One toast at a time, in the order they came
     expect(screen.queryByText('header.deleted')).not.toBe(null)
     expect(screen.queryByText('info.reported')).toBe(null)
 
@@ -176,5 +170,180 @@ describe('the toasts of the header menu', () => {
     await wait(300)
     expect(screen.queryByText('header.deleted')).toBe(null)
     expect(screen.queryByText('info.reported')).not.toBe(null)
+  })
+})
+
+describe('the Summarize submenu of the header menu', () => {
+  function renderWith(
+    summarize?: { onPick: (period: unknown) => void } | null
+  ): void {
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        {withToasts(
+          <RoomHeaderMenu
+            roomId="!room:localhost"
+            isDirect={false}
+            peerId={null}
+            name="Team"
+            notificationLevel="all"
+            onOpenInfo={() => undefined}
+            onOpenProfile={() => undefined}
+            summarize={summarize}
+          />
+        )}
+      </QueryClientProvider>
+    )
+  }
+  const openSubmenu = (): void => {
+    fireEvent.click(screen.getByTestId('header-more'))
+    fireEvent.click(screen.getByTestId('menu-summarize'))
+  }
+
+  it('lists the five periods under « Summarize »', () => {
+    renderWith({ onPick: jest.fn() })
+    openSubmenu()
+    for (const label of [
+      'summary.sinceRead',
+      'summary.today',
+      'summary.last7',
+      'summary.last30',
+      'summary.custom'
+    ]) {
+      expect(screen.getByText(label)).toBeTruthy()
+    }
+  })
+
+  it('draws « Summarize » with the assistant icon', () => {
+    renderWith({ onPick: jest.fn() })
+    fireEvent.click(screen.getByTestId('header-more'))
+
+    expect(
+      within(screen.getByTestId('menu-summarize')).queryByTestId(
+        'assistant-icon'
+      )
+    ).not.toBeNull()
+  })
+
+  it('is absent where the assistant panel is not offered', () => {
+    renderWith(null)
+    fireEvent.click(screen.getByTestId('header-more'))
+    expect(screen.queryByTestId('menu-summarize')).toBe(null)
+  })
+
+  it('is absent when the screen gives no way to summarize', () => {
+    renderWith()
+    fireEvent.click(screen.getByTestId('header-more'))
+    expect(screen.queryByTestId('menu-summarize')).toBe(null)
+  })
+
+  it('« Last 7 days » asks the screen to open the assistant on 7 days', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.last7'))
+    expect(onPick).toHaveBeenCalledWith({ kind: 'days', days: 7 })
+  })
+
+  it('« Today », « Last 30 days » and « Since my last read » ask for theirs', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.today'))
+    expect(onPick).toHaveBeenLastCalledWith({ kind: 'today' })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.last30'))
+    expect(onPick).toHaveBeenLastCalledWith({ kind: 'days', days: 30 })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.sinceRead'))
+    expect(onPick).toHaveBeenLastCalledWith('unread')
+  })
+
+  it('« Custom range… » opens the dialog and a confirmed range is picked', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.custom'))
+    expect(onPick).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('summary.from'), {
+      target: { value: '2026-12-01' }
+    })
+    fireEvent.change(screen.getByLabelText('summary.to'), {
+      target: { value: '2026-12-05' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'summary.confirm' }))
+    expect(onPick).toHaveBeenCalledWith({
+      kind: 'range',
+      from: '2026-12-01',
+      to: '2026-12-05'
+    })
+  })
+
+  it('closing the custom dialog by its cross picks nothing', () => {
+    const onPick = jest.fn()
+    renderWith({ onPick })
+    openSubmenu()
+    fireEvent.click(screen.getByText('summary.custom'))
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    expect(onPick).not.toHaveBeenCalled()
+  })
+})
+
+describe('the assistant entry of the header menu on a phone', () => {
+  it('shows the animated icon of the assistant', () => {
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        {withToasts(
+          <RoomHeaderMenu
+            roomId="!room:localhost"
+            isDirect={false}
+            peerId={null}
+            name="Team"
+            notificationLevel="all"
+            onOpenInfo={() => undefined}
+            onOpenProfile={() => undefined}
+            assistant={{
+              label: 'Invite my assistant',
+              onClick: () => undefined
+            }}
+          />
+        )}
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByTestId('header-more'))
+
+    expect(
+      within(screen.getByTestId('menu-invite-assistant')).getByTestId(
+        'assistant-icon'
+      )
+    ).toBeTruthy()
+  })
+
+  it('shows the animated icon of the assistant on the panel entry', () => {
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        {withToasts(
+          <RoomHeaderMenu
+            roomId="!room:localhost"
+            isDirect={false}
+            peerId={null}
+            name="Team"
+            notificationLevel="all"
+            onOpenInfo={() => undefined}
+            onOpenProfile={() => undefined}
+            assistantPanel={{
+              label: 'Assistant panel',
+              onClick: () => undefined
+            }}
+          />
+        )}
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByTestId('header-more'))
+
+    expect(
+      within(screen.getByTestId('menu-assistant-panel')).getByTestId(
+        'assistant-icon'
+      )
+    ).toBeTruthy()
   })
 })

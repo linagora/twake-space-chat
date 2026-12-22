@@ -13,8 +13,6 @@ describe('CornerBadge', () => {
       </CornerBadge>
     )
 
-    // The button keeps its own z-index inside the badge: the badge makes its own
-    // stacking context, so that z-index cannot escape over a sticky header
     const root = screen.getByRole('button', { name: 'Change picture' })
       .parentElement?.parentElement
     expect(root).toBeTruthy()

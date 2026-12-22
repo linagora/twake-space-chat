@@ -6,8 +6,6 @@ import { aPerson, renderCreateRoom } from '@/test/renderCreateRoom'
 
 import { CreateRoomView } from './CreateRoomScreen'
 
-// A new direct message: the person first, the room on « Create »
-
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
@@ -123,8 +121,6 @@ describe('a new direct message', () => {
     await pick('Bob')
     fireEvent.click(submit())
     await waitFor(() => {
-      // The room on screen stays the one Create was opened from; the state
-      // names the room made
       expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r:x', {
         replace: true,
         state: { createdRoomId: '!dm-@bob:localhost' }
@@ -177,7 +173,7 @@ describe('a new direct message', () => {
     await pick('Bob')
     fireEvent.click(submit())
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Creation failed. No account answers to this Matrix ID.'
+      'Creation failed. No account found for this Matrix ID.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })
@@ -189,7 +185,7 @@ describe('a new direct message', () => {
     await pick('Bob')
     fireEvent.click(submit())
     expect((await screen.findByRole('alert')).textContent).toBe(
-      "Creation failed. This person's server does not answer: check the ID, or try again later."
+      'Creation failed. Couldn’t reach this person’s server. Check their Matrix ID or try again later.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })

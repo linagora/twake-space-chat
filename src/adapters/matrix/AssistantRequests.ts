@@ -20,14 +20,8 @@ import { liveState } from './liveState'
 import { attempt } from './roomManagementSupport'
 import { powerLevelsOf } from './roomPermissions'
 
-/** The request to bring an assistant into a room, and the answers to it. */
 export class AssistantRequests {
   readonly #client: MatrixClient
-  /**
-   * One answer at a time, each on the homeserver's copy of the answers: a
-   * copy the sync has not brought back yet would put back an answer the user
-   * took back (D156).
-   */
   #queue: Promise<unknown> = Promise.resolve()
 
   constructor(client: MatrixClient) {
@@ -40,8 +34,6 @@ export class AssistantRequests {
     requested: boolean
   ): Promise<Result<RoomManagementError>> {
     return attempt(async () => {
-      // Every other member must be able to answer, in a room opened before
-      // that right was given to all (D142)
       const room = this.#client.getRoom(roomId)
       const levels = room ? powerLevelsOf(room) : {}
       const events = (levels.events ?? {}) as Record<string, unknown>
@@ -59,11 +51,7 @@ export class AssistantRequests {
       await this.#client.sendStateEvent(
         roomId,
         ASSISTANT_REQUEST_TYPE,
-        // The time makes each one a new event: the homeserver keeps the former
-        // one when the content is the same
         { assistant_id: assistantId, requested, ts: Date.now() },
-        // Keyed by its sender, which the homeserver enforces for a key that
-        // is a user id: no one asks nor answers in the name of another
         this.#client.getSafeUserId()
       )
     })
@@ -94,12 +82,6 @@ export class AssistantRequests {
     return saved
   }
 
-  /**
-   * The answers of the user in the room as the homeserver holds them now,
-   * none before the first. Synapse gives the event with its time
-   * (`format=event`); a server that gives only the content leaves the local
-   * copy.
-   */
   async #ownAnswers(roomId: string, userId: string): Promise<StoredAnswer[]> {
     try {
       const event = await this.#client.http.authedRequest<

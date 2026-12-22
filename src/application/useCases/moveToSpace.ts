@@ -12,7 +12,6 @@ export type MoveToSpace = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** « Move to a Space »: the room goes into the space, or out of its space on null. */
 export function makeMoveToSpace({
   roomManagement,
   analytics

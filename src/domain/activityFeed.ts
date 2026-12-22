@@ -7,32 +7,23 @@ import { normalizeForSearch } from './search'
 export type FeedKind =
   'unread' | 'mention' | 'reaction' | 'thread' | 'saved' | 'missed_call'
 
-/** The chips of the Activity (D179): All is every kind but the saved ones. */
 export type FeedFilter = 'all' | 'unread' | 'mentions' | 'replies' | 'saved'
 
-/** One line of the Activity, whatever it comes from. */
 export interface FeedItem {
   id: string
   kind: FeedKind
   roomId: string
   roomName: string
-  /** Epoch milliseconds. */
   at: number
   actorName: string | null
   actorAvatarUrl: string | null
-  /** The message quoted under the line; null when there is none to show. */
   quote: string | null
-  /** Unread: how many; reaction: the emoji. */
   count: number
-  /** Unread: marked so by hand, nothing counted (D615). */
   isMarkedUnread?: boolean
   emoji: string | null
-  /** A thread: its title, and whether it is resolved. */
   threadTitle: string | null
   isResolved: boolean
-  /** A missed call a press can call back from its row. */
   canCallBack?: true
-  /** Where it opens: the query of the room address (`event`, `thread`, or both for a reply in a thread), none for a room. */
   target: ReturnType<typeof messageTarget> | { thread: string } | null
 }
 
@@ -44,7 +35,6 @@ export interface UnreadRoom {
   lastMessage: RoomPreview | null
 }
 
-/** The mentions, reactions, followed threads and unread rooms, newest first. */
 export function buildFeed(
   activity: Activity | undefined,
   unread: readonly UnreadRoom[],
@@ -58,7 +48,7 @@ export function buildFeed(
       roomName: entry.roomName,
       at: entry.lastMessage?.sentAt ?? 0,
       actorName: entry.lastMessage?.senderName ?? null,
-      actorAvatarUrl: null,
+      actorAvatarUrl: entry.lastMessage?.senderAvatarUrl ?? null,
       quote: entry.lastMessage?.text ?? null,
       count: entry.unreadCount,
       ...(entry.isMarkedUnread === true && { isMarkedUnread: true }),
@@ -90,6 +80,7 @@ export function buildFeed(
         roomName,
         key,
         senderName,
+        senderAvatarUrl,
         reactedAt,
         message,
         threadId
@@ -100,7 +91,7 @@ export function buildFeed(
         roomName,
         at: reactedAt,
         actorName: senderName,
-        actorAvatarUrl: null,
+        actorAvatarUrl: senderAvatarUrl ?? null,
         quote: message.text,
         count: 0,
         emoji: key,
@@ -117,7 +108,7 @@ export function buildFeed(
         roomName,
         at: thread.lastReply?.sentAt ?? 0,
         actorName: thread.lastReply?.senderName ?? null,
-        actorAvatarUrl: null,
+        actorAvatarUrl: thread.lastReply?.senderAvatarUrl ?? null,
         quote: thread.lastReply?.text ?? null,
         count: thread.unread.unreadCount,
         emoji: null,
@@ -169,7 +160,6 @@ const KINDS: Record<FeedFilter, readonly FeedKind[]> = {
   all: ['unread', 'mention', 'reaction', 'thread', 'missed_call'],
   unread: ['unread'],
   mentions: ['mention'],
-  // Replies = the threads the user follows; replies quoting their messages are not computed
   replies: ['thread'],
   saved: ['saved']
 }
@@ -181,7 +171,6 @@ export function filterFeed(
   return items.filter(item => KINDS[filter].includes(item.kind))
 }
 
-/** The items whose author, room, thread or quote holds every word typed. */
 export function searchFeed(
   items: readonly FeedItem[],
   query: string
@@ -197,12 +186,10 @@ export function searchFeed(
 }
 
 export interface FeedDay {
-  /** `today`, `yesterday`, or the start of the day (epoch ms). */
   day: 'today' | 'yesterday' | number
   items: FeedItem[]
 }
 
-/** The items (newest first) under their day, in the local time zone. */
 export function groupByDay(items: readonly FeedItem[], now: number): FeedDay[] {
   const startOf = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0)
   const today = startOf(now)

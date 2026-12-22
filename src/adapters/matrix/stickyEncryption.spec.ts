@@ -11,15 +11,6 @@ import { MatrixCalls } from './MatrixCalls'
 import { MatrixMessageSender } from './MatrixMessageSender'
 import { makeStateRoom, ROOM_ID } from './testing'
 
-// Issue #1448: a room that was ever encrypted stays encrypted for everything
-// the client sends, whatever the sync says later. Here the server left
-// `m.room.encryption` out of the state after a page load, while the crypto of
-// the device remembers the room as encrypted (`isEncryptionEnabledInRoom`,
-// kept in the store of the Rust crypto). Every case failed open before: the
-// file went up in the clear, the delayed message went out in the clear, the
-// call took clear media, the link went to the homeserver for a preview.
-
-/** The crypto of the device: it remembers these rooms as encrypted. */
 const cryptoRemembering = (...roomIds: string[]): object => ({
   isEncryptionEnabledInRoom: (roomId: string) =>
     Promise.resolve(roomIds.includes(roomId))
@@ -34,7 +25,6 @@ const FILE = {
 describe('a room whose encryption the state lost, an attachment', () => {
   it('goes up encrypted, never as the clear file', async () => {
     const client = createClient({ baseUrl: 'http://localhost' })
-    // The room as the server now gives it: created, no m.room.encryption
     const room = makeStateRoom([{ type: 'm.room.create', content: {} }])
     jest.spyOn(client, 'getRoom').mockReturnValue(room)
     jest
@@ -60,12 +50,10 @@ describe('a room whose encryption the state lost, an attachment', () => {
     })
 
     expect(uploads).toHaveLength(1)
-    // Neither its type nor its bytes reach the media repository
     expect(uploads[0]?.type).not.toBe('application/pdf')
     expect(Buffer.from(uploads[0]?.bytes ?? []).toString()).not.toContain(
       'salary'
     )
-    // The message carries the key of the file, never a clear URL
     const content: unknown = sendMessage.mock.calls[0]?.[2]
     expect(content).toHaveProperty('file.url', 'mxc://localhost/up')
     expect(content).not.toHaveProperty('url')
@@ -77,8 +65,6 @@ describe('a room whose encryption the state lost, on the homeserver', () => {
 
   beforeEach(async () => {
     homeserver = await startDelayedHomeserver()
-    // The rooms of `makeDelayedRepository`: SYNCED_ROOM_ID holds no
-    // m.room.encryption, the crypto remembers it encrypted
     jest
       .spyOn(MatrixClient.prototype, 'getCrypto')
       .mockReturnValue(cryptoRemembering(SYNCED_ROOM_ID) as never)
@@ -122,7 +108,6 @@ describe('a room whose encryption the state lost, a call', () => {
   const FOCUS = 'https://focus.example'
   const originalFetch = global.fetch
 
-  /** The client of the calls, its one room without m.room.encryption. */
   function calls(): MatrixCalls {
     const room = makeStateRoom([{ type: 'm.room.create', content: {} }])
     const client = {

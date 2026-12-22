@@ -21,11 +21,6 @@ import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { ChatAppProvider } from './chatAppContext'
 import { type useI18n } from './useI18n'
 
-// Issue #1479: the « … » of the header said « Room info » and the panel it
-// opens was titled « Group info ». The item and the panel use the same
-// words (D188 titles the panel; D75, D186 the menu): one key, so one text in
-// every locale.
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -35,8 +30,6 @@ jest.mock('react-router', () => ({
   useNavigationType: () => 'POP',
   NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
 }))
-// The keys stand for the words: the same key is the same text in every
-// locale. A test that reads the English words sets `mockEnglish`.
 let mockEnglish = false
 jest.mock('./useI18n', () => {
   const actual = jest.requireActual<{ useI18n: typeof useI18n }>('./useI18n')
@@ -64,7 +57,6 @@ const info: RoomInfo = {
   notificationLevel: 'all'
 }
 
-/** The header menu and the info panel of one room, side by side. */
 function renderBoth(room: Room): void {
   stubMediaBrowser()
   const isDirect = room.kind === 'direct'
@@ -107,7 +99,6 @@ function renderBoth(room: Room): void {
   )
 }
 
-/** The panel titled `title` once the room is read, then the item of the « … ». */
 async function expectSameWords(title: string): Promise<void> {
   expect(
     await screen.findByRole('heading', { level: 1, name: title })
@@ -151,13 +142,16 @@ describe('the header menu item that opens the info says what the panel is titled
   it('in English, no item of the menu still reads « Room info », a group reads « Group info »', async () => {
     mockEnglish = true
     renderBoth(aRoom({ id: ROOM, name: 'Team' }))
-    fireEvent.click(screen.getByTestId('header-more'))
-    const menu = await screen.findByRole('menu')
+    await expectSameWords('Group info')
+    const menu = screen.getByRole('menu')
     expect(
       within(menu).queryByRole('menuitem', { name: 'Room info' })
     ).toBeNull()
-    expect(
-      within(menu).getByRole('menuitem', { name: 'Group info' })
-    ).toBeTruthy()
+  })
+
+  it('in English, the channel menu and panel both say « Channel info »', async () => {
+    mockEnglish = true
+    renderBoth(aRoom({ id: ROOM, name: 'Team', parentSpaceIds: ['!s:test'] }))
+    await expectSameWords('Channel info')
   })
 })

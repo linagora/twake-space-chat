@@ -9,13 +9,6 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { readThreadStates } from './readThreadStates'
 
-// « Follow every thread » of a room (Clément, 2026-11-20): every thread of the
-// room counts as followed, even one the user never wrote in, so its replies
-// count in the unread of the room, its window folds (D692) and it is listed in
-// Activity › Replies. A choice in `app.twake.chat.thread_prefs` still wins
-// (D60). The last argument of `readThreadStates` says the room follows every
-// thread.
-
 const ME = '@me:twake.app'
 const ALICE = '@alice:twake.app'
 const ROOM_ID = '!room:twake.app'
@@ -40,13 +33,11 @@ const makeEvent = (
     }
   })
 
-/** A thread of Alice with two replies of hers: the user never wrote in it. */
 const aliensThread = (): Room => {
   const client = createClient({
     baseUrl: 'https://matrix.twake.app',
     userId: ME
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const room = new Room(ROOM_ID, client, ME)
   room.createThread('$root', makeEvent('$root', ALICE), [], false)

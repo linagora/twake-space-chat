@@ -2,16 +2,15 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { computeWaveform, MAX_VOICE_MS } from '@/domain/attachment'
 import { formatDuration } from '@/domain/format'
-import { RecordingBar } from '@/ds/Composer/RecordingBar'
+import type * as RecordingBarModule from '@/ds/Composer/RecordingBar'
 
 import { useChatApp } from './chatAppContext'
+import { onLoadFailed } from './lazyPanels'
 import { problemOf } from './outgoingFiles'
+import type * as SoundLevelModule from './soundLevel'
+import type { SoundLevel } from './soundLevel'
 import { useI18n } from './useI18n'
 
-/**
- * What the browser records, first the format every client plays (AAC, as
- * the Flutter client on a phone), then Opus (D54).
- */
 const MIME_TYPES = [
   'audio/mp4',
   'audio/ogg;codecs=opus',
@@ -28,13 +27,13 @@ interface Recording {
   chunks: Blob[]
   startedAt: number
   limit: number
+  sound: SoundLevel
 }
 
-/**
- * False where the page may not record: no MediaRecorder, or a frame without
- * `allow="microphone"` (Twake Space, D54). Browsers without Feature Policy
- * say nothing: the refusal of `getUserMedia` then speaks.
- */
+const loadRecordingBar = (): Promise<
+  [typeof RecordingBarModule, typeof SoundLevelModule]
+> => Promise.all([import('@/ds/Composer/RecordingBar'), import('./soundLevel')])
+
 function mayRecord(): boolean {
   const { featurePolicy } = document as Document & {
     featurePolicy?: { allowsFeature: (feature: string) => boolean }
@@ -45,17 +44,16 @@ function mayRecord(): boolean {
   )
 }
 
-/** The waveform of the recording, empty when the browser cannot decode it. */
 async function readWaveform(data: ArrayBuffer): Promise<number[]> {
-  const context = new AudioContext()
+  let context: AudioContext | null = null
   try {
-    // decodeAudioData takes the buffer: give it a copy
+    context = new AudioContext()
     const sound = await context.decodeAudioData(data.slice(0))
     return computeWaveform(sound.getChannelData(0))
   } catch {
     return []
   } finally {
-    void context.close()
+    void context?.close()
   }
 }
 
@@ -69,12 +67,6 @@ const focusTestId = (testId: string): void => {
   })
 }
 
-/**
- * A voice message (D54): `button` is the microphone of the composer (the round button, while empty);
- * `recorder` the bar shown in its place while recording, with the time,
- * Cancel and Send. It stops and sends by itself at 30 minutes. A refused
- * microphone or a failed upload goes to `report` in words.
- */
 export function useVoiceMessage(
   roomId: string,
   report: (problem: string | null) => void
@@ -87,8 +79,11 @@ export function useVoiceMessage(
   const recording = useRef<Recording | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [now, setNow] = useState(0)
+  const [Bar, setBar] = useState<typeof RecordingBarModule.RecordingBar | null>(
+    null
+  )
+  const attempt = useRef(0)
 
-  // The time recorded, once a second
   useEffect(() => {
     if (startedAt === null) return
     const timer = setInterval(() => {
@@ -99,26 +94,28 @@ export function useVoiceMessage(
     }
   }, [startedAt])
 
-  // Leaving the room drops a recording and frees the microphone
   useEffect(() => {
     const holder = recording
+    const attempts = attempt
     return () => {
+      attempts.current += 1
       const current = holder.current
       holder.current = null
       if (!current) return
       clearTimeout(current.limit)
+      current.sound.close()
       current.recorder.stop()
       stopTracks(current.recorder)
     }
   }, [roomId])
 
-  /** Stops the recording; its sound, or null when nothing was recording. */
   const stop = (): Promise<{ blob: Blob; duration: number } | null> => {
     const current = recording.current
     recording.current = null
     setStartedAt(null)
     if (!current) return Promise.resolve(null)
     clearTimeout(current.limit)
+    current.sound.close()
     const duration = Math.min(Date.now() - current.startedAt, MAX_VOICE_MS)
     return new Promise(resolve => {
       current.recorder.addEventListener(
@@ -185,14 +182,28 @@ export function useVoiceMessage(
 
   const start = async (): Promise<void> => {
     report(null)
+    attempt.current += 1
+    const id = attempt.current
+    let loaded: Awaited<ReturnType<typeof loadRecordingBar>>
+    try {
+      loaded = await loadRecordingBar()
+    } catch (error) {
+      onLoadFailed(error)
+      report(t('common.panelLoadFailed'))
+      return
+    }
+    if (attempt.current !== id) return
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch (error) {
-      // Allowed, but no device to open: not a refusal of the user
       const missing =
         error instanceof DOMException && error.name === 'NotFoundError'
       report(t(missing ? 'voice.noMicrophone' : 'voice.denied'))
+      return
+    }
+    if (attempt.current !== id) {
+      for (const track of stream.getTracks()) track.stop()
       return
     }
     const mimeType = MIME_TYPES.find(type =>
@@ -208,11 +219,13 @@ export function useVoiceMessage(
     recording.current = {
       recorder,
       chunks,
+      sound: loaded[1].openSoundLevel(stream),
       startedAt: begin,
       limit: window.setTimeout(() => {
         void send(true)
       }, MAX_VOICE_MS)
     }
+    setBar(() => loaded[0].RecordingBar)
     setStartedAt(begin)
     setNow(begin)
     app.tracking.trackUiAction({
@@ -223,15 +236,17 @@ export function useVoiceMessage(
     focusTestId('voice-send')
   }
 
+  const elapsed = formatDuration(Math.max(0, now - (startedAt ?? now)))
   const recorder =
-    startedAt === null ? null : (
-      <RecordingBar
-        time={t('voice.recording', {
-          time: formatDuration(Math.max(0, now - startedAt))
-        })}
-        cancelLabel={t('voice.cancel')}
+    startedAt === null || !Bar ? null : (
+      <Bar
+        time={elapsed}
+        recordingLabel={t('voice.recording', { time: elapsed })}
+        cancelLabel={t('common.cancel')}
+        cancelTooltip={t('voice.cancel')}
         sendLabel={t('common.send')}
         sendTooltip={t('voice.send')}
+        readLevel={() => recording.current?.sound.read() ?? 0}
         onCancel={cancel}
         onSend={() => {
           void send(false)

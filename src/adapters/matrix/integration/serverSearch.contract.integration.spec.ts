@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { describeServerSearchContract } from '@/application/ports/contracts/ServerSearch.contract'
 
 import { startUser, waitFor, type ChatUser } from './chatUsers'
@@ -12,7 +11,6 @@ describe('MatrixServerSearch', () => {
   })
 
   describeServerSearchContract(async () => {
-    // One user for every case: each case makes its own rooms
     me ??= await startUser(`serversearch${RUN}`)
     const user = me
     return {

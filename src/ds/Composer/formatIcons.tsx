@@ -1,5 +1,3 @@
-// Local design system: the Material icons of the formatting toolbar, which
-// twake-icons does not have. To add to twake-icons, then remove.
 import { type TextFormat } from './applyFormat'
 import { icon, type SvgIcon } from '../icons'
 

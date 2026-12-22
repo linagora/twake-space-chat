@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-02: « @room » pings the reader but did not stand out. In
-// every bubble (own ones too: everyone includes the reader), in plain and in
-// formatted text, and in the caption of an album, it is drawn in orange as a
-// mention of the reader (D823), and it is clickable as the other mentions: it
-// goes through `onOpenProfile('@room', 'mention')`, up to the screen that
-// opens the info of the room.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -52,7 +46,6 @@ const hue = (colour: string): number => {
   return (h * 60 + 360) % 360
 }
 
-/** Orange to yellow, the colour of a mention of the reader. */
 const expectOrange = (element: Element | null): void => {
   expect(element).not.toBeNull()
   const colour = getComputedStyle(element ?? document.body).color
@@ -169,7 +162,6 @@ describe('MessageItem, « @ » before the name of a person', () => {
   })
 })
 
-// An album: its caption is the text of its last image (D89)
 const photo: Attachment = {
   kind: 'image',
   name: 'photo.png',

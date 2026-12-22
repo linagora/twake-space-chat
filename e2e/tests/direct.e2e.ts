@@ -10,21 +10,20 @@ import {
   createRoom
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user picks a person, sees what they typed in bold, and starts the conversation on « Create »', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a user picks a person, sees what they typed in bold, and starts the conversation on « Create »', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The page of a person to pick stays at its address; the Create page
-  // lists the contacts instead (D187)
-  await fixtures.app.open('/new/direct')
+  await app.open('/new/direct')
   await expect(screen.getByTestId('create-submit')).toBeDisabled()
-  // The contacts are listed before anything is typed
   await expect(screen.getByTestId('create-person-option').first()).toBeVisible({
     timeout: 30_000
   })
@@ -33,11 +32,9 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
     .getByTestId('create-person-option')
     .filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
-  // The letters typed show in bold in each result
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/^bo$/i)
   await bob.first().click()
 
-  // Picking is not creating: the page waits for « Create »
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   await expect(screen.getByTestId('create-submit')).toBeEnabled()
   await screen.getByTestId('create-submit').click()
@@ -45,10 +42,9 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
-  // A direct conversation has no badge on the avatar: it is the person
   await expect
     .poll(() =>
-      fixtures.browser.evaluate(() => {
+      browser.evaluate(() => {
         const row = document.querySelector(
           '[data-testid="room-row"][aria-current="page"]'
         )
@@ -60,9 +56,12 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
     .toBe(true)
 })
 
-test('starting a conversation with someone twice opens the same room', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('starting a conversation with someone twice opens the same room', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   const startWithBob = async () => {
@@ -88,16 +87,18 @@ test('starting a conversation with someone twice opens the same room', async fix
   await expect(rooms).toHaveCount(count)
 })
 
-test('a direct message is deleted, not left, from its row only, never from its info or header (D225, workshop 2.4)', async fixtures => {
-  const { screen } = fixtures
+test('a direct message is deleted, not left, from its row only, never from its info or header (D225, workshop 2.4)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createDirectRoom(`Delete me ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: stamp })
   await row.click({ timeout: 30_000 })
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
 
-  // Beside the conversation, no « Message »; neither « Delete chat » nor « Leave »
   await expect(
     screen.getByTestId('info-panel').getByTestId('profile-video')
   ).toBeVisible()
@@ -108,9 +109,8 @@ test('a direct message is deleted, not left, from its row only, never from its i
   await expect(screen.getByTestId('delete-chat')).toHaveCount(0)
   await screen.getByTestId('header-more').click()
   await expect(screen.getByTestId('menu-delete-chat')).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 
-  // The menu of its row says the same
   await row.hover()
   await screen
     .getByRole('listitem')
@@ -119,16 +119,19 @@ test('a direct message is deleted, not left, from its row only, never from its i
     .click()
   await expect(screen.getByTestId('row-delete-chat')).toHaveText('Delete chat')
   await expect(screen.getByTestId('row-leave-room')).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 })
 
-test('a direct room shows no name or avatar above the other person, a group still does', async fixtures => {
-  const { screen } = fixtures
+test('a direct room shows no name or avatar above the other person, a group still does', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createDirectRoom(`One to one ${stamp}`)
   const group = `Group ${stamp}`
   await createRoom(group, `Group words ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen
     .getByTestId('room-row')
     .filter({ hasText: `One to one ${stamp}` })
@@ -139,7 +142,7 @@ test('a direct room shows no name or avatar above the other person, a group stil
   await expect(message).toBeVisible({ timeout: 30_000 })
   await expect(message.getByTestId('message-author')).toHaveCount(0)
 
-  await openRoom(fixtures, group)
+  await openRoom({ screen }, group)
   const groupMessage = screen
     .getByTestId('message')
     .filter({ hasText: `Group words ${stamp}` })
@@ -147,15 +150,18 @@ test('a direct room shows no name or avatar above the other person, a group stil
   await expect(groupMessage.getByTestId('message-author').first()).toBeVisible()
 })
 
-test('a deleted direct chat reopens as a direct chat, with its person menu (#753)', async fixtures => {
-  const { screen } = fixtures
+test('a deleted direct chat reopens as a direct chat, with its person menu (#753)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createDirectRoom(`Reopen me ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const row = screen.getByTestId('room-row').filter({ hasText: stamp })
   await row.click({ timeout: 30_000 })
   await expect(screen.getByTestId('composer-input')).toBeVisible()
-  const url = await fixtures.browser.url()
+  const url = await browser.url()
 
   await row.hover()
   await screen
@@ -167,8 +173,7 @@ test('a deleted direct chat reopens as a direct chat, with its person menu (#753
   await screen.getByTestId('confirm').click()
   await expect(row).toHaveCount(0, { timeout: 30_000 })
 
-  // Out of the list, the room still opens as a conversation with a person
-  await fixtures.app.open(new URL(url).pathname)
+  await app.open(new URL(url).pathname)
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
@@ -176,11 +181,14 @@ test('a deleted direct chat reopens as a direct chat, with its person menu (#753
   await expect(screen.getByTestId('menu-block')).toBeVisible()
 })
 
-test('a direct room has no « Seen » row in the message menu, only the avatar of the reader (D501)', async fixtures => {
-  const { browser, screen } = fixtures
+test('a direct room has no « Seen » row in the message menu, only the avatar of the reader (D501)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createDirectRoom(`Seen one to one ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await screen
     .getByTestId('room-row')
     .filter({ hasText: `Seen one to one ${stamp}` })
@@ -202,11 +210,13 @@ test('a direct room has no « Seen » row in the message menu, only the avatar o
   await browser.keyboard.press('Escape')
 })
 
-test('a new direct chat shows its room lines, and its empty card under them, never over them', async fixtures => {
-  const { screen, app, browser } = fixtures
-  // « Alice created the conversation », « … joined »: no message yet
+test('a new direct chat shows its room lines, and its empty card under them, never over them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { roomId } = await aliceDirectRoomWithStranger()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
   await expect(screen.getByTestId('empty-conversation')).toBeVisible({
@@ -222,7 +232,6 @@ test('a new direct chat shows its room lines, and its empty card under them, nev
     if (!card || lines.length === 0) return null
     const box = card.getBoundingClientRect()
     return {
-      // Read first, the card after them
       isAfterLines: lines.every(
         line =>
           (line.compareDocumentPosition(card) &

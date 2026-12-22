@@ -3,13 +3,6 @@ import {
   withRoomNotificationPrefs
 } from './roomNotificationPrefs'
 
-// « Desktop notifications » of a room (Clément, 2026-11-20, after Slack's
-// « Advanced settings »): on by default; off, the web app shows no
-// notification and plays no sound for the room. Kept as `desktop: false` in
-// the room's entry of `app.twake.chat.room_notification_prefs` (absent = on);
-// the other keys of the entry are kept (D767). Turning it back on removes
-// `desktop: false`.
-
 const ROOM = '!room:twake.app'
 const OTHER = '!other:twake.app'
 
@@ -63,7 +56,6 @@ describe('reading « Desktop notifications » of a room', () => {
     })
   })
 
-  // The phone is told by a push rule, never by this account data
   it('never reads a `mobile` key of the entry as a setting of this account data', () => {
     const content = { rooms: { [ROOM]: { mobile: false } } }
 

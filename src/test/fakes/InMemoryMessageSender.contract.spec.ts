@@ -15,7 +15,6 @@ describe('InMemoryChatRepository as MessageSender', () => {
       timelines: ports.timelines,
       chatRepository: ports.chatRepository,
       roomId: ROOM,
-      // The fake answers at once: nothing to wait for
       settle: async read => {
         const value = await read()
         if (!value) throw new Error('Not settled')

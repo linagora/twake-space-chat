@@ -1,7 +1,3 @@
-// The round buttons over the camera tile of the screen before a call on a
-// small screen: Microphone and Camera at the bottom centre, « Background » at
-// the bottom right, as on a wide screen but smaller, never over one another.
-// Written for the nightly run (D616), not run.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -23,15 +19,18 @@ interface Box {
 
 const TESTIDS = ['microphone', 'camera', 'background'] as const
 
-test('on a phone, the buttons over the camera tile keep their places, smaller, without overlapping', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a phone, the buttons over the camera tile keep their places, smaller, without overlapping', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Precall small ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await browser.setViewport({ width: 360, height: 740 })
-  await startCall(fixtures)
+  await startCall({ screen })
   await expect(screen.getByTestId('precall-preview')).toBeVisible()
   await expect(screen.getByTestId('precall-background')).toBeVisible()
 
@@ -56,7 +55,6 @@ test('on a phone, the buttons over the camera tile keep their places, smaller, w
   }
   const buttons = { microphone, camera, background }
 
-  // Inside the tile, and big enough to touch (24 px, WCAG 2.2 target size)
   for (const id of TESTIDS) {
     const box = buttons[id]
     expect(box.left, `${id} left`).toBeGreaterThanOrEqual(tile.left)
@@ -66,7 +64,6 @@ test('on a phone, the buttons over the camera tile keep their places, smaller, w
     expect(box.width, `${id} width`).toBeGreaterThanOrEqual(24)
   }
 
-  // No two buttons intersect
   const intersect = (a: Box, b: Box): boolean =>
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
   expect(intersect(microphone, camera), 'microphone / camera').toBe(false)
@@ -75,8 +72,6 @@ test('on a phone, the buttons over the camera tile keep their places, smaller, w
     false
   )
 
-  // Same places as on a wide screen: the pair centred on the tile (1 px for
-  // rounding), the background to the right of the camera, all in its lower half
   const middle = (tile.left + tile.right) / 2
   const pairMiddle = (microphone.left + camera.right) / 2
   expect(Math.abs(pairMiddle - middle)).toBeLessThanOrEqual(1)

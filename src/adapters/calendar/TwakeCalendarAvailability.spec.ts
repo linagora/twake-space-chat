@@ -3,20 +3,14 @@ import { answer } from '@/test/http'
 
 import { TwakeCalendarAvailability } from './TwakeCalendarAvailability'
 
-// The calendar server of Twake Calendar (esn-sabre behind its API): the Cozy
-// id of a person by their address, then one batched freebusy for everyone
-// asked (twake-calendar-frontend, FreeBusyApi.ts and UserDao.ts).
 const API = 'https://calendar-api.twake.test'
 const H = 3_600_000
 const NOW = Date.UTC(2026, 11, 10, 14, 0)
 const iso = (epoch: number): string => new Date(epoch).toISOString()
 
 interface Server {
-  /** The busy blocks of an address; an address with none is unknown. */
   busy: Map<string, { start: string; end: string }[]>
-  /** Every request: method, path with its query, headers and body. */
   seen: { method: string; url: string; auth: string | null; body: unknown }[]
-  /** The status of the freebusy answer. */
   freebusyStatus: number
 }
 
@@ -198,7 +192,6 @@ describe('TwakeCalendarAvailability', () => {
     const CAROL = 'carol@twake.test'
     const good = { start: iso(NOW - H), end: iso(NOW + H) }
 
-    /** The freebusy answer is `users`, whatever its shape; both are known. */
     function answerWith(users: unknown): void {
       fetchMock.mockImplementation((url: string) => {
         const email = decodeURIComponent(url.split('=')[1] ?? '')

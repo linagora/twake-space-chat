@@ -17,7 +17,6 @@ export interface SessionDeps {
   state: CallState
 }
 
-/** Ends the session of this device, then tells the others. */
 export const leaveCall = async (
   d: SessionDeps,
   input: InputMethod
@@ -63,15 +62,8 @@ export const switchCallDevice = async (
   return d.callMedia.switchDevice(kind, deviceId)
 }
 
-/**
- * How long a direct call stays on with one person left before it ends. The
- * homeserver sends the delayed leave (MSC4140, 8 s) of a membership when one
- * restart is late, and the SDK joins again a few seconds later: the call
- * must outlast that blip.
- */
 const LEAVE_GRACE_MS = 15_000
 
-/** Leaves once the grace time is out, if the other is still gone. */
 const leaveAfterGrace = (
   d: SessionDeps,
   current: Session,
@@ -105,17 +97,12 @@ const settleDirect = async (
     leaveAfterGrace(d, current, leave)
     return
   }
-  // The other declined: nobody will come
   if (!(await d.calls.fetchIsRingDeclined(current.roomId))) return
   if (d.state.session !== current) return
   d.state.declinedCalls += 1
   return leave()
 }
 
-/**
- * In a direct call, the one who stays leaves too once the other left: it
- * ends, nobody rings (Bob, 2026-10-22). A group call goes on.
- */
 export const watchDirectCall = (
   d: SessionDeps,
   leave: () => Promise<void>
@@ -127,7 +114,6 @@ export const watchDirectCall = (
   })
 }
 
-/** The room of the call the user is in, null when in none. */
 export const currentRoomId = (state: CallState): string | null =>
   state.session?.roomId ?? null
 
@@ -143,7 +129,6 @@ export const fetchCallView = async (
   }
 }
 
-/** Records a loss of the media the user did not ask for, in a call only. */
 export const watchMediaDisconnects = (d: SessionDeps): void => {
   d.callMedia.subscribeDisconnected(reason => {
     const roomId = d.state.session?.roomId

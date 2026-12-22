@@ -4,7 +4,6 @@ import {
   ROOM_LIST_AUTO_MAX
 } from './MatrixRoomListReader'
 
-/** A sliding sync with a list of `total` rooms: records the widenings. */
 function setUp(
   total: number,
   isRoomOpening = (): boolean => false
@@ -35,7 +34,6 @@ function setUp(
     jest.fn(),
     isRoomOpening
   )
-  /** The server answers the window asked: rooms up to its end are held. */
   const answer = (): void => {
     for (let i = snapshots.size; i <= Math.min(end, total - 1); i += 1)
       snapshots.set(`!r${String(i)}`, undefined as never)
@@ -52,17 +50,16 @@ describe('MatrixRoomListReader progress and background completion', () => {
     const { reader, widened, answer } = setUp(250)
     expect(ROOM_LIST).toBe('all')
 
-    answer() // first response: 100 rooms
+    answer()
     expect(await reader.fetchRoomListProgress()).toEqual({
       shown: 100,
       total: 250,
       isLoadingMore: true
     })
-    // The step waits for its pause, and nothing doubles it
     await jest.advanceTimersByTimeAsync(1000)
     expect(widened).toEqual([199])
 
-    answer() // the response of the step
+    answer()
     await jest.advanceTimersByTimeAsync(1000)
     expect(widened).toEqual([199, 299])
 
@@ -90,7 +87,6 @@ describe('MatrixRoomListReader progress and background completion', () => {
     expect(await reader.saveMoreRooms()).toBe(true)
     await jest.advanceTimersByTimeAsync(10)
     expect(Math.max(...widened) + 1).toBe(ROOM_LIST_AUTO_MAX + 100)
-    // A second press while it loads adds nothing
     await reader.saveMoreRooms()
     await jest.advanceTimersByTimeAsync(1000)
     expect(Math.max(...widened) + 1).toBe(ROOM_LIST_AUTO_MAX + 100)

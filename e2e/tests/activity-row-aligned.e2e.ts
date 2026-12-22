@@ -1,5 +1,3 @@
-// The person of an Activity row is drawn as a row of Contacts (fb-activity-row):
-// same avatar, same name and same secondary line, in both themes.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -12,19 +10,20 @@ afterEach(async ({ browser }) => {
 })
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`the avatar and the text of an Activity row are those of a Contacts row (${scheme})`, async fixtures => {
-    const { screen, browser } = fixtures
+  test(`the avatar and the text of an Activity row are those of a Contacts row (${scheme})`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     await browser.addInitScript((mode: string) => {
       localStorage.setItem('mui-mode', mode)
     }, scheme)
     const stamp = String(Date.now())
     const roomId = await createRoom(`Aligned ${stamp}`, `Hello ${stamp}`)
     await bobMentionsAlice(roomId, `alice, look ${stamp}`)
-    // A row of Contacts to compare with, whatever ran before
     await bobInAliceAddressBook()
-    await signIn(fixtures)
+    await signIn({ app, browser, screen })
 
-    // The avatar, the name and the line under it of the first row of a kind
     const measure = (testId: string, text: string | null): Promise<unknown> =>
       browser.evaluate(
         ([id, hasText]) => {
@@ -58,7 +57,6 @@ for (const scheme of ['light', 'dark'] as const) {
             button: {
               x: rect?.x,
               width: rect?.width,
-              // The height is not compared: an Activity row may quote a message
               padding: pad?.padding,
               gap: pad?.columnGap,
               color: pad?.backgroundColor
@@ -70,7 +68,6 @@ for (const scheme of ['light', 'dark'] as const) {
               top: (box?.y ?? 0) - (row?.getBoundingClientRect().y ?? 0)
             },
             name: type(texts[0]),
-            // Contacts: the line under the name; Activity: the room
             under: type(texts[id === 'contact' ? 1 : 2])
           }
         },

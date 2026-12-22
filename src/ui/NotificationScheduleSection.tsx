@@ -28,11 +28,9 @@ import { useI18n } from './useI18n'
 
 const ISO_DAYS = [1, 2, 3, 4, 5, 6, 7]
 
-/** The zone of this browser: what each save writes (Clément, 2026-11-20). */
 const browserZone = (): string =>
   Intl.DateTimeFormat().resolvedOptions().timeZone
 
-/** What the switch offers an account that never had a schedule. */
 const officeHours = (timezone: string): NotificationSchedule => ({
   enabled: false,
   timezone,
@@ -41,40 +39,20 @@ const officeHours = (timezone: string): NotificationSchedule => ({
   end: '18:00'
 })
 
-/**
- * No edit, and the saved schedule is already in the zone of this browser: a
- * browser moved elsewhere may save at once, to write its zone (D768).
- */
 const isUnchanged = (
   draft: NotificationSchedule | null,
   saved: NotificationSchedule | null | undefined
 ): boolean => draft === null && (!saved || saved.timezone === browserZone())
 
-/** The name of an ISO day in the language of the app (16/11/2026 is a Monday). */
 const dayName = (lang: string, day: number): string =>
   new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(
     new Date(Date.UTC(2026, 10, 15 + day))
   )
 
-/**
- * The schedule of the account and the unsaved edits of the form.
- *
- * How it works: the saved schedule comes from a TanStack query that
- * LiveUpdates refetches at each sync, so another device's change shows at
- * once; the edits live in a local `draft` (null: none) that a sync never
- * overwrites, dropped once a save succeeded. Each save writes the zone of
- * the browser; a refusal says so in a toast and keeps the edits.
- */
 function useScheduleForm(): {
-  /** Null: none; undefined: not read (yet), or unreadable. */
   saved: NotificationSchedule | null | undefined
-  /** What the form shows: the edits, else the saved one, else office hours. */
   shown: NotificationSchedule
   edit: (change: Partial<NotificationSchedule>) => void
-  /**
-   * Nothing to save: no edit and the saved zone is the browser's, no day, or
-   * a save on its way.
-   */
   cannotSave: boolean
   isSaving: boolean
   save: () => void
@@ -99,8 +77,6 @@ function useScheduleForm(): {
         })
         return
       }
-      // The saved schedule is read back before the edits go, so the form
-      // does not flash the former hours
       await queryClient.invalidateQueries({ queryKey })
       setDraft(null)
     }
@@ -123,24 +99,11 @@ function useScheduleForm(): {
   }
 }
 
-/**
- * « Notification schedule » of Settings › Notifications (D768): the days and
- * hours the user is told, kept in the account data by « Save » (no autosave),
- * the edits kept by `useScheduleForm`. The client never silences anything: a
- * module of Synapse turns the master push rule on outside the hours, the app
- * goes quiet on it (D652).
- *
- * Shown only where the homeserver applies it (well-known `quiet_hours`,
- * D768): elsewhere nothing would act on the schedule.
- *
- * Used by: NotificationSettings.
- */
 export function NotificationScheduleSection(): ReactElement | null {
   const { app } = useChatApp()
   return app.quietHoursEnabled ? <ScheduleSection /> : null
 }
 
-/** The section itself, once the homeserver applies schedules. */
 function ScheduleSection(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
@@ -184,7 +147,6 @@ function ScheduleSection(): ReactElement {
   )
 }
 
-/** The days, a box each, and the native time fields of the start and the end. */
 function ScheduleFields({
   schedule,
   onChange
@@ -251,20 +213,12 @@ function ScheduleFields({
   )
 }
 
-/**
- * « The schedule pauses notifications at 18:00 » / « … resumes notifications
- * Monday at 09:00 », in the wall time of the saved schedule. It describes the
- * schedule, never the state of the account: the module or a bell set by hand
- * may differ (D768). Nothing when the hours never change.
- */
 function ScheduleNow({
   schedule
 }: {
   schedule: NotificationSchedule
 }): ReactElement | null {
   const { t, lang } = useI18n()
-  // ponytail: the instant of the opening of the page; the line goes stale
-  // at an edge passed while the page stays open (a minute timer if it matters)
   const [now] = useState(() => new Date())
   const change = nextScheduleChange(schedule, now)
   if (change === null) return null
@@ -279,10 +233,6 @@ function ScheduleNow({
   )
 }
 
-/**
- * The zone of the hours: the saved one, and the one a save would write when
- * the browser is elsewhere.
- */
 function ScheduleZone({
   saved
 }: {

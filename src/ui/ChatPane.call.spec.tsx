@@ -21,11 +21,6 @@ import {
 import { expandCall } from '@/ui/calls/callPlacement'
 import { savePosition, savedPosition } from '@/ui/scrollMemory'
 
-/*
- * The conversation pane and the call of its room: split out of
- * ChatPane.spec.tsx, which ran too long for one worker of the CI.
- */
-
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -40,13 +35,11 @@ describe('ChatPane', () => {
 
   describe('a call of the room', () => {
     afterEach(() => {
-      // Where the call shows outlives a test
       act(() => {
         expandCall()
       })
     })
 
-    /** The message that opens the thread of a call started now (D105). */
     const callRoot = (overrides: Partial<Message> = {}): Message =>
       aMessage({
         id: '$call',
@@ -57,7 +50,6 @@ describe('ChatPane', () => {
       })
     const said = aMessage({ id: '$said', text: 'Standup at ten', sentAt: 1 })
 
-    /** A channel in a call, the user in it; its thread holds `reply`. */
     async function inCall(
       seed: Seed = {},
       props: PaneProps = {}
@@ -142,7 +134,6 @@ describe('ChatPane', () => {
         )
         await screen.findByRole('button', { name: 'call.showThread' })
 
-        // A minute later, another call thread opens (outside the race)
         const next = callRoot({ id: '$next', sentAt: Date.now() + 60_000 })
         pane.repository.seedThread('$next', [next])
         await pane.receive([
@@ -210,7 +201,6 @@ describe('ChatPane', () => {
           }
         })
       })
-      // The card under the root « Lunch plans » (D800: it no longer shows the last reply)
       const lunchCard = (): HTMLElement => {
         const root = screen
           .getAllByTestId('message')
@@ -270,7 +260,6 @@ describe('ChatPane', () => {
           await screen.findByRole('log', { name: 'chat.timeline' })
         ).toBeTruthy()
         expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
-        // The card of the thread is under its root again
         expect(lunchCard()).toBeTruthy()
       })
 
@@ -287,8 +276,6 @@ describe('ChatPane', () => {
         expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
       })
 
-      // Review of #962: a call joined again starts as any join does, with its
-      // thread (D105), not on the thread opened during the previous one
       it('joined again after the call ended, shows the call thread, not the thread opened before', async () => {
         const { pane } = await inChannelView()
         fireEvent.click(lunchCard())
@@ -308,7 +295,6 @@ describe('ChatPane', () => {
         expect(await screen.findByText('Can you hear me')).toBeTruthy()
       })
 
-      // D509: a thread opened with a mouse puts the caret in its reply field
       it('puts the caret in the reply field of the thread opened beside the call', async () => {
         await inChannelView()
 
@@ -325,7 +311,6 @@ describe('ChatPane', () => {
       it('gives the focus back to the channel with Back, never to the page', async () => {
         await inChannelView()
         fireEvent.click(lunchCard())
-        // A press focuses the button first, as a browser does
         const back = await screen.findByRole('button', { name: 'common.back' })
         act(() => {
           back.focus()
@@ -392,7 +377,6 @@ describe('ChatPane', () => {
           await waitFor(() => {
             expect(screen.queryByRole('menu')).toBeNull()
           })
-          // One press, one thing: the thread is still there
           expect(backButton()).not.toBeNull()
           expect(channelTimeline()).toBeNull()
 
@@ -439,17 +423,10 @@ describe('ChatPane', () => {
         })
       })
 
-      // « Back returns to the channel where the reader left it » (Dxxx of
-      // #962). jsdom lays nothing out, so the scroll cannot be measured (the
-      // toggle of the call thread, which keeps the place in a browser, also
-      // lands at 0 here): the place kept for the channel is read where the
-      // app keeps it. Back, pressed while the channel is put away, must not
-      // write over the place noted when the thread opened
       it('keeps the place noted when the thread opened, not one read at Back', async () => {
         await inChannelView()
         fireEvent.click(lunchCard())
         await screen.findByRole('button', { name: 'common.back' })
-        // Where the reader was, as the opening of the thread noted it
         const noted = { messageId: '$lunch', offset: 40 }
         savePosition(ROOM, noted)
 
@@ -559,11 +536,7 @@ describe('ChatPane', () => {
       expect(screen.queryByTestId('call-detach')).toBeNull()
     })
 
-    // In a meeting the band of the pinned messages is not needed (Clément,
-    // 2026-11-25): none while the user is in the call of the room, the band
-    // as before outside it.
     describe('the band of its pinned messages', () => {
-      /** « Pinned message », then its text (D851: words joined by commas). */
       const PINNED_BAND = /^chat\.pinned, (.+, )?Standup at ten$/
       const pinnedBand = (): HTMLElement | null =>
         screen.queryByRole('button', { name: PINNED_BAND })

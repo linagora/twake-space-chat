@@ -7,12 +7,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { createChatApp } from './createChatApp'
 
-/*
- * Need of 2026-12-03 (docs/assistant-analytics-plan.md, gap 3): `assistant_opened`
- * counts the times the user opens the room of the assistant, no more. Asking it
- * about a message, or activating it, open the room on the way: they are counted
- * as `message_asked_assistant` and `assistant_activated`, not as an opening too.
- */
 const BOT = {
   userId: '@bot_alice:localhost',
   deviceId: 'BOTDEVICE',
@@ -83,7 +77,6 @@ describe('the events of the assistant, as the app wires them', () => {
     )
 
     expect(result).toEqual({ ok: true, roomId: `!dm-${BOT.userId}` })
-    // Behaviour unchanged: the room is opened, the bot trusted, the quote sent
     expect(encryption.trustedDevices).toEqual([
       { userId: BOT.userId, deviceId: BOT.deviceId }
     ])
@@ -134,7 +127,6 @@ describe('the events of the assistant, as the app wires them', () => {
 
   it('counts an activation whose room could not open as a failed activation only', async () => {
     const { app, analytics, encryption } = setup('not_activated', BOT)
-    // The bot publishes another identity than the harness gives
     encryption.masterKeys.set(BOT.userId, 'another-key')
 
     const result = await assistant(app).activateMyAssistant('pointer')

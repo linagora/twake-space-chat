@@ -2,15 +2,8 @@ import type { MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 
-/*
- * The composer of the account (2026-11-13), kept in the account data
- * `app.twake.chat.composer_style` as `{ style }`: the new composer unless
- * the user chose the classic one, on every device of the account.
- */
-
 const TYPE = 'app.twake.chat.composer_style'
 
-/** A client whose account data is `stored`, and which writes there. */
 const clientWith = (
   stored: Record<string, unknown>,
   setAccountData: jest.Mock = jest.fn((type: string, content: unknown) => {
@@ -36,7 +29,7 @@ describe('the composer style, read', () => {
     expect(await prefsWith({}).fetchComposerStyle()).toBe('new')
   })
 
-  it.each<['new' | 'classic']>([['new'], ['classic']])(
+  it.each<['new' | 'compact']>([['new'], ['compact']])(
     'is the style chosen: %s',
     async style => {
       expect(await prefsWith({ [TYPE]: { style } }).fetchComposerStyle()).toBe(
@@ -46,10 +39,11 @@ describe('the composer style, read', () => {
   )
 
   it.each<[string, unknown]>([
+    ['the removed classic style', { style: 'classic' }],
     ['an unknown style', { style: 'slack' }],
     ['a style that is no string', { style: 3 }],
     ['no style', {}],
-    ['a string', 'classic'],
+    ['a string', 'compact'],
     ['nothing', null]
   ])(
     'is the new composer for malformed content: %s',
@@ -66,14 +60,14 @@ describe('the composer style, saved', () => {
     const stored: Record<string, unknown> = {}
     const prefs = prefsWith(stored)
 
-    expect(await prefs.saveComposerStyle('classic')).toEqual({ ok: true })
+    expect(await prefs.saveComposerStyle('compact')).toEqual({ ok: true })
 
-    expect(stored[TYPE]).toEqual({ style: 'classic' })
-    expect(await prefs.fetchComposerStyle()).toBe('classic')
+    expect(stored[TYPE]).toEqual({ style: 'compact' })
+    expect(await prefs.fetchComposerStyle()).toBe('compact')
   })
 
-  it('writes the new style back over the classic one', async () => {
-    const stored: Record<string, unknown> = { [TYPE]: { style: 'classic' } }
+  it('writes the new style back over the compact one', async () => {
+    const stored: Record<string, unknown> = { [TYPE]: { style: 'compact' } }
     const prefs = prefsWith(stored)
 
     expect(await prefs.saveComposerStyle('new')).toEqual({ ok: true })
@@ -88,7 +82,7 @@ describe('the composer style, saved', () => {
       jest.fn(() => Promise.reject(new Error('M_FORBIDDEN')))
     )
 
-    expect(await prefs.saveComposerStyle('classic')).toEqual({
+    expect(await prefs.saveComposerStyle('compact')).toEqual({
       ok: false,
       error: 'request_failed'
     })

@@ -35,7 +35,6 @@ const open = (
   }
 }
 
-/** Two messages today (11:00 and 15:00 UTC) and one on 1 December, out of order. */
 const threeMessages = (): InMemoryScheduledMessages => {
   const server = new InMemoryScheduledMessages()
   server.seed(aScheduled({ text: 'in December', sendAt: DEC_1 }))
@@ -59,8 +58,6 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-// Issue #1185: the view of the messages the sender scheduled in this room,
-// opened by the button of the composer. It reads the server.
 describe('the scheduled messages of a room (#1185)', () => {
   it('lists those of this room alone, the next to go first', async () => {
     open(threeMessages())
@@ -87,8 +84,6 @@ describe('the scheduled messages of a room (#1185)', () => {
     )
   })
 
-  // The time is read on the clock of the device: UTC under jest, which
-  // takes no other zone from a spec (a second zone is not covered here)
   it('shows each message with its words and the time it goes, in the zone of the device', async () => {
     open(threeMessages())
     const [first, , last] = await items()
@@ -155,7 +150,6 @@ describe('the scheduled messages of a room (#1185)', () => {
 
   it('says the list could not be read, and reads it again on Retry', async () => {
     const server = threeMessages()
-    // The screens read again by themselves a few times: fail them all
     server.failListing(1000)
     open(server)
 
@@ -205,8 +199,6 @@ describe('the scheduled messages of a room (#1185)', () => {
     })
   })
 
-  // Encryption turned on after the schedule: the message would go out in
-  // the clear at its time, so the sender must still see it and take it back
   it('still lists a message scheduled before the room was encrypted, and cancels it', async () => {
     const server = new InMemoryScheduledMessages({ encryptedRoomIds: [ROOM] })
     const id = server.seed(aScheduled({ text: 'written in the clear' }))
@@ -225,7 +217,6 @@ describe('the scheduled messages of a room (#1185)', () => {
 
   it('titles the day after today « Tomorrow »', async () => {
     const server = new InMemoryScheduledMessages()
-    // Saturday 21 November, 00:30: tomorrow by the calendar, 14 h 30 away
     server.seed(aScheduled({ sendAt: NOW + 14.5 * HOUR }))
     server.seed(aScheduled({ text: 'tonight', sendAt: NOW + 13 * HOUR }))
     open(server)

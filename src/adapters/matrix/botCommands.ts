@@ -18,14 +18,8 @@ import { isRecord } from '@/domain/json'
 
 import { liveState } from './liveState'
 
-/**
- * MSC4332 « In-room bot commands »: a state event per bot, its state key the
- * bot's user id, announcing the commands the bot answers. Unstable prefix
- * while the proposal is not merged; the stable name is read too.
- */
 export const BOT_COMMANDS_TYPES = [BOT_COMMANDS_TYPE, 'm.bot.commands']
 
-/** The first `m.text` body of an MSC1767 description. */
 function readDescription(description: unknown): string {
   if (!isRecord(description)) return ''
   const texts = description['m.text']
@@ -33,7 +27,6 @@ function readDescription(description: unknown): string {
   return isRecord(first) && typeof first.body === 'string' ? first.body : ''
 }
 
-/** `gif {search} {words...}` → name `gif`, arguments `search`, `words` (variadic). */
 export function parseSyntax(syntax: string): {
   name: string
   argumentNames: string[]
@@ -71,7 +64,6 @@ function readBotCommands(event: MatrixEvent): BotCommand[] {
   })
 }
 
-/** The commands of every bot joined to the room, as announced. */
 export function readRoomBotCommands(room: Room): BotCommand[] {
   const state = liveState(room)
   if (!state) return []
@@ -86,7 +78,6 @@ export function readRoomBotCommands(room: Room): BotCommand[] {
   )
 }
 
-/** A member is a bot when it announces commands, or its id says so. */
 export function isBotMember(room: Room, userId: string): boolean {
   const state = liveState(room)
   return (
@@ -99,7 +90,6 @@ export function isBotMember(room: Room, userId: string): boolean {
   )
 }
 
-/** The members of the room other than the user, joined or invited. */
 function othersOfRoom(room: Room): RoomMember[] {
   return room
     .getMembers()
@@ -110,11 +100,6 @@ function othersOfRoom(room: Room): RoomMember[] {
     )
 }
 
-/**
- * The members of the room other than the user, joined or invited, no bot.
- * Null until sliding sync loaded every member ($LAZY): the one person
- * loaded may not be the only one.
- */
 export function peopleOfRoom(room: Room): RoomMember[] | null {
   const others = othersOfRoom(room)
   return others.length < room.getInvitedAndJoinedMemberCount() - 1
@@ -122,13 +107,6 @@ export function peopleOfRoom(room: Room): RoomMember[] | null {
     : others.filter(member => !isBotMember(room, member.userId))
 }
 
-/**
- * The name of a room that has none, made of its people only: an assistant
- * brought into a conversation names nothing (« Michel », not « Michel and
- * bot_clement »). Null when no bot is among them, to keep the name of the SDK.
- * Worded as the SDK words it, the members not loaded yet ($LAZY) counted;
- * the heroes of sliding sync stand for them.
- */
 export function peopleRoomName(
   room: Room,
   heroes: readonly MSC4186Hero[] = []
@@ -161,13 +139,6 @@ export function peopleRoomName(
   return `${first} and ${String(count - 1)} ${count === 2 ? 'other' : 'others'}`
 }
 
-/**
- * Names the rooms without a name after their people, never their bots
- * (D144). The SDK names a new room before it stores it, when the generator
- * cannot find it yet: named again once stored. The heroes are read before
- * the SDK reads the room data: a bot among them whose member is not loaded
- * yet still names nothing.
- */
 export function nameRoomsAfterPeople(
   client: MatrixClient,
   slidingSync: SlidingSync
@@ -186,12 +157,10 @@ export function nameRoomsAfterPeople(
   })
 }
 
-/** The `m.bot.command` content of a message that is a command (MSC4332). */
 export function buildCommandContent(
   text: string,
   command: BotCommand
 ): Record<string, unknown> {
-  // The words after the command name, the last argument taking the rest
   const words = text
     .replace(/^[!/]\S+\s*/, '')
     .split(/\s+/)

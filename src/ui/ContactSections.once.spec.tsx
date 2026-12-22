@@ -14,11 +14,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { ContactSections } from './ContactSections'
 import { ChatAppProvider } from './chatAppContext'
 
-// UI bench 2026-11-16, group creation: Bob, a contact and the person of a
-// direct room, showed twice, under « People you talk to » and again under
-// « B ». One person is one row (D376 adds a section for the people one talks
-// to, it does not ask for a second row).
-
 const app = createChatApp({
   ...chatPorts(new InMemoryChatRepository({})),
   roomManagement: new InMemoryRoomManagement(),

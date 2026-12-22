@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// On a touch screen iOS zooms the page into a field whose text is under
-// 16 px, and does not zoom back out (Emil skills audit, mobile-native §4,
-// D634): every search field of Chat is 16 px there, and stays as drawn with a
-// mouse.
 import { screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -14,7 +10,6 @@ import { EmojiPicker } from '../EmojiPicker/EmojiPicker'
 import { GifPicker } from '../GifPicker/GifPicker'
 import { SidebarHeader } from '../SidebarHeader/SidebarHeader'
 
-/** A screen whose only pointer is a finger (`coarse`), or a mouse (`fine`). */
 function pointerIs(kind: 'coarse' | 'fine'): void {
   window.matchMedia = jest.fn((query: string) => ({
     matches:
@@ -43,16 +38,22 @@ const inEnglish = (ui: ReactElement): ReactElement => (
   </I18n>
 )
 
-/**
- * The size of the text typed in `input`: jsdom does not inherit font-size,
- * the nearest element that sets one gives it, as a browser would.
- */
 function fontSizeOf(input: HTMLElement): number {
   for (let at: Element | null = input; at; at = at.parentElement) {
     const size = getComputedStyle(at).fontSize
     if (size) return parseFloat(size)
   }
   return NaN
+}
+
+// jsdom does not evaluate media queries: what is checkable is the rule the
+// theme writes for a mouse from md up, which the browser then applies
+function mouseRules(): string {
+  return Array.from(document.styleSheets)
+    .flatMap(sheet => Array.from(sheet.cssRules))
+    .map(rule => rule.cssText)
+    .filter(text => text.includes('not (pointer: coarse)'))
+    .join('\n')
 }
 
 const searchFields: Record<string, () => void> = {
@@ -119,6 +120,7 @@ describe.each(Object.entries(searchFields))('%s', (_name, render) => {
   it('keeps its small size with a mouse', () => {
     pointerIs('fine')
     render()
-    expect(fontSizeOf(screen.getByRole('textbox'))).toBe(14)
+    screen.getByRole('textbox')
+    expect(mouseRules()).toContain('height: 23px')
   })
 })

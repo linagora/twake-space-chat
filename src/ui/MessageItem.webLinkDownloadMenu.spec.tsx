@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// The menu of a message (right click or « … »), Clément, 2026-12-09:
-// - a message whose text holds a web link offers « Copy link », which copies
-//   that URL; with several links it opens a submenu with one row per URL
-//   (the row is the URL); with none the item is not there. The item that
-//   copies the link to the message is « Copy message link », so two items
-//   never share a label;
-// - a message with a file or an image offers « Download », whose submenu has
-//   « To Twake Drive » and « To my device »; without Twake Drive « Download »
-//   is one plain item that downloads to the device.
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { aRoom } from '@/test/builders'
@@ -21,7 +12,6 @@ jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
   useNavigate: () => () => undefined
 }))
-// The keys stand for the words: the wording is checked in the locales spec
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -58,7 +48,6 @@ async function openMenu(): Promise<void> {
   await screen.findByRole('menu')
 }
 
-/** Rests on a row of the menu: its submenu opens. */
 function rest(testId: string): void {
   fireEvent.mouseEnter(screen.getByTestId(testId))
   act(() => {
@@ -132,7 +121,6 @@ describe('« Download » of a message with a file', () => {
 
     const download = screen.getByTestId('message-download')
     expect(download.textContent).toContain('chat.downloadFile')
-    // Resting on it shows the two rows: it does not download by itself
     rest('message-download')
     expect(screen.getByTestId('message-download-drive').textContent).toContain(
       'chat.downloadToDrive'
@@ -160,7 +148,6 @@ describe('« Download » of a message with a file', () => {
     expect(deviceSvg).not.toBeNull()
     expect(driveSvg?.getAttribute('aria-hidden')).toBe('true')
     expect(deviceSvg?.getAttribute('aria-hidden')).toBe('true')
-    // The Drive app icon of twake-icons is the one with this gradient
     expect(drive.innerHTML).toContain('drive_svg__a')
     expect(device.innerHTML).not.toContain('drive_svg__a')
   })
@@ -196,5 +183,54 @@ describe('« Download » of a message with a file', () => {
     await openMenu()
 
     expect(screen.queryByTestId('message-download')).toBeNull()
+  })
+})
+
+describe('« Download » of a file already saved to Twake Drive', () => {
+  it('« See in Drive » takes the place of « To Twake Drive »', async () => {
+    const actions = renderMenu({
+      onDownload: jest.fn(),
+      onSaveToDrive: jest.fn(),
+      onSeeInDrive: jest.fn()
+    })
+    await openMenu()
+
+    rest('message-download')
+    expect(screen.getByTestId('message-see-in-drive').textContent).toContain(
+      'chat.seeInDrive'
+    )
+    expect(screen.queryByTestId('message-download-drive')).toBeNull()
+    expect(screen.getByTestId('message-download-device').textContent).toContain(
+      'chat.downloadToDevice'
+    )
+
+    fireEvent.click(screen.getByTestId('message-see-in-drive'))
+    expect(actions.onSeeInDrive).toHaveBeenCalledTimes(1)
+    expect(actions.onSaveToDrive).not.toHaveBeenCalled()
+    expect(actions.onDownload).not.toHaveBeenCalled()
+  })
+
+  it('a file not saved keeps « To Twake Drive » and no « See in Drive »', async () => {
+    renderMenu({ onDownload: jest.fn(), onSaveToDrive: jest.fn() })
+    await openMenu()
+
+    rest('message-download')
+    expect(screen.getByTestId('message-download-drive')).toBeDefined()
+    expect(screen.queryByTestId('message-see-in-drive')).toBeNull()
+  })
+
+  it('« To my device » still downloads to the device', async () => {
+    const actions = renderMenu({
+      onDownload: jest.fn(),
+      onSaveToDrive: jest.fn(),
+      onSeeInDrive: jest.fn()
+    })
+    await openMenu()
+
+    rest('message-download')
+    fireEvent.click(screen.getByTestId('message-download-device'))
+
+    expect(actions.onDownload).toHaveBeenCalledTimes(1)
+    expect(actions.onSeeInDrive).not.toHaveBeenCalled()
   })
 })

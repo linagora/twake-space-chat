@@ -1,14 +1,10 @@
 /** @jest-environment jsdom */
-// The composer on a phone (below 769 px), `new` layout, as the designer's
-// Figma « mobile modern composer » draws it (Clément, 2026-12-09): idle and
-// empty it is one row, « + », the field, the microphone; focused, or holding a
-// text, a file or a reply, it is the full composer (text on top, the row of
-// tools under it). From 769 px up, nothing changes.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { useTheme } from '@linagora/twake-mui'
 
+import { DensityProvider } from '@/ds/Density/Density'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Composer, type ComposerProps } from './Composer'
@@ -59,10 +55,8 @@ const everything = (): Partial<ComposerProps> => ({
   scheduled: { label: 'Scheduled messages', onClick: () => undefined }
 })
 
-/** The two text colours of the theme, as the browser computes them. */
 function Probes(): ReactElement {
   const theme = useTheme()
-  // The theme draws its colours with CSS variables: compare what it names
   const { palette } = theme.vars
   return (
     <>
@@ -73,9 +67,12 @@ function Probes(): ReactElement {
   )
 }
 
-const renderComposer = (props: Partial<ComposerProps> = {}): void => {
+const renderComposer = (
+  props: Partial<ComposerProps> = {},
+  compact = false
+): void => {
   renderWithTheme(
-    <>
+    <DensityProvider compact={compact}>
       <Probes />
       <Composer
         placeholder="Message"
@@ -85,7 +82,7 @@ const renderComposer = (props: Partial<ComposerProps> = {}): void => {
         {...everything()}
         {...props}
       />
-    </>
+    </DensityProvider>
   )
 }
 
@@ -106,7 +103,6 @@ const expectCollapsed = (): void => {
   for (const name of TOOLS) expect(hasButton(name)).toBe(false)
 }
 
-/** `trailing`: the microphone while there is nothing to send, else Send. */
 const expectExpanded = (trailing = 'Record'): void => {
   for (const name of ['Attach', 'Scribe', 'Formatting', 'Emoji', trailing])
     expect(hasButton(name)).toBe(true)
@@ -262,8 +258,6 @@ describe('Composer on a phone', () => {
   })
 
   describe('pressing a tool of the expanded row', () => {
-    // On iOS a tapped button takes no focus: the field blurs with no
-    // relatedTarget, and the click follows the blur.
     it('opens the emoji picker though the blur of the field comes first', async () => {
       renderComposer()
       focusField()
@@ -315,16 +309,23 @@ describe('Composer on a phone', () => {
     })
   })
 
-  describe('classic layout', () => {
-    it('is not collapsed: its Scribe icon shows without the focus', () => {
-      renderComposer({ layout: 'classic' })
+  describe('compact layout (D906: a phone always has the Modern composer)', () => {
+    it('is collapsed as the Modern one: « + », the field and the microphone, no other tool', () => {
+      renderComposer({ layout: 'compact' })
 
-      expect(hasButton('Scribe')).toBe(true)
+      expectCollapsed()
+    })
+
+    it('shows the whole row of tools as soon as the field is focused, as the Modern one', async () => {
+      renderComposer({ layout: 'compact' })
+
+      focusField()
+
+      await waitFor(expectExpanded)
     })
   })
 })
 
-/** The visual viewport of a phone: its height shrinks while the keyboard shows. */
 const FULL = 800
 const KEYBOARD = 400
 function mockVisualViewport(): EventTarget & { height: number } {
@@ -350,7 +351,6 @@ const elapse = (ms: number): void => {
   })
 }
 
-/** A computed length in px: the theme draws its spacing as `calc(n * var(--twake-spacing))`. */
 function px(value: string): number {
   if (!value) return 0
   const calc = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
@@ -359,7 +359,17 @@ function px(value: string): number {
   return parseFloat(value) || 0
 }
 
-/** Offset of `node` from the edge of the field, by the paddings and margins above it. */
+function edge(
+  style: CSSStyleDeclaration,
+  kind: 'padding' | 'margin',
+  side: 'Top' | 'Right' | 'Bottom' | 'Left'
+): number {
+  const long = style[`${kind}${side}`]
+  if (long) return px(long)
+  const parts = style[kind].match(/(?:[^\s(]|\([^)]*\)[^\s]*)+/g) ?? []
+  const [t = '0', r = t, b = t, l = r] = parts
+  return px({ Top: t, Right: r, Bottom: b, Left: l }[side])
+}
 function inset(node: HTMLElement, side: 'Left' | 'Right'): number {
   const field = screen.getByTestId('composer-field')
   let total = 0
@@ -370,16 +380,53 @@ function inset(node: HTMLElement, side: 'Left' | 'Right'): number {
   }
   return total
 }
-function parentOf(node: HTMLElement): HTMLElement {
-  if (!node.parentElement) throw new Error('no parent')
-  return node.parentElement
+function upToField(
+  node: HTMLElement,
+  read: (s: CSSStyleDeclaration) => number
+): number {
+  let total = 0
+  for (
+    let at: HTMLElement | null = node.parentElement;
+    at;
+    at = at.parentElement
+  ) {
+    if (at === screen.getByTestId('composer-field')) break
+    total += read(getComputedStyle(at))
+  }
+  return total
 }
-/** The box of the text, a direct child of the field. */
-function textBox(): HTMLElement {
-  let at: HTMLElement = field()
-  while (at.parentElement !== screen.getByTestId('composer-field'))
-    at = parentOf(at)
-  return at
+function aboveTheText(): { top: number; bottom: number } {
+  const node = field()
+  return {
+    top: upToField(
+      node,
+      s => edge(s, 'padding', 'Top') + edge(s, 'margin', 'Top')
+    ),
+    bottom: upToField(
+      node,
+      s => edge(s, 'padding', 'Bottom') + edge(s, 'margin', 'Bottom')
+    )
+  }
+}
+function spaceAfterPlus(): number {
+  const plus = button('Attach')
+  const text = field()
+  const own = getComputedStyle(text)
+  const row = getComputedStyle(screen.getByTestId('composer-field'))
+  return (
+    edge(getComputedStyle(plus), 'margin', 'Right') +
+    upToField(
+      plus,
+      s => edge(s, 'padding', 'Right') + edge(s, 'margin', 'Right')
+    ) +
+    px(row.columnGap) +
+    upToField(
+      text,
+      s => edge(s, 'padding', 'Left') + edge(s, 'margin', 'Left')
+    ) +
+    edge(own, 'padding', 'Left') +
+    edge(own, 'margin', 'Left')
+  )
 }
 const radiusOfField = (): string =>
   getComputedStyle(screen.getByTestId('composer-field')).borderRadius
@@ -393,14 +440,45 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     window.matchMedia = matchMedia
   })
 
-  it('centres the placeholder vertically in the collapsed field', () => {
-    renderComposer()
+  describe.each([
+    ['Comfortable', false],
+    ['Compact', true]
+  ])('collapsed, %s density', (_name, compact) => {
+    it('centres the text of the placeholder on the axis of « + » and the microphone', () => {
+      renderComposer({}, compact)
 
-    const style = getComputedStyle(textBox())
-    expect(px(style.paddingTop)).toBe(px(style.paddingBottom))
-    expect(
-      getComputedStyle(screen.getByTestId('composer-field')).alignItems
-    ).toBe('center')
+      const own = getComputedStyle(field())
+      expect(edge(own, 'padding', 'Top')).toBe(edge(own, 'padding', 'Bottom'))
+      expect(aboveTheText().top).toBe(aboveTheText().bottom)
+      expect(
+        getComputedStyle(screen.getByTestId('composer-field')).alignItems
+      ).toBe('center')
+    })
+
+    it('keeps 16 px of padding in all around the text, so the row keeps its height', () => {
+      renderComposer({}, compact)
+
+      const own = getComputedStyle(field())
+      expect(edge(own, 'padding', 'Top') + edge(own, 'padding', 'Bottom')).toBe(
+        16
+      )
+    })
+
+    it('leaves exactly 8 px between the « + » button and the start of the text', () => {
+      renderComposer({}, compact)
+
+      expect(spaceAfterPlus()).toBe(8)
+    })
+  })
+
+  it('keeps the text field of the expanded composer at 10 px above, 6 below', async () => {
+    renderComposer()
+    focusField()
+    await waitFor(expectExpanded)
+
+    const own = getComputedStyle(field())
+    expect(edge(own, 'padding', 'Top')).toBe(10)
+    expect(edge(own, 'padding', 'Bottom')).toBe(6)
   })
 
   it('rounds the field as a 28 px pill when collapsed', () => {
@@ -409,29 +487,14 @@ describe('Composer on a phone, designer polish (2026-12-11)', () => {
     expect(radiusOfField()).toBe('28px')
   })
 
-  it('keeps the 28 px pill once expanded', async () => {
+  it('rounds the field 22 px once expanded (Swann, 2026-12-11; updates D927)', async () => {
     renderComposer()
     focusField()
     await waitFor(expectExpanded)
 
-    expect(radiusOfField()).toBe('28px')
+    expect(radiusOfField()).toBe('22px')
   })
 
-  it('leaves 12 px between « + » and the placeholder when collapsed', () => {
-    renderComposer()
-
-    // The gap of the flex row, plus what sits between « + » and the text
-    const fieldBox = screen.getByTestId('composer-field')
-    const gap = px(getComputedStyle(fieldBox).columnGap)
-    const between =
-      gap +
-      px(getComputedStyle(textBox()).paddingLeft) +
-      px(getComputedStyle(parentOf(button('Attach'))).marginRight)
-    expect(between).toBe(12)
-  })
-
-  // jsdom has no layout: this compares the paddings and margins from the
-  // button up to the edge of the field, not its pixel position.
   it('keeps « + » and the microphone at the same inset from the edges once expanded', async () => {
     renderComposer()
     const before = {
@@ -565,10 +628,10 @@ describe('Composer from 769 px up', () => {
     expect(screen.getByTestId('composer-bar')).toBeTruthy()
   })
 
-  it('keeps its 14 px field radius', () => {
+  it('rounds its field as a 24 px card (Swann, 2026-12-11)', () => {
     renderComposer()
 
-    expect(radiusOfField()).toBe('14px')
+    expect(radiusOfField()).toBe('24px')
   })
 
   it('keeps the secondary text colour on its icons', () => {

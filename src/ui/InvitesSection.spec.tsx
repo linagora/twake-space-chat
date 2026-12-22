@@ -116,13 +116,9 @@ describe('InvitesSection', () => {
   })
 })
 
-// D34: an invitation that arrives while the list is shown unfolds (what
-// unfolds does so in 200 ms, `UNFOLD`); the ones already there when the
-// section is drawn are just there.
 describe('InvitesSection, its motion', () => {
   const second = { ...invite, roomId: '!near:matrix.org', name: 'Near room' }
 
-  /** The longest time any element around the row takes to change. */
   const unfoldMs = (row: HTMLElement): number =>
     Math.max(
       0,
@@ -156,7 +152,6 @@ describe('InvitesSection, its motion', () => {
         second
       ])
     })
-    // TanStack Query tells its observers in a setTimeout(0)
     await screen.findByText('Near room', { exact: false })
 
     expect(unfoldMs(rowOf('Near room'))).toBe(UNFOLD.timeout)

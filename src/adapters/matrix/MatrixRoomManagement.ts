@@ -55,8 +55,7 @@ import {
 import { createRoom, ENCRYPTION_STATE } from './roomCreation'
 import { isRoomEncrypted } from './roomEncryption'
 import { answerInvite, inviteMember, readInvites } from './roomInvites'
-import { attempt } from './roomManagementSupport'
-import { viaFor } from './roomManagementSupport'
+import { attempt, viaFor } from './roomManagementSupport'
 import {
   readBannedMembers,
   readFollowRequests,
@@ -70,6 +69,7 @@ import {
 } from './roomPermissions'
 import {
   changePageStyle,
+  changeMembersAddChannels,
   changeRoomAvatar,
   changeRoomSettings,
   changeRoomState,
@@ -78,12 +78,8 @@ import {
 import { moveRoomToSpace } from './spaceLinks'
 
 export { buildCreateRoomOptions } from './roomCreation'
-export {
-  hasCreators,
-  isSpaceManaged,
-  ownershipTransferContent,
-  spaceBridgeOf
-} from './roomPermissions'
+export { hasCreators, isSpaceManaged, spaceBridgeOf } from './roomPermissions'
+export { ownershipTransferContent }
 
 type Saved = Promise<Result<RoomManagementError>>
 
@@ -91,16 +87,13 @@ export class MatrixRoomManagement implements RoomManagement {
   readonly #client: MatrixClient
   readonly #archive: RoomArchiveKeeper
   readonly #assistant: AssistantRequests
-  /** `suggestions_user_id` of the well-known: no person (D74); the repository. */
   readonly #direct: DirectScope
 
   constructor(
     client: MatrixClient,
     options: {
       suggestionsUserId?: string | null
-      /** `side_service.user_id` of the well-known: no person either. */
       sideServiceUserId?: string | null
-      /** The repository of the same client. */
       repository?: DirectScope['discovery']
     } = {}
   ) {
@@ -186,7 +179,6 @@ export class MatrixRoomManagement implements RoomManagement {
     userId: string,
     powerLevel: number | null
   ): Saved {
-    // The SDK types the level as number | undefined but deletes the entry on null
     return attempt(() =>
       this.#client.setPowerLevel(roomId, userId, powerLevel ?? undefined)
     )
@@ -236,6 +228,10 @@ export class MatrixRoomManagement implements RoomManagement {
 
   saveRoomGifs(roomId: string, enabled: boolean): Saved {
     return changeRoomState(this.#client, roomId, GIFS_STATE_TYPE, { enabled })
+  }
+
+  saveMembersAddChannels(spaceId: string, enabled: boolean): Saved {
+    return changeMembersAddChannels(this.#client, spaceId, enabled)
   }
 
   saveRoomScribe(roomId: string, enabled: boolean): Saved {

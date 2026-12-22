@@ -2,26 +2,8 @@ import type { MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 
-/*
- * The steps of the first-run dialog already seen (need of Clément,
- * 2026-11-14): kept in the account data `app.twake.chat.personalized` as
- * `{ seen: string[] }`, so that a new browser does not ask again what the
- * user answered on another. ToM has no write endpoint: the account data is
- * the Matrix-spec place (D418). Nothing seen: an empty list.
- *
- * Bug of Clément (2026-11-25): on a reload the dialog opened although every
- * step had been seen. Right after a reload the first sync has not brought
- * the account data yet: the read must then tell what the homeserver holds,
- * never « nothing seen » by default.
- */
-
 const TYPE = 'app.twake.chat.personalized'
 
-/**
- * A client whose homeserver holds `stored`. Once the first sync is over
- * (`synced`, the default) the local copy has it too; before, the local copy
- * is empty and only a request to the server reads it.
- */
 const accountWith = (
   stored: Record<string, unknown>,
   {

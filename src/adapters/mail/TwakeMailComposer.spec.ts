@@ -10,7 +10,6 @@ import {
   outcomeOf
 } from './TwakeMailComposer'
 
-/** What the stack answers to create(): the composer reads none of it */
 const INTENT: IntentDocument = {
   id: 'intent-1',
   attributes: { action: 'CREATE', type: 'io.cozy.mails' }
@@ -43,8 +42,6 @@ describe('TwakeMailComposer', () => {
     ).toBe(false)
   })
 
-  // « Send an e-mail » signs in as the Drive picker does (Clément, 2026-11-11):
-  // the hidden frame, never a popup
   it('signs in to the stack of the workplace as the Drive picker does', async () => {
     let idToken: string | null = null
     const silently = jest.fn(() => {
@@ -85,7 +82,7 @@ describe('TwakeMailComposer', () => {
       composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
     ).rejects.toThrow('not_signed_in')
   })
@@ -93,7 +90,6 @@ describe('TwakeMailComposer', () => {
   it('exchanges the ID token on the stack, creates CREATE io.cozy.mails and reads the outcome', async () => {
     const calls: string[] = []
     const realFetch = global.fetch
-    // Only what the SDK reads of a response
     global.fetch = jest.fn((input: string | URL) => {
       calls.push(input.toString())
       return stackAnswer(TOKEN_EXCHANGE)
@@ -122,7 +118,7 @@ describe('TwakeMailComposer', () => {
         composer.compose(
           document.createElement('div'),
           { to: ['bob@twake.app'] },
-          { onHideCross }
+          { onHideCross, onReady: () => undefined }
         )
       ).resolves.toBe('sent')
       expect(calls[0]).toBe('https://alice.twake.app/auth/token_exchange')
@@ -136,11 +132,59 @@ describe('TwakeMailComposer', () => {
     }
   })
 
+  it('tells when Twake Mail is ready to use', async () => {
+    const realFetch = global.fetch
+    global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
+    const intents = await import('cozy-interapp')
+    const started: { onReadyToUse?: () => void }[] = []
+    const create = jest
+      .spyOn(intents.default.prototype, 'create')
+      .mockImplementation(() =>
+        Object.assign(Promise.resolve(INTENT), {
+          start: (
+            _element: HTMLElement,
+            options?: { onReadyToUse?: () => void }
+          ) => {
+            if (options) started.push(options)
+            return Object.assign(new Promise<never>(() => undefined), {
+              stop: () => undefined,
+              sendData: () => undefined
+            })
+          }
+        })
+      )
+    const onReady = jest.fn()
+    const composer = new TwakeMailComposer(
+      new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
+    )
+    try {
+      void composer.compose(
+        document.createElement('div'),
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined, onReady }
+      )
+      for (let tries = 0; started.length === 0 && tries < 50; tries += 1) {
+        await new Promise(resolve => {
+          setTimeout(resolve, 0)
+        })
+      }
+      expect(started).toHaveLength(1)
+      expect(onReady).not.toHaveBeenCalled()
+
+      started[0]?.onReadyToUse?.()
+
+      expect(onReady).toHaveBeenCalledTimes(1)
+    } finally {
+      composer.stop()
+      global.fetch = realFetch
+      create.mockRestore()
+    }
+  })
+
   describe('when Twake Mail does not show', () => {
     const realFetch = global.fetch
     let released = false
     let answer: (() => void) | null = null
-    // Letting it go before the exchange asks is as good as after
     const release = (): void => {
       released = true
       answer?.()
@@ -149,7 +193,6 @@ describe('TwakeMailComposer', () => {
     beforeEach(() => {
       released = false
       answer = null
-      // The token exchange answers when the test lets it
       global.fetch = jest.fn(
         () =>
           new Promise(resolve => {
@@ -172,7 +215,6 @@ describe('TwakeMailComposer', () => {
       const stop = jest.fn()
       jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>
         Object.assign(Promise.resolve(INTENT), {
-          // Twake Mail never says it is ready nor answers
           start: () =>
             Object.assign(new Promise<never>(() => undefined), {
               stop,
@@ -193,9 +235,8 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
-      // Caught at once: the rejection comes while the timers run
       const failure = composing.then(
         () => null,
         (error: unknown) => error
@@ -217,7 +258,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
       composer.stop()
       release()
@@ -237,7 +278,6 @@ describe('TwakeMailComposer', () => {
         if (input.toString().endsWith('/auth/token_exchange')) {
           return stackAnswer(TOKEN_EXCHANGE)
         }
-        // POST /intents: answered when the test lets it
         return new Promise(resolve => {
           answerIntent = () => {
             resolve(
@@ -304,7 +344,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         container,
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
       await untilTheIntentIsAsked()
       composer.stop()
@@ -326,7 +366,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         container,
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
       const failure = composing.then(
         () => null,
@@ -373,7 +413,7 @@ describe('TwakeMailComposer', () => {
       const composing = composer.compose(
         document.createElement('div'),
         { to: ['bob@twake.app'] },
-        { onHideCross: () => undefined }
+        { onHideCross: () => undefined, onReady: () => undefined }
       )
 
       await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS * 2)

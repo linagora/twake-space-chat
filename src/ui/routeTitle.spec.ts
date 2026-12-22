@@ -2,7 +2,6 @@ import { routeTitle } from './routeTitle'
 
 const t = (key: string): string => key
 
-// The tab names Settings and Create, not only Activity and rooms (QA audit A10Y-9)
 describe('routeTitle', () => {
   it.each([
     ['/activity', 'activity.title'],

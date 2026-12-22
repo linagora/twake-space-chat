@@ -1,6 +1,3 @@
-// On a phone the title, the search and the chips of the room list hide when
-// the list scrolls down and come back when it scrolls up (Clément,
-// 2026-11-16). Above 769 px they never hide.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,7 +11,6 @@ afterEach(async ({ browser }) => {
 
 const ROOMS = 25
 
-// Enough rooms for the list to scroll on a phone, whatever the demo data
 async function seedRooms(stamp: string): Promise<void> {
   for (let index = 0; index < ROOMS; index += 1) {
     await createRoom(`Fold ${String(index)} ${stamp}`, `Hello ${stamp}`)
@@ -22,7 +18,7 @@ async function seedRooms(stamp: string): Promise<void> {
 }
 
 async function scrollList(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   to: 'top' | 'bottom' | number
 ): Promise<void> {
   await browser.evaluate(target => {
@@ -38,44 +34,48 @@ async function scrollList(
   }, to)
 }
 
-test('on a phone, scrolling the room list down hides the header and scrolling up brings it back', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone, scrolling the room list down hides the header and scrolling up brings it back', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.setViewport({ width: 390, height: 844 })
   await seedRooms(String(Date.now()))
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const header = screen.getByTestId('room-list-header')
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
   await expect(header).toHaveAttribute('data-collapsed', 'false')
 
-  await scrollList(fixtures, 400)
+  await scrollList({ browser }, 400)
   await expect(header).toHaveAttribute('data-collapsed', 'true', {
     timeout: 5000
   })
 
-  await scrollList(fixtures, 300)
+  await scrollList({ browser }, 300)
   await expect(header).toHaveAttribute('data-collapsed', 'false', {
     timeout: 5000
   })
 })
 
-test('on a phone, the header stays hidden at the bottom of the list, without flicker', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone, the header stays hidden at the bottom of the list, without flicker', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.setViewport({ width: 390, height: 844 })
   await seedRooms(String(Date.now()))
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const header = screen.getByTestId('room-list-header')
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
 
-  await scrollList(fixtures, 'bottom')
+  await scrollList({ browser }, 'bottom')
   await expect(header).toHaveAttribute('data-collapsed', 'true', {
     timeout: 5000
   })
-  // Hiding the header changes the height of the list: it must not bring the
-  // header back by itself. Bounded wait, ~500 ms, checked every 50 ms.
   const deadline = Date.now() + 500
   while (Date.now() < deadline) {
     expect(
@@ -91,17 +91,20 @@ test('on a phone, the header stays hidden at the bottom of the list, without fli
   await expect(header).toHaveAttribute('data-collapsed', 'true')
 })
 
-test('above 769 px the header never hides', async fixtures => {
-  const { browser, screen } = fixtures
+test('above 769 px the header never hides', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.setViewport({ width: 1280, height: 720 })
   await seedRooms(String(Date.now()))
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   const header = screen.getByTestId('room-list-header')
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
 
-  await scrollList(fixtures, 'bottom')
+  await scrollList({ browser }, 'bottom')
   await new Promise(resolve => setTimeout(resolve, 500))
   await expect(header).toHaveAttribute('data-collapsed', 'false')
   await expect(header).toBeVisible()

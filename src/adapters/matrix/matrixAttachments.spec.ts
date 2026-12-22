@@ -1,4 +1,9 @@
-import { createClient, MatrixEvent } from 'matrix-js-sdk'
+import {
+  ConnectionError,
+  createClient,
+  MatrixError,
+  MatrixEvent
+} from 'matrix-js-sdk'
 
 import {
   buildCaptionEdit,
@@ -6,6 +11,7 @@ import {
   sendAttachment,
   attachmentStreamUrl
 } from './matrixAttachments'
+import { setSdkErrorSink, setSdkWarnSink } from './quietLogger'
 
 const FILE = {
   name: 'photo.png',
@@ -13,7 +19,6 @@ const FILE = {
   data: new Uint8Array([1, 2, 3])
 }
 
-/** What the room receives for a file sent without encryption. */
 const sendInClear = async (
   file: Parameters<typeof sendAttachment>[2],
   replyToId: string | null = null
@@ -195,7 +200,6 @@ describe('buildCaptionEdit', () => {
       ...content,
       body: 'New',
       filename: 'photo.png',
-      // Nobody named: no server guesses mentions from the caption
       'm.mentions': {}
     })
   })
@@ -348,5 +352,78 @@ describe('attachmentStreamUrl', () => {
       attachmentStreamUrl(client, event({ file: { url: 'mxc://hs/abc' } }))
     ).toBeNull()
     expect(attachmentStreamUrl(client, event({}))).toBeNull()
+  })
+})
+
+describe('sendAttachment when the upload fails', () => {
+  const errors: string[] = []
+  const warnings: string[] = []
+  beforeEach(() => {
+    errors.length = 0
+    warnings.length = 0
+    setSdkErrorSink(message => {
+      errors.push(message)
+    })
+    setSdkWarnSink(message => {
+      warnings.push(message)
+    })
+    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    setSdkErrorSink(() => undefined)
+    setSdkWarnSink(() => undefined)
+    jest.restoreAllMocks()
+  })
+
+  const failWith = async (reason: unknown): Promise<unknown> => {
+    const client = createClient({ baseUrl: 'http://localhost' })
+    jest.spyOn(client, 'uploadContent').mockRejectedValue(reason)
+    return await sendAttachment(client, '!a', FILE, false).then(
+      () => null,
+      (error: unknown) => error
+    )
+  }
+
+  it.each<[string, () => unknown]>([
+    [
+      'an AbortError of the dropped connection',
+      () => new DOMException('The operation was aborted.', 'AbortError')
+    ],
+    [
+      'a ConnectionError',
+      () => new ConnectionError('fetch failed', new Error('down'))
+    ]
+  ])(
+    'keeps %s out of the error reports, as a warning that names the send, and still rejects',
+    async (_name, make) => {
+      const reason = make()
+
+      const rejected = await failWith(reason)
+
+      expect(rejected).toBe(reason)
+      expect(errors).toEqual([])
+      expect(warnings).toHaveLength(1)
+      expect(warnings[0]).toMatch(/attachment/i)
+    }
+  )
+
+  it.each<[string, () => unknown]>([
+    [
+      'a refusal of the server (403)',
+      () => new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+    ],
+    [
+      'a file too large (413)',
+      () => new MatrixError({ errcode: 'M_TOO_LARGE' }, 413)
+    ],
+    ['a plain error', () => new Error('boom')]
+  ])('still reports %s as Error sending attachment', async (_name, make) => {
+    const reason = make()
+
+    const rejected = await failWith(reason)
+
+    expect(rejected).toBe(reason)
+    expect(errors).toEqual(['Error sending attachment'])
   })
 })

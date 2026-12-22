@@ -8,7 +8,6 @@ const PAGES = 12
 const PAGE = 30
 const NOISY = '!noisy:test'
 
-/** `count` messages from `first` on, oldest first. */
 const messagesFrom = (
   first: number,
   count: number
@@ -19,9 +18,6 @@ const messagesFrom = (
 
 describe('InMemoryChatRepository as Timelines', () => {
   describeTimelinesContract(() => {
-    // Twelve pages of 30 above the 20 latest messages: the message of the
-    // second page is out of reach of the 10 pages a link read back before,
-    // and has a page above it
     const olderPages = Array.from({ length: PAGES }, (_, page) =>
       messagesFrom(page * PAGE, PAGE)
     )
@@ -30,9 +26,6 @@ describe('InMemoryChatRepository as Timelines', () => {
       messages: { [ROOM]: latest, [NOISY]: [aMessage({ id: '$first' })] },
       olderPages: { [ROOM]: olderPages }
     })
-    // The lines of a room are no message: 35 of them before the first one.
-    // The fake keeps them apart from its messages, so it passes by
-    // construction: only Synapse, with its filter of types, proves the page
     port.roomEvents[NOISY] = Array.from({ length: 35 }, (_, i) => ({
       id: `$line${String(i)}`,
       at: i,

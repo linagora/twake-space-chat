@@ -6,14 +6,6 @@ import {
   upcomingMeetings
 } from './roomMeetings'
 
-/*
- * The meetings associated with a room (lot 3 of « Meetings in Chat »,
- * Clément, 2026-11-20 and 2026-11-25): its info pane shows the next ones not
- * yet ended, the soonest first. A pointer whose target cannot be read (an
- * encrypted room, the event gone) has no date: it is kept, after the others,
- * so that it can still be removed.
- */
-
 const NOW = Date.parse('2026-11-25T12:00:00Z')
 
 const meeting = (
@@ -111,12 +103,6 @@ describe('upcomingMeetings', () => {
   })
 })
 
-/*
- * A series picked in Twake Calendar (Clément, 2026-12-03) is listed at its
- * next occurrence, however old its master: the master of a daily made in June
- * is still « tomorrow at 9:00 » in November. An ended series goes with the
- * ended meetings.
- */
 describe('a series among the meetings of a room', () => {
   const series = (
     id: string,
@@ -138,8 +124,6 @@ describe('a series among the meetings of a room', () => {
       at('before', '2026-11-26T08:00:00Z', '2026-11-26T08:30:00Z')
     ]
 
-    // The daily is tomorrow at 11:00 in Paris (10:00Z in November: the hour
-    // of the master, 09:00Z in June, holds across the change of time), between the two
     expect(ids(upcomingMeetings(meetings, NOW))).toEqual([
       'before',
       'daily',

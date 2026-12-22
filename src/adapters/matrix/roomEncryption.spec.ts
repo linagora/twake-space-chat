@@ -3,21 +3,11 @@ import { createClient, EventType, type MatrixClient } from 'matrix-js-sdk'
 import { isRoomEncrypted } from './roomEncryption'
 import { makeStateRoom, ROOM_ID } from './testing'
 
-// Issue #1448: whether a room is encrypted came from the sync state alone.
-// A server that leaves `m.room.encryption` out after a page load got
-// attachments, scheduled messages and calls in the clear. The Rust crypto
-// keeps the encryption of a room in its store, whatever the state says
-// later (`CryptoApi.isEncryptionEnabledInRoom`: « The setting is
-// persistent, so that even if the encryption event is removed from the room
-// state, it still returns true »). One check for every adapter: encrypted
-// when the state says so OR the crypto does.
-
 const ENCRYPTION = {
   type: EventType.RoomEncryption,
   content: { algorithm: 'm.megolm.v1.aes-sha2' }
 }
 
-/** A client whose one room holds `state`, its crypto remembering `remembers`. */
 function clientWith(
   state: 'encrypted' | 'clear' | 'no room',
   crypto: { remembers: boolean } | 'no crypto'

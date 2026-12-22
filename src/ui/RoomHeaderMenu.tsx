@@ -14,7 +14,6 @@ import {
 import { Menu } from '@linagora/twake-mui'
 
 import { type NotificationLevel } from '@/domain/notifications'
-import { type Result } from '@/domain/result'
 import { infoKindOf } from '@/domain/room'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MoreVert } from '@/ds/icons'
@@ -28,36 +27,18 @@ import {
   contactItems,
   makeItem,
   muteItem,
-  phoneItems
+  phoneItems,
+  settle
 } from './RoomHeaderMenuItems'
 import { useChatApp } from './chatAppContext'
 import { refreshAccount, roomListQuery } from './queries'
+import { useIsReadOnly } from './takeOver'
 import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { useRoomNotificationLevel } from './useRoomNotificationLevel'
+import { useSummarize, type SummarizeAction } from './useSummarize'
 import { BEGINNING_DATE } from './useTimelineJumps'
 
-/** After a use case: `onOk` when it worked, else `fail` with its error. */
-function settle<E extends string>(
-  result: Result<E>,
-  onOk: () => void,
-  fail: (error: E) => void
-): Result<E> {
-  if (result.ok) onOk()
-  else fail(result.error)
-  return result
-}
-
-/**
- * The « … » of the header of a conversation (D186, trimmed by D231): Report,
- * the info of the room, titled as its panel (#1479), Mute / Unmute (issue
- * #1546: the row menu leaves the list under the « Unread » filter) and Leave
- * room; for a direct message the person's info, Mute / Unmute, Report,
- * Block user (a direct message is deleted from the row menu of the chat
- * list only, workshop 2.4). The rest is in the info panel (D188). On a
- * phone, Search and the assistant come first (D473), and « Add to contacts »
- * follows the person's info in place of its banner (D586).
- */
 export function RoomHeaderMenu({
   roomId,
   isDirect,
@@ -68,31 +49,26 @@ export function RoomHeaderMenu({
   onOpenProfile,
   onSearch,
   assistant,
+  assistantPanel,
+  summarize,
   addContact
 }: {
   roomId: string
   isDirect: boolean
   peerId: string | null
-  /** The room, or the other person of a direct message. */
   name: string
-  /** The level the room view read: `none` is muted. */
   notificationLevel: NotificationLevel
-  /** Opens the info of the room (closed or not). */
   onOpenInfo: () => void
   onOpenProfile: (userId: string) => void
-  /** On a phone, the buttons of the header that make room for the name (D473). */
   onSearch?: () => void
-  /** Without `onClick`: the request waits for the others. */
   assistant?: { label: string; onClick: (() => void) | null } | null
-  /** On a phone, the banner of a person not in the contacts (D586). */
+  assistantPanel?: { label: string; onClick: () => void } | null
+  summarize?: SummarizeAction | null
   addContact?: { label: string; onClick: () => void } | null
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
-  // The room list InfoPanel reads, so that both name the info alike. `select`
-  // keeps only the kind, a string: the menu re-renders when that changes, not
-  // on every change of the list
   const { data: infoKind = infoKindOf(undefined, isDirect) } = useQuery({
     ...roomListQuery(app, accountKey),
     select: rooms =>
@@ -103,8 +79,6 @@ export function RoomHeaderMenu({
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [isOpen, setIsOpen] = useState(false)
-  // Read when the menu opens: the level is optimistic, so reading it live
-  // flips « Mute » to « Unmute » while the menu fades out
   const [isMuted, setIsMuted] = useState(false)
   const [dialog, setDialog] = useState<
     'report' | 'block' | 'delete' | 'leave' | null
@@ -117,6 +91,9 @@ export function RoomHeaderMenu({
   }
 
   const item = makeItem(close)
+  const isReadOnly = useIsReadOnly(roomId)
+  const writes = <T,>(entries: T[]): T[] => (isReadOnly ? [] : entries)
+  const summary = useSummarize(summarize, isOpen, close)
 
   const reportItem = item(
     'menu-report',
@@ -126,7 +103,6 @@ export function RoomHeaderMenu({
       setDialog('report')
     }
   )
-  // The conversation reads back to a day, or to its first message
   const jumpItems = [
     item('menu-jump-to-date', CalendarToday, t('info.jumpToDate'), () => {
       setDateAnchor(anchor)
@@ -142,38 +118,49 @@ export function RoomHeaderMenu({
   ]
   const { level, choose } = useRoomNotificationLevel(roomId, notificationLevel)
   const mute = muteItem(item, t, isMuted, choose)
-  const headerItems = phoneItems(item, t, onSearch, assistant)
-  // The words of the title of the panel it opens (issue #1479)
+  const headerItems = phoneItems(
+    item,
+    t,
+    onSearch,
+    assistant,
+    assistantPanel ?? undefined
+  )
   const infoLabel = t(`info.title.${infoKind}`)
   const items = isDirect
     ? [
         ...headerItems,
+        summary.line,
         ...contactItems(item, infoLabel, peerId, onOpenProfile, addContact),
         mute,
         ...jumpItems,
-        reportItem,
-        blockItem(item, t, peerId, ownUserId, () => {
-          setDialog('block')
-        })
+        ...writes([
+          reportItem,
+          blockItem(item, t, peerId, ownUserId, () => {
+            setDialog('block')
+          })
+        ])
       ]
     : [
         ...headerItems,
+        summary.line,
         ...jumpItems,
-        reportItem,
+        ...writes([reportItem]),
         item('menu-room-info', Account, infoLabel, onOpenInfo),
         mute,
-        item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
-          setDialog('delete')
-        }),
-        item(
-          'menu-leave',
-          Logout,
-          t('header.leave'),
-          () => {
-            setDialog('leave')
-          },
-          true
-        )
+        ...writes([
+          item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
+            setDialog('delete')
+          }),
+          item(
+            'menu-leave',
+            Logout,
+            t('header.leave'),
+            () => {
+              setDialog('leave')
+            },
+            true
+          )
+        ])
       ]
 
   return (
@@ -192,7 +179,9 @@ export function RoomHeaderMenu({
       </IconAction>
       <Menu anchorEl={anchor} open={isOpen} onClose={close}>
         {items}
+        {summary.submenu}
       </Menu>
+      {summary.dialog}
       <JumpToDate
         roomId={roomId}
         anchor={dateAnchor}

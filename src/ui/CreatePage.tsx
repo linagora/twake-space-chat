@@ -2,7 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import { Icon, Peoples, Previous, type IconProps } from '@linagora/twake-icons'
+import {
+  Icon,
+  Lightbulb,
+  Peoples,
+  Previous,
+  type IconProps
+} from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -15,18 +21,17 @@ import {
 import { normalizeForSearch } from '@/domain/search'
 import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 import { TintedIcon } from '@/ds/TintedIcon/TintedIcon'
 import { Campaign, Space } from '@/ds/icons'
 
-import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
-import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
-
 import { useOwnProfile } from './AppFrame'
-import { PersonAvatar } from './PersonAvatar'
 import { ContactSections } from './ContactSections'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { createBase, createPath, type CreateKind } from './createPath'
 import { roomListQuery } from './queries'
@@ -37,7 +42,6 @@ import {
 } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-/** What the page creates, its round primary icon as in the Figma (D187). */
 const ENTRIES: readonly {
   kind: CreateKind
   icon: IconProps['icon']
@@ -45,13 +49,10 @@ const ENTRIES: readonly {
   { kind: 'group', icon: Peoples },
   { kind: 'feed', icon: Campaign },
   { kind: 'space', icon: Space },
-  { kind: 'page', icon: Campaign }
+  { kind: 'page', icon: Campaign },
+  { kind: 'forum', icon: Lightbulb }
 ]
 
-/**
- * The title: « Create in <space> » once the room list knows the space,
- * « Create » otherwise.
- */
 function useHubTitle(parent: string | undefined): string {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -60,7 +61,6 @@ function useHubTitle(parent: string | undefined): string {
   return name ? t('create.hubIn', { name }) : t('create.hub')
 }
 
-/** What can be created, each opening its form, in `parent` when given. */
 function CreateKinds({ parent }: { parent?: string }): ReactElement {
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -89,11 +89,6 @@ function CreateKinds({ parent }: { parent?: string }): ReactElement {
   )
 }
 
-/**
- * « My notes (you) »: the room to message oneself, as a contact row with the
- * own avatar. Pressing it opens the notes room, made on the first press.
- * Used by: CreatePage.
- */
 function MyNotesRow({
   isPending,
   onOpen
@@ -123,10 +118,6 @@ function MyNotesRow({
   )
 }
 
-/**
- * The panda card of a user with nobody to talk to: names the full Matrix id,
- * which the search turns into a row. Used by: CreatePage.
- */
 function NoContactsCard(): ReactElement {
   const { t } = useI18n()
   return (
@@ -143,11 +134,6 @@ function NoContactsCard(): ReactElement {
   )
 }
 
-/**
- * The error alert under the header when opening a direct chat failed: names
- * the unknown account, the unreachable server, or says it failed.
- * Used by: CreatePage.
- */
 function OpenError({
   message,
   userId
@@ -167,10 +153,6 @@ function OpenError({
   )
 }
 
-/**
- * True when the panda card shows: no search, the address book loaded, and no
- * contact nor recent person to list. Used by: CreatePage.
- */
 function isNobodyToShow(
   needle: string,
   isBookPending: boolean,
@@ -179,17 +161,6 @@ function isNobodyToShow(
   return needle === '' && !isBookPending && peopleCount === 0
 }
 
-/**
- * The Create page, in the main view beside the room list (D326): what can be
- * created, then the contacts A to Z, each opening its direct conversation.
- * With `?parent=` (« Add a room », « New group » of a space row), the one
- * of that space: its kinds open their form with that parent, while the
- * search and the contacts show as on /new, each opening its direct
- * conversation outside the space (2026-11-29, reverses « no contacts » of
- * D822). Reads the room list query for the
- * name of the space, the « Create » title while it is unknown.
- * Used by: the `/new` routes of RoomsScreen.
- */
 export function CreatePage(): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -251,7 +222,6 @@ export function CreatePage(): ReactElement {
           </IconAction>
         }
       />
-      {/* Under the header, where it is seen whatever the scroll */}
       {open.isError ? (
         <OpenError message={open.error.message} userId={open.variables} />
       ) : null}
@@ -293,8 +263,6 @@ export function CreatePage(): ReactElement {
           noMatchHint={t('contacts.typeFullId')}
           rowProps={contact => ({
             'data-testid': 'create-contact',
-            // The row being opened alone: a server that never answers
-            // must not hold the whole list (D365)
             disabled: open.isPending && open.variables === contact.userId,
             onClick: () => {
               open.mutate(contact.userId)

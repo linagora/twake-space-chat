@@ -37,7 +37,6 @@ beforeEach(() => {
   loadVideo = 'data'
   video = { width: 1920, height: 1080, duration: 12.3456 }
   onTooBig = null
-  // jsdom loads no media: the element reports what the test says
   jest
     .spyOn(HTMLMediaElement.prototype, 'duration', 'get')
     .mockImplementation(() => video.duration)
@@ -207,6 +206,23 @@ describe('readMediaInfo, what a bubble needs to reserve its place', () => {
 
     expect(await readMediaInfo(bigFile('bad.mp4', 'video/mp4'))).toEqual(NONE)
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:media')
+  })
+
+  it('gives nothing, and frees its local URL, for a video that never answers within 10 s', async () => {
+    jest.useFakeTimers()
+    loadVideo = 'never'
+    try {
+      const pending = readMediaInfo(bigFile('stuck.mp4', 'video/mp4'))
+
+      await jest.advanceTimersByTimeAsync(9_999)
+      expect(revokeObjectURL).not.toHaveBeenCalled()
+      await jest.advanceTimersByTimeAsync(1)
+
+      expect(await pending).toEqual(NONE)
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:media')
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('gives nothing for a file that is neither image nor video', async () => {

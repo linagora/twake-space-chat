@@ -1,6 +1,3 @@
-// A new direct chat says whether it is encrypted, and one in the clear is
-// encrypted from its empty card, for good (D397, D203). The card itself is
-// no button.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -12,10 +9,13 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a new direct chat in the clear says so and is encrypted from its card', async fixtures => {
-  const { screen, app } = fixtures
+test('a new direct chat in the clear says so and is encrypted from its card', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { roomId } = await aliceDirectRoomWithStranger()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
@@ -24,7 +24,6 @@ test('a new direct chat in the clear says so and is encrypted from its card', as
     timeout: 30_000
   })
   await expect(card).not.toContainText('End-to-end encrypted messages')
-  // The card is no button: only its own button reacts
   await expect(
     screen.getByRole('button', { name: /Congratulations on your new chat/ })
   ).toHaveCount(0)

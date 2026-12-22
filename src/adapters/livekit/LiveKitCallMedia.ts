@@ -29,6 +29,7 @@ import {
   recordingModeOf,
   type RecordingMode
 } from '@/domain/call'
+import { expected, ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
@@ -44,7 +45,6 @@ import {
 } from './cameraPreview'
 import { newE2eeWorker } from './e2eeWorker'
 
-/** The effect kept, on the camera of the room (none without one). */
 function applyToCamera(
   room: Room,
   effect: CallBackgroundEffect
@@ -54,25 +54,21 @@ function applyToCamera(
   return track ? applyBackgroundEffect(track, effect) : Promise.resolve()
 }
 
-/** A blur that cannot start leaves the camera clear: the call goes on. */
 async function applyBackgroundEffectOrClear(room: Room): Promise<void> {
   const effect = readBackgroundEffect()
   if (effect === 'none') return
   try {
     await applyToCamera(room, effect)
-    // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'a model or a browser that cannot process the camera')
     // The picture stays as the camera gives it
   }
 }
 
-/** How many lines of captions are kept: the last ones, the screen shows two. */
 const TRANSCRIPTION_TOPIC = 'lk.transcription'
 const CAPTIONS_KEPT = 10
-/** The attribute Meet sets on a participant who raised their hand (a date). */
 const HAND_RAISED_ATTRIBUTE = 'handRaisedAt'
 
-/** The token service names a LiveKit participant `<user id>:<device id>`. */
 function userIdOf(identity: string): string {
   const cut = identity.lastIndexOf(':')
   return cut > identity.indexOf(':') ? identity.slice(0, cut) : identity
@@ -80,11 +76,6 @@ function userIdOf(identity: string): string {
 
 const SCREEN_SUFFIX = '#screen'
 
-/**
- * Keeps the id of a device and its name, for a browser that changes the ids.
- * In this browser, not in the account: an id holds for this browser and this
- * site alone. Blocked storage or no list: the next call starts on the defaults.
- */
 async function rememberDevice(
   kind: CallDeviceKind,
   deviceId: string
@@ -96,18 +87,12 @@ async function rememberDevice(
       STORAGE_KEYS.callDevice + kind,
       JSON.stringify({ id: deviceId, label })
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage or no list only loses the choice
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'blocked storage or no list only loses the choice')
     // Nothing kept
   }
 }
 
-/**
- * The id of the device remembered, when still there: an exact id fails on one
- * unplugged since, and a plain id is a wish the browser may ignore (D573). Asks
- * for no permission: without one the browser hides the devices, and the call
- * starts on the default one.
- */
 async function rememberedDevice(
   kind: CallDeviceKind
 ): Promise<string | undefined> {
@@ -120,13 +105,15 @@ async function rememberedDevice(
       devices.find(({ deviceId }) => deviceId === id) ??
       devices.find(known => label && known.label === label)
     return device?.deviceId
-    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage or a damaged value reads as no choice
-  } catch {
+  } catch (error) {
+    ignoreExpected(
+      error,
+      'blocked storage or a damaged value reads as no choice'
+    )
     return undefined
   }
 }
 
-/** Set on the room, not on the first track: a camera turned on later uses it. */
 async function rememberedDevices(): Promise<RoomOptions> {
   const [audioInput, videoInput, audioOutput] = await Promise.all([
     rememberedDevice('audioinput'),
@@ -144,7 +131,6 @@ async function rememberedDevices(): Promise<RoomOptions> {
   }
 }
 
-/** One key per participant, as MatrixRTC shares them (no ratchet). */
 class MatrixKeyProvider extends BaseKeyProvider {
   constructor() {
     super({ ratchetWindowSize: 0, keyringSize: 256 })
@@ -163,11 +149,6 @@ class MatrixKeyProvider extends BaseKeyProvider {
   }
 }
 
-/**
- * LiveKit stops an input before it opens the new device: a device it could
- * not open leaves the track dead, and still shown as on. Back to the one in
- * use, or off, as it really is.
- */
 async function recoverInput(
   room: Room,
   kind: CallDeviceKind,
@@ -196,28 +177,16 @@ async function openInputs(room: Room, choice: CallChoice): Promise<void> {
   }
 }
 
-/**
- * The media of a call through LiveKit (livekit-client). The sound of the
- * others plays by itself, in hidden audio elements; video goes where the
- * screens attach it.
- */
 export class LiveKitCallMedia implements CallMedia {
   #room: Room | null = null
   readonly #listeners = new Set<() => void>()
   readonly #disconnectListeners = new Set<(reason: string) => void>()
   readonly #audio = new Map<string, HTMLMediaElement>()
   #keyProvider: MatrixKeyProvider | null = null
-  /**
-   * The worker of `#room`, ours to end: LiveKit leaves it running. Set with the
-   * room: a leave during a connection must not take it from that connection.
-   */
   #e2eeWorker: Worker | null = null
-  /** Keys that came before the room: set once it exists. */
   #pendingKeys: [Uint8Array, number, string][] = []
   #captions: CallCaption[] = []
-  /** The camera of the screen before a call, one at a time. */
   #preview: CameraPreview | null = null
-  /** Counts the previews asked: only the latest may stay open. */
   #previewsAsked = 0
 
   setMediaKey(key: Uint8Array, index: number, participantId: string): void {
@@ -270,7 +239,6 @@ export class LiveKitCallMedia implements CallMedia {
     return { ok: true }
   }
 
-  /** Redraws on what happens in the room; plays the audio of the others. */
   #listen(room: Room): void {
     const notify = (): void => {
       this.#notify()
@@ -286,7 +254,6 @@ export class LiveKitCallMedia implements CallMedia {
       RoomEvent.LocalTrackUnpublished,
       RoomEvent.ActiveSpeakersChanged,
       RoomEvent.Disconnected,
-      // What Meet does in the call (D30): the recording, the raised hands
       RoomEvent.RecordingStatusChanged,
       RoomEvent.RoomMetadataChanged,
       RoomEvent.AudioPlaybackStatusChanged,
@@ -344,8 +311,9 @@ export class LiveKitCallMedia implements CallMedia {
   }
 
   async startAudio(): Promise<void> {
-    // eslint-disable-next-line no-restricted-syntax -- expected: the browser decides, nothing to report
-    await this.#room?.startAudio().catch(() => undefined)
+    await this.#room
+      ?.startAudio()
+      .catch(expected('the browser decides, nothing to report'))
   }
 
   setMicrophone(isOn: boolean): Promise<boolean> {
@@ -376,8 +344,11 @@ export class LiveKitCallMedia implements CallMedia {
       if (this.#preview && !this.#preview.isClosed) {
         await applyBackgroundEffect(this.#preview.track, effect)
       }
-      // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a model or a browser that cannot process the camera'
+      )
       return false
     }
     keepBackgroundEffect(effect)
@@ -389,7 +360,6 @@ export class LiveKitCallMedia implements CallMedia {
   ): Promise<CameraPreviewHandle | null> {
     const asked = ++this.#previewsAsked
     const preview = await openCameraPreview(deviceId)
-    // A camera that answers after a later one was asked goes out: the latest stays
     if (asked !== this.#previewsAsked) {
       preview?.close()
       return preview
@@ -402,13 +372,11 @@ export class LiveKitCallMedia implements CallMedia {
   }
 
   setScreenShare(isOn: boolean): Promise<boolean> {
-    // Cancelled by the user, or refused by the browser: false
     return this.#change(room =>
       room.localParticipant.setScreenShareEnabled(isOn, { audio: true })
     )
   }
 
-  /** A change of the own media: false when the browser refused it. */
   async #change(run: (room: Room) => Promise<unknown>): Promise<boolean> {
     const room = this.#room
     if (!room) return false
@@ -422,13 +390,11 @@ export class LiveKitCallMedia implements CallMedia {
     }
   }
 
-  /** Before a call, the active device is the one the call will open (D573). */
   async fetchDevices(kind: CallDeviceKind): Promise<CallDevices> {
     if (kind === 'audiooutput' && !supportsAudioOutputSelection()) {
       return { devices: [], activeId: null }
     }
     try {
-      // A device without an id: its permission is missing, it cannot be chosen
       const devices = (await Room.getLocalDevices(kind))
         .filter(device => device.deviceId !== '')
         .map(device => ({ id: device.deviceId, label: device.label }))
@@ -443,8 +409,6 @@ export class LiveKitCallMedia implements CallMedia {
   }
 
   switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean> {
-    // Only a throw is a failure: the boolean it answers compares ids, and a
-    // browser may give another id to the default device
     return this.#change(async room => {
       const previousId = room.getActiveDevice(kind)
       try {
@@ -542,12 +506,6 @@ export class LiveKitCallMedia implements CallMedia {
     }
   }
 
-  /**
-   * A transcription is a text stream of the `lk.transcription` topic: one
-   * segment (`lk.segment_id`), its text growing chunk by chunk. A stream for a
-   * segment already shown replaces it. `lk.transcription_final` says the
-   * segment is done; without it the close of the stream does.
-   */
   async #readTranscription(
     reader: TextStreamReader,
     identity: string
@@ -567,7 +525,6 @@ export class LiveKitCallMedia implements CallMedia {
         )
       }
     } catch (error) {
-      // The stream broke: what was read stays as the last version.
       console.warn('[calls] Caption stream broke', error)
     }
     this.#addCaption(
@@ -578,7 +535,6 @@ export class LiveKitCallMedia implements CallMedia {
     )
   }
 
-  /** A segment comes several times while it is spoken: the last version wins. */
   #addCaption(
     id: string,
     identity: string,

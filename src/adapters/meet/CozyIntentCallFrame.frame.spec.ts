@@ -19,7 +19,6 @@ const options: CallFrameOptions = {
 
 const realFetch = global.fetch
 
-/** What cozy-interapp 0.24.2 makes, once the stack answered the intent. */
 function serviceIframe(): HTMLIFrameElement {
   const iframe = document.createElement('iframe')
   iframe.setAttribute('src', 'https://meet.example.org/')
@@ -35,7 +34,6 @@ async function flush(): Promise<void> {
   }
 }
 
-/** The fake `start` adds a real iframe to the container after an await. */
 async function fakeIntents(): Promise<void> {
   const intents = await import('cozy-interapp')
   jest.spyOn(intents.default.prototype, 'create').mockImplementation((() =>

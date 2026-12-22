@@ -19,15 +19,6 @@ import {
   saveDisplayPreferences
 } from './displayPreferences'
 
-/*
- * Settings › Personalization (need of Clément, 2026-11-14): « Read receipts
- * under messages », « Message field » and « Messages » are cards with a live
- * preview, as « Layout » and « Room list » already are: real pieces of the
- * app on made-up data, inert, one card per choice, the preview of a card
- * showing that choice whatever is saved. A click on a card chooses it and
- * saves through the same savers as before.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -51,6 +42,14 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 1300
+  })
+  Object.defineProperty(window.screen, 'width', {
+    configurable: true,
+    value: 1920
+  })
   localStorage.clear()
   saveDisplayPreferences({ seenStyle: 'ticks', bubbleAlign: 'own-right' })
 })
@@ -60,7 +59,7 @@ afterEach(() => {
 })
 
 const renderSettings = (
-  saved: 'new' | 'classic' = 'new'
+  saved: 'new' | 'compact' = 'new'
 ): { repository: InMemoryChatRepository; analytics: InMemoryAnalytics } => {
   const repository = new InMemoryChatRepository({})
   repository.composerStyle = saved
@@ -88,7 +87,6 @@ const renderSettings = (
   return { repository, analytics }
 }
 
-/** The card of a choice: its radio's label, which holds the preview. */
 const card = (radioTestId: string): HTMLElement => {
   const label = screen.getByTestId(radioTestId).closest('label')
   if (!label) throw new Error(`${radioTestId} is not in a card`)
@@ -97,7 +95,6 @@ const card = (radioTestId: string): HTMLElement => {
 const previewOf = (radioTestId: string, previewTestId: string): HTMLElement =>
   within(card(radioTestId)).getByTestId(previewTestId)
 
-/** Inert as the others: no control for the keyboard or a screen reader. */
 const expectInert = (preview: HTMLElement): void => {
   expect(preview.closest('[inert]')).not.toBeNull()
   expect(preview.closest('[aria-hidden="true"]')).not.toBeNull()
@@ -114,7 +111,6 @@ describe('« Read receipts under messages »', () => {
       const preview = previewOf(`seen-style-${choice}`, 'seen-style-preview')
       expect(preview.getAttribute('data-seen-style')).toBe(choice)
       expectInert(preview)
-      // A message bubble, the read receipts under it
       expect(
         within(preview).getAllByTestId('preview-message')
       ).not.toHaveLength(0)
@@ -131,12 +127,10 @@ describe('« Read receipts under messages »', () => {
     expect(within(ticks).queryByTestId('preview-ticks')).not.toBeNull()
     expect(within(avatars).queryByTestId('preview-seen-avatars')).not.toBeNull()
     expect(within(names).queryByTestId('preview-seen-names')).not.toBeNull()
-    // And not the one of another card
     expect(within(ticks).queryByTestId('preview-seen-avatars')).toBeNull()
     expect(within(ticks).queryByTestId('preview-seen-names')).toBeNull()
     expect(within(avatars).queryByTestId('preview-seen-names')).toBeNull()
     expect(within(names).queryByTestId('preview-seen-avatars')).toBeNull()
-    // The names are written out
     expect(
       within(names).getByTestId('preview-seen-names').textContent.trim()
     ).not.toBe('')
@@ -194,7 +188,7 @@ describe('« Message field »', () => {
     renderSettings()
     await screen.findByTestId('composer-style-new')
 
-    for (const choice of ['new', 'classic'] as const) {
+    for (const choice of ['new', 'compact'] as const) {
       const preview = previewOf(
         `composer-style-${choice}`,
         'composer-style-preview'
@@ -204,8 +198,8 @@ describe('« Message field »', () => {
     }
   })
 
-  it('draws the new field with its row of tools, « Aa » included, and no bar of formats', async () => {
-    renderSettings('classic')
+  it('draws the new field with its row of tools, « + » inside the field, no bar of formats', async () => {
+    renderSettings('compact')
     await screen.findByTestId('composer-style-new')
 
     const preview = previewOf('composer-style-new', 'composer-style-preview')
@@ -214,33 +208,50 @@ describe('« Message field »', () => {
       within(preview).queryByTestId('composer-formatting-toggle')
     ).not.toBeNull()
     expect(within(preview).queryByTestId('format-bullet_list')).toBeNull()
+    expect(
+      within(preview)
+        .getByTestId('composer-attach')
+        .closest('[data-testid="composer-field"]')
+    ).not.toBeNull()
   })
 
-  it('draws the classic field with its bar of formats over the text, and no « Aa »', async () => {
+  it('draws the compact field in one row, « + » outside the pill that holds the tools', async () => {
     renderSettings('new')
     await screen.findByTestId('composer-style-new')
 
     const preview = previewOf(
-      'composer-style-classic',
+      'composer-style-compact',
       'composer-style-preview'
     )
 
-    expect(within(preview).queryByTestId('format-bullet_list')).not.toBeNull()
     expect(
       within(preview).queryByTestId('composer-formatting-toggle')
+    ).not.toBeNull()
+    expect(within(preview).queryByTestId('format-bullet_list')).toBeNull()
+    expect(
+      within(preview)
+        .getByTestId('composer-attach')
+        .closest('[data-testid="composer-field"]')
     ).toBeNull()
+  })
+
+  it('offers no card for the removed classic composer', async () => {
+    renderSettings()
+    await screen.findByTestId('composer-style-new')
+
+    expect(screen.queryByTestId('composer-style-classic')).toBeNull()
+    expect(screen.getByTestId('composer-style-compact')).toBeTruthy()
   })
 
   it('takes no focus: nothing of the drawn field is a control to tab to', async () => {
     renderSettings()
     await screen.findByTestId('composer-style-new')
 
-    for (const choice of ['new', 'classic'] as const) {
+    for (const choice of ['new', 'compact'] as const) {
       const preview = previewOf(
         `composer-style-${choice}`,
         'composer-style-preview'
       )
-      // The only focusable thing of a card is its radio
       expect(
         within(card(`composer-style-${choice}`)).getAllByRole('radio')
       ).toHaveLength(1)
@@ -257,16 +268,19 @@ describe('« Message field »', () => {
     await screen.findByTestId('composer-style-new')
 
     fireEvent.click(
-      previewOf('composer-style-classic', 'composer-style-preview')
+      previewOf('composer-style-compact', 'composer-style-preview')
     )
 
     await waitFor(() => {
-      expect(repository.composerStyle).toBe('classic')
+      expect(repository.composerStyle).toBe('compact')
     })
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
-      style: 'classic',
-      input: 'pointer'
+      style: 'compact',
+      input: 'pointer',
+      source: 'settings',
+      viewport: '1280-1679',
+      screen: '1680-up'
     })
   })
 })
@@ -288,7 +302,6 @@ describe('« Messages »', () => {
       const preview = previewOf(`align-${choice}`, 'align-preview')
       expect(preview.getAttribute('data-bubble-align')).toBe(choice)
       expectInert(preview)
-      // One message of the user, one of someone else
       expect(ownOf(preview, true).textContent.trim()).not.toBe('')
       expect(ownOf(preview, false).textContent.trim()).not.toBe('')
     }

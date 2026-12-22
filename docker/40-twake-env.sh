@@ -106,12 +106,12 @@ framed_policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-s
 cat >/tmp/nginx/csp-embed.conf <<EOF
 add_header Content-Security-Policy "$framed_policy $space_origin" always;
 EOF
-# /intents (intents-headers.conf): the page Twake Mail frames for the intent
-# SHARE of an e-mail, which signs in as /embed/ does. Twake Mail may itself
-# sit in Twake Space: every ancestor of the chain must be allowed
+# Mail and Calendar frame /intents. When either sits in Space, every
+# ancestor of the chain must be allowed, including on the sign-in relay.
 mail_origin=$(origin "${TWAKE_MAIL_URL:-}")
+calendar_origin=$(origin "${TWAKE_CALENDAR_URL:-}")
 cat >/tmp/nginx/csp-intents.conf <<EOF
-add_header Content-Security-Policy "$framed_policy $mail_origin $space_origin" always;
+add_header Content-Security-Policy "$framed_policy $calendar_origin $mail_origin $space_origin" always;
 EOF
 # The Sentry tunnel: the app sends its reports to /errors, on its own origin,
 # and nginx passes them to the envelope endpoint of the project of the DSN.
@@ -149,6 +149,15 @@ if [ -z "$space_origin" ]; then
 fi
 if [ -z "$mail_origin" ]; then
   echo "twake-chat: TWAKE_MAIL_URL unset, Twake Mail cannot frame /intents"
+fi
+
+# The Flutter client may still serve under /web/ on this host while both run
+# side by side (D961): REMOVE_CHAT_FLUTTER=false answers its workers 404, which
+# leaves the Flutter ones installed instead of retiring them
+if [ "$(printf '%s' "${REMOVE_CHAT_FLUTTER:-}" | tr -d ' ')" = "false" ]; then
+  echo 'location ~ ^/web/(flutter_service_worker|push_sw)\.js$ { return 404; }' >/tmp/nginx/flutter-retirement.conf
+else
+  : >/tmp/nginx/flutter-retirement.conf
 fi
 
 echo "twake-chat: runtime configuration and CSP written for ${HOMESERVER_URL:-the default homeserver}"

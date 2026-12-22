@@ -1,6 +1,3 @@
-// The count of the bell, a tab of the bottom bar (D654), sits beside its
-// icon, as the count of the Chat tab does, never over the bell
-// (Clément, 2026-11-09).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,21 +11,17 @@ afterEach(async ({ browser }) => {
 
 type Offset = { dx: number; dy: number } | null
 
-test('the count of the bell sits beside its icon, as the count of the Chat tab', async fixtures => {
-  const { screen, browser } = fixtures
+test('the count of the bell sits beside its icon, as the count of the Chat tab', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
-  // Unread for the Chat tab, a mention for the bell
   const roomId = await createRoom(`Bell badge ${stamp}`, `Hello ${stamp}`)
   await bobMentionsAlice(roomId, `alice, look ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // Where the count stands from the icon of a button: its left edge from the
-  // right edge of the icon, its top from the top of the icon. The count is
-  // the picture (role img) drawn on the box of the button. The icon is what
-  // the eye sees: the drawing inside the svg, not its box (the bell, viewBox
-  // 14x16, leaves 2 px blank each side of a 20 px box; the Chat bubble fills
-  // its box).
   const offsetOf = (testId: string): Promise<Offset> =>
     browser.evaluate((id: string) => {
       const button = document.querySelector(`[data-testid="${id}"]`)
@@ -60,7 +53,6 @@ test('the count of the bell sits beside its icon, as the count of the Chat tab',
       return { dx: count.left - drawnRight, dy: count.top - drawnTop }
     }, testId)
 
-  // Both counts shown before anything is measured
   await expect
     .poll(() => offsetOf('nav-chat'), { timeout: 30_000 })
     .not.toBeNull()
@@ -71,8 +63,6 @@ test('the count of the bell sits beside its icon, as the count of the Chat tab',
   const chat = (await offsetOf('nav-chat')) as { dx: number; dy: number }
   const bell = (await offsetOf('nav-activity')) as { dx: number; dy: number }
 
-  // Beside the icon, as on the Chat tab: not 10 px over the bell
   expect(Math.abs(bell.dx - chat.dx)).toBeLessThanOrEqual(1)
-  // At the same height from the top of the icon
   expect(Math.abs(bell.dy - chat.dy)).toBeLessThanOrEqual(1)
 })

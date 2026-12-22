@@ -1,14 +1,3 @@
-// Clément, 2026-11-25, mockup « Liens et pseudos »:
-// - choice 1-B: a web link and an e-mail address of a bubble are a pill in
-//   the blue of the app, the shape of the mention pill (radius 4 px), with a
-//   link icon or an envelope before the text, hidden from screen readers;
-//   never underlined, the block stronger on hover; a phone number is the
-//   same pill, with a phone icon;
-// - choice 2-A: the name of the author is never underlined on hover, it
-//   takes the blue of the app;
-// - the time of a row of the room list is drawn at the size of the line
-//   under the name.
-// Written, not run here: the e2e suite runs at night (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -23,7 +12,6 @@ afterEach(async ({ browser }) => {
 const TEXT =
   'Docs at https://twake.app/docs, or write to bob.smith@linagora.com'
 
-/** The look of a link of the bubbles, at rest or under the pointer. */
 const lookOf = async (
   browser: Fixtures['browser'],
   testId: string
@@ -42,7 +30,6 @@ const lookOf = async (
       decoration: style.textDecorationLine,
       radius: style.borderTopLeftRadius,
       background: style.backgroundColor,
-      // The icon: a first child hidden from screen readers, or a ::before
       icon:
         first?.getAttribute('aria-hidden') === 'true'
           ? first.outerHTML
@@ -52,14 +39,16 @@ const lookOf = async (
     }
   }, testId)
 
-test('a web link and an e-mail address of a bubble are blue pills with an icon, never underlined', async fixtures => {
-  const { screen, browser } = fixtures
+test('a web link and an e-mail address of a bubble are blue pills with an icon, never underlined', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Link pill ${String(Date.now())}`
   await createRoom(name, TEXT)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  // The name of each link is its text: the icon is not read
   const web = screen.getByRole('link', { name: 'https://twake.app/docs' })
   const mail = screen.getByRole('link', { name: 'bob.smith@linagora.com' })
   await expect(web).toBeVisible({ timeout: 30_000 })
@@ -73,7 +62,6 @@ test('a web link and an e-mail address of a bubble are blue pills with an icon, 
     expect(look.background).not.toBe('rgba(0, 0, 0, 0)')
     expect(look.icon).not.toBe('')
   }
-  // An envelope for the address, another icon for the web link
   expect(mailAtRest.icon).not.toBe(webAtRest.icon)
 
   await web.hover()
@@ -87,17 +75,19 @@ test('a web link and an e-mail address of a bubble are blue pills with an icon, 
   expect(mailHovered.background).not.toBe(mailAtRest.background)
 })
 
-test('the name of the author turns blue on hover, never underlined', async fixtures => {
-  const { screen, browser } = fixtures
+test('the name of the author turns blue on hover, never underlined', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Name hover ${String(Date.now())}`
   await createRoom(name, 'Hello from bob')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByText('Hello from bob')).toBeVisible({
     timeout: 30_000
   })
-  // The name, not the round avatar (hidden from screen readers)
   await browser
     .locator('[data-testid="message-author"]:not([aria-hidden="true"])')
     .hover()
@@ -112,7 +102,6 @@ test('the name of the author turns blue on hover, never underlined', async fixtu
       .map(Number) as [number, number, number]
     return {
       lines: [button, text].map(e => getComputedStyle(e).textDecorationLine),
-      // A blue of the theme (primary.main, .dark or .light): blue leads
       isBlue: b > r && b > g
     }
   })
@@ -120,12 +109,15 @@ test('the name of the author turns blue on hover, never underlined', async fixtu
   expect(look.isBlue).toBe(true)
 })
 
-test('the time of a room row is drawn at the size of the line under the name', async fixtures => {
-  const { screen, browser } = fixtures
+test('the time of a room row is drawn at the size of the line under the name', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Row time ${String(Date.now())}`
   await createRoom(name, 'A line under the name')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-time')).toBeVisible({ timeout: 30_000 })
@@ -146,16 +138,16 @@ test('the time of a room row is drawn at the size of the line under the name', a
   expect(sizes.time).toBe(sizes.line)
 })
 
-// Clément, 2026-11-25: a phone number of a bubble is the same pill, with a
-// phone icon hidden from screen readers, never underlined.
-test('a phone number of a bubble is the pill of the links, with a phone icon, never underlined', async fixtures => {
-  const { screen, browser } = fixtures
+test('a phone number of a bubble is the pill of the links, with a phone icon, never underlined', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Phone pill ${String(Date.now())}`
   await createRoom(name, `${TEXT}, or call +33 1 23 45 67 89`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  // The name of the link is the number: the icon is not read
   const phone = screen.getByRole('link', { name: '+33 1 23 45 67 89' })
   await expect(phone).toBeVisible({ timeout: 30_000 })
 
@@ -166,7 +158,6 @@ test('a phone number of a bubble is the pill of the links, with a phone icon, ne
   expect(atRest.radius).toBe(web.radius)
   expect(atRest.background).toBe(web.background)
   expect(atRest.icon).not.toBe('')
-  // A phone icon: neither the link icon nor the envelope
   expect(atRest.icon).not.toBe(web.icon)
   expect(atRest.icon).not.toBe(mail.icon)
 
@@ -176,16 +167,17 @@ test('a phone number of a bubble is the pill of the links, with a phone icon, ne
   expect(hovered.background).not.toBe(atRest.background)
 })
 
-// Clément, 2026-11-27: a bare address wider than the bubble stays on one
-// line, its end cut with « … »; the text stays whole.
-test('a long bare address of a bubble stays on one line, cut at its end', async fixtures => {
-  const { screen, browser } = fixtures
+test('a long bare address of a bubble stays on one line, cut at its end', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Long link ${String(Date.now())}`
   const url = `https://www.figma.com/design/${'6Sf5ux54xWxOjwN3j7gL78'.repeat(8)}?node-id=4521-18973`
   await createRoom(name, `See ${url} today`)
   await browser.setViewport({ width: 390, height: 844 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const link = screen.getByRole('link', { name: url })
   await expect(link).toBeVisible({ timeout: 30_000 })

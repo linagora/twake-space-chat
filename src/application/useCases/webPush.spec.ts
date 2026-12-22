@@ -82,7 +82,6 @@ describe('syncWebPush', () => {
 
   it('ends switched off when the user switches off during a sync', async () => {
     const { notifier, subscriber, pusher, sync } = setup()
-    // The homeserver answers late, as it does over the network
     const save = pusher.save.bind(pusher)
     pusher.save = async (...args) => {
       await new Promise(resolve => setTimeout(resolve, 10))
@@ -129,7 +128,6 @@ describe('syncWebPush', () => {
     expect(await sync()).toBe(false)
     expect(subscriber.subscription).toBeNull()
 
-    // The user unblocks the site in the browser, then reloads
     notifier.permission = 'granted'
 
     expect(await sync()).toBe(true)

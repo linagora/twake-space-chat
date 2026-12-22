@@ -5,6 +5,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeFetchMeetingAttendees,
+  makeFetchPerson,
   makeAddContact,
   makeInviteContact,
   makeRemoveContact,
@@ -51,7 +52,6 @@ describe('searchContacts', () => {
   it('hands the signal of the search to the directory, so an outdated one is cancelled', async () => {
     const directory = new InMemoryDirectory({ contacts: [BOB] })
     const fetchContacts = jest.spyOn(directory, 'fetchContacts')
-    // The use case takes the signal of its caller (the query of the screen)
     const search = makeSearchContacts({
       directory,
       analytics: new InMemoryAnalytics()
@@ -236,8 +236,6 @@ describe('fetchMeetingAttendees', () => {
     })
   })
 
-  // #1361, decision of 2026-11-28: a failed /members gives the members
-  // already known by default; a meeting still invites them.
   it('invites the members already known when the full member list cannot be read', async () => {
     const rooms = new InMemoryRoomManagement()
     rooms.members.set('!room', [
@@ -276,5 +274,66 @@ describe('fetchMeetingAttendees', () => {
       emails: ['bob@twake.test'],
       missingCount: 0
     })
+  })
+})
+
+describe('fetchPerson', () => {
+  const REMOTE: Contact = { ...BOB, emails: ['bob@twake.app'] }
+  const OWN: Contact = {
+    ...BOB,
+    userId: '@carol:linagora.com',
+    emails: ['carol@linagora.com']
+  }
+  const remotePeople = (
+    found: Contact | null
+  ): { fetchContact: jest.Mock<Promise<Contact | null>, [string]> } => ({
+    fetchContact: jest.fn((_userId: string) => Promise.resolve(found))
+  })
+
+  it('reads a person of the own server from the own ToM, not from a remote one', async () => {
+    const remote = remotePeople(REMOTE)
+    const fetchPerson = makeFetchPerson({
+      directory: new InMemoryDirectory({ contacts: [OWN] }),
+      remotePeople: remote,
+      ownUserId: '@alice:linagora.com'
+    })
+
+    expect(await fetchPerson(OWN.userId)).toEqual(OWN)
+    expect(remote.fetchContact).not.toHaveBeenCalled()
+  })
+
+  it('reads a person of another server from the ToM of their server, not from the own one', async () => {
+    const remote = remotePeople(REMOTE)
+    const fetchPerson = makeFetchPerson({
+      directory: new InMemoryDirectory({ contacts: [BOB] }),
+      remotePeople: remote,
+      ownUserId: '@alice:linagora.com'
+    })
+
+    expect(await fetchPerson(BOB.userId)).toEqual(REMOTE)
+    expect(remote.fetchContact).toHaveBeenCalledWith(BOB.userId)
+  })
+
+  it('answers null for a person of another server whose ToM does not know them, without asking the own ToM', async () => {
+    const fetchPerson = makeFetchPerson({
+      directory: new InMemoryDirectory({ contacts: [BOB] }),
+      remotePeople: remotePeople(null),
+      ownUserId: '@alice:linagora.com'
+    })
+
+    expect(await fetchPerson(BOB.userId)).toBeNull()
+  })
+
+  it('compares the server part of the ids, not the whole id', async () => {
+    const remote = remotePeople(REMOTE)
+    const fetchPerson = makeFetchPerson({
+      directory: new InMemoryDirectory({ contacts: [OWN] }),
+      remotePeople: remote,
+      ownUserId: '@alice:linagora.com'
+    })
+
+    await fetchPerson('@bob:linagora.com')
+
+    expect(remote.fetchContact).not.toHaveBeenCalled()
   })
 })

@@ -12,14 +12,6 @@ import {
 
 import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
 
-// « Suppress @room » of a room (Clément, 2026-12-10): the rule
-// `app.twake.chat.suppress_room_mention.<roomId>` takes the highlight off an
-// @room of that room. Unlike the push-off rule of « Mobile notifications »
-// (D770), which only stops the server and which the app ignores, this rule is
-// about what the user sees: the app must NOT ignore it, so that the mention
-// count and the highlight drop for an @room in that room, with « Do not
-// disturb » (the master rule) on or off.
-
 const ROOM = '!room:twake.app'
 const OTHER = '!other:twake.app'
 const NOTIFY_WITH_SOUND: PushRuleAction[] = [
@@ -85,7 +77,6 @@ function clientWith(...override: IPushRule[]): MatrixClient {
     baseUrl: 'https://twake.app',
     userId: '@me:twake.app'
   })
-  // The rules as sliding sync brings them: user rules before the default ones
   client.pushRules = {
     global: {
       override: [...override, roomMentionRule],

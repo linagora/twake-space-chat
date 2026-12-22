@@ -15,7 +15,6 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-/** Shown while the browser says it has no network; gone when it is back. */
 export function OfflineBanner(): ReactElement | null {
   const { t } = useI18n()
   const isOnline = useSyncExternalStore(
@@ -25,7 +24,6 @@ export function OfflineBanner(): ReactElement | null {
   )
   if (isOnline) return null
   return (
-    // Rare and worrying: it slides in rather than jolts the frame (D34)
     <Arriving from="translateY(-8px)" ms={200}>
       <Alert severity="warning" role="status" data-testid="offline-banner">
         {t('frame.offline')}

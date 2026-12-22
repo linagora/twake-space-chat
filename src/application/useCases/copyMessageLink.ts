@@ -3,10 +3,6 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { messageLink } from '@/domain/permalink'
 import { type Result } from '@/domain/result'
 
-/**
- * Copies the link of a message. `link` is given back in both cases: when the
- * browser refuses the clipboard, the screen shows it to copy by hand.
- */
 export type CopyMessageLink = (
   roomId: string,
   messageId: string,
@@ -16,7 +12,6 @@ export type CopyMessageLink = (
 export function makeCopyMessageLink(deps: {
   analytics: Analytics
   writeText: (text: string) => Promise<void>
-  /** Where Twake Chat is served: the link opens the message there. */
   origin: () => string
 }): CopyMessageLink {
   const { analytics, writeText, origin } = deps

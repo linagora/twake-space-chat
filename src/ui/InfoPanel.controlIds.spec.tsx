@@ -23,13 +23,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { InfoPanel } from './InfoPanel'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-09 (Clément): « every feature, button and action is
- * tracked ». Each control of the info of a group (its tiles, its tabs, the
- * rows of its members, its « Edit » view) has its own static test id, shared
- * by the repeated rows, and none names a person or the room.
- */
-
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -47,7 +40,6 @@ jest.mock('./useI18n', () => ({
 }))
 jest.mock('./useMediaUrl', () => ({ useMediaUrl: () => null }))
 
-// Lowercase letters only: an id built from them would pass as a static one
 const ME = '@quillon:zorghs'
 const PEER = '@vexmira:zorghs'
 const ROOM = '!zorgid:zorghs'
@@ -87,7 +79,6 @@ async function renderInfo(): Promise<void> {
     member(ME, 'quillon', ADMIN_LEVEL),
     member(PEER, 'vexmira')
   ])
-  // The owner: every control of the panel is offered
   rooms.permissions.set(ROOM, {
     ...NO_PERMISSIONS,
     canInvite: true,
@@ -130,7 +121,6 @@ const settle = (): Promise<void> =>
     await new Promise(resolve => setTimeout(resolve, 0))
   })
 
-/** Opens what a control shows: the layers MUI added to the page, if any. */
 async function openBy(
   role: 'button' | 'tab',
   name: string
@@ -147,7 +137,6 @@ describe('the controls of the info of a group', () => {
   it('every control of the panel and its members tab has its own static test id', async () => {
     await renderInfo()
 
-    // The panel is on screen, or the check below would prove nothing
     expect(screen.getByRole('tab', { name: 'info.membersTab' })).toBeTruthy()
     expect(controlsWithoutOwnId(document.body)).toEqual([])
   })

@@ -7,9 +7,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomSelectionBar } from './RoomSelectionBar'
 
-// The toast of the selection bar of the list (D374, D636): a bulk action that
-// failed says so, and the error stays until closed, after the bar is gone
-
 jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
@@ -27,7 +24,6 @@ jest.mock('./chatAppContext', () => ({
   })
 }))
 
-// The time goes by, then what it closed leaves the screen
 async function wait(ms: number): Promise<void> {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms)
@@ -37,7 +33,6 @@ async function wait(ms: number): Promise<void> {
   })
 }
 
-/** The list: its selection mode ends once an action ran, bar and all. */
 function List(): ReactElement | null {
   const [isSelecting, setIsSelecting] = useState(true)
   return isSelecting ? (

@@ -1,6 +1,3 @@
-// Local design system: the picture of something being created, a grey
-// circle with a camera until one is picked (« Create a group » of the Twake
-// Matrix Figma). A press asks for the file. Candidate for twake-ui.
 import { useRef, type ReactElement } from 'react'
 
 import { Camera, Icon } from '@linagora/twake-icons'
@@ -16,9 +13,7 @@ export function PicturePicker({
   onPick,
   'data-testid': testId
 }: {
-  /** The name of the button. */
   label: string
-  /** The URL of the picture picked. */
   preview: string | null
   onPick: (file: File) => void
   'data-testid'?: string
@@ -45,7 +40,6 @@ export function PicturePicker({
           width: SIZE,
           height: SIZE,
           p: 0,
-          // Over the square corners twake-mui gives an icon button
           '&&': { borderRadius: '50%' },
           overflow: 'hidden',
           backgroundColor: 'action.selected',

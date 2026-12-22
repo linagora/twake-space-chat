@@ -32,7 +32,6 @@ describe('LinkPreviewCard', () => {
           '-webkit-line-clamp'
         )
       ).toBe('2')
-    // The picture says nothing the title does not
     expect(screen.getByTestId('link-preview-image').getAttribute('alt')).toBe(
       ''
     )

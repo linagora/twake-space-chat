@@ -15,6 +15,7 @@ jest.mock('react-router', () => ({
   useMatch: () => null,
   useNavigate: () => () => undefined
 }))
+jest.mock('./StatusEmoji', () => ({ StatusEmoji: () => null }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -67,7 +68,6 @@ jest.mock('./VoiceRooms', () => ({
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
-// Its search field needs the i18n of twake-mui: a bare input stands in
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
   SidebarHeader: ({
     search

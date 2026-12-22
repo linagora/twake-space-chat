@@ -11,26 +11,9 @@ import { MatrixMessageSender } from './MatrixMessageSender'
 import { MatrixRoomMeetings } from './MatrixRoomMeetings'
 import { makeRoom, ME, ROOM_ID } from './testing'
 
-/*
- * The meetings associated with a room (lot 3 of « Meetings in Chat », plan
- * of 2026-11-20, « Encrypted rooms » decided by Clément on 2026-11-25), kept
- * as Matrix state (D418: a name under `app.twake.*`):
- * - one state event per meeting, `app.twake.chat.meeting`, its state key an
- *   opaque random id, never the uid of Calendar nor an event id;
- * - in a room in the clear, its content is the meeting as the card reads it;
- * - in an encrypted room, `{ event_id }`: the encrypted card holds the
- *   meeting, read from its content as first sent (an edit is ignored);
- * - removed: an empty content; an empty or unreadable content is no meeting;
- * - a pointer whose target is redacted, missing or undecryptable is a
- *   meeting whose details are unavailable (still removable);
- * - who may change them: who may send that state event (`state_default`
- *   unless the room names the type), as the pins check it.
- */
-
 const TYPE = 'app.twake.chat.meeting'
 const BOB = '@bob:twake.app'
 const CARD = '$card'
-/** The id the server gives the next card sent from here. */
 const NEW_CARD = '$card-new'
 
 const KEY: MeetingContent = {
@@ -53,7 +36,6 @@ const OTHER_KEY: MeetingContent = {
   end: '2099-01-06T11:00:00Z'
 }
 
-/** The meeting as `fetchRoomMeetings` gives it back. */
 const MEETING = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -81,7 +63,6 @@ const state = (
     content
   })
 
-/** The card of a meeting, as « Schedule a meeting » sends it (D769). */
 const card = (
   eventId: string,
   key: MeetingContent,
@@ -96,7 +77,6 @@ const card = (
   ...extra
 })
 
-/** A card as the server holds it in an encrypted room: unreadable as such. */
 const encryptedCard = (eventId: string): Partial<IEvent> => ({
   event_id: eventId,
   room_id: ROOM_ID,
@@ -114,12 +94,6 @@ const encryptedCard = (eventId: string): Partial<IEvent> => ({
 
 type Crypto = Parameters<MatrixEvent['attemptDecryption']>[0]
 
-/**
- * The crypto of the client, for the card of `key`: it fails while the keys
- * of the card have not arrived, as the Rust crypto does, then decrypts it.
- * `arrive` then decrypts again every event that waited for them, as the
- * crypto does when keys come (`isRetry`).
- */
 function cryptoAwaitingKeys(
   client: MatrixClient,
   key: MeetingContent
@@ -141,7 +115,6 @@ function cryptoAwaitingKeys(
           })
         : Promise.reject(new Error('The sender has not sent the keys'))
   }
-  // An event asks its crypto for nothing else
   const crypto = decrypting as Crypto
   jest.spyOn(client, 'decryptEventIfNeeded').mockImplementation(async event => {
     waiting.push(event)
@@ -159,24 +132,17 @@ function cryptoAwaitingKeys(
 
 interface Seed {
   isEncrypted?: boolean
-  /** The power level of the user; the state needs 50 (`state_default`). */
   ownLevel?: number
-  /** The power level the room asks for the type, when it names it. */
   typeLevel?: number
-  /** The associations of the room: content by state key. */
   meetings?: Record<string, Record<string, unknown>>
-  /** The events the server holds, out of the timeline, by id. */
   events?: Record<string, Partial<IEvent>>
-  /** The events of the timeline of the room. */
   timeline?: Partial<IEvent>[]
 }
 
-/** A spy of the client, read for the arguments it was called with. */
 interface SentCalls {
   mock: { calls: readonly (readonly unknown[])[] }
 }
 
-/** The spy of a method of the client, typed as the method. */
 type SpyOf<K extends 'sendStateEvent' | 'sendEvent'> = jest.SpyInstance<
   ReturnType<MatrixClient[K]>,
   Parameters<MatrixClient[K]>
@@ -185,7 +151,6 @@ type SpyOf<K extends 'sendStateEvent' | 'sendEvent'> = jest.SpyInstance<
 interface Subject {
   meetings: MatrixRoomMeetings
   client: MatrixClient
-  /** Tells the screens the meetings changed. */
   notify: jest.Mock<undefined, []>
   sendStateEvent: SpyOf<'sendStateEvent'>
   sendEvent: SpyOf<'sendEvent'>
@@ -244,7 +209,6 @@ async function setup({
   const sendStateEvent = jest
     .spyOn(client, 'sendStateEvent')
     .mockResolvedValue({ event_id: '$state' })
-  // Every message goes out through it, `sendMessage` too
   const sendEvent = jest
     .spyOn(client, 'sendEvent')
     .mockResolvedValue({ event_id: NEW_CARD })
@@ -259,7 +223,6 @@ async function setup({
   }
 }
 
-/** The state events of the type sent: content and state key. */
 const statesSent = (
   sendStateEvent: SentCalls
 ): { content: unknown; stateKey: unknown }[] =>
@@ -267,7 +230,6 @@ const statesSent = (
     .filter(([roomId, type]) => roomId === ROOM_ID && type === TYPE)
     .map(([, , content, stateKey]) => ({ content, stateKey }))
 
-/** The meetings of the messages sent, in order. */
 const cardsSent = (sendEvent: SentCalls): unknown[] =>
   sendEvent.mock.calls.flatMap(args => {
     const content = args.find(
@@ -317,12 +279,10 @@ describe('MatrixRoomMeetings', () => {
 
       const [sent] = statesSent(sendStateEvent)
       expect(sent?.content).toEqual(KEY)
-      // Opaque: neither the uid of Calendar nor the id of an event
       expect(typeof sent?.stateKey).toBe('string')
       expect(sent?.stateKey).not.toBe('')
       expect(sent?.stateKey).not.toBe(KEY.uid)
       expect(sent?.stateKey).not.toBe(CARD)
-      // Nothing new in the timeline
       expect(sendEvent).not.toHaveBeenCalled()
     })
 
@@ -365,8 +325,6 @@ describe('MatrixRoomMeetings', () => {
       expect(statesSent(sendStateEvent)).toEqual([])
     })
 
-    // The body every Matrix client reads (Clément, 2026-12-03): the
-    // occurrence on or next of a series, the key keeps the master
     describe('a series shared again', () => {
       const SERIES: MeetingContent = {
         ...KEY,
@@ -632,8 +590,6 @@ describe('MatrixRoomMeetings', () => {
     })
   })
 
-  // The rule of the plan: the card of a target that failed to decrypt is
-  // read again when its keys arrive
   describe('a card whose keys have not arrived yet', () => {
     const late = {
       isEncrypted: true,

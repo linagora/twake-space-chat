@@ -6,7 +6,6 @@ import {
 
 export class InMemoryNotifier implements Notifier {
   permission: BrowserPermission = 'default'
-  /** The answer of the user to the next permission request. */
   answer: BrowserPermission = 'granted'
   preferences: NotificationPreferences = {
     browser: true,
@@ -81,7 +80,6 @@ export class InMemoryNotifier implements Notifier {
     }
   }
 
-  /** The user clicks a notification of that room. */
   emitOpen(roomId: string, isAnswer = false): void {
     this.#openListeners.forEach(listener => {
       listener(roomId, isAnswer)

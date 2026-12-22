@@ -38,8 +38,6 @@ const arrive = (
   return { notices }
 }
 
-// Issue #1185: the receiving Twake client plays no sound for a message sent
-// without sound, but the notification and the unread count stay (D418)
 describe('subscribeToIncoming, a message sent without sound', () => {
   it('still tells it, as a silent one, with its text', () => {
     const { notices } = arrive({ [SILENT_KEY]: true })

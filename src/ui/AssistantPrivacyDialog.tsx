@@ -16,12 +16,6 @@ import { describeError } from './describeError'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * Before the owner of an encrypted direct conversation asks to bring their
- * assistant in (D128, D132): what it will read, who sees it, that the other
- * member decides, how it leaves, and the way without it. Never in the clear,
- * where the listener reads (D553).
- */
 export function AssistantPrivacyDialog({
   roomId,
   onClose

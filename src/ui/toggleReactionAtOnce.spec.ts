@@ -1,5 +1,3 @@
-// Clément, 2026-11-23: a reaction toggled shows at once, in the thread too,
-// and comes back as it was when the server refuses it.
 import { QueryClient } from '@tanstack/react-query'
 
 import { type Message, type Reaction } from '@/domain/message'
@@ -22,7 +20,6 @@ const replies = (): readonly Message[] => [
   })
 ]
 
-/** A send the spec answers when it chooses. */
 const held = (): {
   send: () => Promise<Result<string>>
   answer: (result: Result<string>) => void

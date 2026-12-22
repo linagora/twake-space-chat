@@ -1,11 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-//
-// Report from ng (2026-12-04): « I cannot use the recovery key to verify the
-// device », on accounts set up by Element. Element lets the user choose a
-// Security Phrase: the secret storage key is derived from it (Matrix spec,
-// client-server API, Secret storage › Deriving keys from passphrases,
-// `m.pbkdf2` in the `passphrase` of `m.secret_storage.key.<id>`). What that
-// user types is the phrase.
 import { createClient, type MatrixClient } from 'matrix-js-sdk'
 
 import { startUser, type ChatUser } from './chatUsers'
@@ -13,16 +5,13 @@ import { startUser, type ChatUser } from './chatUsers'
 const HOMESERVER = 'http://127.0.0.1:8008'
 const PASSWORD = 'password'
 const USER = `erin${String(Date.now())}`
-// As a person types it, spaces included
 const PHRASE = 'correct horse battery staple twake'
 
 interface ElementSetUp {
   client: MatrixClient
-  /** The recovery key Element shows beside the phrase. */
   recoveryKey: string
 }
 
-/** A first device of the account, set up by Element with a Security Phrase. */
 async function setUpWithElement(): Promise<ElementSetUp> {
   const owner = await startUser(USER)
   owner.chat.stop()
@@ -66,8 +55,6 @@ async function setUpWithElement(): Promise<ElementSetUp> {
     setupNewSecretStorage: true,
     setupNewKeyBackup: true
   })
-  // What the spec says Element leaves: the key description carries how to
-  // derive the key from the phrase
   const keyId = await client.secretStorage.getDefaultKeyId()
   const description = keyId ? await client.secretStorage.getKey(keyId) : null
   expect(description?.[1].passphrase).toMatchObject({ algorithm: 'm.pbkdf2' })

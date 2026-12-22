@@ -6,6 +6,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { ignoreExpected } from '@/domain/expected'
 import { ARCHIVE_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 import {
@@ -24,7 +25,6 @@ function nameOf(room: Room, userId: string | undefined): string | null {
   return userId ? (room.getMember(userId)?.name ?? userId) : null
 }
 
-/** Who banned the user and why, from their own membership event. */
 function readBan(room: Room, userId: string): NonNullable<ArchivedRoom['ban']> {
   const event = room.getMember(userId)?.events.member
   const content = event?.getContent()
@@ -39,18 +39,12 @@ function readBan(room: Room, userId: string): NonNullable<ArchivedRoom['ban']> {
   }
 }
 
-/**
- * The rooms the user left, kicked from or was banned from, kept in the
- * account data so that they can be read again.
- */
 export class RoomArchiveKeeper {
   readonly #client: MatrixClient
-  /** One change at a time: each reads the list the last one wrote. */
   #queue: Promise<unknown> = Promise.resolve()
 
   constructor(client: MatrixClient) {
     this.#client = client
-    // Kicked or banned: the sync reports it, the app did not leave
     client.on(RoomEvent.MyMembership, (room, membership, previous) => {
       if (
         previous === (KnownMembership.Join as string) &&
@@ -92,8 +86,11 @@ export class RoomArchiveKeeper {
           rooms: withArchived(rooms, roomId, room)
         })
         return true
-        // eslint-disable-next-line no-restricted-syntax -- expected: the archive is a convenience, never fail a leave over it
-      } catch {
+      } catch (error) {
+        ignoreExpected(
+          error,
+          'the archive is a convenience, never fail a leave over it'
+        )
         return false
       }
     })
@@ -111,9 +108,7 @@ export class RoomArchiveKeeper {
 
   async forget(roomId: string): Promise<Result<RoomManagementError>> {
     const result = await attempt(() => this.#client.forget(roomId))
-    // Not found: forgotten elsewhere, the row goes all the same
     if (!result.ok && result.error !== 'not_found') return result
-    // A row that stays would look like a forget that did nothing
     return (await this.#archive(roomId, null))
       ? { ok: true }
       : { ok: false, error: 'request_failed' }
@@ -127,7 +122,6 @@ export class RoomArchiveKeeper {
     return result
   }
 
-  /** Back in: no longer archived (a no-op when it never was). */
   async dropAfterJoin(roomIdOrAlias: string): Promise<void> {
     if (this.list().length > 0) await this.#archive(roomIdOrAlias, null)
   }

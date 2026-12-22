@@ -33,8 +33,6 @@ const ann = {
 }
 
 describe('PeopleSelect', () => {
-  // The strip of the people picked is in the footer of each screen:
-  // peoplePickerFooter.spec.tsx
   it('says how many people a search finds', () => {
     renderWithTheme(
       <I18nProvider lang="en">

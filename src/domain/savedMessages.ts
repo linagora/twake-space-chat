@@ -1,23 +1,18 @@
 import { type Message } from './message'
 
-/** A message the user saved: ids only, the text is looked up on the device. */
 export interface SavedRef {
   roomId: string
   eventId: string
   savedAt: number
 }
 
-/** A saved message with what the history held on this device (D59). */
 export interface SavedMessage extends SavedRef {
   roomName: string
-  /** Null when the message is not in the history loaded here. */
   message: Message | null
 }
 
-/** The oldest are dropped past this. */
 export const MAX_SAVED = 200
 
-/** What the account data holds, whatever a client wrote there. */
 export function readSavedRefs(content: unknown): SavedRef[] {
   const list = (content as { messages?: unknown } | undefined)?.messages
   if (!Array.isArray(list)) return []
@@ -31,7 +26,6 @@ export function readSavedRefs(content: unknown): SavedRef[] {
   )
 }
 
-/** Saves or forgets one message; the newest come first. */
 export function withSaved(
   refs: readonly SavedRef[],
   roomId: string,

@@ -1,5 +1,3 @@
-// Images sent together show as one album, a grid in one bubble (D89); each
-// tile stays a message: it opens large and keeps its own menu.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -11,16 +9,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('three images picked at once go in one dialog and make one album', async fixtures => {
-  const { screen, browser } = fixtures
+test('three images picked at once go in one dialog and make one album', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Album ${String(Date.now())}`
   await createRoom(name, 'Holiday pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
-  // Three tiles above the field, one caption for the album
   await expect(screen.getByTestId('composer-attachment')).toHaveCount(3)
   await screen.getByTestId('composer-input').fill('Our trip')
   await screen.getByTestId('composer-send').click()
@@ -37,28 +37,61 @@ test('three images picked at once go in one dialog and make one album', async fi
   await expect(screen.getByRole('dialog')).toBeVisible()
   await browser.keyboard.press('Escape')
 
-  // A tile keeps the menu of its message: a reaction, a thread
   const tile = album.getByTestId('album-tile').nth(1)
   await tile.hover()
   await tile.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-delete')).toBeVisible()
   await expect(screen.getByTestId('message-start-thread')).toBeVisible()
-  // The first quick reaction, whichever the recent ones make it
   await screen.getByRole('toolbar').getByRole('button').first().click()
   await expect(tile.getByTestId('reaction')).toHaveCount(1)
 
-  // A right click on a tile opens that same menu
   await browser.keyboard.press('Escape')
   await tile.getByTestId('image-preview').click({ button: 'right' })
   await expect(screen.getByTestId('message-delete')).toBeVisible()
 })
 
-test('two separate sends make two bubbles, not one album (#567)', async fixtures => {
-  const { screen } = fixtures
+test('a reaction picked from the caption shows under the bubble, not on the last image', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Album caption ${String(Date.now())}`
+  await createRoom(name, 'Captioned pictures')
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+
+  const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
+  await screen.getByTestId('composer-file').setInputFiles([photo, photo])
+  await screen.getByTestId('composer-input').fill('Our trip')
+  await screen.getByTestId('composer-send').click()
+  const album = screen.getByTestId('image-album')
+  const tiles = album.getByTestId('album-tile')
+  await expect(tiles).toHaveCount(2, { timeout: 30_000 })
+
+  await album.getByText('Our trip').click({ button: 'right' })
+  await expect(screen.getByTestId('message-delete')).toBeVisible()
+  await screen
+    .getByRole('toolbar')
+    .getByRole('button', { name: 'React with 👍' })
+    .click()
+
+  await expect(album.getByTestId('reaction')).toHaveCount(1, {
+    timeout: 15_000
+  })
+  await expect(album.getByTestId('reaction')).toContainText('👍')
+  await expect(tiles.nth(1).getByTestId('reaction')).toHaveCount(0)
+  await expect(tiles.nth(0).getByTestId('reaction')).toHaveCount(0)
+})
+
+test('two separate sends make two bubbles, not one album (#567)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Two sends ${String(Date.now())}`
   await createRoom(name, 'Two sends')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   const sendPhotos = async (count: number): Promise<void> => {
@@ -73,7 +106,6 @@ test('two separate sends make two bubbles, not one album (#567)', async fixtures
   })
   await sendPhotos(2)
 
-  // Within the minute, yet each send keeps its own album
   await expect(screen.getByTestId('image-album')).toHaveCount(2, {
     timeout: 30_000
   })
@@ -82,15 +114,18 @@ test('two separate sends make two bubbles, not one album (#567)', async fixtures
   ).toHaveCount(2)
 })
 
-test('forwarding a tile of an album forwards the whole album', async fixtures => {
-  const { screen } = fixtures
+test('forwarding a tile of an album forwards the whole album', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const from = `Album from ${stamp}`
   const to = `Album to ${stamp}`
   await createRoom(from, 'Pictures to share')
   await createRoom(to, 'Waiting for pictures')
-  await signIn(fixtures)
-  await openRoom(fixtures, from)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, from)
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
@@ -110,14 +145,12 @@ test('forwarding a tile of an album forwards the whole album', async fixtures =>
     .click()
   await screen.getByTestId('forward-send').click()
 
-  // The album somebody sent says nothing of a forward
   await expect(screen.getByTestId('message-forwarded-mark')).toHaveCount(0)
 
-  await openRoom(fixtures, to)
+  await openRoom({ screen }, to)
   await expect(
     screen.getByTestId('image-album').getByTestId('album-tile')
   ).toHaveCount(3, { timeout: 30_000 })
-  // Forwarded once, as one album: one mark, not one per image
   await expect(screen.getByTestId('message-forwarded-mark')).toHaveCount(1)
   await expect(
     screen.getByTestId('image-album').getByTestId('message-forwarded-mark')

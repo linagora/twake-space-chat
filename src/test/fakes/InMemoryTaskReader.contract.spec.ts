@@ -9,8 +9,13 @@ describe('InMemoryTaskReader as TaskReader', () => {
       title: 'Fix the login',
       status: 'In progress',
       done: false,
-      assignees: [{ displayName: 'Alice Martin' }],
-      dueDate: '2026-12-24'
+      assignees: [{ displayName: 'Alice Martin', userId: 'u-alice' }],
+      dueDate: '2026-12-24',
+      id: 't-12',
+      sectionId: 's-progress',
+      estimate: 3,
+      canEdit: true,
+      canMove: true
     }
     return Promise.resolve({
       port: new InMemoryTaskReader({ 'b1/CHAT-12': task }),

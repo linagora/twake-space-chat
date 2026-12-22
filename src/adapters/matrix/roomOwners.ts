@@ -5,7 +5,6 @@ import { ADMIN_LEVEL } from '@/domain/roomManagement'
 
 import { hasCreators } from './roomPermissions'
 
-/** Who owns a room: the creators of a room v12 and whoever is at the top level. */
 export interface RoomOwners {
   creatorIds: readonly string[]
   adminIds: readonly string[]
@@ -29,10 +28,6 @@ function readAdmins(levels: IStateEvent): string[] {
     .map(([id]) => id)
 }
 
-/**
- * The owners after these state events; a response that carries neither the
- * `m.room.create` nor the `m.room.power_levels` keeps the previous ones.
- */
 export function readOwners(
   events: readonly IStateEvent[],
   previous?: Partial<RoomOwners>
@@ -49,13 +44,11 @@ export function isOwner(owners: RoomOwners, userId: string): boolean {
   return owners.creatorIds.includes(userId) || owners.adminIds.includes(userId)
 }
 
-/** A switch of the owner as its latest state event set it, and who sent it. */
 export interface OwnerSwitch {
   sender: string
   on: boolean
 }
 
-/** The switch is on, and an owner of now sent it: any other event is the default. */
 export function isSwitchedByOwner(
   owners: RoomOwners,
   switched: OwnerSwitch | undefined

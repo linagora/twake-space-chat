@@ -2,6 +2,7 @@ import { createClient } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type Diagnostics } from '@/application/ports/Diagnostics'
+import { expected } from '@/domain/expected'
 
 import { type MatrixCredentials } from './matrixLogin'
 import { forgetStoreKey, type SessionVault } from './persistentSession'
@@ -11,16 +12,6 @@ import { deleteDatabase } from './storeKey'
 
 const BACKUP_WAIT_MS = 20_000
 
-/**
- * Moves an old clear crypto store to a new device (D218). A key cannot be put
- * on a store that has none, and wiping it under the same device id would make
- * new identity keys that every other device refuses. So: the key backup is
- * brought up to date, then the device is signed out on the server and its
- * store deleted; the caller signs in again, which makes a new device.
- *
- * False, with nothing touched, when the backup is missing or lags: the old
- * store stays in use and goes at the next sign-out.
- */
 export async function rekeyDevice(
   credentials: MatrixCredentials,
   waitMs: number = BACKUP_WAIT_MS,
@@ -31,7 +22,6 @@ export async function rekeyDevice(
     userId: credentials.userId,
     deviceId: credentials.deviceId,
     accessToken: credentials.accessToken,
-    // No Matrix id in the logs of a production build (D214)
     ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -42,7 +32,6 @@ export async function rekeyDevice(
     })
     const crypto = client.getCrypto()
     if (!crypto) return false
-    // Listening before the check: the loop may end at once
     const caughtUp = new Promise<boolean>(resolve => {
       timer = setTimeout(() => {
         resolve(false)
@@ -62,23 +51,16 @@ export async function rekeyDevice(
     clearTimeout(timer)
     client.stopClient()
   }
-  // Signed out: the rest is housekeeping, the caller sweeps what stays
   await Promise.resolve()
     .then(() =>
       client.clearStores({
         cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
       })
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: signed out already, the caller sweeps what stays
-    .catch(() => undefined)
+    .catch(expected('signed out already, the caller sweeps what stays'))
   return true
 }
 
-/**
- * A device whose saved key cannot be opened: its keys are lost for good. It
- * is signed out on the server when it still can be, and its stores deleted;
- * the caller signs in again on a new device.
- */
 export async function abandonDevice(
   vault: SessionVault,
   credentials: MatrixCredentials
@@ -90,8 +72,11 @@ export async function abandonDevice(
     ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
     .logout(true)
-    // eslint-disable-next-line no-restricted-syntax -- expected: the token may be dead already, the device is dropped locally anyway
-    .catch(() => undefined)
+    .catch(
+      expected(
+        'the token may be dead already, the device is dropped locally anyway'
+      )
+    )
   await forgetStoreKey(vault, credentials)
   for (const name of [
     `${prefix}::matrix-sdk-crypto`,

@@ -7,37 +7,16 @@ import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 import { useIntentForm } from './useIntentForm'
 
-/** What Twake Docs shows: the page that makes a document, or one document. */
 export type DocsRequest =
   { kind: 'create'; draft: DocsDraft } | { kind: 'open'; url: string }
 
-/**
- * How the dialog ended: the document made, closed (Chat's cross, or Docs),
- * or Docs could not show.
- */
 export type DocsEnd = CreatedDoc | 'closed' | 'unavailable'
 
-/**
- * Twake Docs in a dialog of Chat: the cozy-stack intent `CREATE` (a document
- * made from a draft) or `OPEN` (a document, by its link) on
- * `application/vnd.twake.docs`.
- *
- * How it works: `useIntentForm` asks the port `DocsIntents` for the page in
- * the box of the dialog, and removes it when the dialog goes; a progress bar
- * covers the box until Docs says its page shows. The first end reaches
- * `onEnd`. Chat's cross stays shown on an opened document, Docs draws no
- * close button of its own there. Inside Twake Space the dialog is on its
- * overlay, as every intent (D111, D158).
- *
- * Used by: useDocs, lazily.
- */
 export function DocsDialog({
   request,
   onEnd
 }: {
-  /** The same object while the dialog is open: a new one asks again. */
   request: DocsRequest
-  /** Without an end (the panel failed to load): closed. */
   onEnd: (end?: DocsEnd) => void
 }): ReactElement {
   const { t } = useI18n()

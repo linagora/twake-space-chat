@@ -4,6 +4,7 @@ import { type ReactElement } from 'react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
+import { ScribeToggle } from './ScribeBar'
 import { ScribeBar } from './ScribeBar'
 
 const theme = createTheme({ cssVariables: true })
@@ -30,8 +31,6 @@ function scribeBar(isOpen: boolean): ReactElement {
   )
 }
 
-// The chip of Library Twake, as in the filters of the room list: 12 px
-// medium, 0.5 px of letter spacing
 const isChipText = (element: HTMLElement): void => {
   const style = getComputedStyle(element)
   expect(['0.75rem', '12px']).toContain(style.fontSize)
@@ -62,5 +61,45 @@ describe('ScribeBar', () => {
     })
     expect(screen.queryByTestId('scribe')).toBeNull()
     jest.useRealTimers()
+  })
+})
+
+jest.mock('../AssistantIcon/AssistantIcon', () => ({
+  AssistantIcon: ({ isStill }: { isStill?: boolean }) => (
+    <span data-testid="assistant-icon" data-still={String(Boolean(isStill))} />
+  )
+}))
+
+describe('ScribeToggle in the Compact composer', () => {
+  const toggle = (isOpen: boolean): ReactElement => (
+    <ThemeProvider theme={theme}>
+      <ScribeToggle
+        layout="compact"
+        label="Scribe"
+        isOpen={isOpen}
+        controls="x"
+        isBusy={false}
+        onToggle={() => undefined}
+      />
+    </ThemeProvider>
+  )
+
+  it('keeps its star still while its options are open', () => {
+    const { rerender } = render(toggle(false))
+    expect(screen.getByTestId('assistant-icon').dataset.still).toBe('false')
+
+    rerender(toggle(true))
+
+    expect(screen.getByTestId('assistant-icon').dataset.still).toBe('true')
+  })
+
+  it('has the opened background of « Aa »: primary at 12 %', () => {
+    render(toggle(true))
+    const style = getComputedStyle(
+      screen.getByRole('button', { name: 'Scribe' })
+    )
+
+    expect(style.backgroundColor).toContain('0.12')
+    expect(style.backgroundColor).toContain('primary-main')
   })
 })

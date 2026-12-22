@@ -1,14 +1,4 @@
 /** @jest-environment jsdom */
-// Issue #1254, expected result: « The image is saved in its original format,
-// preserving its filename and extension ». The browser names by itself what
-// its own « Save image as… » saves from a blob; the name the app controls is
-// the one of its own « Download » (the menu of the message, the button of
-// the viewer).
-//
-// Need (D759): « Download » saves the image under the name its sender gave
-// it, made safe for a file system, with an extension from its type when the
-// name has none (the Twake Flutter client sends an image without a name: it
-// reads « image » here).
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -45,7 +35,6 @@ const photo: Attachment = {
   duration: null
 }
 
-/** The message of a conversation, with the menu the conversation gives it. */
 function InConversation({ message }: { message: Message }): ReactElement {
   const { actionsFor } = useMessageActions(
     ROOM,
@@ -67,7 +56,6 @@ function InConversation({ message }: { message: Message }): ReactElement {
 
 let downloads: jest.SpyInstance
 
-/** Shows the image sent as `attachment` in its conversation. */
 async function showImage(attachment: Attachment): Promise<void> {
   const message = aMessage({ id: '$i', text: '', attachment, sentAt: 1 })
   const repository = new InMemoryChatRepository({
@@ -81,7 +69,6 @@ async function showImage(attachment: Attachment): Promise<void> {
   })
 }
 
-/** The link the app clicked to save a file: its name and what it holds. */
 async function savedFile(): Promise<{ name: string; href: string }> {
   await waitFor(() => {
     expect(downloads).toHaveBeenCalledTimes(1)
@@ -90,7 +77,6 @@ async function savedFile(): Promise<{ name: string; href: string }> {
   return { name: link.download, href: link.getAttribute('href') ?? '' }
 }
 
-/** « Download » of the full-screen viewer. */
 async function downloadFromViewer(): Promise<{ name: string; href: string }> {
   fireEvent.click(screen.getByRole('button', { name: 'chat.openImage' }))
   const viewer = await screen.findByTestId(
@@ -102,7 +88,6 @@ async function downloadFromViewer(): Promise<{ name: string; href: string }> {
   return savedFile()
 }
 
-/** « Download » of the menu of the message, opened by a right click. */
 async function downloadFromMenu(): Promise<{ name: string; href: string }> {
   const image = document.querySelector('img[src]')
   if (!image) throw new Error('no image shown')
@@ -111,7 +96,6 @@ async function downloadFromMenu(): Promise<{ name: string; href: string }> {
   return savedFile()
 }
 
-/** Whether a name holds what no file system takes: separators, controls. */
 const isUnsafe = (name: string): boolean =>
   Array.from(name).some(char => {
     const code = char.charCodeAt(0)
@@ -138,7 +122,6 @@ describe('« Download » of the viewer', () => {
   })
 
   it('adds the extension of its type to an image sent without one', async () => {
-    // What an image of the Twake Flutter client reads as: no name at all
     await showImage({ ...photo, name: 'image' })
 
     expect((await downloadFromViewer()).name).toBe('image.png')

@@ -1,11 +1,5 @@
-// What a tab joined in the shared worker, left when the tab closes (D19).
 import { type Calls } from '@/application/ports/Calls'
 
-/**
- * The calls of a tab: what it joined is left when it closes. A proxy over the
- * calls of the client, which notes every room joined or left in `joined`.
- * Used by: serveTab of matrixWorker.ts.
- */
 export function trackJoins(calls: Calls, joined: Set<string>): Calls {
   return new Proxy(calls, {
     get: (target, key, receiver) => {

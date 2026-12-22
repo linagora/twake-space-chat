@@ -15,21 +15,7 @@ import {
 import { type DiagnosticCause } from '@/application/ports/Diagnostics'
 
 import { MatrixMessageSender } from './MatrixMessageSender'
-import { quietLogger, setSdkErrorSink } from './quietLogger'
-
-// Seen on chat-ng, 2026-11-21: a text message stayed « Not sent » under « The
-// server did not accept the request », and nothing told a network cut from a
-// refusal. A send that never reached the server says `connection_failed`
-// (`errors.connection_failed`: « The server cannot be reached, check your
-// connection. »); a refusal of the server stays `request_failed`. Each
-// failure reaches the error reporting once, by its codes alone (D40, D723).
-//
-// Root cause, same day: the browser had wiped every IndexedDB of the app under
-// the running shared worker, so the crypto threw on each call and the SDK,
-// which asks it `isEncryptionEnabledInRoom` before a send in a room without
-// encryption, never reached the server. That is no refusal: the send says
-// `local_failure` (« This browser could not send the message. Reload the
-// page. ») and its report names the class of the error, never its message.
+import { quietLogger, setSdkErrorSink, setSdkWarnSink } from './quietLogger'
 
 const ROOM_ID = '!secretroom:twake.app'
 const TEXT = 'see https://example.org/private'
@@ -44,7 +30,6 @@ interface Homeserver {
   close: () => Promise<void>
 }
 
-/** A homeserver that refuses every request with 403 `M_FORBIDDEN`. */
 async function startRefusingHomeserver(): Promise<Homeserver> {
   const server: Server = createServer((request, response) => {
     request.resume()
@@ -70,14 +55,12 @@ async function startRefusingHomeserver(): Promise<Homeserver> {
   }
 }
 
-/** A server that was there and is gone: nothing listens at its address. */
 async function startUnreachableHomeserver(): Promise<Homeserver> {
   const homeserver = await startRefusingHomeserver()
   await homeserver.close()
   return { url: homeserver.url, close: () => Promise.resolve() }
 }
 
-/** A sender in a room ready to send, logging as the app does in production. */
 function makeSender(homeserver: Homeserver): {
   sender: MatrixMessageSender
   client: ReturnType<typeof createClient>
@@ -106,7 +89,6 @@ function makeSender(homeserver: Homeserver): {
   return { sender: new MatrixMessageSender(client, () => undefined), client }
 }
 
-/** The crypto store is gone under the client: every call of the crypto throws. */
 function breakCrypto(
   client: ReturnType<typeof createClient>,
   error: Error = new Error(`the store of ${ROOM_ID} is closed`)
@@ -118,7 +100,6 @@ function breakCrypto(
   })
 }
 
-/** The local timeout of the SDK: it aborts a request the server left unanswered. */
 const timedOut = (): Error =>
   new DOMException('The operation was aborted', 'AbortError')
 
@@ -374,24 +355,30 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     })
   })
 
-  it('reports a file whose upload never reached the server', async () => {
-    homeserver = await startUnreachableHomeserver()
-    const { sender, client } = makeSender(homeserver)
-    jest
-      .spyOn(client, 'uploadContent')
-      .mockRejectedValue(
-        new ConnectionError('fetch failed', new Error(`down ${ROOM_ID}`))
-      )
+  it.each([
+    [
+      'a connection error',
+      () => new ConnectionError('fetch failed', new Error(`down ${ROOM_ID}`))
+    ],
+    ['an abort', () => timedOut()]
+  ])(
+    'does not report a file whose upload was lost to the network (%s)',
+    async (_name, makeError) => {
+      homeserver = await startUnreachableHomeserver()
+      const { sender, client } = makeSender(homeserver)
+      const warnings = jest.fn<undefined, [string]>()
+      setSdkWarnSink(warnings)
+      jest.spyOn(client, 'uploadContent').mockRejectedValue(makeError())
 
-    await sender.saveAttachment(ROOM_ID, FILE, null, null)
+      const result = await sender.saveAttachment(ROOM_ID, FILE, null, null)
 
-    expect(reports).toHaveBeenCalledTimes(1)
-    expect(reports.mock.calls[0]?.[1]).toEqual({
-      errorClass: 'ConnectionError'
-    })
-    expect(leaked()).not.toContain(ROOM_ID)
-    expect(leaked()).not.toContain(FILE.name)
-  })
+      setSdkWarnSink(() => undefined)
+      expect(result).toEqual({ ok: false, error: 'connection_failed' })
+      expect(reports).not.toHaveBeenCalled()
+      expect(JSON.stringify(warnings.mock.calls)).not.toContain(ROOM_ID)
+      expect(JSON.stringify(warnings.mock.calls)).not.toContain(FILE.name)
+    }
+  )
 
   it('reports a file the server refuses with its errcode and HTTP status', async () => {
     homeserver = await startRefusingHomeserver()
@@ -463,8 +450,6 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     expect(leaked()).not.toContain('example.org')
   })
 
-  // The name the error carries, never the one of its class: the build
-  // minifies class names
   class StoreClosed extends Error {}
 
   it.each([
@@ -576,13 +561,6 @@ describe('a send that fails reaches the error reporting once, by its codes alone
   })
 })
 
-// chat-ng, 2026-11-21, evening: the browser closed the IndexedDB of the app
-// under the running shared worker. Every send failed until a reload, in a
-// room in the clear too, and the error reporting got the class `Error` alone:
-// nothing told this failure from any other. The Rust crypto turns the
-// DOMException into a plain Error, so only its message says it (measured on
-// Chrome 156, in a page and in a shared worker). The report names the cause,
-// `KeysStoreClosed`; the message itself never leaves.
 describe('a send that fails because the browser closed the keys store', () => {
   const leaked = (): string => JSON.stringify(reports.mock.calls)
   const storeClosed = (): Error =>

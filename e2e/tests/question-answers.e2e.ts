@@ -1,8 +1,3 @@
-// « Oui » / « Non » under the newest yes/no question of the assistant of the
-// user, or of the creator of the platform (ASSISTANT_CREATOR_USER_ID): a
-// click sends the answer as the user would type it, so encrypted in an
-// encrypted room. Bob plays the asker, marking his questions as the harness
-// of the assistant does (`app.twake.assistant.question`).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,19 +12,19 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('« Oui » answers the newest question of the assistant, encrypted, sent again after a failure', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('« Oui » answers the newest question of the assistant, encrypted, sent again after a failure', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Question ${String(Date.now())}`
   const roomId = await createRoom(name, 'Bonjour', [], { encrypted: true })
-  await bobIsTheAssistant(fixtures)
-  // The client in the page, as where there is no shared worker (D19): the
-  // routes of the page do not see the requests of a shared worker
+  await bobIsTheAssistant({ app, browser, screen })
   await browser.addInitScript('delete window.SharedWorker')
   await bobAsks(roomId, 'Faut-il prévenir Pierre ?')
   await bobAsks(roomId, 'Puis-je envoyer le compte rendu ?')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  // The app in French: the answer is « oui », not « yes »
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -37,16 +32,14 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
     )
   })
   await app.open('/')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
-  // Under the newest question, nowhere else
   const asked = screen
     .getByTestId('message')
     .filter({ hasText: 'Puis-je envoyer le compte rendu ?' })
   const answers = asked.getByRole('group', { name: 'Répondre à la question' })
   await expect(answers).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('question-answers')).toHaveCount(1)
-  // The outlined button of twake-mui: a border, no fill
   const look = await browser.evaluate(() => {
     const style = getComputedStyle(
       document.querySelector('[data-testid="question-yes"]') as Element
@@ -56,7 +49,6 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
   expect(look).toEqual(['solid', 'rgba(0, 0, 0, 0)'])
   await expectNoAxeViolations(browser)
 
-  // Held on its way, then lost: the buttons wait, then say so
   let release = (): void => undefined
   const held = new Promise<void>(resolve => {
     release = resolve
@@ -68,19 +60,15 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
   const yes = answers.getByRole('button', { name: 'Oui' })
   const no = answers.getByRole('button', { name: 'Non' })
   await yes.click()
-  // Waiting, « Oui » keeps the focus of the keyboard
   await expect(yes).toHaveAttribute('aria-disabled', 'true')
   await expect(no).toHaveAttribute('aria-disabled', 'true')
   await expect(yes).toBeFocused()
   release()
   const failed = asked.getByTestId('question-failed')
   await expect(failed).toContainText("La réponse n'a pas été envoyée.")
-  // Only its retry: another answer would go as well
   await expect(yes).toHaveAttribute('aria-disabled', 'true')
   await expect(no).toHaveAttribute('aria-disabled', 'true')
 
-  // Sent again, the same message: the buttons go, the room holds « oui »,
-  // encrypted
   await browser.unroute(SEND_ENCRYPTED)
   await failed.getByRole('button', { name: 'Réessayer' }).click()
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
@@ -90,28 +78,28 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
     .toMatchObject({ algorithm: 'm.megolm.v1.aes-sha2' })
 
-  // The next test starts in the language of the browser again
   await browser.evaluate(() => {
     localStorage.removeItem('twake-chat.display')
   })
 })
 
-test('the creator gets « Yes » once named, a third party never; a written answer, in the room or a thread, or the expiry closes a question', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('the creator gets « Yes » once named, a third party never; a written answer, in the room or a thread, or the expiry closes a question', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Creator ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello', ['Any news?'])
   await bobAsks(roomId, 'Shall I book the room?')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  // Bob is neither the assistant of alice nor the creator: no buttons
   const booking = screen
     .getByTestId('message')
     .filter({ hasText: 'Shall I book the room?' })
   await expect(booking).toBeVisible()
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
 
-  // Named the creator in the environment of the app, he gets them
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,
@@ -123,22 +111,19 @@ test('the creator gets « Yes » once named, a third party never; a written answ
     })
   )
   await app.open('/')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await booking.getByRole('button', { name: 'Yes' }).click({ timeout: 30_000 })
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
-  // The app in English: « yes »
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
     .toMatchObject({ body: 'yes' })
 
-  // An expired question gets none
   await bobAsks(roomId, 'Was it yesterday?', Date.now() - 1000)
   await expect(
     screen.getByTestId('message').filter({ hasText: 'Was it yesterday?' })
   ).toBeVisible()
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
 
-  // Alice writes rather than click: the question closes
   await bobAsks(roomId, 'Shall I invite Pierre?')
   await expect(
     screen
@@ -150,7 +135,6 @@ test('the creator gets « Yes » once named, a third party never; a written answ
   await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
 
-  // Alice writes in a thread: the harness takes it as an answer, it closes
   await bobAsks(roomId, 'Shall I call Pierre?')
   await expect(
     screen
@@ -165,7 +149,6 @@ test('the creator gets « Yes » once named, a third party never; a written answ
   await expect(thread).toContainText('Let me check')
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
 
-  // Nobody answers: it closes when it expires
   await bobAsks(roomId, 'Shall I order lunch?', Date.now() + 15_000)
   const lunch = screen
     .getByTestId('message')

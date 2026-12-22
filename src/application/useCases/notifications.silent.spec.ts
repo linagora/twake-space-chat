@@ -32,7 +32,6 @@ const setup = (): {
   return { chatRepository, notifier }
 }
 
-// Issue #1185: a message sent without sound is told, never heard
 describe('watchNotifications, a message sent without sound', () => {
   it('plays the sound of a normal message (control)', async () => {
     const { chatRepository, notifier } = setup()

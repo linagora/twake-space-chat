@@ -2,7 +2,6 @@ import { qrModules } from '@/ds/QrCode/qrModules'
 
 import { readQrCode } from './readQrCode'
 
-/** The code as a camera would see it: dark modules on white, with a margin. */
 function paint(
   path: string,
   size: number
@@ -28,7 +27,6 @@ function paint(
 
 describe('readQrCode', () => {
   it('gives back the bytes the code was made of, whatever they are', async () => {
-    // What a verification code looks like: a prefix, then raw key bytes
     const bytes = Uint8Array.from([
       ...new TextEncoder().encode('MATRIX'),
       2,

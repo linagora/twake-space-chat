@@ -1,8 +1,3 @@
-// The timeline shows a large image from the thumbnail its event carries
-// (D429), without asking the homeserver for the whole file; opening the image
-// shows the whole file. The requests of the page are read from its resource
-// timing (as media-cache.e2e.ts): an <img> of the media URL is listed there,
-// the service worker only adds its token.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,12 +9,9 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// A JPEG of 1600x1200: its thumbnail is 800x600. Not the PNG: a PNG keeps
-// its file in the timeline (its JPEG thumbnail has no transparency)
 const LARGE_PHOTO = new URL('../fixtures/large-photo.jpg', import.meta.url)
   .pathname
 
-/** The media ids of the last image of the room: its file and its thumbnail. */
 async function lastImageMedia(
   roomId: string
 ): Promise<{ file: string; thumbnail: string } | null> {
@@ -46,18 +38,16 @@ async function lastImageMedia(
 test(
   'a large image shows in the timeline from its thumbnail, and the viewer shows the whole file',
   { timeout: 180_000 },
-  async fixtures => {
-    const { screen, browser } = fixtures
+  async ({ app, browser, screen }) => {
     const name = `Timeline thumbnail ${String(Date.now())}`
     const roomId = await createRoom(name, 'Photos')
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     await screen.getByTestId('composer-file').setInputFiles(LARGE_PHOTO)
     await screen
       .getByTestId('attachment-dialog')
       .getByTestId('composer-send')
       .click()
-    // Sent before the page goes: a reload would cut the upload short
     await expect(
       screen
         .getByTestId('message')
@@ -72,9 +62,8 @@ test(
     const media = await lastImageMedia(roomId)
     if (!media) throw new Error('The image has no thumbnail')
 
-    // A new page: the sender no longer holds the file it has just sent
     await browser.reload()
-    await openRoom(fixtures, name)
+    await openRoom({ screen }, name)
     await expect
       .poll(() =>
         browser.evaluate(() => navigator.serviceWorker.controller !== null)
@@ -89,7 +78,6 @@ test(
       )
     await expect.poll(shownWidth, { timeout: 30_000 }).toBeGreaterThan(0)
 
-    // The picture drawn is the thumbnail (800x600), not the file (1600x1200)
     expect(await shownWidth()).toBeLessThanOrEqual(800)
     const requests = await browser.evaluate(() =>
       performance
@@ -100,9 +88,6 @@ test(
     expect(requests.some(url => url.includes(media.thumbnail))).toBe(true)
     expect(requests.filter(url => url.includes(media.file))).toEqual([])
 
-    // Opened, the whole file: never the thumbnail stretched. Its download
-    // runs in the shared worker and is a blob in the page (D759), so no
-    // request of the page says it: the size of the picture does
     await screen.getByTestId('image-preview').click()
     const viewer = screen.getByTestId('image-viewer')
     await expect(

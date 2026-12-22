@@ -10,7 +10,6 @@ import { type MeetFeatures } from '@/domain/twakeServices'
 import { fetchServer } from './callFrameJoin'
 import { type CallState, type Session } from './callState'
 
-/** What Meet offers in the current call, and what the user turned on. */
 export interface MeetView {
   canRecord: boolean
   canCaption: boolean
@@ -26,7 +25,6 @@ export interface MeetDeps {
   calls: Calls
   callMedia: CallMedia
   analytics: Analytics
-  /** Absent without Meet behind the calls. */
   meetingActions?: MeetingActions
   features: MeetFeatures | null
 }
@@ -36,10 +34,6 @@ type Run = (actions: MeetingActions, call: Session) => Promise<MeetResult>
 
 const meetFailed = (): MeetResult => ({ ok: false, error: 'meet_failed' })
 
-/**
- * In an encrypted call Meet never gets the media (D-c): only what does not
- * need it, the raised hand.
- */
 export const meetView = (d: MeetDeps): MeetView | null => {
   const { session } = d.state
   if (!d.meetingActions || !d.features || !session) return null
@@ -56,7 +50,6 @@ export const meetView = (d: MeetDeps): MeetView | null => {
   }
 }
 
-/** A new token of the call, for Meet; null when the call server gives none. */
 const fetchCallToken = async (
   calls: Calls,
   roomId: string
@@ -65,15 +58,11 @@ const fetchCallToken = async (
   return server.ok ? server.token : null
 }
 
-/** False when another call took over while the token was asked. */
 const renewToken = async (
   d: MeetDeps,
   actions: MeetingActions,
   call: Session
 ): Promise<boolean> => {
-  // The token of the call lives an hour (D160). ToM gives another one to
-  // whoever is still in the room; one of another call of Meet (ToM made a
-  // new room meanwhile) would act on a room nobody is in
   if (!actions.isExpired(call)) return true
   const token = await fetchCallToken(d.calls, call.roomId)
   if (d.state.session !== call) return false
@@ -81,7 +70,6 @@ const renewToken = async (
   return true
 }
 
-/** An action of Meet on the current call, with its outcome tracked. */
 const act = async (
   d: MeetDeps,
   action: 'recording' | 'subtitles' | 'transcription' | 'hand',
@@ -104,10 +92,6 @@ const act = async (
   return result
 }
 
-/**
- * Meet runs one recording in a room, a recording or a transcript: the other
- * waits for it to end.
- */
 const RECORDED = {
   recording: {
     other: 'transcript',

@@ -56,9 +56,6 @@
  * @returns {Promise<string[]>}
  */
 export async function findLayoutDefects() {
-  // Measured once still: what slides or fades in, measured at its end (a
-  // spinner turns for ever: only the animations that end), then two frames
-  // for a layout a resize has just changed
   await Promise.all(
     document
       .getAnimations()
@@ -82,7 +79,6 @@ export async function findLayoutDefects() {
   const viewport = { width: root.clientWidth, height: root.clientHeight }
   const defects = /** @type {string[]} */ ([])
 
-  /** Content wider than its box: a horizontal scroll (RGAA 10.11). */
   const overflowsWidth = (/** @type {Element} */ element) =>
     element.scrollWidth > element.clientWidth + 1
 
@@ -127,10 +123,6 @@ export async function findLayoutDefects() {
     )}`
   }
 
-  /**
-   * The part of the box its clipping ancestors leave visible, and whether a
-   * container that scrolls cuts it (a chip half scrolled out of its strip).
-   */
   const visibleBox = (/** @type {Element} */ element) => {
     const box = element.getBoundingClientRect()
     let { left, top, right, bottom } = box
@@ -176,7 +168,6 @@ export async function findLayoutDefects() {
         }
       : null
 
-  /** The box inside the border and the padding. */
   const contentBox = (/** @type {Element} */ element) => {
     const box = element.getBoundingClientRect()
     const style = getComputedStyle(element)
@@ -196,7 +187,6 @@ export async function findLayoutDefects() {
     )
   }
 
-  /** The floating layer the element is drawn on, the page when none. */
   const layerOf = (/** @type {Element} */ element) => {
     for (
       let node = /** @type {Element | null} */ (element);
@@ -215,7 +205,6 @@ export async function findLayoutDefects() {
     return root
   }
 
-  // 1. Horizontal overflow, of the page and of what scrolls
   if (overflowsWidth(root))
     defects.push(
       `document: overflows horizontally (scrollWidth ${String(
@@ -225,7 +214,6 @@ export async function findLayoutDefects() {
   for (const element of Array.from(document.body.querySelectorAll('*'))) {
     if (
       FIELDS.includes(element.tagName) ||
-      // Only a scroll bar across: a side pane hides what pokes out sideways
       !SCROLLS.includes(getComputedStyle(element).overflowX) ||
       !rendered(element) ||
       !overflowsWidth(element) ||
@@ -239,7 +227,6 @@ export async function findLayoutDefects() {
     )
   }
 
-  // 2. Controls over each other, within one layer
   const controls = Array.from(document.querySelectorAll(INTERACTIVE))
     .filter(element => rendered(element) && !isScrollContainer(element))
     .map(element => ({
@@ -261,9 +248,6 @@ export async function findLayoutDefects() {
     for (const b of controls.slice(index + 1)) {
       if (
         a.layer !== b.layer ||
-        // Cut by the edge of what scrolls: an arrow over that edge hints
-        // there is more (the « › » of the filter chips), the rest of the
-        // control comes into view by scrolling
         a.box.isScrolledOut ||
         b.box.isScrolledOut ||
         a.element.contains(b.element) ||
@@ -281,7 +265,6 @@ export async function findLayoutDefects() {
     }
   })
 
-  // 3. Text cut off without an ellipsis
   for (const element of Array.from(document.body.querySelectorAll('*'))) {
     if (
       FIELDS.includes(element.tagName) ||
@@ -305,7 +288,6 @@ export async function findLayoutDefects() {
     )
   }
 
-  // 4. Controls out of reach, outside the viewport with nothing to scroll
   const pageScrollsDown = root.scrollHeight > root.clientHeight + 1
   for (const element of Array.from(document.querySelectorAll(INTERACTIVE))) {
     if (!rendered(element)) continue
@@ -329,7 +311,6 @@ export async function findLayoutDefects() {
     )
   }
 
-  // A broken layout can list hundreds: the first ones are enough to start
   return defects.length > 30
     ? [...defects.slice(0, 30), `… and ${String(defects.length - 30)} more`]
     : defects

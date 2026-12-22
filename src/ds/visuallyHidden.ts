@@ -1,7 +1,3 @@
-/**
- * Read by screen readers, never shown: the usual clip of a status or a
- * label the eye gets from elsewhere. Sizes in px: in `sx`, 1 means 100 %.
- */
 export const visuallyHidden = {
   position: 'absolute',
   width: '1px',

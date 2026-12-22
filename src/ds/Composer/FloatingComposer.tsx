@@ -7,32 +7,16 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
+
 import { useIsPhone } from './rowButton'
 import { type ComposerLayout } from './types'
 import { COMPOSER_FLOATS_ATTR, COMPOSER_HEIGHT_VAR } from '../Timeline/Timeline'
 
-/**
- * Does the composer float over the conversation? On a phone, in the `new`
- * layout (as the designer draws it); never elsewhere.
- *
- * Used by: ChatPaneFooter.
- */
-export function useIsFloating(layout: ComposerLayout): boolean {
-  const isPhone = useIsPhone()
-  return isPhone && layout === 'new'
+export function useIsFloating(_layout: ComposerLayout): boolean {
+  return true
 }
 
-/**
- * On a phone the conversation scrolls behind the composer: this box keeps the
- * composer above the timeline and tells the timeline how tall it is.
- *
- * How it works: a ResizeObserver (not a scroll or render loop) writes the
- * height in a CSS variable of the parent, which the timeline, its sibling,
- * reads for the room it keeps under its last message and for its fade. The
- * variable is set only while `isFloating`, so a computer is untouched.
- *
- * Used by: ChatPaneFooter (the composer of the room).
- */
 export function FloatingComposer({
   isFloating,
   children
@@ -59,33 +43,43 @@ export function FloatingComposer({
       parent.removeAttribute(COMPOSER_FLOATS_ATTR)
     }
   }, [isFloating])
+  const isPhone = useIsPhone()
   return (
-    <OverTimeline isOver={isFloating} boxRef={box}>
+    <OverTimeline isOver={isFloating} boxRef={box} isCard={!isPhone}>
       {children}
     </OverTimeline>
   )
 }
 
-/**
- * Keeps its children above the timeline that runs under the footer on a
- * phone; no box of its own elsewhere.
- *
- * Used by: FloatingComposer, ChatPaneFooter (the upload bar).
- */
 export function OverTimeline({
   isOver,
   boxRef,
+  isCard = false,
   children
 }: {
   isOver: boolean
+  isCard?: boolean
   boxRef?: React.Ref<HTMLDivElement>
   children: ReactNode
 }): ReactElement {
+  const gap = useDense() ? '8px' : '16px'
   return (
     <Box
       ref={boxRef}
       sx={
-        isOver ? { position: 'relative', zIndex: 1 } : { display: 'contents' }
+        isOver
+          ? {
+              position: 'relative',
+              zIndex: 1,
+              ...(isCard
+                ? {
+                    padding: `0 ${gap} ${gap} ${gap}`,
+                    pointerEvents: 'none',
+                    '& > *': { pointerEvents: 'auto' }
+                  }
+                : {})
+            }
+          : { display: 'contents' }
       }
     >
       {children}

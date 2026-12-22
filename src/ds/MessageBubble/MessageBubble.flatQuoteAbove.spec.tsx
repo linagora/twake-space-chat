@@ -1,14 +1,4 @@
 /** @jest-environment jsdom */
-// Need (Clément, 2026-12-07, accepted design UG1C3sNohy7E9KMyKpDzsh), « All on
-// the left » only: the recall line of a reply stands ABOVE the header (name and
-// time) of the message, not under it. It shows the small avatar of the quoted
-// author, his name and the quoted text on one line; the whole line is one
-// control that opens the quoted message, 24 px high at least (WCAG 2.2 target
-// size). A decorative connector (aria-hidden, outside the control) joins it to
-// the avatar column. Bubbles keep the ghost pill under the header, as today.
-//
-// Hooks the implementation owes: `Quote.avatar` (a node, drawn in the line by
-// the caller, 16 px), `data-testid="reply-connector"` for the connector.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { nameOf } from '@/test/replyQuote'

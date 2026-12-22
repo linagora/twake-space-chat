@@ -19,7 +19,6 @@ describe('MatrixNotificationSettings', () => {
 
     await new MatrixNotificationSettings(client).saveCallRingRule()
 
-    // The rules of the notification without ring: MatrixNotificationSettings.quiet.spec.ts
     const rules = addPushRule.mock.calls
       .filter(([, , ruleId]: string[]) => (ruleId ?? '').includes('call_ring'))
       .map(
@@ -74,13 +73,6 @@ describe('MatrixNotificationSettings', () => {
   })
 })
 
-/*
- * « Do not disturb » is the master push rule of the account (Clément,
- * 2026-11-10): `.m.rule.master` of `global.override` (Matrix spec, push
- * rules), on while enabled. It is read from the push rules the sync brings
- * (`m.push_rules` account data), written through the enable endpoint of the
- * push rules API, and followed live when another client changes it.
- */
 describe('MatrixNotificationSettings, « Do not disturb »', () => {
   const ME = '@me:twake.app'
 
@@ -92,7 +84,6 @@ describe('MatrixNotificationSettings, « Do not disturb »', () => {
     actions: []
   })
 
-  /** Push rules as Synapse sends them, the master rule first. */
   const pushRules = (master: boolean | null): Record<string, unknown> => ({
     global: {
       override: [
@@ -114,7 +105,6 @@ describe('MatrixNotificationSettings, « Do not disturb »', () => {
   const pushRulesEvent = (content: Record<string, unknown>): MatrixEvent =>
     new MatrixEvent({ type: EventType.PushRules, content })
 
-  /** A real client of the SDK, its push rules in its store as after a sync. */
   const clientWith = (master: boolean | null): MatrixClient => {
     const client = createClient({
       baseUrl: 'https://matrix.twake.app',
@@ -124,7 +114,6 @@ describe('MatrixNotificationSettings, « Do not disturb »', () => {
     return client
   }
 
-  /** Another client changed the rules: the sync brings them, the SDK tells. */
   const syncBrings = (
     client: MatrixClient,
     content: Record<string, unknown>,
@@ -253,15 +242,6 @@ describe('MatrixNotificationSettings, « Do not disturb »', () => {
   })
 })
 
-/*
- * The level of a room is written through the push rules API of the spec
- * (`DELETE` and `PUT /pushrules/global/{kind}/{ruleId}`), the rule named by
- * the room id: an override without action for « nothing », a room rule
- * without action for « mentions », neither for « every message ». Bench of
- * 2026-11-21: on a saturated server the change was lost and nothing said so.
- * A write the server refuses is reported; a rule that is not there to delete
- * (404 `M_NOT_FOUND`) is no failure.
- */
 describe('MatrixNotificationSettings, the level of a room', () => {
   const ROOM = '!room:twake.app'
 
@@ -276,11 +256,6 @@ describe('MatrixNotificationSettings, the level of a room', () => {
       httpStatus: 500
     })
 
-  /**
-   * A homeserver that holds push rules as `kind/ruleId`. A delete takes
-   * longer than a write, as it may on a loaded server; `failDelete` and
-   * `failWrite` refuse the rule of that kind.
-   */
   const serverWith = (
     held: readonly string[],
     refusal: { failDelete?: PushRuleKind; failWrite?: PushRuleKind } = {}
@@ -350,7 +325,6 @@ describe('MatrixNotificationSettings, the level of a room', () => {
   })
 
   it('reports the failure when the server could not delete the rule of the old level', async () => {
-    // Muted, back to « every message »: the override must go, the server fails
     const { client, rules } = serverWith([OVERRIDE], {
       failDelete: PushRuleKind.Override
     })
@@ -359,13 +333,11 @@ describe('MatrixNotificationSettings, the level of a room', () => {
       client
     ).saveNotificationLevel(ROOM, 'all')
 
-    // The room is still muted on the server: never said saved
     expect([...rules]).toEqual([OVERRIDE])
     expect(result).toEqual({ ok: false, error: 'request_failed' })
   })
 
   it('reports the failure when the rule of the other kind could not be deleted', async () => {
-    // « Nothing » to « mentions »: the override left behind would keep the room silent
     const { client } = serverWith([OVERRIDE], {
       failDelete: PushRuleKind.Override
     })

@@ -1,5 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// An old clear crypto store moves to a new device (DECISION.md D218).
 import 'fake-indexeddb/auto'
 import { createClient } from 'matrix-js-sdk'
 
@@ -17,7 +15,6 @@ const HOMESERVER = 'http://127.0.0.1:8008'
 const PASSWORD = 'password'
 const RUN = String(Date.now())
 
-/** The client checks the key backup at start: stopped too soon, it throws. */
 const settle = (): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, 2_000))
 
@@ -35,7 +32,6 @@ async function signIn(user: string): Promise<MatrixCredentials> {
   }
 }
 
-/** A device with an old clear store on disk, with or without a key backup. */
 async function oldDevice(
   user: string,
   withBackup: boolean
@@ -89,7 +85,6 @@ describe('moving an old clear keys store to a new device', () => {
     expect(await cryptoStoreExists(cryptoDatabasePrefix(credentials))).toBe(
       true
     )
-    // The old store opens again as it was, without a key
     const again = await startMatrixChat(credentials)
     await settle()
     again.stop()
@@ -121,7 +116,6 @@ describe('moving an old clear keys store to a new device', () => {
   it('refuses to start a store that is not the one the server knows for the device', async () => {
     await registerUser(HOMESERVER, `diverged${RUN}`, PASSWORD)
     const credentials = await signIn(`diverged${RUN}`)
-    // The keys of the device on the server come from a store since lost
     const first = await startMatrixChat(credentials, { useIndexedDB: false })
     await settle()
     first.stop()

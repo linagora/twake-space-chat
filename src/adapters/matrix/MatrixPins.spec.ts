@@ -28,7 +28,6 @@ describe('MatrixPins', () => {
     const client = room.client
     jest.spyOn(client, 'getRoom').mockReturnValue(room)
     jest.spyOn(client, 'getUserId').mockReturnValue(ME)
-    // Out of the timeline: both are fetched from the server
     jest
       .spyOn(client, 'fetchRoomEvent')
       .mockImplementation((_room, id) =>

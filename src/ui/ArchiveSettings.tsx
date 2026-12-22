@@ -25,10 +25,6 @@ import { describeError } from './describeError'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The rooms the user left (D76): rejoin one, or forget it. The homeserver
- * does not list them, the app keeps the list in the account data.
- */
 export function ArchiveSettings(): ReactElement {
   const { t } = useI18n()
   const isDense = useDense()
@@ -46,7 +42,6 @@ export function ArchiveSettings(): ReactElement {
     queryKey,
     queryFn: () => app.rooms.fetchArchive()
   })
-  // One action at a time: the state of a mutation lags behind a double click
   const busy = useRef(false)
   const once = (run: () => Promise<unknown>): void => {
     if (busy.current) return
@@ -67,7 +62,6 @@ export function ArchiveSettings(): ReactElement {
         await refresh()
         void navigate(`/rooms/${encodeURIComponent(roomId)}`)
       } else {
-        // Closed to the public: only a new invitation lets the user back in
         setProblem(
           result.error === 'forbidden' || result.error === 'not_found'
             ? t('archive.needInvitation')
@@ -81,7 +75,6 @@ export function ArchiveSettings(): ReactElement {
       const result = await app.rooms.forgetRoom(roomId, 'pointer')
       setProblem(result.ok ? null : describeError(t, result.error))
       await refresh()
-      // The row that held the focus is gone
       listRef.current?.focus()
     }
   })
@@ -107,9 +100,7 @@ export function ArchiveSettings(): ReactElement {
         ) : null}
         {rooms.map(({ roomId, name, avatarUrl }) => (
           <ListItem key={roomId} data-testid="archived-room" divider>
-            {/* Taller than the buttons beside it, so two rows never touch */}
             <Stack direction="row" align="center" gap={1.5} paddingY={1.5} grow>
-              {/* Its picture when it was left, its initials before */}
               <PersonAvatar
                 name={name || roomId}
                 mxcUrl={avatarUrl ?? null}

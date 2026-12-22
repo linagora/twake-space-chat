@@ -1,29 +1,13 @@
-// One suite of behaviours for `Timelines`, run against the in-memory fake
-// (`npm test`) and against the Matrix adapter on Synapse (`npm run
-// test:integration`). A bug from a gap between the two adds a case here.
-//
-// A message far back (a pin, a link) is shown by a jump to it, never by
-// paging the latest messages back to it (Clément, 2026-11-06).
 import { type Timelines } from '@/application/ports/Timelines'
 
 export interface TimelinesSubject {
   port: Timelines
   roomId: string
-  /**
-   * A message far back: out of the latest messages the port holds, with
-   * older history above it.
-   */
   farId: string
-  /** The latest message of the room. */
   latestId: string
-  /**
-   * A room whose first message comes after more than 30 events that are no
-   * message (states, joins, name changes): a page of the server holds none.
-   */
   noisyRoom: { roomId: string; firstId: string }
 }
 
-/** More than enough pages to cross any room of the subjects. */
 const MAX_PAGES = 20
 
 export function describeTimelinesContract(
@@ -42,7 +26,6 @@ export function describeTimelinesContract(
       message => message.id
     )
 
-  /** Pages down from the message far back until nothing is newer. */
   async function readDownToLatest(): Promise<void> {
     const { roomId, farId } = subject
     for (
@@ -97,7 +80,6 @@ export function describeTimelinesContract(
 
     expect(first).not.toBeNull()
     expect(first).not.toBe(subject.latestId)
-    // Out of the latest messages: older history lies above them
     expect(await idsOf()).not.toContain(first)
   })
 

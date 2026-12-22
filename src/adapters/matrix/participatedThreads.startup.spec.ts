@@ -21,40 +21,26 @@ const ME = '@alice:twake.app'
 const ROOM_A = '!a:twake.app'
 const ROOM_B = '!b:twake.app'
 const ROOM_C = '!c:twake.app'
-/** Past the short pause the list takes before each of its steps. */
 const PAST_THE_PAUSE_MS = 1_000
 
 type Page = Awaited<ReturnType<MatrixClient['createThreadListMessagesRequest']>>
 
 interface Account {
   repository: MatrixChatRepository
-  /** The rooms whose threads were asked, one entry per request. */
   asked: () => string[]
-  /** The server answers the oldest `/threads` request still waiting. */
   answerOne: () => Promise<void>
-  /** A response of the sync brings the room with a gap. */
   gap: (roomId: string) => void
-  /** The response of the sync is read to its end. */
   complete: () => Promise<void>
   isWidening: () => Promise<boolean>
-  /** The server answers each step of the list, until it widens no more. */
   settleList: () => Promise<void>
 }
 
-/**
- * An account of `total` rooms, the first window of the list holding 30: the
- * real client, sliding sync object and repository, only the network absent.
- * `unread`: rooms the client holds, each with a message of Bob not read.
- * Each step of the list is answered by the response the spec sends.
- */
 async function account(total: number, unread: string[]): Promise<Account> {
   const client = createClient({
     baseUrl: HOMESERVER,
     userId: ME,
-    // Any request the spec does not fake fails at once
     fetchFn: () => Promise.reject(new Error('not faked'))
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   for (const roomId of unread) {
     const room = new Room(roomId, client, ME)
@@ -82,7 +68,6 @@ async function account(total: number, unread: string[]): Promise<Account> {
           waiting.push(resolve)
         })
     )
-  // The room index, asked once the list settled: never answered here
   jest
     .spyOn(client, 'slidingSync')
     .mockImplementation(() => new Promise(() => undefined))
@@ -93,7 +78,6 @@ async function account(total: number, unread: string[]): Promise<Account> {
     client,
     30_000
   )
-  // The SDK counts the rooms of the list from its responses
   jest
     .spyOn(slidingSync, 'getListData')
     .mockImplementation(() => ({ joinedCount: total, roomIndexToRoomId: {} }))

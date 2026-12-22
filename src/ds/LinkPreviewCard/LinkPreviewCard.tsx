@@ -1,6 +1,3 @@
-// Local design system: what a web page is, shown under the message that
-// links it: its picture, title, description and site. Candidate for
-// twake-ui.
 import { useState, type ReactElement } from 'react'
 
 import { Box, Skeleton, Typography } from '@linagora/twake-mui'
@@ -10,26 +7,15 @@ export interface LinkPreviewCardProps {
   title: string | null
   description: string | null
   siteName: string | null
-  /** The picture of the page, as a URL an <img> can show; null while it loads. */
   imageSrc: string | null
-  /** The page has a picture, which may still be loading. */
   hasImage?: boolean
-  /** Its size, when the page says it: a wide picture goes on top. */
   imageWidth?: number | null
   imageHeight?: number | null
 }
 
-const WIDTH = 320
-/** A small or square picture: a square beside the text, as the Links tab. */
 export const THUMBNAIL = 56
-/** A wide picture on top, cut to this height (D508). */
 const BANNER_MAX_HEIGHT = 120
 
-/**
- * A wide picture (a banner, Open Graph's 1.91:1) goes on top of the card,
- * any other beside the text, as Slack and WhatsApp choose (D508). Unsaid,
- * it is the small one: the card stays compact.
- */
 export function isWidePicture(
   width: number | null | undefined,
   height: number | null | undefined
@@ -37,7 +23,21 @@ export function isWidePicture(
   return Boolean(width && height && width / height >= 1.5)
 }
 
-/** At most `lines` lines, then « … ». */
+export function hostOf(href: string): string {
+  try {
+    return new URL(href).host
+  } catch {
+    return href
+  }
+}
+
+export function hostLetter(host: string): string {
+  return host
+    .replace(/^www\./, '')
+    .charAt(0)
+    .toUpperCase()
+}
+
 const clamp = (lines: number) =>
   ({
     display: '-webkit-box',
@@ -59,25 +59,15 @@ export function LinkPreviewCard({
 }: LinkPreviewCardProps): ReactElement {
   const [isLoaded, setIsLoaded] = useState(false)
   const isWide = isWidePicture(imageWidth, imageHeight)
-  // The host, always: the page may say nothing of itself
-  const host = (() => {
-    try {
-      return new URL(href).host
-    } catch {
-      return href
-    }
-  })()
+  const host = hostOf(href)
   return (
-    // The whole card opens the page, as the link above it
     <Box
       component="a"
       href={href}
       target="_blank"
       rel="noreferrer noopener"
       data-testid="link-preview"
-      sx={theme => ({
-        // A few lines and a picture beside them, or a wide one capped on
-        // top: never a poster (D508)
+      sx={{
         display: 'flex',
         flexDirection: isWide ? 'column-reverse' : 'row',
         alignItems: isWide ? 'stretch' : 'flex-start',
@@ -85,15 +75,8 @@ export function LinkPreviewCard({
         p: isWide ? 0 : 1.5,
         color: 'inherit',
         textDecoration: 'none',
-        width: WIDTH,
-        maxWidth: '100%',
-        mt: 1,
-        overflow: 'hidden',
-        borderRadius: '12px',
-        border: 1,
-        borderColor: 'divider',
-        backgroundColor: theme.vars.palette.background.paper
-      })}
+        overflow: 'hidden'
+      }}
     >
       <Box
         sx={{
@@ -150,7 +133,6 @@ export function LinkPreviewCard({
             <Box
               component="img"
               src={imageSrc}
-              // Decorative: the title says what the page is
               alt=""
               data-testid="link-preview-image"
               onLoad={() => {

@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// The motion of the composer (Emil skills audit, D633):
-// - its emoji picker, opened tens of times a day, opens in 150 ms on the
-//   curve of the app, closes at once, and its search has the keyboard as it
-//   opens: « smi » typed at once lands in the search.
 import { act, fireEvent, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -35,7 +31,6 @@ const composer = (
 
 describe('Composer, its emoji picker', () => {
   beforeEach(() => {
-    // jsdom lays nothing out: a picker as tall as the real one
     jest
       .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
       .mockReturnValue(552)
@@ -83,14 +78,10 @@ describe('Composer, its emoji picker', () => {
       jest.advanceTimersByTime(0)
     })
 
-    // Gone from the page, its backdrop with it
     expect(screen.queryByLabelText('Search emoji')).toBeNull()
   })
 })
 
-// The tools of the row (« Aa », Scribe) animate their closing too (Emil
-// rules, need of 2026-11-13): the group stays out of reach for the length of
-// its exit, then goes.
 const EXIT_MS = 140
 const formatting = {
   label: 'Formatting',
@@ -269,8 +260,6 @@ describe('Composer, its tools close with a motion', () => {
   })
 })
 
-// A press answers the finger at once: the small buttons of the row and Send
-// shrink a little under it.
 describe('Composer, its buttons under the finger', () => {
   const hasPressScale = (element: HTMLElement): boolean => {
     const css = Array.from(document.styleSheets)

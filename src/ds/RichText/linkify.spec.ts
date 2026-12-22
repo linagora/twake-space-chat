@@ -30,8 +30,6 @@ describe('splitLinks, more cases', () => {
       { href: 'https://www.example.com/a', text: 'www.example.com/a' },
       ', ok'
     ])
-    // An e-mail on a www. server is an e-mail, not a web link (Clément,
-    // 2026-11-25: e-mails written in a message are clickable)
     expect(splitLinks('mail me@www.example.com')).toEqual([
       'mail ',
       { email: 'me@www.example.com' }
@@ -49,7 +47,6 @@ describe('splitLinks, more cases', () => {
 })
 
 describe('splitLinks, bare domains', () => {
-  // A bare domain with a known ending is a link towards https (Bob, 2026-10-23)
   it.each([
     ['facebook.com', 'facebook.com'],
     ['Facebook.COM', 'Facebook.COM'],
@@ -170,9 +167,6 @@ describe('splitLinks, user ids', () => {
   })
 })
 
-// Clément, 2026-11-25: an e-mail address written in a message is clickable
-// (it opens the mail composer). The @ is the signal: any ending of 2 letters
-// or more is an e-mail, and its domain is no web link.
 describe('splitLinks, e-mail addresses', () => {
   it('finds an e-mail, without the end of the sentence', () => {
     expect(splitLinks('write to bob.smith+x@linagora.com.')).toEqual([

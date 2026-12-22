@@ -1,28 +1,14 @@
-// One suite of behaviours for `ScheduledMessages`, run against the in-memory
-// fake (`npm test`) and against the Matrix adapter on Synapse (`npm run
-// test:integration`). A bug from a gap between the two adds a case here.
-//
-// A scheduled message is a delayed event of the homeserver (MSC4140, issue
-// #1185): the server keeps it and sends it at its time, so the list is the
-// server's, one for the account and every room, and nothing is kept on the
-// device. Nothing is edited in place: a message is added, cancelled or sent
-// now.
 import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type ScheduledMessage } from '@/domain/scheduledMessage'
 
 const HOUR = 3_600_000
 
 export interface ScheduledMessagesSubject {
-  /** The port of the user under test, on this device. */
   port: ScheduledMessages
-  /** The same account on another device: nothing shared but the server. */
   otherDevice: ScheduledMessages
-  /** Two rooms in the clear the user is in. */
   roomId: string
   otherRoomId: string
-  /** An encrypted room the user is in. */
   encryptedRoomId: string
-  /** Polls `read` until it gives a value: the fake answers at once. */
   settle: <T>(read: () => Promise<T | null | false | undefined>) => Promise<T>
 }
 
@@ -79,7 +65,6 @@ export function describeScheduledMessagesContract(
       text: 'see you at nine',
       replyToId: null
     })
-    // The server counts the delay from when it took the request
     expect(Math.abs(message.sendAt - sendAt)).toBeLessThan(5000)
   })
 

@@ -1,0 +1,236 @@
+import { useEffect, useRef, type KeyboardEvent, type ReactElement } from 'react'
+
+import { Icon } from '@linagora/twake-icons'
+import { Box, Paper, Popper } from '@linagora/twake-mui'
+
+import { Highlight } from '@/ds/Highlight/Highlight'
+import { CAN_HOVER } from '@/ds/hover'
+
+import { type PlusRow } from './plusRows'
+import { type PlusMenu } from './usePlusMenu'
+
+export interface PlusMenuLabels {
+  closeLabel: string
+  searchPlaceholder: string
+  noResultsLabel: (query: string) => string
+}
+
+const modifiers = [
+  { name: 'offset', options: { offset: [0, 8] } },
+  { name: 'preventOverflow', options: { padding: 8 } }
+]
+
+function Line({ text, query }: { text: string; query: string }): ReactElement {
+  return <Highlight text={text} query={query} isAccent isFirstOnly />
+}
+
+function Row({
+  row,
+  id,
+  isActive,
+  query,
+  onRun
+}: {
+  row: PlusRow
+  id: string
+  isActive: boolean
+  query: string
+  onRun: () => void
+}): ReactElement {
+  return (
+    <Box
+      id={id}
+      role="option"
+      aria-selected={isActive}
+      data-testid={row.id}
+      onMouseDown={event => {
+        event.preventDefault()
+      }}
+      onClick={onRun}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1.5,
+        px: 2,
+        minHeight: 50,
+        cursor: 'pointer',
+        backgroundColor: isActive ? 'action.hover' : undefined,
+        [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } }
+      }}
+    >
+      <Icon icon={row.icon} size={30} />
+      <Box sx={{ minWidth: 0 }}>
+        <Box
+          sx={{
+            typography: 'body2',
+            fontWeight: 600,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          <Line text={row.title} query={query} />
+        </Box>
+        <Box
+          sx={{
+            typography: 'caption',
+            color: 'text.secondary',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          <Line text={row.description} query={query} />
+        </Box>
+      </Box>
+    </Box>
+  )
+}
+
+export function PlusPanel({
+  menu,
+  labels,
+  anchor
+}: {
+  menu: PlusMenu
+  labels: PlusMenuLabels
+  anchor: HTMLElement | null
+}): ReactElement | null {
+  if (!menu.isOpen || !anchor) return null
+  return (
+    <Popper
+      open
+      anchorEl={anchor}
+      placement="top-start"
+      modifiers={modifiers}
+      sx={theme => ({ zIndex: theme.zIndex.modal + 1 })}
+    >
+      <Paper
+        data-plus-panel=""
+        elevation={8}
+        sx={{
+          width: 500,
+          maxWidth: anchor.offsetWidth || '100vw',
+          borderRadius: '20px',
+          py: 1,
+          maxHeight: 'min(318px, 50dvh)',
+          overflowY: 'auto'
+        }}
+      >
+        {menu.rows.length > 0 ? (
+          <Box
+            id={menu.id}
+            role="listbox"
+            aria-label={labels.searchPlaceholder}
+          >
+            {menu.rows.map(row => (
+              <Row
+                key={row.id}
+                row={row}
+                id={menu.rowId(row)}
+                isActive={row === menu.activeRow}
+                query={menu.query}
+                onRun={() => {
+                  menu.run(row, 'pointer')
+                }}
+              />
+            ))}
+          </Box>
+        ) : (
+          <Box
+            role="status"
+            sx={{
+              typography: 'body2',
+              color: 'text.secondary',
+              px: 2,
+              py: 1.5
+            }}
+          >
+            {labels.noResultsLabel(menu.query)}
+          </Box>
+        )}
+      </Paper>
+    </Popper>
+  )
+}
+
+function onSearchKey(
+  event: KeyboardEvent<HTMLInputElement>,
+  menu: PlusMenu
+): void {
+  if (event.nativeEvent.isComposing) return
+  const { key } = event
+  if (key === 'Escape') {
+    event.stopPropagation()
+    menu.close(true)
+  } else if (key === 'ArrowDown') menu.move(1)
+  else if (key === 'ArrowUp') menu.move(-1)
+  else if (key === 'Enter' && menu.activeRow)
+    menu.run(menu.activeRow, 'keyboard')
+  // Enter with nothing found does nothing, and sends nothing
+  else if (key !== 'Enter') return
+  event.preventDefault()
+}
+
+export function PlusSearch({
+  menu,
+  labels
+}: {
+  menu: PlusMenu
+  labels: PlusMenuLabels
+}): ReactElement {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    input.current?.focus()
+  }, [])
+  const hasRows = menu.rows.length > 0
+  return (
+    <Box
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.5,
+        py: 1
+      }}
+    >
+      <Box component="span" aria-hidden sx={{ color: 'text.secondary' }}>
+        /
+      </Box>
+      <Box
+        component="input"
+        ref={input}
+        type="text"
+        role="combobox"
+        aria-label={labels.searchPlaceholder}
+        data-testid="composer-plus-search"
+        aria-expanded={hasRows}
+        aria-autocomplete="list"
+        aria-controls={hasRows ? menu.id : undefined}
+        aria-activedescendant={
+          menu.activeRow ? menu.rowId(menu.activeRow) : undefined
+        }
+        placeholder={labels.searchPlaceholder}
+        value={menu.query}
+        onChange={event => {
+          menu.search(event.target.value)
+        }}
+        onKeyDown={event => {
+          onSearchKey(event, menu)
+        }}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          font: 'inherit',
+          color: 'text.primary',
+          background: 'none',
+          border: 0,
+          outline: 0,
+          p: 0,
+          '&::placeholder': { color: 'text.secondary', opacity: 1 }
+        }}
+      />
+    </Box>
+  )
+}

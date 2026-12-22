@@ -9,16 +9,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a message left « Not sent » is back in the composer after a reload (#685)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a message left « Not sent » is back in the composer after a reload (#685)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Unsent ${String(Date.now())}`
   await createRoom(name, 'hello')
-  // The client runs in the page: the route below stands for a dropped network
   await browser.addInitScript(
     'Object.defineProperty(window, "SharedWorker", { value: undefined })'
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await browser.route(/\/rooms\/[^/]+\/send\/m\.room\.message\//, route =>
     route.abort()
   )
@@ -31,11 +33,10 @@ test('a message left « Not sent » is back in the composer after a reload (#685
 
   await browser.unroute(/\/rooms\/[^/]+\/send\/m\.room\.message\//)
   await browser.reload()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('composer-input')).toHaveValue(text, {
     timeout: 30_000
   })
-  // Never sent behind the user's back
   await expect(
     screen.getByTestId('message').filter({ hasText: text })
   ).toHaveCount(0)

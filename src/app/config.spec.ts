@@ -53,7 +53,6 @@ describe('readConfig', () => {
         fromFile
       ).webPush?.gatewayUrl
     ).toBe('http://127.0.0.1:9/notify')
-    // Off, or without a key: nothing to subscribe to
     expect(readConfig({} as Window).webPush).toBe(null)
     expect(
       readConfig({} as Window, parseClientConfig({ web_push_enabled: true }))
@@ -120,8 +119,6 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
-  // The busy status of a person (« In a meeting until 15:00 »): without the
-  // API of Twake Calendar, no feature and no request
   it('reads the API of Twake Calendar as an http(s) URL only', () => {
     expect(
       readConfig({
@@ -135,7 +132,6 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
-  // ToM-Private#13: « Create a task » opens the form of Twake Tasks
   it('reads Twake Tasks as an http(s) URL only', () => {
     expect(
       readConfig({
@@ -161,8 +157,6 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
-  // Need of 2026-11-25 (Clément): « Reload » of the new version dialog lands
-  // on the Release notes room of the deployment, named by its id or alias
   describe('the Release notes room', () => {
     const roomOf = (value: string | undefined): string | null =>
       readConfig({ RELEASE_NOTES_ROOM: value } as Window).releaseNotesRoom
@@ -225,19 +219,15 @@ describe('readConfig', () => {
       isFeedbackEnabled: true,
       tunnel: null
     })
-    // Only « true » enables it
     expect(
       readConfig({ SENTRY_DSN: dsn, SENTRY_FEEDBACK_ENABLED: '1' } as Window)
         .sentry?.isFeedbackEnabled
     ).toBe(false)
-    // The flag alone does nothing
     expect(
       readConfig({ SENTRY_FEEDBACK_ENABLED: 'true' } as Window).sentry
     ).toBe(null)
   })
 
-  // Ad blockers refuse `/?sentry_version=` sent to the Sentry host: the
-  // errors go through a path of the app's own origin
   it('sends the Sentry errors through SENTRY_TUNNEL, a path of the own origin', () => {
     const dsn = 'https://abc123@sentry.test/7'
     const tunnelOf = (value: string | undefined): string | null | undefined =>

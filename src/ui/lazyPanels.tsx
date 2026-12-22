@@ -11,15 +11,16 @@ import {
 
 import { requestVersionCheck } from '@linagora/twake-react-new-version'
 
+import { type DriveShareLink } from '@/domain/driveShare'
+import { type TaskLink } from '@/domain/task'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
+import { type AddAccountDialog as AddAccountDialogType } from './AddAccountDialog'
+import { type MessageSelectionBar as MessageSelectionBarType } from './MessageSelectionBar'
 import { PanelLoadFailed } from './PanelLoadFailed'
 import { loadEmojiCatalog } from './emojis'
+import { ForumSkeleton } from './forum/ForumSkeleton'
 
-// What a room does not need to show itself: each has its own chunk, loaded at
-// its first use and fetched on idle after the first paint (`prefetchPanels`),
-// so that the first use does not wait on the network (D534). Only these
-// wrappers may import them: any other import brings them back in the first page.
 const loaders = {
   CallView: () =>
     import('./calls/CallView').then(module => ({ default: module.CallView })),
@@ -79,27 +80,46 @@ const loaders = {
     import('./ScheduledMessagesView').then(module => ({
       default: module.ScheduledMessagesView
     })),
+  RoomEditPanel: () =>
+    import('./RoomEditPanel').then(module => ({
+      default: module.RoomEditPanel
+    })),
+  FolderPage: () =>
+    import('./FolderPage').then(module => ({ default: module.FolderPage })),
   EmojiPickerPanel: () =>
     import('./EmojiPickerPanel').then(module => ({
       default: module.EmojiPickerPanel
+    })),
+  AssistantPanel: () =>
+    import('./AssistantPanel').then(module => ({
+      default: module.AssistantPanel
+    })),
+  StatusDialog: () =>
+    import('./StatusDialog').then(module => ({
+      default: module.StatusDialog
+    })),
+  ForumView: () =>
+    import('./forum/ForumView').then(module => ({
+      default: module.ForumView
+    })),
+  ForumPostPane: () =>
+    import('./forum/ForumPostPane').then(module => ({
+      default: module.ForumPostPane
     }))
 }
 
-/**
- * A chunk that does not load (a tab older than the deployment, the network)
- * would take the whole page with it: nothing above catches it, and React drops
- * the tree. Only the load is caught: a panel that breaks once drawn is a bug.
- * A failed load is the usual sign of an older tab: the dialog of a new
- * version checks at once (`requestVersionCheck`, D594).
- */
+export function onLoadFailed(error: unknown): void {
+  reportError(error)
+  requestVersionCheck()
+}
+
 export function orLoadFailed<P extends object>(
   load: () => Promise<{ default: ComponentType<P> }>,
   Frame: ComponentType<{ children?: ReactNode }> = Fragment
 ): () => Promise<{ default: ComponentType<P> }> {
   return () =>
     load().catch((error: unknown) => {
-      reportError(error)
-      requestVersionCheck()
+      onLoadFailed(error)
       return {
         default: (({ onClose }: { onClose?: () => void }) => (
           <Frame>
@@ -112,11 +132,8 @@ export function orLoadFailed<P extends object>(
 
 type Loader<P extends object> = () => Promise<{ default: ComponentType<P> }>
 
-// The components whose chunk loaded, by loader. A failed load never lands here.
 const loadedComponents = new WeakMap<object, ComponentType<never>>()
 
-// Same loader, and it notes the component once the chunk is there (prefetch
-// and first use both go through it)
 function remember<P extends object>(load: Loader<P>): Loader<P> {
   return () =>
     load().then(module => {
@@ -131,12 +148,6 @@ function panel<P extends object>(
 ): (props: P) => ReactElement {
   const Lazy = lazy(orLoadFailed(remember(load), Frame))
   return function Panel(props: P): ReactElement {
-    // Chosen once per mounted panel, never at each render: `React.lazy`
-    // suspends at its first render even when the module is loaded, and React
-    // then holds the content ~300 ms behind the fallback. A chunk already
-    // fetched (by `prefetchPanels`) is drawn directly. A panel open through
-    // `Lazy` keeps `Lazy`, or it would remount and lose its state when the
-    // prefetch ends.
     const [Loaded] = useState(
       () => loadedComponents.get(load) as ComponentType<P> | undefined
     )
@@ -169,14 +180,17 @@ export const CreateRoomView = panel(loaders.CreateRoomView)
 export const RoomPdfViewer = panel(loaders.RoomPdfViewer)
 export const RoomImageViewer = panel(loaders.RoomImageViewer)
 export const ScheduledMessagesView = panel(loaders.ScheduledMessagesView)
+export const RoomEditPanel = panel(loaders.RoomEditPanel)
+export const FolderPage = panel(loaders.FolderPage)
+export const AssistantPanel = panel(loaders.AssistantPanel)
+export const StatusDialog = panel(loaders.StatusDialog)
+export const ForumView = panel(loaders.ForumView, ForumSkeleton)
+export const ForumPostPane = panel(loaders.ForumPostPane, ForumSkeleton)
 export const EmojiPickerPanel = panel(
   loaders.EmojiPickerPanel,
   PickerPlaceholder
 )
 
-// The window of a call in the page (D571) and out of the tab (D618): mounted by
-// FramedShell only during a call, and out of `loaders` so that nothing of them
-// is fetched without one
 export const FloatingCall = panel<object>(() =>
   import('./calls/FloatingCall').then(module => ({
     default: module.FloatingCall
@@ -186,30 +200,37 @@ export const PipCall = panel<object>(() =>
   import('./calls/PipCall').then(module => ({ default: module.PipCall }))
 )
 
-// `navigator.connection` is Chromium only: Safari and Firefox have none, and
-// prefetch as if the user had asked for nothing
+export const TaskCardOf = panel<{ link: TaskLink }>(() =>
+  import('./TaskCardOf').then(module => ({ default: module.TaskCardOf }))
+)
+
+export const DriveFileCardOf = panel<{ link: DriveShareLink }>(() =>
+  import('./DriveFileCardOf').then(module => ({
+    default: module.DriveFileCardOf
+  }))
+)
+
+const loadIntentsPage: Loader<object> = () =>
+  import('./IntentsPage').then(module => ({ default: module.IntentsPage }))
+export const IntentsPage = panel(loadIntentsPage)
+
+// Loaded before the session is ready, the panel mounts with no Suspense
+// fallback: a fallback would hold the reveal back by React's 300 ms throttle.
+export function preloadIntentsPage(): void {
+  void remember(loadIntentsPage)().catch(() => null)
+}
+
+export const AddAccountDialog = panel<
+  ComponentProps<typeof AddAccountDialogType>
+>(() =>
+  import('./AddAccountDialog').then(module => ({
+    default: module.AddAccountDialog
+  }))
+)
 const savesData = (): boolean =>
   (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     ?.saveData === true
 
-/**
- * Fetches ahead what a room opens later, so that its first use waits for
- * nothing (D534): the chunks of the panels, and the emoji names of `lang`.
- *
- * How it works: one `requestIdleCallback` (five seconds at most; a timer of
- * two seconds where the browser has none) imports every chunk of `loaders`
- * and calls `loadEmojiCatalog`, which keeps the catalogue it builds: the
- * picker then reads it from memory. A panel opened after its chunk arrived is
- * drawn at once, with no placeholder. A chunk that fails is fetched again at its
- * first use, and so are emoji names that failed: `loadEmojiCatalog` forgets a
- * failed fetch, the picker asks again when it opens.
- * Nothing is fetched for a user who asked the browser to save data.
- *
- * Used by: RoomsScreen, in an Effect.
- *
- * @param lang - the language of the app; none fetches no emoji names
- * @returns what cancels the fetch while it has not started
- */
 export function prefetchPanels(lang?: string): () => void {
   if (savesData()) return () => undefined
   const run = (): void => {
@@ -227,4 +248,27 @@ export function prefetchPanels(lang?: string): () => void {
   return () => {
     cancelIdleCallback(handle)
   }
+}
+
+const LazySelectionBar = lazy(
+  orLoadFailed<ComponentProps<typeof MessageSelectionBarType>>(() =>
+    import('./MessageSelectionBar').then(module => ({
+      default: module.MessageSelectionBar
+    }))
+  )
+)
+export function MessageSelectionBar({
+  fallback = null,
+  ids,
+  ...props
+}: Omit<ComponentProps<typeof MessageSelectionBarType>, 'ids'> & {
+  ids: ReadonlySet<string> | null | undefined
+  fallback?: ReactNode
+}): ReactElement | null {
+  if (!ids) return <>{fallback}</>
+  return (
+    <Suspense fallback={fallback}>
+      <LazySelectionBar ids={ids} {...props} />
+    </Suspense>
+  )
 }

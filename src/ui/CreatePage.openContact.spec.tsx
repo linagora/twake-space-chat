@@ -12,16 +12,6 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { CreatePage } from './CreatePage'
 
-/*
- * Need (AGENTS.md « Create », D187, D365): the Create page opened by the pen
- * of the list lists the contacts A to Z, each opening its direct room. When
- * it cannot be opened the user is told why, under the header: an account
- * nobody holds says which id to check (nothing can be deleted there), a server
- * that does not answer says to check the id or try later, any other failure
- * says the conversation could not be opened. While one opens, that row alone
- * waits: a server that never answers must not hold the whole list.
- */
-
 const mockNavigate = jest.fn()
 jest.mock('./AppFrame', () => ({
   useOwnProfile: () => ({ name: 'Me', mxcUrl: null })
@@ -50,7 +40,6 @@ function aContact(userId: string, displayName: string): Contact {
 const VEXMIRA = aContact('@vexmira:localhost', 'Vexmira Quill')
 const ORLANDE = aContact('@orlande:localhost', 'Orlande Brisk')
 
-/** A server that never answers the direct room it is asked for. */
 class SilentRoomManagement extends InMemoryRoomManagement {
   override saveDirectRoom(): Promise<CreateRoomResult<RoomManagementError>> {
     return new Promise(() => undefined)
@@ -71,7 +60,6 @@ async function renderPage(
     {},
     { directory: new InMemoryDirectory({ contacts: [VEXMIRA, ORLANDE] }) }
   )
-  // Every read of the fakes answered: what is not on screen by then never is
   for (let tick = 0; tick < 6; tick += 1) {
     await act(() => new Promise(resolve => setTimeout(resolve, 0)))
   }
@@ -101,7 +89,7 @@ describe('the Create page opened by the pen, a contact pressed', () => {
     fireEvent.click(await rowOf('Vexmira Quill'))
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      "This person's server does not answer: check the ID, or try again later."
+      'Couldn’t reach this person’s server. Check their Matrix ID or try again later.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })
@@ -114,7 +102,7 @@ describe('the Create page opened by the pen, a contact pressed', () => {
     fireEvent.click(await rowOf('Vexmira Quill'))
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'No account answers to @vexmira:localhost: check the ID.'
+      'No account found for @vexmira:localhost. Check the Matrix ID.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })

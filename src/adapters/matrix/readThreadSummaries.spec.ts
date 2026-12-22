@@ -66,7 +66,6 @@ describe('readThreadSummaries', () => {
       ],
       false
     )
-    // Sliding sync does not send the root again: its count stays at 1
     jest.spyOn(thread, 'length', 'get').mockReturnValue(1)
 
     expect(readThreadSummaries(room, ME)[0]).toMatchObject({
@@ -182,9 +181,6 @@ describe('readThreadSummaries', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #14), asked by Clément, 2026-11-09:
-// the last author of a thread with U+202E in their name would turn around
-// the text after it on the thread card (D632).
 describe('readThreadSummaries, a name that would turn the text around it', () => {
   it('shows the last author without the reversing character', () => {
     const room = makeRoom()
@@ -209,9 +205,52 @@ describe('readThreadSummaries, a name that would turn the text around it', () =>
     )
     thread.addEvents([makeEvent('$r1', CLEMENT, 'answer', '$root', 10)], false)
 
-    // The name read in order; the SDK may add the Matrix id after it
     const name = readThreadSummaries(room, ME)[0]?.lastReply?.senderName
     expect(name).toContain('Alicetxt.exe')
     expect(name).not.toContain('\u202E')
+  })
+
+  describe('the picture of the author of the last reply', () => {
+    const lastReplyOf = (avatar?: string): unknown => {
+      const room = makeRoom()
+      room
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents([
+          new MatrixEvent({
+            type: EventType.RoomMember,
+            state_key: CLEMENT,
+            sender: CLEMENT,
+            event_id: '$join',
+            room_id: ROOM_ID,
+            content: {
+              membership: 'join',
+              ...(avatar && { avatar_url: avatar })
+            }
+          })
+        ])
+      const thread = room.createThread(
+        '$root',
+        makeEvent('$root', ME, 'question'),
+        [],
+        false
+      )
+      thread.addEvents(
+        [makeEvent('$r1', CLEMENT, 'answer', '$root', 10)],
+        false
+      )
+      return readThreadSummaries(room, ME)[0]?.lastReply
+    }
+
+    it('gives the picture of its author', () => {
+      expect(lastReplyOf('mxc://twake.app/clement')).toMatchObject({
+        senderAvatarUrl: 'mxc://twake.app/clement'
+      })
+    })
+
+    it('gives none when its author has no picture', () => {
+      const reply = lastReplyOf() as { senderAvatarUrl?: string | null }
+      expect(reply.senderAvatarUrl ?? null).toBeNull()
+    })
   })
 })

@@ -1,4 +1,3 @@
-// The room composer as the specs of « Schedule message » render it (#1185).
 import { fireEvent, screen } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
@@ -8,18 +7,11 @@ import { type InMemoryScheduledMessages } from './fakes/InMemoryScheduledMessage
 import { renderScheduling, ROOM, type SchedulingScreen } from './scheduling'
 
 export interface ComposerCase {
-  /** The room's own text composer; false in a thread. True by default. */
   canSchedule?: boolean
   isEncrypted?: boolean
   isEditing?: boolean
   hasFiles?: boolean
-  /** The message being answered: its bar shows over the field. */
   replyTo?: { id: string; senderName: string; text: string }
-  /**
-   * Mounted as the footer of a room mounts it (`focusKey`, the room): the
-   * field takes the caret where the pointer is a mouse. The spec gives
-   * `window.matchMedia`, which jsdom lacks.
-   */
   takesCaret?: boolean
   server?: InMemoryScheduledMessages
 }
@@ -29,9 +21,6 @@ export interface ComposerScreen extends SchedulingScreen {
   onOpenScheduled: jest.Mock
 }
 
-// The composer of a room as `useMessageActions` gives it: the reply is its
-// state, shown in the bar (`context`), dropped by `reply.clear`, by the
-// Cancel of the bar and by a send
 function RoomComposer({
   own,
   onSend,
@@ -128,18 +117,12 @@ export const ENTRY = 'chat.scheduleMessage'
 export const field = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Message' })
 
-/**
- * What the message field holds, read by its test id: while the picker is
- * open the page behind it is hidden from the roles (a modal dialog).
- */
 export const draft = (): string =>
   screen.getByTestId('composer-input').textContent
 
-/** The bar of the message being answered, over the field; null without one. */
 export const replyBar = (): HTMLElement | null =>
   screen.queryByText(/^chat\.replyingTo/)
 
-// The browser writes the page, then says so with an input event
 export function typeInto(value: string): void {
   const input = field()
   input.focus()
@@ -151,19 +134,16 @@ export function typeInto(value: string): void {
   fireEvent.input(input)
 }
 
-/** Types a draft and opens the menu of Send on it. */
 export function openSendMenu(text = 'see you at nine'): void {
   typeInto(text)
   fireEvent.contextMenu(screen.getByRole('button', { name: 'common.send' }))
 }
 
-/** The entries of the open menu of Send, by their test id. */
 export const menuEntries = (): (string | null)[] =>
   screen
     .getAllByRole('menuitem')
     .map(entry => entry.getAttribute('data-testid'))
 
-/** Opens the picker on a draft, once the server said it can schedule. */
 export async function openPicker(
   text = 'see you at nine'
 ): Promise<HTMLElement> {

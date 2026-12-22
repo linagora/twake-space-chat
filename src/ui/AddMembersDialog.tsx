@@ -18,12 +18,6 @@ import { showActionFailed } from './toasts'
 import { useAddCandidates } from './useAddCandidates'
 import { useI18n } from './useI18n'
 
-/**
- * « Add members »: the shared `PeopleSelect` over the contacts of the user
- * (their address book, then the directory of ToM once two letters are
- * typed) and the members of the space, listed at once; a Matrix id typed in
- * full is offered too. The people checked are invited together.
- */
 export function AddMembersDialog({
   roomId,
   spaceId,
@@ -35,15 +29,10 @@ export function AddMembersDialog({
   onInvited
 }: {
   roomId: string
-  /** The space the room is in: its members are offered with the contacts. */
   spaceId?: string
-  /** Already in the room, or invited: not offered. */
   memberIds: ReadonlySet<string>
-  /** A feed: « Invite readers ». */
   isBroadcast?: boolean
-  /** Who may change levels also picks a role per person, in a feed. */
   canSetLevels?: boolean
-  /** Own power level: the roles offered stop there. */
   ownPowerLevel?: number
   onClose: () => void
   onInvited: () => void
@@ -53,7 +42,6 @@ export function AddMembersDialog({
   const titleId = useId()
   const pickerDialog = usePickerDialog()
   const [query, setQuery] = useState('')
-  // Kept across searches: a person checked stays checked
   const [checked, setChecked] = useState<PickedPeople>(new Map())
   const searchRef = useRef<HTMLInputElement>(null)
   const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
@@ -83,7 +71,6 @@ export function AddMembersDialog({
       if (levelError !== undefined) showActionFailed(t, levelError)
       return
     }
-    // Those invited leave the list; those who failed stay checked
     setChecked(
       current =>
         new Map([...current].filter(([userId]) => failed.includes(userId)))
@@ -102,8 +89,6 @@ export function AddMembersDialog({
     >
       <Stack direction="row" align="center" paddingX={1}>
         <Stack grow>
-          {/* A div holding the heading and the room line, so that both share
-              the padding of the title at every width */}
           <DialogTitle component="div">
             <Typography id={titleId} variant="inherit" component="h2">
               {t(isBroadcast ? 'members.inviteReaders' : 'members.add')}

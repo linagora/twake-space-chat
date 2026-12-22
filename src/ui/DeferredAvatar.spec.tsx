@@ -1,9 +1,10 @@
 /** @jest-environment jsdom */
-import { act, render } from '@testing-library/react'
+import { act } from '@testing-library/react'
+
+import { renderWithTheme as render } from '@/test/renderWithTheme'
 
 import { DeferredAvatar } from './DeferredAvatar'
 
-// The picture and the presence start in PersonAvatar: count its mounts
 const mockAsked: string[] = []
 jest.mock('./PersonAvatar', () => ({
   PersonAvatar: ({ name }: { name: string }) => {
@@ -78,13 +79,12 @@ describe('DeferredAvatar', () => {
       </>
     )
     expect(mockAsked).toHaveLength(0)
-    expect(fakes).toHaveLength(1) // one observer for the whole list
+    expect(fakes).toHaveLength(1)
     expect(fakes[0]?.options?.rootMargin).toBe('100% 0px')
 
     const rows = container.querySelectorAll(':scope > div')
     for (const row of Array.from(rows).slice(0, 3)) see(row)
     expect(mockAsked).toEqual(['room 0', 'room 1', 'room 2'])
-    // Once near, it stays: seen again, no second mount, no longer watched
     expect(fakes[0]?.observed.size).toBe(497)
   })
 

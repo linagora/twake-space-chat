@@ -1,13 +1,9 @@
 // The baseline of eslint-suppressions.json may only shrink (#742): fails when
-// the count of a rule already in it is higher than on the base branch. ESLint itself fails on an
-// entry that no longer matches a violation; fix it with `eslint . --prune-suppressions`.
 /* eslint-disable no-console -- a CI script reports on the console */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 const FILE = 'eslint-suppressions.json'
-// By rule: a rule new to the baseline brings its existing sites once, a rule
-// already there may only shrink
 const byRule = json => {
   const counts = {}
   for (const rules of Object.values(json))

@@ -1,6 +1,3 @@
-// The picker of several people (asked by Clément, 2026-12-02): the people
-// picked show in the footer, over the action button that counts them, so the
-// first pick no longer moves the rows; on a phone nothing shows a scroll bar.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -13,9 +10,8 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Picks people of another server by their whole id: no directory needed. */
 async function pickTyped(
-  { screen }: Fixtures,
+  { screen }: Pick<Fixtures, 'screen'>,
   prefix: string,
   count: number
 ): Promise<void> {
@@ -34,25 +30,17 @@ async function pickTyped(
 }
 
 interface Scrollers {
-  /** Of the list, then of the strip: null when none scrolls. */
   listBar: string | null
   stripBar: string | null
-  /** Whatever else overflows in the picker and draws its bar. */
   others: number
   stripOverflows: boolean
-  /** The last person picked is whole in the strip. */
   isNewestInView: boolean
   isFooterInList: boolean | null
-  /** The strip still scrolls, there and back. */
   stripScrolls: boolean
 }
 
-/**
- * The boxes of the picker that scroll. The browser of the runner draws no bar
- * at all: their style is read, not the room a bar takes.
- */
 const scrollersOf = (
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   rootId: string,
   prefix: string
 ): Promise<Scrollers | null> =>
@@ -110,23 +98,15 @@ const scrollersOf = (
   )
 
 interface Geometry {
-  /** The strip and its scroller against the paper (or pane): left, right. */
   stripEdges: { strip: number[]; scroller: number[] } | null
-  /** Room left of the first pill at the start, right of the last at the end. */
   firstLeft: number
   lastRight: number
-  /** Between two consecutive rows, and down to the avatar of the second. */
   rowGap: number | null
   avatarGap: number | null
 }
 
-/**
- * Pure layout, so read from boxes: the strip runs edge to edge with 16 px
- * before the first and after the last pill, and the rows of the list do not
- * touch each other (asked by Clément, 2026-12-02).
- */
 const geometryOf = (
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   rootId: string,
   prefix: string
 ): Promise<Geometry | null> =>
@@ -188,7 +168,6 @@ async function expectLayout(
   rootId: string,
   prefix: string
 ): Promise<void> {
-  // The strip runs from edge to edge of the paper, 1 px apart at most
   await expect
     .poll(
       async () => {
@@ -203,12 +182,10 @@ async function expectLayout(
     )
     .toBe(true)
   const g = await geometryOf(fixtures, rootId, prefix)
-  // 16 px (12 to 20) before the first pill and after the last one
   expect(g?.firstLeft).toBeGreaterThanOrEqual(15)
   expect(g?.firstLeft).toBeLessThanOrEqual(17)
   expect(g?.lastRight).toBeGreaterThanOrEqual(12)
   expect(g?.lastRight).toBeLessThanOrEqual(20)
-  // The separator between two rows does not touch them
   expect(g?.rowGap).toBeGreaterThanOrEqual(1)
   expect(g?.avatarGap).toBeGreaterThanOrEqual(3)
 }
@@ -222,20 +199,21 @@ async function openAddMembers(fixtures: Fixtures, name: string): Promise<void> {
   ).toBeVisible({ timeout: 30_000 })
 }
 
-test('« Add members » keeps its rows in place and shows the people picked in its footer', async fixtures => {
-  const { screen, browser } = fixtures
+test('« Add members » keeps its rows in place and shows the people picked in its footer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Picker ${String(Date.now())}`
   await createRoomAlone(name, 'Who joins us?')
   await browser.setViewport({ width: 1280, height: 720 })
-  await signIn(fixtures)
-  await openAddMembers(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openAddMembers({ app, browser, screen }, name)
 
-  // The room under the title
   const room = screen.getByTestId('add-members-room')
   await expect(room).toContainText(name)
   await expect(room).toContainText('1 member')
 
-  // The first pick moves no row, and is counted in the button
   const submit = screen.getByTestId('add-members-submit')
   const first = screen.getByTestId('add-member-option').first()
   await expect(submit).toHaveText('Add')
@@ -248,7 +226,6 @@ test('« Add members » keeps its rows in place and shows the people picked in i
       .getByTestId('add-member-footer')
       .getByTestId('add-member-picked-person')
   ).toHaveCount(1)
-  // Once the strip is unfolded
   await expect
     .poll(
       async () =>
@@ -259,38 +236,40 @@ test('« Add members » keeps its rows in place and shows the people picked in i
   expect(before).not.toBeNull()
   expect(Math.abs((after?.y ?? -999) - (before?.y ?? 999))).toBeLessThan(1)
 
-  // Two rows picked: edge to edge strip, rows apart, at 1280 px
   await screen.getByTestId('add-member-option').nth(1).click()
   await expect(submit).toHaveText('Add (2)')
-  await expectLayout(fixtures, 'add-members-dialog', 'add-member')
+  await expectLayout(
+    { app, browser, screen },
+    'add-members-dialog',
+    'add-member'
+  )
 
-  // Somebody of another server shows their whole id and « External »
   await screen.getByTestId('add-member-search').fill('@nora:partner.example')
   const nora = screen
     .getByTestId('add-member-option')
     .filter({ hasText: '@nora:partner.example' })
   await expect(nora.first()).toContainText('External')
 
-  // Nobody found: how to invite them all the same
   await screen.getByTestId('add-member-search').fill('qzxwv')
   await expect(
     screen.getByTestId('add-members-dialog').getByText(/@name:server/)
   ).toBeVisible({ timeout: 30_000 })
   await expectNoAxeViolations(browser)
 
-  // « Clear all » empties the pick
   await screen.getByRole('button', { name: 'Clear all' }).click()
   await expect(submit).toHaveText('Add')
   await expect(submit).toBeDisabled()
 })
 
-test('« Add members » shows who is already in the room, greyed, with a search only', async fixtures => {
-  const { screen } = fixtures
+test('« Add members » shows who is already in the room, greyed, with a search only', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Already in ${String(Date.now())}`
-  // Bob is in it
   await createRoom(name, 'We are two')
-  await signIn(fixtures)
-  await openAddMembers(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openAddMembers({ app, browser, screen }, name)
 
   const bob = screen
     .getByTestId('add-member-option')
@@ -301,17 +280,20 @@ test('« Add members » shows who is already in the room, greyed, with a search 
   await expect(bob).toBeDisabled()
 })
 
-test('on a phone the pickers scroll without a scroll bar, the newest pick in view', async fixtures => {
-  const { screen, browser } = fixtures
+test('on a phone the pickers scroll without a scroll bar, the newest pick in view', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Phone picker ${String(Date.now())}`
   await createRoomAlone(name, 'Who joins us?')
   await browser.setViewport({ width: 390, height: 600 })
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const check = async (rootId: string, prefix: string): Promise<void> => {
-    await pickTyped(fixtures, prefix, 8)
+    await pickTyped({ screen }, prefix, 8)
     await expect
-      .poll(() => scrollersOf(fixtures, rootId, prefix), { timeout: 10_000 })
+      .poll(() => scrollersOf({ browser }, rootId, prefix), { timeout: 10_000 })
       .toEqual({
         listBar: 'none',
         stripBar: 'none',
@@ -322,11 +304,10 @@ test('on a phone the pickers scroll without a scroll bar, the newest pick in vie
         stripScrolls: true
       })
     expect(await overflowsWidth(browser)).toBe(false)
-    await expectLayout(fixtures, rootId, prefix)
+    await expectLayout({ app, browser, screen }, rootId, prefix)
     await expectNoAxeViolations(browser)
   }
 
-  // New group
   await screen.getByTestId('create-room').click({ timeout: 30_000 })
   await screen.getByTestId('create-group').click()
   await expect(screen.getByTestId('create-people-option').first()).toBeVisible({
@@ -335,17 +316,19 @@ test('on a phone the pickers scroll without a scroll bar, the newest pick in vie
   await check('create-group-people', 'create-people')
   await expect(screen.getByTestId('create-group-next')).toHaveText('Next (8)')
   await browser.setViewport({ width: 1280, height: 720 })
-  await expectLayout(fixtures, 'create-group-people', 'create-people')
+  await expectLayout(
+    { app, browser, screen },
+    'create-group-people',
+    'create-people'
+  )
   await browser.setViewport({ width: 390, height: 600 })
   await screen.getByTestId('create-cancel').click()
 
-  // Add members
-  await fixtures.app.open('/')
-  await openAddMembers(fixtures, name)
+  await app.open('/')
+  await openAddMembers({ app, browser, screen }, name)
   await check('add-members-dialog', 'add-member')
   await expect(screen.getByTestId('add-members-submit')).toHaveText('Add (8)')
 
-  // The list itself scrolls to its end
   const scrolled = await browser.evaluate(() => {
     let list =
       document.querySelector('[data-testid="add-member-option"]')
@@ -358,5 +341,9 @@ test('on a phone the pickers scroll without a scroll bar, the newest pick in vie
   })
   expect(scrolled).toBeGreaterThan(0)
   await browser.setViewport({ width: 1280, height: 720 })
-  await expectLayout(fixtures, 'add-members-dialog', 'add-member')
+  await expectLayout(
+    { app, browser, screen },
+    'add-members-dialog',
+    'add-member'
+  )
 })

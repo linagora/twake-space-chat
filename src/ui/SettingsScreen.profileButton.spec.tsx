@@ -23,9 +23,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-// Need of 2026-11-19 (feedback batch, lot B): the block at the top of the
-// Settings menu (avatar, name, id) is a button with a chevron on its right
-// that opens the « Profile » section.
 describe('SettingsScreen, the profile block', () => {
   beforeEach(() => {
     navigate.mockClear()

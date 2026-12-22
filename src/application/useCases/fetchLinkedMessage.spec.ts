@@ -1,7 +1,3 @@
-// Clément, 2026-11-26 (« option A »): the message a link points at, for its
-// quote card: who wrote it, in which room, when, its text and its file. Null
-// when the reader cannot read it (not in the room, gone, not decryptable):
-// the screen then shows no card.
 import { type Attachment } from '@/domain/attachment'
 import { type LinkedMessage, type Message } from '@/domain/message'
 import { aMessage, aRoom } from '@/test/builders'
@@ -33,7 +29,6 @@ const bobSaid = (overrides: Partial<Message> = {}): Message =>
     ...overrides
   })
 
-/** The use case over a « Design » room that holds these messages. */
 const fetchIn = (
   messages: readonly Message[]
 ): ((roomId: string, eventId: string) => Promise<LinkedMessage | null>) =>

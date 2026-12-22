@@ -1,11 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25 (reverses D88 « in a thread nothing changes: replies
-// there have no quote »): inside a thread, a message offers « Reply », in
-// its menu (right click, « … ») and on hover, as in the room, where the user
-// may post. The thread composer then shows the same « Replying to » bar, and
-// the reply goes into the thread with its quote; a file sent meanwhile
-// answers that message too. The replies of a thread also show who has seen
-// them (D470), as in the room.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
@@ -36,22 +29,27 @@ import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { saveDisplayPreferences } from './displayPreferences'
 
-// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
-// run as CommonJS. This stands in for it: a path is matched against the
-// patterns of the <Route> elements, the paths of RoomsScreen being the ones
-// under test.
 let mockPath = '/'
 let mockSearch = new URLSearchParams()
 let mockLocationState: unknown = null
 let mockLocationKey = 0
-// Every address pushed by navigate(), so a test reads where a click led even
-// after the screen consumed `?event=`
 let mockPushed: string[] = []
+let mockDefersNavigation = false
+let mockPendingNavigation: (() => void) | null = null
 function mockNavigate(
   to: string | number | { pathname?: string; search?: string },
   options?: { state?: unknown }
 ): void {
   if (typeof to === 'number') return
+  if (mockDefersNavigation) {
+    mockPendingNavigation = () => {
+      mockPendingNavigation = null
+      mockDefersNavigation = false
+      mockNavigate(to, options)
+      mockDefersNavigation = true
+    }
+    return
+  }
   if (typeof to === 'string') mockPushed.push(to)
   const [pathname = '', query = ''] =
     typeof to === 'string'
@@ -132,8 +130,6 @@ jest.mock('./useI18n', () => ({
   })
 }))
 
-// The frame around the room and its threads is not what is tested: the
-// conversation, the thread, their composers and their menus are the real ones
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
 }))
@@ -212,7 +208,6 @@ jest.mock('./RoomList', () => ({
   RoomList: () => <nav aria-label="Rooms" />
 }))
 
-// Whole screens on real use cases: the first test also pays for the modules
 jest.setTimeout(120_000)
 
 const ME = '@me:test'
@@ -238,21 +233,18 @@ interface Screen {
   repository: InMemoryChatRepository
 }
 
-/**
- * The room with its thread open in its window: Bob asked, Bob answered
- * « Why not », the user « I am in », which Alice has seen. `mayPost`: false
- * for a channel where only moderators post.
- */
 async function openThread({
   mayPost = true,
   levelPending = false,
   withQuote = false,
-  quoteOf = '$reply'
+  quoteOf = '$reply',
+  alias
 }: {
   mayPost?: boolean
   levelPending?: boolean
   withQuote?: boolean
   quoteOf?: string
+  alias?: string
 } = {}): Promise<Screen> {
   mockPath = `/rooms/${ROOM}`
   mockSearch = new URLSearchParams(`thread=${ROOT}`)
@@ -269,6 +261,7 @@ async function openThread({
       aRoom({
         id: ROOM,
         hasName: true,
+        ...(alias ? { alias } : {}),
         ...(mayPost ? {} : { kind: 'broadcast', postPowerLevel: 50 })
       })
     ],
@@ -323,7 +316,6 @@ async function openThread({
   const roomManagement = new InMemoryRoomManagement(ME)
   roomManagement.permissions.set(ROOM, NO_PERMISSIONS)
   if (levelPending) {
-    // The power level of the user is never answered
     roomManagement.fetchPermissions = () => new Promise(() => undefined)
   }
   roomManagement.members.set(ROOM, [
@@ -341,7 +333,6 @@ async function openThread({
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   })
-  // What LiveUpdates (mounted by App, not by RoomsScreen) does on a change
   mockLiveUpdate = () => client.invalidateQueries()
   const tree = (): ReactElement => (
     <QueryClientProvider client={client}>
@@ -363,16 +354,15 @@ async function openThread({
 let mockRerender = (): void => undefined
 let mockLiveUpdate = (): Promise<void> => Promise.resolve()
 
-/** Every read of the screen answered. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
+    mockPendingNavigation?.()
     mockRerender()
     await new Promise(resolve => setTimeout(resolve, 0))
   })
 
 beforeAll(() => {
-  // jsdom lays nothing out: every element counts as shown
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
     get(this: HTMLElement) {
@@ -398,17 +388,14 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => undefined
   Element.prototype.scrollTo = () => undefined
   globalThis.PointerEvent = MouseEvent as never
-  // jsdom has no object URLs: a waiting file shows from one
   URL.createObjectURL = () => 'blob:test'
   URL.revokeObjectURL = () => undefined
-  // jsdom has no File.arrayBuffer
   Object.defineProperty(File.prototype, 'arrayBuffer', {
     configurable: true,
     value: () => Promise.resolve(new ArrayBuffer(1))
   })
 })
 beforeEach(() => {
-  // A desktop: the list, the conversation and the windows side by side
   window.matchMedia = ((query: string) => {
     const min = /min-width:\s*([\d.]+)px/.exec(query)
     const max = /max-width:\s*([\d.]+)px/.exec(query)
@@ -426,14 +413,12 @@ beforeEach(() => {
   sessionStorage.clear()
 })
 
-// What the user sees of the thread
 const threadWindow = (): HTMLElement =>
   screen.getByRole('dialog', { name: 'chat.thread' })
 const threadTimeline = (): HTMLElement =>
   within(threadWindow()).getByRole('log', { name: 'chat.threadTimeline' })
 const threadField = (): HTMLElement =>
   within(threadWindow()).getByRole('textbox', { name: 'chat.replyInThread' })
-/** A message of the thread, by its text. */
 const threadReply = (text: string): HTMLElement => {
   const found = within(threadTimeline())
     .getAllByRole('article')
@@ -442,7 +427,6 @@ const threadReply = (text: string): HTMLElement => {
   if (!found) throw new Error(`no message « ${text} » in the thread`)
   return found
 }
-/** The « … » of a message of the thread, opened: its menu. */
 const openMenuOf = async (text: string): Promise<HTMLElement> => {
   fireEvent.click(
     within(threadReply(text)).getByRole('button', { name: 'chat.actions' })
@@ -450,7 +434,6 @@ const openMenuOf = async (text: string): Promise<HTMLElement> => {
   await settle()
   return screen.getByRole('menu')
 }
-/** The « Replying to » bar of the thread composer. */
 const replyBar = (): HTMLElement | null =>
   within(threadWindow()).queryByTestId('composer-context')
 
@@ -538,7 +521,6 @@ describe('Reply inside a thread, as in the room (D88 reversed)', () => {
     const bar = within(threadWindow()).getByTestId('composer-context')
     expect(within(bar).getByText('chat.replyingTo {"name":"Bob"}')).toBeTruthy()
     expect(within(bar).getByText('Why not')).toBeTruthy()
-    // The composer of the room answers nothing
     expect(
       screen
         .queryAllByTestId('composer-context')
@@ -577,7 +559,6 @@ describe('Reply inside a thread, as in the room (D88 reversed)', () => {
       })
     ])
     expect(repository.sentMessages).toEqual([])
-    // The reply is done: the bar is gone
     expect(replyBar()).toBeNull()
   })
 
@@ -634,7 +615,6 @@ describe('Reply inside a thread, as in the room (D88 reversed)', () => {
   })
 
   it('offers « Reply » while the power level of the user is not read yet, as the room does', async () => {
-    // Where only moderators post, the level not known yet does not hide it
     await openThread({ mayPost: false, levelPending: true })
 
     expect(
@@ -651,7 +631,6 @@ describe('Who has seen a reply of the thread (D470)', () => {
   })
 
   it('shows the avatars of the readers under the reply they read', async () => {
-    // The readers show as avatars once the user chose so (D470)
     saveDisplayPreferences({ seenStyle: 'avatars' })
     await openThread()
 
@@ -667,7 +646,6 @@ describe('Who has seen a reply of the thread (D470)', () => {
 describe('The quote of a reply, in the window of a thread', () => {
   it('goes to the root in the room when the quote is the root of the thread', async () => {
     await openThread({ withQuote: true, quoteOf: ROOT })
-    // The user moved to another room: the window of the thread stays (D3)
     mockPath = '/rooms/!other:test'
     await settle()
 
@@ -699,12 +677,10 @@ describe('Going to the room from an expanded thread (D406)', () => {
   const expandThread = async (): Promise<void> => {
     fireEvent.click(screen.getByTestId('thread-expand'))
     await settle()
-    // Expanded, the thread hides the conversation
     expect(screen.queryByRole('log', { name: 'chat.timeline' })).toBeNull()
   }
   const expectWindowBesideConversation = async (): Promise<void> => {
     await settle()
-    // The conversation shows again, the thread is its window, not folded
     expect(screen.getByRole('log', { name: 'chat.timeline' })).toBeTruthy()
     expect(
       screen.getByRole('textbox', { name: 'chat.replyInThread' })
@@ -740,7 +716,6 @@ describe('Going to the room from an expanded thread (D406)', () => {
     await openThread({ withQuote: true, quoteOf: ROOT })
     await expandThread()
 
-    // Expanded, the thread is no dialog: its own timeline is found by name
     fireEvent.click(
       within(
         screen.getByRole('log', { name: 'chat.threadTimeline' })
@@ -749,4 +724,133 @@ describe('Going to the room from an expanded thread (D406)', () => {
 
     await expectWindowBesideConversation()
   })
+})
+
+describe('Expanding the window of a thread of another room (#1809)', () => {
+  beforeEach(() => {
+    mockDefersNavigation = true
+  })
+  afterEach(() => {
+    mockDefersNavigation = false
+    mockPendingNavigation = null
+  })
+  const awayAt = async (path: string): Promise<void> => {
+    await openThread()
+    mockPath = path
+    mockSearch = new URLSearchParams()
+    await settle()
+  }
+  const expand = async (): Promise<void> => {
+    fireEvent.click(screen.getByTestId('thread-expand'))
+    await settle()
+    await settle()
+  }
+  const expectExpandedInItsRoom = (): void => {
+    expect(
+      screen.getByRole('button', { name: 'chat.shrinkThread' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'chat.thread' })).toBeNull()
+    expect(screen.queryByRole('log', { name: 'chat.timeline' })).toBeNull()
+    expect(mockPath).toBe(`/rooms/${encodeURIComponent(ROOM)}`)
+  }
+
+  it('opens the room at the root, which the conversation shows once the thread is shrunk', async () => {
+    await awayAt('/rooms/!other:test')
+
+    await expand()
+
+    expect(mockPushed.at(-1)).toBe(
+      `/rooms/${encodeURIComponent(ROOM)}?event=${encodeURIComponent(ROOT)}`
+    )
+  })
+
+  it('names the thread too from a frame of another room, for the tab its room opens in', async () => {
+    await awayAt('/embed/rooms/!other:test')
+
+    await expand()
+
+    expect(mockPushed.at(-1)).toBe(
+      `/rooms/${encodeURIComponent(ROOM)}?thread=${encodeURIComponent(ROOT)}&event=${encodeURIComponent(ROOT)}`
+    )
+  })
+
+  it('opens the room of the thread and shows the thread full screen', async () => {
+    await awayAt('/rooms/!other:test')
+
+    await expand()
+
+    expectExpandedInItsRoom()
+  })
+
+  it('does the same from a screen that is no room', async () => {
+    await awayAt('/activity')
+
+    await expand()
+
+    expectExpandedInItsRoom()
+  })
+
+  it('sends the thread back to its window, beside its room, once shrunk', async () => {
+    await awayAt('/rooms/!other:test')
+    await expand()
+
+    fireEvent.click(screen.getByRole('button', { name: 'chat.shrinkThread' }))
+    await settle()
+
+    expect(screen.getByRole('log', { name: 'chat.timeline' })).toBeTruthy()
+    expect(threadWindow()).toBeTruthy()
+  })
+})
+
+describe('Expanding the window of a thread of the room on screen (#1809)', () => {
+  const expandAt = async (path: string, alias?: string): Promise<void> => {
+    await openThread({ alias })
+    mockPath = path
+    mockSearch = new URLSearchParams()
+    await settle()
+    mockPushed = []
+    fireEvent.click(screen.getByTestId('thread-expand'))
+    await settle()
+    await settle()
+  }
+
+  it('stays on the address of the room when the room is opened by its alias', async () => {
+    await expandAt(
+      `/rooms/${encodeURIComponent('#general:test')}`,
+      '#general:test'
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'chat.shrinkThread' })
+    ).toBeTruthy()
+    expect(mockPushed).toEqual([])
+  })
+
+  it('leaves Create for the room and shows the thread full screen', async () => {
+    await expandAt(`/rooms/${ROOM}/new`)
+
+    expect(
+      screen.getByRole('button', { name: 'chat.shrinkThread' })
+    ).toBeTruthy()
+    expect(mockPath).toBe(`/rooms/${encodeURIComponent(ROOM)}`)
+  })
+
+  it.each(['/settings', '/activity'])(
+    'sends the expanded thread back to its window once the user goes to %s',
+    async path => {
+      await expandAt(`/rooms/${ROOM}`)
+      expect(
+        screen.getByRole('button', { name: 'chat.shrinkThread' })
+      ).toBeTruthy()
+
+      mockPath = path
+      await settle()
+
+      expect(
+        within(threadWindow()).getByRole('button', {
+          name: 'chat.expandThread'
+        })
+      ).toBeTruthy()
+    }
+  )
 })

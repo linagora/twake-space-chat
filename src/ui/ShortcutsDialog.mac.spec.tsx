@@ -6,11 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ShortcutsDialog } from './ShortcutsDialog'
 
-// Help › Keyboard shortcuts on a Mac (visual audit, 2026-11-20): the fixed
-// keys use the words of the platform, as the five of Settings › Shortcuts
-// do (⌘, ⌥, ⇧), never « Shift ». jsdom reports no Mac: the platform is set
-// here.
-
 jest.mock('@/ds/platform', () => ({ IS_MAC: true }))
 
 const keysShown = (): string[] =>

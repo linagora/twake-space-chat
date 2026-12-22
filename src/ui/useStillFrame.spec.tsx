@@ -4,13 +4,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { useStillFrame } from './useStillFrame'
 
-/*
- * Need (memory leak): the still frame of an animated image is an object URL
- * the hook creates. It must be revoked once it is no longer used (another
- * image, no longer still, unmounted), never while shown, and a URL the hook
- * did not create (the fallback `src`) is never revoked.
- */
-
 interface Loader {
   onload?: () => void
   onerror?: () => void
@@ -33,7 +26,16 @@ beforeEach(() => {
   class FakeImage {
     onload?: () => void
     onerror?: () => void
-    src = ''
+    crossOrigin: string | null = null
+    isCors = false
+    private current = ''
+    get src(): string {
+      return this.current
+    }
+    set src(value: string) {
+      this.current = value
+      this.isCors = this.crossOrigin !== null
+    }
     naturalWidth = 4
     naturalHeight = 4
     constructor() {
@@ -44,15 +46,30 @@ beforeEach(() => {
     value: FakeImage,
     configurable: true
   })
-  HTMLCanvasElement.prototype.getContext = ((type: string) => {
+  const tainted = new WeakSet<object>()
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    type: string
+  ) {
     contexts.push(type)
     return {
       drawImage: (...args: unknown[]) => {
+        const image = args[0] as FakeImage
+        const origin = new URL(image.src, window.location.href).origin
+        if (origin !== window.location.origin && !image.isCors) {
+          tainted.add(this)
+        }
         drawn.push(args)
       }
     }
-  }) as never
-  HTMLCanvasElement.prototype.toBlob = (cb: BlobCallback) => {
+  } as never
+  HTMLCanvasElement.prototype.toBlob = function (
+    this: HTMLCanvasElement,
+    cb: BlobCallback
+  ) {
+    if (tainted.has(this)) {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
     blobCallbacks.push(cb)
   }
   let n = 0
@@ -67,7 +84,6 @@ beforeEach(() => {
   }
 })
 
-/** Loads the pending image and gives its canvas a blob (or null). */
 function draw(blob: Blob | null = new Blob(['x'])): void {
   load()
   act(() => blobCallbacks.at(-1)?.(blob))
@@ -75,7 +91,11 @@ function draw(blob: Blob | null = new Blob(['x'])): void {
 
 function load(): void {
   act(() => {
-    loaders.at(-1)?.onload?.()
+    try {
+      loaders.at(-1)?.onload?.()
+    } catch {
+      // reported, not rethrown
+    }
   })
 }
 
@@ -177,6 +197,14 @@ describe('useStillFrame blob URLs', () => {
   it('still gives a frame when the canvas has no 2d context', () => {
     HTMLCanvasElement.prototype.getContext = (() => null) as never
     const { result } = renderHook(() => useStillFrame('a.gif', true))
+    draw()
+    expect(result.current).toBe('blob:still-1')
+  })
+
+  it('gives the still of an image of another origin (Firefox taints without CORS)', () => {
+    const src =
+      'https://matrix.example.org/_matrix/client/v1/media/download/s/gif'
+    const { result } = renderHook(() => useStillFrame(src, true))
     draw()
     expect(result.current).toBe('blob:still-1')
   })

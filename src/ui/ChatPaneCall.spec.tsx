@@ -6,10 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ChatPaneCall } from './ChatPaneCall'
 
-// The call in the room: the native view of the call, or, while the call is
-// drawn by the page of Meet in a frame (D657), the empty slot over which the
-// frame lies. Never both: two calls would join twice.
-
 let mockFrame: FrameState = 'none'
 jest.mock('./calls/useCall', () => ({
   useCallRoomId: () => 'r',

@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-02: a message with « @room » pings the reader, yet
-// « @room » did not stand out. It is drawn in orange, as a mention of the
-// reader (D823), in plain and in formatted text; it is clickable as the other
-// mentions; and the pill of a person shows « @ » before the name.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -24,7 +20,6 @@ const parseLink: NonNullable<RichTextProps['parseLink']> = href => {
 const link = (id: string, text: string): string =>
   `<a href="https://matrix.to/#/${encodeURIComponent(id)}">${text}</a>`
 
-/** The same words, once as plain text and once as formatted text. */
 const both: [string, (text: string, props?: Partial<RichTextProps>) => void][] =
   [
     [
@@ -46,7 +41,6 @@ const pills = (): string[] =>
     pill => pill.textContent
   )
 
-/** The hue of a CSS colour (#rgb, #rrggbb or rgb()), in degrees. */
 function hueOf(colour: string): number {
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(colour)?.[1]
   const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(colour)

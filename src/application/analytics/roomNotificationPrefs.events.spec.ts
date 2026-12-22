@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// « Advanced settings » of a room (Clément, 2026-11-20): every user action is
-// an event of the catalogue, documented in docs/analytics.md
 const read = (path: string): string =>
   readFileSync(join(__dirname, path), 'utf8')
 
@@ -29,8 +27,6 @@ describe('the events of the advanced settings of a room', () => {
     expect(row).toContain('`badgeEveryMessage`')
   })
 
-  // Lot D (Clément, 2026-11-20): the change also carries « Desktop
-  // notifications » and « Mobile notifications »
   it('documents Desktop and Mobile in the change', () => {
     const row =
       docs

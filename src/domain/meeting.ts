@@ -15,23 +15,15 @@ import {
 } from './meetingRecurrenceContent'
 import { parseMatrixUserId } from './roomManagement'
 
-// Its own module, which a screen loads when it announces a meeting: it brings
-// the calculation of series (RRULE), kept out of the first page.
 export { meetingMessageText } from './meetingMessageText'
 
-/** Past this, the link may be longer than a server takes: nobody is prefilled. */
 export const MAX_PREFILLED_ATTENDEES = 50
 
 export interface MeetingAttendees {
   emails: readonly string[]
-  /** The other members left out of the form. */
   missingCount: number
 }
 
-/**
- * Who a meeting of a room invites: its other people, by the first address the
- * address book has for them. A bot is nobody to invite.
- */
 export function pickAttendees(
   members: readonly { userId: string; isBot: boolean }[],
   addressBook: readonly Contact[],
@@ -49,7 +41,6 @@ export function pickAttendees(
     : { emails, missingCount: people.length - emails.length }
 }
 
-/** The page of Twake Calendar that opens its form for a new event. */
 export function newEventUrl(
   calendarUrl: string,
   emails: readonly string[]
@@ -60,65 +51,43 @@ export function newEventUrl(
   return `${calendarUrl}/newEvent${query ? `?${query}` : ''}`
 }
 
-/** A meeting of Twake Calendar, whoever it invites. */
 export interface MeetingEvent {
   uid: string
   title: string
-  /** ISO 8601; midnight UTC for an all-day event, its end excluded. */
   start: string
   end: string
   allDay: boolean
-  /** The zone the event was set in, the one its hours are given in. */
   timeZone: string
   videoConferenceUrl: string | null
-  /** The event in Calendar. */
   url: string | null
-  /** A series: start and end are those of its first occurrence. */
   recurrence?: MeetingRecurrence | null
 }
 
-/** An attendee as Calendar gives it back: by address, never sent to a room. */
 export interface CalendarAttendee {
   email: string
   name: string | null
 }
 
-/**
- * An attendee as a room is told of it: by Matrix id, null when the address
- * book did not know them, and a name; never an address, which every member
- * of the room would read.
- */
 export interface MeetingAttendee {
   userId: string | null
   name: string | null
 }
 
-/** The event Twake Calendar created, as its intent gives it back (D672). */
 export interface CreatedMeeting extends MeetingEvent {
-  /** Every attendee, the organizer too, as Calendar counts them. */
   attendees: readonly CalendarAttendee[]
 }
 
-/** The meeting a message announces (D769): its attendees by Matrix id. */
 export interface AnnouncedMeeting extends MeetingEvent {
   attendees: readonly MeetingAttendee[]
 }
 
-/** Past this, a list is a wall of avatars: any client can send one. */
 const MAX_ATTENDEES = 100
 
-/**
- * The event the intent of Calendar gives back, read as untrusted; null for
- * anything else: nothing (closed without saving), or a result of another
- * shape. Its links are kept only as web links, one line each; an attendee
- * without an address is dropped.
- */
 export function readCreatedMeeting(value: unknown): CreatedMeeting | null {
   const event = readEvent(value)
   return event && { ...event, attendees: attendeesOf(value, calendarAttendee) }
 }
 
-/** The fields every meeting has, read as untrusted; null if no meeting. */
 function readEvent(value: unknown): MeetingEvent | null {
   if (!isRecord(value)) return null
   const { title, start, end } = value
@@ -137,12 +106,6 @@ function readEvent(value: unknown): MeetingEvent | null {
   }
 }
 
-/**
- * The meeting as the room is told of it: each attendee by the Matrix id the
- * address book gives to any of their addresses, whatever its case, and a
- * name that holds no address; never the address itself. An empty book (no
- * ToM, or unreadable) names nobody by an id.
- */
 export function announceMeeting(
   meeting: CreatedMeeting,
   addressBook: readonly Contact[]
@@ -155,7 +118,6 @@ export function announceMeeting(
   const { attendees, ...event } = meeting
   return {
     ...event,
-    // Field by field: nothing else of Calendar's record goes out
     attendees: attendees.map(attendee => ({
       userId: userIdOf.get(attendee.email.toLowerCase()) ?? null,
       name: nameOf(attendee.name)
@@ -163,10 +125,8 @@ export function announceMeeting(
   }
 }
 
-/** The longest title a card shows: any client can send the key. */
 const MAX_TITLE_LENGTH = 200
 
-/** The meeting as the key of a message carries it. */
 export function toMeetingContent(meeting: AnnouncedMeeting): MeetingContent {
   return {
     uid: meeting.uid,
@@ -185,12 +145,6 @@ export function toMeetingContent(meeting: AnnouncedMeeting): MeetingContent {
   }
 }
 
-/**
- * The key of a message, read as untrusted (any member can send it); null
- * when it is no meeting. The title is cut, a meeting ends no earlier than it
- * starts, the links are web links; an attendee keeps a valid Matrix id and a
- * name without an address, at most 100 of them (none in a key of v1).
- */
 export function readMeetingContent(value: unknown): AnnouncedMeeting | null {
   if (!isRecord(value)) return null
   const meeting = readEvent({
@@ -208,11 +162,6 @@ export function readMeetingContent(value: unknown): AnnouncedMeeting | null {
     : null
 }
 
-/**
- * The date and hours of a meeting, one line, in the zone asked for (the
- * message: the meeting's own; the card: the reader's); the one day of an
- * all-day meeting, never its hours.
- */
 export function meetingWhen(
   meeting: Pick<MeetingEvent, 'start' | 'end' | 'allDay'>,
   lang: string,
@@ -223,7 +172,6 @@ export function meetingWhen(
   return meeting.allDay
     ? allDayRange(lang, start, end)
     : new Intl.DateTimeFormat(lang, {
-        // `dateStyle`/`timeStyle` refuse `timeZoneName`: the fields, then
         weekday: 'long',
         year: 'numeric',
         month: 'long',
@@ -237,15 +185,6 @@ export function meetingWhen(
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/**
- * What the card of a meeting says of when it is (design « B modified »): a
- * short line « Samedi 21 nov. · 10:00 – 11:00 » (weekday, day, short month,
- * no year, the hours in `timeZone`, that of the reader), and that zone on a
- * line of its own: `zone` is its offset on the day of the meeting
- * (« UTC+1 »); the screen adds the city (`zoneCity`) in its own words.
- * An all-day meeting gives its days and no zone. The text of the message
- * stays `meetingWhen`.
- */
 export function meetingCardWhen(
   meeting: Pick<MeetingEvent, 'start' | 'end' | 'allDay'>,
   lang: string,
@@ -280,10 +219,6 @@ export function meetingCardWhen(
   }
 }
 
-/**
- * The month and day of the date tile of a meeting: the day it starts for the
- * reader (`timeZone`), an all-day meeting read in UTC, the same everywhere.
- */
 export function meetingTile(
   meeting: Pick<MeetingEvent, 'start' | 'allDay'>,
   lang: string,
@@ -302,7 +237,6 @@ function capitalized(text: string): string {
   return text.charAt(0).toLocaleUpperCase() + text.slice(1)
 }
 
-/** « UTC+1 » (« GMT » at zero) of the zone at `at`. */
 function zoneOffset(lang: string, timeZone: string, at: Date): string {
   return (
     new Intl.DateTimeFormat(lang, {
@@ -315,11 +249,6 @@ function zoneOffset(lang: string, timeZone: string, at: Date): string {
   )
 }
 
-/**
- * The city of an IANA zone: its last segment, `_` as a space
- * (`America/New_York`: « New York »); null for a zone with none (`UTC`,
- * `Etc/GMT+2`).
- */
 export function zoneCity(timeZone: string): string | null {
   const [area, ...rest] = timeZone.split('/')
   return rest.length === 0 || area === 'Etc'
@@ -327,11 +256,6 @@ export function zoneCity(timeZone: string): string | null {
     : (rest.at(-1) ?? '').replaceAll('_', ' ')
 }
 
-/**
- * The days of an all-day event, the same everywhere: read in UTC, where
- * Calendar puts them at midnight, its end excluded (RFC 5545): one day reads
- * as a single date.
- */
 function allDayRange(lang: string, start: Date, end: Date): string {
   const lastDay = new Date(Math.max(start.getTime(), end.getTime() - DAY_MS))
   return new Intl.DateTimeFormat(lang, {
@@ -340,7 +264,6 @@ function allDayRange(lang: string, start: Date, end: Date): string {
   }).formatRange(start, lastDay)
 }
 
-/** The zone if `Intl` knows it (it throws on an empty or unknown one). */
 export function knownZone(timeZone: string): string | null {
   try {
     new Intl.DateTimeFormat(undefined, { timeZone })
@@ -350,24 +273,18 @@ export function knownZone(timeZone: string): string | null {
   }
 }
 
-/**
- * The attendees of a record, the first 100, each read by `read` (null:
- * dropped); none when it lists none.
- */
 function attendeesOf<T>(
   value: unknown,
   read: (attendee: Record<string, unknown>) => T | null
 ): T[] {
   const list: unknown = isRecord(value) ? value.attendees : null
   if (!Array.isArray(list)) return []
-  // Cut first: any client can send a list of any length
   return list.slice(0, MAX_ATTENDEES).flatMap((attendee: unknown) => {
     const read_ = isRecord(attendee) ? read(attendee) : null
     return read_ === null ? [] : [read_]
   })
 }
 
-/** An attendee of Calendar: kept only with an address. */
 function calendarAttendee(
   attendee: Record<string, unknown>
 ): CalendarAttendee | null {
@@ -377,7 +294,6 @@ function calendarAttendee(
     : null
 }
 
-/** An attendee of the key: its Matrix id if valid, its name, nothing else. */
 function announcedAttendee(attendee: Record<string, unknown>): MeetingAttendee {
   const userId = attendee.user_id
   return {

@@ -1,10 +1,8 @@
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type WebPushSubscription } from '@/domain/webPush'
 
-/** Served from `public/`, at the root so that its scope is the whole app. */
 const WORKER_URL = '/push-sw.js'
 
-/** The bytes of a base64url string, as the push service wants the key. */
 function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/')
   const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))
@@ -30,10 +28,6 @@ function describe(subscription: PushSubscription): WebPushSubscription {
 const isSupported = (): boolean =>
   'serviceWorker' in navigator && 'PushManager' in window
 
-/**
- * The Push API. The service worker `push-sw.js` shows the notification of a
- * push while the tab is closed (D22).
- */
 export class BrowserPushSubscriber implements PushSubscriber {
   async fetch(): Promise<WebPushSubscription | null> {
     if (!isSupported()) return null
@@ -44,7 +38,6 @@ export class BrowserPushSubscriber implements PushSubscriber {
 
   async subscribe(vapidPublicKey: string): Promise<WebPushSubscription> {
     if (!isSupported()) throw new Error('push is not supported')
-    // The worker and the script it imports change together: never a stale one
     await navigator.serviceWorker.register(WORKER_URL, {
       scope: '/',
       updateViaCache: 'none'

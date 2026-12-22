@@ -21,11 +21,6 @@ import { tomRequest } from './tomRequest'
 const SEARCH_FIELDS = ['uid', 'mobile', 'mail', 'cn', 'displayName']
 const SEARCH_LIMIT = 30
 
-/**
- * The people of the organisation, from the ToM server (the endpoints are the
- * ones of twake-on-matrix, DECISION.md D11). ToM takes the Matrix access token
- * of the user as a bearer token.
- */
 export class TomDirectory implements Directory {
   readonly #baseUrl: string
   readonly #getAuthorizationHeader: () => string
@@ -65,14 +60,12 @@ export class TomDirectory implements Directory {
     }
   }
 
-  /** Fails rather than answers empty: an outage is not an empty book. */
   async fetchAddressBook(): Promise<readonly Contact[]> {
     const response = await this.#request('/_twake/addressbook')
     if (!response.ok) throw new Error(`ToM answered ${String(response.status)}`)
     return parseAddressBook(await response.json())
   }
 
-  /** Fails rather than answers empty: the names kept stay when ToM is down. */
   async fetchOwnContacts(): Promise<readonly Contact[]> {
     const response = await this.#request('/_twake/addressbook?personal=true')
     if (!response.ok) throw new Error(`ToM answered ${String(response.status)}`)
@@ -158,7 +151,6 @@ export class TomDirectory implements Directory {
         body: { contact, medium }
       })
       if (response.ok) return { ok: true }
-      // ToM answers 400 « Invitations are not enabled » when the switch is off
       return {
         ok: false,
         error:

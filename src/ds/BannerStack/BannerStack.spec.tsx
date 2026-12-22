@@ -58,7 +58,6 @@ describe('BannerStack', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalledTimes(1)
 
-    // Its owner drops it
     rerender(<BannerStack items={[item('contact', 3)]} {...labels} />)
     expect(screen.getByTestId('contact')).not.toBeNull()
     expect(screen.queryByTestId('banner-stack-position')).toBeNull()

@@ -4,12 +4,6 @@ import { CallSurface } from './calls/CallSurface'
 import { detachCall } from './calls/callPlacement'
 import { useChatApp } from './chatAppContext'
 
-/**
- * The call of the room, in its place of the CallLayout; nothing without one.
- * A room without a call mounts no call view (its own chunk).
- *
- * Used by: ChatPane (the `call` of its CallLayout).
- */
 export function ChatPaneCall({
   roomId,
   isInCall,

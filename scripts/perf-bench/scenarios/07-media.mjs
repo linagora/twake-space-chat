@@ -1,6 +1,3 @@
-// Media: the images, videos and files of « Perf media » (read only: 40 photos
-// in albums, 6 videos, 6 PDF files, 20 links), the viewer, the players. What
-// is sent (an audio file, a code block) goes to « Perf write C » alone.
 import { APP } from '../lib.mjs'
 import { call, login, room, roomsByName } from '../matrix.mjs'
 
@@ -10,10 +7,6 @@ const WRITE = 'Perf write C'
 const TONE = new URL('../../../e2e/fixtures/tone.wav', import.meta.url).pathname
 const PHOTOS = '[data-testid="timeline"] [data-testid="image-preview"] img'
 
-/**
- * Times `act` until the first image of `css` is decoded, and until every one
- * of them on screen is (three frames in a row). Both from the click.
- */
 async function measureImages(
   ctx,
   act,
@@ -86,7 +79,6 @@ async function measureImages(
 }
 
 let media
-/** The ids of the room and of the first event whose body is `body` (read through the API once). */
 async function eventOf(body) {
   if (!media) {
     const token = await login('perf')
@@ -114,7 +106,6 @@ async function eventOf(body) {
   return { roomId: media.roomId, eventId: media.found.get(body) }
 }
 
-/** « Perf media » opened on the message with `body` (far above the photos), unmeasured. */
 async function jumpTo(ctx, body) {
   const { roomId, eventId } = await eventOf(body)
   await ctx.page.goto(
@@ -124,7 +115,6 @@ async function jumpTo(ctx, body) {
   await ctx.settle()
 }
 
-/** Times `act` (a key) until the picture of the viewer is another one, decoded. */
 async function measureSwap(ctx, act, timeout = 15_000) {
   await ctx.page.evaluate(timeout => {
     const picture = () =>
@@ -162,7 +152,6 @@ async function measureSwap(ctx, act, timeout = 15_000) {
 const row = (ctx, name) => ctx.roomRow(name)
 const viewer = ctx => ctx.page.getByTestId('image-viewer')
 
-/** Opens the viewer on the newest photo, unmeasured. */
 async function openViewer(ctx) {
   await ctx.openRoom(MEDIA)
   await ctx.page.getByTestId('image-preview').last().click()
@@ -178,7 +167,6 @@ const closeViewer = async ctx => {
   await viewer(ctx).waitFor({ state: 'detached' })
 }
 
-/** A file of the room: the nth chip / video of the timeline, scrolled to. */
 const pick = async (ctx, testId, name) => {
   const target = ctx.page.getByTestId(testId).filter({ hasText: name }).first()
   await target.scrollIntoViewIfNeeded()
@@ -271,14 +259,12 @@ export const scenarios = [
     }
   },
 
-  // Videos
   {
     group: GROUP,
     name: 'Jump to the videos of the room (link to a message): video boxes shown',
     async prepare(ctx) {
       await ctx.openRoom(MEDIA)
     },
-    // One evaluate: the route change and the clock are in the page
     run: async ctx => {
       const { roomId, eventId } = await eventOf('0-clip.mp4')
       const ms = await ctx.page.evaluate(
@@ -357,7 +343,6 @@ export const scenarios = [
     }
   },
 
-  // Files
   {
     group: GROUP,
     name: 'Open a PDF in the PDF viewer (click on the file → page frame shown)',
@@ -383,7 +368,6 @@ export const scenarios = [
     skip: 'a download does not show in the page: no measure that is not the driver round trip'
   },
 
-  // Audio, code block (sent in « Perf write C »)
   {
     group: GROUP,
     name: 'Audio file: play (click → playing)',

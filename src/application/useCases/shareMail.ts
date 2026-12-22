@@ -12,12 +12,10 @@ import {
   type StartDirectChatError
 } from './roomManagement'
 
-/** Where the e-mail goes: a room of the user, or the direct chat with a person. */
 export type MailShareTarget = { roomId: string } | { userId: string }
 
 export type ShareMailError = StartDirectChatError | SendMessageError
 
-/** What Twake Mail is given back: the room, the message and its link in Chat. */
 export type ShareMailResult =
   | { ok: true; roomId: string; eventId: string; url: string }
   | { ok: false; error: ShareMailError }
@@ -26,16 +24,10 @@ export type ShareMail = (request: {
   share: MailShare
   target: MailShareTarget
   comment: string
-  /** The origin of Chat, for the permalink. */
   origin: string
   input: InputMethod
 }) => Promise<ShareMailResult>
 
-/**
- * Posts an e-mail of Twake Mail in a room (the direct chat with a person is
- * made first when there is none): one message, the comment then the quote.
- * Tracks the share with its room, never the e-mail.
- */
 export function makeShareMail({
   messageSender,
   startDirectChat,
@@ -75,11 +67,6 @@ export function makeShareMail({
   }
 }
 
-/**
- * The person of Chat whose e-mail is the one of the sender, or null: ToM
- * matches loosely, so only an e-mail equal to it (whatever its case) counts;
- * null too when ToM does not answer, and the screen lists the rooms alone.
- */
 export function makeFindMailSender({
   directory
 }: {

@@ -1,6 +1,3 @@
-// Local design system: a request shown in the conversation, below its
-// messages (an assistant asked into the room), with its explanation and the
-// answers when the reader has one to give. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
@@ -15,7 +12,6 @@ export function RequestCard({
   icon: ReactNode
   title: string
   help: string
-  /** The answers of the reader, none when they wait for others. */
   actions?: ReactNode
   testId: string
 }): ReactElement {

@@ -14,27 +14,6 @@ import {
   readMembers
 } from './roomMembers'
 
-// Issue #1361 (twake-frontperf, 2026-11-20): `GET /rooms/{id}/members` had no
-// time limit and the SDK memoises the promise of `loadMembersIfNeeded` until
-// it fails: one request held by the network kept the Members tab empty, then
-// every later opening awaited the same promise, after the network was back.
-//
-// The need, as Clément decided after the review of the branch (2026-11-28):
-// - the members request gives up after the time limit of the adapters
-//   (REQUEST_TIMEOUT_MS); a failed or timed-out load is not kept: the next
-//   load asks the server again and gets the members;
-// - by DEFAULT, a failed or timed-out load gives the members already known,
-//   as on origin/main: the ~20 screens and use cases that read the members
-//   (room info, mentions, calls, search, profile, bans, follow requests…)
-//   never go empty because /members failed;
-// - STRICT (`{ strict: true }`, the Members tab alone) rejects instead, so
-//   that the tab says it could not load and offers « Retry »; strict never
-//   reports a partial list as complete;
-// - loads of one room at the same time share one /members request.
-//
-// Only the network is faked: a real client of the SDK, a real room loaded
-// lazily as sliding sync loads it, and `fetchFn` answering `/members`.
-
 const HOMESERVER = 'https://matrix.twake.app'
 const ROOM = '!r:t'
 const ALICE = '@alice:t'
@@ -55,7 +34,6 @@ const memberEvent = (
   content: { membership, displayname: userId.slice(1, 4) }
 })
 
-/** A request the network holds: it ends only when its caller aborts it. */
 const held = (init?: RequestInit): Promise<Response> =>
   new Promise((_resolve, reject) => {
     init?.signal?.addEventListener('abort', () => {
@@ -73,10 +51,6 @@ const answer = (status: number, body: unknown): Promise<Response> =>
 
 type Server = (init?: RequestInit) => Promise<Response>
 
-/**
- * Alice's client and room, where only Alice is known yet; `/members` is
- * answered by the servers given, one per request, the last one repeated.
- */
 async function aliceIn(...servers: Server[]): Promise<{
   client: MatrixClient
   room: Room
@@ -107,7 +81,6 @@ async function aliceIn(...servers: Server[]): Promise<{
   return { client, room, membersRequests: () => requests }
 }
 
-/** The full list: Bob joined, Carol banned, Dan knocking. */
 const everyone = (): Promise<Response> =>
   answer(200, {
     chunk: [
@@ -121,7 +94,6 @@ const everyone = (): Promise<Response> =>
 const refused = (): Promise<Response> =>
   answer(503, { errcode: 'M_UNKNOWN', error: 'Service unavailable' })
 
-/** A refusal that arrives `ms` after the request. */
 const refusedAfter =
   (ms: number): Server =>
   () =>
@@ -131,7 +103,6 @@ const refusedAfter =
       }, ms)
     })
 
-/** The full list, answered `ms` after the request. */
 const everyoneAfter =
   (ms: number): Server =>
   () =>
@@ -144,10 +115,6 @@ const everyoneAfter =
 const idsOf = (members: readonly { userId: string }[]): string[] =>
   members.map(member => member.userId).sort()
 
-/**
- * Watches a load from now on: `outcome()` says how it ended, or `pending`
- * while it has not.
- */
 function watch(load: Promise<unknown>): { outcome: () => string } {
   let state = 'pending'
   void (async () => {
@@ -349,9 +316,6 @@ describe('loads of one room at the same time (#1361)', () => {
     expect(membersRequests()).toBe(1)
   })
 
-  // The race the review found (2026-11-28): one load fails while another of
-  // the same room is still waiting for its answer; that answer, a success,
-  // must not be dropped and the members already known reported as all.
   it('never gives a strict load the members already known as all when a load at the same time failed first', async () => {
     const { client } = await aliceIn(refused, everyoneAfter(1_000), everyone)
 
@@ -366,7 +330,6 @@ describe('loads of one room at the same time (#1361)', () => {
       result.status === 'fulfilled' ? idsOf(result.value).join() : 'rejected'
     )
 
-    // Each load either says it failed or gives every member
     for (const outcome of outcomes)
       expect(['rejected', [ALICE, BOB].join()]).toContain(outcome)
   })
@@ -387,7 +350,6 @@ describe('loads of one room at the same time (#1361)', () => {
     await jest.advanceTimersByTimeAsync(0)
     expect(idsOf(await again)).toEqual([ALICE, BOB])
 
-    // The success is kept: the room is loaded, nothing to ask again
     const after = readMembers(client, ROOM, { strict: true })
     await jest.advanceTimersByTimeAsync(0)
     expect(idsOf(await after)).toEqual([ALICE, BOB])

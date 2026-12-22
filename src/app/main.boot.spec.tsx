@@ -1,18 +1,10 @@
 /** @jest-environment jsdom */
-// The start of the page, `main.tsx`, run as the browser runs it once
-// `/.env.js` has set the runtime configuration on `window`.
-// - #1365: the Sentry chunk is asked for only with a DSN; with one it is
-//   still asked beside /config.json, not after it (D530).
-// - #1360: a /config.json that never answers ends, within a time limit, on
-//   a screen that says something and offers a way out, never a blank page.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type * as TestingLibrary from '@testing-library/react'
 import ts from 'typescript'
 
-// Every test starts the page afresh (its modules too, so that the Sentry
-// chunk counts per page load): Testing Library is taken with the same React
 let testing: typeof TestingLibrary
 const act = (callback: () => Promise<void>): Promise<void> =>
   testing.act(callback)
@@ -23,10 +15,10 @@ const fireEvent = {
   click: (element: Element): boolean => testing.fireEvent.click(element)
 }
 
-// What the page needs and jsdom does not have, or what is not looked at
 jest.mock('@linagora/twake-css/dist/utils.css', () => ({}))
 jest.mock('./embedSignIn', () => ({
   isEmbedded: () => false,
+  isSpaceEmbed: () => false,
   relayEmbedCallback: () => false
 }))
 jest.mock('./twakeSpace', () => ({
@@ -39,10 +31,7 @@ jest.mock('./session', () => ({
 jest.mock('@/ui/App', () => ({
   App: () => <p>The app started</p>
 }))
-// The Sentry chunk: counts how often the page asked for it
 let mockSentryChunkLoads = 0
-// A chunk that never arrives (a CDN that hangs): the module is a thenable
-// that never settles, so `import()` of it never resolves
 let mockSentryChunkHangs = false
 jest.mock('@/adapters/sentry/SentryReporting', () => {
   mockSentryChunkLoads += 1
@@ -58,9 +47,6 @@ jest.mock('@/adapters/sentry/SentryReporting', () => {
   }
 })
 
-// main.tsx awaits at its top level, which the CommonJS of Jest cannot
-// load: it is transpiled here and run as an async function, with the
-// require of this spec (its mocks, the same folder as main.tsx)
 const MAIN = ts.transpileModule(
   readFileSync(join(__dirname, 'main.tsx'), 'utf8'),
   {
@@ -73,7 +59,6 @@ const MAIN = ts.transpileModule(
   }
 ).outputText
 
-/** Starts the page; resolves when main.tsx has run to its end. */
 function startPage(): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- runs main.tsx
   const run = new Function(
@@ -95,13 +80,11 @@ interface ConfigRequests {
   answer: (body: object) => void
 }
 
-/** A /config.json that answers when told to, or never. */
 function serveConfig(): ConfigRequests {
   const pending: ((response: Response) => void)[] = []
   let count = 0
   globalThis.fetch = jest.fn(
     (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      // jsdom has neither Request nor Response
       const url =
         typeof input === 'string'
           ? input
@@ -141,15 +124,12 @@ const flush = (): Promise<void> =>
 
 beforeEach(() => {
   jest.resetModules()
-  // The pure entry: it adds no hooks from inside a test
   testing = jest.requireActual<typeof TestingLibrary>(
     '@testing-library/react/pure'
   )
   mockSentryChunkLoads = 0
   mockSentryChunkHangs = false
   document.body.innerHTML = '<div id="root"></div>'
-  // jsdom has no matchMedia, which the theme reads (as src/test/motion.ts
-  // does: src/app/ specs may not import src/test/)
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -182,7 +162,6 @@ describe('main.tsx, the Sentry chunk (#1365, updates D530)', () => {
     const started = startPage()
     await flush()
 
-    // Beside config.json, not after it (D530)
     expect(config.count()).toBe(1)
     expect(mockSentryChunkLoads).toBe(1)
     config.answer({})
@@ -199,7 +178,6 @@ describe('main.tsx, « Retry » while it waits again (#1360)', () => {
     jest.useRealTimers()
   })
 
-  /** Reaches the Retry screen, then presses « Retry »; config stays silent. */
   async function retryOnce(): Promise<void> {
     serveConfig()
     void startPage()
@@ -217,7 +195,6 @@ describe('main.tsx, « Retry » while it waits again (#1360)', () => {
 
     const root = document.getElementById('root')
     expect(root?.textContent.trim()).not.toBe('')
-    // A status with a name, or the button turned busy and disabled
     const status =
       screen.queryByRole('progressbar') ?? screen.queryByRole('status')
     const button = screen.queryByRole('button', { name: /retry/i })

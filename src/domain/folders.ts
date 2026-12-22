@@ -1,7 +1,6 @@
 import { BOT_ID_PATTERN } from './botCommand'
 import { type Room } from './room'
 
-/** The kinds of chats a folder takes in by itself (Telegram « Chat types »). */
 export type FolderChatType = 'direct' | 'group' | 'broadcast' | 'bot'
 
 export const FOLDER_CHAT_TYPES: readonly FolderChatType[] = [
@@ -11,14 +10,9 @@ export const FOLDER_CHAT_TYPES: readonly FolderChatType[] = [
   'bot'
 ]
 
-/**
- * The filters the chat list always had (D187), folders like the others
- * (D354): ordered, renamed, hidden. « All » is none of them, always first.
- */
 export type BuiltinFolder =
   'unread' | 'broadcasts' | 'directs' | 'spaces' | 'favourites'
 
-/** In the order of the chips before any folder is moved. */
 export const BUILTIN_FOLDERS: readonly BuiltinFolder[] = [
   'unread',
   'broadcasts',
@@ -27,28 +21,16 @@ export const BUILTIN_FOLDERS: readonly BuiltinFolder[] = [
   'favourites'
 ]
 
-/**
- * A folder of the user (D237, D348). Its chats picked one by one are the
- * `u.<name>` tags of the rooms; the rest is in the account data
- * (`app.twake.chat.folders`), in the order of the list: the kinds of chats it
- * takes in, the chats kept out, an emoji and a colour.
- */
 export interface Folder {
-  /** For a built-in, the name the user gave it; empty for its own. */
   name: string
-  /** A built-in filter (D354): its rule is its own, not `include`. */
   builtin?: BuiltinFolder
-  /** A built-in the user deleted; it comes back by « Recommended ». */
   hidden?: true
   emoji?: string
-  /** A colour of the Drive palette (`COLORS` of twake-mui), `#rrggbb`. */
   color?: string
   include: readonly FolderChatType[]
-  /** Room ids kept out, whatever the tags and the kinds say. */
   exclude: readonly string[]
 }
 
-/** The part of a room list entry a folder reads. */
 interface Fileable {
   room: Pick<Room, 'id' | 'kind' | 'isSpace' | 'isPage' | 'directUserId'>
   folders?: readonly string[]
@@ -64,7 +46,6 @@ const looks = (emoji: unknown, color: unknown): Partial<Folder> => ({
   ...(isString(color) && /^#[0-9a-f]{6}$/i.test(color) ? { color } : {})
 })
 
-/** The folders of the account data, whatever a client wrote there. */
 export function readFolders(content: unknown): Folder[] {
   const list: unknown = (content as { folders?: unknown } | null)?.folders
   if (!Array.isArray(list)) return []
@@ -102,7 +83,6 @@ export function readFolders(content: unknown): Folder[] {
   })
 }
 
-/** The content written back, without the empty parts. */
 export function writeFolders(folders: readonly Folder[]): {
   folders: object[]
 } {
@@ -129,10 +109,6 @@ export function writeFolders(folders: readonly Folder[]): {
   }
 }
 
-/**
- * What is saved: the folders shown, in their order, then the built-ins not
- * among them, hidden (D354). A built-in the account data does not know shows.
- */
 export function withHiddenBuiltins(folders: readonly Folder[]): Folder[] {
   const shown = folders.filter(folder => !folder.hidden)
   return [
@@ -149,12 +125,6 @@ export function withHiddenBuiltins(folders: readonly Folder[]): Folder[] {
   ]
 }
 
-/**
- * The folders shown, in their order: the built-ins the account data does not
- * know first, as the chips were before (D354), then those of the account
- * data but the hidden ones, then those only the tags know (a folder made
- * before D348, or by another client), by name.
- */
 export function listFolders(
   saved: readonly Folder[],
   entries: readonly Fileable[]
@@ -175,7 +145,6 @@ export function listFolders(
   ]
 }
 
-/** The kind of a chat for the folders; a space is in none (D237). */
 export function folderChatTypeOf(
   room: Fileable['room']
 ): FolderChatType | null {
@@ -183,28 +152,18 @@ export function folderChatTypeOf(
   if (room.kind === 'direct') {
     return BOT_ID_PATTERN.test(room.directUserId ?? '') ? 'bot' : 'direct'
   }
-  // A Broadcast (D90) or a channel where only moderators post (D109)
   if (room.isPage === true || room.kind === 'broadcast') return 'broadcast'
   return 'group'
 }
 
-/**
- * Whether the folder holds the chat, evaluated at each read: a new direct
- * chat lands in a folder of direct chats by itself. Kept out wins, then
- * picked one by one (its tag), then its kind.
- */
 export function isInFolder(entry: Fileable, folder: Folder): boolean {
-  if (folder.builtin) return false // its rule is `isInView`
+  if (folder.builtin) return false
   if (entry.room.isSpace || folder.exclude.includes(entry.room.id)) return false
   if (entry.folders?.includes(folder.name)) return true
   const type = folderChatTypeOf(entry.room)
   return type !== null && folder.include.includes(type)
 }
 
-/**
- * The « Recommended » list has one folder per kind of chat, offered while no
- * folder takes in exactly that kind.
- */
 export function isRecommendationTaken(
   type: FolderChatType,
   folders: readonly Folder[]

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
+import { reportDiagnostic } from '@/app/errorReporting'
 import { isGif, type Attachment } from '@/domain/attachment'
 import {
   ImageViewer,
@@ -12,7 +13,11 @@ import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'
 import { downloadAttachment } from './downloadAttachment'
 import { sharedContentQuery } from './queries'
-import { useAttachmentPreview, useVideoPoster } from './useAttachmentPreview'
+import {
+  useAttachmentPreviewResult,
+  useVideoPoster,
+  type PreviewFailure
+} from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 
 interface GalleryImage {
@@ -20,20 +25,6 @@ interface GalleryImage {
   attachment: Attachment
 }
 
-/**
- * The media viewer of a room: it steps through the images and videos of
- * this room only, oldest first, as an album reads: « 1 of 5 » is the oldest
- * and → goes to the next newer one. Those it knows are the messages the
- * client holds.
- *
- * How it works: the list comes from the shared-content query of the room
- * (TanStack Query); the shown item is an id in state, so a step never
- * remounts the dialog. A video streams first (unencrypted room), then plays
- * its downloaded file once the stream fails, and says it cannot be played
- * when that fails too (D587): it never turns into a file to download.
- *
- * Used by: MessageItem, SharedContent (both through lazyPanels).
- */
 export function RoomImageViewer({
   roomId,
   start,
@@ -42,7 +33,6 @@ export function RoomImageViewer({
 }: {
   roomId: string
   start: GalleryImage
-  /** What the image of `start` says, when the message has a caption. */
   alt?: string
   onClose: () => void
 }): ReactElement {
@@ -84,11 +74,6 @@ export function RoomImageViewer({
   )
 }
 
-/**
- * The images and videos of the room, oldest first (the Media tab lists the
- * newest first), without the GIFs of a room that has them off (D146). The
- * one opened is always there, even before the list is.
- */
 function galleryOf(
   media: GalleryImage[],
   start: GalleryImage,
@@ -100,25 +85,15 @@ function galleryOf(
   return items
 }
 
-/**
- * How far a video fell back: its stream failed (it plays its file), its
- * file failed (it plays nothing). Only the stream changes the query key: a
- * file judged unplayable is never downloaded again.
- */
 interface Fallback {
   isStreamOff: boolean
   isUnplayable: boolean
 }
 const NO_FALLBACK: Fallback = { isStreamOff: false, isUnplayable: false }
 
-/** A downloaded file (a blob URL), not the stream of the homeserver. */
 const isFile = (src: string | null | undefined): boolean =>
   src?.startsWith('blob:') === true
 
-/**
- * The arrows of the viewer, absent for a lone item: older to the left.
- * Each step is tracked (`attachment_stepped`).
- */
 function useGallerySteps(
   roomId: string,
   images: GalleryImage[],
@@ -155,7 +130,6 @@ function useGallerySteps(
   }
 }
 
-/** The video goes on in the corner player, from where it is now (D394). */
 function foldToCorner(
   src: string,
   attachment: Attachment,
@@ -173,45 +147,82 @@ function foldToCorner(
   })
 }
 
-/**
- * Whether the viewer skips the stream URL. An image is always a blob here,
- * never the media URL of the homeserver: its token comes from the service
- * worker, which « Save image as… » bypasses and would save the JSON error
- * (#1254). A video keeps its stream until it fails.
- */
 function isStreamOff(attachment: Attachment, fallback: Fallback): boolean {
   return fallback.isStreamOff || attachment.kind === 'image'
 }
 
-/**
- * The file of the item shown and, for a video, how it plays: its stream
- * first, its downloaded file once the stream fails, then « cannot be played
- * here » once that fails too (D587). What failed is kept by message id, so
- * each item has its own fallback without an Effect to reset it.
- */
+function reportUnplayable(
+  mimeType: string,
+  operation: 'play' | 'download',
+  failure?: { code?: number; message?: string },
+  errorClass = failure?.code !== undefined
+    ? `MEDIA_ERR_${String(failure.code)}`
+    : undefined
+): void {
+  // Never the file name: it is the user's content.
+  const detail = [failure?.message, mimeType].filter(Boolean)
+  reportDiagnostic(
+    new Error(`video ${operation} failed: ${detail.join(' ')}`),
+    {
+      area: 'video',
+      operation,
+      ...(errorClass !== undefined && { cause: { errorClass } })
+    }
+  )
+}
+
+function useReportFailedDownload(
+  failure: PreviewFailure | undefined,
+  attachment: Attachment
+): void {
+  // Keyed on the mime type, not the attachment: the shared list may hand the
+  // viewer an equal copy, which must not report the same failure again.
+  const { mimeType, kind } = attachment
+  useEffect(() => {
+    if (failure && kind === 'video') {
+      reportUnplayable(mimeType, 'download', undefined, failure)
+    }
+  }, [failure, kind, mimeType])
+}
+
+/** Logs and reports a playback failure, and returns the fallback to try next. */
+function nextFallback(
+  src: string | null | undefined,
+  attachment: Attachment,
+  player: HTMLVideoElement,
+  fallback: Fallback
+): Fallback {
+  console.warn('[video] playback failed', {
+    code: player.error?.code,
+    message: player.error?.message,
+    stream: !isFile(src)
+  })
+  if (!isFile(src)) return { isStreamOff: true, isUnplayable: false }
+  reportUnplayable(attachment.mimeType, 'play', player.error ?? undefined)
+  return { ...fallback, isUnplayable: true }
+}
+
 function useShownMedia(
   roomId: string,
   item: GalleryImage,
   onClose: () => void
 ): Pick<ImageViewerProps, 'src' | 'video'> {
   const { t } = useI18n()
-  // How far each video of this viewer fell back, by message id
   const [failures, setFailures] = useState<Record<string, Fallback>>({})
   const fallback = failures[item.messageId] ?? NO_FALLBACK
-  const src = useAttachmentPreview(
+  const { src, failure } = useAttachmentPreviewResult(
     roomId,
     item.messageId,
     item.attachment,
     true,
     isStreamOff(item.attachment, fallback)
   )
-  // The still of the timeline bubble, same query: usually already cached
   const poster = useVideoPoster(roomId, item.messageId, item.attachment)
+  useReportFailedDownload(failure, item.attachment)
   if (item.attachment.kind !== 'video') return { src, video: undefined }
   return {
     src,
     video: {
-      // Null is a file that did not download; undefined still loads
       unplayableLabel:
         src === null || fallback.isUnplayable
           ? t('chat.videoUnplayable')
@@ -219,18 +230,9 @@ function useShownMedia(
       poster,
       compactLabel: t('chat.videoPlayer.compact'),
       onError: player => {
-        // The MediaError code tells a codec (3, 4) from the network (2)
-        console.warn('[video] playback failed', {
-          code: player.error?.code,
-          message: player.error?.message,
-          stream: !isFile(src)
-        })
-        // A failed stream falls back to the file, a failed file stops there
         setFailures({
           ...failures,
-          [item.messageId]: isFile(src)
-            ? { ...fallback, isUnplayable: true }
-            : { isStreamOff: true, isUnplayable: false }
+          [item.messageId]: nextFallback(src, item.attachment, player, fallback)
         })
       },
       onCompact: player => {

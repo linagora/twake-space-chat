@@ -6,21 +6,6 @@ import { type ChatView } from '@/application/useCases/fetchChatView'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 
-/**
- * A view far back, after a jump to a pin or a link: the pages below it as
- * the reader goes down, and the way back to the latest messages.
- *
- * How it works: a TanStack Query mutation calls `loadNewerMessages` from the
- * anchor (the message jumped to), then invalidates the views of the room,
- * which read again. A list that does not fill the screen gets no scroll, so
- * an Effect asks for the next page by itself; the reader's scroll asks
- * through `loadNewer`. Once the view of the anchor reaches the latest
- * messages (it met them, or the message could not be found and the latest
- * view came instead), it is put in the cache as the latest view, so that no
- * older copy of it shows in between, and `onDrop` lets the anchor go.
- *
- * Used by: useTimelineHistory.
- */
 export function useFarBack({
   roomId,
   view,
@@ -31,17 +16,12 @@ export function useFarBack({
 }: {
   roomId: string
   view: ChatView | null | undefined
-  /** The message far back the view is around; none: the latest view. */
   anchorEventId: string | null | undefined
-  /** The view of a new anchor is on its way: the previous one shows. */
   isJumping: boolean | undefined
   scroller: RefObject<HTMLDivElement | null>
-  /** The view of the anchor reaches the latest messages. */
   onDrop: () => void
 }): {
-  /** The view stops short of the latest messages. */
   isDetached: boolean
-  /** Asks for the next page below, unless one is coming or there is none. */
   loadNewer: () => void
 } {
   const isDetached = Boolean(view?.hasNewerMessages)
@@ -55,11 +35,6 @@ export function useFarBack({
   return { isDetached, loadNewer }
 }
 
-/**
- * The pages below `from` (the anchor of a view far back; null: none to
- * read): by itself while the list does not fill the screen, else on a call
- * of the function returned.
- */
 function useNewerPages(
   roomId: string,
   from: string | null | undefined,
@@ -75,15 +50,9 @@ function useNewerPages(
       })
     }
   })
-  // One page at a time
   const next = isPending ? null : from
-  // Checked again after each page (`submittedAt`): a page that comes at
-  // once (no shared worker) is pending and done in one render, and `next`
-  // does not change
   useEffect(() => {
     const element = scroller.current
-    // Nothing to scroll: the page does not fill the timeline. Put away, a
-    // list has no height and fills nothing
     if (
       next &&
       element &&
@@ -98,7 +67,6 @@ function useNewerPages(
   }
 }
 
-/** `joined`, the view of an anchor that reaches the latest messages, becomes the latest view. */
 function useDropAnchor(
   roomId: string,
   joined: ChatView | null | undefined,

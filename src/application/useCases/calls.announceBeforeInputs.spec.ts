@@ -6,14 +6,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/*
- * Review finding of 2026-11-17. The browser's permission prompt can stay
- * unanswered for a long time (first call, Firefox asks every time). The user
- * must be announced in the call (membership sent, session set) BEFORE the
- * inputs are opened, so nobody keeps ringing for someone who is waiting on a
- * prompt; the join resolves once the inputs have been tried, a refusal
- * leaving the call listen-only (result ok).
- */
 const both = { withMicrophone: true, withCamera: true }
 
 const setup = (): {
@@ -61,7 +53,6 @@ const setup = (): {
   }
 }
 
-/** Lets every already-resolved promise chain run, no timer involved. */
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 100; i += 1) await Promise.resolve()
 }

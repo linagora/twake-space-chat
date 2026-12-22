@@ -1,24 +1,24 @@
 import { setSdkErrorSink, setSdkWarnSink } from '@/adapters/matrix/quietLogger'
+import { isKeysStoreTaken } from '@/adapters/matrix/storeKey'
 import {
   type DiagnosticContext,
   type Diagnostics
 } from '@/application/ports/Diagnostics'
 
+import { ACCOUNT_NOT_RUNNING } from './rpc'
+
 const MAX_WAITING = 100
 
-/**
- * The diagnostics of the shared worker: it reports through a tab, which
- * holds the error reporting. While no tab is attached the reports wait, the
- * newest 100, and go to the next one. A report crosses the port as a plain
- * error of name and message, which clones whatever the failure was.
- */
+function expectedFailure(error: unknown): string | null {
+  if (!(error instanceof Error)) return null
+  if (error.name === 'ConnectionError') return 'connection lost'
+  if (isKeysStoreTaken(error)) return 'keys store taken'
+  if (error.message === ACCOUNT_NOT_RUNNING) return 'account not running'
+  return null
+}
+
 export function createWorkerDiagnostics(): Diagnostics & {
   attach(tab: Diagnostics): () => void
-  /**
-   * A method the worker serves threw: the page reports it too, though its
-   * caller may swallow the rejection. The method name alone, never the
-   * account or the arguments (D40).
-   */
   reportServed(error: unknown, target: string, method: string): void
 } {
   const tabs = new Set<Diagnostics>()
@@ -39,10 +39,16 @@ export function createWorkerDiagnostics(): Diagnostics & {
   return {
     report,
     reportServed: (error, target, method) => {
-      report(error, {
-        area: 'worker',
-        operation: `${target.replace(/ .*/, '')}.${method}`
-      })
+      const operation = `${target.replace(/ .*/, '')}.${method}`
+      const expected = expectedFailure(error)
+      if (expected) {
+        report(new Error(`${operation}: ${expected}`), {
+          area: 'worker',
+          operation: 'warn'
+        })
+        return
+      }
+      report(error, { area: 'worker', operation })
     },
     attach: tab => {
       tabs.add(tab)
@@ -54,10 +60,6 @@ export function createWorkerDiagnostics(): Diagnostics & {
   }
 }
 
-/**
- * The SDK's errors go to the page as reports, its warnings as breadcrumbs
- * (operation `warn`): the trail of the error that follows, no issue of their own.
- */
 export function wireSdkSinks(diagnostics: Diagnostics): void {
   setSdkErrorSink((message, cause) => {
     diagnostics.report(new Error(message), {

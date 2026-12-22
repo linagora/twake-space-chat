@@ -1,6 +1,7 @@
 import { type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 import { EventShieldReason } from 'matrix-js-sdk/lib/crypto-api'
 
+import { ignoreExpected } from '@/domain/expected'
 import { type Message } from '@/domain/message'
 
 import { isRoomEncrypted } from './roomEncryption'
@@ -21,18 +22,15 @@ async function shieldOf(
     return UNVOUCHED_DEVICE.includes(info?.shieldReason ?? null)
       ? 'unverified_device'
       : undefined
-    // eslint-disable-next-line no-restricted-syntax -- expected: a crypto that cannot tell gives no mark, the message is still listed
-  } catch {
-    // The crypto cannot tell: no mark, the message is still listed
+  } catch (error) {
+    ignoreExpected(
+      error,
+      'a crypto that cannot tell gives no mark, the message is still listed'
+    )
     return undefined
   }
 }
 
-/**
- * Marks the messages the encryption did not vouch for, in an encrypted room
- * only. A message on its way, a deleted one, a call line and a row built
- * from a state event are left alone.
- */
 export async function withShields(
   client: MatrixClient,
   roomId: string,

@@ -18,10 +18,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-// Need of 2026-11-14 (Clément): « NSE », the session of the iOS notification
-// service extension of the Twake mobile app, sat among the devices with a
-// Verify button that did nothing: a background process can neither show nor
-// answer a verification. It goes to a folded group of its own.
 const GROUP = /^devices\.notificationServices/
 
 const device = (
@@ -98,7 +94,6 @@ describe('SecuritySettings, the notification services among the devices', () => 
     expect(group.getAttribute('aria-expanded')).toBe('true')
     const list = screen.getByTestId('notification-device-list')
     expect(within(list).getByText('NSE')).toBeTruthy()
-    // « Background services of your phone's notifications. They cannot be verified. »
     expect(screen.getByText('devices.notificationServicesHelp')).toBeTruthy()
   })
 

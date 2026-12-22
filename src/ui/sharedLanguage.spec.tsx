@@ -16,7 +16,6 @@ import {
 } from './displayPreferences'
 import { SharedLanguage } from './sharedLanguage'
 
-/** Shows `SharedLanguage` for a user whose common settings hold `language`. */
 function renderWith(language: string | null | (() => string | null)): void {
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),

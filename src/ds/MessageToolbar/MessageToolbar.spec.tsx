@@ -154,7 +154,6 @@ describe('MessageToolbarMenu', () => {
     )
     const item = screen.getByRole('menuitem', { name: '2 Seen' })
 
-    // Crossed on the way to the reactions: nothing opens
     fireEvent.mouseEnter(item)
     fireEvent.mouseLeave(item)
     act(() => {
@@ -249,8 +248,6 @@ describe('MessageToolbarMenu, its density', () => {
   }
   const minHeight = (el: HTMLElement): string => getComputedStyle(el).minHeight
 
-  // jsdom leaves the spacing of the theme unresolved: « calc(0.5 * var(…)) »
-  // is 4 px for a unit of 8 px
   const gapAbove = (el: HTMLElement): number => {
     const value = getComputedStyle(el).marginTop
     const factor = /calc\(([\d.]+) \*/.exec(value)?.[1]
@@ -310,10 +307,6 @@ describe('MessageToolbarMenu, closed', () => {
   })
 })
 
-// The menu of a message is opened tens of times a day (Emil skills audit,
-// D633): at a right click it is there at once, as a context menu; from its
-// « … » it opens in 150 ms on the curve of the app (EASE_OUT); it closes at
-// once, nothing waits for its exit, and the keyboard is in it as it opens.
 describe('MessageToolbarMenu, its motion', () => {
   const items = [
     { label: 'Copy', icon: null, onClick: jest.fn() },
@@ -323,7 +316,6 @@ describe('MessageToolbarMenu, its motion', () => {
   beforeEach(() => {
     anchor = document.createElement('button')
     document.body.append(anchor)
-    // jsdom lays nothing out: a menu as tall as a real one (about 10 rows)
     jest
       .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
       .mockReturnValue(300)
@@ -359,7 +351,6 @@ describe('MessageToolbarMenu, its motion', () => {
     const motions = motionsOfMenu()
     expect(Math.max(0, ...motions.map(({ ms }) => ms))).toBe(150)
     expect(motions.map(({ easing }) => easing)).toContain(EASE_OUT)
-    // What moves eases out: it starts fast, never slow
     motions
       .filter(({ property }) => property === 'transform')
       .forEach(({ easing }) => {
@@ -385,8 +376,6 @@ describe('MessageToolbarMenu, its motion', () => {
       jest.advanceTimersByTime(0)
     })
 
-    // Gone from the page, not only from the screen reader: a menu still
-    // fading out keeps its backdrop, which takes the next click
     expect(screen.queryByText('Copy')).toBeNull()
   })
 
@@ -412,10 +401,6 @@ describe('MessageToolbarMenu, its motion', () => {
   })
 })
 
-// Bob, 2026-11-09: the readers of « Seen » (and the languages of « Translate »)
-// stayed open when the pointer moved on to another item of the menu. A
-// submenu follows the pointer: another item closes it, leaving both the item
-// and the submenu closes it, going into the submenu keeps it.
 describe('MessageToolbarMenu, a submenu follows the pointer', () => {
   afterEach(() => {
     jest.useRealTimers()
@@ -464,7 +449,6 @@ describe('MessageToolbarMenu, a submenu follows the pointer', () => {
     }
   }
 
-  /** The pointer goes from one element to the next, as a browser says it. */
   const movePointer = (from: Element | null, to: Element | null): void => {
     if (from) {
       fireEvent.pointerOut(from, { relatedTarget: to })
@@ -482,7 +466,6 @@ describe('MessageToolbarMenu, a submenu follows the pointer', () => {
     })
   }
 
-  /** The items of the menu, taken while nothing hides them. */
   const menuItems = (): Record<'copy' | 'translate' | 'seen', HTMLElement> => ({
     copy: screen.getByRole('menuitem', { name: 'Copy' }),
     translate: screen.getByRole('menuitem', { name: 'Translate' }),
@@ -498,7 +481,6 @@ describe('MessageToolbarMenu, a submenu follows the pointer', () => {
     wait(300)
     expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
 
-    // Not hidden behind the submenu: the pointer and the readers reach them
     expect(screen.getByRole('menuitem', { name: 'Copy' })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'Translate' })).toBeTruthy()
   })
@@ -546,7 +528,6 @@ describe('MessageToolbarMenu, a submenu follows the pointer', () => {
     movePointer(seen, null)
     wait(1000)
     expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
-    // The menu itself stays
     expect(seen.isConnected).toBe(true)
   })
 
@@ -748,9 +729,6 @@ const quickActions = (): {
 describe('MessageHoverReactions, a screen that renders it again and again', () => {
   const RENDERS = 60
 
-  // A timeline around the hovered message that renders it again and again,
-  // each render asking for the next one: receipts, reactions and counts
-  // arriving one after the other while the pointer stays on the message
   function Restless(): ReactElement {
     const [renders, setRenders] = useState(0)
     useEffect(() => {
@@ -787,7 +765,6 @@ describe('MessageHoverReactions, a screen that renders it again and again', () =
       })
     })
 
-    // Still on screen, every render done, its buttons there
     expect(screen.getByRole('status', { name: 'Renders' }).textContent).toBe(
       String(RENDERS)
     )
@@ -869,7 +846,6 @@ describe('MessageToolbar, its keyboard', () => {
     expect(timelineKeys).not.toHaveBeenCalled()
   })
 
-  // Alt+↑/↓ and the like are shortcuts of the page (Settings › Shortcuts)
   it.each([
     ['Alt+→', { key: 'ArrowRight', altKey: true }],
     ['Alt+←', { key: 'ArrowLeft', altKey: true }],
@@ -901,9 +877,6 @@ describe('MessageToolbar, its keyboard', () => {
   )
 })
 
-// The strip of quick reactions over the menu is see-through and blurs the
-// page behind it; a reader who asks the system for less transparency gets it
-// opaque, with no blur.
 describe('MessageToolbarMenu, with reduced transparency', () => {
   it('draws its quick reactions on an opaque strip, with no blur', () => {
     const anchor = document.createElement('button')
@@ -934,10 +907,6 @@ describe('MessageToolbarMenu, with reduced transparency', () => {
   })
 })
 
-// Clément, 2026-12-09: the menu of a message has one « AI » item; it opens a
-// submenu whose row « Translate » opens a second one with the languages. A row
-// of a submenu may so carry a submenu of its own: by press or arrow right,
-// arrow left / Escape step back one level, a pick closes the whole menu.
 describe('MessageToolbarMenu, a row of a submenu with a submenu of its own', () => {
   const renderNested = (
     onClose: () => void = jest.fn(),
@@ -981,7 +950,6 @@ describe('MessageToolbarMenu, a row of a submenu with a submenu of its own', () 
     )
   }
 
-  /** The menu open down to the row « Translate », the keyboard on it. */
   const openAi = async (): Promise<HTMLElement> => {
     const ai = screen.getByRole('menuitem', { name: 'AI' })
     ai.focus()

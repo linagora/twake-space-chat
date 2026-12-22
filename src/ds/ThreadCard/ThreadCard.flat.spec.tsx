@@ -1,19 +1,16 @@
 /** @jest-environment jsdom */
-// Need (Clément, 2026-12-07, accepted design UG1C3sNohy7E9KMyKpDzsh), « All on
-// the left » only: under a message the thread is a button as wide as its
-// content, at the edge of the text: no divider above it, no row edge to edge.
-// It shows the faces, the count, and the time of the last reply (« Last reply
-// 10 min ago »). On hover « View thread » and a chevron appear. Unread: a dot
-// AND a bold label, said to screen readers as before. At least 32 px high.
-// The name of the button stays the count (+ unread).
-// Bubbles keep the full-width row with its divider (ThreadCard.spec.tsx).
-//
-// Props the implementation owes: `isFlat`, `lastReplyLabel`, `viewLabel`.
-// Hooks: `data-testid="thread-unread-dot"`, `thread-view` (the hover words).
 import { screen, within } from '@testing-library/react'
 import { type ReactNode } from 'react'
 
+import { declared } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import {
+  DESKTOP,
+  PHONE,
+  rulesFor,
+  type Screen,
+  valueOf
+} from '@/test/touchScreen'
 
 import { ThreadCard, type ThreadCardProps } from './ThreadCard'
 
@@ -44,7 +41,6 @@ const px = (value: string): number => parseFloat(value) || 0
 describe('ThreadCard in a flat row (All on the left)', () => {
   it('has no divider above it', () => {
     renderCard()
-    // jsdom keeps the shorthand whole: « 1px solid … » today
     expect(getComputedStyle(button()).borderTop).not.toMatch(/\d+px solid/)
   })
 
@@ -80,7 +76,7 @@ describe('ThreadCard in a flat row (All on the left)', () => {
 
   it('shows « View thread » inside the button, hidden from screen readers', () => {
     renderCard()
-    const view = within(button()).getByText('View thread')
+    const view = within(button()).getByText(/^View thread/)
     expect(view.closest('[aria-hidden="true"]')).not.toBeNull()
   })
 
@@ -128,6 +124,136 @@ describe('ThreadCard in a flat row (All on the left)', () => {
         )
       ).toBeLessThan(600)
     })
+  })
+})
+
+interface Where {
+  screen?: Screen
+  state?: string | null
+}
+const lastReply = (): HTMLElement =>
+  within(button()).getByText('Last reply 10 min ago')
+const viewWords = (): HTMLElement => screen.getByTestId('thread-view')
+function isHidden(element: HTMLElement, where: Where = {}): boolean {
+  for (let at: HTMLElement | null = element; at && at !== button();) {
+    if (
+      valueOf(at, 'display', where) === 'none' ||
+      visibilityOf(at, where) === 'hidden'
+    )
+      return true
+    at = at.parentElement
+  }
+  return false
+}
+const focusByKeyboard = (): void => {
+  button().classList.add('Mui-focusVisible')
+}
+function visibilityOf(element: HTMLElement, where: Where = {}): string | null {
+  const states = rulesFor(element, where)
+    .filter(rule => /:hover|focusVisible/.test(rule.selectorText))
+    .map(rule => declared(rule, 'visibility'))
+    .filter((value): value is string => value !== null)
+  return states.at(-1) ?? valueOf(element, 'visibility', where)
+}
+const at = (column: number): Screen => ({ ...DESKTOP, column })
+
+describe('ThreadCard in a flat row on a phone', () => {
+  it('hides the time of the last reply below the md breakpoint', () => {
+    renderCard()
+    expect(isHidden(lastReply(), { screen: PHONE })).toBe(true)
+  })
+
+  it('still shows the time of the last reply from 769 px up', () => {
+    renderCard()
+    expect(isHidden(lastReply(), { screen: DESKTOP })).toBe(false)
+    expect(
+      isHidden(lastReply(), { screen: { width: 769, pointer: 'fine' } })
+    ).toBe(false)
+  })
+
+  it('never wraps the count', () => {
+    renderCard({ countLabel: '1 comment' })
+    expect(getComputedStyle(screen.getByText('1 comment')).whiteSpace).toBe(
+      'nowrap'
+    )
+  })
+})
+
+describe('ThreadCard in a flat row: the hover words take the place of the time', () => {
+  const hint = (): HTMLElement => screen.getByTestId('thread-hint')
+  const desktop = { screen: DESKTOP }
+  const gridAreaOf = (element: HTMLElement): string | null =>
+    valueOf(element, 'grid-area', desktop)
+
+  it('holds the time and the words in one cell, on the same spot', () => {
+    renderCard()
+    expect(hint().contains(lastReply())).toBe(true)
+    expect(hint().contains(viewWords())).toBe(true)
+    expect(valueOf(hint(), 'display', desktop)).toBe('inline-grid')
+    expect(gridAreaOf(lastReply())).not.toBeNull()
+    expect(gridAreaOf(viewWords())).toBe(gridAreaOf(lastReply()))
+  })
+
+  it('at rest shows the time and keeps the words invisible', () => {
+    renderCard()
+    expect(isHidden(lastReply(), desktop)).toBe(false)
+    expect(visibilityOf(viewWords(), desktop)).toBe('hidden')
+  })
+
+  it('on hover shows the words in place of the time', () => {
+    renderCard()
+    const hover = { ...desktop, state: ':hover' }
+    expect(visibilityOf(viewWords(), hover)).toBe('visible')
+    expect(visibilityOf(lastReply(), hover)).toBe('hidden')
+  })
+
+  it('on keyboard focus shows the words in place of the time', () => {
+    renderCard()
+    focusByKeyboard()
+    expect(visibilityOf(viewWords(), desktop)).toBe('visible')
+    expect(visibilityOf(lastReply(), desktop)).toBe('hidden')
+  })
+
+  it('never removes either text from the layout to swap them', () => {
+    renderCard()
+    focusByKeyboard()
+    for (const state of [null, ':hover'])
+      for (const element of [lastReply(), viewWords()])
+        expect(valueOf(element, 'display', { ...desktop, state })).not.toBe(
+          'none'
+        )
+  })
+
+  it('shows the words on hover even without a time of the last reply', () => {
+    renderCard({ lastReplyLabel: undefined })
+    expect(visibilityOf(viewWords(), { ...desktop, state: ':hover' })).toBe(
+      'visible'
+    )
+  })
+
+  it('has no cell in a column of 560 px or less: at rest, on hover, on focus', () => {
+    renderCard()
+    for (const column of [320, 370, 560]) {
+      expect(valueOf(hint(), 'display', { screen: at(column) })).toBe('none')
+      expect(
+        valueOf(hint(), 'display', { screen: at(column), state: ':hover' })
+      ).toBe('none')
+    }
+    focusByKeyboard()
+    for (const column of [320, 370, 560])
+      expect(valueOf(hint(), 'display', { screen: at(column) })).toBe('none')
+  })
+
+  it('keeps the cell in a column wider than 560 px', () => {
+    renderCard()
+    expect(valueOf(hint(), 'display', { screen: at(561) })).not.toBe('none')
+  })
+
+  it('keeps the words out of the name of the button', () => {
+    renderCard()
+    expect(viewWords().closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(lastReply().closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: '3 comments' })).toBeTruthy()
   })
 })
 

@@ -38,7 +38,6 @@ import { useMyBot } from './useMyBot'
 
 const LOCK = (questionId: string): string => `twake-chat.question:${questionId}`
 
-/** The cards of the stack: the first in front, two behind it, then « +N ». */
 const STACK_DEPTH = 3
 
 interface Closed {
@@ -59,12 +58,6 @@ interface Held {
   release?: () => void
 }
 
-/**
- * The questions this tab or frame shows: those whose lock it holds, and only
- * while it is visible (the lock goes to another visible tab when this one
- * hides, as the ring does, D108). Without Web Locks every one shows them; the
- * channel still closes them all.
- */
 function useHeldQuestions(ids: readonly string[]): ReadonlySet<string> {
   const isShown = useSyncExternalStore(subscribeVisibility, isVisible)
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set())
@@ -114,14 +107,6 @@ function useHeldQuestions(ids: readonly string[]): ReadonlySet<string> {
   return canLock ? held : new Set(ids)
 }
 
-/**
- * The yes/no questions of the assistant as cards over the whole app, top
- * right, whatever room or page is open (D193): a shortcut to the assistant
- * room, where the question stays under the message. Not a notification of
- * the system. Several open questions stack, the newest in front. One tab or
- * frame shows a question (a lock), the answer goes out once, and it closes
- * everywhere when answered or dismissed.
- */
 export function AssistantQuestionHost({
   isEmbedded = false
 }: {
@@ -131,7 +116,6 @@ export function AssistantQuestionHost({
   const { app, accountKey, assistantCreatorId = null } = useChatApp()
   const queryClient = useQueryClient()
   const popups = useQuestionPopups()
-  // The account data comes with the first sync: no card before it is read
   const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
   const { data: dismissed } = useQuery({
     queryKey: chatKeys.dismissedQuestions(accountKey),
@@ -155,7 +139,6 @@ export function AssistantQuestionHost({
         assistantCreatorId === null ? [] : [assistantCreatorId],
         setQuestions
       ),
-    // The assistant may arrive (or be activated) after the start
     [watchQuestions, assistantCreatorId, botId]
   )
 
@@ -167,7 +150,6 @@ export function AssistantQuestionHost({
     if (typeof BroadcastChannel === 'undefined') return undefined
     const opened = new BroadcastChannel(QUESTION_CHANNEL)
     channel.current = opened
-    // Answered or dismissed in another tab or frame
     const onMessage = (event: MessageEvent): void => {
       const data = event.data as Partial<Closed> | null
       if (typeof data?.id === 'string') markClosed(data.id)
@@ -184,7 +166,6 @@ export function AssistantQuestionHost({
     channel.current?.postMessage({ type, id: question.questionId })
   }
 
-  // Each closes at its time, even if the worker's own timer is a little late
   const now = Math.max(Date.now(), clockFloor)
   const nextClose = Math.min(
     ...questions.map(question => question.closesAt).filter(at => at > now)
@@ -202,8 +183,6 @@ export function AssistantQuestionHost({
     }
   }, [nextClose])
 
-  // Not on the room of the question (its buttons are under the message), nor
-  // during a call or while one rings
   const wanted =
     callRoomId !== null || isRinging || !popups || dismissed === undefined
       ? []
@@ -228,12 +207,10 @@ export function AssistantQuestionHost({
       input,
       kind: questionKind(question)
     })
-    // Closed for good, on every device (the question stays under its message)
     void app.assistant
       .dismissQuestion(question.questionId, question.closesAt)
       .then(result => {
         if (!result.ok) {
-          // Not kept: the card comes back, with a notice
           setClosed(previous => {
             const next = new Set(previous)
             next.delete(question.questionId)
@@ -248,7 +225,6 @@ export function AssistantQuestionHost({
     finish(question, 'dismissed')
   }
   const frontId = shown[0]?.questionId
-  // The front card went with the focus in it: the next one takes it
   const stack = useRef<HTMLDivElement>(null)
   const refocus = useRef(false)
   useEffect(() => {
@@ -262,8 +238,6 @@ export function AssistantQuestionHost({
   }, [frontId])
 
   const frontTitle = shown[0]?.title ?? t('assistant.questionCard.from')
-  // A polite live region, always there: a status that appears with its text
-  // is not announced
   const announcement =
     frontId === undefined
       ? ''
@@ -350,8 +324,6 @@ function QuestionCard({
     // Once per question
   }, [])
 
-  // The people of the meeting by name: the members of its room, else what ToM
-  // knows; one without a name is left out, never shown as an id
   const { meeting } = question
   const meetingRoomId = meeting?.roomId
   const { data: members = [] } = useQuery({
@@ -376,7 +348,6 @@ function QuestionCard({
     setIsSending(true)
     setFailed(false)
     void (async () => {
-      // As the buttons under the message answer
       const result = await answerOnce(
         question,
         () =>
@@ -418,7 +389,6 @@ function QuestionCard({
     })
     onFinish('dismissed')
     const path = `/rooms/${encodeURIComponent(question.roomId)}`
-    // A page under /embed/ keeps its one room (D144): a tab of Chat
     if (isEmbedded) window.open(path, '_blank', 'noopener')
     else void navigate(path)
   }
@@ -432,8 +402,6 @@ function QuestionCard({
     .filter(Boolean)
     .join(' · ')
 
-  // The text is off (a shared screen): nothing of the question shows, only a
-  // way to the room, where the user sees it as they choose
   return (
     <AssistantQuestionCard
       label={t('assistant.questionCard.label')}

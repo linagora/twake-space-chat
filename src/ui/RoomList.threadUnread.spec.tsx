@@ -1,21 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-27: the number on a room row mixed the messages of the
-// main timeline and the replies of followed threads. Opening the room reads
-// the main timeline only (D575), so the number stayed and nothing said why.
-// The row now tells them apart:
-// - main timeline unread only: the number, of the main timeline alone;
-// - followed thread unread only: a thread icon in the badge's place;
-// - both: the icon and the number.
-// Grey for a « mentions only » room (D187), « @ » kept for a mention, the
-// dot of « Mark as unread » (D615) only when nothing else shows, the same on
-// a folded section. The totals still count the thread replies.
-// A folded space (Clément, 2026-11-28, option A) draws no badge: its summary
-// says « 4 rooms · 2 unread · @ », the followed thread replies counted in
-// « N unread », « @ » only with a mention under it.
-//
-// From the port to the screen: the read state of a room goes through the use
-// cases into the real list. The thread icon is found as the badge is, a named
-// picture (`role="img"`), whose name says there are unread thread replies.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
@@ -55,7 +38,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null }),
   useMatch: () => null,
@@ -117,7 +99,6 @@ jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
 
 type Level = RoomFlags['notificationLevel']
 
-/** A thread with unread replies, followed unless said otherwise. */
 const thread = (
   threadId: string,
   unreadCount: number,
@@ -131,7 +112,6 @@ const thread = (
   ...overrides
 })
 
-/** A muted thread, as the adapter reads it: it counts nothing (D60). */
 const mutedThread = (threadId: string): ThreadReadState =>
   thread(threadId, 0, { isMuted: true })
 
@@ -161,7 +141,6 @@ function repositoryOf(seeds: Seed[]): InMemoryChatRepository {
       aRoom({ id: `!${seed.name}`, name: seed.name, ...seed.room })
     ),
     readStates: seeds.map(stateOf),
-    // The first seed is the most recently active
     messages: Object.fromEntries(
       seeds.map((seed, index) => [
         `!${seed.name}`,
@@ -187,7 +166,6 @@ const fetchList = (
 const DICTIONARIES = { de, en, es, fr, it: itLocale, ru, vi }
 
 interface Shown {
-  /** Reads the repository again, as the app does on a change. */
   refresh: () => Promise<void>
   unmount: () => void
 }
@@ -226,7 +204,6 @@ async function show(
   }
 }
 
-/** The item of the list that holds the row of this room or space. */
 function rowOf(name: string): HTMLElement {
   const title = screen
     .getAllByTestId('room-name')
@@ -236,13 +213,11 @@ function rowOf(name: string): HTMLElement {
   return item
 }
 
-/** The name that says « unread thread replies », in English. */
 const THREAD_NAME = /^(?=.*unread)(?=.*thread)(?=.*repl)/i
 
 const threadIcon = (scope: HTMLElement): HTMLElement | null =>
   within(scope).queryByRole('img', { name: THREAD_NAME })
 
-/** Every count written there: « 3 », « 99+ ». */
 const counts = (scope: HTMLElement): (string | null)[] =>
   within(scope)
     .queryAllByText(/^\d+\+?$/)
@@ -254,7 +229,6 @@ const mentionMark = (scope: HTMLElement): HTMLElement | null =>
 const dot = (scope: HTMLElement): HTMLElement | null =>
   within(scope).queryByTestId('unread-dot')
 
-/** What the row says about unread messages, in one value. */
 const badgesOf = (
   scope: HTMLElement
 ): {
@@ -282,13 +256,8 @@ const both = (count: number): ReturnType<typeof countOnly> => ({
   thread: true
 })
 
-/**
- * The blue or red of the palette. Not `text-primary`: the text colour of a
- * grey badge (D187).
- */
 const ACCENT = /palette-(primary|error)-/
 
-/** The colours an indicator is drawn with, what it holds included. */
 const coloursOf = (element: HTMLElement): string =>
   [element, ...element.querySelectorAll('*')]
     .map(part => {
@@ -303,7 +272,6 @@ const coloursOf = (element: HTMLElement): string =>
     .join('|')
 
 beforeEach(() => {
-  // jsdom has no User Timing: the mark of the time to the room list
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark
   localStorage.clear()
@@ -337,7 +305,6 @@ describe('a room row tells the main timeline from the followed threads', () => {
     )
 
     expect(badgesOf(rowOf('Design'))).toEqual(both(3))
-    // Not even read out: the number is never the sum, 9
     expect(
       within(rowOf('Design')).queryAllByRole('img', { name: /9/ })
     ).toHaveLength(0)
@@ -607,17 +574,14 @@ describe('a folded space follows the same shapes', () => {
     return { shown, repository }
   }
 
-  /** The line under the name of the folded space. */
   const summary = (): HTMLElement =>
     within(rowOf('Projet')).getByTestId('space-summary')
 
-  /** The « @ » of the summary, named as the « @ » badge of a row is. */
   const mentionIn = (scope: HTMLElement): HTMLElement | null =>
     within(scope)
       .queryAllByRole('img', { name: /mention/i })
       .find(element => element.textContent === '@') ?? null
 
-  /** The space row itself draws no badge: its summary tells it all. */
   const expectNoMarks = (): void => {
     const row = rowOf('Projet')
     expect(threadIcon(row)).toBeNull()
@@ -715,7 +679,6 @@ describe('a folded space follows the same shapes', () => {
       { name: 'Annonces', main: 3 }
     ])
     expect(summary().textContent).toBe('1 room · 3 unread')
-    // The same room, with one followed thread more
     const next = repositoryOf([
       SPACE,
       channel({ name: 'Annonces', main: 3, threads: [thread('$a', 2)] })
@@ -877,8 +840,6 @@ describe('reading', () => {
     })
   })
 
-  // What the row menu (« Mark as read ») and the read on opening ask of a
-  // row (D452): a thread alone still leaves it something to read
   it.each<Level>(['all', 'mentions'])(
     'a room with only an unread thread can still be read (level %s)',
     async level => {
@@ -915,7 +876,6 @@ describe('the name of the thread icon, in the seven languages', () => {
       repositoryOf([{ name: 'Design', threads: [thread('$a', 2)] }]),
       lang
     )
-    // A thread alone: the icon is the one named picture of the row
     const images = within(rowOf('Design')).getAllByRole('img')
     expect(images).toHaveLength(1)
     const name = images[0]?.getAttribute('aria-label') ?? ''
@@ -936,7 +896,6 @@ describe('the name of the thread icon, in the seven languages', () => {
 
       expect(translated).not.toBe('')
       expect(translated).not.toBe(english)
-      // A sentence, not a key left untranslated
       expect(translated).toMatch(/\s/)
     }
   )

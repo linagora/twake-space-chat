@@ -13,12 +13,10 @@ import {
 import { SUPPRESS_ROOM_MENTION_RULE_PREFIX } from '@/domain/extensions'
 import { type NotificationLevel } from '@/domain/notifications'
 
-/** A rule the server does not have (`M_NOT_FOUND`) is skipped; any other error is thrown. */
 export function unlessNotFound(error: unknown): void {
   if ((error as { errcode?: string }).errcode !== 'M_NOT_FOUND') throw error
 }
 
-/** An `@room` is an ordinary message at « All messages », silent otherwise. */
 const suppressActions = (level: NotificationLevel): PushRuleAction[] =>
   level === 'all'
     ? [
@@ -27,11 +25,6 @@ const suppressActions = (level: NotificationLevel): PushRuleAction[] =>
       ]
     : []
 
-/**
- * The last user-defined override rule: the server puts a new rule first
- * (highest priority), which would beat « Mobile off » and muted threads;
- * `after` it, the rule comes last among the user's.
- */
 function lastUserOverride(
   client: MatrixClient,
   ruleId: string
@@ -45,11 +38,6 @@ function lastUserOverride(
   return ids.at(-1)
 }
 
-/**
- * « Suppress @room » of a room: an override rule on the `@room` of the
- * room, `app.twake.chat.suppress_room_mention.<roomId>`, its actions
- * following the level of the room; off: the rule deleted.
- */
 export async function writeSuppressRoomMention(
   client: MatrixClient,
   roomId: string,
@@ -83,7 +71,6 @@ export async function writeSuppressRoomMention(
   await client.setPushRuleEnabled('global', PushRuleKind.Override, ruleId, true)
 }
 
-/** The « Suppress @room » rule, when there is one, follows the level. */
 export async function followSuppressLevel(
   client: MatrixClient,
   rules: IPushRules | undefined,

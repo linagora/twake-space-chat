@@ -3,17 +3,7 @@ import { EventType, type MatrixClient } from 'matrix-js-sdk'
 import { directFrom, directUserByRoom, readDirectRooms } from './roomFlags'
 import { type IndexedRoomPeople } from './roomIndex'
 
-/**
- * What a client that has not received every room still needs to choose the
- * conversation with a person (PR #1379): the room index (every joined room of
- * the account, asked from the start) and the repository that subscribes to
- * the rooms the client lacks and answers once a response brought them.
- */
 export interface RoomDiscovery {
-  /**
-   * `until`: the time, in ms, past which the wait fails. `isForced` false: it
-   * waits for the index the list asks once settled, and asks none.
-   */
   fetchIndex(
     until?: number,
     isForced?: boolean
@@ -21,10 +11,8 @@ export interface RoomDiscovery {
   saveCandidateRooms(roomIds: readonly string[], until?: number): Promise<void>
 }
 
-/** One deadline per click: first response, index and candidates in all. */
 export const CLICK_DEADLINE_MS = 20_000
 
-/** Fails once `until` has passed; the promise itself is left to end alone. */
 export function withinDeadline<T>(
   promise: Promise<T>,
   until: number
@@ -44,14 +32,11 @@ export function withinDeadline<T>(
 }
 
 export interface DirectWorld {
-  /** m.direct: the server copy until the sync has brought the local one. */
   direct: Record<string, string[]>
-  /** The rooms a space lists as its children, the client holding it or not. */
   channels: ReadonlySet<string>
   index: ReadonlyMap<string, IndexedRoomPeople>
 }
 
-/** Throws when the index or the server copy of m.direct cannot be read. */
 export async function readWorld(
   client: MatrixClient,
   discovery: RoomDiscovery,
@@ -68,12 +53,6 @@ export async function readWorld(
   return { direct, channels, index }
 }
 
-/**
- * The rooms of the index that may be the conversation with this person:
- * those of m.direct, and the rooms of two with no name of their own where
- * they are the other one, no space lists. A superset: the rule of the
- * adapter runs on the rooms the client holds.
- */
 export function indexedCandidates(
   world: DirectWorld,
   userId: string
@@ -91,7 +70,6 @@ export function indexedCandidates(
   return [...new Set([...flagged, ...pairs])]
 }
 
-/** The person of a room the client does not hold, as the index tells it. */
 export function indexedPeer(
   world: DirectWorld,
   roomId: string
@@ -105,7 +83,6 @@ export function indexedPeer(
   )
 }
 
-/** Subscribes to the rooms the client lacks and waits until it holds them. */
 export async function bringRooms(
   client: MatrixClient,
   discovery: RoomDiscovery,

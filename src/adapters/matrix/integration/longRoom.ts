@@ -1,27 +1,15 @@
-// A room with more history than a page can reach, read from a new device:
-// the sync brings its latest messages only (Clément, 2026-11-06: a pin far
-// back is shown by one jump, never by paging back to it).
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
 import { startUser, waitFor, type ChatUser } from './chatUsers'
 
 export interface LongRoom {
-  /** The author, who signs in again on every new device. */
   name: string
-  /** A later device of the author: none of the history in its sync. */
   reader: ChatUser
   roomId: string
-  /** Encrypted room: the key that unlocks the backup on a new device. */
   recoveryKey: string | null
-  /** The ids of the messages, oldest first; the text of `ids[i]` is `message i`. */
   ids: readonly string[]
 }
 
-/**
- * `count` messages written one after the other by a new user, then read by a
- * new device of that user. Encrypted: the keys reach the new device only by
- * the key backup, unlocked with the recovery key.
- */
 export async function makeLongRoom(
   name: string,
   count: number,
@@ -37,7 +25,6 @@ export async function makeLongRoom(
           {
             type: 'm.room.encryption',
             state_key: '',
-            // One session for the whole history: one key in the backup
             content: {
               algorithm: 'm.megolm.v1.aes-sha2',
               rotation_period_msgs: count + 10
@@ -53,8 +40,6 @@ export async function makeLongRoom(
         : client.getRoom(roomId)
     )
   )
-  // The new device has no other way to the keys: the author is gone. One
-  // session: once it is in the backup, the whole history is
   let isBackedUp = false
   client.on(CryptoEvent.KeyBackupSessionsRemaining, remaining => {
     if (remaining === 0) isBackedUp = true
@@ -71,11 +56,6 @@ export async function makeLongRoom(
   return { ...room, reader: await readOnNewDevice(room) }
 }
 
-/**
- * A room whose first message comes after 35 events that are no message
- * (topic changes): more than a page of the server, which holds none.
- * Made by `client`, the user who reads it.
- */
 export async function makeNoisyRoom(
   client: ChatUser['chat']['client'],
   name: string
@@ -93,7 +73,6 @@ export async function makeNoisyRoom(
   return { roomId, firstId }
 }
 
-/** One more device of the author, its sync holding the latest messages. */
 export async function readOnNewDevice(
   room: Pick<LongRoom, 'name' | 'roomId' | 'ids' | 'recoveryKey'>
 ): Promise<ChatUser> {
@@ -120,13 +99,11 @@ async function setUpRecovery(user: ChatUser): Promise<string> {
 }
 
 export interface Wire {
-  /** The requests sent since the last `reset` whose URL holds this part. */
   count: (part: '/context/' | '/messages') => number
   reset: () => void
   stop: () => void
 }
 
-/** Counts what goes on the wire: the client keeps no trace of its requests. */
 export function watchWire(): Wire {
   const realFetch = globalThis.fetch
   let urls: string[] = []

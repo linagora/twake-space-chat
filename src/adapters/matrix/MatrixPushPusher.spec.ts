@@ -5,7 +5,6 @@ import { MatrixPushPusher } from './MatrixPushPusher'
 describe('MatrixPushPusher', () => {
   it('sets a full-format pusher, so that the gateway gets the sender, the room, the choice of the device and the account', async () => {
     const setPusher = jest.fn().mockResolvedValue({})
-    // Only setPusher and getUserId are used
     const client = {
       setPusher,
       getUserId: () => '@alice:example.org'
@@ -36,7 +35,6 @@ describe('MatrixPushPusher', () => {
         data: { format: string; default_payload: unknown }
       }
     ]
-    // The other accounts of the browser share the push key: theirs stay
     expect(pusher.append).toBe(true)
     expect(pusher.app_id).toBe('app')
     expect(pusher.pushkey).toBe('key')

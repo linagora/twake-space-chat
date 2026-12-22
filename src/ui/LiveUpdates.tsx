@@ -9,29 +9,20 @@ import { useLiftExpiredMutes } from './useLiftExpiredMutes'
 import { myBotKey, useMyAssistantRoomId, useMyBot } from './useMyBot'
 
 const REFETCH_DELAY_MS = 150
-/** The room list shows who types: read again at this pace for a typing. */
 const TYPING_LIST_DELAY_MS = 1_000
 
-/** A whole response of the sync was read: told as `sync`, or as `all`. */
 const isSyncAnswer = (change: Change): boolean =>
   change.kind === 'sync' || change.kind === 'all'
 
-/**
- * Refetches what the screens show when the client says something changed
- * (new message, read state...). Bursts are merged into one refetch, except
- * the first answer of the sync, which is read at once.
- */
 export function LiveUpdates(): null {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const botUserId = useMyBot()?.userId ?? null
   const assistantRoomId = useMyAssistantRoomId()
-  // The room of the assistant at the last render, and its account
   const formerRoom = useRef<{ accountKey: string; roomId: string } | null>(null)
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
-    // A room the user is invited to is joined at once (D186)
     let isAccepting = false
     const acceptInvites = (): void => {
       if (isAccepting) return
@@ -48,7 +39,6 @@ export function LiveUpdates(): null {
         })
     }
     acceptInvites()
-    // What changed since the last refetch; a call without it is unknown
     let pending: Change[] = []
     let typingTimer: ReturnType<typeof setTimeout> | null = null
     const refetchPending = (isFirstSync: boolean): void => {
@@ -58,9 +48,6 @@ export function LiveUpdates(): null {
       pending = []
       void refreshChanges(queryClient, accountKey, changed, isFirstSync)
     }
-    // The first answer of the sync of this account goes to the screen without
-    // the delay: under a slow server it is the wait of the start-up. An
-    // « all » told before that answer takes this pass instead (accepted).
     let isFirstSync = true
     const unsubscribe = app.subscribe((changes?: readonly Change[]) => {
       acceptInvites()
@@ -74,7 +61,6 @@ export function LiveUpdates(): null {
       }
       if (isFirstSync && told.some(isSyncAnswer)) {
         isFirstSync = false
-        // A read begun before this answer would show the list of before it
         refetchPending(true)
         return
       }
@@ -89,8 +75,6 @@ export function LiveUpdates(): null {
     }
   }, [app, accountKey, queryClient])
 
-  // The lists and views answered with Matrix names if ToM was slow to give
-  // the names of the contacts (D302): read again once they are in
   useEffect(() => {
     let isCurrent = true
     void app.contacts
@@ -111,8 +95,6 @@ export function LiveUpdates(): null {
     }
   }, [app, accountKey, queryClient])
 
-  // Someone joined or left a call: the queries of the calls are read again,
-  // once for every screen that shows one
   useEffect(
     () =>
       app.calls.callControls?.subscribeMembers(() => {
@@ -123,7 +105,6 @@ export function LiveUpdates(): null {
     [app, accountKey, queryClient]
   )
 
-  // The live statuses (D54) replace what the screens fetched
   useEffect(
     () =>
       app.profile.subscribeStatuses?.((userId, status, presence) => {
@@ -136,15 +117,10 @@ export function LiveUpdates(): null {
     [app, accountKey, queryClient]
   )
 
-  // A mute whose end has passed is lifted by any open client
   useLiftExpiredMutes()
 
-  // Do not disturb goes out as the presence of the user: the others see the
-  // moon (D652)
   useEffect(() => app.profile.watchDoNotDisturbPresence?.(), [app])
 
-  // The assistant got a new device or identity: trusted again on the word
-  // of ToM (D27), whose new answer the screens read
   useEffect(
     () =>
       botUserId === null
@@ -157,9 +133,6 @@ export function LiveUpdates(): null {
     [app, accountKey, botUserId, queryClient]
   )
 
-  // The assistant left its room, as it does when its owner deletes it
-  // (/delete): ToM says whether the user still has it, and the screens show
-  // its answer, the activation instead once it is gone (D152)
   useEffect(() => {
     const former = formerRoom.current
     formerRoom.current =

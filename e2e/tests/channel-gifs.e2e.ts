@@ -1,7 +1,3 @@
-// The owner of a channel turns its GIFs off (DECISION.md D146): no GIF
-// button, a GIF file is refused, and every GIF of the room shows as a
-// notice, an album of GIFs too. The proxy of the GIFs (D63) is answered
-// here, for its button.
 import { readFileSync } from 'node:fs'
 
 import { afterEach, test } from '@e2e-dev/web'
@@ -26,7 +22,6 @@ const cors = {
 
 let sent = 0
 
-/** Bob sends a GIF file, as any client would: an `m.image` in `image/gif`. */
 async function bobSendsGif(bob: string, roomId: string): Promise<void> {
   const upload = await fetch(`${HOMESERVER}/_matrix/media/v3/upload`, {
     method: 'POST',
@@ -35,7 +30,6 @@ async function bobSendsGif(bob: string, roomId: string): Promise<void> {
   })
   if (!upload.ok) throw new Error(`upload ${String(upload.status)}`)
   const { content_uri } = (await upload.json()) as { content_uri: string }
-  // Two sends in the same millisecond keep apart: the id makes them one
   sent += 1
   const send = await fetch(
     `${HOMESERVER}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/gif${String(Date.now())}${String(sent)}`,
@@ -64,14 +58,16 @@ async function gifsState(alice: string, roomId: string): Promise<unknown> {
   return response.ok ? response.json() : null
 }
 
-test('the owner turns the GIFs of a channel off: no button, no GIF file, every GIF hidden', async fixtures => {
-  const { screen, browser } = fixtures
+test('the owner turns the GIFs of a channel off: no button, no GIF file, every GIF hidden', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `No gifs ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here come two GIFs')
   const bob = await login('bob')
   await bobSendsGif(bob, roomId)
   await bobSendsGif(bob, roomId)
-  // Once: each login is a new device of alice
   const alice = await login('alice')
   await browser.route('**/.env.js', route =>
     route.fulfill({
@@ -104,10 +100,9 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
           }
         })
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  // On by default: the two GIFs make an album, the button is there
   const album = screen.getByTestId('image-album')
   await expect(album.getByTestId('album-tile')).toHaveCount(2, {
     timeout: 30_000
@@ -119,8 +114,8 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   await expect(screen.getByTestId('picker-tab-gif')).toBeVisible()
   await browser.keyboard.press('Escape')
 
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   const gifs = screen.getByTestId('channel-gifs')
   await expect(gifs).toBeChecked()
   await gifs.click()
@@ -133,7 +128,6 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-back').click()
 
-  // Off: each GIF is a notice, out of the album; the button is gone
   await expect(screen.getByTestId('gif-hidden')).toHaveCount(2, {
     timeout: 30_000
   })
@@ -146,16 +140,14 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   await expect(screen.getByTestId('emoji-picker')).toBeVisible()
   await expect(screen.getByTestId('picker-tab-gif')).toHaveCount(0)
   await browser.keyboard.press('Escape')
-  // A GIF file is refused, and says so
   await screen.getByTestId('composer-file').setInputFiles(GIF)
   await expect(screen.getByTestId('composer-attachment')).toHaveCount(0)
   await expect(screen.getByRole('alert')).toContainText(
     'GIFs are turned off in this channel'
   )
 
-  // On again: the album shows anew
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures)
+  await showRoomInfo({ screen })
+  await openRoomEdit({ screen })
   await screen.getByTestId('channel-gifs').click()
   await expect.poll(() => gifsState(alice, roomId)).toEqual({ enabled: true })
   await screen.getByTestId('edit-room-back').click()

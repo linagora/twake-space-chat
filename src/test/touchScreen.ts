@@ -1,18 +1,9 @@
-// A phone in jsdom, which lays nothing out, matches no media query and
-// computes no `:hover` (Emil skills audit, touch batch, D634, D635).
-// Two ways in, whichever way a component asks for the screen:
-// - `asTouchScreen()` answers `window.matchMedia` as a phone does (what
-//   `useMediaQuery` reads);
-// - `rulesFor` / `valueOf` read the style rules of the page and keep those
-//   whose `@media` a phone matches, in the order of the sheet (the last one
-//   wins, as for equal specificity), which is how `@media` in `sx` reaches
-//   the element.
 import { declared } from './cssRules'
 
 export interface Screen {
-  /** The width of the window, in px. */
   width: number
   pointer: 'coarse' | 'fine'
+  column?: number
 }
 
 export const PHONE: Screen = { width: 390, pointer: 'coarse' }
@@ -32,12 +23,10 @@ function feature(name: string, value: string, screen: Screen): boolean {
     case 'min-width':
       return screen.width >= parseFloat(value)
     default:
-      // A query this spec does not read (height, motion, colours): not matched
       return false
   }
 }
 
-/** Does the media query match the screen? « not all and (…) » and lists too. */
 export function mediaMatches(query: string, screen: Screen): boolean {
   return query.split(',').some(part => {
     let text = part.trim().toLowerCase()
@@ -53,8 +42,6 @@ export function mediaMatches(query: string, screen: Screen): boolean {
 
 const noMatchMedia = (window as { matchMedia?: unknown }).matchMedia
 
-/** A MediaQueryList that never changes; `addListener` and `removeListener`
- * are only there because the DOM type still asks for them. */
 class ScreenQuery extends EventTarget implements MediaQueryList {
   onchange = null
   constructor(
@@ -71,10 +58,7 @@ class ScreenQuery extends EventTarget implements MediaQueryList {
   }
 }
 
-/** From now on `window.matchMedia` answers as `screen` does; call
- * `restoreScreen` after the test (`afterEach`). */
 export function asTouchScreen(screen: Screen = PHONE): void {
-  // Not a jest.fn: `resetMocks` would empty it between two tests
   window.matchMedia = (query: string) =>
     new ScreenQuery(mediaMatches(query, screen), query)
 }
@@ -83,7 +67,14 @@ export function restoreScreen(): void {
   ;(window as { matchMedia?: unknown }).matchMedia = noMatchMedia
 }
 
-/** Every style rule of the page with the media queries around it. */
+function containerMatches(condition: string, screen: Screen): boolean {
+  const width = screen.column ?? screen.width
+  return [...condition.matchAll(/\(\s*([\w-]+)\s*:\s*([^)]+?)\s*\)/g)].every(
+    ([, name = '', value = '']) =>
+      feature(name, value.trim(), { ...screen, width })
+  )
+}
+
 function rulesWithMedia(): { rule: CSSStyleRule; media: string[] }[] {
   const found: { rule: CSSStyleRule; media: string[] }[] = []
   const walk = (list: CSSRuleList, media: string[]): void => {
@@ -91,6 +82,11 @@ function rulesWithMedia(): { rule: CSSStyleRule; media: string[] }[] {
       if (rule instanceof CSSStyleRule) found.push({ rule, media })
       else if (rule instanceof CSSMediaRule)
         walk(rule.cssRules, [...media, rule.media.mediaText])
+      else if (rule.cssText.startsWith('@container'))
+        walk((rule as CSSGroupingRule).cssRules, [
+          ...media,
+          `@container ${(rule as CSSConditionRule).conditionText}`
+        ])
       else if ('cssRules' in rule)
         walk((rule as CSSGroupingRule).cssRules, media)
     }
@@ -113,11 +109,6 @@ const matchesSelector = (
   }
 }
 
-/**
- * The rules that reach `element` on `screen`, in the order of the sheets.
- * With `state` (`:hover`, `:active`) the element is taken as being in that
- * state: a selector that says it counts, one that does not counts too.
- */
 export function rulesFor(
   element: Element,
   {
@@ -126,7 +117,13 @@ export function rulesFor(
   }: { screen?: Screen; state?: string | null } = {}
 ): CSSStyleRule[] {
   return rulesWithMedia()
-    .filter(({ media }) => media.every(query => mediaMatches(query, screen)))
+    .filter(({ media }) =>
+      media.every(query =>
+        query.startsWith('@container ')
+          ? containerMatches(query, screen)
+          : mediaMatches(query, screen)
+      )
+    )
     .filter(({ rule }) =>
       rule.selectorText
         .split(',')
@@ -135,7 +132,6 @@ export function rulesFor(
     .map(({ rule }) => rule)
 }
 
-/** The value the last rule that sets `property` on `element` gives it. */
 export function valueOf(
   element: Element,
   property: string,
@@ -147,11 +143,6 @@ export function valueOf(
   return values.at(-1) ?? null
 }
 
-/**
- * Does the element, or a box around it, ask to keep clear of the `side` of
- * the screen with `env(safe-area-inset-<side>)` (the notch, the home bar)
- * on `screen`?
- */
 export function keepsClearOf(
   element: Element,
   side: 'top' | 'bottom' | 'left' | 'right',
@@ -168,7 +159,6 @@ export function keepsClearOf(
   return false
 }
 
-/** A length in px: `12px`, `0.9rem`, `max(16px, 0.9rem)` (1rem = 16 px). */
 export function lengthPx(value: string): number {
   const max = /^max\((.*)\)$/.exec(value.trim())
   if (max?.[1]) return Math.max(...max[1].split(',').map(lengthPx))
@@ -177,7 +167,6 @@ export function lengthPx(value: string): number {
   return parseFloat(found[1] ?? '') * (found[2] === 'rem' ? 16 : 1)
 }
 
-/** `font-size` as the element inherits it: its own, else its parent's. */
 export function fontSizeOf(
   element: Element,
   options: { screen?: Screen } = {}

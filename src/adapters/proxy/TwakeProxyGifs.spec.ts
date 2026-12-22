@@ -127,15 +127,12 @@ describe('parseGifPage', () => {
               media('sm', 'webp', 220)
             ]
           },
-          // No small GIF: the medium one
           {
             id: 'm',
             title: 'Dog',
             media: [media('md', 'gif', 300), media('sm', 'webp', 220)]
           },
-          // A video alone cannot be an m.image
           { id: 'b', title: 'Clip', media: [media('md', 'mp4')] },
-          // Media not proxied: the browser would reach Klipy
           {
             id: 'c',
             title: 'Direct',
@@ -198,7 +195,6 @@ describe('parseGifPage', () => {
         media('sm', 'jpg', 320, 10_000)
       ])
     ).toBe(`${PROXY}/v1/media/1/sig/md.webp`)
-    // None wide enough: the former order
     expect(
       previewOf([
         media('xs', 'gif', 120, 20_000),

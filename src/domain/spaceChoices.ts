@@ -3,18 +3,10 @@ import { type RoomPermissions } from './roomManagement'
 
 export interface SpaceChoice {
   room: Room
-  /** 0 for a top-level space, one more for each space it sits in. */
   depth: number
-  /** The room is in this space already. */
   isCurrent: boolean
 }
 
-/**
- * « Move to a Space »: the spaces and sub-spaces (a tree read from
- * `parentSpaceIds`, depth first, in list order) where the user may add
- * children. A space the user may not add to is left out, its sub-spaces keep
- * their depth.
- */
 export function buildSpaceChoices(
   rooms: readonly Room[],
   options: { roomId: string; canAddChildren: (spaceId: string) => boolean }
@@ -28,7 +20,6 @@ export function buildSpaceChoices(
   for (const space of spaces) {
     if (!space.parentSpaceIds.some(id => ids.has(id))) walk.visit(space, 0)
   }
-  // Spaces that hold each other have no top: start at the first of them
   for (const space of spaces) walk.visit(space, 0)
   return walk.choices
 }
@@ -55,7 +46,6 @@ function childrenOf(spaces: readonly Room[], parentId: string): Room[] {
   return spaces.filter(child => child.parentSpaceIds.includes(parentId))
 }
 
-/** A group, channel or Broadcast the user may edit; not a direct chat, space or room managed by Twake Space. */
 export function canMoveToSpace(
   room: Pick<Room, 'kind' | 'isSpace'>,
   permissions: Pick<RoomPermissions, 'canEditSettings' | 'isManagedBySpace'>

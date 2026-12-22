@@ -11,8 +11,6 @@ import { isInCodeBlock } from './isInCodeBlock'
 
 const theme = createTheme({ cssVariables: true })
 
-// The text of the composer is a contenteditable: the browser writes the
-// page, then says so with an input event
 const selectIn = (field: HTMLElement, start: number, end: number): void => {
   const node = field.firstChild ?? field
   document.getSelection()?.setBaseAndExtent(node, start, node, end)
@@ -72,7 +70,6 @@ describe('Composer', () => {
     expect(onEditLast).toHaveBeenCalledTimes(1)
   })
 
-  // Alt+↑ is the previous room (Settings › Shortcuts), never the edit
   it.each([
     ['Alt', { altKey: true }],
     ['Ctrl', { ctrlKey: true }],
@@ -94,8 +91,6 @@ describe('Composer', () => {
     }
   )
 
-  // Clément, 2026-12-03: on a touch screen Enter keeps sending (the choice of
-  // D435 stays); the key of the touch keyboard says so
   it('labels the Enter key of the touch keyboard « send »', () => {
     renderComposer()
 
@@ -188,19 +183,30 @@ describe('Composer', () => {
     renderComposer({
       onAttach,
       computerLabel: 'From this computer',
-      drive: { label: 'From Twake Drive', onClick: openDrive },
-      poll: { label: 'Poll', onClick: () => undefined }
+      computerDescription: 'This device • Attach photos, videos or files',
+      attachMenu: {
+        closeLabel: 'Close',
+        searchPlaceholder: 'Type to search',
+        noResultsLabel: query => `No actions found for "${query}"`
+      },
+      drive: {
+        label: 'From Twake Drive',
+        description: 'Twake Drive • Attach a file from your drive',
+        onClick: openDrive
+      },
+      poll: {
+        label: 'Poll',
+        description: 'Polls • Ask a question with options',
+        onClick: () => undefined
+      }
     })
     const plus = screen.getByRole('button', { name: 'Attach' })
-    expect(plus.getAttribute('aria-haspopup')).toBe('menu')
     fireEvent.click(plus)
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: 'From this computer' })
-    )
+    fireEvent.click(screen.getByTestId('composer-computer'))
     expect(pickFile).toHaveBeenCalledTimes(2)
-    fireEvent.click(plus)
-    expect(screen.getByRole('menuitem', { name: 'Poll' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'From Twake Drive' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+    expect(screen.getByTestId('composer-poll')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('composer-drive'))
     expect(openDrive).toHaveBeenCalled()
     pickFile.mockRestore()
   })
@@ -227,7 +233,6 @@ describe('Composer', () => {
     const input = screen.getByRole('textbox', {
       name: 'Message'
     })
-    // Folded until « Aa » is pressed, then every format at once
     expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
@@ -256,7 +261,6 @@ describe('Composer', () => {
       altKey: true,
       shiftKey: true
     })
-    // The code block is a card of its own, its fences out of the text
     expect(input.textContent).toBe('**hello**')
     expect(screen.getByRole('textbox', { name: 'Code' })).toBeTruthy()
     expect(onFormat).toHaveBeenLastCalledWith('code_block', 'keyboard')
@@ -334,10 +338,6 @@ describe('Composer', () => {
     expect(onSend).toHaveBeenCalledWith('see\n```\nif x:\n    y()\n```', [])
   })
 
-  // Clément, 2026-11-08 (reverses the opening of 2026-11-06): « ```test »
-  // typed stays text; the card appears only when the closing « ``` » is
-  // typed, holding what was between. « ``` » typed at the end of the code
-  // of a card still ends it.
   describe('a code block as it is typed', () => {
     const formatting = {
       label: 'Formatting',
@@ -353,7 +353,6 @@ describe('Composer', () => {
         cancelLabel: 'Cancel'
       }
     }
-    // The text before the first card: the field that was typed in
     const message = (): HTMLElement => {
       const [first] = screen.getAllByRole('textbox', { name: 'Message' })
       if (!first) throw new Error('no text field')
@@ -361,7 +360,6 @@ describe('Composer', () => {
     }
     const code = (): HTMLTextAreaElement =>
       screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Code' })
-    // One key at a time, as a person types: each one an input of its own
     const typeKeys = (field: HTMLElement, keys: string, at?: number): void => {
       let caret = at ?? field.textContent.length
       for (const key of keys) {
@@ -375,7 +373,6 @@ describe('Composer', () => {
         fireEvent.change(code(), { target: { value: code().value + key } })
       }
     }
-    // The card of the toolbar, so that ending a card is tested on its own
     const openCardFromToolbar = (): void => {
       message().focus()
       selectIn(message(), 0, 0)
@@ -403,7 +400,6 @@ describe('Composer', () => {
       expect(codeCards()).toHaveLength(0)
       expect(message().textContent).toBe('```test')
       expect(document.activeElement).toBe(message())
-      // What was typed shows as typed: no inline code chip either
       expect(within(message()).queryByRole('code')).toBeNull()
       expect(onSend).not.toHaveBeenCalled()
     })
@@ -426,7 +422,6 @@ describe('Composer', () => {
       ])
       const after = textFields()[1]
       expect(document.activeElement).toBe(after)
-      // The caret stays where it was typed: before what followed it
       expect(textBeforeCaret(after)).toBe('')
     })
 
@@ -437,7 +432,6 @@ describe('Composer', () => {
       expect(codeCards()).toHaveLength(0)
       typeKeys(field, 'test``')
       expect(codeCards()).toHaveLength(0)
-      // US International: the backtick is written when the composition ends
       fireEvent.compositionStart(field)
       field.textContent = '```test```'
       selectIn(field, 10, 10)
@@ -448,7 +442,6 @@ describe('Composer', () => {
     })
 
     it('opens no card for a backtick typed after three others', () => {
-      // A draft kept with « ``` » in it, one more backtick typed after it
       renderComposer({ formatting, initialText: '```' })
       typeKeys(message(), '`')
 
@@ -516,33 +509,11 @@ describe('Composer', () => {
       expect(document.activeElement).toBe(code())
     })
 
-    // Clément, 2026-11-07: « ```test``` » typed must give a card holding
-    // « test », never inline chips, a card under the raw text, or a stray
-    // backtick; since 2026-11-08 the card appears at the closing « ``` »
-    // only. He types on macOS « U.S. International – PC », where the
-    // backtick is a dead key: a composition.
-    //
-    // The order Chrome dispatches, modelled by `compose`:
-    // - the dead key starts a composition, its accent shows at once as
-    //   marked text: an input still composing;
-    // - the next key commits it, alone (a space, Enter, a second backtick
-    //   writes « `` ») or with that key when it does not combine with it
-    //   (« `t »), by one more input still composing, then compositionend;
-    //   Chrome sends no input after it: « Chrome dispatches input before
-    //   compositionend whose isComposing is true »
-    //   (https://bugzilla.mozilla.org/show_bug.cgi?id=1910865#c3), the
-    //   order start, update, end of
-    //   https://w3c.github.io/uievents/#events-composition-event-order;
-    //   on a Mac dead keys are compositions in every browser
-    //   (https://lists.w3.org/Archives/Public/public-editing-tf/2016Jan/0030.html).
-    // - « `t » in one chunk and Enter swallowed by the commit are the layout
-    //   as Clément describes it, not checked on a real Mac here.
     const compose = async (
       field: HTMLElement,
       pending: string,
       committed: string,
       key: string,
-      // Where the composition starts: the end of the field by default
       at?: number
     ): Promise<void> => {
       const now =
@@ -577,7 +548,6 @@ describe('Composer', () => {
       fireEvent.compositionUpdate(field, { data: pending })
       write(pending)
       fireEvent.keyUp(field, { key: 'Dead', code: 'Backquote' })
-      // The accent stays marked longer than a frame: a person types
       await frame()
       fireEvent.keyDown(field, { key, isComposing: true, keyCode: 229 })
       fireEvent.compositionUpdate(field, { data: committed })
@@ -586,8 +556,6 @@ describe('Composer', () => {
       fireEvent.keyUp(field, { key })
       await frame()
     }
-    // « ``` » on US International: two backticks written at once by one
-    // composition, the third left marked, committed by `key`
     const deadFence = async (
       field: HTMLElement,
       third: string,
@@ -600,8 +568,6 @@ describe('Composer', () => {
       screen.queryAllByRole('textbox', { name: 'Code' })
     const textFields = (): HTMLElement[] =>
       screen.getAllByRole('textbox', { name: 'Message' })
-    // One card holding exactly `text`, no backtick left in the text, the
-    // caret in the text after the card
     const expectOnlyCardHolding = async (text: string): Promise<void> => {
       await frame()
       expect(codeCards()).toHaveLength(1)
@@ -624,7 +590,6 @@ describe('Composer', () => {
       })
     }
 
-    // Where the caret is in `field`: the text before it
     const textBeforeCaret = (field: HTMLElement | undefined): string => {
       const selection = document.getSelection()
       if (!field || !selection?.focusNode) throw new Error('no caret')
@@ -664,7 +629,6 @@ describe('Composer', () => {
     it('keeps « ``` » of a dead key committed alone by a space as text, then makes the card at the close', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
-      // « `` » by one composition, the third marked, then a space: « ` »
       await deadFence(message(), '`', ' ')
       expect(codeCards()).toHaveLength(0)
       expect(message().textContent).toBe('```')
@@ -691,7 +655,6 @@ describe('Composer', () => {
     it('makes the card when « `` » written at once by one composition is the end of the closing « ``` »', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
-      // « ` » then a space writes one backtick; « `` » then writes two more
       await compose(message(), '`', '`', ' ')
       await compose(message(), '`', '``', '`')
       expect(codeCards()).toHaveLength(0)
@@ -726,7 +689,6 @@ describe('Composer', () => {
       expect(codeCards()).toHaveLength(0)
       typeKeys(message(), 'test')
       expect(codeCards()).toHaveLength(0)
-      // The Enter that commits the accent belongs to the composition
       await deadFence(message(), '`', 'Enter')
 
       expect(onSend).not.toHaveBeenCalled()
@@ -743,12 +705,6 @@ describe('Composer', () => {
       expect(codeCards()).toHaveLength(0)
       typeKeys(message(), 'test')
       expect(codeCards()).toHaveLength(0)
-      // « `x »: the closing backtick and the next letter in one chunk. The
-      // commit lands where the composition began, as `compose` models it;
-      // a page that rewrites the field while the accent is still marked
-      // leaves it to the browser (Chrome 10 kept the composition,
-      // https://lists.w3.org/Archives/Public/public-webapps/2011JanMar/0716.html;
-      // Chrome interrupts the IME, https://bugzilla.mozilla.org/show_bug.cgi?id=1170603)
       await deadFence(message(), '`x', 'x')
 
       await expectOnlyCardHolding('test')
@@ -762,7 +718,6 @@ describe('Composer', () => {
     it('gives a card of « test » for « ```test``` » typed as Clément types it, on US International', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
-      // As he types « ```test``` »: the third backtick taken by « t »
       await deadFence(message(), '`t', 't')
       expect(codeCards()).toHaveLength(0)
       typeKeys(message(), 'est')
@@ -787,7 +742,6 @@ describe('Composer', () => {
       await expectOnlyCardHolding('test')
       expect(message().textContent.trimEnd()).toBe('see')
       sendFromTextAfter()
-      // The space before the fence is no part of the need
       expect(onSend).toHaveBeenCalledTimes(1)
       const [[sent]] = onSend.mock.calls as [[string]]
       expect(sent.replace(/ \n/g, '\n')).toBe('see\n```\ntest\n```')
@@ -810,7 +764,6 @@ describe('Composer', () => {
     it('makes the card of « ```test``` » typed after a line break, the line above staying text', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
-      // The new line of Shift+Enter, as the field writes it
       typeInto(message(), 'see\n')
       typeKeys(message(), '```')
       expect(codeCards()).toHaveLength(0)
@@ -849,8 +802,6 @@ describe('Composer', () => {
       )
     })
 
-    // Review of #1107: a key writes one character, a dead key at most two
-    // (« `` », « `x »); more at once is a paste, never a typed fence
     it('makes no card when « ``` » comes in one input after « ```code »', async () => {
       renderComposer({ formatting })
       typeKeys(message(), '```')
@@ -876,10 +827,8 @@ describe('Composer', () => {
       expect(document.activeElement).toBe(code())
     })
 
-    // Review of #1107: a fence closed earlier on the line opens nothing
     it('makes no card when « ``` » is typed after « ```a``` » on its line', async () => {
       renderComposer({ formatting })
-      // A draft or a paste: opens nothing
       typeInto(message(), '```a```')
       typeKeys(message(), ' ```')
       await frame()
@@ -965,7 +914,6 @@ describe('Composer', () => {
       expect(document.activeElement).toBe(card)
     })
 
-    // Alt+↑/↓ move between rooms (Settings › Shortcuts), the caret stays
     it('stays in the card on Alt+↓ at the end of its code, and leaves the key to the page', async () => {
       renderComposer({
         formatting,
@@ -1007,8 +955,6 @@ describe('Composer', () => {
       openCardFromToolbar()
       await frame()
       typeInCard('test')
-      // A dead backtick still marked, then the focus goes elsewhere: a
-      // browser may never send its compositionend
       fireEvent.compositionStart(code(), { data: '' })
       fireEvent.input(code(), {
         target: { value: 'test`' },
@@ -1017,7 +963,6 @@ describe('Composer', () => {
         data: '`'
       })
       code().blur()
-      // Back in the card: the stray backtick taken off, « ``` » typed
       code().focus()
       fireEvent.change(code(), { target: { value: 'test' } })
       typeInCard('```')
@@ -1073,7 +1018,6 @@ describe('Composer', () => {
       expect(onSend).not.toHaveBeenCalled()
       expect(screen.queryByRole('listbox')).toBeNull()
 
-      // The list closed, Enter sends again; an emoji is no mention
       fireEvent.keyDown(input, { key: 'Enter' })
       expect(onSend).toHaveBeenCalledWith('Hi 😄', [])
     })
@@ -1085,7 +1029,6 @@ describe('Composer', () => {
       expect(input.textContent).toBe('😃')
 
       typeIn('😃 :smi')
-      // jsdom splits the name around the <mark> of the typed letters
       const smile = screen
         .getAllByRole('option')
         .find(each => each.textContent === ':smile:')
@@ -1109,8 +1052,6 @@ describe('Composer', () => {
     })
   })
 
-  // Report of 2026-11-06: after « @ », the arrows move the highlighted
-  // person out of sight, the list does not follow
   describe('a long list of people after « @ »', () => {
     const people = ['Ada', 'Bob', 'Carol', 'Dana', 'Eve', 'Fay', 'Gus']
     const mentions: ComposerTrigger = {
@@ -1127,7 +1068,6 @@ describe('Composer', () => {
     }
     let scrolled: jest.Mock<undefined, [ScrollIntoViewOptions?]>
     beforeEach(() => {
-      // jsdom has no scrollIntoView: the browser brings the element in view
       scrolled = jest.fn((_options?: ScrollIntoViewOptions) => undefined)
       Element.prototype.scrollIntoView = scrolled
     })
@@ -1149,7 +1089,6 @@ describe('Composer', () => {
       if (!option) throw new Error('no highlighted option')
       return option
     }
-    // The last scroll brought the highlighted row in, as little as it could
     const expectHighlightedBroughtIntoView = (): void => {
       expect(scrolled.mock.contexts.at(-1)).toBe(selected())
       expect(scrolled.mock.calls.at(-1)?.[0]).toMatchObject({
@@ -1166,7 +1105,6 @@ describe('Composer', () => {
       expectHighlightedBroughtIntoView()
     })
 
-    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the list
     it('keeps the highlighted person on Alt+↓ and Alt+↑, and leaves the keys to the page', () => {
       const input = openList()
 
@@ -1186,7 +1124,6 @@ describe('Composer', () => {
 
     it('brings the person highlighted by ↑ into view, the last one too once ↑ wraps around', () => {
       const input = openList()
-      // From the first person, ↑ goes round to the last one
       fireEvent.keyDown(input, { key: 'ArrowUp' })
       expect(selected().textContent).toBe('Gus')
       expectHighlightedBroughtIntoView()
@@ -1207,8 +1144,6 @@ describe('Composer', () => {
       expect(['', 'none']).not.toContain(list.maxHeight)
     })
 
-    // Report of 2026-11-09: a dialog around the composer cut the list. Rule
-    // of the product owner: no popup is cut by the layout that shows it
     it('shows outside the box that holds the composer, so that no box around it cuts the list', () => {
       render(
         <ThemeProvider theme={theme}>
@@ -1240,8 +1175,6 @@ describe('Composer', () => {
       )
     })
 
-    // While replying, Escape first closes the list alone; the next one
-    // cancels the reply, as it did before
     it('keeps the reply on the Escape that closes the list, and cancels it on the next one', () => {
       const onCancel = jest.fn()
       renderComposer({
@@ -1267,11 +1200,7 @@ describe('Composer', () => {
     })
   })
 
-  // Report of 2026-11-09: a name picked after « @ » looked like plain text
-  // in the field, while once sent it is a link. It shows marked, as sent
   describe('a name picked after « @ » or « # », marked as it will be linked', () => {
-    // Stands for the rule of the send (the domain, which ds may not import):
-    // a whole name, longest first, in one group
     const wholeNames = (names: readonly string[]): RegExp | null =>
       names.length === 0
         ? null
@@ -1296,7 +1225,6 @@ describe('Composer', () => {
         [
           ada,
           { id: '@bob:x', label: 'Bob' },
-          // The list shows the user's own name for him, the text his own
           { id: '@zed:x', label: 'Zed (my boss)', insert: 'Zed Smith ' }
         ].filter(each => each.label.toLowerCase().startsWith(query))
     }
@@ -1316,7 +1244,6 @@ describe('Composer', () => {
     const triggers = [mentions, rooms]
     const field = (): HTMLElement =>
       screen.getByRole('textbox', { name: 'Message' })
-    // Types up to the caret, then takes the first person offered
     const pick = (typed: string): void => {
       typeInto(field(), typed)
       fireEvent.keyDown(field(), { key: 'Enter' })
@@ -1325,7 +1252,6 @@ describe('Composer', () => {
       [...field().querySelectorAll('[data-mention]')].map(
         mark => mark.textContent
       )
-    // The point of the page at an offset of the text, a mark crossed or not
     const pointAt = (offset: number): [Node, number] => {
       const walker = document.createTreeWalker(field(), NodeFilter.SHOW_TEXT)
       let rest = offset
@@ -1336,7 +1262,6 @@ describe('Composer', () => {
       }
       throw new Error(`no offset ${String(offset)} in the field`)
     }
-    // The caret moved by the user (an arrow, a click), the text unchanged
     const selectAt = (start: number, end = start): void => {
       const [startNode, startOffset] = pointAt(start)
       const [endNode, endOffset] = pointAt(end)
@@ -1362,7 +1287,6 @@ describe('Composer', () => {
             })
           })
       )
-    /** False when the composer kept the browser from erasing. */
     const backspace = (): boolean =>
       fireEvent.keyDown(field(), { key: 'Backspace' })
 
@@ -1471,13 +1395,11 @@ describe('Composer', () => {
 
     it('leaves Backspace to the browser anywhere but right at the end of a marked name', () => {
       renderComposer({ triggers, mentionPattern: wholeNames })
-      // A name typed by hand is no mention
       typeInto(field(), 'Bob ', 'Bob'.length)
       expect(backspace()).toBe(true)
       expect(field().textContent).toBe('Bob ')
 
       pick('Hi @ad')
-      // After the space, in the name, or with a selection: as before
       for (const [start, end] of [
         [7, 7],
         [4, 4],
@@ -1488,7 +1410,6 @@ describe('Composer', () => {
         expect(backspace()).toBe(true)
         expect(field().textContent).toBe('Hi Ada ')
       }
-      // Inside inline code the picked name is no mention
       typeInto(field(), '`Ada` ok', '`Ada'.length)
       expect(backspace()).toBe(true)
       expect(field().textContent).toBe('`Ada` ok')
@@ -1562,7 +1483,6 @@ describe('Composer', () => {
     const toggle = screen.getByRole('button', { name: 'Scribe' })
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    // Nothing to work on yet
     const correct = screen.getByRole<HTMLButtonElement>('button', {
       name: 'correct-grammar'
     })
@@ -1572,7 +1492,6 @@ describe('Composer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'translate' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'translate-french' }))
     expect(onPick).toHaveBeenCalledWith('translate-french', 'helo world')
-    // At once, without a dialog
     await act(() => Promise.resolve())
     expect(input.textContent).toBe('Bonjour le monde')
 
@@ -1620,10 +1539,8 @@ describe('Composer', () => {
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
       expect(screen.queryByRole('button', { name: 'bold' })).toBeNull()
 
-      // The expanded composer: the field has the focus
       fireEvent.focus(screen.getByRole('textbox', { name: 'Message' }))
       const toggle = await screen.findByRole('button', { name: 'Scribe' })
-      // An icon, its name is no text on the screen
       expect(toggle.textContent).toBe('')
       expect(toggle.getAttribute('aria-expanded')).toBe('false')
       expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
@@ -1647,7 +1564,6 @@ describe('Composer', () => {
 
       fireEvent.click(toggle)
       expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
-      // Still no bar once the Scribe is closed
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
     })
   })
@@ -1701,7 +1617,6 @@ describe('Composer', () => {
         <Composer key="a" {...props} />
       </ThemeProvider>
     )
-    // A draft changed in another tab mounts the composer again (D512)
     rerender(
       <ThemeProvider theme={theme}>
         <Composer
@@ -1718,8 +1633,6 @@ describe('Composer', () => {
     expect(onTextChange).not.toHaveBeenCalled()
   })
 
-  // jsdom matches `:focus-visible` as `:focus`: a focused title is one a key
-  // focused, as after Enter in Spotchat
   it('leaves a keyboard user on the title, unless it was opened to write in (D509)', async () => {
     window.matchMedia = jest.fn().mockReturnValue(everyMedia)
     const title = document.createElement('h1')
@@ -1751,12 +1664,8 @@ describe('Composer', () => {
   })
 })
 
-// Emil skills audit (break-ui, report E #4), asked by Clément, 2026-11-09:
-// Arabic typed in the composer is written right to left, its caret and its
-// selection where the words are; the reply above it keeps its order (D632).
 describe('Composer, text written right to left', () => {
   const ARABIC = 'مرحبا بالجميع! الاجتماع في 10:30'
-  // A media query matching nothing, whatever an earlier test left on window
   const matchMedia = window.matchMedia
   beforeEach(() => {
     window.matchMedia = jest
@@ -1843,8 +1752,6 @@ describe('Composer, Enter and the IME in the list of suggestions', () => {
   })
 })
 
-// ⌘Z after a paste (reported 2026-11-18): the field writes the page again on
-// a paste, which empties the undo of the browser, so ⌘Z did nothing
 describe('Composer undo after a paste', () => {
   const matchMedia = window.matchMedia
   beforeEach(() => {
@@ -2098,7 +2005,6 @@ describe('Composer undo around a code card', () => {
     const [first] = textFields()
     if (!first) throw new Error('no field')
     typeInto(first, 'avant')
-    // One line: a closing fence is only looked for on the line of its opening
     typeKeys(first, ' ```x = 1```')
     await frame()
   }

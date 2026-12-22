@@ -1,6 +1,3 @@
-// Local design system: an audio file of the timeline (not a voice message):
-// play or pause, a slider to seek, the time, the speed and the download.
-// Candidate for twake-ui.
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Download, Icon } from '@linagora/twake-icons'
@@ -12,24 +9,19 @@ import { playAlone } from '../playAlone'
 import { tabularNums } from '../text'
 
 export interface AudioPlayerProps {
-  /** The sound, as a URL; null while it loads. */
   src: string | null
-  /** In milliseconds, as the sender said; 0 when unknown. */
   duration: number
   playLabel: string
   pauseLabel: string
-  /** Names the slider: « Position ». */
   positionLabel: string
-  /** Names the speed button: « Speed ». */
   speedLabel: string
   downloadLabel: string
-  /** « 0:12 » for a number of milliseconds. */
   formatTime: (milliseconds: number) => string
   onPlay?: () => void
+  onPlayFailed?: () => void
   onDownload: () => void
 }
 
-/** The speeds of the Flutter client, in the order its button turns. */
 const SPEEDS = [1, 1.5, 2, 0.5] as const
 
 export function AudioPlayer({
@@ -42,6 +34,7 @@ export function AudioPlayer({
   downloadLabel,
   formatTime,
   onPlay,
+  onPlayFailed,
   onDownload
 }: AudioPlayerProps): ReactElement {
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -92,7 +85,10 @@ export function AudioPlayer({
     const element = audio.current
     if (!element) return
     if (element.paused) {
-      playAlone(element)
+      playAlone(element, () => {
+        setIsPlaying(false)
+        onPlayFailed?.()
+      })
       onPlay?.()
     } else {
       element.pause()
@@ -137,7 +133,6 @@ export function AudioPlayer({
         variant="caption"
         color="text.secondary"
         data-testid="audio-time"
-        // Ticks while it plays: the slider beside it keeps its length
         sx={tabularNums}
       >
         {formatTime(isPlaying || position > 0 ? position : total)}

@@ -186,8 +186,6 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(0)
   })
 
-  // Thread membership is the m.thread relation (spec): a plain reply to the
-  // root of a thread is a message of the main timeline, unread like any other
   it('counts a plain reply to the root of a thread as unread', async () => {
     const room = makeThreadedRoom()
     const root = makeMessage('$A', ALICE)
@@ -266,6 +264,58 @@ describe('readMainState', () => {
     })
   })
 
+  describe('a receipt another client put on a reaction in a thread', () => {
+    const at = (eventId: string, ts: number, extra = {}): MatrixEvent => {
+      const event = makeMessage(eventId, ALICE, extra)
+      event.event.origin_server_ts = ts
+      return event
+    }
+
+    const readAfter = async (later: MatrixEvent[]): Promise<number> => {
+      const room = makeThreadedRoom()
+      const root = at('$A', 10)
+      await room.addLiveEvents([at('$1', 5), root], { addToState: false })
+      room.createThread('$A', root, [], false).addEvents(
+        [
+          at('$T', 20, {
+            'm.relates_to': { rel_type: 'm.thread', event_id: '$A' }
+          })
+        ],
+        false
+      )
+      await room.addLiveEvents(
+        [
+          new MatrixEvent({
+            event_id: '$like',
+            room_id: ROOM_ID,
+            sender: ALICE,
+            type: EventType.Reaction,
+            origin_server_ts: 30,
+            content: {
+              'm.relates_to': {
+                rel_type: 'm.annotation',
+                event_id: '$T',
+                key: '👍'
+              }
+            }
+          }),
+          ...later
+        ],
+        { addToState: false }
+      )
+      room.addReceipt(makeReceipt('$like'))
+      return readMainState(room, ME).unreadCount
+    }
+
+    it('reads the main timeline up to the time of that reaction', async () => {
+      expect(await readAfter([at('$2', 40)])).toBe(1)
+    })
+
+    it('counts a message sent after it, even before a slow-clock one', async () => {
+      expect(await readAfter([at('$2', 40), at('$slow', 25)])).toBe(2)
+    })
+  })
+
   it('considers everything before the own last message as read', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE),
@@ -305,9 +355,7 @@ describe('readMainState', () => {
     ]
     const room = await makeRoom([
       makeMessage('$1', ALICE, { 'm.mentions': { user_ids: [ME] } }),
-      // Alice may not notify the whole room (power levels by default)
       makeMessage('$2', ALICE, { 'm.mentions': { room: true } }),
-      // A client or a bridge without m.mentions, naming the user
       makeMessage('$3', ALICE, { body: 'ping me please' }),
       makeMessage('$4', ALICE, { body: 'me again' })
     ])
@@ -354,7 +402,6 @@ describe('readMainState', () => {
       }
     } as never)
 
-    // $1, $3 and $4, never the @room of Alice
     expect(readMainState(room, ME)).toMatchObject({
       unreadCount: 4,
       mentionCount: 3
@@ -538,7 +585,6 @@ describe('readMainState and the unread mentions to jump to', () => {
     ])
   })
 
-  // Out of scope: they count in the badge, the button ignores them
   it('counts a request of an assistant but does not list it', async () => {
     const room = await makeRoomWithState([request, naming('$named', 10)])
     const state = readMainState(room, ME)

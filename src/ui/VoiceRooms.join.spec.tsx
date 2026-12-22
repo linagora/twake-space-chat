@@ -3,13 +3,6 @@ import { act, renderHook } from '@testing-library/react'
 
 import { useToggleVoiceRoom } from './VoiceRooms'
 
-/*
- * Need of 2026-11-11 (Clément, D657, D61): a press on the row of a voice room
- * joins through the one decision of `useJoinCall` like every site; the use
- * case then takes the native path for a voice room (it refuses the frame:
- * `calls.frame.spec.ts`). So here the site asks as the decision says: nothing
- * of its own, the room is never named.
- */
 const mockJoin = jest.fn<Promise<{ ok: true }>, unknown[]>()
 const mockLeave = jest.fn<Promise<void>, unknown[]>()
 const mockNavigate = jest.fn()
@@ -18,7 +11,6 @@ jest.mock('./calls/useCall', () => ({
   joinChoice: () => ({ withMicrophone: true, withCamera: false }),
   useCallUpdates: () => undefined
 }))
-// Null: a deployment without calls (D855)
 const mockCalls: { callControls: object | null } = {
   callControls: { join: mockJoin, leave: mockLeave }
 }

@@ -1,17 +1,9 @@
 import { type CalendarAvailability } from '@/application/ports/CalendarAvailability'
 import { type BusyBlock, busyUntil } from '@/domain/busyBlock'
+import { ignoreExpected } from '@/domain/expected'
 
-// How far past now the freebusy looks: a busy time longer than that shows as
-// ending there
 const WINDOW_MS = 12 * 3_600_000
 
-/**
- * The busy time of the people from the API of Twake Calendar: the Cozy id of
- * each address (`GET /api/users?email=`), then one batched
- * `POST /dav/calendars/freebusy` for all of them, with the access token of
- * the Twake SSO. A failure of any kind (no token, 401, CORS, network, an
- * answer of another shape) is no busy time.
- */
 export class TwakeCalendarAvailability implements CalendarAvailability {
   readonly #apiUrl: string
   readonly #getAuthorization: () => Promise<string | null>
@@ -48,8 +40,8 @@ export class TwakeCalendarAvailability implements CalendarAvailability {
       for (const { email, id } of known) {
         until.set(email, busyUntil(blocks.get(String(id)) ?? [], now))
       }
-      // eslint-disable-next-line no-restricted-syntax -- expected: calendar out of reach, nobody is shown busy
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'calendar out of reach, nobody is shown busy')
       return new Map(emails.map(email => [email, null]))
     }
     return until
@@ -111,7 +103,6 @@ function readBlocks(calendar: unknown): BusyBlock[] {
 const COMPACT_UTC = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z?$/
 const HAS_ZONE = /(Z|[+-]\d\d:?\d\d)$/i
 
-/** An ISO time or an iCalendar one (`20261210T133000Z`), epoch ms; NaN if neither. */
 function readTime(value: unknown): number {
   if (typeof value !== 'string') return NaN
   const compact = COMPACT_UTC.exec(value)
@@ -119,7 +110,5 @@ function readTime(value: unknown): number {
     const [, year, month, day, hour, minute, second] = compact.map(Number)
     return Date.UTC(year ?? 0, (month ?? 1) - 1, day, hour, minute, second)
   }
-  // ponytail: a time with no zone is taken as UTC (Date.parse would take it
-  // as local); to verify against the dev calendar, which may send local time
   return Date.parse(HAS_ZONE.test(value) ? value : `${value}Z`)
 }

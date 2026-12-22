@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Bell, CheckCircle, Icon, Sound } from '@linagora/twake-icons'
+import { Article, Bell, CheckCircle, Icon, Sound } from '@linagora/twake-icons'
 
 import { type ThreadPref } from '@/domain/threadFollow'
 import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
@@ -8,30 +8,27 @@ import { Forward, VolumeOff } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
+import { useAssistantPanelOffer } from './useAssistantPanelOffer'
 import { useI18n } from './useI18n'
 
-/**
- * The state and the items of the « ... » menu of a thread window: go to the
- * original message, resolve, follow and mute. Reads the resolution and the
- * follow state with TanStack Query and writes them back at once after a save.
- *
- * Used by: ThreadPanel.
- */
 export function useThreadMenu({
   roomId,
   threadId,
   closeMenu,
   onProblem,
-  onOpenRoom
+  onOpenRoom,
+  onSummarise
 }: {
   roomId: string
   threadId: string
   closeMenu: () => void
   onProblem: (problem: string) => void
   onOpenRoom: () => void
+  onSummarise: () => void
 }): { isResolved: boolean; menuItems: MessageToolbarMenuItem[] } {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const offersAssistant = useAssistantPanelOffer(roomId)
   const queryClient = useQueryClient()
   const resolutionKey = chatKeys.threadResolution(accountKey, roomId, threadId)
   const { data: resolution } = useQuery({
@@ -57,12 +54,10 @@ export function useThreadMenu({
         onProblem(t('chat.threadFollowFailed'))
         return
       }
-      // The sync brings the state back; show it at once
       queryClient.setQueryData(followKey, {
         isFollowing: pref !== 'unfollow',
         isMuted: pref === 'mute'
       })
-      // The threads of the room and the activity view read the same choice
       void queryClient.invalidateQueries({
         queryKey: chatKeys.threads(accountKey, roomId)
       })
@@ -83,14 +78,12 @@ export function useThreadMenu({
         onProblem(t('chat.threadResolveFailed'))
         return
       }
-      // The sync brings the state back; show it at once
       queryClient.setQueryData(resolutionKey, {
         ...resolution,
         isResolved: !isResolved
       })
     })()
   }
-  // As the menu of a message
   const menuItems: MessageToolbarMenuItem[] = [
     {
       label: t('chat.goToOriginalMessage'),
@@ -110,7 +103,27 @@ export function useThreadMenu({
           }
         ]
       : []),
-    ...followItems(follow, choose, t)
+    ...followItems(follow, choose, t),
+    ...(offersAssistant
+      ? [
+          {
+            label: t('assistantPanel.summariseThread'),
+            icon: <Icon icon={Article} size={16} />,
+            onClick: () => {
+              closeMenu()
+              app.tracking.trackUiAction({
+                name: 'assistant_panel_toggled',
+                roomId,
+                scope: 'thread',
+                isOpen: true,
+                input: 'pointer'
+              })
+              onSummarise()
+            },
+            'data-testid': 'thread-summarise'
+          }
+        ]
+      : [])
   ]
   return { isResolved, menuItems }
 }
@@ -120,7 +133,6 @@ interface Follow {
   isMuted: boolean
 }
 
-/** Follow, unfollow and mute entries: only once the follow state is known. */
 function followItems(
   follow: Follow | undefined,
   choose: (pref: ThreadPref) => void,

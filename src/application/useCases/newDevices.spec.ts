@@ -61,7 +61,6 @@ describe('newDevices', () => {
     await flush()
     expect(noted(store)).toEqual(['ME', 'OLD'])
 
-    // The app signed this browser in again as a new device (D282)
     encryption.devices = [device('ME'), device('OLD'), device('ME2', true)]
     encryption.changeIdentity('@a:x')
     await flush()
@@ -71,8 +70,6 @@ describe('newDevices', () => {
 
   it('never announces anything on the device that just signed in, even with a stale list', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
-    // This browser signed in again as a new device (ME); its list is from
-    // before, OTHER was signed in meanwhile
     encryption.devices = [device('ME', true), device('OLD'), device('OTHER')]
     const store = memoryStore(['OLD'])
     const seen: (readonly Device[])[] = []

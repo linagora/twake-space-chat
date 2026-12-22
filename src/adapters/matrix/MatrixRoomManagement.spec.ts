@@ -26,7 +26,6 @@ describe('isSpaceManaged', () => {
   })
 })
 
-/** The state events of a new room; the SDK types them loosely. */
 const stateOf = (
   options: ReturnType<typeof buildCreateRoomOptions>
 ): ICreateRoomStateEvent[] => options.initial_state ?? []
@@ -122,8 +121,6 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     expect(stateOf(options)).toEqual([])
   })
 
-  // A Broadcast in a Space (D688): the link to the space, and never a right of
-  // entry for its members: the access chosen stays the only door
   describe('in a space', () => {
     const inSpace = (
       access: 'open' | 'approval' | 'invite'
@@ -249,7 +246,6 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     expect(viaOf('!space:other.org')).toMatchObject({
       via: ['other.org', 'twake.app']
     })
-    // A room id of v12 is opaque: no server in it
     expect(viaOf('!Kx3vQ9fZ0aBcDeFgHiJkLmNoPqRsTuVwXyZ012345')).toMatchObject({
       via: ['twake.app']
     })
@@ -270,9 +266,7 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
       events?: Record<string, number>
     }
     expect(levels.events_default).toBe(50)
-    // A bot invited later may announce its commands (MSC4332)
     expect(levels.events?.['org.matrix.msc4332.commands']).toBe(0)
-    // Every member votes in its polls (D54)
     expect(levels.events?.['org.matrix.msc3381.poll.response']).toBe(0)
     expect(levels.events?.['m.poll.response']).toBe(0)
   })
@@ -300,7 +294,6 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
 
     expect(String(options.preset)).toBe('public_chat')
     expect(String(options.visibility)).toBe('public')
-    // Public wins over the restriction to the members of the space
     expect(stateOf(options).map(event => event.type)).toEqual([
       'm.space.parent'
     ])
@@ -318,6 +311,51 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
       type: 'app.twake.chat.voice_room'
     })
     expect(options.power_level_content_override?.events_default).toBeUndefined()
+  })
+})
+
+describe('buildCreateRoomOptions of a forum room', () => {
+  const forum = {
+    name: 'Bugs & idées',
+    topic: '',
+    kind: 'forum' as const,
+    parentSpaceId: null
+  }
+
+  it('types a forum room in its creation, in the clear unless asked', () => {
+    const options = buildCreateRoomOptions(forum)
+
+    expect(options.creation_content).toEqual({ type: 'app.twake.chat.forum' })
+    expect(stateOf(options).map(event => event.type)).not.toContain(
+      'm.room.encryption'
+    )
+    expect(
+      stateOf(buildCreateRoomOptions({ ...forum, isEncrypted: true })).map(
+        event => event.type
+      )
+    ).toContain('m.room.encryption')
+  })
+
+  it('lets every member write a post, and keeps the status to moderators', () => {
+    const levels = buildCreateRoomOptions(forum)
+      .power_level_content_override as {
+      events_default?: number
+      events?: Record<string, number>
+    }
+
+    expect(levels.events_default).toBeUndefined()
+    expect(levels.events?.['app.twake.chat.forum_status']).toBe(50)
+  })
+
+  it('is made inside a space like any channel', () => {
+    const options = buildCreateRoomOptions({
+      ...forum,
+      parentSpaceId: '!space:twake.app'
+    })
+
+    expect(stateOf(options).map(event => event.type)).toContain(
+      'm.space.parent'
+    )
   })
 })
 
@@ -449,6 +487,100 @@ describe('transfer of ownership (D95, D680)', () => {
       { users: { '@bob:t': 100, '@alice:t': 80 } },
       ''
     )
+  })
+})
+
+describe('MatrixRoomManagement.saveMembersAddChannels (D952)', () => {
+  const run = async (
+    enabled: boolean,
+    levels: Record<string, unknown>
+  ): Promise<jest.SpyInstance> => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    jest.spyOn(fake, 'getRoom').mockReturnValue({
+      getLiveTimeline: () => ({
+        getState: () => ({
+          getStateEvents: () => ({ getContent: () => levels })
+        })
+      })
+    } as never)
+    const send = jest.spyOn(fake, 'sendStateEvent').mockResolvedValue({
+      event_id: '$e'
+    })
+    await expect(
+      new MatrixRoomManagement(fake).saveMembersAddChannels('!s', enabled)
+    ).resolves.toEqual({ ok: true })
+    return send
+  }
+
+  it('on: m.space.child takes users_default, the rest of the content kept', async () => {
+    const send = await run(true, {
+      users_default: 10,
+      state_default: 50,
+      events: { 'm.room.name': 50 },
+      users: { '@alice:t': 100 }
+    })
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledWith(
+      '!s',
+      'm.room.power_levels',
+      {
+        users_default: 10,
+        state_default: 50,
+        events: { 'm.room.name': 50, 'm.space.child': 10 },
+        users: { '@alice:t': 100 }
+      },
+      ''
+    )
+  })
+
+  it('on, with no users_default: level 0', async () => {
+    const send = await run(true, { users: { '@alice:t': 100 } })
+
+    expect(send).toHaveBeenCalledWith(
+      '!s',
+      'm.room.power_levels',
+      { users: { '@alice:t': 100 }, events: { 'm.space.child': 0 } },
+      ''
+    )
+  })
+
+  it('off: the key is removed, the other events kept', async () => {
+    const send = await run(false, {
+      users_default: 0,
+      events: { 'm.room.name': 50, 'm.space.child': 0 }
+    })
+
+    expect(send).toHaveBeenCalledWith(
+      '!s',
+      'm.room.power_levels',
+      { users_default: 0, events: { 'm.room.name': 50 } },
+      ''
+    )
+  })
+
+  it('answers not_found for a space the client does not know, and sends nothing', async () => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    jest.spyOn(fake, 'getRoom').mockReturnValue(null)
+    const send = jest.spyOn(fake, 'sendStateEvent')
+
+    await expect(
+      new MatrixRoomManagement(fake).saveMembersAddChannels('!nope', true)
+    ).resolves.toEqual({ ok: false, error: 'not_found' })
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('off, with no other event: no key left to remove, the content stays valid', async () => {
+    const send = await run(false, { events: { 'm.space.child': 0 } })
+
+    const [, , content] = send.mock.calls[0] as [string, string, object]
+    expect(JSON.stringify(content)).not.toContain('m.space.child')
   })
 })
 
@@ -688,7 +820,6 @@ describe('MatrixRoomManagement archive of a ban', () => {
         rooms: [
           expect.objectContaining({
             roomId: '!r:t',
-            // Its picture, for the archive in the settings
             avatarUrl: 'mxc://t/public',
             ban: { by: 'Alice', reason: 'Spam' }
           })
@@ -755,10 +886,6 @@ describe('MatrixRoomManagement.saveForget', () => {
 })
 
 describe('MatrixRoomManagement.saveDirectRoom', () => {
-  /**
-   * A real room `!dm:t` of Alice, as the sync loads it: these member events
-   * (content, sender, unsigned), `summary` the counts of sliding sync.
-   */
   async function aliceRoom(
     fake: ReturnType<typeof createClient>,
     members: {
@@ -786,7 +913,6 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
       { addToState: true }
     )
     if (summary) {
-      // What the sliding sync of the SDK calls with its counts
       room.setMSC4186SummaryData([], summary.joined, 0)
     }
     room.updateMyMembership('join')
@@ -797,7 +923,6 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
       userId: '@alice:t',
-      // The history asked of the server (PR #1379) and any request not faked fail at once
       fetchFn: () => Promise.reject(new Error('not faked'))
     })
     const room = await aliceRoom(fake, [
@@ -830,7 +955,6 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  /** A room of m.direct with bob, where bob is `peer` (null: not loaded). */
   async function directWithBob(
     peer: string | null,
     count = 2
@@ -843,7 +967,6 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
       userId: '@alice:t',
-      // The history asked of the server (PR #1379) and any request not faked fail at once
       fetchFn: () => Promise.reject(new Error('not faked'))
     })
     const alice = {
@@ -856,8 +979,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
           alice,
           { userId: '@bob:t', content: { membership: peer }, sender: '@bob:t' }
         ])
-      : // $LAZY: bob not loaded, the counts of the summary alone
-        await aliceRoom(fake, [alice], { joined: count })
+      : await aliceRoom(fake, [alice], { joined: count })
     jest.spyOn(fake, 'getRooms').mockReturnValue([room])
     jest
       .spyOn(fake, 'getRoom')
@@ -892,7 +1014,6 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   it('asks a person who left back into the same room (D357)', async () => {
     const { rooms, create, invite } = await directWithBob('leave', 1)
 
-    // Not offered as the room with them until they are back
     await expect(rooms.fetchDirectRoomId('@bob:t')).resolves.toBeNull()
     await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
       ok: true,

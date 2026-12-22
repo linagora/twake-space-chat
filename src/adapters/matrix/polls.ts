@@ -17,18 +17,13 @@ import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
 import { type ReadLookup } from './readLookup'
 
-// MSC3381 (DECISION.md D54): read under both names, sent under the unstable
-// ones, which Element reads. Raw content, not the extensible events of the
-// SDK: what other clients send varies, and the reading stays here.
 export { POLL_END, POLL_RESPONSE, POLL_START }
 const TEXT = POLL_TEXT
 export const START_TYPES = [POLL_START, 'm.poll.start']
 export const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
 const END_TYPES = [POLL_END, 'm.poll.end']
-/** MSC3381 allows 20 answers at most: a poll that sends more shows its first 20 (D632). */
 const MAX_ANSWERS = 20
 
-/** A text of MSC1767: a string, `org.matrix.msc1767.text`, or `m.text`. */
 function readText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!isRecord(value)) return ''
@@ -51,7 +46,6 @@ type PollStart = Pick<
   'question' | 'answers' | 'maxSelections' | 'isDisclosed' | 'isAnonymous'
 >
 
-/** The answers of a poll start that have an id, the first 20 of them. */
 function readAnswers(answers: unknown[]): PollAnswer[] {
   return answers
     .filter(isRecord)
@@ -63,7 +57,6 @@ function readAnswers(answers: unknown[]): PollAnswer[] {
     .slice(0, MAX_ANSWERS)
 }
 
-/** The question and answers of a poll start, null when it is not one. */
 export function readPollStart(
   content: Record<string, unknown>
 ): PollStart | null {
@@ -80,14 +73,11 @@ export function readPollStart(
     answers,
     maxSelections:
       typeof start.max_selections === 'number' ? start.max_selections : 1,
-    // Hidden only when the sender says so; an unknown kind shows the results
     isDisclosed: kind !== POLL_UNDISCLOSED && kind !== 'm.undisclosed',
-    // Shown unless the author asked: a poll of another client shows them
     isAnonymous: start[POLL_ANONYMOUS_KEY] === true
   }
 }
 
-/** The answers a response picks, under either name. */
 export function readPollAnswers(content: Record<string, unknown>): string[] {
   const unstable = content[POLL_RESPONSE]
   const picked = isRecord(unstable) ? unstable.answers : content['m.selections']
@@ -96,10 +86,6 @@ export function readPollAnswers(content: Record<string, unknown>): string[] {
     : []
 }
 
-/**
- * Whether `userId` may end the poll of `start`: its author, or someone who
- * may delete the messages of others (Element checks the same).
- */
 function mayEnd(room: Room, start: MatrixEvent, userId: string): boolean {
   return (
     start.getSender() === userId ||
@@ -107,13 +93,6 @@ function mayEnd(room: Room, start: MatrixEvent, userId: string): boolean {
   )
 }
 
-/**
- * The poll a start event opens, with the responses and the end the timeline
- * holds; null for any other event.
- *
- * A read of many messages passes its `lookup`; alone, the loaded timeline is
- * scanned.
- */
 export function readPoll(
   event: MatrixEvent,
   room: Room,
@@ -151,21 +130,15 @@ export function readPoll(
     ...start,
     endedAt,
     ...tallyPoll(start, responses, endedAt, userId),
-    // The level of the response decides: a vote goes in the clear where only
-    // votes are open (D54), encrypted where the user may post (D422)
     canVote:
       endedAt === null &&
       liveState(room)?.maySendEvent(POLL_RESPONSE, userId) === true,
-    // Its author alone (D781); the end a moderator sends from another
-    // client still counts, as MSC3381 allows
     canEnd: endedAt === null && event.getSender() === userId,
-    // As Element: its author, while nobody voted, since the ids change
     canEdit:
       endedAt === null && event.getSender() === userId && responses.length === 0
   }
 }
 
-/** The content of a new poll, results shown (Element's form). */
 export function buildPollStart(
   question: string,
   answers: readonly string[],
@@ -181,7 +154,6 @@ export function buildPollStart(
       answers: answers.map(text => ({ id: makeId(), [TEXT]: text })),
       ...(isAnonymous && { [POLL_ANONYMOUS_KEY]: true })
     },
-    // What a client without polls shows
     [TEXT]: [
       question,
       ...answers.map((answer, index) => `${String(index + 1)}. ${answer}`)
@@ -189,7 +161,6 @@ export function buildPollStart(
   }
 }
 
-/** The edit of a poll start (MSC3381): sent as a poll start that replaces it. */
 export function buildPollEdit(
   pollId: string,
   question: string,

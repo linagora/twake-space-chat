@@ -1,5 +1,3 @@
-// A call nobody answered shows in the activity, on its count and in the
-// conversation (DECISION.md D577). Opening the room reads it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -11,11 +9,14 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a missed call shows in the activity and in its room, then counts no more', async fixtures => {
-  const { screen } = fixtures
+test('a missed call shows in the activity and in its room, then counts no more', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Missed ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before the call')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await bobRings(roomId)
 
   await screen.getByTestId('nav-activity').click()
@@ -32,6 +33,5 @@ test('a missed call shows in the activity and in its room, then counts no more',
   await expect(screen.getByTestId('activity-count')).toHaveCount(0, {
     timeout: 30_000
   })
-  // Read, it stays listed, as a mention read does
   await expect(row).toBeVisible()
 })

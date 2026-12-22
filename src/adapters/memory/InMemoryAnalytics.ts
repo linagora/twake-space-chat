@@ -1,7 +1,6 @@
 import { type AnalyticsEvent } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 
-/** Keeps the events in memory: for tests, and when analytics is off. */
 export class InMemoryAnalytics implements Analytics {
   readonly events: AnalyticsEvent[] = []
   readonly views: string[] = []

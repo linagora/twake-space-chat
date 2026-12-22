@@ -1,5 +1,3 @@
-// A new sign-in of alice is announced on her open browser (D14): the
-// recovery key makes every device look verified, so only the list tells.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -12,10 +10,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a new device of alice is announced, and « Yes » dismisses it', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
-  // This browser noted the devices that exist: nothing is announced
+test('a new device of alice is announced, and « Yes » dismisses it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   const isSeeded = async (): Promise<boolean> =>
     browser.evaluate(() =>
       Object.keys(localStorage).some(key =>
@@ -27,7 +27,6 @@ test('a new device of alice is announced, and « Yes » dismisses it', async fix
   }
   await expect(screen.getByTestId('new-device-notice')).toHaveCount(0)
 
-  // Another client signs in as alice, with a device of its own
   const response = await fetch(`${HOMESERVER}/_matrix/client/v3/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

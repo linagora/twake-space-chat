@@ -12,11 +12,6 @@ export type OpenSupport = (
   input: InputMethod
 ) => Promise<CreateRoomResult<RoomManagementError>>
 
-/**
- * The direct room with the support contact of the deployment (`support_contact`
- * of the well-known, D12): the existing one, or a new one. Asked by the user,
- * never made at sign-in.
- */
 export function makeOpenSupport(deps: {
   supportContact: string
   roomManagement: RoomManagement

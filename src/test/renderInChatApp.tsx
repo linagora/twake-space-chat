@@ -4,11 +4,14 @@ import { type ReactElement } from 'react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type AssistantPanel } from '@/application/ports/AssistantPanel'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
+import { type DriveShareReader } from '@/application/ports/DriveShareReader'
 import { type Directory } from '@/application/ports/Directory'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
+import { type TaskEditor } from '@/application/ports/TaskEditor'
 import { type TaskReader } from '@/application/ports/TaskReader'
 import { ChatAppProvider } from '@/ui/chatAppContext'
 
@@ -19,41 +22,34 @@ import { InMemoryScheduledMessages } from './fakes/InMemoryScheduledMessages'
 import { chatPorts } from './fakes/chatPorts'
 import { renderWithTheme } from './renderWithTheme'
 
-/** Renders a screen in a ChatApp served by the in-memory fakes. */
 export function renderInChatApp(
   ui: ReactElement,
   repository: InMemoryChatRepository,
-  /** The members, roles and settings of the rooms. */
   roomManagement = new InMemoryRoomManagement(),
-  /** The services of the deployment the screen links to; absent: none. */
   services: {
     meetUrl?: string | null
     twakeCalendarUrl?: string | null
-    /** Twake Tasks: where the cards of tasks read; absent: none. */
     twakeTasksUrl?: string | null
+    twakeDriveUrl?: string | null
     releaseNotesRoom?: string | null
     twakeMailUrl?: string | null
     publicPagesUrl?: string
   } = {},
-  /**
-   * ToM and the stack of the workplace (Calendar's intents, the composer of
-   * Twake Mail), absent: none; the analytics, absent: one nobody reads.
-   */
   ports: {
     directory?: Directory
     meetingScheduler?: MeetingScheduler
     mailComposer?: MailComposer
-    /** Twake Tasks, read for the cards of tasks; absent: none. */
+    assistantPanel?: AssistantPanel
     taskReader?: TaskReader
+    taskEditor?: TaskEditor
+    driveShareReader?: DriveShareReader
     analytics?: Analytics
-    /** The calls and their media; absent: no call. */
     calls?: Calls
     callMedia?: CallMedia
   } = {}
 ): ChatApp {
   const app = createChatApp({
     ...chatPorts(repository),
-    // A homeserver with delayed events, nothing scheduled (#1185)
     scheduledMessages: new InMemoryScheduledMessages(),
     roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
@@ -71,6 +67,7 @@ export function renderInChatApp(
           userId: '@a:localhost',
           twakeCalendarUrl: services.twakeCalendarUrl ?? null,
           twakeTasksUrl: services.twakeTasksUrl ?? null,
+          twakeDriveUrl: services.twakeDriveUrl ?? null,
           releaseNotesRoom: services.releaseNotesRoom ?? null,
           twakeMailUrl: services.twakeMailUrl ?? null,
           ...(services.publicPagesUrl && {
@@ -85,11 +82,6 @@ export function renderInChatApp(
   return app
 }
 
-/**
- * What jsdom lacks to show media: blob URLs (named after their type, so a
- * spec tells the file from its still), matchMedia, the observers and
- * `play()`. Returns the spies of `play()` and of the link a download clicks.
- */
 export function stubMediaBrowser(): {
   play: jest.SpyInstance
   downloads: jest.SpyInstance

@@ -5,9 +5,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { SpaceTree, type SpaceTreeItem } from './SpaceTree'
 
-// « Move to a Space »: each space row shows the logo of the space, or its
-// initials where it has none (as everywhere in the app). Assumed contract:
-// `SpaceTreeItem.avatarUrl?: string | null`.
 const items: SpaceTreeItem[] = [
   {
     id: '!a',
@@ -68,7 +65,6 @@ describe('SpaceTree avatars', () => {
     expect(none.querySelector('img')).toBeNull()
     expect(spacer.textContent).toBe('')
     expect(getComputedStyle(spacer).width).toBe('28px')
-    // A long name must not squeeze the room kept for the logo
     expect(getComputedStyle(spacer).flexShrink).toBe('0')
   })
 })

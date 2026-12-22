@@ -140,7 +140,6 @@ describe('isEditable', () => {
   })
 })
 
-/** A meeting of Twake Calendar, drawn as a card (D769). */
 const calendarEvent: NonNullable<Message['calendarEvent']> = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -154,8 +153,6 @@ const calendarEvent: NonNullable<Message['calendarEvent']> = {
 }
 
 describe('a meeting of Twake Calendar in a message', () => {
-  // Its text is the fallback of other clients, the card shows the meeting:
-  // editing the one would leave the other telling something else
   it('is not editable, as a poll', () => {
     expect(
       isEditable(
@@ -283,9 +280,6 @@ describe('groupAlbums', () => {
     ).toEqual([['a', 'b'], ['c'], ['other client']])
   })
 
-  // The album bubble says « Forwarded message » for all its images: it may
-  // not say it of one the sender wrote. A forward drops the batch of its
-  // send, as an image of another client has none.
   it('keeps a forwarded image out of the album of one the sender wrote', () => {
     expect(
       ids(
@@ -344,8 +338,6 @@ describe('groupAlbums', () => {
     )
   })
 
-  // An album bubble shows no shield: an image the encryption did not vouch
-  // for stays a message of its own, to show its mark (#1448)
   it('keeps an image that came in the clear out of an album, on both sides', () => {
     expect(
       ids(
@@ -393,8 +385,6 @@ describe('groupAlbums', () => {
   })
 })
 
-// A call is one bubble with nothing to act on; only a missed one of someone
-// else counts as unread (D682)
 describe('a message that is a call line', () => {
   const call: Message['call'] = {
     direction: 'incoming',

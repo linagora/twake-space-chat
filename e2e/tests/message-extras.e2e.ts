@@ -17,22 +17,23 @@ import {
   createSpaceWithChannel
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user pins a message, finds it from the banner and the info panel, then unpins it', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user pins a message, finds it from the banner and the info panel, then unpins it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Pins ${String(Date.now())}`
   await createRoom(name, 'remember this')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'remember this'
   })
 
-  // The toolbar follows the bubble, not the empty width of its row
   const opacity = (): Promise<string> =>
     browser.evaluate(text => {
       const row = [
@@ -42,12 +43,9 @@ test('a user pins a message, finds it from the banner and the info panel, then u
       return bar ? getComputedStyle(bar).opacity : 'none'
     }, 'remember this')
   await expect(message).toBeVisible({ timeout: 30_000 })
-  // A click leaves the focus in the message: the « … » still goes with the
-  // pointer
   await message.getByText('remember this').click()
   await screen.getByTestId('composer-input').hover()
   await expect.poll(opacity).toBe('0')
-  // The pointer coming from the side finds the « … » where it will show
   await message.getByTestId('message-toolbar').hover()
   await expect.poll(opacity).toBe('1')
   await screen.getByTestId('composer-input').hover()
@@ -56,7 +54,6 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await message.getByTestId('message-hover').hover()
   await expect.poll(opacity).toBe('1')
   await message.getByTestId('message-more').click()
-  // The menu takes the focus and the pointer: the « … » stays under it
   await expect(message.getByTestId('message-more')).toHaveAttribute(
     'aria-expanded',
     'true'
@@ -71,16 +68,12 @@ test('a user pins a message, finds it from the banner and the info panel, then u
       document.querySelectorAll(`[data-testid="${testId}"] svg`).length
     return {
       opacity: getComputedStyle(bar).opacity,
-      // An icon on every item (D154)
       pin: icons('message-pin')
     }
   })
   expect(menu).toEqual({ opacity: '1', pin: 1 })
   await screen.getByTestId('message-pin').click()
 
-  // Under the header: « Pinned message », its text, one segment on the
-  // left, no counter (A3, Clément, 2026-11-28), and the list icon on the
-  // right again (Clément, 2026-11-29)
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('remember this')
@@ -89,11 +82,8 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(
     screen.getByRole('button', { name: 'All pinned messages' })
   ).toBeVisible()
-  // A pin before the time, inside the bubble (D183)
   await expect(message.getByTestId('message-pin-mark')).toBeVisible()
   await expectNoAxeViolations(browser)
-  // One pin too: a click on the banner opens the pane of the pins, no menu
-  // (Clément, 2026-11-29); a click on its card goes to the message
   await banner.click()
   await expect(screen.getByRole('menu')).toHaveCount(0)
   const card = screen.getByTestId('pinned-view-item')
@@ -102,7 +92,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(message).toHaveAttribute('data-highlighted', 'true')
   await screen.getByTestId('pinned-view-back').click()
   await expect(card).toHaveCount(0)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     'remember this'
   )
@@ -115,15 +105,18 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(message.getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
-test('several messages stay pinned: the banner goes through them, every one shows its pin, unpinning one keeps the others', async fixtures => {
-  const { screen } = fixtures
+test('several messages stay pinned: the banner goes through them, every one shows its pin, unpinning one keeps the others', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Multi pins ${stamp}`
   const roomId = await createRoom(name, `first ${stamp}`)
   await aliceSays(roomId, `second ${stamp}`)
   await aliceSays(roomId, `third ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const row = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   const toggle = async (text: string): Promise<void> => {
@@ -132,30 +125,23 @@ test('several messages stay pinned: the banner goes through them, every one show
     await row(text).getByTestId('message-more').click()
     await screen.getByTestId('message-pin').click()
   }
-  // Two pins in a row, the second before the first came back from the sync
   await toggle('first')
   await toggle('second')
   await expect(row('first').getByTestId('message-pin-mark')).toBeVisible()
   await expect(row('second').getByTestId('message-pin-mark')).toBeVisible()
   await expect(row('third').getByTestId('message-pin-mark')).toHaveCount(0)
   const banner = screen.getByTestId('pinned-banner')
-  // The last pinned first, « Pinned message » and « 1/2 », a segment per
-  // pin, the first active (A3, Clément, 2026-11-28)
   await expect(banner).toContainText(`second ${stamp}`)
   await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('1/2')
   const segments = banner.getByTestId('pinned-segment')
   await expect(segments).toHaveCount(2)
   await expect(segments.nth(0)).toHaveAttribute('aria-current', 'true')
-  // Several: a click on the banner opens every pin in the side pane, no
-  // quick menu (Clément, 2026-11-29, reverses M1)
   await banner.click()
   await expect(screen.getByRole('menu')).toHaveCount(0)
   const items = screen.getByTestId('pinned-view-item')
   await expect(items).toHaveCount(2, { timeout: 30_000 })
-  await expectNoAxeViolations(fixtures.browser)
-  // One card per pin, the count in the title, each numbered as in the
-  // banner: the last pinned is 1 (option A, Clément, 2026-11-28)
+  await expectNoAxeViolations(browser)
   await expect(
     screen.getByTestId('pane-header').getByRole('heading', { level: 1 })
   ).toHaveText('Pinned · 2')
@@ -163,30 +149,24 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(card('second').getByText('1', { exact: true })).toBeVisible()
   await expect(card('first').getByText('2', { exact: true })).toBeVisible()
   await expect(card('first')).toContainText(/alice/i)
-  // A click on the card itself goes to its message: the banner follows
-  // (Clément, 2026-11-29)
   await card('first').getByText(`first ${stamp}`).click()
   await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
   await expect(banner).toContainText(`first ${stamp}`)
   await expect(banner).toContainText('2/2')
   await expect(segments.nth(1)).toHaveAttribute('aria-current', 'true')
-  // « Go to message » of a card: the banner follows too (ui-auditor,
-  // 2026-11-28)
   await card('second').getByRole('button', { name: 'Go to message' }).click()
   await expect(row('second')).toHaveAttribute('data-highlighted', 'true')
   await expect(banner).toContainText(`second ${stamp}`)
   await expect(banner).toContainText('1/2')
   await expect(segments.nth(0)).toHaveAttribute('aria-current', 'true')
-  // Back closes the pane: the user never opened the Group info
   await screen.getByTestId('pinned-view-back').click()
   await expect(items).toHaveCount(0)
   await expect(screen.getByTestId('pinned-messages')).toHaveCount(0)
-  // The list icon on the right of the banner opens the pane again
   await screen.getByRole('button', { name: 'All pinned messages' }).click()
   await expect(items).toHaveCount(2, { timeout: 30_000 })
   await screen.getByTestId('pinned-view-back').click()
   await expect(items).toHaveCount(0)
-  await showRoomInfo(fixtures)
+  await showRoomInfo({ screen })
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     new RegExp(`first ${stamp}`, 'i')
   )
@@ -200,15 +180,18 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(banner).toContainText(`second ${stamp}`)
 })
 
-test('a reply pinned in its thread shows its pin there, and the banner opens the thread at it', async fixtures => {
-  const { screen } = fixtures
+test('a reply pinned in its thread shows its pin there, and the banner opens the thread at it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Thread pin ${stamp}`
   const roomId = await createRoom(name, `root ${stamp}`)
   const rootId = await bobSays(roomId, `asking ${stamp}`)
   await bobSays(roomId, `the answer ${stamp}`, rootId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen
     .getByTestId('message')
     .filter({ hasText: `asking ${stamp}` })
@@ -226,8 +209,6 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText(`the answer ${stamp}`)
 
-  // Closed, the thread opens again from the banner, at the reply: the
-  // banner opens the pane, its card goes to the reply (Clément, 2026-11-29)
   await thread.getByLabel('Close').click()
   await expect(thread).toHaveCount(0)
   await banner.click()
@@ -240,7 +221,7 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
     timeout: 30_000
   })
   const shown = await reply.boundingBox()
-  const height = await fixtures.browser.evaluate(() => window.innerHeight)
+  const height = await browser.evaluate(() => window.innerHeight)
   expect(shown !== null && shown.y >= 0 && shown.y < height).toBe(true)
 
   await reply.getByTestId('message-hover').hover()
@@ -250,24 +231,25 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   await expect(reply.getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
-test('a pin far back is scrolled to from the pane of the pins, each time', async fixtures => {
-  const { browser, screen } = fixtures
+test('a pin far back is scrolled to from the pane of the pins, each time', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Far pin ${stamp}`
   const roomId = await createRoom(name, 'Start of the story')
   const pinnedId = await bobSays(roomId, `the far pin ${stamp}`)
-  // Two pages of history after it: out of what the room first loads
   for (let index = 0; index < 60; index += 1) {
     await bobSays(roomId, `later ${String(index)}`)
   }
   await alicePins(roomId, [pinnedId])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText(`the far pin ${stamp}`, {
     timeout: 30_000
   })
-  // Whether the pinned message is inside the timeline, on the screen
   const onScreen = (): Promise<boolean> =>
     browser.evaluate((wanted: string) => {
       const timeline = document.querySelector('[data-testid="timeline"]')
@@ -279,7 +261,6 @@ test('a pin far back is scrolled to from the pane of the pins, each time', async
       const view = timeline.getBoundingClientRect()
       return box.bottom > view.top && box.top < view.bottom
     }, `the far pin ${stamp}`)
-  // Read back while it loads, and still there once the pages settled
   const staysOnScreen = async (): Promise<void> => {
     await expect.poll(onScreen, { timeout: 30_000 }).toBe(true)
     await browser.evaluate(
@@ -288,8 +269,6 @@ test('a pin far back is scrolled to from the pane of the pins, each time', async
     expect(await onScreen()).toBe(true)
   }
 
-  // The banner opens the pane of the pins, its card goes to the message
-  // (Clément, 2026-11-29); the pane may give way once it is shown
   const goToPin = async (): Promise<void> => {
     const card = screen
       .getByTestId('pinned-view-item')
@@ -301,7 +280,6 @@ test('a pin far back is scrolled to from the pane of the pins, each time', async
   await goToPin()
   await staysOnScreen()
 
-  // The reader goes back down; the same pin brings them back to it
   await browser.evaluate(() => {
     const timeline = document.querySelector('[data-testid="timeline"]')
     if (timeline) timeline.scrollTop = timeline.scrollHeight
@@ -312,15 +290,18 @@ test('a pin far back is scrolled to from the pane of the pins, each time', async
   await staysOnScreen()
 })
 
-test('a user forwards a message to another conversation', async fixtures => {
-  const { screen } = fixtures
+test('a user forwards a message to another conversation', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const from = `From ${stamp}`
   const to = `To ${stamp}`
   await createRoom(from, `worth sharing ${stamp}`)
   const toRoomId = await createRoom(to, 'waiting for news')
-  await signIn(fixtures)
-  await openRoom(fixtures, from)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, from)
   const message = screen.getByTestId('message').filter({
     hasText: `worth sharing ${stamp}`
   })
@@ -339,10 +320,7 @@ test('a user forwards a message to another conversation', async fixtures => {
     .toContain(`worth sharing ${stamp}`)
   await expect(notice).toHaveCount(0, { timeout: 10_000 })
 
-  // The original stays a message somebody wrote
   await expect(message.getByTestId('message-forwarded-mark')).toHaveCount(0)
-  // Every reader is told: the mark goes with the message, and says nothing
-  // of where it comes from (MSC2723 names the room and the sender)
   await expect
     .poll(() => bobReadsLastContent(toRoomId))
     .toMatchObject({ 'app.twake.chat.forwarded': {} })
@@ -352,8 +330,7 @@ test('a user forwards a message to another conversation', async fixtures => {
       return 'm.forwarded' in sent || 'com.famedly.app.forwarded' in sent
     })
     .toBe(false)
-  // Where it arrives, the copy says it is forwarded
-  await openRoom(fixtures, to)
+  await openRoom({ screen }, to)
   const copy = screen.getByTestId('message').filter({
     hasText: `worth sharing ${stamp}`
   })
@@ -368,8 +345,11 @@ test('a user forwards a message to another conversation', async fixtures => {
   ).toHaveCount(0)
 })
 
-test('a user forwards a message to several conversations at once (D234)', async fixtures => {
-  const { screen } = fixtures
+test('a user forwards a message to several conversations at once (D234)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const from = `FromMany ${stamp}`
   const one = `ToOne ${stamp}`
@@ -377,8 +357,8 @@ test('a user forwards a message to several conversations at once (D234)', async 
   await createRoom(from, `for many ${stamp}`)
   const oneId = await createRoom(one, 'waiting')
   const twoId = await createRoom(two, 'waiting')
-  await signIn(fixtures)
-  await openRoom(fixtures, from)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, from)
   const message = screen.getByTestId('message').filter({
     hasText: `for many ${stamp}`
   })
@@ -399,19 +379,21 @@ test('a user forwards a message to several conversations at once (D234)', async 
   await expect.poll(() => bobReads(twoId)).toContain(`for many ${stamp}`)
 })
 
-test('the forward list names the space of a channel beside it, and finds the channel by that name', async fixtures => {
-  const { screen } = fixtures
+test('the forward list names the space of a channel beside it, and finds the channel by that name', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const from = `FromSpace ${stamp}`
   const channel = `Desk ${stamp}`
   const alpha = `Alpha ${stamp}`
   const beta = `Beta ${stamp}`
   await createRoom(from, `to a channel ${stamp}`)
-  // Two channels of the same name, each in its own space
   await createSpaceWithChannel(alpha, channel)
   await createSpaceWithChannel(beta, channel)
-  await signIn(fixtures)
-  await openRoom(fixtures, from)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, from)
   const message = screen.getByTestId('message').filter({
     hasText: `to a channel ${stamp}`
   })
@@ -425,7 +407,6 @@ test('the forward list names the space of a channel beside it, and finds the cha
     timeout: 30_000
   })
   await expect(rows.filter({ hasText: `${channel} (${beta})` })).toBeVisible()
-  // Typing the space name lists its channel, not the one of the other space
   await screen.getByTestId('forward-filter').fill(alpha)
   await expect(rows.filter({ hasText: `${channel} (${alpha})` })).toBeVisible()
   await expect(rows.filter({ hasText: `(${beta})` })).toHaveCount(0)
@@ -437,17 +418,18 @@ test('the forward list names the space of a channel beside it, and finds the cha
   )
 })
 
-test('the hover of a message offers reply then the menu; a right click and the fixed reactions (D234)', async fixtures => {
-  const { screen, browser } = fixtures
+test('the hover of a message offers reply then the menu; a right click and the fixed reactions (D234)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Hover ${String(Date.now())}`
   await createRoom(name, 'hover me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({ hasText: 'hover me' })
   const hover = message.getByTestId('message-hover')
   await hover.hover()
-  // Reply first, then « Start a thread » (Clément, 2026-11-20), then « … »:
-  // no forward, no assistant button
   const buttons = message.getByTestId('message-toolbar').getByRole('button')
   await expect(buttons).toHaveCount(3)
   await expect(buttons.first()).toHaveAttribute(
@@ -460,7 +442,6 @@ test('the hover of a message offers reply then the menu; a right click and the f
   )
   await expect(buttons.last()).toHaveAttribute('data-testid', 'message-more')
   await expect(message.getByTestId('message-forward-quick')).toHaveCount(0)
-  // The pointer changes no background
   expect(
     await browser.evaluate(
       () =>
@@ -471,8 +452,6 @@ test('the hover of a message offers reply then the menu; a right click and the f
     )
   ).toBe('rgba(0, 0, 0, 0)')
 
-  // A right click opens the same menu, with the fixed reactions
-  // (the runner has no right click: the event it would send, at 300, 300)
   await browser.evaluate(() => {
     document.querySelector('[data-testid="message-hover"]')?.dispatchEvent(
       new MouseEvent('contextmenu', {
@@ -487,7 +466,6 @@ test('the hover of a message offers reply then the menu; a right click and the f
   const quick = screen.getByTestId('message-menu-quick')
   await expect(quick.getByRole('button')).toHaveCount(7)
   await expect(quick.getByRole('button').first()).toHaveAccessibleName(/💜/)
-  // Under the pointer
   expect(
     await browser.evaluate(() => {
       const box = document
@@ -497,19 +475,21 @@ test('the hover of a message offers reply then the menu; a right click and the f
     })
   ).toBeGreaterThanOrEqual(290)
 
-  // A reaction of the menu opened by a right click closes it
   await quick.getByRole('button').first().click()
   await expect(screen.getByTestId('message-forward')).toHaveCount(0)
   await expect(quick).toHaveCount(0)
   await expectNoAxeViolations(browser)
 })
 
-test('a user reports a message of someone else', async fixtures => {
-  const { screen } = fixtures
+test('a user reports a message of someone else', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Report ${String(Date.now())}`
   await createRoom(name, 'something rude')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'something rude'
   })
@@ -522,22 +502,22 @@ test('a user reports a message of someone else', async fixtures => {
 
   const notice = screen.getByTestId('message-notice')
   await expect(notice).toContainText('Message reported')
-  // It stays until read, and closes at will
   await notice.getByRole('button', { name: 'Close' }).click()
   await expect(notice).toHaveCount(0)
 })
 
 const REPORT = '**/_matrix/client/*/rooms/*/report/**'
 
-test('a report that fails keeps its dialog open, says so, and goes through on a second try', async fixtures => {
-  const { browser, screen } = fixtures
+test('a report that fails keeps its dialog open, says so, and goes through on a second try', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Report again ${String(Date.now())}`
   await createRoom(name, 'something rude again')
-  // The client in the page, as where there is no shared worker (D19): the
-  // routes of the page see its requests
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'something rude again'
   })
@@ -554,7 +534,6 @@ test('a report that fails keeps its dialog open, says so, and goes through on a 
     'The action failed. The server did not accept the request.',
     { timeout: 30_000 }
   )
-  // The dialog stays, with the reason typed, to try again
   await expect(
     screen.getByRole('dialog', { name: 'Report this message' })
   ).toBeVisible()
@@ -568,19 +547,21 @@ test('a report that fails keeps its dialog open, says so, and goes through on a 
   ).toHaveCount(0)
 })
 
-test('↑ corrects the last message, its history shows both texts, and « Seen by » names the reader', async fixtures => {
-  const { browser, screen } = fixtures
+test('↑ corrects the last message, its history shows both texts, and « Seen by » names the reader', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Edit ${String(Date.now())}`
   const roomId = await createRoom(name, 'say something')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const composer = screen.getByTestId('composer-input')
   await composer.fill('first take')
   await browser.keyboard.press('Enter')
   const mine = screen.getByTestId('message').filter({ hasText: 'first take' })
   await expect(mine).toBeVisible()
 
-  // An empty composer: ↑ brings the last message back to correct it
   await composer.click()
   await browser.keyboard.press('ArrowUp')
   await expect(screen.getByTestId('composer-context')).toBeVisible()
@@ -599,7 +580,6 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   await expect(versions).toContainText('second take')
   await browser.keyboard.press('Escape')
 
-  // Bob reads it: « 1 Seen » opens a submenu that names him (Telegram flow)
   await bobReadsAll(roomId)
   const seen = screen.getByTestId('message-seen')
   await expect
@@ -615,19 +595,16 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   await seen.focus()
   await browser.keyboard.press('ArrowRight')
   await expect(screen.getByTestId('message-seen-row')).toContainText(/bob/i)
-  // Escape closes the submenu only, the menu stays
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('message-seen-row')).toHaveCount(0)
   await expect(seen).toBeVisible()
   await expectNoAxeViolations(browser)
-  // A row opens the profile of the reader
   await seen.click()
   await screen.getByTestId('message-seen-row').first().click()
   await expect
     .poll(async () => decodeURIComponent(await browser.url()))
     .toContain('user=@bob:localhost')
 
-  // A reaction says who gave it
   await edited.getByTestId('message-hover').hover()
   await edited.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).first().click()
@@ -637,12 +614,15 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   )
 })
 
-test('who has read shows under the newest message each one read, in the style of the settings (D470)', async fixtures => {
-  const { browser, screen } = fixtures
+test('who has read shows under the newest message each one read, in the style of the settings (D470)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Seen ${String(Date.now())}`
   const roomId = await createRoom(name, 'say something')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const composer = screen.getByTestId('composer-input')
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: text })
@@ -650,21 +630,18 @@ test('who has read shows under the newest message each one read, in the style of
   await browser.keyboard.press('Enter')
   await expect(message('read me first')).toBeVisible()
 
-  // Off by default: the ticks alone
   await bobReadsAll(roomId)
   await expect(message('read me first').getByTestId('read-ticks')).toBeVisible()
   await expect(screen.getByTestId('seen-by')).toHaveCount(0)
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('seen-style-avatars').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
-  // Avatars: Bob's comes under the message he read, as it happens
   const seen = message('read me first').getByTestId('seen-by')
   await expect(seen).toHaveAttribute('data-variant', 'avatars')
   await expect(seen.getByRole('img', { name: /seen by bob/i })).toBeVisible()
 
-  // A newer message he has not read leaves him where he stopped, then he moves
   await composer.fill('read me next')
   await browser.keyboard.press('Enter')
   await expect(message('read me next')).toBeVisible()
@@ -674,32 +651,33 @@ test('who has read shows under the newest message each one read, in the style of
   await expect(seen).toHaveCount(0)
   await expectNoAxeViolations(browser)
 
-  // Nothing to press under the message: the « Seen » submenu lists them (D486)
   const under = message('read me next').getByTestId('seen-by')
   await expect(under.getByRole('img', { name: /seen by bob/i })).toBeVisible()
   await expect(under.getByRole('button')).toHaveCount(0)
 
-  // Names, then back to the ticks alone, the default
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('seen-style-names').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(message('read me next').getByTestId('seen-by')).toContainText(
     /seen by bob/i
   )
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('seen-style-ticks').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(message('read me next')).toBeVisible()
   await expect(screen.getByTestId('seen-by')).toHaveCount(0)
 })
 
-test('with all on the left, the read tick and the seen avatars share one left line under the message', async fixtures => {
-  const { browser, screen, app } = fixtures
+test('with all on the left, the read tick and the seen avatars share one left line under the message', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `SeenLeft ${String(Date.now())}`
   const roomId = await createRoom(name, 'say something')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -711,7 +689,7 @@ test('with all on the left, the read tick and the seen avatars share one left li
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('seen-style-avatars').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const mine = screen.getByTestId('message').filter({ hasText: 'left ticks' })
   await screen.getByTestId('composer-input').fill('left ticks')
   await browser.keyboard.press('Enter')
@@ -721,11 +699,9 @@ test('with all on the left, the read tick and the seen avatars share one left li
   const seen = mine.getByTestId('seen-by')
   const ticks = mine.getByTestId('read-ticks')
   await expect(seen).toBeVisible({ timeout: 30_000 })
-  // The tick is not in the header, with the time
   await expect(
     mine.getByTestId('message-header').getByTestId('read-ticks')
   ).toHaveCount(0)
-  // One line under the text, on the left: same row, tick first
   const text = (await mine.getByText('left ticks').boundingBox())!
   const tick = (await ticks.boundingBox())!
   const avatars = (await seen.boundingBox())!
@@ -739,13 +715,16 @@ test('with all on the left, the read tick and the seen avatars share one left li
   await expectNoAxeViolations(browser)
 })
 
-test('the « … » of a short message stays inside the conversation, from either side', async fixtures => {
-  const { browser, screen } = fixtures
+test('the « … » of a short message stays inside the conversation, from either side', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Short ${String(Date.now())}`
   const roomId = await createRoom(name, 'ok')
   await bobSays(roomId, 'k')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   for (const text of ['ok', 'k']) {
     await screen
@@ -769,41 +748,44 @@ test('the « … » of a short message stays inside the conversation, from eithe
   }
 })
 
-test('in a broadcast room, a member who may not post gets no message field', async fixtures => {
-  const { screen } = fixtures
+test('in a broadcast room, a member who may not post gets no message field', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Broadcast ${String(Date.now())}`
   await bobBroadcastAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText(
     'Announcements only',
     { timeout: 30_000 }
   )
-  // The server would refuse her message (403): she is told so instead
   const input = screen.getByTestId('cannot-post').getByTestId('composer-input')
   await expect(input).toHaveAttribute('aria-placeholder', /Only moderators/)
   await expect(input).toBeDisabled()
 })
 
-test('a search of a conversation shows the messages found one by one, from a bar under its header', async fixtures => {
-  const { screen } = fixtures
+test('a search of a conversation shows the messages found one by one, from a bar under its header', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Find ${String(Date.now())}`
   const roomId = await createRoom(name, 'Coffee at nine?')
   await bobSays(roomId, 'Some tea first')
   await bobSays(roomId, 'Then coffee again')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
   await panel.getByTestId('room-search').fill('coffee')
   await panel.getByTestId('room-search').press('Enter')
 
-  // The letters searched are in bold in the results
   await expect(
     panel.getByTestId('search-result').first().getByTestId('highlight')
   ).toHaveText(/coffee/i)
 
-  // The newest message found is shown at once, the bar counts them
   const newest = screen
     .getByTestId('message')
     .filter({ hasText: 'Then coffee again' })
@@ -813,15 +795,12 @@ test('a search of a conversation shows the messages found one by one, from a bar
   const position = screen.getByTestId('search-match-position')
   await expect(newest).toHaveAttribute('data-highlighted', 'true')
 
-  // A result of the list opens its message: the conversation takes the
-  // place of the info panel
   await panel.getByTestId('search-result').last().click()
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
   await expect(position).toHaveText('2 of 2')
   await expect(oldest).toHaveAttribute('data-highlighted', 'true')
   await expect(screen.getByTestId('search-match-older')).toBeDisabled()
 
-  // ↓ goes to the newer one, ↑ back
   await screen.getByTestId('search-match-newer').click()
   await expect(position).toHaveText('1 of 2')
   await expect(newest).toHaveAttribute('data-highlighted', 'true')
@@ -830,22 +809,24 @@ test('a search of a conversation shows the messages found one by one, from a bar
 
   await screen.getByTestId('search-match-close').click()
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
-  // The search is over: nothing of it holds the conversation
   await expect
-    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .poll(async () => (await browser.url()).includes('event='))
     .toBe(false)
   await expect(newest).not.toHaveAttribute('data-highlighted', 'true')
 })
 
-test('a call asked for leaves a reader who left a search result at the bottom', async fixtures => {
-  const { screen } = fixtures
+test('a call asked for leaves a reader who left a search result at the bottom', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Stay ${String(Date.now())}`
   const roomId = await createRoom(name, 'Needle far up')
   for (const index of [1, 2, 3, 4, 5, 6, 7, 8]) {
     await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour\nfive\nsix`)
   }
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
   await panel.getByTestId('room-search').fill('needle')
@@ -856,15 +837,17 @@ test('a call asked for leaves a reader who left a search result at the bottom', 
   await jump.click()
   await expect(jump).toHaveCount(0)
 
-  // `call=start` joins the search still in the address
   await screen.getByTestId('header-search').click()
   await screen.getByTestId('info-panel').getByTestId('info-video').click()
   await expect(jump).toHaveCount(0)
 })
 
-test('a new channel greets with the mascot and what the group offers', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
+test('a new channel greets with the mascot and what the group offers', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
@@ -876,20 +859,21 @@ test('a new channel greets with the mascot and what the group offers', async fix
   await expect(empty).toContainText('Congratulations on your new chat!', {
     timeout: 30_000
   })
-  // What the group offers, as the Figma card; in the clear, no encryption
   await expect(empty).toContainText('Persistent chat history')
   await expect(empty).toContainText('Admins with different rights')
   await expect(empty).not.toContainText('End-to-end encrypted messages')
-  // The card is no longer a button (D397): the field stays where it is
   await expect(screen.getByTestId('composer-input')).toBeVisible()
 })
 
-test('the avatar and the « … » stand at the foot of the bubble, the menu above', async fixtures => {
-  const { screen, browser } = fixtures
+test('the avatar and the « … » stand at the foot of the bubble, the menu above', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Foot ${String(Date.now())}`
   await createRoom(name, 'liked words')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'liked words'
   })
@@ -921,7 +905,6 @@ test('the avatar and the « … » stand at the foot of the bubble, the menu abo
       ?.closest('.MuiPaper-root')
       ?.getBoundingClientRect()
     return {
-      // Not on the reactions under the bubble
       avatarAtFoot: Math.abs(avatar.bottom - bubble.bottom) <= 1,
       dotsAtFoot:
         dots.bottom <= bubble.bottom + 1 && dots.bottom > bubble.bottom - 12,
@@ -937,30 +920,28 @@ test('the avatar and the « … » stand at the foot of the bubble, the menu abo
   })
 })
 
-// Clément, 2026-11-23: one pill per emoji, its count only when more than one
-// person gave it (reverses the one pill of D738); a click on one's own pill
-// takes it back; the quick reaction the user gave is pressed
-test('reactions are one pill per emoji: two emojis two pills with no count, the same emoji one pill « 👍 2 », a click on one’s own takes it back', async fixtures => {
-  const { screen, browser } = fixtures
+test('reactions are one pill per emoji: two emojis two pills with no count, the same emoji one pill « 👍 2 », a click on one’s own takes it back', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Chips ${String(Date.now())}`
   const roomId = await createRoom(name, 'hello')
   const eventId = await aliceSays(roomId, 'react to me')
   await bobReacts(roomId, eventId, '😲')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'react to me'
   })
   const pills = message.getByTestId('reaction')
   const pill = (emoji: string) =>
     message.getByTestId('reaction').filter({ hasText: emoji })
-  // One person: the emoji alone, no « 1 », no face, not the user's
   await expect(pills).toHaveCount(1, { timeout: 30_000 })
   await expect(pill('😲')).toHaveText(/^\s*😲\s*$/)
   await expect(pill('😲')).toHaveAttribute('aria-pressed', 'false')
   await expect(message.getByTestId('reaction-avatars')).toHaveCount(0)
 
-  // Alice gives another emoji from the quick row: two pills, no total
   await message.getByTestId('message-hover').hover()
   await message
     .getByTestId('message-hover-reactions')
@@ -972,7 +953,6 @@ test('reactions are one pill per emoji: two emojis two pills with no count, the 
   await expect(pill('👍')).toHaveAttribute('aria-pressed', 'true')
   await expect(pill('😲')).toHaveAttribute('aria-pressed', 'false')
 
-  // The quick row says which one she gave
   await message.getByTestId('message-hover').hover()
   const row = message.getByTestId('message-hover-reactions')
   await expect(
@@ -982,7 +962,6 @@ test('reactions are one pill per emoji: two emojis two pills with no count, the 
     row.getByRole('button', { name: 'React with 😂' })
   ).toHaveAttribute('aria-pressed', 'false')
 
-  // Her own pill is tinted, opaque over the bubble, with a border of its own
   await browser.mouse.move(0, 0)
   const paint = await browser.evaluate(() => {
     const of = (pressed: string): string[] => {
@@ -1004,17 +983,14 @@ test('reactions are one pill per emoji: two emojis two pills with no count, the 
   expect(paint.own[0]).toMatch(/^(rgb|color)\(/)
   expect(paint.own[0]).not.toMatch(/rgba|\/\s*0?\.\d/)
 
-  // Bob gives the same 👍: one pill « 👍 2 », still two pills
   await bobReacts(roomId, eventId, '👍')
   await expect(pill('👍')).toHaveText(/^\s*👍\s*2\s*$/, { timeout: 30_000 })
   await expect(pills).toHaveCount(2)
 
-  // A click on her own pill takes hers back: Bob's 👍 stays, alone
   await pill('👍').click()
   await expect(pill('👍')).toHaveText(/^\s*👍\s*$/, { timeout: 30_000 })
   await expect(pill('👍')).toHaveAttribute('aria-pressed', 'false')
 
-  // Her only 😂: a click on its pill removes the pill
   await message.getByTestId('message-hover').hover()
   await message
     .getByTestId('message-hover-reactions')
@@ -1025,11 +1001,9 @@ test('reactions are one pill per emoji: two emojis two pills with no count, the 
   await expect(pill('😂')).toHaveCount(0, { timeout: 30_000 })
   await expect(pills).toHaveCount(2)
 
-  // Hover on a pill: the names of who gave it
   await pill('😲').hover()
   await expect(screen.getByRole('tooltip')).toContainText('Bob')
 
-  // The « … » menu: « Reactions » opens a row per person with their emojis
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-reactions').hover()
@@ -1038,8 +1012,6 @@ test('reactions are one pill per emoji: two emojis two pills with no count, the 
     .filter({ hasText: 'Bob' })
   await expect(bob).toContainText('😲')
   await expect(bob).toContainText('👍')
-  // Each row shows the avatar of the person, 24 px before the name, as the
-  // rows of « Seen » do (Clément, 2026-11-25); Bob has no picture: initials
   await expect
     .poll(() =>
       browser.evaluate(() => {
@@ -1069,16 +1041,17 @@ test('reactions are one pill per emoji: two emojis two pills with no count, the 
   await expectNoAxeViolations(browser)
 })
 
-// Clément, 2026-11-23: the time of a bubble always on its own line, under the
-// text, even for one word
-test('the time of a one-word message stands under its text, for the user and for someone else', async fixtures => {
-  const { screen } = fixtures
+test('the time of a one-word message stands under its text, for the user and for someone else', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Time line ${String(Date.now())}`
   const roomId = await createRoom(name, 'hello')
   await aliceSays(roomId, 'okay')
   await bobSays(roomId, 'sure')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   for (const word of ['okay', 'sure']) {
     const bubble = screen
       .getByTestId('message')
@@ -1087,28 +1060,28 @@ test('the time of a one-word message stands under its text, for the user and for
     await expect(bubble).toBeVisible({ timeout: 30_000 })
     const text = await bubble.getByText(new RegExp(`^${word}$`)).boundingBox()
     const time = await bubble.getByText(/^\d{1,2}:\d{2}/).boundingBox()
-    // Under the text: its top at or below the foot of the text
     expect(time?.y ?? 0).toBeGreaterThanOrEqual(
       (text?.y ?? 0) + (text?.height ?? 0) - 1
     )
   }
 })
 
-test('the menu of a message starts with Reply, and reacts from its quick row (D183)', async fixtures => {
-  const { screen, browser } = fixtures
+test('the menu of a message starts with Reply, and reacts from its quick row (D183)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Hover ${String(Date.now())}`
   await createRoom(name, 'hover me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({ hasText: 'hover me' })
 
-  // Reply: the composer quotes the message
   await message.getByTestId('message-hover').hover({ timeout: 30_000 })
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-reply').click()
   await expect(screen.getByTestId('composer-context')).toContainText('hover me')
 
-  // React: the quick row of the menu
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).first().click()
@@ -1118,17 +1091,19 @@ test('the menu of a message starts with Reply, and reacts from its quick row (D1
   await expectNoAxeViolations(browser)
 })
 
-test('a right click on a message opens its menu: a pill of quick actions, the menu under it', async fixtures => {
-  const { screen, browser } = fixtures
+test('a right click on a message opens its menu: a pill of quick actions, the menu under it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Right click ${String(Date.now())}`
   await createRoom(name, 'right click me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'right click me'
   })
   await expect(message).toBeVisible({ timeout: 30_000 })
-  // The runner has no right click: the event it would send
   const rightClick = (selector: string): Promise<boolean> =>
     browser.evaluate(target => {
       const element = [...document.querySelectorAll(target)].at(-1)
@@ -1140,7 +1115,6 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
   expect(await rightClick('[data-testid="message-bubble"]')).toBe(true)
   await expect(screen.getByTestId('message-copy-link')).toBeVisible()
 
-  // Two cards, each with its own round corners, a gap between them
   const measure = (): Promise<{ gap: number; radius: string }> =>
     browser.evaluate(() => {
       const box = (id: string): DOMRect => {
@@ -1157,7 +1131,6 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
         ).borderTopLeftRadius
       }
     })
-  // Once the menu has grown to its size
   await expect.poll(measure).toEqual({ gap: 4, radius: '16px' })
   await expectNoAxeViolations(browser)
   await browser.keyboard.press('Escape')
@@ -1165,19 +1138,19 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 })
 
-test('a right click away from a selected text opens the menu of the message, one on the selected text keeps the menu of the browser', async fixtures => {
-  const { screen, browser } = fixtures
+test('a right click away from a selected text opens the menu of the message, one on the selected text keeps the menu of the browser', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Right click selection ${String(Date.now())}`
   await createRoom(name, 'right click me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'right click me'
   })
   await expect(message).toBeVisible({ timeout: 30_000 })
-  // The runner has no right click: « right » is selected as a reader does,
-  // then the press and the contextmenu a mouse would send at the middle of
-  // `word`. True when the page took the menu from the browser.
   const rightClickOn = (word: string): Promise<boolean> =>
     browser.evaluate(clicked => {
       const bubble = [
@@ -1212,29 +1185,29 @@ test('a right click away from a selected text opens the menu of the message, one
       return !target.dispatchEvent(new MouseEvent('contextmenu', init))
     }, word)
 
-  // On « me », two words away from the selected « right »
   expect(await rightClickOn('me')).toBe(true)
   await expect(screen.getByTestId('message-copy-link')).toBeVisible()
   await expectNoAxeViolations(browser)
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 
-  // On the selected « right »: Copy of the browser
   expect(await rightClickOn('right')).toBe(false)
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 })
 
-test('the emoji picker opens on the emojis used lately, and a quick reaction is never offered twice', async fixtures => {
-  const { screen, browser } = fixtures
+test('the emoji picker opens on the emojis used lately, and a quick reaction is never offered twice', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Recent ${String(Date.now())}`
   await createRoom(name, 'react to me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message')
     .filter({ hasText: 'react to me' })
 
-  // 👍 from the picker, as the catalog spells it
   await message.getByTestId('message-hover').hover({ timeout: 30_000 })
   await message.getByTestId('message-more').click()
   await screen.getByTestId('more-reactions').click()
@@ -1243,21 +1216,17 @@ test('the emoji picker opens on the emojis used lately, and a quick reaction is 
     timeout: 30_000
   })
 
-  // The composer picker starts with it
   await screen.getByRole('button', { name: 'Insert an emoji' }).click()
   await expect(screen.getByTestId('emoji-picker')).toContainText('Recent')
   await expect(
     screen.getByTestId('emoji-picker').getByRole('button').first()
   ).toHaveAccessibleName(/👍/)
-  // No name line under the grid (Clément, 2026-10-20)
   await expect(screen.getByTestId('emoji-name')).toHaveCount(0)
-  // Hiding the emojis the device cannot draw never empties the grid
   await expect(
     screen.getByTestId('emoji-picker').getByRole('button', { name: /😀/ })
   ).toHaveCount(1)
   await browser.keyboard.press('Escape')
 
-  // The quick reactions hold one 👍, whichever way it is spelled
   await message.getByTestId('message-hover').hover()
   await message.getByRole('button', { name: 'Message actions' }).click()
   await expect(
@@ -1268,13 +1237,16 @@ test('the emoji picker opens on the emojis used lately, and a quick reaction is 
   await browser.keyboard.press('Escape')
 })
 
-test('a /me is drawn as an action, in the timeline and in the room list', async fixtures => {
-  const { screen } = fixtures
+test('a /me is drawn as an action, in the timeline and in the room list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Action ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const composer = screen.getByTestId('composer-input')
   await composer.fill(`/me waves ${stamp}`)
@@ -1283,7 +1255,6 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
   await expect(
     screen.getByTestId('message').filter({ hasText: `* alice waves ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
-  // The row reads Markdown, which takes the star: the action alone, no « You: »
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toContainText(`alice waves ${stamp}`)
   await expect(row).not.toContainText('You:')
@@ -1292,13 +1263,16 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
 })
 
-test('the pinned banner shows a formatted message as plain text, and its pane shows it too', async fixtures => {
-  const { screen } = fixtures
+test('the pinned banner shows a formatted message as plain text, and its pane shows it too', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `PinMd ${String(Date.now())}`
   const roomId = await createRoom(name, '_alpha_ beta **gamma**')
   await aliceSays(roomId, 'another one')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const pinIt = async (text: string): Promise<void> => {
     const message = screen.getByTestId('message').filter({ hasText: text })
     await expect(message).toBeVisible({ timeout: 30_000 })
@@ -1308,26 +1282,27 @@ test('the pinned banner shows a formatted message as plain text, and its pane sh
     await expect(message.getByTestId('message-pin-mark')).toBeVisible()
   }
   await pinIt('another one')
-  // The last pinned shows first
   await pinIt('gamma')
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('alpha beta gamma')
-  // The banner opens the pane of the pins (Clément, 2026-11-29)
   await banner.click()
   await expect(
     screen.getByTestId('pinned-view-item').filter({ hasText: 'gamma' })
   ).toContainText('alpha beta gamma', { timeout: 30_000 })
 })
 
-test('one emoji alone is drawn big, several emoji or a text are not (D226, D499)', async fixtures => {
-  const { screen, browser } = fixtures
+test('one emoji alone is drawn big, several emoji or a text are not (D226, D499)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Jumbo ${String(Date.now())}`
   const roomId = await createRoom(name, 'plain words')
   await aliceSays(roomId, '😀')
   await aliceSays(roomId, '😈😈😈')
   await aliceSays(roomId, 'hi 😀')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const size = (text: string): Promise<number> =>
     browser.evaluate(text => {
       const row = [
@@ -1348,13 +1323,16 @@ test('one emoji alone is drawn big, several emoji or a text are not (D226, D499)
   expect(await size('plain words')).toBeLessThan(20)
 })
 
-test('the « … » menu of a message with a file offers Download, a text message does not', async fixtures => {
-  const { screen, browser } = fixtures
+test('the « … » menu of a message with a file offers Download, a text message does not', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Menu download ${stamp}`
   await createRoom(name, `just words ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const words = screen.getByTestId('message').filter({ hasText: 'just words' })
   await words.getByTestId('message-hover').hover()
@@ -1376,12 +1354,15 @@ test('the « … » menu of a message with a file offers Download, a text messag
   await expect(screen.getByTestId('message-download')).toBeVisible()
 })
 
-test('the hover of a message shows the quick reactions above its top right, hidden while the « … » menu is open', async fixtures => {
-  const { screen } = fixtures
+test('the hover of a message shows the quick reactions above its top right, hidden while the « … » menu is open', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Hover reactions ${String(Date.now())}`
   await createRoom(name, 'react to me')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'react to me'
   })
@@ -1390,30 +1371,30 @@ test('the hover of a message shows the quick reactions above its top right, hidd
   await message.getByTestId('message-hover').hover()
   const bar = message.getByTestId('message-hover-reactions')
   await expect(bar).toBeVisible()
-  // Above the bubble: a one-line message stays readable
   const barBox = await bar.boundingBox()
   const bubbleBox = await message.getByTestId('message-bubble').boundingBox()
   expect((barBox?.y ?? 999) + (barBox?.height ?? 0)).toBeLessThanOrEqual(
     bubbleBox?.y ?? 0
   )
-  // The menu holds the same row: the one of the hover goes away
   await message.getByTestId('message-more').click()
   await expect(bar).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
 
   await message.getByTestId('message-hover').hover()
   await bar.getByRole('button', { name: 'React with 👍' }).click()
   await expect(message.getByTestId('reaction')).toContainText('👍')
 })
 
-test('the emoji picker opens inside the screen while its chunk loads (D561)', async fixtures => {
-  const { screen, browser } = fixtures
+test('the emoji picker opens inside the screen while its chunk loads (D561)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Picker place ${String(Date.now())}`
   await createRoom(name, 'pick an emoji')
-  // No prefetch on idle: the chunk of the picker comes with its first opening
   await browser.addInitScript('window.requestIdleCallback = () => 0')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   let release = (): void => undefined
   const held = new Promise<void>(resolve => {
     release = resolve
@@ -1423,13 +1404,11 @@ test('the emoji picker opens inside the screen while its chunk loads (D561)', as
     await route.continue()
   })
 
-  // The popover opens, and places itself, before the picker exists
   await screen.getByTestId('composer-emoji').click()
   await expect(screen.getByTestId('emoji-picker')).toHaveCount(0)
   release()
   await expect(screen.getByTestId('emoji-picker')).toBeVisible()
 
-  // offset*: the popover grows in by a transform, which they do not count
   const isInside = await browser.evaluate(() => {
     const paper = document.querySelector(
       '[data-testid="emoji-picker"]'
@@ -1446,28 +1425,27 @@ test('the emoji picker opens inside the screen while its chunk loads (D561)', as
   await browser.keyboard.press('Escape')
 })
 
-test('a panel that does not load says so, the app stays, and Retry brings it back (D567)', async fixtures => {
-  const { screen, browser } = fixtures
+test('a panel that does not load says so, the app stays, and Retry brings it back (D567)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Panel failed ${String(Date.now())}`
   await createRoom(name, 'the app stays')
-  // No prefetch on idle: the chunk of the picker comes with its first opening,
-  // gone as in a tab older than the deployment
   await browser.addInitScript('window.requestIdleCallback = () => 0')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   let isGone = true
   await browser.route('**/static/js/async/**', route =>
     isGone ? route.abort() : route.continue()
   )
 
-  // In the place of the picker, inside its popover
   await screen.getByTestId('composer-emoji').click()
   await expect(screen.getByTestId('panel-load-failed')).toBeVisible()
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('panel-load-failed')).toHaveCount(0)
   await expect(screen.getByTestId('message').first()).toBeVisible()
 
-  // A failed chunk stays failed until the page loads again
   await screen.getByTestId('composer-emoji').click()
   await expect(screen.getByTestId('panel-load-failed')).toBeVisible()
   isGone = false
@@ -1478,23 +1456,21 @@ test('a panel that does not load says so, the app stays, and Retry brings it bac
   await browser.keyboard.press('Escape')
 })
 
-// Clément, 2026-11-25: on hover, the initials of the avatar of an author got
-// underlined. The round avatar is the target as a whole: nothing of it is
-// underlined. The name keeps its own hover for now (a new design is coming):
-// this test says nothing of it.
-test('the avatar of an author under the pointer underlines nothing', async fixtures => {
-  const { screen, browser } = fixtures
+test('the avatar of an author under the pointer underlines nothing', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Avatar hover ${stamp}`
   await createRoom(name, `Hello ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = screen
     .getByTestId('message')
     .filter({ hasText: `Hello ${stamp}` })
   await expect(message).toBeVisible({ timeout: 30_000 })
 
-  // The avatar comes first in the row, before the name
   await message.getByTestId('message-author').first().hover()
 
   const underlined = await browser.evaluate(text => {
@@ -1505,7 +1481,6 @@ test('the avatar of an author under the pointer underlines nothing', async fixtu
       '[data-testid="message-author"][aria-hidden="true"]'
     )
     if (!avatar) return null
-    // The avatar is the one under the pointer
     if (!avatar.matches(':hover')) return null
     return [avatar, ...avatar.querySelectorAll('*')].some(element =>
       getComputedStyle(element).textDecorationLine.includes('underline')
@@ -1514,8 +1489,11 @@ test('the avatar of an author under the pointer underlines nothing', async fixtu
   expect(underlined).toBe(false)
 })
 
-test('the pinned pane shows each pin as a card: a daily plan keeps its form, folds to 3 lines, and unpins from there', async fixtures => {
-  const { screen, browser } = fixtures
+test('the pinned pane shows each pin as a card: a daily plan keeps its form, folds to 3 lines, and unpins from there', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Pinned cards ${stamp}`
   const roomId = await createRoom(name, `hello ${stamp}`)
@@ -1529,12 +1507,10 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
     `<h3>Plan ${stamp}</h3><ul>${tasks.map(task => `<li>${task}</li>`).join('')}</ul>`
   )
   const shortId = await aliceSays(roomId, `short ${stamp}`)
-  // The last pinned last: the banner, and the pane, show it first
   await alicePins(roomId, [planId, shortId])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
-  // The banner opens the side pane directly (Clément, 2026-11-29)
   await screen.getByTestId('pinned-banner').click()
   await expect(screen.getByRole('menu')).toHaveCount(0)
   const items = screen.getByTestId('pinned-view-item')
@@ -1548,14 +1524,10 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   await expect(short.getByText('1', { exact: true })).toBeVisible()
   await expect(plan.getByText('2', { exact: true })).toBeVisible()
 
-  // Drawn as its bubble: a heading and a list, not markdown line by line
   await expect(
     plan.getByRole('heading', { name: `Plan ${stamp}` })
   ).toBeVisible()
   await expect(plan.getByText('###')).toHaveCount(0)
-  // Drawn with the styles of the bubble: the heading at its size, the list
-  // with its bullets and indent, not those of a list nested in the list of
-  // cards (ui-auditor, 2026-11-28)
   const styles = await browser.evaluate(text => {
     const holding = (selector: string) =>
       [...document.querySelectorAll(selector)].find(each =>
@@ -1571,7 +1543,6 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
         headingSize: heading ? getComputedStyle(heading).fontSize : null,
         bullet: list ? getComputedStyle(list).listStyleType : null,
         indent: list ? getComputedStyle(list).paddingLeft : null,
-        // The body text, not a bold title of the card
         weight: item ? getComputedStyle(item).fontWeight : null
       }
     }
@@ -1581,8 +1552,6 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   expect(styles.card).toEqual(styles.bubble)
   expect(styles.card.bullet).toBe('disc')
   expect(styles.card.weight).toBe('400')
-  // Clamped to 3 lines; « Read all » opens it in place, « Show less » folds it
-  // (a clipped line still counts as visible: the card's height tells)
   const planHeight = (): Promise<number> =>
     browser.evaluate(text => {
       const card = [
@@ -1596,19 +1565,14 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
     .filter({ hasText: `Plan ${stamp}` })
   await plan.getByRole('button', { name: 'Read all' }).click()
   await expect(plan.getByRole('button', { name: 'Show less' })).toBeVisible()
-  // « Read all » keeps its own action: it does not go to the message
   await expect(planMessage).not.toHaveAttribute('data-highlighted', 'true')
-  // Ten lines take more than twice the room of three
   expect(await planHeight()).toBeGreaterThan(folded * 1.5)
   await expect(items).toHaveCount(2)
   await plan.getByRole('button', { name: 'Show less' }).click()
   await expect(plan.getByRole('button', { name: 'Read all' })).toBeVisible()
   expect(await planHeight()).toBe(folded)
-  // A short message has nothing more to read
   await expect(short.getByRole('button', { name: 'Read all' })).toHaveCount(0)
 
-  // Unpin from the pane: that card goes, the count follows, the other stays;
-  // the Unpin icon does not go to the message (Clément, 2026-11-29)
   const shortMessage = screen
     .getByTestId('message')
     .filter({ hasText: `short ${stamp}` })
@@ -1618,25 +1582,25 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   await expect(items).toContainText(`Plan ${stamp}`)
   await expect(shortMessage).not.toHaveAttribute('data-highlighted', 'true')
 
-  // The whole card goes to its message, as « Go to message » does
   await plan.getByRole('heading', { name: `Plan ${stamp}` }).click()
   await expect(planMessage).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
 })
 
-// Clément, 2026-11-29: the quick menu is gone; at 320 px the list icon
-// stays inside the screen and the banner opens the pane of the pins
-test('at 320 px, the list icon of the pins stays inside the screen and the banner opens their pane', async fixtures => {
-  const { screen, browser } = fixtures
+test('at 320 px, the list icon of the pins stays inside the screen and the banner opens their pane', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Narrow pins ${stamp}`
   const roomId = await createRoom(name, `hello ${stamp}`)
   const firstId = await aliceSays(roomId, `first ${stamp}`)
   const secondId = await aliceSays(roomId, `second ${stamp}`)
   await alicePins(roomId, [firstId, secondId])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await browser.setViewport({ width: 320, height: 640 })
 
   const list = screen.getByRole('button', { name: 'All pinned messages' })
@@ -1655,8 +1619,11 @@ test('at 320 px, the list icon of the pins stays inside the screen and the banne
   await browser.setViewport({ width: 1280, height: 720 })
 })
 
-test('nested lists in a bubble keep the bullets of the browser: square at the third level, circle under a numbered list', async fixtures => {
-  const { screen, browser } = fixtures
+test('nested lists in a bubble keep the bullets of the browser: square at the third level, circle under a numbered list', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Nested lists ${stamp}`
   const roomId = await createRoom(name, `hello ${stamp}`)
@@ -1666,13 +1633,12 @@ test('nested lists in a bubble keep the bullets of the browser: square at the th
     `<ul><li>one ${stamp}<ul><li>two<ul><li>three</li></ul></li></ul></li></ul>` +
       '<ol><li>first<ul><li>under</li></ul></li></ol>'
   )
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(
     screen.getByTestId('message').filter({ hasText: `one ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
 
-  // The defaults main relied on before the bubble styled its lists
   const bullets = await browser.evaluate(text => {
     const bubble = [
       ...document.querySelectorAll('[data-testid="message"]')

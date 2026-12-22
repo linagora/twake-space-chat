@@ -15,28 +15,20 @@ const permalinkOf = (userId: string, name: string): string =>
     ? roomPermalink(userId)
     : userPermalink(userId)
 
-/** How deep a tag leaves the text in a link or in code. */
 function depthAfter(tag: string, depth: number): number {
   if (/^<(a|code|pre)[\s>]/.test(tag)) return depth + 1
   return /^<\/(a|code|pre)>/.test(tag) ? depth - 1 : depth
 }
 
-/** The formatted body with each name as a matrix.to link. */
 function linkNames(formatted: string, linked: readonly Mention[]): string {
   const byName = new Map(
     linked.map(mention => [escapeHtml(mention.name), mention.userId])
   )
-  // Longest names first, in one pass: « Jean Lepierre » is not linked as
-  // « Jean » followed by text. A tag or a character reference is matched
-  // whole and kept: a name is only linked in the text, never glued to a word.
-  // ponytail: in text without spaces (Chinese, Japanese) a name glued to
-  // other letters is not linked; positions from the composer if it matters
   const names = [...byName.keys()]
     .sort((a, b) => b.length - a.length)
     .map(namePattern)
     .join('|')
   const pattern = new RegExp(`(<[^>]*>)|${names}|&[#\\w]+;`, 'gu')
-  // Not inside a link, nor in code: a link in a link is invalid HTML
   let inside = 0
   return formatted.replace(pattern, (match, tag?: string) => {
     if (tag !== undefined) {
@@ -49,19 +41,11 @@ function linkNames(formatted: string, linked: readonly Mention[]): string {
   })
 }
 
-/**
- * The content of a text message (spec v1.7+): `m.mentions` always, so that
- * servers never guess mentions from the body; with Markdown or mentions, a
- * formatted body where each name is a matrix.to link, which clients show as
- * a pill. The body keeps the text as typed.
- */
 export function buildTextContent(
   text: string,
   mentions: readonly Mention[],
-  /** An action of the sender (`/me`). */
   isEmote = false
 ): Record<string, unknown> {
-  // « @room » notifies everyone and stays text; a linked room notifies nobody
   const isForEveryone = mentions.some(isEveryoneMention)
   const linked = mentions.filter(mention => !isEveryoneMention(mention))
   const people = linked.filter(mention => !isRoomMention(mention))
@@ -86,11 +70,6 @@ export function buildTextContent(
   }
 }
 
-/**
- * A reply mentions the author of the message it answers (spec, rich
- * replies), unless that is the sender: without it, clients that read
- * `m.mentions` never tell that author.
- */
 export function mentionRepliedAuthor(
   content: Record<string, unknown>,
   authorId: string | null | undefined,
@@ -122,7 +101,6 @@ const unescapeHtml = (html: string): string =>
     entity => UNESCAPED[entity] ?? entity
   )
 
-/** The mention a matrix.to link holds; a pasted link shows its address and names nobody. */
 function mentionOfLink(
   href: string,
   id: string,
@@ -131,16 +109,11 @@ function mentionOfLink(
   const userId = safeDecode(id)
   if (userId === null || !/^[@#!]/.test(userId)) return null
   const name = unescapeHtml(label)
-  // A text that is no percent-encoding, as « 100% », decodes to null
   const shown = safeDecode(name)
   const isAddress = shown !== null && shown === safeDecode(unescapeHtml(href))
   return isAddress ? null : { userId, name }
 }
 
-/**
- * The mentions a message holds: its matrix.to links to a person or a room
- * (the link text is the name) and its « @room ». An edit starts from them.
- */
 export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
   const mentions: Mention[] = []
   const html =
@@ -148,7 +121,6 @@ export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
   for (const { groups } of html.matchAll(
     /<a href="(?<href>https:\/\/matrix\.to\/#\/(?<id>[^"?/]+)[^"]*)">(?<label>[^<]+)<\/a>/g
   )) {
-    // The three groups of the pattern always match
     const { href, id, label } = groups as Record<
       'href' | 'id' | 'label',
       string
@@ -167,7 +139,6 @@ interface MentionsField {
   room?: boolean
 }
 
-/** Who the correction names and the original did not: only they are told. */
 export function newlyMentioned(
   before: MentionsField,
   now: MentionsField
@@ -180,12 +151,6 @@ export function newlyMentioned(
   }
 }
 
-/**
- * The correction of a text message (spec v1.7, « Mentions of an edit »):
- * `m.new_content` holds every mention of the new text, those of the original
- * whose name is still there and those picked while correcting; the top level
- * only the people, or the room, the original did not name yet.
- */
 export function buildEditContent(
   text: string,
   original: Record<string, unknown> | undefined,
@@ -203,7 +168,6 @@ export function buildEditContent(
   )
   return {
     msgtype: corrected.msgtype,
-    // What clients without edits show
     body: `* ${text}`,
     'm.mentions': newlyMentioned(
       before,

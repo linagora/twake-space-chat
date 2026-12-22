@@ -1,6 +1,3 @@
-// The Flutter client types a video outside its list « file/video », as an
-// `m.file` (DECISION.md D557): Chat plays it. A file stays a chip, spaced
-// from the words of its message.
 import { readFileSync } from 'node:fs'
 
 import { afterEach, test } from '@e2e-dev/web'
@@ -17,7 +14,6 @@ afterEach(async ({ browser }) => {
 const HOMESERVER = 'http://127.0.0.1:8008'
 const CLIP = new URL('../fixtures/clip.webm', import.meta.url).pathname
 
-/** Bob sends a file, with the content the Flutter client gives. */
 async function bobSends(
   roomId: string,
   filename: string,
@@ -53,13 +49,16 @@ async function bobSends(
   if (!send.ok) throw new Error(`send ${String(send.status)}`)
 }
 
-test('a .webm the Flutter client typed « file/video » plays in the viewer', async fixtures => {
-  const { screen, browser } = fixtures
+test('a .webm the Flutter client typed « file/video » plays in the viewer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Placeholder video ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here comes a video')
   await bobSends(roomId, 'clip.webm', 'file/video', 'Look at this')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('video-preview')).toBeVisible({
     timeout: 30_000
@@ -82,14 +81,17 @@ test('a .webm the Flutter client typed « file/video » plays in the viewer', as
     .toBe(true)
 })
 
-test('the chip of a file keeps its distance from the words of its message alone', async fixtures => {
-  const { screen } = fixtures
+test('the chip of a file keeps its distance from the words of its message alone', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Chip spacing ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here come two files')
   await bobSends(roomId, 'captioned.zip', 'application/zip', 'Look at this')
   await bobSends(roomId, 'bare.zip', 'application/zip', '')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const captioned = screen.getByRole('button', { name: /captioned\.zip/ })
   await expect(captioned).toBeVisible({ timeout: 30_000 })

@@ -15,11 +15,6 @@ import { useChatApp } from './chatAppContext'
 import { membersQuery, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The people the composer offers after « @ », in the room or its threads,
- * and « @room » to whoever the room lets notify everyone: first once a word
- * of it is typed, last after a bare « @ ».
- */
 export function useMemberSuggestions(
   roomId: string
 ): (query: string) => ComposerSuggestion[] {
@@ -37,7 +32,6 @@ export function useMemberSuggestions(
   }
   const canMentionEveryone = permissions?.canMentionEveryone === true
   return query => {
-    // Someone invited is not in the room yet
     const people: ComposerSuggestion[] = matchMembers(
       members.filter(member => !member.isInvited),
       query,
@@ -45,7 +39,6 @@ export function useMemberSuggestions(
     ).map(member => ({
       id: member.userId,
       label: member.name,
-      // The other members never read the user's private name for them (D302)
       insert: `${mentionText(member)} `,
       detail: member.userId,
       avatar: (

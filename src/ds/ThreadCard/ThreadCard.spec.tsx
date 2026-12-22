@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// Need (Clément, 2026-11-25, Figma « voici le design exact »): the thread of
-// a root message is one row at the very bottom of its bubble, under a line:
-// the avatars of the people who replied (3 at most, most recent first), the
-// thread icon and « N comments ». The last reply (author: text · age) is no
-// longer shown. Unread stays said and drawn, resolved stays, and the whole
-// row is one button that opens the thread.
-// The card of a thread is hovered tens of times a day in the timeline: its
-// colour changes quickly, on a curve of the app, not on the 300 ms ease-in-out
-// of MUI (Emil skills audit, D633).
 import { fireEvent, screen, within } from '@testing-library/react'
 import { type ReactNode } from 'react'
 
@@ -41,7 +32,6 @@ describe('ThreadCard, the row of a thread under its root message', () => {
   it('is one button named by its count of comments', () => {
     renderCard()
 
-    // Read: the name is the count alone, the avatars are decoration
     expect(screen.getByRole('button', { name: '3 comments' })).toBeTruthy()
     expect(screen.getAllByRole('button')).toHaveLength(1)
   })
@@ -53,7 +43,6 @@ describe('ThreadCard, the row of a thread under its root message', () => {
     expect(row().textContent).not.toContain('›')
   })
 
-  // Its size, 13 px scaled with the settings (D261): src/app/textScaleThreadCard.spec.tsx
   it('writes the count in medium weight', () => {
     renderCard()
 
@@ -101,7 +90,6 @@ describe('ThreadCard, the row of a thread under its root message', () => {
     renderCard()
 
     const icon = within(row()).getByTestId('thread-icon')
-    // Not read: the name of the button says it all
     expect(icon.closest('[aria-hidden="true"]')).not.toBeNull()
     const lastAvatar = within(row()).getByText('Ben')
     const count = within(row()).getByText('3 comments')
@@ -159,7 +147,6 @@ describe('ThreadCard, opened from anywhere on it', () => {
   it('is reached with the keyboard, as a native button', () => {
     renderCard()
 
-    // A native button: Tab reaches it, Enter and Space press it
     expect(row().tagName).toBe('BUTTON')
     expect(row().hasAttribute('disabled')).toBe(false)
     row().focus()
@@ -174,7 +161,6 @@ describe('ThreadCard, opened from anywhere on it', () => {
     )
     expect(hover).toBeDefined()
     expect(hover?.ms).toBeLessThanOrEqual(200)
-    // A colour eases (CSS `ease`), or follows the curve of the app
     expect(['ease', EASE_OUT]).toContain(hover?.easing)
   })
 })

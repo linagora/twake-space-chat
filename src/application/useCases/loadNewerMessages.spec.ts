@@ -6,10 +6,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { makeFetchChatView } from './fetchChatView'
 import { makeLoadNewerMessages } from './loadNewerMessages'
 
-// After a jump to a message far back (a pin, a link), the reader scrolls
-// down: the messages below it come page by page until the latest
-// (Clément, 2026-11-06)
-
 const INFO: RoomInfo = {
   roomId: '!a',
   name: 'A',
@@ -22,7 +18,6 @@ const INFO: RoomInfo = {
 
 const makeMessage = (id: string): Message => aMessage({ id, text: id })
 
-/** `$far`, two pages above the latest message `$4`. */
 function farRoom(): InMemoryChatRepository {
   return new InMemoryChatRepository({
     infos: [INFO],

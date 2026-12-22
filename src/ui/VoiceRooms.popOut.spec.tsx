@@ -4,14 +4,6 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { useToggleVoiceRoom } from './VoiceRooms'
 import { saveDisplayPreferences } from './displayPreferences'
 
-/*
- * Need of 2026-11-25 (Clément): with « Pop calls out into a window » on
- * (Settings › Personalization, off by default), joining a call opens it in
- * its window of the system (D618/D619). A press on the row of a voice room
- * joins its call (D61): the window is asked for within that press, before
- * anything is awaited (the browser opens it only during a gesture). Leaving
- * by the same row asks for nothing. Never inside Twake Space (D618).
- */
 const mockJoin = jest.fn<Promise<{ ok: true }>, unknown[]>()
 const mockLeave = jest.fn<Promise<void>, unknown[]>()
 jest.mock('react-router', () => ({ useNavigate: () => jest.fn() }))
@@ -71,7 +63,6 @@ describe('the row of a voice room and « Pop calls out into a window »', () => 
 
     act(() => {
       result.current.toggle('!v', false)
-      // Within the press: nothing awaited yet
       expect(requestWindow).toHaveBeenCalledTimes(1)
     })
     await waitFor(() => {

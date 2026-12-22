@@ -40,15 +40,8 @@ import { dismissToasts, showToast } from './toasts'
 import { contactSearchKey, useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-/**
- * The contacts of the user, as in the Flutter Twake Chat: the address book
- * of ToM (their contacts and their organisation), searched as typed; a
- * contact opens the direct conversation with them, an e-mail or a phone
- * number nobody has is invited.
- */
 const KIND = 'contacts'
 
-/** What came of an action of Contacts, an error or not. */
 function say(message: string, isError = false): void {
   showToast({ kind: KIND, message, isError })
 }
@@ -89,7 +82,6 @@ export function ContactsList(): ReactElement {
       void queryClient.invalidateQueries({
         queryKey: addressBookQuery(app, accountKey).queryKey
       })
-      // The directory answers held for a search may name the contact too
       void queryClient.invalidateQueries({
         queryKey: chatKeys.contactsAll(accountKey)
       })
@@ -98,8 +90,6 @@ export function ContactsList(): ReactElement {
       say(t('contacts.openFailed'), true)
     }
   })
-  // Nobody holds the id, or its server does not answer (a wrong domain reads
-  // the same): a contact the user added is offered for deletion (D365)
   const sayUnreached = (contact: Contact, isServerDown: boolean): void => {
     const { contactId } = contact
     const canRemove = contactId !== undefined && app.contacts.removeContact
@@ -162,11 +152,8 @@ export function ContactsList(): ReactElement {
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-  // The address book, then the directory from 2 letters, as the Create page
-  // The filter follows the typing at low priority: the field stays urgent
   const deferredQuery = useDeferredValue(query)
   const shown = useContactChoices(deferredQuery)
-  // « No match » only once the directory answered, as `ContactSections`
   const isSearching =
     useIsFetching({
       queryKey: contactSearchKey(accountKey, deferredQuery.trim())
@@ -182,7 +169,6 @@ export function ContactsList(): ReactElement {
         focusKey="contacts"
         title={t('frame.contacts')}
         actions={
-          // Invites by e-mail: the search takes the address, « Invite … » sends it
           <>
             <IconAction
               size="small"
@@ -225,7 +211,6 @@ export function ContactsList(): ReactElement {
           value: query,
           onChange: event => {
             setQuery(event.target.value)
-            // A new search: what was said of the last one goes
             dismissToasts(KIND)
           },
           onClear: () => {
@@ -238,9 +223,7 @@ export function ContactsList(): ReactElement {
           }
         }}
       />
-      {/* The scroller of the room list: same gutters, so the same margins */}
       <Stack grow scroll barOnScroll scrollbarGutter="stable both-edges">
-        {/* The count of a search, said when it changes (WCAG 4.1.3) */}
         <LiveStatus
           text={
             query.trim() === '' ||
@@ -287,8 +270,6 @@ export function ContactsList(): ReactElement {
                 data-testid="contact"
                 contact={contact}
                 query={deferredQuery}
-                // The row being opened alone: a server that never answers
-                // must not hold the whole list (D365)
                 disabled={open.isPending && open.variables === contact}
                 onPick={pick}
               />
@@ -336,7 +317,6 @@ export function ContactsList(): ReactElement {
   )
 }
 
-/** The Contacts tab: its list, and the empty centre. */
 export function ContactsScreen(): ReactElement {
   const { t } = useI18n()
   return (

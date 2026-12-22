@@ -117,8 +117,6 @@ describe('matchRooms', () => {
   })
 })
 
-// The rule of the send (the matrix.to links), shared with the composer that
-// marks the names picked while writing
 describe('mentionPattern', () => {
   const found = (text: string, names: readonly string[]): string[] => {
     const pattern = mentionPattern(names)
@@ -133,7 +131,6 @@ describe('mentionPattern', () => {
   it('takes the longest name first: « Jean Lepierre » is not « Jean » and text', () => {
     const pattern = mentionPattern(['Jean', 'Jean Lepierre'])
     if (!pattern) throw new Error('no pattern')
-    // One group: split keeps each name found, between the texts around it
     expect('hi Jean Lepierre and Jean'.split(pattern)).toEqual([
       'hi ',
       'Jean Lepierre',
@@ -156,7 +153,6 @@ describe('mentionPattern', () => {
 
   it('guards only an end of a name that is a letter: « #general » in « x#general » is found', () => {
     expect(found('x#general', ['#general'])).toEqual(['#general'])
-    // A name that starts with a letter, a sign after it, is still not glued
     expect(found("xO'Brien, O'Brien", ["O'Brien"])).toEqual(["O'Brien"])
   })
 

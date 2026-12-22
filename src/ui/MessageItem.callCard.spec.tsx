@@ -1,16 +1,4 @@
 /** @jest-environment jsdom */
-// The call card is the root of the call thread (asked by Clément,
-// 2026-11-25; updates D105, D682). In a channel, the message that opens the
-// thread of a call is drawn as the card of that call, its thread summary
-// still under it. While the call goes on the card says so (incoming for the
-// others, outgoing for the caller) and has « Join » (« Rejoindre ») for a
-// reader who is not in the call: it joins as the call button of the room
-// header does, through the screen before the call. No « Join » for one in
-// the call, none once the call is over (« Missed », or the duration).
-//
-// Shape chosen (the brief's proposal): the root carries `Message.call`, whose
-// `outcome` gains 'ongoing'. Wording chosen for the status of a call that
-// goes on: « Ongoing » / « En cours » (open question for Clément).
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -25,6 +13,7 @@ import { renderInChatApp } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
 
 import { MessageItem } from './MessageItem'
+import { saveDisplayPreferences } from './displayPreferences'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
@@ -34,14 +23,12 @@ jest.mock('react-router', () => ({
 const ROOM = '!standup:twake.app'
 const PIERRE = '@pierre:twake.app'
 
-// A type error until `CallLine.outcome` has 'ongoing' (the shape chosen)
 const ongoing: NonNullable<Message['call']> = {
   direction: 'incoming',
   isVideo: true,
   outcome: 'ongoing'
 }
 
-/** The root of the thread of Pierre's call, with one reply in its thread. */
 const callRoot = (
   call: NonNullable<Message['call']>,
   overrides: Partial<Message> = {}
@@ -70,7 +57,6 @@ const callRoot = (
 interface Shown {
   calls: InMemoryCalls
   onOpenThread: jest.Mock
-  /** The user joins the call of the room from this device. */
   joinCall: () => Promise<void>
 }
 
@@ -123,7 +109,7 @@ describe('the card of a call that goes on, root of its thread', () => {
   it('says the call goes on, with « Join » for one who is not in it', async () => {
     renderCard(callRoot(ongoing))
 
-    expect(within(card()).getByText('Incoming Video Call')).toBeTruthy()
+    expect(within(card()).getByText('Incoming video call')).toBeTruthy()
     expect(within(card()).getByText('Ongoing')).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Join' })).toBeTruthy()
     expect(screen.queryByText('Missed')).toBeNull()
@@ -172,7 +158,7 @@ describe('the card of a call that goes on, root of its thread', () => {
       )
     )
 
-    expect(within(card()).getByText('Outgoing Video Call')).toBeTruthy()
+    expect(within(card()).getByText('Outgoing video call')).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Join' })).toBeTruthy()
   })
 
@@ -193,7 +179,7 @@ describe('the card of a call that is over, root of its thread', () => {
       callRoot({ direction: 'incoming', isVideo: true, outcome: 'missed' })
     )
 
-    expect(await within(card()).findByText('Incoming Video Call')).toBeTruthy()
+    expect(await within(card()).findByText('Incoming video call')).toBeTruthy()
     expect(screen.getByTestId('call-line-status').textContent).toContain(
       'Missed'
     )
@@ -224,4 +210,39 @@ describe('the card of a call that is over, root of its thread', () => {
     const summary = await screen.findByTestId('thread-card')
     expect(within(summary).getByText('1 comment')).toBeTruthy()
   })
+})
+
+describe('the card of a call the reader started, by the display preference', () => {
+  const started: NonNullable<Message['call']> = {
+    direction: 'outgoing',
+    isVideo: false,
+    outcome: 'ongoing',
+    isQuiet: true
+  }
+  const rowOf = (): HTMLElement => {
+    const row = card().closest<HTMLElement>('[data-message]')
+    if (!row) throw new Error('no message row')
+    return row
+  }
+
+  it.each([
+    ['left', 'flex-start'],
+    ['own-right', 'flex-end']
+  ] as const)(
+    'bubbleAlign %s (%s): « You started a call » stands on its side',
+    async (bubbleAlign, side) => {
+      saveDisplayPreferences({ bubbleAlign })
+      renderCard(
+        callRoot(started, {
+          senderId: '@me:twake.app',
+          senderName: 'Me',
+          isOwn: true,
+          thread: null
+        })
+      )
+
+      expect(await screen.findByText('You started a call')).toBeTruthy()
+      expect(getComputedStyle(rowOf()).justifyContent).toBe(side)
+    }
+  )
 })

@@ -1,5 +1,3 @@
-// Selection mode on messages: tick several (press, Space, Shift for a range),
-// copy them, delete them in one go. Escape leaves the mode.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -11,15 +9,18 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a user pins and unpins several selected messages at once', async fixtures => {
-  const { screen } = fixtures
+test('a user pins and unpins several selected messages at once', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Select pin ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
   await aliceSays(roomId, `One ${stamp}`)
   await aliceSays(roomId, `Two ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Two')).toBeVisible({ timeout: 30_000 })
@@ -33,7 +34,6 @@ test('a user pins and unpins several selected messages at once', async fixtures 
   await expect(message('One').getByTestId('message-pin-mark')).toBeVisible()
   await expect(message('Two').getByTestId('message-pin-mark')).toBeVisible()
 
-  // Both pinned: the same action unpins them
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
@@ -44,21 +44,23 @@ test('a user pins and unpins several selected messages at once', async fixtures 
   await expect(message('Two').getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
-test('a user selects messages, copies two, then deletes them', async fixtures => {
-  const { screen, browser } = fixtures
+test('a user selects messages, copies two, then deletes them', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Select msgs ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
   await aliceSays(roomId, `One ${stamp}`)
   await aliceSays(roomId, `Two ${stamp}`)
   await aliceSays(roomId, `Three ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Three')).toBeVisible({ timeout: 30_000 })
 
-  // The menu of a message starts the mode with that message ticked
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
@@ -66,14 +68,14 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
     '1 message selected'
   )
   await expect(message('One')).toHaveAttribute('aria-checked', 'true')
-  // The bar is at the top of the conversation, above the messages (D183)
-  const bar = await screen.getByTestId('message-selection-bar').boundingBox()
-  const first = await message('One').boundingBox()
-  expect((bar?.y ?? 1e9) < (first?.y ?? 0)).toBe(true)
-  // No file ticked: no Download
+  const header = screen.getByTestId('pane-header')
+  await expect(header.getByTestId('message-selection-bar')).toBeVisible()
+  await expect(screen.getByTestId('message-selection-bar')).toHaveCount(1)
+  await expect(header.getByTestId('pane-title-button')).toHaveCount(0)
+  await expect(header.getByTestId('header-more')).toHaveCount(0)
+  await expect(header.getByTestId('bulk-cancel')).toBeVisible()
   await expect(screen.getByTestId('bulk-download')).toHaveCount(0)
 
-  // A press ticks another, Space on the focused one ticks it
   await message('Two').click()
   await expect(screen.getByTestId('message-selection-count')).toHaveText(
     '2 messages selected'
@@ -85,21 +87,21 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
   await expect(message('Three')).toHaveAttribute('aria-checked', 'false')
   await expectNoAxeViolations(browser)
 
-  // Copy, then the mode ends
   await screen.getByTestId('bulk-copy').click()
   await expect(screen.getByTestId('message-notice')).toContainText(
     /Messages copied|refused to copy/
   )
 
-  // Escape leaves the mode, nothing is done
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('pane-header').getByTestId('pane-title-button')
+  ).toBeVisible()
   await expect(message('One')).toBeVisible()
 
-  // Shift ticks the range from the first to the last; delete the three
   await message('One').getByTestId('message-hover').hover()
   await message('One').getByTestId('message-more').click()
   await screen.getByTestId('message-select').click()
@@ -117,13 +119,16 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('with a file ticked the bar says « 1 file », downloads it, and forwards (D183)', async fixtures => {
-  const { screen, browser } = fixtures
+test('with a file ticked the bar says « 1 file », downloads it, and forwards (D183)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Select files ${stamp}`
   await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   await screen.getByTestId('composer-send').click()
   const message = screen.getByTestId('message').filter({
@@ -139,14 +144,14 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
   await expect(screen.getByTestId('message-selection-count')).toHaveText(
     '1 file'
   )
-  await expect(screen.getByTestId('bulk-forward')).toBeEnabled()
+  await expect(
+    screen.getByTestId('pane-header').getByTestId('bulk-forward')
+  ).toBeEnabled()
   await expectNoAxeViolations(browser)
 
-  // Download saves the file: a link with its name is clicked
   await browser.evaluate(() => {
     const seen: string[] = []
     Object.assign(window, { seenDownloads: seen })
-    // The link is never in the page: its click is the only trace
     const click = HTMLAnchorElement.prototype.click
     HTMLAnchorElement.prototype.click = function () {
       if (this.download) seen.push(this.download)
@@ -161,19 +166,21 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
       )
     )
     .toEqual(['photo.png'])
-  // The mode ends
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
 })
 
-test('a press on a ticked message unticks it', async fixtures => {
-  const { screen } = fixtures
+test('a press on a ticked message unticks it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Untick ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
   await aliceSays(roomId, `One ${stamp}`)
   await aliceSays(roomId, `Two ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const message = (text: string) =>
     screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
   await expect(message('Two')).toBeVisible({ timeout: 30_000 })

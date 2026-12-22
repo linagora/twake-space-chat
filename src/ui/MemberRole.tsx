@@ -12,13 +12,6 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
-/**
- * The role of one member as a menu, in a profile: the same menu and the same
- * confirmation to make an admin as « Permissions » (RoomPermissions). It
- * applies the role through `useApplyRole`; a failure goes to `onFailed`.
- *
- * Used by: ProfilePanel.
- */
 export function MemberRole({
   roomId,
   member,
@@ -28,7 +21,6 @@ export function MemberRole({
 }: {
   roomId: string
   member: RoomMemberDetail
-  /** All the members: the user's own entry tells who may hand over admin. */
   members: readonly RoomMemberDetail[]
   permissions: Permissions
   onFailed: (message: string) => void
@@ -47,7 +39,6 @@ export function MemberRole({
       return result
     })
   }
-  // Only a creator can take the highest role back
   const isUserCreator = members.some(
     each => each.isCreator && each.userId === userId
   )

@@ -1,5 +1,3 @@
-// Local design system: a small grey centred line among the messages (who
-// created, added, renamed or left). Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
@@ -14,8 +12,6 @@ export function RoomLine({ children }: { children: ReactNode }): ReactElement {
         textAlign: 'center',
         typography: 'caption',
         color: 'text.secondary',
-        // A Matrix id has no break: it wraps in its line, never scrolls the
-        // conversation sideways
         overflowWrap: 'anywhere'
       }}
     >

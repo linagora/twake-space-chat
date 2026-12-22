@@ -9,12 +9,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('undo takes a pasted link back out of the message field, redo puts it back', async fixtures => {
-  const { screen, browser } = fixtures
+test('undo takes a pasted link back out of the message field, redo puts it back', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Undo paste ${String(Date.now())}`
   await createRoom(name, 'hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('bonjour')
@@ -41,12 +44,15 @@ test('undo takes a pasted link back out of the message field, redo puts it back'
   await expect(input).toContainText('https://example.org/docs')
 })
 
-test('after a send, undo does not bring the sent message back', async fixtures => {
-  const { screen } = fixtures
+test('after a send, undo does not bring the sent message back', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Undo send ${String(Date.now())}`
   await createRoom(name, 'hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('bonjour')

@@ -1,12 +1,9 @@
 /** @jest-environment jsdom */
-// D533 (performance): the groups of the picture that are off screen are
-// skipped at an estimate of 200 px. Safari 18.2 to 18.4 puts the remembered
-// size back without the page zoom: there the skipping is off.
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
+import { renderWithTheme } from '@/test/renderWithTheme'
 import {
   CHROMIUM,
   containKeywords,
@@ -19,7 +16,7 @@ import {
 import { EmojiPicker } from './EmojiPicker'
 
 const groupOf = (): Element => {
-  render(
+  renderWithTheme(
     <I18n
       lang="en"
       defaultLang="en"
@@ -27,20 +24,18 @@ const groupOf = (): Element => {
       polyglot={null}
       context={null}
     >
-      <ThemeProvider theme={createTheme({ cssVariables: true })}>
-        <EmojiPicker
-          label="Emojis"
-          categories={[{ label: 'Smileys', emojis: ['😀', '😃'] }]}
-          labelFor={emoji => `Insert ${emoji}`}
-          search={{
-            label: 'Search',
-            resultsLabel: 'Results',
-            emptyLabel: 'Nothing',
-            find: () => []
-          }}
-          onPick={() => undefined}
-        />
-      </ThemeProvider>
+      <EmojiPicker
+        label="Emojis"
+        categories={[{ label: 'Smileys', emojis: ['😀', '😃'] }]}
+        labelFor={emoji => `Insert ${emoji}`}
+        search={{
+          label: 'Search',
+          resultsLabel: 'Results',
+          emptyLabel: 'Nothing',
+          find: () => []
+        }}
+        onPick={() => undefined}
+      />
     </I18n>
   )
   return screen.getByRole('group', { name: 'Smileys' })
@@ -64,9 +59,6 @@ describe('EmojiPicker, off-screen skipping', () => {
     ])
   })
 
-  // `content-visibility: auto` also gives layout, style and paint containment
-  // (stacking context, whole-pixel placement, clip: D492, D410): turning the
-  // skipping off must not lose it.
   it('keeps layout, style and paint containment of the group in an affected WebKit', () => {
     expect(containKeywords(skippingOf(groupOf(), SAFARI_18_3).contain)).toEqual(
       ['layout', 'paint', 'style']
@@ -77,8 +69,6 @@ describe('EmojiPicker, off-screen skipping', () => {
     expect(skippingOf(groupOf(), CHROMIUM).contain).toBe('')
   })
 
-  // Safari 16 and 17 know no `content-visibility`: a `contain` of ours would
-  // clip what overflows (the quick reactions) and make it unclickable.
   it('declares no containment in a WebKit that knows no content-visibility', () => {
     expect(skippingOf(groupOf(), SAFARI_17).contain).toBe('')
   })

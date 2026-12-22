@@ -1,6 +1,3 @@
-// A message is read only by a user who is there (DECISION.md D558): the room
-// open in a window or a tab left behind sends no read receipt, for the others
-// see « read » and the user would lose the unread count.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -13,29 +10,30 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a room open without the focus reads nothing until the user is back', async fixtures => {
-  const { screen } = fixtures
+test('a room open without the focus reads nothing until the user is back', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Away ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before leaving')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('timeline')).toContainText('Before leaving')
 
-  await userGoesAway(fixtures)
+  await userGoesAway({ browser })
 
   const eventId = await bobSays(roomId, 'While you were away')
   await expect(screen.getByTestId('timeline')).toContainText(
     'While you were away'
   )
   const row = screen.getByTestId('room-row').filter({ hasText: name })
-  // The pointer rests on the row, whose hover hides the badge from sight
   await expect(row.getByTestId('unread-badge')).toHaveCount(1)
-  // What the others see comes from the server: nothing may reach it
   await new Promise(resolve => setTimeout(resolve, 3000))
   expect(await aliceThreadReceipt(roomId, eventId)).toBeNull()
   await expect(row.getByTestId('unread-badge')).toHaveCount(1)
 
-  await userComesBack(fixtures)
+  await userComesBack({ browser })
 
   await expect
     .poll(() => aliceThreadReceipt(roomId, eventId), { timeout: 15_000 })
@@ -43,8 +41,11 @@ test('a room open without the focus reads nothing until the user is back', async
   await expect(row.getByTestId('unread-badge')).toHaveCount(0)
 })
 
-test('in Twake Space, using the frame reads, the focus staying in the page of Space', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, using the frame reads, the focus staying in the page of Space', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Framed away ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before Space')
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -54,8 +55,7 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
       body: spacePage(roomId)
     })
   )
-  // Signed in in this tab: the frames of Twake Space share its session (D16)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(SPACE_PAGE)
   const chat = browser.frameLocator('iframe[title="Chat"]')
@@ -63,7 +63,6 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
     timeout: 30_000
   })
 
-  // The user clicks in the page of Space: the frame loses the focus for good
   await browser.evaluate(() => {
     const frame = document.querySelector<HTMLIFrameElement>(
       'iframe[title="Chat"]'
@@ -84,7 +83,6 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
     .poll(() => aliceThreadReceipt(roomId, eventId), { timeout: 15_000 })
     .toBe('main')
 
-  // Off to another tab of Space: the frame stays mounted, visible to itself
   await screen.getByRole('heading', { name: 'Space' }).hover()
   const afterLeaving = await bobSays(roomId, 'Written after leaving')
   await expect(chat.getByTestId('timeline')).toContainText(
@@ -94,8 +92,11 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
   expect(await aliceThreadReceipt(roomId, afterLeaving)).toBeNull()
 })
 
-test('in Twake Space, leaving by a click for a tab it hides reads nothing', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('in Twake Space, leaving by a click for a tab it hides reads nothing', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Framed hidden ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before hiding')
   await browser.route(`**${SPACE_PAGE}`, route =>
@@ -105,7 +106,7 @@ test('in Twake Space, leaving by a click for a tab it hides reads nothing', asyn
       body: spacePage(roomId)
     })
   )
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(SPACE_PAGE)
   const chat = browser.frameLocator('iframe[title="Chat"]')
@@ -114,7 +115,6 @@ test('in Twake Space, leaving by a click for a tab it hides reads nothing', asyn
   })
   await chat.getByTestId('composer-input').click()
 
-  // A click on the page of Space, then what its KeptAlive does to a tab it leaves
   await screen.getByRole('heading', { name: 'Space' }).click()
   await browser.evaluate(() => {
     const frame = document.querySelector<HTMLIFrameElement>(

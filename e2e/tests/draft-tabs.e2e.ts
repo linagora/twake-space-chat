@@ -1,5 +1,3 @@
-// The draft of a conversation is the same in every open tab (#930, D512):
-// passed between the tabs, never written to localStorage (D16).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,15 +15,16 @@ declare global {
   }
 }
 
-test('a draft shows in another tab, and a send clears it there', async fixtures => {
-  const { browser, screen } = fixtures
+test('a draft shows in another tab, and a send clears it there', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Draft tabs ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Draft tabs ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Draft tabs ${stamp}`)
 
-  // The second tab opens first: window.open copies the sessionStorage of its
-  // opener, so a draft typed before would show there without any sync
   await browser.evaluate(id => {
     window.draftTab = window.open(`/rooms/${id}`, '_blank')
   }, roomId)
@@ -38,7 +37,6 @@ test('a draft shows in another tab, and a send clears it there', async fixtures 
     )
   await expect.poll(secondTabDraft, { timeout: 30_000 }).toBe('')
 
-  // Typed in the first tab: the open second tab follows
   const input = screen.getByTestId('composer-input')
   await input.fill(`Started here ${stamp}`)
   await expect
@@ -50,7 +48,6 @@ test('a draft shows in another tab, and a send clears it there', async fixtures 
     )
   ).toBe(false)
 
-  // Sent from the first tab: gone from the second
   await input.press('Enter')
   await expect.poll(secondTabDraft, { timeout: 30_000 }).toBe('')
   await browser.evaluate(() => {

@@ -7,7 +7,7 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
 ## Making a release
 
 1. On `main`, green CI (lint, types, unit tests, build, size budgets): a
-   pull request runs the lint and the specs of its changed files only (D922),
+   pull request plays the specs its changes reach only (D922),
    so run `gh workflow run ci.yml --ref main` first if the night has not.
 2. Write the notes of the release in `release-notes.json` (one text per
    language, `en` and `fr`, a `- ` list of the 4 points that matter most, in
@@ -35,6 +35,17 @@ never on a pull request, by hand or locally.
 `twake-space-chat:latest` is published to both registries every night from
 `main` (04:00 UTC), or by hand: `gh workflow run ci.yml --ref main`. A merge
 alone publishes nothing.
+
+## Source maps
+
+Each image build uploads its source maps to Sentry under the release the app
+reports, `<version>+<BUILD_ID>`, then deletes them: the image serves none,
+and its bundle names none (`@linagora/twake-feedback/rsbuild`). The `image`
+job reads the repository or organization variables `SENTRY_URL`,
+`SENTRY_ORG`, `SENTRY_PROJECT` and the secret `SENTRY_AUTH_TOKEN` (an
+organization token of Sentry, scope `org:ci`). Without one of them the build
+makes no map and logs a warning, as does a failed upload; the image is the
+same otherwise.
 
 ## What bumps what
 

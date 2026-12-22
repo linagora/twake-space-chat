@@ -14,16 +14,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeWatchNotifications } from './notifications'
 
-// « Desktop notifications » and « Mobile notifications » of a room (Clément,
-// 2026-11-20, after Slack's « Advanced settings »), both on by default:
-// - Desktop off: the web app (every tab, every browser of the account) shows
-//   no notification and plays no sound for this room, whatever its level,
-//   mentions included. Unread counts are unchanged.
-// - Mobile off: the server pushes nothing for this room (a push rule); the
-//   tab keeps notifying by its level while Desktop is on.
-// - Both off: nothing anywhere.
-// Analytics: `room_notification_prefs_changed` carries `desktop` and `mobile`.
-
 const ROOM = '!room:twake.app'
 const OTHER = '!other:twake.app'
 
@@ -79,7 +69,6 @@ function setup(level: NotificationLevel = 'all'): {
 
 const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve))
 
-/** The notifications of the tab, the page visible and the room not on screen. */
 function watch(
   repository: InMemoryChatRepository,
   isShownByWorker = false
@@ -94,7 +83,6 @@ function watch(
   return notifier
 }
 
-/** A plain message, a mention, and a direct message, of the room. */
 async function threeMessages(
   repository: InMemoryChatRepository,
   roomId = ROOM

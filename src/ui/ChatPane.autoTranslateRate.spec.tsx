@@ -15,13 +15,6 @@ import {
 } from '@/test/autoTranslatePane'
 import { aMessage, aRoom } from '@/test/builders'
 
-/*
- * The rate of the automatic translation (2026-11-09): at most 20 messages a
- * minute in a tab; beyond, a message is dropped, not kept for later, so that
- * a busy room never piles requests on the Scribe of the workplace. A file of
- * its own: the count of the minute lives as long as the page.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -35,7 +28,6 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
 const ROOM = '!busy:test'
 
-/** The n-th French message of Peer: one the Scribe would translate. */
 const french = (n: number): Message =>
   aMessage({
     id: anEventId(),
@@ -66,13 +58,10 @@ it('translates 20 messages in a minute, drops the 21st, and goes on the next min
   })
   await pane.settled()
   expect(pane.scribe?.asked).toHaveLength(20)
-  // The 21st stays as written, and is not kept for later
   expect(screen.getByText(last.text)).toBeTruthy()
-  // Never translated: no way back to a translation either
   expect(screen.queryByTestId('message-show-translation')).toBeNull()
   expect(pane.scribe?.asked.map(({ text }) => text)).not.toContain(last.text)
 
-  // A minute later, a new message is translated: the brake is per minute
   later(61_000)
   const next = french(22)
   await pane.receive(ROOM, [...messages, next])

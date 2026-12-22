@@ -14,7 +14,6 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// The analytics endpoint of the server (twake-react-app §12), answered here
 const ANALYTICS_URL = 'http://127.0.0.1:9/analytics'
 const HOMESERVER = 'http://127.0.0.1:8008'
 
@@ -42,7 +41,6 @@ async function aliceAccountData(): Promise<{ token: string; url: string }> {
   }
 }
 
-/** Alice's analytics choice, as the server reads it: her account data. */
 async function storedConsent(): Promise<unknown> {
   const { token, url } = await aliceAccountData()
   const response = await fetch(url, {
@@ -53,7 +51,6 @@ async function storedConsent(): Promise<unknown> {
     : null
 }
 
-/** Alice is never asked yet (the demo data answered no for the other tests). */
 async function forgetConsent(): Promise<void> {
   const { token, url } = await aliceAccountData()
   await fetch(url, {
@@ -63,20 +60,21 @@ async function forgetConsent(): Promise<void> {
   })
 }
 
-test('with a Sentry DSN and no analytics endpoint, the bar asks about error reports', async fixtures => {
-  const { browser, screen } = fixtures
+test('with a Sentry DSN and no analytics endpoint, the bar asks about error reports', async ({
+  app,
+  browser,
+  screen
+}) => {
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,
       contentType: 'text/javascript',
       body: [
         `window.HOMESERVER_URL = '${HOMESERVER}'`,
-        // Nothing listens on port 9: no event leaves the test
         `window.SENTRY_DSN = 'http://key@127.0.0.1:9/1'`
       ].join('\n')
     })
   )
-  // No side service either: it would carry the analytics (D404)
   const wellKnown = (await (
     await fetch(`${HOMESERVER}/.well-known/matrix/client`)
   ).json()) as Record<string, Record<string, unknown>>
@@ -96,7 +94,7 @@ test('with a Sentry DSN and no analytics endpoint, the bar asks about error repo
   )
   await forgetConsent()
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
@@ -106,14 +104,11 @@ test('with a Sentry DSN and no analytics endpoint, the bar asks about error repo
   await expect(screen.getByTestId('consent-bar')).toContainText('error')
   await screen.getByTestId('analytics-accept').click()
   await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
-  // The same account data as the analytics choice, where the server reads it
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(true)
 
-  // The settings take it back, under the name of what is configured
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-analytics').click()
   await expect(screen.getByTestId('toggle-analytics')).toBeChecked()
-  // The switch says what it sends, as the bar did
   await expect(screen.getByTestId('analytics-help')).toContainText(
     'anonymous report'
   )
@@ -121,8 +116,11 @@ test('with a Sentry DSN and no analytics endpoint, the bar asks about error repo
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
 })
 
-test('nothing is sent before the user says yes; then batches of the catalogue only', async fixtures => {
-  const { browser, screen } = fixtures
+test('nothing is sent before the user says yes; then batches of the catalogue only', async ({
+  app,
+  browser,
+  screen
+}) => {
   const batches: Batch[] = []
   await browser.route('**/.env.js', route =>
     route.fulfill({
@@ -134,7 +132,6 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
       ].join('\n')
     })
   )
-  // Another origin, with a bearer: the server answers the CORS preflight
   const cors = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization, content-type',
@@ -149,7 +146,7 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
 
   await forgetConsent()
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
@@ -161,23 +158,18 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
   await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
   await screen.getByTestId('room-list-search').fill('no-such-room')
 
-  // Within the few seconds of a batch
   await expect
     .poll(() => batches.length, { timeout: 15_000 })
     .toBeGreaterThan(0)
   const events = batches.flatMap(batch => batch.events)
   expect(batches[0]?.app).toBe('twake-chat')
   expect(events.map(event => event.name)).toContain('room_list_filtered')
-  // A page view carries a route pattern, never an id
   for (const event of events.filter(e => e.name === 'page_viewed')) {
     expect(event.view).toMatch(/^\/(rooms\/:roomId|activity)?$|^\*$/)
   }
-  // Never the text typed
   expect(JSON.stringify(batches)).not.toContain('no-such-room')
-  // The choice is in the account settings, where the server reads it
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(true)
 
-  // The settings take the yes back, for the server too
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-analytics').click()
   await expect(screen.getByTestId('toggle-analytics')).toBeChecked()
@@ -185,16 +177,19 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
 })
 
-test('the consent bar is a strip along the bottom and hides neither the composer nor its send button, on a desktop and a phone', async fixtures => {
-  const { browser, screen } = fixtures
+test('the consent bar is a strip along the bottom and hides neither the composer nor its send button, on a desktop and a phone', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Consent ${String(Date.now())}`
   await bobRoomAliceJoined(name)
   await forgetConsent()
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('consent-bar')).toBeVisible({
     timeout: 30_000
   })
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   for (const viewport of [
     { width: 1280, height: 720 },
@@ -204,7 +199,6 @@ test('the consent bar is a strip along the bottom and hides neither the composer
     await expect(screen.getByTestId('consent-bar')).toBeVisible()
     const composer = screen.getByTestId('composer-input')
     await expect(composer).toBeVisible()
-    // The bar lies under the composer, never over it
     const measure = (): Promise<
       [
         {
@@ -247,7 +241,6 @@ test('the consent bar is a strip along the bottom and hides neither the composer
           field ? { bottom: field.bottom } : null
         ]
       })
-    // The bar slides in for 300 ms: wait until it rests on the bottom edge
     await expect
       .poll(async () => {
         const [rest] = await measure()
@@ -255,10 +248,8 @@ test('the consent bar is a strip along the bottom and hides neither the composer
       })
       .toBe(true)
     const [bar, field] = await measure()
-    // The bar is a strip across the viewport, flush with its bottom edge
     expect(bar?.left).toBe(0)
     expect(bar?.right).toBe(bar?.width)
-    // The screen reserves exactly the height of the bar
     expect(Math.round(bar?.reserve ?? -1)).toBe(Math.round(bar?.height ?? -2))
     expect(field?.bottom ?? Infinity).toBeLessThanOrEqual(bar?.top ?? 0)
     await composer.click()
@@ -266,8 +257,11 @@ test('the consent bar is a strip along the bottom and hides neither the composer
   }
 })
 
-test('after consent, a click and a route change are captured with a test id and a visible time', async fixtures => {
-  const { browser, screen } = fixtures
+test('after consent, a click and a route change are captured with a test id and a visible time', async ({
+  app,
+  browser,
+  screen
+}) => {
   const batches: Batch[] = []
   const name = `Capture ${String(Date.now())}`
   await bobRoomAliceJoined(name)
@@ -294,13 +288,12 @@ test('after consent, a click and a route change are captured with a test id and 
   })
   await forgetConsent()
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('consent-bar')).toBeVisible({
     timeout: 30_000
   })
   await screen.getByTestId('analytics-accept').click()
   await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
-  // A button of the sidebar: the route changes, the view of the list is left
   await screen.getByTestId('nav-activity').click()
 
   await expect
@@ -330,15 +323,14 @@ test('after consent, a click and a route change are captured with a test id and 
     (left?.properties as { durationMs: number }).durationMs
   ).toBeGreaterThan(0)
   expect(events.map(event => event.name)).toContain('session_started')
-  // Never the name of a room of the list
   expect(JSON.stringify(batches)).not.toContain(name)
 })
 
-// Need of 2026-11-09 (Clément): « every choice of personalisation and every
-// page viewed is tracked »: a switch says the state chosen (`checked`), a
-// dialog closed says how long it was seen (`dialog_left`)
-test('with consent, a switch reports the state chosen and a dialog closed reports its time', async fixtures => {
-  const { browser, screen } = fixtures
+test('with consent, a switch reports the state chosen and a dialog closed reports its time', async ({
+  app,
+  browser,
+  screen
+}) => {
   const batches: Batch[] = []
   await browser.route('**/.env.js', route =>
     route.fulfill({
@@ -363,14 +355,13 @@ test('with consent, a switch reports the state chosen and a dialog closed report
   })
   await forgetConsent()
 
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('consent-bar')).toBeVisible({
     timeout: 30_000
   })
   await screen.getByTestId('analytics-accept').click()
   await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
 
-  // A switch of the Settings: the state it is turned to
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await expect(screen.getByTestId('toggle-grayscale')).toBeVisible()
@@ -384,7 +375,6 @@ test('with consent, a switch reports the state chosen and a dialog closed report
   )
   await screen.getByTestId('toggle-grayscale').click()
 
-  // A dialog opened then closed
   await screen.getByTestId('open-accounts').click()
   await screen.getByTestId('accounts-add').click()
   await expect(screen.getByTestId('add-account-dialog')).toBeVisible()
@@ -397,7 +387,6 @@ test('with consent, a switch reports the state chosen and a dialog closed report
       timeout: 15_000
     })
     .toBe(true)
-  // Plain reads: the runner of the e2e has no asymmetric matchers
   const events = sent()
   const toggle = events.find(
     event =>
@@ -412,15 +401,10 @@ test('with consent, a switch reports the state chosen and a dialog closed report
   expect(dialog?.view).toBe('/settings/:section')
   expect(typeof dialog?.durationMs).toBe('number')
 
-  // Back as it was, for the other tests
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('toggle-grayscale').click()
 })
 
-/**
- * Alice signed in with the analytics endpoint answered here, and her yes
- * given: the events it receives, read as they come.
- */
 async function signInConsenting(
   fixtures: Fixtures
 ): Promise<() => Batch['events']> {
@@ -458,12 +442,12 @@ async function signInConsenting(
   return () => batches.flatMap(batch => batch.events)
 }
 
-// Need of 2026-11-25 (analytics plan, « The weekly snapshot »): once per ISO
-// week, each browser that consented tells the options of Personalization,
-// the browser and the system coarse, never the user agent
-test('after consent, one settings snapshot tells the options of Personalization, and a reload in the same week tells none again', async fixtures => {
-  const { browser, screen } = fixtures
-  const sent = await signInConsenting(fixtures)
+test('after consent, one settings snapshot tells the options of Personalization, and a reload in the same week tells none again', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const sent = await signInConsenting({ app, browser, screen })
   const snapshots = (): Batch['events'] =>
     sent().filter(event => event.name === 'settings_snapshot')
 
@@ -482,12 +466,15 @@ test('after consent, one settings snapshot tells the options of Personalization,
   expect(['mac', 'windows', 'linux', 'ios', 'android', 'other']).toContain(
     snapshot.os
   )
-  // The browser named coarsely, never its user agent
+  const widths = ['under-769', '769-1279', '1280-1679', '1680-up']
+  expect(Object.keys(snapshot)).toContain('viewport')
+  expect(Object.keys(snapshot)).toContain('screen')
+  expect(widths).toContain(snapshot.viewport)
+  expect(widths).toContain(snapshot.screen)
   expect(Object.keys(snapshot)).not.toContain('userAgent')
   const userAgent = await browser.evaluate(() => navigator.userAgent)
   expect(JSON.stringify(sent())).not.toContain(userAgent)
 
-  // The same browser, the same week: the page loads again, no second one
   await browser.reload()
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
@@ -499,22 +486,20 @@ test('after consent, one settings snapshot tells the options of Personalization,
       { timeout: 15_000 }
     )
     .toBeGreaterThan(0)
-  // The choices of the account data answered long before: the time of a
-  // batch more for a late snapshot to show
   await new Promise(resolve => setTimeout(resolve, 5_000))
   expect(snapshots().length).toBe(1)
 })
 
-// Need of 2026-11-25 (analytics plan, « Rage click »): three clicks or more on
-// one control within one second are told once, with the control and the count
-test('three quick clicks on one control are told as one rage click with its target and count', async fixtures => {
-  const { screen } = fixtures
-  const sent = await signInConsenting(fixtures)
+test('three quick clicks on one control are told as one rage click with its target and count', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const sent = await signInConsenting({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
 
-  // A button of the sidebar: clicked again, it stays on the same view
   const target = screen.getByTestId('nav-activity')
   await target.click()
   await target.click()
@@ -535,18 +520,18 @@ test('three quick clicks on one control are told as one rage click with its targ
   ).toBeGreaterThanOrEqual(3)
 })
 
-// Need of 2026-11-25 (analytics plan: « How many DMs, rooms, threads does a
-// visit open? »): an opening says the kind of the conversation. D805,
-// 2026-12-03: and no event leaves with a room id, so the opening is found by
-// what follows the click, never by the id of the room
-test('opening a direct conversation is told as a room opened of kind direct, and no event carries a room id', async fixtures => {
+test('opening a direct conversation is told as a room opened of kind direct, and no event carries a room id', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Direct analytics ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello Alice')
   await aliceMarksDirectWithBob(roomId)
-  const sent = await signInConsenting(fixtures)
+  const sent = await signInConsenting({ app, browser, screen })
   const before = sent().length
 
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
   const opened = (): Batch['events'] =>
     sent()
@@ -563,17 +548,17 @@ test('opening a direct conversation is told as a room opened of kind direct, and
   expect(JSON.stringify(sent())).not.toContain(roomId)
 })
 
-// Need of 2026-12-03 (assistant analytics plan, C1 and C2): « Oui » / « Non »
-// under the message count as an answer, once, with where it was given and the
-// kind of the question, and nothing of the question itself
-test('answering a question of the assistant under its message tells one inline answer of kind other', async fixtures => {
-  const { screen } = fixtures
+test('answering a question of the assistant under its message tells one inline answer of kind other', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Inline answer ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello')
-  await bobIsTheAssistant(fixtures)
+  await bobIsTheAssistant({ app, browser, screen })
   await bobAsks(roomId, 'Shall I tell the others?')
-  const sent = await signInConsenting(fixtures)
-  await openRoom(fixtures, name)
+  const sent = await signInConsenting({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen
     .getByTestId('message')
@@ -595,17 +580,16 @@ test('answering a question of the assistant under its message tells one inline a
   expect(JSON.stringify(answer)).not.toContain('Shall I tell the others?')
 })
 
-// Need of 2026-12-02: the time to the room list says where it goes, the start
-// of the accounts, the wait for the Twake SSO (D511) or the first rooms. The
-// four measures leave together, when the page is hidden
-test('after consent, a page put away tells the time to the room list and the three durations it is made of', async fixtures => {
-  const { browser, screen } = fixtures
-  const sent = await signInConsenting(fixtures)
+test('after consent, a page put away tells the time to the room list and the three durations it is made of', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const sent = await signInConsenting({ app, browser, screen })
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
   })
 
-  // The runner cannot put a tab away: the page is told it is hidden
   await browser.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
@@ -626,13 +610,16 @@ test('after consent, a page put away tells the time to the room list and the thr
       .poll(() => valuesOf(metric).length, { timeout: 15_000 })
       .toBe(1)
   }
+  const flags = sent()
+    .filter(event => event.name === 'performance_measured')
+    .map(event => (event.properties as { isEmbedded: boolean }).isEmbedded)
+  expect(flags.length).toBeGreaterThanOrEqual(4)
+  expect(flags.every(flag => flag === false)).toBe(true)
   const values = parts.map(metric => valuesOf(metric)[0] ?? -1)
   for (const value of values) expect(value).toBeGreaterThanOrEqual(0)
-  // Each is rounded on its own: 2 ms at most between the sum and the whole
   const sum = values.reduce((total, value) => total + value, 0)
   expect(Math.abs(sum - (valuesOf('room_list')[0] ?? -1))).toBeLessThan(3)
 
-  // Shown again, as the checks that follow expect it
   await browser.evaluate(() => {
     Reflect.deleteProperty(document, 'visibilityState')
     document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))

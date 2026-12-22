@@ -14,7 +14,6 @@ function scrollTo(element: HTMLElement, top: number): void {
   fireEvent.scroll(element)
 }
 
-// A box 100 px high with 1000 px of content: 80 % is reached at scrollTop 700
 function setSizes(element: HTMLElement): void {
   Object.defineProperty(element, 'clientHeight', { value: 100 })
   Object.defineProperty(element, 'scrollHeight', { value: 1000 })
@@ -85,9 +84,6 @@ describe('Stack scroll callbacks', () => {
     expect(onNearEnd).toHaveBeenCalledTimes(1)
   })
 
-  // Clément, 2026-11-19: only the conversation, the room list and the side
-  // pane hide their bar at rest; the scrolling box of a dialog or a menu
-  // keeps its bar as before
   it('leaves a plain scrolling box alone: no mark of a scroll, its bar always there', () => {
     renderWithTheme(<Stack scroll data-testid="box" />)
     const box = screen.getByTestId('box')

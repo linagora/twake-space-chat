@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Need (Clément, 2026-11-25, Figma « voici le design exact »): under a root
-// message, its thread is one row at the very bottom of the bubble, under the
-// time: the avatars of the people who replied (3 at most, 20 px, most recent
-// replier first), the thread icon and « N comments » (« N commentaires » in
-// French). The last reply (author: text · age) is no longer shown. Unread
-// stays said; the whole row is one button that opens the thread.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -34,7 +28,6 @@ const replier = (
 })
 
 beforeEach(() => {
-  // jsdom has no matchMedia, nor blob URLs
   stubMediaBrowser()
 })
 
@@ -158,7 +151,6 @@ describe('MessageItem, the row of the thread of a root message', () => {
     await screen.findByRole('button', { name: /6 comments/ })
     const avatars = within(card()).getAllByTestId('thread-replier')
     expect(avatars).toHaveLength(3)
-    // Ana, the most recent, first, with her picture
     await waitFor(() => {
       expect(avatars[0]?.querySelector('img')?.getAttribute('src')).toBe(
         'blob:image/png'

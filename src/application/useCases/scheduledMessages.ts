@@ -16,7 +16,6 @@ import { type ScheduledMessage } from '@/domain/scheduledMessage'
 export type ScheduleMessageUseCaseError =
   'empty_message' | 'unknown_command' | 'not_in_future' | ScheduleMessageError
 
-/** `maxDelayMs`: the longest delay the server takes, when it says. */
 export type ScheduleMessageUseCaseResult =
   | { ok: true; id: string }
   | {
@@ -25,7 +24,6 @@ export type ScheduleMessageUseCaseResult =
       maxDelayMs?: number
     }
 
-/** Changing a message also cancels the old one, which may be gone: `not_found`. */
 export type ChangeScheduledMessageResult =
   | { ok: true; id: string }
   | {
@@ -37,15 +35,12 @@ export type ChangeScheduledMessageResult =
 export interface ScheduleMessageOptions {
   input: InputMethod
   replyToId?: string | null
-  /** The people picked while writing; only those the text still names are notified. */
   mentions?: readonly Mention[]
-  /** Those of the bots of the room, as for a message sent now. */
   commands?: readonly BotCommand[]
 }
 
 type Target = Pick<ScheduledMessage, 'id' | 'roomId'>
 
-/** « Schedule message » (#1185): the homeserver keeps the message and sends it later. */
 export function makeScheduledMessages(deps: {
   scheduledMessages: ScheduledMessages
   analytics: Analytics
@@ -102,7 +97,6 @@ export function makeScheduledMessages(deps: {
     })
   }
 
-  /** Tracks the outcome; never the words of the message. */
   async function tracked<R extends { ok: boolean }>(
     roomId: string,
     run: () => Promise<R>,
@@ -121,7 +115,6 @@ export function makeScheduledMessages(deps: {
     return result
   }
 
-  /** The new message first, then the old one goes: a failure never loses it. */
   async function replace(
     message: ScheduledMessage,
     text: string,
@@ -134,7 +127,6 @@ export function makeScheduledMessages(deps: {
     if (!created.ok) return created
     const cancelled = await port.cancelScheduledMessage(message.id)
     if (cancelled.ok) return created
-    // Back to what it was; if that fails too both stay, the user cancels one
     await port.cancelScheduledMessage(created.id)
     return cancelled
   }

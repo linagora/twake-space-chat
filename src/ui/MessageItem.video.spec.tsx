@@ -1,9 +1,7 @@
 /** @jest-environment jsdom */
-// A video of a message opens in the viewer of Chat and plays there; it never
-// turns into a file to download (Clément, 2026-11-06: « on clique dessus ça
-// ouvre le viewer dans Chat et je peux regarder la vidéo dans Chat »).
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
+import { reportDiagnostic } from '@/app/errorReporting'
 import { type Attachment } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
@@ -13,13 +11,14 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { MessageItem } from './MessageItem'
 
+jest.mock('@/app/errorReporting', () => ({ reportDiagnostic: jest.fn() }))
+
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
   useNavigate: () => () => undefined
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    // The position says where it is; the other labels are their keys
     t: (key: string, params?: { index?: number; count?: number }) =>
       key === 'chat.imagePosition'
         ? `${String(params?.index)} of ${String(params?.count)}`
@@ -27,7 +26,6 @@ jest.mock('./useI18n', () => ({
     lang: 'en'
   })
 }))
-// jsdom has no service worker: a spec says when the media URL streams
 let mockStreams = false
 jest.mock('./mediaWorker', () => ({
   ...jest.requireActual<object>('./mediaWorker'),
@@ -71,12 +69,6 @@ beforeEach(() => {
   media = stubMediaBrowser()
 })
 
-/**
- * The messages of the room, each drawn; `served` are those whose file the
- * homeserver gives (the others fail to download), `streamed` those whose
- * media URL streams, `listed` those the client holds for the room (its
- * Media tab), `gifsOff` a room whose owner turned its GIFs off (D146).
- */
 function renderRoom(
   messages: Message[],
   {
@@ -122,7 +114,6 @@ const pressPlay = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'chat.videoPlayer.play' }))
 }
 
-/** The <video> of the open viewer, once it plays `src`. */
 async function viewerVideo(src: string): Promise<HTMLVideoElement | null> {
   const viewer = await screen.findByTestId('image-viewer')
   return waitFor(() => {
@@ -132,7 +123,6 @@ async function viewerVideo(src: string): Promise<HTMLVideoElement | null> {
   })
 }
 
-/** Every <video> on the screen that plays `src` fails, as a codec it lacks. */
 async function failVideos(src: string): Promise<void> {
   const videos = await waitFor(() => {
     const found = [
@@ -223,8 +213,6 @@ it('says in the viewer that a video cannot be played when its file does not down
   expect(within(viewer).getByTestId('image-viewer-download')).toBeTruthy()
 })
 
-// The report: « y'a eu la preview, j'ai cliqué dessus, ça s'est transformé
-// en ligne, j'ai cliqué dessus ça a téléchargé la vidéo »
 it('never turns a video whose stream and file both fail into a line that downloads it', async () => {
   const video = aVideo()
   renderRoom([video], { streamed: [video] })
@@ -257,7 +245,6 @@ it('gives back the video tile when the viewer is closed', async () => {
 
 it('steps from an image to the newer video of the room, the newest last', async () => {
   renderRoom([anImage(), aVideo()])
-  // The image opens once it is there
   await waitFor(() => {
     expect(document.querySelector('img[src="blob:image/png"]')).not.toBeNull()
   })
@@ -317,7 +304,6 @@ it('does not download the file of a video again once it cannot be played', async
   await viewerVideo('blob:video/mp4')
   await failVideos('blob:video/mp4')
   await screen.findByText('chat.videoUnplayable')
-  // Leave a refetch the time to start
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 20))
   })
@@ -415,7 +401,6 @@ it('says where the video opened stands among the media of the room', async () =>
   expect(await within(viewer).findByText('2 of 2')).toBeTruthy()
 })
 
-/** Opens the video in the viewer, then folds it into the corner. */
 async function foldPlaying(isPlaying: boolean): Promise<HTMLVideoElement> {
   renderRoom([aVideo()])
   pressPlay()
@@ -439,4 +424,216 @@ it('stays paused in the corner when the video of the viewer was paused (D394)', 
   const mini = await foldPlaying(false)
 
   expect(media.play.mock.contexts).not.toContain(mini)
+})
+
+describe('reporting a video the viewer cannot play (Sentry)', () => {
+  const mov: Attachment = {
+    ...clip,
+    name: 'secret-holiday.mov',
+    mimeType: 'video/quicktime'
+  }
+  const report = jest.mocked(reportDiagnostic)
+
+  beforeEach(() => report.mockClear())
+
+  function firstReport(): {
+    error: Error
+    context: Parameters<typeof reportDiagnostic>[1]
+  } {
+    const call = report.mock.calls[0]
+    if (!call || !(call[0] instanceof Error)) {
+      throw new Error('no error was reported')
+    }
+    return { error: call[0], context: call[1] }
+  }
+
+  async function failFileWith(
+    src: string,
+    code: number,
+    message: string
+  ): Promise<void> {
+    const video = await viewerVideo(src)
+    if (!video) throw new Error('no video in the viewer')
+    Object.defineProperty(video, 'error', {
+      configurable: true,
+      value: { code, message }
+    })
+    fireEvent.error(video)
+  }
+
+  it('reports once, as a play failure with the media error code, its message and the mime type, when the file fails after the stream', async () => {
+    const video = aVideo({ attachment: mov })
+    renderRoom([video], { streamed: [video] })
+
+    pressPlay()
+    await failVideos(STREAM)
+    await failFileWith(
+      'blob:video/quicktime',
+      4,
+      'DEMUXER_ERROR_COULD_NOT_OPEN'
+    )
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    const { error, context } = firstReport()
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toContain('DEMUXER_ERROR_COULD_NOT_OPEN')
+    expect(error.message).toContain('video/quicktime')
+    expect(error.message).not.toContain('secret-holiday')
+    expect(context).toEqual({
+      area: 'video',
+      operation: 'play',
+      cause: { errorClass: 'MEDIA_ERR_4' }
+    })
+  })
+
+  it('reports a play failure too where the file is the only source (an encrypted room)', async () => {
+    renderRoom([aVideo({ attachment: { ...mov, isEncrypted: true } })])
+
+    pressPlay()
+    await failFileWith('blob:video/quicktime', 3, 'PIPELINE_ERROR_DECODE')
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    const { error, context } = firstReport()
+    expect(context).toEqual({
+      area: 'video',
+      operation: 'play',
+      cause: { errorClass: 'MEDIA_ERR_3' }
+    })
+    expect(error.message).not.toContain('secret-holiday')
+  })
+
+  it('reports once, as a download failure, when the file does not download', async () => {
+    renderRoom([aVideo({ attachment: mov })], { served: [] })
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    const { error, context } = firstReport()
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toContain('video/quicktime')
+    expect(error.message).not.toContain('secret-holiday')
+    expect(context).toMatchObject({ area: 'video', operation: 'download' })
+  })
+
+  it('reports the reason of a download that finds no file: not_found', async () => {
+    renderRoom([aVideo({ attachment: mov })], { served: [] })
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    expect(firstReport().context).toEqual({
+      area: 'video',
+      operation: 'download',
+      cause: { errorClass: 'not_found' }
+    })
+  })
+
+  it('reports the reason of a download that fails: request_failed', async () => {
+    const repository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: [aVideo({ attachment: mov })] }
+    })
+    repository.fetchAttachmentContent = () =>
+      Promise.resolve({ ok: false, error: 'request_failed' })
+    renderInChatApp(
+      <MessageItem
+        roomId={ROOM}
+        message={aVideo({ attachment: mov })}
+        isFirstOfGroup
+        isLastOfGroup
+      />,
+      repository
+    )
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    expect(firstReport().context).toEqual({
+      area: 'video',
+      operation: 'download',
+      cause: { errorClass: 'request_failed' }
+    })
+  })
+
+  it('reports a failed download once per opening when the shared list then hands the viewer an equal attachment', async () => {
+    const message = aVideo({ attachment: mov })
+    const repository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: [message] }
+    })
+    const app = renderInChatApp(
+      <MessageItem
+        roomId={ROOM}
+        message={message}
+        isFirstOfGroup
+        isLastOfGroup
+      />,
+      repository
+    )
+    let listed: () => void = () => undefined
+    const shared = jest.fn(
+      () =>
+        new Promise<
+          Awaited<ReturnType<typeof app.attachments.fetchSharedContent>>
+        >(resolve => {
+          listed = () => {
+            resolve({
+              media: [
+                {
+                  messageId: message.id,
+                  attachment: { ...mov },
+                  senderName: 'Alice',
+                  sentAt: 2
+                }
+              ],
+              links: [],
+              files: []
+            })
+          }
+        })
+    )
+    app.attachments.fetchSharedContent = shared
+
+    pressPlay()
+    await screen.findByText('chat.videoUnplayable')
+    await waitFor(() => {
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    listed()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 50))
+    })
+
+    expect(report).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not report when only the stream fails and the file then plays', async () => {
+    const video = aVideo({ attachment: mov })
+    renderRoom([video], { streamed: [video] })
+
+    pressPlay()
+    await failVideos(STREAM)
+    await viewerVideo('blob:video/quicktime')
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+
+    expect(screen.queryByText('chat.videoUnplayable')).toBeNull()
+    expect(report).not.toHaveBeenCalled()
+  })
 })

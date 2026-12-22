@@ -8,18 +8,12 @@ interface SpaceLink {
   declares: boolean
 }
 
-/** Known means joined: a left room stays in the client with a frozen state. */
 const joined = (client: MatrixClient, id: string): boolean =>
   client.getRoom(id)?.getMyMembership() === 'join'
 
 const filled = (e: { getContent(): object } | null | undefined): boolean =>
   !!e && Object.keys(e.getContent()).length > 0
 
-/**
- * Every space linked to the room, read from both ends: the non-empty
- * `m.space.parent` of the room and the non-empty `m.space.child` of the
- * spaces the client knows (another client may write only one of the two).
- */
 export function spaceLinksOf(
   client: MatrixClient,
   roomId: string
@@ -45,7 +39,6 @@ export function spaceLinksOf(
   }))
 }
 
-/** False when the client knows the space and the user may not add to it; an unknown space is left to the server. */
 function mayAddChildren(client: MatrixClient, spaceId: string): boolean {
   const space = client.getRoom(spaceId)
   return (
@@ -57,7 +50,6 @@ function mayAddChildren(client: MatrixClient, spaceId: string): boolean {
 
 type Write = Parameters<MatrixClient['sendStateEvent']>
 
-/** What is missing in the target. */
 function missingWrites(
   roomId: string,
   spaceId: string | null,
@@ -82,19 +74,16 @@ function missingWrites(
 
 interface Step {
   write: Write
-  /** Best effort: a refusal or a missing room is ignored (a space the client has not joined). */
   soft: boolean
 }
 
 const hard = (write: Write): Step => ({ write, soft: false })
 
-/** The removal of a link of another space. */
 function removals(
   client: MatrixClient,
   roomId: string,
   { space, lists, declares }: SpaceLink
 ): Step[] {
-  // A space the client does not know may list the room: clear it, best effort
   const blind = declares && !lists && !joined(client, space)
   const child: Step = {
     write: [space, EventType.SpaceChild, {}, roomId],
@@ -103,7 +92,6 @@ function removals(
   const parent = hard([roomId, EventType.SpaceParent, {}, space])
   const clears = lists || blind ? [child] : []
   const own = declares ? [parent] : []
-  // Blind: the room's own link goes first, so a retry never depends on the child clear
   return blind ? [...own, ...clears] : [...clears, ...own]
 }
 
@@ -123,7 +111,6 @@ const RESTRICTED = ['restricted', 'knock_restricted']
 const names = (a: Allow, id: string): boolean =>
   a.type === MEMBERSHIP && a.room_id === id
 
-/** The rule once the former spaces give way to the target: invite-only (or knock) when no entry is left. */
 function followed(
   rules: JoinRules,
   spaceId: string | null,
@@ -147,10 +134,6 @@ const namesFormer = (rules: JoinRules, formerIds: string[]): boolean =>
   RESTRICTED.includes(String(rules.join_rule)) &&
   (rules.allow ?? []).some(a => formerIds.some(id => names(a, id)))
 
-/**
- * A restricted room follows its space: the entries naming a former space
- * give way to the target. Skipped when the user may not change the rule.
- */
 function restrictionWrites(
   client: MatrixClient,
   roomId: string,
@@ -191,11 +174,6 @@ async function send(
   }
 }
 
-/**
- * Puts the room in the space (or in none) and converges: writes what is
- * missing there, then removes every other link, read from both ends. Refuses
- * before any write what the client knows the user may not do.
- */
 export async function moveRoomToSpace(
   client: MatrixClient,
   roomId: string,

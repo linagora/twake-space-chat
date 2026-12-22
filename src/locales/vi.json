@@ -15,6 +15,31 @@
     "moreFilters": "Thêm bộ lọc",
     "previousFilters": "Bộ lọc trước"
   },
+  "assistantPanel": {
+    "title": "Trợ lý",
+    "failed": "Không thể mở trợ lý.",
+    "summariseNew": "Tóm tắt các tin nhắn mới",
+    "summarise": "Tóm tắt cuộc trò chuyện",
+    "actions": "Liệt kê các quyết định và công việc",
+    "insert": "Chèn",
+    "inserted": "Đã thêm vào bản nháp",
+    "summariseThread": "Tóm tắt chuỗi"
+  },
+  "summary": {
+    "menu": "Tóm tắt",
+    "sinceRead": "Từ lần đọc cuối",
+    "today": "Hôm nay",
+    "last7": "7 ngày qua",
+    "last30": "30 ngày qua",
+    "custom": "Khoảng tùy chọn…",
+    "dialogTitle": "Tóm tắt một khoảng thời gian",
+    "from": "Từ",
+    "to": "Đến",
+    "confirm": "Tóm tắt",
+    "chipToday": "Tóm tắt hôm nay",
+    "chipDays": "Tóm tắt %{days} ngày qua",
+    "chipRange": "Tóm tắt %{range}"
+  },
   "login": {
     "title": "Chào mừng đến với Twake Chat",
     "subtitle": "Đăng nhập bằng tài khoản Twake để xem các cuộc trò chuyện của bạn.",
@@ -187,6 +212,7 @@
       "play": "Phát %{name}",
       "compact": "Trình phát nhỏ"
     },
+    "audioUnplayable": "Không thể phát âm thanh này tại đây. Hãy tải xuống để nghe.",
     "videoUnplayable": "Không thể phát video này tại đây. Hãy tải xuống để xem.",
     "imageUndisplayable": "Không thể hiển thị hình ảnh này tại đây. Hãy tải xuống để xem.",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
@@ -260,6 +286,8 @@
     "copyMessageLink": "Sao chép liên kết tin nhắn",
     "copyWebLink": "Sao chép liên kết",
     "downloadToDrive": "Vào Twake Drive",
+    "seeInDrive": "Xem trong Drive",
+    "openInDriveFailed": "Không thể mở tệp trong Twake Drive",
     "downloadToDevice": "Vào thiết bị của tôi",
     "savedToDrive": "Đã lưu vào Drive",
     "saveToDriveFailed": "Không thể lưu vào Twake Drive",
@@ -408,7 +436,25 @@
     "banned": "Bạn đã bị cấm khỏi phòng này.",
     "bannedBy": "%{name} đã cấm bạn khỏi phòng này.",
     "bannedReason": "Lý do: %{reason}",
-    "deletedBefore": "Bạn đã xóa các tin nhắn trước đó vào %{date}"
+    "deletedBefore": "Bạn đã xóa các tin nhắn trước đó vào %{date}",
+    "ownerCanRead": "Chủ sở hữu của nó có thể đọc cuộc trò chuyện này",
+    "readingAs": "Đang đọc với tư cách %{name} (chỉ đọc)",
+    "takeOver": "Tiếp quản"
+  },
+  "plusMenu": {
+    "close": "Đóng",
+    "search": "Nhập để tìm kiếm",
+    "noResults": "Không tìm thấy hành động nào cho \"%{query}\"",
+    "deviceTitle": "Tải lên từ thiết bị",
+    "deviceDescription": "Thiết bị này • Đính kèm ảnh, video hoặc tệp",
+    "driveTitle": "Tải lên từ Twake Drive",
+    "driveDescription": "Twake Drive • Đính kèm một tệp từ drive của bạn",
+    "pollTitle": "Tạo khảo sát",
+    "pollDescription": "Khảo sát • Đặt câu hỏi kèm các lựa chọn",
+    "eventTitle": "Tạo sự kiện",
+    "eventDescription": "Lịch • Tạo lời mời cho một sự kiện mới",
+    "taskTitle": "Tạo công việc",
+    "taskDescription": "Công việc • Tạo một công việc trong cuộc trò chuyện này"
   },
   "info": {
     "title": {
@@ -495,6 +541,11 @@
       "title": "GIF",
       "on": "GIF được hiển thị trong kênh này.",
       "off": "GIF đã bị tắt trong kênh này: Twake Chat không gửi và không hiển thị chúng."
+    },
+    "spaceAddChannels": {
+      "title": "Thành viên có thể thêm kênh",
+      "on": "Thành viên có thể thêm vào space này các kênh mà họ quản trị.",
+      "off": "Chỉ admin mới có thể thêm kênh."
     },
     "scribe": {
       "title": "Trợ giúp viết (Scribe)",
@@ -629,7 +680,8 @@
       "feed": "Bảng tin mới",
       "space": "Không gian mới",
       "voice": "Phòng thoại mới",
-      "page": "Kênh phát mới"
+      "page": "Kênh phát mới",
+      "forum": "Diễn đàn mới"
     },
     "page": {
       "access": "Ai có thể theo dõi",
@@ -666,7 +718,8 @@
       "group": "Mọi thành viên đều có thể viết.",
       "feed": "Chỉ bạn và người kiểm duyệt đăng bài.",
       "space": "Tập hợp mọi người và nhiều kênh.",
-      "page": "Bài đăng cho người theo dõi, kèm trang web công khai tùy chọn."
+      "page": "Bài đăng cho người theo dõi, kèm trang web công khai tùy chọn.",
+      "forum": "Lỗi và ý tưởng dưới dạng bài viết để mọi người bình chọn."
     }
   },
   "people": {
@@ -861,7 +914,9 @@
     "sharedChats": "Cuộc trò chuyện chung",
     "username": "Tên người dùng",
     "verify": "Xác minh",
-    "verified": "Đã xác minh"
+    "verified": "Đã xác minh",
+    "mailNewMessage": "Thư mới",
+    "mailSubject": "Chủ đề"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",
@@ -1059,7 +1114,7 @@
     "composerStyle": "Khung soạn tin",
     "composerStyleChoice": {
       "new": "Hiện đại",
-      "classic": "Cổ điển"
+      "compact": "Gọn"
     },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)",
@@ -1333,7 +1388,20 @@
     "unavailable": "Không thể mở Twake Tasks tại đây.",
     "openTasks": "Mở Twake Tasks",
     "done": "Hoàn thành",
-    "due": "Hạn %{date}"
+    "due": "Hạn %{date}",
+    "openLink": "Mở",
+    "section": "Phần",
+    "assignees": "Người được giao",
+    "noSection": "Không có phần",
+    "nobody": "Không ai",
+    "estimate": "Ước tính %{smart_count} ngày",
+    "optionsFailed": "Không thể tải các lựa chọn của Twake Tasks.",
+    "saveFailed": "Twake Tasks chưa lưu thay đổi."
+  },
+  "driveCard": {
+    "folder": "Thư mục",
+    "site": "Twake Drive",
+    "open": "Mở"
   },
   "docs": {
     "create": "Tạo tài liệu",
@@ -1371,6 +1439,8 @@
     "alreadyAssociated": "Cuộc họp này đã có trong phòng này."
   },
   "status": {
+    "emoji": "Chọn biểu tượng",
+    "noEmoji": "Không có biểu tượng",
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",
     "field": "Bạn đang làm gì?",
@@ -1391,6 +1461,7 @@
     "saveTo": "Lưu vào",
     "movedTo": "Đã chuyển %{name} đến %{path}",
     "moveFailed": "Không thể chuyển tệp. Tệp vẫn ở nơi đã lưu.",
+    "moveTitle": "Chuyển tệp",
     "title": "Twake Drive",
     "open": "Thêm từ Twake Drive",
     "attach": "Đính kèm",
@@ -1401,6 +1472,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Tùy chọn Scribe",
+    "emptyHint": "Hãy viết tin nhắn trước",
     "failed": "Twake Assistant không thể viết lại tin nhắn. Hãy thử lại.",
     "outside": "Gửi ra ngoài mã hóa tới %{host}",
     "outsideUnknown": "Gửi ra ngoài mã hóa",
@@ -1512,6 +1584,63 @@
     "label": "Gợi ý của trợ lý",
     "help": "Trợ lý Twake đọc tin nhắn của bạn trong các kênh không mã hóa để đề xuất hành động, như một cuộc họp. Khi tắt, trợ lý không đọc tin nhắn nào của bạn ở đó và không đề xuất gì.",
     "failed": "Chưa lưu. Hãy thử lại."
+  },
+  "bots": {
+    "title": "Bot",
+    "help": "Bot là một tài khoản Matrix dành cho một trong các agent AI của bạn. Bot chỉ đến nơi bạn cho phép.",
+    "loading": "Đang tải các bot của bạn…",
+    "loadFailed": "Không tải được các bot của bạn.",
+    "empty": "Bạn chưa có bot nào.",
+    "create": "Bot mới",
+    "quota": "Bạn có tối đa %{max} bot. Hãy xóa một bot để tạo bot khác.",
+    "name": "Tên",
+    "createAction": "Tạo",
+    "slugTaken": "Mã định danh này đã được dùng. Hãy chọn mã khác.",
+    "failed": "Chưa thực hiện được. Hãy thử lại.",
+    "rateLimited": "Quá nhiều yêu cầu. Hãy thử lại sau giây lát.",
+    "suspend": "Tạm ngưng",
+    "suspended": "Tác tử của %{name} đã bị tạm ngưng.",
+    "rename": "Đổi tên",
+    "renameTitle": "Đổi tên bot",
+    "save": "Lưu",
+    "delete": "Xóa",
+    "deleteTitle": "Xóa bot này?",
+    "deleteText": "%{name} sẽ bị xóa cùng tác tử của nó, tác tử mất quyền truy cập ngay lập tức. Không thể hoàn tác.",
+    "tokenOnce": "Token chỉ hiển thị một lần này. Nếu bạn làm mất, hãy yêu cầu Token mới: token cũ sẽ ngừng hoạt động.",
+    "identityFailed": "Không thể thiết lập danh tính của bot này nên nó chưa có token.",
+    "suspendedLabel": "Đã tạm ngừng",
+    "suspendedReason": {
+      "unknown_device": "Thiết bị của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối.",
+      "identity_changed": "Danh tính của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối.",
+      "backup_changed": "Bản sao lưu khóa của nó đã thay đổi mà bạn không biết: tác nhân của nó đã bị ngắt kết nối."
+    },
+    "identityNotReady": "Mã hóa của bot này chưa sẵn sàng. Hãy thử lại sau giây lát.",
+    "createHelp": "Bot là một tài khoản cho tác nhân AI của bạn.",
+    "idLabel": "ID của nó",
+    "signInRequired": "Hãy đăng nhập để quản lý bot của bạn.",
+    "signIn": "Đăng nhập",
+    "createTitle": "Tạo một bot",
+    "connect": "Kết nối một agent",
+    "channels": "Kênh",
+    "moreActions": "Thao tác khác cho %{name}",
+    "newToken": "Token mới",
+    "newTokenHint": "Token cũ sẽ ngừng hoạt động.",
+    "deleteBot": "Xóa bot",
+    "scopeAll": "Tất cả phòng của tôi",
+    "scopeOnly": "Chỉ trong %{rooms}",
+    "connectTitle": "Kết nối “%{name}” với agent của bạn",
+    "tabEnvironment": "Tệp .env",
+    "tabToken": "Chỉ token",
+    "copy": "Sao chép",
+    "copiedIt": "Tôi đã sao chép",
+    "channelsTitle": "“%{name}” được đến đâu?",
+    "scopeOnlyThese": "Chỉ các kênh này",
+    "searchChannels": "Tìm trong các kênh của bạn",
+    "summaryAll": "Mọi phòng bạn đang tham gia",
+    "summaryNone": "Bot sẽ không đến đâu cả",
+    "summaryCount": "%{smart_count} kênh |||| %{smart_count} kênh",
+    "cannotInvite": "Bạn không có quyền mời bot vào phòng này.",
+    "notInvited": "Giới hạn đã được lưu, nhưng không thể mời bot vào: %{rooms}."
   },
   "assistantQuestionPopups": {
     "label": "Câu hỏi trong cửa sổ bật lên",
@@ -1710,7 +1839,6 @@
     "text": "Chọn giao diện của ứng dụng. Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt, Cá nhân hóa.",
     "order": "Danh sách trò chuyện",
     "theme": "Giao diện",
-    "more": "Tùy chọn khác",
     "done": "Xong",
     "comfortable": "Thoáng",
     "compact": "Gọn",
@@ -1761,7 +1889,8 @@
       "homeserver_blocked": "Bản cài đặt Twake Chat này không cho phép máy chủ này.",
       "account_mismatch": "Máy chủ này trả về một tài khoản của máy chủ khác.",
       "sign_in_hijacked": "Lần đăng nhập này trả về tài khoản Twake của bạn, không phải tài khoản của máy chủ này: đã bị dừng. Đừng thêm máy chủ này."
-    }
+    },
+    "supervised": "Bot · được giám sát"
   },
   "help": {
     "shortcuts": "Phím tắt",
@@ -1799,6 +1928,11 @@
     "taken": "Đã dùng cho “%{action}”",
     "help": "Các phím này chỉ áp dụng trên thiết bị này."
   },
+  "intent": {
+    "minimizeChat": "Thu nhỏ cuộc trò chuyện",
+    "restoreChat": "Khôi phục cuộc trò chuyện với %{name}",
+    "unavailable": "Không thể mở yêu cầu này trong Chat."
+  },
   "mailShare": {
     "title": "Thảo luận trong Chat",
     "to": "Gửi đến",
@@ -1808,5 +1942,62 @@
     "loadFailed": "Không thể tải các cuộc trò chuyện của bạn.",
     "retry": "Thử lại",
     "unavailable": "Không thể chia sẻ e-mail này."
+  },
+  "forum": {
+    "posts": "%{smart_count} bài viết",
+    "list": "Bài viết",
+    "search": "Mô tả lỗi hoặc ý tưởng: chúng tôi sẽ tìm trước…",
+    "newPost": "Bài viết mới",
+    "filters": "Lọc bài viết",
+    "sorts": "Sắp xếp bài viết",
+    "hideDone": "Ẩn đã đóng",
+    "filter": {
+      "all": "Tất cả",
+      "bug": "Lỗi",
+      "idea": "Ý tưởng",
+      "open": "Đang mở",
+      "closed": "Đã đóng"
+    },
+    "sort": {
+      "votes": "Nhiều phiếu nhất",
+      "recent": "Mới nhất"
+    },
+    "kind": {
+      "bug": "Lỗi",
+      "idea": "Ý tưởng"
+    },
+    "post": "Bài viết",
+    "status": {
+      "review": "Đang xem xét",
+      "confirmed": "Đã xác nhận",
+      "planned": "Đã lên kế hoạch",
+      "in_progress": "Đang thực hiện",
+      "done": "Hoàn thành"
+    },
+    "replies": "%{smart_count} phản hồi",
+    "vote": "Bình chọn cho %{title}",
+    "similar": "Đã được báo cáo? %{smart_count} bài viết gần giống: hãy bình chọn hoặc bổ sung thay vì tạo bài mới.",
+    "nothingClose": "Không có gì gần giống: bài của bạn sẽ là bài đầu tiên về chủ đề này.",
+    "empty": "Chưa có bài viết. Hãy là người đầu tiên báo lỗi hoặc chia sẻ ý tưởng.",
+    "noMatch": "Không có bài viết phù hợp.",
+    "loadFailed": "Không thể tải các bài viết.",
+    "voteFailed": "Không thể lưu phiếu bình chọn của bạn.",
+    "postFailed": "Không thể gửi bài viết. Nội dung của bạn vẫn được giữ.",
+    "statusFailed": "Không thể đổi trạng thái.",
+    "form": {
+      "title": "Tiêu đề",
+      "kind": "Loại",
+      "text": "Mô tả",
+      "submit": "Đăng",
+      "addImage": "Thêm ảnh",
+      "removeImage": "Xóa ảnh",
+      "tags": "Thẻ"
+    },
+    "meToo": "Tôi cũng vậy · %{count}",
+    "setStatus": "Đặt trạng thái",
+    "markDone": "Đánh dấu là hoàn thành",
+    "missing": "Bài viết này không còn tồn tại.",
+    "reply": "Trả lời bài viết này…",
+    "replyFailed": "Không thể gửi phản hồi của bạn."
   }
 }

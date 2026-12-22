@@ -10,12 +10,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { AddMembersDialog } from './AddMembersDialog'
 
-// Feed (Room.kind 'broadcast') « Add members » (QA, 2026-11-18): the people
-// were invited at the default level, so as readers, and nothing said so; no
-// role could be chosen per person. In a broadcast the dialog says « Invite
-// readers » and, for who may set levels, each person gets a role: Reader
-// (the default level, no level written), Moderator or Admin.
-
 const ROOM = '!feed:localhost'
 const BOB = '@bob:other.example'
 

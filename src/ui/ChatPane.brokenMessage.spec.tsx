@@ -13,14 +13,6 @@ import {
 } from '@/test/autoTranslatePane'
 import { aMessage, aRoom } from '@/test/builders'
 
-/*
- * Issue #1446: one message any member can send made the whole app show the
- * crash screen for every reader of the room, again after a reload. A link
- * whose escapes cannot be decoded is a plain web link; a message that fails
- * to render shows a placeholder in its own row, and the rest of the
- * conversation stays usable.
- */
-
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
   useNavigate: () => () => undefined,
@@ -32,8 +24,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
-// A bubble that fails to render, whatever the cause: its text drawn by
-// RichText throws, as a broken escape did (#1446)
 const BREAKS = 'this bubble breaks its render'
 jest.mock('@/ds/RichText/RichText', () => {
   const actual = jest.requireActual<typeof RichTextModule>(
@@ -49,7 +39,6 @@ jest.mock('@/ds/RichText/RichText', () => {
 })
 
 const ROOM = '!links:test'
-/** What a bubble that cannot be drawn shows in its place. */
 const PLACEHOLDER = 'This message cannot be shown.'
 
 const fromPeer = (sentAt: number, overrides: Partial<Message>): Message =>
@@ -61,7 +50,6 @@ const fromPeer = (sentAt: number, overrides: Partial<Message>): Message =>
     ...overrides
   })
 
-/** The pane on a room where `middle` comes between two plain messages. */
 async function renderBetween(middle: Partial<Message>): Promise<void> {
   const before = fromPeer(1_000, { text: 'the message before' })
   const after = fromPeer(3_000, { text: 'the message after' })
@@ -79,7 +67,6 @@ async function renderBetween(middle: Partial<Message>): Promise<void> {
   expect(screen.getByText('the message before')).toBeTruthy()
 }
 
-/** Whether `first` comes before `second` in the page. */
 const comesBefore = (first: Element, second: Element): boolean =>
   Boolean(
     first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -101,7 +88,6 @@ describe('a link with a broken escape (#1446)', () => {
 
     const link = screen.getByRole('link', { name: 'x' })
     expect(link.getAttribute('href')).toBe(href)
-    // No pill of a person or a room: nothing it could name
     expect(link.hasAttribute('data-mention')).toBe(false)
     expect(screen.queryByText(PLACEHOLDER)).toBeNull()
   })

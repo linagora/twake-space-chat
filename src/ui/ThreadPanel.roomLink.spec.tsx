@@ -1,15 +1,17 @@
 /** @jest-environment jsdom */
-// Feedback 2026-12-09: « I can reply in the thread, but I don't know where
-// this thread comes from. » The line under the title says « Thread in <room> »
-// and is a button that goes to the room, on the root message.
 import { act, fireEvent, screen } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 
 import { aMessage, aRoom } from '@/test/builders'
+import type * as Mocks from '@/test/chatPaneMocks'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ThreadPanel } from './ThreadPanel'
 
+jest.mock(
+  'react-router',
+  () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
+)
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: object) =>
@@ -21,6 +23,7 @@ let mockRooms: unknown[] = []
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: {
+      openAssistantPanel: null,
       tracking: { trackUiAction: jest.fn() },
       rooms: { fetchRoomList: () => Promise.resolve(mockRooms) },
       threads: {

@@ -7,12 +7,6 @@ import {
 import { canPost, type Room } from './room'
 import { isRoomOwner, type RoomPermissions } from './roomManagement'
 
-/**
- * What the conversation pane shows or allows, from facts alone (issue #741):
- * the screen reads the flags, it keeps no rule of its own.
- */
-
-/** A space is no conversation: its channels are (D170). */
 export function isLandingRoom(
   room: Pick<Room, 'isSpace'> | undefined,
   isEmbedded: boolean
@@ -21,10 +15,8 @@ export function isLandingRoom(
 }
 
 export interface PostingFacts {
-  /** The user is in the room (D166). */
   hasView: boolean
   isLanding: boolean
-  /** An upgraded room is read-only: the new one takes over. */
   replacedBy: string | null
   room: Room | undefined
   ownPowerLevel: number | undefined
@@ -40,7 +32,6 @@ export function mayPostIn(facts: PostingFacts): boolean {
   )
 }
 
-/** A chat the user deleted is out of the list: the info still says it. */
 export function isDirectRoom(
   room: Pick<Room, 'kind'> | undefined,
   directUserId: string | undefined
@@ -64,9 +55,7 @@ export interface PeerFacts<M extends Member> {
 export interface PeerState<M> {
   peer: M | undefined
   peerId: string | null
-  /** Blocked: the composer gives way to « Unblock user » (D186). */
   isPeerBlocked: boolean
-  /** Nobody else in a direct message: the other left (D186). */
   isPeerGone: boolean
 }
 
@@ -90,10 +79,6 @@ export function peerStateOf<M extends Member>(
   }
 }
 
-/**
- * In a call of a channel (not direct, not voice, where the user may post),
- * its chat goes to a thread of its own (D105).
- */
 export function splitsCallChat(facts: {
   isInCall: boolean
   isDirect: boolean
@@ -103,7 +88,6 @@ export function splitsCallChat(facts: {
   return facts.isInCall && !facts.isDirect && !facts.isVoice && facts.mayPost
 }
 
-/** An encrypted room, direct or channel; a space is none (D132, D142). */
 export function isEncryptedConversation(
   room: Pick<Room, 'isEncrypted' | 'isSpace'> | undefined
 ): boolean {
@@ -111,19 +95,15 @@ export function isEncryptedConversation(
 }
 
 export interface WaitingFacts {
-  /** A room the user is not in waits for nothing, even the first sync. */
   isOutside: boolean
   isPending: boolean
-  /** The room is read (its view is neither undefined nor null). */
   hasRoom: boolean
-  /** The room had time to arrive once the first sync was done. */
   isSettled: boolean
   messageCount: number
   isSyncReady: boolean
   isLanding: boolean
 }
 
-/** The room has not come yet, or its messages: no empty state meanwhile. */
 export function isAwaitingRoom(facts: WaitingFacts): boolean {
   return (
     !facts.isOutside &&
@@ -139,10 +119,6 @@ function areMessagesComing(facts: WaitingFacts): boolean {
   return facts.messageCount === 0 && !facts.isSyncReady && !facts.isLanding
 }
 
-/**
- * Nothing in the timeline: a file going up, or that failed, is in it, so no
- * card of an empty conversation over it (D513).
- */
 export function isEmptyConversation(
   messageCount: number,
   hasOutgoing: boolean
@@ -150,12 +126,6 @@ export function isEmptyConversation(
   return messageCount === 0 && !hasOutgoing
 }
 
-/**
- * The timeline already shows something, room lines (« X created the
- * conversation », « Y joined ») or the link to the older room: the card of an
- * empty conversation goes in the flow under them, never over them. With
- * nothing in it, the card stays centred over the timeline (D586).
- */
 export function isCardInlineIn(
   lineCount: number,
   hasPredecessor: boolean
@@ -163,10 +133,6 @@ export function isCardInlineIn(
   return lineCount > 0 || hasPredecessor
 }
 
-/**
- * The first name known of the room, from the most precise source to the
- * least: never an empty heading (RGAA 9.1).
- */
 export function roomNameOf(
   sources: readonly ({ name?: string } | null | undefined)[]
 ): string | undefined {
@@ -175,18 +141,12 @@ export function roomNameOf(
 
 export interface AssistantFacts {
   isEncrypted: boolean
-  /** The assistant of the user, null without one. */
   myBotId: string | null
   permissions: RoomPermissions | undefined
   members: readonly { userId: string; isBot: boolean; isInvited: boolean }[]
   consent: AssistantConsent
 }
 
-/**
- * What the owner of an encrypted room is offered about their assistant: to
- * ask for it, warned first, or the wait for the others' yes (D128, D132). Only
- * where nothing else reads: in the clear the listener does (D553).
- */
 export function assistantOfferIn(
   facts: AssistantFacts
 ): 'invite' | 'pending' | null {
@@ -210,7 +170,6 @@ function mayBringAssistant(facts: AssistantFacts, myBotId: string): boolean {
   )
 }
 
-/** An assistant someone brought in reads along: its mark beside the name. */
 export function hasAssistantIn(
   room: Pick<Room, 'hasAssistant'> | undefined,
   consent: AssistantConsent,
@@ -229,11 +188,9 @@ export interface AddContactFacts {
   isPeerBlocked: boolean
   isEmbedded: boolean
   isAssistantRoom: boolean
-  /** The user is in the room. */
   hasView: boolean
 }
 
-/** The « … » item that offers to add the other person of a direct message. */
 export function offersAddContact(facts: AddContactFacts): boolean {
   return (
     isAnotherPerson(facts) &&
@@ -252,11 +209,6 @@ function isAnotherPerson(facts: AddContactFacts): boolean {
   )
 }
 
-/**
- * Where the message a link led to sits among those a search found, newest
- * first: `index` is -1 when it is none of them, and the older one is then the
- * newest found.
- */
 export function matchPlaceOf(
   messageIds: readonly string[],
   focusEventId: string | null

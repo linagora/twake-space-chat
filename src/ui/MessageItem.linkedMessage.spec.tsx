@@ -1,13 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-26 (« option A »): a link to a message (« Copy message link »,
-// D157, or a matrix.to link with an event) showed as a bare URL. It shows as
-// a quote card of the linked message: its sender, the room, the date, its
-// text, a thumbnail of its file. A click opens the message, as the link
-// does. A message that is only the link shows the card in place of the link;
-// in a longer text the card comes under the text. One card per message, the
-// first link to a message, and then no web preview (D336). A deleted message
-// says so; one the reader cannot read gives no card and the link stays,
-// as while it is asked.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
@@ -27,7 +18,6 @@ jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/' })
 }))
 
-/** The room the reader is in, and the one the linked message is in. */
 const HERE = '!here:twake.test'
 const DESIGN = '!design:twake.test'
 const LINKED_ID = '$linked'
@@ -36,15 +26,12 @@ const OTHER_ID = '$other'
 const OTHER_TEXT = 'Shipping on Friday.'
 const WEB = 'https://example.org/page'
 
-/** As « Copy message link » writes it, for the app served where the spec runs. */
 const linkTo = (eventId: string): string =>
   messageLink(window.location.origin, DESIGN, eventId)
 const LINK = linkTo(LINKED_ID)
 const MATRIX_TO = `https://matrix.to/#/${encodeURIComponent(DESIGN)}/${encodeURIComponent(LINKED_ID)}`
-/** Where a click on the link goes today. */
 const TARGET = `/rooms/${encodeURIComponent(DESIGN)}?event=${encodeURIComponent(LINKED_ID)}`
 
-/** Bob's message of 14 March 2025 in « Design ». */
 const linked = (overrides: Partial<Message> = {}): Message =>
   aMessage({
     id: LINKED_ID,
@@ -56,12 +43,9 @@ const linked = (overrides: Partial<Message> = {}): Message =>
   })
 
 interface Seed {
-  /** What « Design » holds; none: the reader finds no such message. */
   inDesign?: readonly Message[]
-  /** The reader is in « Design »; false: a room they are not in. */
   isInDesign?: boolean
   here?: Partial<Room>
-  /** Set on the repository before the screen asks anything. */
   prepare?: (repository: InMemoryChatRepository) => void
 }
 
@@ -97,7 +81,6 @@ function renderMessage(text: string, seed: Seed = {}): void {
 
 const card = (): Promise<HTMLElement> => screen.findByTestId('linked-message')
 
-/** Lets what the screen asked for, if anything, come. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
@@ -182,7 +165,6 @@ describe('a link to a message in a message', () => {
     await settle()
 
     expect(screen.getAllByTestId('linked-message')).toHaveLength(1)
-    // getByTestId throws unless there is exactly one card.
     expect(
       within(screen.getByTestId('linked-message')).getByText(LINKED_TEXT)
     ).toBeTruthy()
@@ -278,9 +260,6 @@ describe('a link to a message in a message', () => {
     expect(screen.queryByTestId('linked-message-thumbnail')).toBeNull()
   })
 
-  // D827: a file sent with no text left a blank in the middle of the card. It
-  // says what the message is, in the word of the room list
-  // (`rooms.preview.<kind>`, a voice message under `voice`).
   it.each([
     ['an image', 'image' as const, 'image/png', undefined, 'Image'],
     ['a video', 'video' as const, 'video/mp4', undefined, 'Video'],

@@ -1,26 +1,19 @@
 /** @jest-environment jsdom */
-// Issue #1358: every emoji of the picker is a heavy button, mounted at each
-// opening. Whatever a cell becomes, what the user does with it stays: a
-// button named « Insert 😀 », a click or the keyboard picks it, one tab stop
-// for the grid and the arrows inside it, the search filters. And a cell holds
-// its glyph alone: thousands of cells, no extra element in each.
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { EmojiPicker } from './EmojiPicker'
 
-const theme = createTheme({ cssVariables: true })
-
-// 20 smileys: more than two rows of the grid (9 columns)
 const SMILEYS = Array.from({ length: 20 }, (_, i) =>
   String.fromCodePoint(0x1f600 + i)
 )
 const ANIMALS = ['🐶', '🐱', '🐭']
 
 function renderPicker(onPick = jest.fn()): jest.Mock {
-  render(
+  renderWithTheme(
     <I18n
       lang="en"
       defaultLang="en"
@@ -28,23 +21,21 @@ function renderPicker(onPick = jest.fn()): jest.Mock {
       polyglot={null}
       context={null}
     >
-      <ThemeProvider theme={theme}>
-        <EmojiPicker
-          label="Emojis"
-          categories={[
-            { label: 'Smileys', emojis: SMILEYS },
-            { label: 'Animals', emojis: ANIMALS }
-          ]}
-          labelFor={emoji => `Insert ${emoji}`}
-          search={{
-            label: 'Search',
-            resultsLabel: 'Results',
-            emptyLabel: 'Nothing',
-            find: query => (query === 'cat' ? ['🐱'] : [])
-          }}
-          onPick={onPick}
-        />
-      </ThemeProvider>
+      <EmojiPicker
+        label="Emojis"
+        categories={[
+          { label: 'Smileys', emojis: SMILEYS },
+          { label: 'Animals', emojis: ANIMALS }
+        ]}
+        labelFor={emoji => `Insert ${emoji}`}
+        search={{
+          label: 'Search',
+          resultsLabel: 'Results',
+          emptyLabel: 'Nothing',
+          find: query => (query === 'cat' ? ['🐱'] : [])
+        }}
+        onPick={onPick}
+      />
     </I18n>
   )
   return onPick
@@ -79,8 +70,6 @@ describe('the cells of the emoji picker', () => {
     expect(onPick).toHaveBeenCalledWith('🐭')
   })
 
-  // A native button: Enter and Space pick it, and it never submits the form
-  // of the composer around it
   it('a cell is a native button that submits nothing', () => {
     renderPicker()
     const button = cell(at(0))
@@ -174,9 +163,6 @@ describe('the cells of the emoji picker', () => {
     expect(document.activeElement).toBe(cell('🐱'))
   })
 
-  // The cost of #1358: thousands of cells at each opening. A cell is the
-  // button and its glyph, no other element inside (an invisible ripple at
-  // 36 px is one more element per emoji)
   it('a cell holds its glyph alone, no element inside it', () => {
     renderPicker()
     const button = cell(at(0))

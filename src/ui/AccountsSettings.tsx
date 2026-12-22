@@ -7,14 +7,13 @@ import { Button, ListItemIcon, MenuItem, Typography } from '@linagora/twake-mui'
 import { type ReadyAccount, useSession } from '@/app/session'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { AddAccountDialog } from './AddAccountDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { useAccounts, useAccountsUnread } from './accounts'
 import { ChatAppProvider, useChatApp } from './chatAppContext'
+import { AddAccountDialog } from './lazyPanels'
 import { ownProfileQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/** Renders `children` with the app of another account, for its own media and profile. */
 function InAccount({
   account,
   children
@@ -30,7 +29,9 @@ function InAccount({
         app: account.app,
         accountKey: account.accountKey,
         userId: account.userId,
-        platform: account.platform
+        homeserverUrl: account.homeserverUrl,
+        platform: account.platform,
+        isSupervised: account.isSupervised === true
       }}
     >
       {children}
@@ -38,7 +39,6 @@ function InAccount({
   )
 }
 
-/** The name and picture of an account, read by its own app, and what waits in it. */
 function AccountIdentity({
   size,
   unread = 0
@@ -47,7 +47,7 @@ function AccountIdentity({
   unread?: number
 }): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey, userId, isSupervised } = useChatApp()
   const profile = useQuery(ownProfileQuery(app, accountKey)).data
   const name = profile?.name ?? userId
   return (
@@ -64,6 +64,11 @@ function AccountIdentity({
         <Typography variant="caption" color="text.secondary" noWrap>
           {userId}
         </Typography>
+        {isSupervised ? (
+          <Typography variant="caption" color="text.secondary">
+            {t('accounts.supervised')}
+          </Typography>
+        ) : null}
         {unread > 0 ? (
           <Typography
             variant="caption"
@@ -78,7 +83,6 @@ function AccountIdentity({
   )
 }
 
-/** Puts another account on screen, and tells it to the analytics. */
 function useSwitchAccount(): (userId: string) => void {
   const { app } = useChatApp()
   const { switchAccount } = useSession()
@@ -88,11 +92,6 @@ function useSwitchAccount(): (userId: string) => void {
   }
 }
 
-/**
- * The accounts in the account menu of the app bar (D373): each with what
- * waits in it; a click puts it on screen. « Add an account » after them:
- * the menu closes, and `onAdd` opens the dialog.
- */
 export function AccountMenuItems({
   onClose,
   onAdd
@@ -144,7 +143,6 @@ export function AccountMenuItems({
   )
 }
 
-/** « Sign out of all accounts », once there are several. */
 export function SignOutAllItem({
   onClose
 }: {
@@ -176,11 +174,6 @@ export function SignOutAllItem({
   )
 }
 
-/**
- * The Accounts section of the settings (D373): every account of the
- * browser, the one on screen marked; open another, add one, sign out. With
- * the bar of the Twake platform, which has its own menu, the way to them.
- */
 export function AccountsSettings(): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()

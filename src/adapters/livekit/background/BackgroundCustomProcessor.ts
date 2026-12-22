@@ -1,11 +1,3 @@
-/*
- * Ported from Meet (https://github.com/suitenumerique/meet, MIT licence,
- * Copyright (c) 2024-2025 DINUM/Etalab):
- * src/frontend/src/features/rooms/livekit/components/blur/BackgroundCustomProcessor.ts
- * Changes: blur only (no virtual background), no analytics event, the state of
- * a run kept in one object (no non-null assertions), the canvases never looked
- * up in the page (Meet's are never attached to it), imports.
- */
 import {
   FilesetResolver,
   ImageSegmenter,
@@ -28,18 +20,14 @@ import {
 
 const PROCESSING_WIDTH = 256
 const PROCESSING_HEIGHT = 144
-/** The sharp edge of the person is softened a little before it is drawn. */
 const MASK_EDGE_BLUR_PX = 8
 const FRAME_MS = 1000 / 30
 
-/** What one run of the processor holds, from `init` to `destroy`. */
 interface Run {
   video: HTMLVideoElement
   output: CanvasRenderingContext2D
-  /** Resizes the video to the processing size, then carries the mask. */
   maskCanvas: HTMLCanvasElement
   maskContext: CanvasRenderingContext2D
-  /** The mask as an image: its alpha channel is the inference result. */
   mask: ImageData
   segmenter: ImageSegmenter
   timer: Worker
@@ -58,20 +46,11 @@ function newCanvas(width: number, height: number): HTMLCanvasElement {
   return canvas
 }
 
-/**
- * Blur of the background on the CPU, for the browsers that @livekit/track-processors
- * does not serve (Firefox: no MediaStreamTrackProcessor). MediaPipe segments the
- * person in a small copy of each frame, a canvas draws the person sharp over a
- * blurred copy, and its stream is the processed track. A worker ticks at 30 fps
- * (a timer of the page is throttled in a tab behind).
- * Used by: LiveKitCallMedia, through backgroundProcessors.
- */
 export class BackgroundCustomProcessor implements BackgroundProcessorInterface {
   options: ProcessorConfig
   name = 'blur'
   processedTrack?: MediaStreamTrack
   #run?: Run
-  /** The first frame came: a camera turned on again does not send the event twice. */
   #isVideoLoaded = false
 
   constructor(opts: ProcessorConfig) {
@@ -94,7 +73,7 @@ export class BackgroundCustomProcessor implements BackgroundProcessorInterface {
     const segmenter = await ImageSegmenter.createFromOptions(vision, {
       baseOptions: {
         modelAssetPath: SELFIE_SEGMENTER_MODEL_PATH,
-        delegate: 'CPU' // The GPU delegate is not for Firefox
+        delegate: 'CPU'
       },
       runningMode: 'VIDEO',
       outputCategoryMask: true,
@@ -117,7 +96,6 @@ export class BackgroundCustomProcessor implements BackgroundProcessorInterface {
     const tick = (): void => {
       timer.postMessage({ id: SET_TIMEOUT, timeMs: FRAME_MS })
     }
-    // When hiding the camera then showing it again, onloadeddata does not fire again
     if (this.#isVideoLoaded) {
       tick()
     } else {
@@ -133,7 +111,6 @@ export class BackgroundCustomProcessor implements BackgroundProcessorInterface {
     return Promise.resolve()
   }
 
-  /** One frame: segments a small copy, draws it, asks for the next tick. */
   async #process(run: Run): Promise<void> {
     run.maskContext.drawImage(
       run.video,
@@ -155,7 +132,6 @@ export class BackgroundCustomProcessor implements BackgroundProcessorInterface {
     const result = await new Promise<ImageSegmenterResult>(resolve => {
       run.segmenter.segmentForVideo(small, performance.now(), resolve)
     })
-    // Destroyed while segmenting: nothing to draw, no next tick
     if (this.#run !== run) return
     this.#blur(run, result)
     run.timer.postMessage({ id: SET_TIMEOUT, timeMs: FRAME_MS })
@@ -172,7 +148,6 @@ export class BackgroundCustomProcessor implements BackgroundProcessorInterface {
     const { output, video } = run
     output.globalCompositeOperation = 'copy'
     output.filter = `blur(${String(MASK_EDGE_BLUR_PX)}px)`
-    // The opacity mask
     output.drawImage(
       run.maskCanvas,
       0,
@@ -184,11 +159,9 @@ export class BackgroundCustomProcessor implements BackgroundProcessorInterface {
       video.videoWidth,
       video.videoHeight
     )
-    // The person, sharp
     output.globalCompositeOperation = 'source-in'
     output.filter = 'none'
     output.drawImage(video, 0, 0)
-    // The background, blurred, behind
     output.globalCompositeOperation = 'destination-over'
     output.filter = `blur(${String(this.options.blurRadius)}px)`
     output.drawImage(video, 0, 0)

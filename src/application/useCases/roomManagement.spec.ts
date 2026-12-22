@@ -20,6 +20,7 @@ import {
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeSetChannelGifs,
+  makeSetMembersAddChannels,
   makeSetChannelScribe,
   makeEncryptRoom,
   makeFetchMembers,
@@ -137,8 +138,6 @@ describe('startDirectChat', () => {
   })
 })
 
-// PR #1379, rules 4 and 5: a room of two opened from the list becomes the
-// conversation, and every room of two leads to the conversation
 describe('fetchConversationOf', () => {
   it('gives the person of a direct room and the conversation with them, null for a group', async () => {
     const deps = setup()
@@ -180,10 +179,6 @@ describe('adoptConversation', () => {
   })
 })
 
-// PR #1379, measured on 2026-11-21: waiting for the whole room list (10 s at
-// most) let a timer decide on a big account. The adapter chooses on the room
-// index and the rooms it subscribes to: the use cases call the port at once,
-// whatever the list has loaded, and a failure reaches the screen
 describe('the use cases ask the port at once, the room list still loading', () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -451,7 +446,6 @@ describe('moderation', () => {
 })
 
 describe('setMemberRole', () => {
-  /** A room made by another client: members post from level 10 (users_default 10). */
   const roomWithDefault10 = (): ReturnType<typeof setup> => {
     const deps = setup()
     deps.roomManagement.permissions.set('!r', {
@@ -597,7 +591,6 @@ describe('suggestions of a channel (D74)', () => {
       'pointer'
     )
 
-    // The space, its first channel, then the two others
     expect(deps.roomManagement.invited).toEqual([
       { roomId: '!new1', userId: listener },
       { roomId: '!new2', userId: listener },
@@ -856,6 +849,52 @@ describe('setChannelGifs', () => {
   })
 })
 
+describe('setMembersAddChannels (D952)', () => {
+  it('lets the members of a space add their channels, then stops it', async () => {
+    const deps = setup()
+    const set = makeSetMembersAddChannels(deps)
+
+    await set('!space', true, 'pointer')
+    await set('!space', false, 'keyboard')
+
+    expect(deps.roomManagement.membersAddChannels).toEqual([
+      { spaceId: '!space', enabled: true },
+      { spaceId: '!space', enabled: false }
+    ])
+    expect(deps.analytics.events).toEqual([
+      {
+        name: 'space_members_add_channels_enabled',
+        spaceId: '!space',
+        input: 'pointer'
+      },
+      {
+        name: 'space_members_add_channels_disabled',
+        spaceId: '!space',
+        input: 'keyboard'
+      }
+    ])
+  })
+
+  it('tracks a switch that fails', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeSetMembersAddChannels(deps)(
+      '!space',
+      true,
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.roomManagement.membersAddChannels).toEqual([])
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'space_members_add_channels_toggle_failed',
+      spaceId: '!space',
+      errorCode: 'forbidden'
+    })
+  })
+})
+
 describe('setChannelScribe', () => {
   it('turns the Scribe of an encrypted channel on and off (D215)', async () => {
     const deps = setup()
@@ -1002,11 +1041,6 @@ describe('encryptRoom', () => {
   })
 })
 
-// #1361, decision of Clément (2026-11-28): by default, a failed or timed-out
-// /members gives the members already known, as before the branch, so that the
-// screens that read the members (room info, mentions, calls, search,
-// profile…) never go empty; `strict` (the Members tab alone) rejects, so that
-// the tab says it could not load and offers « Retry ».
 describe('fetchMembers when the full member list cannot be read (#1361)', () => {
   const bob = { userId: '@bob:t', isInvited: false } as RoomMemberDetail
 

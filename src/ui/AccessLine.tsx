@@ -7,18 +7,6 @@ import { useChatApp } from './chatAppContext'
 import { roomAccessQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * Who may join the room, under « N members » in the header of its info, for
- * every member (not only the one who may change it, see RoomEditPanel).
- * Not for a Space: its card (SpaceLanding, D170) already says « Public space »
- * or « Private space ».
- *
- * Reads `roomAccessQuery` (TanStack Query); draws nothing while the read is
- * pending, when it fails, or when `isHidden` (InfoPanel passes true for a
- * Space; a direct message shows PersonHero instead, never this line).
- *
- * Used by: InfoPanel (both heroes).
- */
 export function AccessLine({
   roomId,
   isHidden,

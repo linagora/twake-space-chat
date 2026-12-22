@@ -1,7 +1,3 @@
-// The room of the perf test tests/perf-room-open.e2e.ts: for the user `perf`,
-// one message then STATE_COUNT topic changes, so that the sync window holds
-// no message (D-room-open). Does nothing when the room is there. Run after
-// seed-large.mjs (the account must exist).
 const HOMESERVER = 'http://127.0.0.1:8008'
 export const EMPTY_WINDOW_ROOM = 'Perf empty window'
 const STATE_COUNT = 30

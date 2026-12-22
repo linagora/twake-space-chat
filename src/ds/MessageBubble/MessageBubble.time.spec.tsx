@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-23: the time of a bubble (with « edited », the pin and the
-// ticks) always sits on its own line under the text, on the right, even for
-// a one-word message; it never shares the last line of the text.
 import { screen } from '@testing-library/react'
 
 import { useTheme } from '@linagora/twake-mui'
@@ -23,7 +20,6 @@ const renderBubble = (props: Partial<MessageBubbleProps> = {}): void => {
   )
 }
 
-/** The closest box that holds both elements. */
 function commonBox(a: Element, b: Element): HTMLElement {
   let box: HTMLElement | null = a.parentElement
   while (box && !box.contains(b)) box = box.parentElement
@@ -31,11 +27,6 @@ function commonBox(a: Element, b: Element): HTMLElement {
   return box
 }
 
-/**
- * Whether the children of a box are laid out on one line, side by side,
- * when there is room: a flex row (wrapping or not), a grid of columns, or
- * inline boxes in a block.
- */
 function putsChildrenSideBySide(
   box: HTMLElement,
   a: Element,
@@ -48,7 +39,6 @@ function putsChildrenSideBySide(
     return (
       style.gridTemplateColumns !== '' && style.gridTemplateColumns !== 'none'
     )
-  // A block: its two children share a line only when both flow inline
   const childOf = (node: Element): Element => {
     let child = node
     while (child.parentElement !== box) child = child.parentElement as Element
@@ -59,7 +49,6 @@ function putsChildrenSideBySide(
   return inline(childOf(a)) && inline(childOf(b))
 }
 
-/** Pushed to the right of its line: by an auto margin, its own alignment or its box's. */
 function isOnTheRight(time: HTMLElement, upTo: HTMLElement): boolean {
   for (
     let node: HTMLElement | null = time;
@@ -95,11 +84,9 @@ describe('MessageBubble, the time on its own line', () => {
     const text = screen.getByText('ok')
     const time = meta()
 
-    // The time comes after the text
     expect(
       text.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
-    // And no box lays the two side by side
     const box = commonBox(text, time)
     expect(putsChildrenSideBySide(box, text, time)).toBe(false)
   })
@@ -127,15 +114,12 @@ describe('MessageBubble, the time on its own line', () => {
       expect(putsChildrenSideBySide(commonBox(text, part), text, part)).toBe(
         false
       )
-    // Together, apart from the text
     const line = commonBox(edited, tick)
     expect(line.contains(pin)).toBe(true)
     expect(line.textContent).toContain('10:31')
     expect(line.contains(text)).toBe(false)
   })
 
-  // The bottom row, set apart from what is above it, is for the time under an
-  // image or a poll only
   it('puts the time of a text alone right under it, with no space added between', () => {
     renderBubble({ content: 'ok' })
     const text = screen.getByText('ok')
@@ -156,9 +140,6 @@ describe('MessageBubble, the time on its own line', () => {
   })
 })
 
-// Clément, 2026-11-23: the time is paler than the text (« Paler than the
-// text »). A browser audit measured the time at the colour of the text: the
-// paler colour never reached it.
 describe('MessageBubble, the time paler than the text', () => {
   it('draws the time in the disabled text colour of the theme, not the colour of the message text', () => {
     let disabled = ''

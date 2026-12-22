@@ -53,21 +53,20 @@ const renderSections = (query: string, client = new QueryClient()): void => {
 describe('ContactSections', () => {
   it('says nobody matches only from 2 letters, once the directory answered', () => {
     renderSections('z')
-    expect(screen.queryByText('No contact matches.')).toBeNull()
+    expect(screen.queryByText('No results found')).toBeNull()
     document.body.innerHTML = ''
 
-    // The directory still searching « zz »: not yet « nobody »
     const client = new QueryClient()
     void client.query({
       queryKey: contactSearchKey('a', 'zz'),
       queryFn: () => new Promise(() => undefined)
     })
     renderSections('zz', client)
-    expect(screen.queryByText('No contact matches.')).toBeNull()
+    expect(screen.queryByText('No results found')).toBeNull()
     document.body.innerHTML = ''
 
     renderSections('zz')
-    expect(screen.getByText('No contact matches.')).toBeTruthy()
+    expect(screen.getByText('No results found')).toBeTruthy()
   })
 
   it('offers « People you talk to » before any search only', () => {

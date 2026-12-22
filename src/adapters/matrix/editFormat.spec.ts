@@ -5,9 +5,6 @@ import { buildEditContent, buildTextContent } from './mentionContent'
 import { readMessages } from './readMessages'
 import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
-// Issue #1160: formatting added while editing a sent message must render as
-// in a message sent with it, never as raw markup (`**My text**`).
-
 const FORMATS = [
   ['bold', '**My text**', '<strong>My text</strong>'],
   ['italic', '*My text*', '<em>My text</em>'],

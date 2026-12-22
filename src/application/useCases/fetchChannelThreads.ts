@@ -7,7 +7,6 @@ export type FetchChannelThreads = (
   roomId: string
 ) => Promise<readonly ThreadSummary[]>
 
-/** The threads of a channel, most recently active first. */
 export function makeFetchChannelThreads(deps: {
   chatRepository: Pick<ChatRepository, 'fetchRoomThreads'>
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
@@ -19,7 +18,6 @@ export function makeFetchChannelThreads(deps: {
       chatRepository.fetchRoomThreads(roomId),
       accountPrefs.fetchDeletedChats()
     ])
-    // A thread with nothing since the deletion is part of the deleted history
     return sortThreadsByActivity(
       threads.filter(thread =>
         isAfterDeletion(deleted, roomId, thread.lastReply?.sentAt ?? 0)

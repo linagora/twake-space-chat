@@ -18,18 +18,10 @@ import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { PinnedBar } from './PinnedBar'
 import { ChatAppProvider } from './chatAppContext'
 
-// Clément, 2026-12-02: the mouse over the banner of the pinned messages, the
-// wheel browses the pins (down: the next, up: the previous), with an
-// animation, and the stepper follows. It only changes what the banner shows:
-// the click keeps its behaviour (D853). Time is the fake clock: the specs
-// leave a clearly long time (1 s) between two gestures and a clearly short
-// one (none) inside a burst; `event.timeStamp` and the clock move together.
-
 const SENT_AT = Date.now() - 2 * 3_600_000
 const ROOT = '$root'
 
 const mockSetSearchParams = jest.fn()
-/** The message the address names (`?event=`), if any. */
 let mockAddress = ''
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(mockAddress), mockSetSearchParams]
@@ -40,14 +32,12 @@ type Kind = 'room' | 'thread'
 function mount(
   kind: Kind,
   pinned: readonly Message[],
-  /** Messages of the room that nobody pinned yet. */
   unpinned: readonly Message[] = []
 ): {
   analytics: InMemoryAnalytics
   onShowAll: jest.Mock
   repository: InMemoryChatRepository
   client: QueryClient
-  /** Draws the bar again: it reads the address again. */
   redraw: () => void
 } {
   const repository = new InMemoryChatRepository({
@@ -100,7 +90,6 @@ const WORDS = ['one', 'two', 'three', 'four', 'five']
 const FIVE = WORDS.map(pin)
 
 const button = (): HTMLElement => screen.getByTestId('pinned-banner')
-/** The whole bar: the row that holds the button (and the list icon). */
 const bar = (): HTMLElement => {
   const row = button().parentElement
   if (!row) throw new Error('no bar')
@@ -113,7 +102,6 @@ const activeRank = (): number =>
 const counter = (n: number): HTMLElement =>
   within(button()).getByText(`${String(n)}/5`, { exact: true })
 
-/** A wheel event whose `timeStamp` is the clock of the test. */
 function wheel(
   target: Element,
   init: WheelEventInit & { times?: number } = {}
@@ -135,7 +123,6 @@ const down = (target: Element = bar()): void => {
 const up = (target: Element = bar()): void => {
   wheel(target, { deltaY: -100 })
 }
-/** A clearly long pause: the next gesture is a new one. */
 const pause = (): void => {
   act(() => {
     jest.advanceTimersByTime(1000)
@@ -206,7 +193,6 @@ describe.each<Kind>(['room', 'thread'])('PinnedBar wheel, in a %s', kind => {
   it('listens on the whole bar, not only on the button', async () => {
     await ready(kind)
 
-    // The bar around the button: the button is only as wide as its text
     wheel(bar(), { deltaY: 100 })
 
     expect(counter(2)).toBeTruthy()
@@ -259,7 +245,6 @@ describe.each<Kind>(['room', 'thread'])('PinnedBar wheel, in a %s', kind => {
   it('adds small trackpad deltas up to one step', async () => {
     await ready(kind)
 
-    // 60 events of 2 px, all in one instant: one step, not sixty
     wheel(bar(), { deltaY: 2, times: 60 })
 
     expect(counter(2)).toBeTruthy()
@@ -287,7 +272,6 @@ describe.each<Kind>(['room', 'thread'])('PinnedBar wheel, in a %s', kind => {
 
   it('a change of direction forgets what was added up, it is not only subtracted', async () => {
     await ready(kind)
-    // How many events of 2 px make one step, found without pinning it
     let events = 0
     while (!within(button()).queryByText('2/5')) {
       wheel(bar(), { deltaY: 2 })
@@ -297,15 +281,11 @@ describe.each<Kind>(['room', 'thread'])('PinnedBar wheel, in a %s', kind => {
     expect(events).toBeGreaterThan(2)
     pause()
 
-    // Almost a step down, one up, almost a step down again: a sum that was
-    // only subtracted from would reach the step here, a sum started again
-    // is far from it
     wheel(bar(), { deltaY: 2, times: events - 1 })
     wheel(bar(), { deltaY: -2 })
     wheel(bar(), { deltaY: 2, times: events - 1 })
     expect(counter(2)).toBeTruthy()
 
-    // The sum is alive: what is still missing makes the step
     wheel(bar(), { deltaY: 2 })
     expect(counter(3)).toBeTruthy()
   })
@@ -327,7 +307,6 @@ describe.each<Kind>(['room', 'thread'])('PinnedBar wheel, in a %s', kind => {
     expect(counter(1)).toBeTruthy()
   })
 
-  // The vertical part alone is a step: only the wider horizontal part says no
   it('ignores a wheel more horizontal than vertical whose vertical part would step', async () => {
     await ready(kind)
 
@@ -406,7 +385,6 @@ describe('PinnedBar wheel, the list icon of a room', () => {
 
 type Part = 'line' | 'stepper' | 'any'
 
-/** What belongs to the stepper: the segments and every element holding them. */
 function stepperParts(): Element[] {
   const inButton = Array.from(button().querySelectorAll('*'))
   return inButton.filter(
@@ -416,17 +394,11 @@ function stepperParts(): Element[] {
   )
 }
 
-/**
- * The entrance running in the bar, if any, and the keyframes it names.
- * `part` tells the text line (the default, what the motion specs look at)
- * from the stepper of segments.
- */
 function entranceNow(part: Part = 'line'): { ms: number; from: string } | null {
   const stepper = stepperParts()
   const holders = [bar(), ...Array.from(bar().querySelectorAll('*'))].filter(
     element => {
       const isStepper = stepper.includes(element)
-      // The bar and the button hold the segments, without being the stepper
       const holdsStepper = element.contains(stepper[0] ?? null)
       if (part === 'any') return true
       if (part === 'stepper') return isStepper
@@ -435,7 +407,6 @@ function entranceNow(part: Part = 'line'): { ms: number; from: string } | null {
   )
   const found = holders.map(entranceOf).find(motion => motion !== null)
   if (!found) return null
-  // Emotion writes its rules through the CSSOM: read the style sheets
   const css = Array.from(document.styleSheets)
     .flatMap(sheet => Array.from(sheet.cssRules))
     .map(rule => rule.cssText)
@@ -444,7 +415,6 @@ function entranceNow(part: Part = 'line'): { ms: number; from: string } | null {
   return { ms: found.ms, from: at < 0 ? '' : css.slice(at, at + 300) }
 }
 
-/** The first offset of the `transform` the keyframes start from. */
 const offsetOf = (from: string): number =>
   Number(
     /transform:[^;}]*?(-?\d*\.?\d+)(?:px|%|rem|em)/.exec(
@@ -452,7 +422,6 @@ const offsetOf = (from: string): number =>
     )?.[1] ?? 'NaN'
   )
 
-// D34: `transform` and `opacity` only, under 300 ms; nothing on first render.
 describe('PinnedBar wheel, its motion', () => {
   const entrance = entranceNow
   it('animates nothing when first drawn', async () => {
@@ -472,7 +441,6 @@ describe('PinnedBar wheel, its motion', () => {
     expect(arriving?.ms).toBeLessThan(300)
     expect(arriving?.from).toMatch(/opacity:\s*0/)
     expect(arriving?.from).toMatch(/transform:/)
-    // Nothing else moves: no width, height, margin, top, left
     expect(arriving?.from).not.toMatch(/(width|height|margin|top|left)\s*:/)
   })
 
@@ -485,7 +453,6 @@ describe('PinnedBar wheel, its motion', () => {
     up()
     const goingUp = offsetOf(entrance()?.from ?? '')
 
-    // translateY > 0 starts below its place, < 0 above
     expect(goingDown).toBeGreaterThan(0)
     expect(goingUp).toBeLessThan(0)
   })
@@ -496,7 +463,6 @@ describe('PinnedBar wheel, a pin added by someone else', () => {
   const total = (n: number, of: number): HTMLElement =>
     within(button()).getByText(`${String(n)}/${String(of)}`, { exact: true })
 
-  /** Someone pins `SIX`: the shown pin stays, its place becomes 1/6 + 1. */
   async function pinSix(
     rendered: Awaited<ReturnType<typeof ready>>
   ): Promise<void> {
@@ -510,9 +476,6 @@ describe('PinnedBar wheel, a pin added by someone else', () => {
     })
   }
 
-  // Open question: a banner nobody browsed follows the newest pin (the code
-  // says « until the user picks another »), so the shown pin changes here;
-  // what the need fixes is that the arrival of a pin plays no entrance.
   it('plays no entrance when a pin arrives on a banner nobody browsed', async () => {
     const rendered = await ready('room', FIVE, [SIX])
     expect(entranceNow()).toBeNull()
@@ -535,15 +498,12 @@ describe('PinnedBar wheel, a pin added by someone else', () => {
 
     expect(await within(button()).findByText('3/6')).toBeTruthy()
     expect(button().textContent).toContain('Pin two')
-    // The same line of text: not drawn again, so not played again
     expect(within(button()).getByText('Pin two')).toBe(line)
     expect(entranceNow()).toEqual(before)
   })
 })
 
 describe('PinnedBar wheel, a pin opened through the address', () => {
-  // Only a wheel step animates (Clément, 2026-12-02): a pin shown by `?event=`
-  // (a link, a card of the pane) just shows, even one the wheel reached before.
   it('shows a pin reached by the wheel without an entrance when the address brings it back', async () => {
     const { redraw } = await ready('room')
     down()
@@ -583,7 +543,6 @@ describe('PinnedBar wheel, the quick menu of a thread', () => {
 const SEVEN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'].map(pin)
 const counterOf = (n: number, of: number): HTMLElement =>
   within(button()).getByText(`${String(n)}/${String(of)}`, { exact: true })
-/** Wheel steps down, each after a pause: the gesture is a new one each time. */
 function stepDown(times: number): void {
   for (let i = 0; i < times; i += 1) {
     down()
@@ -597,9 +556,6 @@ function expectWindow(): void {
   ).toHaveLength(1)
 }
 
-// Seen in a real browser (2026-12-02): with 7 pins the bottom segment was
-// solid at every step from the 4th pin, the stepper looked stuck. When a
-// step moves the window of 4 segments, they slide in the way of the step.
 describe('PinnedBar wheel, the stepper window of 7 pins', () => {
   it('slides the segments in from below when a step down moves the window (4 to 5)', async () => {
     await ready('room', SEVEN)
@@ -682,7 +638,6 @@ describe('PinnedBar wheel, the stepper window of 7 pins', () => {
     stepDown(3)
     expect(counterOf(4, 7)).toBeTruthy()
 
-    // The new pin goes before the shown one: 4/7 becomes 5/8, no wheel step
     repository.pinnedIds.set('!r', [
       ...(repository.pinnedIds.get('!r') ?? []),
       EIGHT.id
@@ -703,10 +658,8 @@ describe('PinnedBar wheel, the stepper window of 7 pins', () => {
     stepDown(3)
     down()
     expect(counterOf(5, 7)).toBeTruthy()
-    // The step that moved the window slid the stepper
     expect(entranceNow('stepper')).not.toBeNull()
 
-    // 5/7 becomes 6/8: the window moves again, but no wheel step made it
     repository.pinnedIds.set('!r', [
       ...(repository.pinnedIds.get('!r') ?? []),
       EIGHT.id

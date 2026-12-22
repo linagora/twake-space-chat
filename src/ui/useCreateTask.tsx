@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState, type ReactElement } from 'react'
+import { useCallback, useRef, useState, type ReactElement } from 'react'
 
 import { Button } from '@linagora/twake-mui'
 
@@ -25,52 +25,26 @@ import { roomListQuery } from './queries'
 import { showToast } from './toasts'
 import { type Translate, useI18n } from './useI18n'
 
-/** « Create a task » in the menu of a message, and what it opens. */
 export interface CreateTask {
-  /**
-   * The item of that message; undefined without Twake Tasks, and on a
-   * message with nothing to read or not on the server (its link would not
-   * open it). Same identity while nothing it reads changes.
-   */
   actionFor: (message: Message) => ((event: MouseEvent) => void) | undefined
-  /**
-   * The same form with an empty draft (« / » of the composer); undefined
-   * without Twake Tasks.
-   */
   onNew: ((event: MouseEvent) => void) | undefined
-  /** The form of Tasks, open, and the link to it when a tab was refused. */
   dialog: ReactElement | null
 }
 
-/**
- * « Create a task » from a message (ToM-Private#13), only with
- * TWAKE_TASKS_URL: the form of Twake Tasks in a dialog (`TaskDialog`), a
- * cozy-stack intent, prefilled with the message and a link back to it.
- * Nothing is sent to the room nor to an assistant; a saved task is confirmed
- * by a toast, with « Open task » when its address is on Twake Tasks. Not
- * signed in to the Twake SSO in this page, the click signs in first, as
- * « Schedule a meeting » does (D672); without the stack of the workplace, when that
- * sign-in fails or when Tasks cannot show its form in Chat, the new task
- * page of Tasks opens in a tab instead, without the prefill. A tab the
- * browser refuses becomes a link.
- *
- * How it works: keeps the draft of the open dialog, built at the click, and
- * tracks the opening and the end, never the content of the message.
- *
- * `onNew` opens the same form with an empty draft, for the « / » of the
- * composer (D903).
- *
- * Used by: useMessageActions (the timeline and the threads).
- */
-export function useCreateTask(roomId: string): CreateTask {
+export function useCreateTask(
+  roomId: string,
+  tell?: (text: string) => void
+): CreateTask {
   const { t } = useI18n()
   const { app, accountKey, twakeTasksUrl } = useChatApp()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<TaskDraft | null>(null)
   const tabOfTasks = useTabOfTasks()
+  const fromComposer = useRef(false)
   const open = useCallback(
-    (event: MouseEvent, draftFor: () => TaskDraft): void => {
+    (event: MouseEvent, draftFor: () => TaskDraft, isNew = false): void => {
       if (!twakeTasksUrl) return
+      fromComposer.current = isNew
       app.tracking.trackUiAction({
         name: 'task_form_opened',
         input: inputOf(event)
@@ -93,13 +67,13 @@ export function useCreateTask(roomId: string): CreateTask {
       if (!twakeTasksUrl || !canBecomeTask(message)) return undefined
       return (event: MouseEvent): void => {
         open(event, () => {
-          const rooms = queryClient.getQueryData(
-            roomListQuery(app, accountKey).queryKey
-          )
           return draftOf(
             message,
             roomId,
-            rooms?.find(entry => entry.room.id === roomId)?.room.name
+            roomNameOf(
+              queryClient.getQueryData(roomListQuery(app, accountKey).queryKey),
+              roomId
+            )
           )
         })
       }
@@ -108,7 +82,7 @@ export function useCreateTask(roomId: string): CreateTask {
   )
   const onNew = twakeTasksUrl
     ? (event: MouseEvent): void => {
-        open(event, () => ({ title: '', description: '' }))
+        open(event, () => ({ title: '', description: '' }), true)
       }
     : undefined
 
@@ -116,8 +90,11 @@ export function useCreateTask(roomId: string): CreateTask {
     setDraft(null)
     app.tracking.trackUiAction({ name: 'task_form_closed', outcome })
     if (!twakeTasksUrl) return
-    if (task) notifyCreated(t, taskLinkOf(task.url, twakeTasksUrl))
-    else if (outcome === 'unavailable') tabOfTasks(twakeTasksUrl)
+    if (task) {
+      const link = taskLinkOf(task.url, twakeTasksUrl)
+      notifyCreated(t, link)
+      tellRoom(task, link, fromComposer.current, tell)
+    } else if (outcome === 'unavailable') tabOfTasks(twakeTasksUrl)
   }
   return {
     actionFor,
@@ -126,13 +103,6 @@ export function useCreateTask(roomId: string): CreateTask {
   }
 }
 
-/**
- * The new task page of Tasks in a tab (`tabOfTasks`, called with
- * TWAKE_TASKS_URL), and the link to it, on the toast host, when the browser
- * refused the tab. `tabOfTasks` keeps one identity.
- *
- * Used by: useCreateTask.
- */
 function useTabOfTasks(): (tasksUrl: string) => void {
   const { t } = useI18n()
   return useCallback(
@@ -151,10 +121,6 @@ function useTabOfTasks(): (tasksUrl: string) => void {
   )
 }
 
-/**
- * « Task created », on the toast host, with « Open task » to `link` in a new
- * tab; the link makes it stay until closed (D636).
- */
 function notifyCreated(t: Translate, link: string | null): void {
   showToast({
     message: t('task.created'),
@@ -179,13 +145,28 @@ function notifyCreated(t: Translate, link: string | null): void {
   })
 }
 
+function tellRoom(
+  task: CreatedTask,
+  link: string | null,
+  fromComposer: boolean,
+  tell?: (text: string) => void
+): void {
+  if (link !== null && fromComposer) tell?.(`${task.title}\n${link}`)
+}
+
+function roomNameOf(
+  rooms: readonly { room: { id: string; name: string } }[] | undefined,
+  roomId: string
+): string | undefined {
+  return rooms?.find(entry => entry.room.id === roomId)?.room.name
+}
+
 function canBecomeTask(message: Message): boolean {
   return (
     message.sendStatus === 'sent' && !message.undecryptable && !message.notice
   )
 }
 
-/** The draft of a message of the room, named `roomName` or by its id. */
 function draftOf(
   message: Message,
   roomId: string,
@@ -199,10 +180,6 @@ function draftOf(
   })
 }
 
-/**
- * The form in Chat (`show`), signed in first when needed, the sign-in asked
- * within the click; without it, or refused, the tab of Tasks.
- */
 function openInChat(
   creator: TaskCreator | null,
   show: () => void,

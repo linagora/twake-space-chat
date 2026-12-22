@@ -16,12 +16,6 @@ import { useI18n } from './useI18n'
 import { useSyncWebPush } from './useSyncWebPush'
 import { useUnblockSteps } from './useUnblockSteps'
 
-/**
- * The « This device » section of the notification settings: browser switch,
- * steps when the browser blocks, test button, closed-tab line, sound and text.
- * Owns the device preferences and the web push sync, which only it reads.
- * Used by: NotificationSettings.
- */
 export function NotificationDeviceSection(): ReactElement {
   const { t } = useI18n()
   const syncWebPush = useSyncWebPush()
@@ -44,14 +38,12 @@ export function NotificationDeviceSection(): ReactElement {
     },
     onSuccess: setDevice
   })
-  // Whether a closed tab notifies: what the sync of this device says
   const { data: isPushOn } = useQuery({
     queryKey: webPushKey,
     queryFn: async () => (await syncWebPush()) ?? false,
     enabled: app.notifications.syncWebPush !== null
   })
 
-  // On by default (D71), but nothing shows before the browser allows it
   const isBrowserOn =
     device.preferences.browser && device.permission === 'granted'
 
@@ -120,10 +112,6 @@ export function NotificationDeviceSection(): ReactElement {
   )
 }
 
-/**
- * A button that shows a system notification right away, and what to expect.
- * Used by: NotificationDeviceSection, once the browser notifies.
- */
 function TestNotification(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
@@ -148,11 +136,6 @@ function TestNotification(): ReactElement {
   )
 }
 
-/**
- * The helper lines under the browser switch: how to unblock, no support, and
- * whether a closed tab notifies.
- * Used by: NotificationDeviceSection.
- */
 function DeviceStatus({
   permission,
   isBrowserOn,

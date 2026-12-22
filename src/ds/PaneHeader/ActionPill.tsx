@@ -2,7 +2,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, type Theme } from '@linagora/twake-mui'
 
-// Longhands: the shorthand is not read back by every browser-like engine
+export const PILL_HEIGHT = 40
+
 const ROUND = {
   borderTopLeftRadius: '20px',
   borderTopRightRadius: '20px',
@@ -10,41 +11,25 @@ const ROUND = {
   borderBottomRightRadius: '20px'
 } as const
 
-/**
- * The glass of a pill over the messages: the paper of the theme at 40 %, and
- * the messages under it blurred (8 px) so the text stays readable. A callback
- * value of `sx`, as it needs the theme to set the alpha.
- *
- * Used by: pillSurface, PinnedPill.
- */
-export const glassSurface = {
-  backgroundColor: (theme: Theme) =>
-    theme.alpha(theme.vars.palette.background.paper, 0.4),
-  backdropFilter: 'blur(8px)',
-  WebkitBackdropFilter: 'blur(8px)'
-} as const
-
-/**
- * The look of a pill over the messages: rounded, a thin border, a shadow and
- * the glass of `glassSurface` (D914; D913 had an opaque paper).
- *
- * Used by: ActionPill.
- */
-export const pillSurface = () =>
+export const glassSurface = (theme: Theme) =>
   ({
-    ...ROUND,
-    border: 1,
-    borderColor: 'divider',
-    boxShadow: 1,
-    ...glassSurface
+    backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.4),
+    backdropFilter: 'blur(8px)',
+    WebkitBackdropFilter: 'blur(8px)',
+    boxShadow:
+      '0 0 0 1px #0000000a, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005',
+    ...theme.applyStyles('dark', {
+      boxShadow:
+        '0 0 0 1px #ffffff14, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
+    })
   }) as const
 
-/**
- * The actions of a header in one rounded group, a pill with a thin border and
- * a shadow from the theme, on translucent glass (D914).
- *
- * Used by: ChatPaneHeader (the header of a room).
- */
+export const pillSurface = (theme: Theme) =>
+  ({
+    ...ROUND,
+    ...glassSurface(theme)
+  }) as const
+
 export function ActionPill({
   children
 }: {
@@ -53,15 +38,15 @@ export function ActionPill({
   return (
     <Box
       data-testid="header-actions"
-      sx={{
+      sx={theme => ({
         display: 'flex',
         alignItems: 'center',
         flexShrink: 0,
         gap: 0.25,
         px: 0.5,
-        height: 40,
-        ...pillSurface()
-      }}
+        height: PILL_HEIGHT,
+        ...pillSurface(theme)
+      })}
     >
       {children}
     </Box>

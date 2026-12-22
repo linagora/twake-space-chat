@@ -1,9 +1,3 @@
-// A call that has its line (D682) is read in the conversation by the line:
-// where D577 lists its ring for the reader, the line is « Missed » whatever
-// answered_ts says and carries the unread and the mention of the ring, which
-// stays hidden (the receipt may land on the line, never on the ring). Where
-// D577 does not list the ring, a line tells nothing. A line nobody vouches for
-// covers nothing.
 import { EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { readMainState } from './readMainState'

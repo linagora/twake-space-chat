@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-/** Draws the loaded image on a canvas, which gives it as a PNG blob (or null). */
 function drawToBlob(
   image: HTMLImageElement,
   done: (blob: Blob | null) => void
@@ -12,11 +11,6 @@ function drawToBlob(
   canvas.toBlob(done)
 }
 
-/**
- * The first frame of an animated image as a still URL; null while it is drawn
- * (the image is not shown meanwhile, so that it never plays) or when it
- * cannot be, then `src` itself. Without `isStill`, `src` as it is.
- */
 export function useStillFrame(
   src: string | null,
   isStill: boolean
@@ -25,13 +19,10 @@ export function useStillFrame(
   useEffect(() => {
     if (!src || !isStill) return
     let isStale = false
-    // `url` is `src` until a still blob is made: only that object URL is
-    // revoked by the cleanup, never `src`.
     let url = src
     const image = new Image()
     image.onload = () => {
       drawToBlob(image, blob => {
-        // A blob arriving after the cleanup is dropped: no URL is created.
         if (isStale) return
         if (blob) url = URL.createObjectURL(blob)
         setFrame({ src, url })
@@ -40,6 +31,7 @@ export function useStillFrame(
     image.onerror = () => {
       if (!isStale) setFrame({ src, url })
     }
+    image.crossOrigin = 'anonymous'
     image.src = src
     return () => {
       isStale = true

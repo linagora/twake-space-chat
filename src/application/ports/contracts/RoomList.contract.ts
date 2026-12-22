@@ -1,17 +1,8 @@
-// One suite of behaviours for `RoomList`, run against the in-memory fake
-// (`npm test`) and against the Matrix adapter on Synapse (`npm run
-// test:integration`). A bug from a gap between the two adds a case here.
-//
-// The unread threads of every room (D690) are read in ONE call of the port,
-// not two per room: with the shared worker each call is a round trip, and
-// 500 rooms made 1001 of them.
 import { type RoomList } from '@/application/ports/RoomList'
 
 export interface RoomListSubject {
   port: RoomList
-  /** A room the user is in, with something to read in it. */
   roomId: string
-  /** The only unread mention of the user in it, in the main timeline. */
   mentionId: string
 }
 
@@ -36,8 +27,6 @@ export function describeRoomListContract(
     )
   })
 
-  // « Jump to the unread mentions »: the read state says which messages they
-  // are and when each was sent, not only how many
   it('lists the unread mention of a room in its read state, with its time', async () => {
     const state = await port.fetchRoomReadState(subject.roomId)
 
@@ -71,8 +60,6 @@ export function describeRoomListContract(
     expect(entry?.flags.isMarkedUnread).toBe(true)
   })
 
-  // « Advanced settings » of a room (Clément, 2026-11-20): « Follow every
-  // thread » and « Badge every new message », in the flags of the room
   it('shows the advanced settings just saved in the flags of the room and of the list', async () => {
     const saved = await port.saveRoomNotificationPrefs(subject.roomId, {
       followAllThreads: true,
@@ -157,11 +144,6 @@ export function describeRoomListContract(
     expect(flags.followAllThreads ?? false).toBe(false)
     expect(flags.badgeEveryMessage ?? false).toBe(false)
   })
-  // « Desktop notifications » and « Mobile notifications » of a room
-  // (Clément, 2026-11-20), both on by default: Desktop off is `desktop:
-  // false` in the account data of the room's settings, Mobile off a push rule
-  // `app.twake.chat.push_off.<roomId>` that silences the server for the room
-  // and must not change the level read for it
   const DEVICES_ON = {
     followAllThreads: false,
     suppressRoomMention: false,
@@ -244,9 +226,6 @@ export function describeRoomListContract(
     })
   })
 
-  // Notification settings after Discord's (Clément, 2026-12-10): « Suppress
-  // @room » (a push rule of the server) and the end of a timed mute
-  // (`mute_until` of the account data), both read back in the flags of the room.
   const ROOM_EXTRAS_OFF = { ...DEVICES_ON, suppressRoomMention: false }
   const END_OF_MUTE = 1_800_000_000_000
 

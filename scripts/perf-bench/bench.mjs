@@ -1,17 +1,4 @@
 /* eslint-disable no-console -- a script run by hand reports on the console */
-// Runs every scenario of scenarios/*.mjs on the production image, signed in as
-// `perf`, and appends one line per measured action to <out>/<level>.jsonl.
-//
-//   node scripts/perf-bench/bench.mjs --level idle [--runs 10] [--only 'Room list'] [--out dir] [--resume]
-//
-// --resume skips the scenarios already in <out>/<level>.jsonl (a pass that died).
-// BENCH_MAX_LOAD (default 12): a scenario waits (5 min at most) while the load
-// average of the machine is above it. BENCH_SCENARIO_TIMEOUT_MS (default 10 min)
-// ends a scenario that hangs.
-//
-// A scenario is { group, name, skip?, runs?, prepare?(ctx), run(ctx), reset?(ctx) }:
-// `run` returns the result of one `ctx.measure`, `skip` is the reason it
-// cannot run on this stack (it is reported, never dropped in silence).
 import {
   appendFileSync,
   existsSync,
@@ -57,7 +44,6 @@ const write = line =>
     `${JSON.stringify({ level: LEVEL, at: new Date().toISOString(), load1: loadavg()[0], ...line })}\n`
   )
 
-// A pass that dies must say why (the last one left nothing in its log)
 const log = message => console.log(`${new Date().toISOString()} ${message}`)
 process.on('uncaughtException', error => {
   log(`uncaught exception: ${error?.stack ?? error}`)
@@ -114,7 +100,6 @@ const ctx = {
   roomRow: name => roomRow(page, name),
   newPageLoad: options => newPageLoad(page, options),
   settle: quietMs => settle(page, quietMs),
-  /** A browser with no session, for the sign-in and the cold load. */
   fresh: async () => {
     const browser = await chromium.launch({
       headless: !process.env.BENCH_HEADED
@@ -124,7 +109,6 @@ const ctx = {
   }
 }
 
-/** Back to a known screen after a failure: no dialog, the room list. */
 async function recover() {
   for (let i = 0; i < 3; i += 1)
     await page.keyboard.press('Escape').catch(() => {})
@@ -134,7 +118,6 @@ async function recover() {
     .catch(() => {})
 }
 
-/** Waits while the machine is busier than `MAX_LOAD`, 5 min at most: the rows carry `load1` anyway. */
 async function waitForQuiet(label) {
   const until = Date.now() + 300_000
   let said = false
@@ -148,7 +131,6 @@ async function waitForQuiet(label) {
   }
 }
 
-/** The runs of one scenario; stops between two runs once `state.aborted`. Returns { times, failures }. */
 async function runScenario(scenario, state) {
   const { group, name } = scenario
   try {
@@ -171,7 +153,6 @@ async function runScenario(scenario, state) {
           failed: isFailed,
           ...result.extra
         })
-        // Other measures of the same action (the first image of a room opened…)
         for (const other of result.also ?? [])
           write({
             group,
@@ -187,7 +168,6 @@ async function runScenario(scenario, state) {
         await scenario.prepare?.(ctx).catch(() => {})
         continue
       }
-      // A reset that fails is not a failure of the measured run
       try {
         await scenario.reset?.(ctx, run)
       } catch (error) {

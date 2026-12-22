@@ -6,12 +6,6 @@ import { ParentSelect } from './ParentSelect'
 import { AccessToggles, NameFields, TopicField } from './RoomFields'
 import { type CreateForm } from './useCreateForm'
 
-/**
- * The fields of a new room that is not a direct chat: picture, name, who may
- * join (not for a Broadcast, which has its own access), topic, the space,
- * and for a Broadcast its access, address and reactions.
- * Used by: CreateDetailsForm.
- */
 export function RoomFormFields({
   kind,
   form,
@@ -25,12 +19,12 @@ export function RoomFormFields({
   spaces: readonly SpaceChoice[]
   isNameMissing: boolean
   nameInput: RefObject<HTMLInputElement | null>
-  /** The error of the last try may be about the address, a field this choice removes. */
   onAccess: () => void
 }): ReactElement {
   const { values, patch } = form
   const isGroup = kind === 'group'
   const isPage = kind === 'page'
+  const isForum = kind === 'forum'
   const parentSelect = (
     <ParentSelect
       value={values.parent}
@@ -56,6 +50,7 @@ export function RoomFormFields({
       {isPage ? null : (
         <AccessToggles
           isGroup={isGroup}
+          isEncryptable={isGroup || isForum}
           isPublic={values.isPublic}
           isEncrypted={values.isEncrypted}
           onPublic={isPublic => {

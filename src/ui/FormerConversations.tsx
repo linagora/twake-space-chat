@@ -14,61 +14,27 @@ import { conversationOfQuery, membersQuery, roomListQuery } from './queries'
 import { roomLabel } from './rankRooms'
 import { useI18n } from './useI18n'
 
-/** The address of a room in the app. */
 const roomPath = (roomId: string): string =>
   `/rooms/${encodeURIComponent(roomId)}`
 
-/**
- * What the screen knows of the room as a room of two (PR #1379): the link
- * to the conversation with its person, and the person's name. Null until
- * both are there, or when the room leads to no person.
- *
- * How it works: TanStack Query reads; the members are the pane's own read.
- * The conversation is read when the room opens: the adapter finds the
- * candidate rooms with the room index fetched at start, loads the missing
- * ones, then decides, with no wait for the whole room list (D774). A failed
- * read rejects, and TanStack Query reads it again when the pane mounts again.
- */
 function useConversationOf(
   roomId: string
 ): { link: ConversationLink; peerName: string } | null {
   const { app, accountKey } = useChatApp()
   const { data: link } = useQuery(conversationOfQuery(app, accountKey, roomId))
-  // The same read as the pane's own (useConversationRoom): no request more
   const { data: members } = useQuery(membersQuery(app, accountKey, roomId))
   const peerName = members?.find(person => person.userId === link?.peerId)
   if (!link || !peerName) return null
   return { link, peerName: peerName.name }
 }
 
-/**
- * Asks once per opened room that it be adopted as the conversation with its
- * person, when it is one (PR #1379); never waited for, never shown.
- *
- * How it works: an Effect, as the room shown is the outside world to keep in
- * step with the server; it runs again only for another room. The adapter
- * finds the candidate rooms with the room index fetched at start (D774).
- *
- * Used by: ChatPane.
- */
 export function useAdoptOnOpen(roomId: string): void {
   const { app } = useChatApp()
   useEffect(() => {
-    // The use case never fails; nothing to tell the user if it did
     void app.rooms.adoptConversation(roomId).catch(() => null)
   }, [app, roomId])
 }
 
-/**
- * In an old group of two whose conversation with the person goes on in
- * another room: a notice of the bar under the header, « Open » goes there.
- * Nothing is blocked: the history and the composer stay.
- *
- * How it works: reads `useConversationOf`; `navigate` opens the room (inside
- * Twake Space, StayInFrame opens it in a tab of Chat, D144).
- *
- * Used by: ChatPaneTop (the bar of notices).
- */
 export function useConversationBanner(roomId: string): BannerItem | null {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -78,7 +44,6 @@ export function useConversationBanner(roomId: string): BannerItem | null {
   const target = found.link.conversationRoomId
   return {
     key: 'conversation-elsewhere',
-    // Information only: any safety notice comes first
     priority: 4,
     'data-testid': 'conversation-elsewhere',
     content: t('chat.conversationElsewhere', { name: found.peerName }),
@@ -101,13 +66,6 @@ export function useConversationBanner(roomId: string): BannerItem | null {
   }
 }
 
-/**
- * At the top of the conversation with a person: « Earlier conversations
- * with X », a link to each of their other rooms of two that hold messages,
- * named as the list names it, with the date of its last message.
- *
- * Used by: TimelineHead.
- */
 export function FormerConversations({
   roomId
 }: {
@@ -118,7 +76,6 @@ export function FormerConversations({
   const found = useConversationOf(roomId)
   const isHere = found?.link.conversationRoomId === roomId
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // ponytail: a room the list does not hold has no name to show; left out
   const former = isHere
     ? entries.filter(entry => found.link.formerRoomIds.includes(entry.room.id))
     : []

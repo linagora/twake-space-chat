@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { type DeviceVerification } from '@/domain/encryption'
 
 import { startUser, waitFor, type ChatUser } from './chatUsers'
@@ -20,7 +19,6 @@ describe('verification of a new device by another one, on a real Synapse', () =>
 
   beforeAll(async () => {
     first = await startUser(`verify${RUN}`)
-    // The first device creates the identity of the account
     const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(setUp.error)
     second = await startUser(`verify${RUN}`, { isNewDevice: true })
@@ -37,11 +35,9 @@ describe('verification of a new device by another one, on a real Synapse', () =>
     ).toBe(false)
 
     await second.app.encryption.verification.request(null, 'pointer')
-    // Asked of every other device, until one answers
     await phaseOf(second, 'asking')
     await phaseOf(first, 'incoming')
     await first.app.encryption.verification.accept('pointer')
-    // The first device shows a code; the user prefers the emojis
     const shown = await phaseOf(first, 'showing_qr')
     expect(shown.qrCode).not.toBeNull()
     await first.app.encryption.verification.useEmojis('pointer')
@@ -96,7 +92,6 @@ describe('verification of a new device that scans the code of another one', () =
     const shown = await phaseOf(first, 'showing_qr')
     if (!shown.qrCode) throw new Error('No code shown')
 
-    // The camera of the new device read the code of the first one
     const scanned = await second.app.encryption.verification.scan(
       shown.qrCode,
       'pointer'
@@ -141,8 +136,6 @@ describe('verification of a new device by scanning the code of another one', () 
     const shown = await phaseOf(first, 'showing_qr')
     if (!shown.qrCode) throw new Error('No code shown')
 
-    // The new device scans the code, as a camera would: no camera here, the
-    // bytes go straight to its SDK
     const userId = second.chat.client.getUserId() ?? ''
     const request = second.chat.client
       .getCrypto()
@@ -176,7 +169,6 @@ describe('verification of a new device when no other device can answer', () => {
     const first = await startUser(`alone${RUN}`)
     const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(setUp.error)
-    // The only device the identity signed is gone
     first.chat.stop()
     await first.chat.client.logout(true)
     second = await startUser(`alone${RUN}`, { isNewDevice: true })

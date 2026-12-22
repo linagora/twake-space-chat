@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// The quote of a reply has no variant of its own on a short screen (Clément,
-// 2026-12-02): the line of every screen, « ↩ {author} {text} ». Guard: a short
-// and a normal screen show the same quote, comfortable or compact.
 import { screen } from '@testing-library/react'
 
 import { DensityProvider } from '@/ds/Density/Density'

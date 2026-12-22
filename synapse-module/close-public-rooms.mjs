@@ -1,17 +1,5 @@
 #!/usr/bin/env node
 /* eslint-disable no-console -- a command line tool: its output is the report */
-// Gives the public rooms that existed before the module twake_public_rooms
-// their m.room.server_acl (DECISION.md D543). Dry run by default; `--apply`
-// sends it.
-//
-//   SYNAPSE_URL=https://matrix.example.com ADMIN_TOKEN=… \
-//   SERVER_NAME=example.com node close-public-rooms.mjs [--apply]
-//
-// A room with a member of another server is listed and left as it is: the ACL
-// would silence that member, which someone decides. The ACL comes from a local
-// member who may send it, through a short token of the admin API (no device),
-// logged out at the end. A user of an application service has no such token:
-// its `as_token` acts for it, AS_TOKENS='{"@bridge:example.com":"<as_token>"}'.
 
 const { SYNAPSE_URL, ADMIN_TOKEN, SERVER_NAME } = process.env
 const apply = process.argv.includes('--apply')
@@ -37,7 +25,6 @@ async function call(path, { token = ADMIN_TOKEN, method = 'GET', body } = {}) {
   return response.json()
 }
 
-/** Why the room stays as it is, or the local member who sends the ACL. */
 function decide(state) {
   const of = type => state.filter(event => event.type === type)
   const create = of('m.room.create')[0]
@@ -83,7 +70,6 @@ async function main() {
         const { skip, sender, outsiders } = decide(state)
         let outcome = skip ?? (apply ? 'closed' : 'to_close')
         if (!skip && apply) {
-          // One room that fails is reported, never the end of the run
           try {
             const asToken = asTokens[sender]
             if (!asToken && !tokens.has(sender)) {
@@ -115,7 +101,6 @@ async function main() {
           }
         }
         counts[outcome] = (counts[outcome] ?? 0) + 1
-        // Ids only: never a name or a message
         console.info(roomId, outcome, sender ?? outsiders?.join(',') ?? '')
       }
       if (page.next_batch === undefined) break

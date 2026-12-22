@@ -48,8 +48,6 @@ describe('makeSaveRoomAccess (D516)', () => {
     )
   })
 
-  // Need of 2026-11-09 (« every choice of personalisation tracked »): the
-  // save of the access says the choice made, not only that it was saved
   it('tracks who may now join, as chosen', async () => {
     const { analytics, save } = setUp()
 

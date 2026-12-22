@@ -11,12 +11,6 @@ import { useI18n } from './useI18n'
 
 export type { PickedPeople }
 
-/**
- * The first step of a new group (D187, Figma « Add people »): the shared
- * `PeopleSelect` over the contacts, « Next » across the bottom. Nobody
- * picked is allowed: the group starts with its creator and people join
- * later.
- */
 export function CreateGroupPeople({
   back,
   picked,
@@ -24,7 +18,6 @@ export function CreateGroupPeople({
   onNext,
   onCancel
 }: {
-  /** The back arrow, drawn before the search: this step has no header. */
   back: ReactNode
   picked: PickedPeople
   onChange: (picked: PickedPeople) => void

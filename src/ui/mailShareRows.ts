@@ -5,21 +5,13 @@ import { normalizeForSearch } from '@/domain/search'
 
 import { forwardTargets, roomLabelWithSpace } from './rankRooms'
 
-/** One choice of the screen of a shared e-mail: a person or a room. */
 export interface MailTargetRow {
-  /** Names the choice among the rows. */
   key: string
   name: string
   avatarUrl: string | null
   target: MailShareTarget
 }
 
-/**
- * The places an e-mail can go: the sender first when ToM knows them (their
- * direct room if there already is one in the list, shown once, there and not
- * among the rooms; else the chat is made on send), then the rooms one can
- * write to that match `filter`.
- */
 export function mailTargetRows(
   entries: readonly RoomListEntry[],
   sender: Contact | null,

@@ -1,6 +1,3 @@
-// Local design system: a radio group drawn as cards side by side, each with
-// its radio and label on top and its own preview below. The whole card is
-// the label of its radio, so a click anywhere on it chooses it.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Radio, RadioGroup, Typography } from '@linagora/twake-mui'

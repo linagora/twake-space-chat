@@ -4,23 +4,9 @@ import { InMemoryDiagnostics } from '@/adapters/memory/InMemoryDiagnostics'
 
 import { watchKeysStore } from './keysStoreWatch'
 
-// chat-ng, 2026-11-21, evening: the browser closed the IndexedDB of the app
-// under the running shared worker, and the worker never noticed: it went on
-// syncing while every send failed, until the user reloaded. Measured on
-// Chrome 156: every connection of the origin gets a `close` event within
-// ~20 ms, in a page and in a shared worker. The watcher holds a connection of
-// its own and, when the browser closes it, tells its owner (which repairs the
-// app) and reports it, once, with how much storage was left as a coarse
-// class: what closes the store is not known, a full disk is suspected.
-//
-// The closure is the one of fake-indexeddb (`forceCloseDatabase`: the closing
-// steps of the spec with the forced flag, which fire `close`), on the
-// connection the watcher opened through the factory it is given.
-
 const GB = 1024 ** 3
 const QUOTA = 100 * GB
 
-/** A browser that says how much of its quota is left. */
 const left = (bytes: number): unknown => ({
   estimate: () => Promise.resolve({ quota: QUOTA, usage: QUOTA - bytes })
 })
@@ -31,7 +17,6 @@ const until = async (isTrue: () => boolean): Promise<void> => {
   }
 }
 
-/** Long enough for a report that should not come to have come. */
 const settle = (): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, 50))
 
@@ -39,14 +24,9 @@ interface Watched {
   diagnostics: InMemoryDiagnostics
   onClosed: jest.Mock
   stop: () => void
-  /** The browser closes the connection the watcher holds, as in the incident. */
   closeStore: () => void
 }
 
-/**
- * A watcher started, its connection open. `storage` as given, `undefined`
- * too (a browser without the API); 50 GiB left when not given at all.
- */
 async function watch(...given: [storage?: unknown]): Promise<Watched> {
   const storage = given.length > 0 ? given[0] : left(50 * GB)
   const indexedDB = new IDBFactory()
@@ -66,7 +46,6 @@ async function watch(...given: [storage?: unknown]): Promise<Watched> {
       requests().length > 0 &&
       requests().every(each => each.readyState === 'done')
   )
-  // Without a connection of its own the watcher would see no closure
   expect(requests().map(each => each.readyState)).toContain('done')
   return {
     diagnostics,
@@ -123,7 +102,6 @@ describe('the watch of the keys store', () => {
       area: 'worker',
       operation: 'keys-store-closed'
     })
-    // What is not an Error never reaches the error reporting of the page
     expect(diagnostics.reports[0]?.error).toBeInstanceOf(Error)
   })
 
@@ -151,9 +129,6 @@ describe('the watch of the keys store', () => {
     expect(onClosed).not.toHaveBeenCalled()
   })
 
-  // Far from the edges: the need fixes neither GB against GiB nor which side
-  // an edge falls on. 11.7 and 39 are what the machine of the incident had
-  // left, at the failure and 15 minutes later.
   it.each([
     [0.4, 'under_1g'],
     [3, 'under_5g'],

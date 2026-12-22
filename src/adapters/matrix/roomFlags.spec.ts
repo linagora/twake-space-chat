@@ -109,7 +109,6 @@ describe('readNotificationSettings', () => {
     }
 
     expect(readNotificationSettings(rules)).toMatchObject({
-      // One legacy rule still notifies
       mentionsOfMe: true,
       invitations: false,
       memberEvents: true,

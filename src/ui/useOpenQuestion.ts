@@ -8,13 +8,6 @@ import { useChatApp } from './chatAppContext'
 import { channelThreadsQuery } from './queries'
 import { useMyBot } from './useMyBot'
 
-/**
- * The open question of a room, among its messages: the newest yes/no
- * question of the assistant of the user (ToM) or of the creator (the
- * environment). None until the threads of the room are read, since a reply
- * of the user there closes it too. Looked at again when it closes, so its
- * buttons go then.
- */
 export function useOpenQuestion(
   roomId: string,
   messages: readonly Message[]
@@ -24,8 +17,6 @@ export function useOpenQuestion(
   const { data: threads } = useQuery(
     channelThreadsQuery(app, accountKey, roomId)
   )
-  // The lowest the clock may read: when the last open question closed, so a
-  // timer that fires a little early still closes it
   const [clockFloor, setClockFloor] = useState(0)
   const question = useMemo(
     () =>

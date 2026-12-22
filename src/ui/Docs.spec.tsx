@@ -79,14 +79,16 @@ class StubDocs implements DocsIntents {
   stopCount = 0
   signInCount = 0
   #isSignedIn: boolean
+  readonly #signInFails: boolean
   #events: DocsEvents | null = null
   #endCreate: (doc: CreatedDoc | null) => void = () => undefined
   #failCreate: (error: Error) => void = () => undefined
   #endOpen: () => void = () => undefined
   #failOpen: (error: Error) => void = () => undefined
 
-  constructor(isSignedIn = true) {
+  constructor(isSignedIn = true, signInFails = false) {
     this.#isSignedIn = isSignedIn
+    this.#signInFails = signInFails
   }
 
   isSignedIn(): boolean {
@@ -95,6 +97,7 @@ class StubDocs implements DocsIntents {
 
   signIn(): Promise<void> {
     this.signInCount += 1
+    if (this.#signInFails) return Promise.reject(new Error('no_session'))
     this.#isSignedIn = true
     return Promise.resolve()
   }
@@ -158,6 +161,7 @@ interface Seed {
   /** Twake Docs in Chat; null: no stack of the workplace. */
   docs?: StubDocs | null
   text?: string
+  analytics?: InMemoryAnalytics
 }
 
 function renderPane(seed: Seed = {}): StubDocs {
@@ -182,8 +186,9 @@ function renderPane(seed: Seed = {}): StubDocs {
     roomManagement: new InMemoryRoomManagement(ME),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics: new InMemoryAnalytics(),
-    ...(docs && { docs })
+    analytics: seed.analytics ?? new InMemoryAnalytics(),
+    // wireChatApp makes no Docs without TWAKE_DOCS_URL
+    ...(docs && seed.docsUrl !== null && { docs })
   })
   render(
     <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
@@ -573,5 +578,173 @@ describe('a link to Twake Docs in a message', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
+  })
+})
+
+describe('the analytics of Twake Docs', () => {
+  beforeEach(() => {
+    stubMediaBrowser()
+    Element.prototype.scrollIntoView = () => undefined
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  const tracked = (analytics: InMemoryAnalytics): unknown[] =>
+    analytics.events.filter(event => event.name.startsWith('doc_'))
+
+  const opened = { name: 'doc_form_opened', input: 'pointer' }
+  const closed = (outcome: string): object => ({
+    name: 'doc_form_closed',
+    outcome
+  })
+
+  async function asked(seed: Seed = {}): Promise<{
+    docs: StubDocs
+    analytics: InMemoryAnalytics
+  }> {
+    const analytics = new InMemoryAnalytics()
+    const docs = renderPane({ ...seed, analytics })
+    await chooseCreate()
+    await waitFor(() => {
+      expect(docs.created).toHaveLength(1)
+    })
+    return { docs, analytics }
+  }
+
+  const isClosed = (): Promise<void> =>
+    waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+  it('counts the click on « Create a document », with its input and nothing of the message', async () => {
+    const { analytics } = await asked()
+
+    expect(tracked(analytics)).toEqual([opened])
+  })
+
+  it('tells a choice made at the keyboard', async () => {
+    const analytics = new InMemoryAnalytics()
+    renderPane({ analytics })
+    await openMenu()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: CREATE }), {
+      detail: 0
+    })
+
+    expect(tracked(analytics)).toEqual([
+      { name: 'doc_form_opened', input: 'keyboard' }
+    ])
+  })
+
+  it('counts the click once when the page signs in first', async () => {
+    const { analytics } = await asked({ docs: new StubDocs(false) })
+
+    expect(tracked(analytics)).toEqual([opened])
+  })
+
+  it('ends « created » once, whatever becomes of the document shown', async () => {
+    const { docs, analytics } = await asked()
+
+    await fromDocs(() => {
+      docs.made({ id: ID, url: LINK })
+    })
+    await waitFor(() => {
+      expect(docs.opened).toHaveLength(1)
+    })
+    expect(tracked(analytics)).toEqual([opened, closed('created')])
+    fireEvent.click(screen.getByTestId('docs-close'))
+    await isClosed()
+
+    expect(tracked(analytics)).toEqual([opened, closed('created')])
+  })
+
+  it('tracks nothing more when the document made cannot be shown', async () => {
+    stubTabs()
+    const { docs, analytics } = await asked()
+    await fromDocs(() => {
+      docs.made({ id: ID, url: LINK })
+    })
+    await waitFor(() => {
+      expect(docs.opened).toHaveLength(1)
+    })
+
+    await fromDocs(() => {
+      docs.failsToOpen()
+    })
+    await isClosed()
+
+    expect(tracked(analytics)).toEqual([opened, closed('created')])
+  })
+
+  it('ends « cancelled » when Docs closes without a document', async () => {
+    const { docs, analytics } = await asked()
+
+    await fromDocs(() => {
+      docs.made(null)
+    })
+    await isClosed()
+
+    expect(tracked(analytics)).toEqual([opened, closed('cancelled')])
+  })
+
+  it('ends « cancelled » when closed with Chat’s cross, a later failure not counted', async () => {
+    const { docs, analytics } = await asked()
+
+    fireEvent.click(screen.getByTestId('docs-close'))
+    await isClosed()
+    await fromDocs(() => {
+      docs.failsToCreate()
+    })
+    await settle()
+
+    expect(tracked(analytics)).toEqual([opened, closed('cancelled')])
+  })
+
+  it('ends « unavailable » when Docs fails', async () => {
+    const { docs, analytics } = await asked()
+
+    await fromDocs(() => {
+      docs.failsToCreate()
+    })
+    await isClosed()
+
+    expect(tracked(analytics)).toEqual([opened, closed('unavailable')])
+  })
+
+  it('ends « unavailable » when the sign-in fails', async () => {
+    const analytics = new InMemoryAnalytics()
+    renderPane({ docs: new StubDocs(false, true), analytics })
+
+    await chooseCreate()
+
+    expect(await screen.findByTestId('docs-create-failed')).toBeTruthy()
+    expect(tracked(analytics)).toEqual([opened, closed('unavailable')])
+  })
+
+  it('counts a click on a link Chat opens in Docs, never its address', async () => {
+    const analytics = new InMemoryAnalytics()
+    renderPane({ text: `Read ${LINK}`, analytics })
+
+    fireEvent.click(await screen.findByRole('link', { name: LINK }))
+    await screen.findByRole('dialog', { name: 'Twake Docs' })
+    fireEvent.click(screen.getByTestId('docs-close'))
+    await isClosed()
+
+    expect(tracked(analytics)).toEqual([{ name: 'doc_link_opened' }])
+  })
+
+  it.each([
+    ['another link', `${DOCS}/settings/`, DOCS],
+    ['a link to a document without TWAKE_DOCS_URL', LINK, null]
+  ] as const)('counts nothing for %s', async (_name, href, docsUrl) => {
+    const analytics = new InMemoryAnalytics()
+    renderPane({ text: `Read ${href}`, docsUrl, analytics })
+
+    fireEvent.click(await screen.findByRole('link', { name: href }))
+    await settle()
+
+    expect(tracked(analytics)).toEqual([])
   })
 })

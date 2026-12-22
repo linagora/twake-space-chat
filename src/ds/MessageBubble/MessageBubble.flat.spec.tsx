@@ -1,15 +1,4 @@
 /** @jest-environment jsdom */
-// « All on the left » is a flat row (Clément, 2026-12-04): as the modern
-// layout of Slack and Element, every message is a row over the whole width, no
-// bubble (paper, shadow, tail, light blue), the avatar at the top of the first
-// message of a group with a header line (name left, time right), the rest
-// under it from one left edge. `isAllLeft` false changes nothing.
-//
-// Hooks the implementation owes this spec: `data-flat="true"` on the row (the
-// element of `data-message`), `data-testid="message-header"` on the header
-// line of the first message of a group, and `data-testid="message-time"` on
-// the time of a message that has no header. jsdom lays nothing out: the spec
-// reads styles, the order of the DOM and the rules of the page.
 import { screen, within } from '@testing-library/react'
 
 import { reachesWith, HOVER, styleRules } from '@/test/cssRules'
@@ -38,7 +27,6 @@ const row = (): HTMLElement => {
   return found
 }
 const header = (): HTMLElement => screen.getByTestId('message-header')
-/** The avatar: the round button the pointer alone reaches. */
 const avatar = (): HTMLElement | undefined =>
   screen
     .queryAllByTestId('message-author')
@@ -177,7 +165,6 @@ describe('MessageBubble flat rows (All on the left)', () => {
         screen.getByText('edited')
       ]) {
         expect(row().contains(mark)).toBe(true)
-        // After the text, in its column
         expect(follows(text, mark)).toBe(true)
       }
     })
@@ -188,8 +175,6 @@ describe('MessageBubble flat rows (All on the left)', () => {
         time: '10:32',
         status: <span data-testid="tick">ticks</span>
       })
-      // An empty caption after the text would add a gap under every
-      // following message
       expect(row().querySelectorAll('.MuiTypography-caption')).toHaveLength(0)
     })
 
@@ -205,9 +190,7 @@ describe('MessageBubble flat rows (All on the left)', () => {
       const marks = screen.getByText('edited').closest('.MuiTypography-caption')
       if (!(marks instanceof HTMLElement)) throw new Error('no marks element')
       expect(follows(text, marks)).toBe(true)
-      // Not pushed to the right edge by an auto margin
       expect(getComputedStyle(marks).marginLeft).not.toBe('auto')
-      // In the same row as the text, not stacked under it
       const shared = marks.parentElement
       if (!shared?.contains(text))
         throw new Error('text and marks not siblings')

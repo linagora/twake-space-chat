@@ -44,20 +44,24 @@ import {
 import { roleKey } from './roleKey'
 import { useI18n, type Translate } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
+import { useNearViewport } from './useNearViewport'
+import { useStatus } from './useStatus'
 
-/** The picture and name of a member: a press opens their profile. */
 function MemberIdentity({
   member,
   roomId,
-  isAssistant
+  isAssistant,
+  isNear = false
 }: {
   member: RoomMemberDetail
   roomId: string
   isAssistant: boolean
+  isNear?: boolean
 }): ReactElement {
   const { app } = useChatApp()
   const isDense = useDense()
   const [, setSearchParams] = useSearchParams()
+  const status = useStatus(isNear ? member.userId : null)
   return (
     <RowButton
       data-testid="member-open"
@@ -76,16 +80,26 @@ function MemberIdentity({
       />
       <ListItemText
         primary={member.name}
-        // Its server in view, under the local part in a narrow row (#1205):
-        // `@alice:linagora.com` never reads as `…com.evil.example` (D632)
         secondary={
-          <TwoLineCut
-            start={member.userId.slice(0, member.userId.indexOf(':'))}
-            end={member.userId.slice(member.userId.indexOf(':'))}
-          />
+          <>
+            <TwoLineCut
+              start={member.userId.slice(0, member.userId.indexOf(':'))}
+              end={member.userId.slice(member.userId.indexOf(':'))}
+            />
+            {status ? (
+              <Typography
+                component="div"
+                variant="body2"
+                color="text.secondary"
+                noWrap
+                data-testid="member-status"
+              >
+                {status}
+              </Typography>
+            ) : null}
+          </>
         }
         slotProps={{
-          // Cut by an ellipsis, whole on hover
           primary: {
             className: capitalisedName(member.name),
             variant: 'body1',
@@ -105,14 +119,12 @@ function MemberIdentity({
   )
 }
 
-/** What sets a member apart, beside their name; a plain member has none. */
 function memberBadge(member: RoomMemberDetail, t: Translate): string | null {
   if (member.isInvited) return t('members.invited')
   if (member.isReadOnly) return t('members.readOnly')
   return member.role === 'member' ? null : t(roleKey(member))
 }
 
-/** A control of a member's row, inside its `Reveal`. */
 function MemberAction({
   label,
   icon,
@@ -156,13 +168,15 @@ function MemberRow({
   const badge = memberBadge(member, t)
   const canBan = app.bansEnabled && canBanMember(member, permissions, isSelf)
   const canRemove = canManageMember(member, permissions, isSelf)
+  const [ref, isNear] = useNearViewport<HTMLLIElement>()
   return (
-    <ListItem data-testid="member" divider>
+    <ListItem ref={ref} data-testid="member" divider>
       <HoverRow>
         <MemberIdentity
           member={member}
           roomId={roomId}
           isAssistant={assistant.isUser(member.userId)}
+          isNear={isNear}
         />
         {badge ? (
           <Typography variant="caption" color="text.secondary" noWrap>
@@ -170,7 +184,6 @@ function MemberRow({
           </Typography>
         ) : null}
         {canBan || canRemove ? (
-          // Over the badge on hover: at rest the badge ends every row alike
           <Reveal>
             {canBan ? (
               <MemberAction
@@ -246,7 +259,6 @@ function BannedMembers({
   )
 }
 
-/** What the list has to say above its rows. */
 function MembersNotices({
   isManagedBySpace,
   problem
@@ -292,25 +304,18 @@ function AddMembersRow({
   )
 }
 
-/**
- * The members of a room, as the Flutter Twake Chat: « Add members » first,
- * then each one with their Matrix id and role; remove by rights.
- */
 export function RoomMembers({
   roomId,
   spaceId,
   isBroadcast = false
 }: {
   roomId: string
-  /** A feed: its people are readers, « Invite readers ». */
   isBroadcast?: boolean
-  /** The space of the room, whose members « Add members » offers. */
   spaceId?: string
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { bansEnabled } = app
-  // The avatars of the room list, Comfortable or Compact (D328)
   const isDense = useDense()
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
@@ -323,7 +328,6 @@ export function RoomMembers({
     ...bannedQuery(app, accountKey, roomId),
     enabled: bansEnabled
   })
-  // Until they are read, the user may do nothing
   const { data: permissions = NO_PERMISSIONS } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )

@@ -6,17 +6,9 @@ import { type Gif, type GifPage } from '@/domain/gif'
 import { isRecord } from '@/domain/json'
 
 const PAGE_SIZE = 24
-// The proxy does not expose Retry-After to the browser (CORS): a short wait
 const RETRY_AFTER_MS = 2_000
 const MAX_RETRY_AFTER_MS = 10_000
 
-/**
- * GIFs through twake-common-proxy, which calls Klipy for us (DECISION.md
- * D63): the browser never reaches Klipy. The proxy takes a Matrix OpenID
- * token, never the access token, and the name of the homeserver, since it
- * serves several. The media URLs of a page need no header and expire within
- * one or two hours.
- */
 export class TwakeProxyGifs implements Gifs {
   readonly #baseUrl: string
   readonly #openId: OpenIdFetch
@@ -79,10 +71,6 @@ export class TwakeProxyGifs implements Gifs {
     }
   }
 
-  /**
-   * The JSON body, null on any failure (the picker says to try later; the
-   * session is never touched). Tried a second time on a 429, after a wait.
-   */
   async #get(path: string): Promise<unknown> {
     for (const isRetry of [false, true]) {
       try {
@@ -122,7 +110,6 @@ interface Media {
   bytes?: unknown
 }
 
-// A tile of the picker is 140 px wide at least: twice that for sharp screens
 const PREVIEW_MIN_WIDTH = 280
 
 const isMedia = (value: unknown): value is Media =>
@@ -131,7 +118,6 @@ const isMedia = (value: unknown): value is Media =>
   typeof value.format === 'string' &&
   typeof value.url === 'string'
 
-/** The first media of the formats, then the sizes, in order of preference. */
 function pick(
   media: readonly Media[],
   formats: readonly string[],
@@ -145,13 +131,7 @@ function pick(
   return undefined
 }
 
-/**
- * The lightest animated image wide enough for a tile, by the bytes the proxy
- * gives: Klipy sizes vary a lot from one GIF to another, and a small webp can
- * weigh more than a medium one. A still image only when nothing moves.
- */
 function pickPreview(all: readonly Media[]): Media | undefined {
-  // Ties go to the former order: sm, xs, md, hd, webp before gif
   const media = ['sm', 'xs', 'md', 'hd'].flatMap(size =>
     ['webp', 'gif', 'jpg'].flatMap(format =>
       all.filter(m => m.size === size && m.format === format)
@@ -165,18 +145,11 @@ function pickPreview(all: readonly Media[]): Media | undefined {
   const bytes = (m: Media): number =>
     typeof m.bytes === 'number' ? m.bytes : Number.POSITIVE_INFINITY
   const wide = candidates.filter(m => width(m) >= PREVIEW_MIN_WIDTH)
-  // Without one wide enough, or without sizes, the first of that order
   if (wide.length === 0 || !wide.every(m => typeof m.bytes === 'number'))
     return candidates[0]
   return wide.reduce((best, m) => (bytes(m) < bytes(best) ? m : best))
 }
 
-/**
- * A page of the proxy: a small still or animated image for the grid, a GIF
- * of small size for the message, 4 times lighter than the medium one, which
- * made a send last seconds (D640). Video formats are left out: the message is
- * an `m.image`.
- */
 export function parseGifPage(body: unknown, baseUrl: string): GifPage | null {
   if (!isRecord(body) || !Array.isArray(body.results)) return null
   const { origin } = new URL(baseUrl)
@@ -188,7 +161,6 @@ export function parseGifPage(body: unknown, baseUrl: string): GifPage | null {
       !Array.isArray(item.media)
     )
       continue
-    // Only media of the proxy: anything else would reach Klipy from the browser
     const media = item.media
       .filter(isMedia)
       .map(m => ({ ...m, url: new URL(m.url, baseUrl).href }))

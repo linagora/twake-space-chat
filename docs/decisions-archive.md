@@ -18,6 +18,97 @@ section 9): an `/intents` route that receives the id of the space or room, ids
 only, never URLs. A change of room while the iframe is open goes through
 `postMessage` later.
 
+## D11. ToM server (proposed, 2026-10-05; from reading `linagora/twake-on-matrix`)
+
+How the Flutter client talks to ToM, and what Twake Chat takes from it.
+
+**Discovery.** The homeserver announces the ToM server in its
+`/.well-known/matrix/client`: `t.server` (`base_url`, `server_name`), and the
+identity server as `m.identity_server`. The same document carries
+`app.twake.chat`, `m.federated_identity_services` and the RTC focus. The client
+keeps the result per account. **Done**: `discoverTomConfiguration`, tested on
+the real Synapse of the test stack.
+
+**Authentication.** Every call to ToM carries the Matrix access token of the
+user as `Authorization: Bearer`. The identity server (`/_matrix/identity/v2`
+and `/_twake/identity/v1`) uses the standard flow: an OpenID token
+(`requestOpenIdToken`) exchanged on `/account/register`.
+
+**Endpoints** (ToM, under `/_twake/v1` unless noted):
+
+| Use            | Endpoint                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Contacts       | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
+| Address book   | `/_twake/addressbook` (GET, POST)                                                                                 |
+| Invitations    | `/invite`, `/invite/generate`, `/invite/{id}/status`                                                              |
+| User info      | `/user_info/{userId}` and its visibility                                                                          |
+| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE)                                                                       |
+
+**Matrix must work without ToM.** The Flutter client sets ToM up only when
+`t.server` is present and never lets a ToM failure block Matrix. Same here:
+discovery failure means « no ToM ».
+
+**Not taken: recovery words stored on ToM.** The Flutter client sends the
+recovery key to the ToM server so that the user does not have to keep it. A
+server that holds the recovery key can read the encrypted history, which
+removes what end-to-end encryption promises. D8 forbids it: the recovery key
+stays with the user. If the product wants a server-side recovery, it must be
+a decision of its own, with the key encrypted by something only the user has.
+
+**Next, when a ToM server runs in the test stack** (an image of
+`linagora/tom-server`, to confirm): contacts lookup, user info, invitations,
+each behind a port like the Matrix ones, with a test against the real server.
+Until then no ToM call is written: the endpoints above come from the Flutter
+code, not from a server I could run.
+
+### Found with mute and search against the real Synapse (2026-10-05)
+
+- Sliding sync does not bring the notification rules, so `client.pushRules`
+  is empty and a mute cannot be read nor written. They are fetched the first
+  time a room needs its mute state. **Fetching them inside `startMatrixChat`,
+  before it returned, made the recovery-key verification fail**
+  (`importCrossSigningKeys failed to import the keys`), reproducibly: keep
+  them lazy.
+- The mute rule the SDK writes has the action `dont_notify`, not an empty
+  list: both mean muted.
+- A search reads the history back page by page (at most 20 pages) and matches
+  what the client holds, because only the client can read an encrypted room.
+  It says when it stopped before the end of the history.
+
+### Found with a real ToM server (built from `linagora/ToM-Server`, pinned, 2026-10-05)
+
+No image is published and the `twake-on-matrix` repository holds no ToM
+configuration (its CI runs a plain Synapse). The test stack builds ToM from the
+sources, with Postgres (for Synapse and for ToM) and a mail catcher. What it
+showed:
+
+- ToM **starts and answers** `/_matrix/identity/v2`. Everything else needs more
+  than the stack has:
+  - **An LDAP user directory**: `/_twake/v1/user_info/...` answers
+    `500 Only LDAP userdb is supported`.
+  - **TLS federation**: ToM checks an OpenID token by calling
+    `https://<matrix_server_name>:8448/_matrix/federation/...`, so the
+    identity `register` answers `401 Token rejected` until Synapse serves
+    federation over HTTPS on that name.
+  - `/_twake/addressbook` and `/_twake/recoveryWords` never answer in this
+    setup.
+- So no ToM call (contacts, user info, invitations) is written: it would be
+  tested against nothing. To go on, the stack needs an LDAP server, a name for
+  Synapse that ToM can resolve, and a certificate for it (ToM runs with
+  `NODE_TLS_REJECT_UNAUTHORIZED=0` in its own dev setup), or a real ToM
+  deployment to test against. **Which one Twake runs in production (LDAP, OIDC
+  `issuer`, `features.*`) decides this: I need that configuration.**
+- ToM also serves the **environment config of the client** (`twake_chat`:
+  application name, privacy URL, registration URL, invitations switch, app grid):
+  Twake Chat should read it from ToM instead of hard-coding it.
+
+### Found with encryption, again (2026-10-05)
+
+- **Verifying a device right after it started could fail**
+  (`importCrossSigningKeys failed to import the keys`): the import checks the
+  secrets against the public cross-signing keys, which a just-started device
+  had not downloaded. `saveDeviceVerification` now forces that download first.
+
 ## D12. What the production homeservers say (read 2026-10-05, public GET)
 
 Read from `matrix.linagora.com` and `matrix.twake.app` (the two homeservers of
@@ -88,6 +179,15 @@ The key lives in `e2e/.env` (`OPENROUTER_API_KEY`), untracked and readable by
 its owner only, or in the environment (CI secret). Model:
 `anthropic/claude-sonnet-5.5`.
 
+## D15. No iframe: Twake Space links to Chat (decided, 2026-10-05)
+
+Replaces the iframe of D1 and the `/intents` and `postMessage` of D7. Twake
+Space sends the user to Twake Chat with a normal navigation to a URL that names
+the room (`/rooms/:roomId`); Chat is a full page that signs the user in with
+its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
+Twake Space needs from Chat (unread counts, threads of a channel) is to define
+with its team: without a frame it cannot come from `postMessage`.
+
 ## D16. The Matrix session lives as long as the tab (decided, 2026-10-05; replaced by D72)
 
 Deviates from `twake-react-app` section 8 (tokens in memory only) for the
@@ -111,6 +211,32 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   integration spec that created rooms with the same names for `alice` made
   the e2e tests pick the wrong copy.
 
+## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
+
+- **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
+  at creation) and written to `m.direct`, as every client does. Since D203,
+  in the clear unless asked.
+- **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
+  does in a call, and a history readable by late joiners. A channel created
+  in a space has the join rule `restricted`
+  to the members of that space: they find it in the space and join it without
+  an invitation. A channel outside a space is private (invitation only).
+- **Spaces are not encrypted**, as in Element: a space holds channels, its own
+  timeline (D2a; no longer shown in Chat alone, D170) carries no private
+  conversation.
+- **Broadcast**: `events_default` is raised to moderator (50); only moderators
+  and admins post (D2a; the space room itself is no conversation in Chat
+  alone, D170).
+- Invitations are listed apart from the room list; left rooms disappear from it.
+- A room created by the app lets any member write the state of a call
+  membership and of its bot commands (MSC4332): a bot invited later needs
+  no moderator to announce what it does.
+
+First proposed with channels in clear text; Clément first chose the
+behaviour of Element (channels encrypted), then the clear again (2026-10-06):
+with every channel encrypted, Meet showed nowhere (D-c). A call is now
+encrypted or not by the choice of whoever starts it (D-c), whatever the room.
+
 ## D18. Client environment and profile (found, 2026-10-05)
 
 - ToM exposes no `twake_chat` environment: the Flutter client reads
@@ -122,6 +248,58 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   account menu) only shows a person: nothing edits the profile of the user
   yet, so `matrix_profile_updates_allowed` has nothing to hide; an edit of
   the profile must check it first.
+
+## D19. The tabs share one session; the room list is kept for reloads (decided, 2026-10-05; shared worker 2026-10-07)
+
+- Sliding sync keeps nothing on the device (matrix-js-sdk restores a saved
+  sync only for `/sync`), so a reload showed an empty list until the server
+  answered. The app keeps the last room list (names and counts, never
+  messages) in `localStorage`, per account, shows it until the first sync
+  answers, and forgets it at sign-out.
+- Two tabs of one browser share the device and its IndexedDB keys store; two
+  Rust crypto instances on one store corrupt it. A Web Lock per homeserver
+  (and per account, D373) gives the session to one tab. Another tab says so
+  and offers « Use it here », which steals the lock; the tab that lost it
+  reloads and says the same, as Element does with its « open in another window » screen.
+
+### Every tab shares one client (decided by Clément, 2026-10-07)
+
+One tab only was a reproach: a second tab asked to « Use it here ». The
+Matrix client, its keys store and its search index now run in a shared
+worker (`src/app/matrixWorker.ts`); every tab is a view on it, through
+`src/app/rpc.ts`. The first tab signs in and starts it; the next ones find it
+running and open signed in, without the SSO (`SharedSessionControl.current`).
+
+- The worker holds the Web Lock of the keys store, not the tab. A tab of
+  another build has another worker: it takes the store over by itself and
+  the old tabs reload (D124).
+- The ports cross as they are: every method answers a promise, the
+  `subscribe…` ones their unsubscribe at once. An error keeps its name,
+  message and cloneable fields, not its class: the `instanceof` stay in the
+  adapters, in the worker.
+- Each tab holds a Web Lock of its own as long as it lives: the worker learns
+  so that it closed, drops its subscriptions and leaves the calls it joined.
+  The media of a call stay in the tab (no WebRTC in a worker): one tab per
+  call, joining from a second one replaces the first on LiveKit.
+- The search index keeps a worker of its own, started by the shared worker:
+  on the thread of the sync and the keys, a search took ten times its
+  budget (`openDeviceSearchIndex`).
+- Only the reader's own scrolling (wheel, touch, keys, scroll bar) asks for
+  older messages: the reader put back after a page moved the timeline
+  again once the news of the page crossed the port, and chained pages.
+- The presence sync runs while one tab is visible (`pausedWhileHidden`).
+  Each open tab notifies; the tag of a notice makes the system show it once.
+- Where the browser has no shared worker (Chrome on Android), the page runs
+  its own client, one tab at a time as before.
+- The frame of Twake Space joins the shared worker too (2026-10-08, Clément,
+  found by Quentin's agent): when Space and Chat are same-site (both under
+  `lin-saas.com` on dev), the frame shares the storage and the locks of the
+  tabs, and a client of its own was locked out by any open tab of Chat
+  (« Open in another tab » after 5 s). Cross-site, the browser gives the
+  frame a worker of its own. The worker waits up to 5 s for the keys store
+  in the frame only (`waitMs`): Space replaces the frame when the user opens
+  another space.
+- A soft logout sends every tab back through the SSO at once.
 
 ## D20. Proving identity again goes through the SSO fallback page (decided, 2026-10-05)
 
@@ -342,6 +520,54 @@ Asked by Clément: the settings of Twake Chat Flutter
   server, so a reaction on a message out of the loaded history is not shown.
 - Newest first, 50 at most. A reaction taken back is dropped.
 - Analytics: `activity_reaction_opened`.
+
+## D55. Private read receipts (decided, 2026-10-07)
+
+- **Setting** (SEC-07): a switch in Settings, Security. On, the app sends
+  `m.read.private` in place of `m.read` for the main timeline and for the
+  threads (`saveReadReceipts`): others no longer see when the user read. Off
+  by default. The choice is in the account data
+  (`app.twake.chat.private_receipts`, `{ enabled }`), so it follows the user
+  from device to device.
+- **Unread state is unchanged**: the own receipt is the newer of the public
+  and the private one (`ownReadEventId`), so a room read with a private
+  receipt is not unread. Receipts already sent stay public.
+
+## D56. Resolved threads (decided, 2026-10-07)
+
+- **Convention** (THR-04): a state event `app.twake.chat.thread_resolved`
+  whose state key is the id of the thread root, content `{ resolved: true }`
+  (`false` reopens). Chosen over the room account data (per user, so not
+  shared) and over an annotation or a relation on the root (a reaction shows
+  in Element, a message event outside the loaded window is not found). A state
+  event is always in the room state, whatever the history loaded, and Element
+  ignores a type it does not know. It is in `REQUIRED_STATE`.
+- **Who may**: the default power levels keep state events to moderators. A
+  room the app creates gives this type level 0 (as the call membership), so
+  any member marks a thread resolved. In a room made before, the button shows
+  to the people who may send that state event only (`maySendStateEvent`).
+- **Encrypted rooms**: state events are never encrypted. Only the id of the
+  root and the flag leak; the text of the thread stays encrypted.
+- Shown as a check in the title of the thread panel and on its card in the
+  activity view. Analytics:
+  `thread_resolved_changed`.
+
+## D59. Saved messages (decided, 2026-10-07)
+
+- **Saved messages** (ORG-12): « Save » in the « More actions » menu of a
+  message keeps it for the user alone; the activity view lists them, newest
+  first, under « Saved messages ». A click opens the message (`?event=`); a
+  button on the row forgets it.
+- **Storage**: the account data `app.twake.chat.saved_messages`,
+  `{ messages: [{ roomId, eventId, savedAt }] }`, so that the list follows the
+  user from device to device. 200 at most: saving one more drops the oldest.
+- **Privacy**: the account data is not end-to-end encrypted, so only ids and
+  the time are stored, never text or sender. The excerpt is looked up in the
+  history the client holds (already decrypted, as the mentions of D58). A
+  message out of that history shows « Message not in the history loaded
+  here. », and the click still opens it. Whoever reads the account data
+  learns which messages the user saved, not what they say.
+- Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.
 
 ## D60. Follow and mute a thread (decided, 2026-10-07)
 
@@ -1148,6 +1374,24 @@ of `src/app/theme.ts`).
 
 Proven on the test stack (2026-10-09, `e2e/tests/menu-icons.e2e.ts`): every
 option of the language field has an icon, and the field stays one line high.
+
+## D157. « Copy link » gives the link of the message where it was copied (asked by Quentin, 2026-10-09)
+
+A matrix.to link only redirects to a Matrix client: it did not bring the
+user to the message. Copied from Twake Chat, the link opens the message in
+Twake Chat, `<origin>/rooms/<room>?event=<message>` (`?event=` of D15).
+Sent in a message, such a link opens the message in place, as a matrix.to
+link does (`parsePermalink` with the origin of the app).
+
+- It is no longer a Matrix permalink: Element or a mobile client open it
+  as a web page. Chosen by Quentin: the link follows the app of whoever
+  copies it.
+
+- Copied inside Twake Space, it should open the message in the Chat tab of
+  the space (`/spaces/<space>/chat?event=<message>`, which Twake Space
+  passes to the frame). The frame knows the origin of Twake Space, not the
+  id of the space in its address: until Twake Space gives it, the link is
+  the one of Twake Chat.
 
 ## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and D550, 2026-11-02)
 
@@ -3099,6 +3343,18 @@ with a confirmation).
   (`IconAction`, named « Forget » by its tooltip) beside it.
 - Each archived room is a row with a divider.
 
+## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
+
+- The name a user gives a person in « Edit » (address book of ToM) now shows
+  in the room list, the header and the senders of messages, not only in the
+  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
+  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
+  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
+  name a direct room takes.
+- « Edit » is offered for any direct conversation: a person not in the
+  address book is added to it under that name.
+- Not yet: names inside replies, mentions, reactions and thread summaries.
+
 ## D303. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
 
 Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.
@@ -3869,6 +4125,29 @@ without a button ».
   longer shown, as « Chats in common » shows none.
 - A space with no channel shows no card.
 - The Space landing card lists no channels: nothing changes there.
+## D360. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
+
+Bob, on the « Edit » of a channel: « This screen mixes two types of
+settings. Remove the section that describes the public link. »; Clément
+crossed out the title « Public page », its help and « Change the cover
+image ». Bob also asked that the colour tint the messages and be light;
+Clément settled it: the colour is the one of the public web page only, never
+a colour of the room in Chat, where every room looks the same.
+
+- **Edit**: under the switch « Public web page », one card « Colour of the
+  page », while the room has a public page, for whoever may change the
+  settings. No title, no help, no cover button: a cover set before stays on
+  the page (saving a colour keeps `cover_url`), it is no longer changed
+  from Chat.
+- **Palette**: ToM takes any `#rrggbb` in `accent_color` and has no palette
+  of its own (default `#2b6cb0`). It paints the accent behind the cover, the
+  avatar and the pressed reactions, with white text on them, and as the
+  border of the posts; the text of the posts never sits on it. So the light
+  pastels Bob asked for would be unreadable there: the dots are the colours
+  of the Drive palette on which white text keeps 4.5:1 (8 of 20), as the
+  page shows them. Lighter colours need ToM to draw dark text on them first.
+  The folders keep the whole palette (`ColorDots` takes a `palette`).
+- A colour picked before outside these dots is kept and shows no dot ticked.
 ## D361. The fields of a form in a centred column of 680 px (asked by Swann, decided by Clément, 2026-10-23; updates D340)
 
 - Feedback (Swann): on a large screen « New broadcast » ran its fields and
@@ -4123,6 +4402,19 @@ them from the state events of the main timeline already loaded, and
   on a phone too.
 - The capital of D209 is set on names only (class `capitalised-name`, from
   `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
+## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
+
+Clément: an `.svg` shown only as a download chip. It is now an `image`
+(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
+Media tab show it. A script can hide in an SVG, so the SVG is never what the
+page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
+in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
+revokes that URL at once and keeps a PNG blob (at least 512 px on its long
+side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
+origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
+SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
+PDF: already opened in the viewer by the browser (#655); see the CSP below.
+
 ## D393. Toasts are centred in the main pane, at the size of twake-mui (asked by Clément, 2026-10-26; Notion feedback 2026-10-23 #1; updates D273)
 
 - Tester: « Contact added. » showed centred on the whole window, over the
@@ -6979,7 +7271,7 @@ A message stayed « Not sent » under « The server did not accept the request �
 
 - **Three codes**: a send, a retry or an upload that fails with a matrix-js-sdk `ConnectionError`, or with the SDK's own `AbortError` timeout, is `connection_failed` (instanceof, never the class name: the build minifies names). An error that is neither an answer of the server (`HTTPError`, which `MatrixError` extends) nor a `ConnectionError` never left the browser: `local_failure` (« This browser could not send the message. Reload the page. », in the seven languages, never the word server). An answer of the server, a refusal with a status or a bare 502, stays `request_failed`; `M_TOO_LARGE` / 413 stays `too_large`, a cancelled upload `cancelled`. One function decides it (`sendFailureReason`), used by `#send`, `saveResend` and `saveAttachment`. Deleting a message and reporting one (`saveRedaction`, `saveReport`) keep `request_failed` alone: neither goes through the encryption check that failed here.
 - A message left « Not sent » does not survive a reload; the sentence still does not say to copy it first (Clément, 2026-11-21).
-- **Error reporting**: a text send is reported once by the SDK log (`quietLogger`, D723), nothing added. The cause of a plain error is now its class name (`errorClass`, when it has the shape of an identifier), never its message; this holds for every error the SDK logs, not sends alone, and `errorClass` is part of the Sentry fingerprint, so issues that had no cause regroup by class. An attachment failure reported nothing; its upload step now goes through the same sink (`Error sending attachment`, in `sendAttachment`), by codes alone, nothing when the user cancelled; its event step is the SDK's own report, never doubled.
+- **Error reporting**: a text send is reported once by the SDK log (`quietLogger`, D723), nothing added. The cause of a plain error is now its class name (`errorClass`, when it has the shape of an identifier), never its message; this holds for every error the SDK logs, not sends alone, and `errorClass` is part of the Sentry fingerprint, so issues that had no cause regroup by class. An attachment failure reported nothing; its upload step now goes through the same sink (`Error sending attachment`, in `sendAttachment`), by codes alone, nothing when the user cancelled; its event step is the SDK's own report, never doubled. Since 2026-12-14 an upload lost to the network (`connection_failed`) is a warning, a breadcrumb in Sentry, no issue: there is nothing to fix in the app (TWAKE-CHAT-33).
 - `src/adapters/matrix/sendFailureReason.ts`, `quietLogger.ts`, `MatrixMessageSender.ts`, `matrixAttachments.ts`, `ports/ChatRepository.ts`, `src/app/session.tsx`, `src/locales/*.json`; specs `sendFailureReason.spec.ts`, `locales/sendLocalFailure.spec.ts`, `locales/sendConnectionFailed.spec.ts`, `app/session.spec.tsx`.
 
 ## D777. A space row tells the time of its most recent room (asked by Clément, 2026-11-21; updates D190)
@@ -8160,3 +8452,357 @@ once on the fade, which reads as a cut.
   specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## D466. Presence dot on the avatar, status · presence on the subtitle (Clément, 2026-10-28; updates D54)
+
+Where a person is shown, the presence is a dot at the bottom right of the
+avatar (`ds/PresenceBadge`, 10 px, 12 above 40 px, 2 px ring in the paper
+colour, `aria-hidden`): green online, amber away (Matrix presence
+`unavailable`, `PresenceState.isAway`), no dot offline. The subtitle of a
+direct message is `status · presence` (`ds/StatusLine`): the status cuts with
+an ellipsis first (whole text in a tip), the presence never; « is typing »
+replaces the line. The dot cross-fades in 150 ms, the typing swap fades in
+150 ms, nothing on first render or under reduced motion. The dot shows in the
+header, the room list (direct rooms), contacts, members, the info panel and
+the profile; Compact keeps the dot and drops the presence text of contact
+rows. Contact rows show no status: it would double the presence reads of a
+long list.
+
+## D488. Toasts are the twake-mui Snackbar, untouched; a composer error is a banner at the top (Clément, 2026-10-29; reverses D393)
+
+- Clément: an error of the composer (« Twake Assistant could not rewrite the message », Drive, voice) sat as an Alert between the conversation and the composer, « cette banner devrait être en haut comme les autres »; « dans les toast de l'app il faut utiliser ceux du design system twake mui et ne pas override le style »; « les toast gardent cette position en bas et les banner sont en haut et les banners peuvent être oranges ou vertes, ce sont deux choses différentes ».
+- A toast is the twake-mui `Snackbar` with its `message` and `action`, nothing else: grey, bottom centre of the window where twake-mui puts it, no Alert inside it, no `sx`. `ds/PaneSnackbar` goes (reverses D393). Its close button is `ui/ToastClose`.
+- A banner is an `Alert` (orange or green) at the top of the conversation. The error of the composer, in a room or a thread, is such a banner, under the call banner, until closed.
+
+## D642. A badge says what it counts: blue for unread, red for what targets the user (asked by Clément, 2026-11-09; reverses the all-blue of D615 for mentions and the bell)
+
+The team preferred blue badges; on the bottom bar a blue count sat on the blue of the current tab, and the bell is blue too. Two previews followed: this one, and a WhatsApp-like one (all blue, the Chat tab counting conversations), judged a bit too funky by a colleague for the first and set aside by Clément for the second.
+
+- **Blue** (`primary.main`): unread counts, on a room row, a folded section or space and the Chat tab (still a count of messages); the dot of « Marked as unread » (D615).
+- **Red** (`error.main`): what targets the user: the « @ » of a mention wherever it shows, and the count of the bell. `UnreadBadge` takes `isAlert`, `hasMention` by default.
+- **Grey**: a muted room, a mention included (D187). The count of the title of the Activity stays as D224.
+- **Ring**: a badge on an icon (the bell, the bottom bar) has a 2 px ring of `background.paper` that detaches it from the icon; a row of the list has none (D601).
+- Unchanged: the current tab of the bottom bar, its filled grey icon on a grey pill (D615).
+- Risk: `isDot` with `isAlert` would draw a red dot; no caller does so today.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `e2e/tests/badge-colours.e2e.ts`.
+
+## D894. Verify with the Security Phrase, and close the banner of an unverified device (reported by a tester of ng, 2026-12-04)
+
+A tester could not verify a device with what they had, and could not close the
+warning banner. On ng every failure of the last 30 days was `invalid_key`:
+the phrase of Element was refused, only the base58 recovery key was read.
+
+- **Key or phrase**: `normalizeKeyOrPhrase` reads 48 base58 characters (spaces removed) as a recovery key; anything else is a Security Phrase, trimmed only. The adapter derives the key of a phrase from the `m.pbkdf2` `passphrase` of the default secret storage key, as the Matrix spec defines it (Client-Server API, « Secret storage », key passphrase); another algorithm, or no passphrase, is `invalid_key`.
+- **Banner**: the warning of an unverified device has « Dismiss »; closed, it stays closed for that account on this device (`STORAGE_KEYS.verifyBannerDismissed`). The banner that shows a new recovery key to keep never closes.
+- **Settings › Security**: « Verify this device » while the device is not verified and the account has a key backup or a secret storage, so that the closed banner never takes away the way to verify.
+- **Matrix spec** (D418): follows it, no custom name on the server; the closed banner is a local browser key.
+- `src/domain/encryption.ts`, `src/adapters/matrix/MatrixEncryption.ts`, `src/ui/SecurityBanner.tsx`, `src/ui/SecuritySettings.tsx`.
+
+## D895. A Broadcast stays read-only when the server rewrites its power levels (reported by Zoé Bellot, 2026-12-04; keeps D90)
+
+On matrix.linagora.com a new Broadcast came back with `users_default` 10 and
+`events_default` 10: the server replaces the `power_level_content_override` of
+`createRoom`, so every member could post (#test-3:linagora.com).
+
+- **Now**: after creating a Broadcast or a broadcast channel, the app reads the stored `m.room.power_levels` and, when a member at `users_default` could post, sends them again with `events_default` above `users_default` (at least 50), every other key kept. Best effort: the room exists, a failure never fails the creation.
+- **Directory** (D516): « In directory » shows only when the user may send `m.room.canonical_alias`, the level Synapse asks to change the listing. A 403 on `PUT /directory/list/room` is `listing_refused` (the server's publication rules); the switch hides and the alert says the server does not list rooms. The join rule asked in the same change is still saved.
+- **Labels**: where members cannot post, a plain member reads « Read only », not « Member », in « Assign roles », the profile and the ownership dialog.
+- **Matrix spec** (D418): spec endpoints only (`m.room.power_levels`, room directory visibility). The spec gives no way to know the publication rules beforehand: the switch hides after the first refusal, for the time of the edit view.
+- **Risk**: a server that also forbids the second power-levels event leaves the room open to posting, silently.
+- `src/adapters/matrix/roomCreation.ts`, `roomAccess.ts`, `roomPermissions.ts`, `src/domain/roomManagement.ts`, `src/ui/RoomEditPanel.tsx`.
+
+## D900. The header of Twake Space folds once the conversation leaves its top (decided, 2026-12-08; issue #1616)
+
+On a phone Twake Space folds the header of a space to one line once its
+content has scrolled. Chat scrolls in its frame, so it tells Space
+(`twake-embed:scroll`, `@linagora/twake-embed` 3.8.0).
+
+- **Rule**: the conversation is scrolled whenever it is not at its oldest
+  loaded message. One that opens at its bottom with history above folds the
+  header at once; one that fits keeps it unfolded.
+- **Not chosen**: folding only once the reader moves up from the latest
+  message, which keeps the full header on every long conversation.
+- **How**: `watchScroll` on the timeline, whose `scrollTop` says it (the list
+  is not reversed). Only the conversation of a room reports; the other views
+  leave the header unfolded.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- `src/app/twakeSpace.ts`, `src/ui/useTimelineHistory.ts`.
+
+## D919. With avatars or names under the messages, no read ticks at all (asked by Clément, 2026-12-10; updates D470)
+
+With the avatars style, an older own message kept its blue double tick while the avatars of the readers sat under a later one, some readers missing: two signals that disagreed. When « Read receipts under messages » is Avatars or Names, no own message or album shows a tick, sent or read; the readers under the messages say who read, as on Messenger. The clock of a message being sent stays. Ticks only (the default) keeps its ticks and colours. The ticks of the room list do not change.
+
+- All on the left (reverses the rule of PR #1613, 2026-12-08): the tick of an own message stands right after its text, as the marks, no longer on a line under the message; it shared that line with the avatars, which no longer show beside a tick. A message with no text (an attachment alone) keeps its tick under the attachment. The seen avatars stay under the message.
+- **Matrix spec** (D418): not concerned, the same `m.read` receipts. **Risk**: with avatars or names, a sent message nobody read shows no mark once its clock goes.
+
+## D929. The feedback button sits in the top bar instead of floating (asked by Clément, 2026-12-09; reverses D40 and D848 on the place of the button)
+
+- **Why**: the draggable round button floated over the conversation and fought the composer and the « @ » and « ↓ » buttons (D848).
+- **What**: it is an icon button of the top bar, before Help: `slots.right` of `TwakeBar` (`PlatformBar`) and the `feedback` prop of `ds/AppBar` (`LocalAppBar`). Only when the feedback service is enabled (`getFeedbackService`), never on an embed route. No drag, no stored place, no bottom offset (D848 no longer applies).
+- **Dependency**: `FeedbackBarButton` of `@linagora/twake-feedback` 2.x, which no longer exports `FeedbackButton`.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/FeedbackButton.tsx`, `src/ui/AppFrame.tsx`, `src/ds/AppBar/AppBar.tsx`; specs beside them, `e2e/tests/feedback.e2e.ts` (nightly).
+
+## D910. The room header floats over the conversation, and the pins sit in its line (decided in the feedback room, 2026-12-09; reverses the pinned banner « A3 » of 2026-11-28 in a room)
+
+Clément proposed the header of WhatsApp (mockups:
+https://claude.ai/artifact/CJ64M7rCV31KqPMa1EbZKG). In the feedback room,
+Taisiya picked the pins in the header line, Swann agreed for laptops and
+asked for the pin icon alone on a small screen, with no preview.
+
+- **Header** (a room, outside Twake Space and outside its call): no band, no
+  border; it floats over the conversation (`ds/FloatingTop`, measured by a
+  `ResizeObserver`), the notice bar, the ongoing call, the problem and the
+  search of the room with it. Its empty parts let the pointer through to the
+  messages.
+- **Fade** (Swann; removed by D913): the list is masked (`ds/Timeline/underHeader.ts`):
+  transparent under the floating block, then 16 px of fade. A mask, not a
+  colour, so it follows light, dark, a custom colour or a wallpaper, and a
+  message never shows under the header content.
+- **Actions** in one pill (`ds/PaneHeader/ActionPill`), in a call too.
+- **Pins** (from `md` up): a pill in the header line, before the actions
+  (`ds/PinnedPill`, `ui/PinnedChip`): pin icon, first line of the shown pin
+  on one line with an ellipsis, « 1/5 » with several, the wheel browses
+  them; a click opens the pane of them all. Below `md`: a pin button first
+  in the actions pill, no preview. Hidden in the room's call, as the banner
+  was. The title keeps priority: the pill shrinks first.
+- **Unchanged**: the windows of threads keep their pinned banner; inside
+  Twake Space the header floats as before (D135); during a call the header
+  keeps its band (the stage is under it).
+- **Not decided**: a « New » badge on a pin not seen yet; an A/B of banner
+  against no banner.
+- **Deviation**: the design principles put the pinned message under the
+  notice bar; this moves it into the header line.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- **Risk**: the pins lose the second line of the banner; the pane keeps them
+  all. Between 900 and 1199 px the floating info pane (D220) covers the end
+  of the header, as it covered it before.
+- `src/ui/ChatPane.tsx`, `ChatPaneTop.tsx`, `ChatPaneHeader.tsx`,
+  `PinnedChip.tsx`, `shownPin.tsx`, `useFloatingHeader.ts`,
+  `src/ds/FloatingTop/`, `PinnedPill/`, `PaneHeader/`, `Timeline/`; specs
+  in `src/ui/ChatPane.floatingHeader.spec.tsx`,
+  `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## Dxxx. In « All on the left », the hover toolbar holds the right edge of the content column (asked by Clément, 2026-12-11)
+
+- **Why**: the toolbar of a flat row (quick reactions, Reply, « … ») stood at the right edge of the whole row: on a wide screen, about 1000 px from a short message.
+- **Options**: the right edge of the row (Slack, Element: stable, far), the right edge of the content column (stable, closer), right after the text (closest, but it moves from one message to the next). Clément chose the column.
+- **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.
+
+## D940. The Drive picker waits 60 s before it gives up (2026-12-15; updates D760)
+
+- **What**: the picker of Drive (`TwakeDrivePicker`) is given up as `intent-timeout` 60 s after the click, no longer 30 s. Mail, Calendar and Tasks keep 30 s.
+- **Why**: Sentry TWAKE-CHAT-2P (19 events, 5 users since 2026-11-26): the stack answers the intent (`POST /intents` 200), but Drive's frame sends no `readyToUse` within 30 s on slow links (users in Vietnam, an Android phone).
+- **Risk**: on a stack that really fails, the skeleton shows 30 s longer before the toast. The close button of the dialog stays shown meanwhile.
+- **Matrix spec** (D418): not concerned.
+
+## D939. Twake Assistant summarises a picked period (2026-12-15; updates D933)
+
+- « Summarize › » in the header « … » menu offers periods (since my last read, today, 7 or 30 days, custom local days). A pick opens the pane of D933 on them; only a chip click sends them.
+- A choice is a submenu, a form a dialog: never inside a menu.
+- Past 20 pages or 40,000 characters, only the newest part counts. Upgrade: `/timestamp_to_event` (MSC3030).
+
+## D5. Analytics (decided, 2026-10-05)
+
+PostHog on every Twake app, every user action tracked, self-hosted in the EU,
+consent first. See the `twake-react-app` skill, section 12.
+
+## D8. End-to-end encryption and calls (proposed, 2026-10-05)
+
+- **E2EE**: invisible by default. The device is verified at sign-in through
+  one path (recovery key or another device), never a fake success, and a
+  message that cannot be decrypted says why and offers to ask for the key
+  again. Aim: none of the first three complaints about Element.
+- **Calls**: started from the header buttons of Twake Space. Twake Chat shows
+  the call in its own area; a pre-call screen asks only whether the call is
+  encrypted (D-c), the microphone is asked for once the call shows, the
+  camera on demand (Clément, 2026-10-06). During a call the video comes
+  first: the conversation goes to a column on its right and the room list
+  folds by itself, back on demand and after the call.
+  After the messaging is solid.
+
+## D10. Synapse and the identity provider are local (decided, 2026-10-05)
+
+No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
+(the identity provider), so the SSO sign-in of D4 is tested for real
+(`twake-react-app` section 11).
+
+### Found against the real Synapse (1.162, 2026-10-05)
+
+- The identity provider id of the SSO is `oidc-twake`: Synapse prefixes the
+  `idp_id` of its configuration with `oidc-`.
+- Simplified Sliding Sync (MSC4186) is there, but Synapse sends no
+  notification count with it: `notification_count` and `highlight_count` are
+  always 0 (its source says notifications can only be right on the client,
+  because of encrypted rooms). Twake Chat therefore computes every unread count
+  itself, from the read receipts and the messages it holds.
+
+### Found with encryption against the real Synapse (2026-10-05)
+
+- **A client sent in clear text in an encrypted room.** A room appears in
+  sliding sync before its state, and `m.room.encryption` was not even asked
+  for. Now the state is requested (`m.room.encryption`, members `$ME` and
+  `$LAZY`, history visibility, join rules, tombstone), and `saveMessage`
+  refuses (`room_not_ready`) until the state of the room has arrived.
+- **`isVerified()` is true for any device that looks at itself**
+  (`localVerified`). A device is verified only when signed by the identity of
+  the user (`crossSigningVerified`): that is what `DeviceSecurity` reports, so
+  the screen never shows a success the encryption did not confirm (D8).
+- **The recovery key flow works**: a second device of the same user, started
+  after the first one left, cannot read the message (`missing_keys`), refuses a
+  key that is not the account's (`invalid_key`), and reads the history once the
+  right key is entered.
+
+## D1. Twake Chat is the chat area of Twake Space, nothing around it (decided, 2026-10-05)
+
+Twake Chat is the central area of the Chat tab of Twake Space: message list,
+composer, info panel. The app bar, the Space sidebar, the global search, the
+tabs and the call buttons of the header belong to Twake Space. Twake Chat is
+embedded in an iframe, and shows one room at a time. See `AGENTS.md`.
+
+## D2. A Matrix Space is also a channel (decided, 2026-10-05; in Chat alone a space is no conversation since D170)
+
+In Twake Space, a space is associated with several apps (Feed, Chat, Files,
+Tasks, Agenda, Mail, Contact). The Chat tab of a space is the channel of that
+space.
+
+- **B2B Admin Panel** is a Matrix Space **and** a channel.
+- **Child project 1** and **Child project 2** are channels inside the Matrix
+  Space B2B Admin Panel.
+
+So a space can carry messages. The domain does not treat "space" and "channel"
+as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
+says who can post in it.
+
+### D2b. A child project is a sub-space (decided, 2026-10-05)
+
+The mockups offer "Add subspace" under a space, and each child project has its
+own apps, so I model it as a sub-space (`m.space.child` of the parent) that is
+also a channel. A plain room without apps inside a space is a channel too,
+without being a space.
+
+The room list shows it as a tree (2026-10-06, `domain/spaceTree.ts`): each
+channel and sub-space under its space, indented, a chevron that folds a space
+(remembered on the device), and « Add subspace » under each top space. A room
+in two spaces goes under the first one listed; a room whose space the user is
+not in stays among the channels.
+
+## D930. A fade instead of the blur under the header, and the composer floats at every width (asked by the designer, 2026-12-11, mockup « Chat header fade »; replaces the blur of D916, updates D906 and D927; updated 2026-12-14)
+
+Swann's mockup (https://claude.ai/artifact/TC5Nw5uPqtG9onWWnELC5y): a fade is softer to the eye than the blur glass and easier to reuse elsewhere.
+
+- **Top**: no blur layer in `FloatingTop`. The timeline is masked, and its messages fade progressively behind the header: from the foot of the header, transparent 40 px above, 5 % at 24 px above, 15 % at 8 px above, opaque 8 px below (16, 32, 48 and 64 px under the 56 px header; Swann, 2026-12-13, tuned in the browser; was transparent down to the foot and opaque 48 px below). The stops follow the header height, so Compact fades the same. At every width, a phone too (Swann, 2026-12-11). The glass of the action pills stays (D914).
+- **Bottom**: in the `new` layout the composer floats over the conversation at every width (was below 769 px only, D906). From 769 px up it is a card 16 px from the sides and the bottom, 8 px in Compact (Clément, 2026-12-14; was 32 px and 24 px at every density), rounded 24 px, set apart by its border alone, without a shadow (Swann, 2026-12-13); its side strips let the pointer through. The conversation runs to the bottom of the page under it and fades on the last 40 px. At the bottom of the conversation nothing fades. The room under the thread windows (D785) already counts the composer, so the larger of the two applies to the last message and the round buttons, never the sum.
+- **Phone**: the field is rounded 28 px when collapsed and 22 px when open (was 28 px in both, D927), with the same easing.
+- The classic layout keeps D564.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: a CSS mask over a long list costs a composite layer on low-end devices; the blur cost more.
+- `src/ds/Timeline/Timeline.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/Composer/FloatingComposer.tsx`, `Composer.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Timeline.spec.tsx`, `FloatingComposer.spec.tsx`, `Composer.mobile.spec.tsx`, `ChatPane.floatingHeader.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `floating-composer.e2e.ts`, `floating-room-header.e2e.ts`, `timeline-edge-fade.e2e.ts`, `mobile-composer-states.e2e.ts` (nightly).
+
+## D936. The reactions of an album caption show under the bubble (asked by Clément, 2026-12-15; updates D89)
+
+- The caption of an album is the body of its last image (D89): a reaction to the caption is a reaction to that image.
+- With a caption, the chips of the last image show under the bubble, where the user expects them for a text, not on its tile. The other tiles keep theirs; without a caption nothing changes.
+- `src/ui/ImageAlbum.tsx`, `reactionChips`.
+
+## D951. The assistant icon plays on mouse hover only; the mic is centred on a one-row Compact field (asked by Clément, 2026-12-16; updates PR #1734, D948)
+
+- **Why**: the icon moved when it appeared, and on touch screens a tap played it; the round button of the Compact composer sat 1 px low against the one-row pill.
+- **What**: `AssistantIcon` rests on its first frame (no autoplay) and plays on `pointerenter` only for `pointerType === 'mouse'`, never with reduced motion. In Compact, the row of « + », field and microphone / Send is centred while the field has one row and stays at the bottom once it has more (`isTall`); Modern unchanged.
+- **Risk**: a line that only wraps softly grows the field without `isTall`, so the buttons stay centred until a line break.
+- **Matrix spec** (D418): not concerned.
+- The panel button of the header and « Summarize » of the menu draw it too; ESLint forbids importing `Ai` and `Assistant` of twake-icons.
+- `src/ds/AssistantIcon/AssistantIcon.tsx`, `src/ds/Composer/Composer.tsx`; specs `AssistantIcon.spec.tsx`; e2e `composer-style.e2e.ts`.
+
+## D65. An e-mail from a profile, in a compose window of Chat (decided, 2026-10-07; plan)
+
+« Send an e-mail » on a profile opens Twake Mail with a new message to that
+person. Today in a new tab (`TWAKE_MAIL_URL` + `/mailto/?uri=`); next, in a
+compose window at the bottom right, as Gmail does, once the React rework of
+Twake Mail serves it.
+
+- A feature of Twake Chat only. Twake Space does not take part: no intent of
+  Space, no message of `@linagora/twake-embed` towards the Space page.
+- Inside Twake Space (`/embed/`), the button keeps opening a new tab.
+- Standalone, Chat draws the window: Twake Mail in a frame on a compose
+  route without its chrome, given the address (to, subject, body) once
+  ready; the draft is saved in Drafts by Mail, so closing the window loses
+  nothing. One window at a time; full screen on a phone.
+- When Mail does not answer, the new tab stays the way.
+- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`; Mail allows the
+  origin of Chat in `frame-ancestors` and signs in inside the frame.
+
+Update (2026-10-07, Quentin): no compose route framed by Chat, no window
+drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
+(twake-mail-frontend `docs/cozy-intents.md`), as Drive serves its picker
+(D36); the embed of Mail stays for Twake Space.
+
+- The stack of the workplace (`TWAKE_DRIVE_URL`, the token of the Twake SSO
+  exchanged as for Drive) creates the intent and sends it to Twake Mail,
+  shown with cozy-interapp in a dialog of Chat (the one of the Drive
+  picker), kept over every screen.
+- Data `{ to }`; Mail answers sent, kept as a draft, or cancelled, said in a
+  snackbar. Mail draws its own title and close button: the dialog draws
+  none. For the Drive picker, the dialog shows its close button while
+  Drive loads, on an error, or on `showCross` (until `hideCross`); once
+  ready, Drive keeps its own. Both take 900 × 800, or the size the service
+  asks for (`resize`), within the screen.
+- A tab as before inside Twake Space, without the Twake SSO in the page,
+  without the stack or without `TWAKE_MAIL_URL`; when the intent fails, a
+  snackbar with a link to Twake Mail.
+- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`, the origin of
+  the `mailng.embedded-app-url` flag of the stack. Mail lets any page frame
+  `/intents` and checks the client itself: the handshake with the origin the
+  stack gives and, once linagora/cozy-stack#4978 (open) is merged, the
+  `frameAncestors` of the intent; the `frame-ancestors 'none'` of Chat keeps
+  another page from framing it around the composer.
+- A click beside the dialog or Escape close it until Mail shows, and do
+  nothing once it does (`hideCross`); when Mail does not show within 30 s (no flag, page in
+  error), the dialog closes on the snackbar with a link to Twake Mail.
+
+## D941. The selection of messages takes the place of the room header (asked by Clément, 2026-12-15; updates D183)
+
+- **Before**: a dark band at the top of the timeline, under the glass header (D914), which covered it.
+- **Now**: in a room, the header shows the selection instead of the room: the cross and the count on the left, the actions (Forward, Download, Copy, Pin, Delete) in the glass pill on the right, as icons with a tooltip below `md`. One layer, the same height: nothing overlaps, nothing jumps. Escape or the cross brings the room back.
+- **Unchanged**: the thread window and the room list keep the band (`ds/SelectionBar`): neither has a floating header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/SelectionBar/SelectionHeader.tsx`, `PaneHeader` `bar`, `src/ui/MessageSelectionBar.tsx` `inHeader`.
+
+## D943. The meeting card is drawn without a bubble; the room panel keeps its date tile (Bob and Clément, 2026-12-15; updates D769)
+
+Bob's feedback, with the Figma frame « Eventcardinvitation » (file uLw3iWnOEGaRlJnfPz4Pv0, node 44390:12286). Clément: every piece of information shown today stays, only its look follows the design.
+
+- **No bubble**: a message with a meeting is drawn as a jumbo emoji is (D226): bubble transparent, no shadow, no tail (`isBubbleless` of `MessageBubble`, same path, text size unchanged). The card keeps its own surface; time and status stay under it, on the right. This reverses « the bubble is its surface » of D769.
+- **Card**: white, 12 px radius; header band tinted with the warning orange; date icon 50 px, a white rounded square whose top third is an orange band with the month in white, the day under it; « See in your Calendar » in the primary colour. Title, date, zone, participants, Join, copy and answers stay.
+- **Orange of the band**: `palette.warning.main` of the theme, the month in `palette.warning.contrastText` (D245: no raw hex); Figma's `#f67e35` is the nearest, not the same.
+- **Room panel**: each row keeps its date tile, now in the card's new look (orange band, month in white, day below; Clément, 2026-12-16); the date and hours text stays as it was, for a series too, with no recurrence label (a room may hold several series, daily or weekly).
+
+## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
+
+- **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.
+- **Now**: the job `test` runs `jest --shard=N/8` on eight runners beside `check`, which keeps the rest. The image waits for both. The limit of both jobs is 20 minutes.
+- **Unchanged**: every spec file runs, once. A pull request still runs the lint alone (D412).
+- **Risk**: nine runners at once, shared with the other repositories.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
+
+## D911. The typecheck runs on a GitHub runner (asked by Clément, 2026-12-09; updates D881)
+
+- **Was**: `npm run typecheck` ran in `check`, on a `linagora` runner (2 GiB in all, heap capped at 1536 MB). On 2026-12-09 `tsc` ran out of heap there (it needs about 1.55 GB): no image, no deploy.
+- **Now**: a job `typecheck` runs it on `ubuntu-latest` (16 GB, free for a public repository); the image waits for it too. Still nightly, by hand or for a tag, never on a pull request (D411).
+- **Why not more heap**: no more memory on `linagora` (Romain, 2026-10-27), and a heap near 2 GiB gets the runner's process killed (exit 137).
+- **Risk**: depends on GitHub-hosted runners, and on the repository staying public.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
+
+## D935. A pull request also runs the typecheck and the size budgets (asked by Clément, 2026-12-15; updates D412, D922)
+
+A type error and a budget over its limit were found only at night and held `main` red (#1684, 9c68821d) while D922 kept them off pull requests.
+
+- **Now**: the `typecheck` job of `ci.yml` runs on a pull request too, and a `budget` job builds and checks the budgets there; both on a GitHub runner (D911): the 2 GiB `linagora` runners cannot hold tsc or the build.
+- **Unchanged**: the specs of a pull request (D922); the lint (D884); the image at night, by hand and for a tag (D411).
+- **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.

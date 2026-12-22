@@ -1,10 +1,3 @@
-// The account of the side service is invited when a call starts (Clément,
-// 2026-12-10): Meet announces recordings, transcripts and summaries to the
-// twake-chat-side-service, which posts their link in the call thread as its own
-// account, and only where it is a member. Bob stands for that account, named
-// in `side_service.user_id` of the well-known. Alice starts a call in a room:
-// Bob is invited, once. Written for the nightly run (D616): never run on a
-// pull request, by hand or locally.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -36,8 +29,7 @@ async function membershipOf(roomId: string): Promise<unknown> {
 test(
   'starting a call invites the account of the side service to the room',
   { timeout: 300_000 },
-  async fixtures => {
-    const { app, browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const wellKnown = (await (await fetch(WELL_KNOWN)).json()) as Record<
       string,
       Record<string, unknown>
@@ -62,10 +54,9 @@ test(
       `Side service ${String(Date.now())}`,
       'Recordings go to the thread'
     )
-    await signedIn(fixtures)
+    await signedIn({ app, browser, screen })
     await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
-    // Nothing before the call
     expect(await membershipOf(roomId)).not.toBe('invite')
 
     await screen.getByTestId('start-call').click({ timeout: 60_000 })
@@ -74,7 +65,6 @@ test(
       timeout: 60_000
     })
 
-    // Invited (or joined at once: another test runs bob in the app)
     await expect
       .poll(
         async () =>
@@ -84,7 +74,6 @@ test(
         }
       )
       .toBe(true)
-    // It is no person of the conversation: no line « invited » in the history
     await expect(
       screen.getByTestId('room-line').filter({ hasText: SIDE_SERVICE })
     ).toHaveCount(0)

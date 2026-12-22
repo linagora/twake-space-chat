@@ -2,14 +2,6 @@ import { MatrixError, createClient } from 'matrix-js-sdk'
 
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 
-// Issue #1204: the server refuses an invitation for a reason the user can
-// read, not a bare « forbidden ». Synapse's two refusals, both HTTP 403:
-//  - FederationDeniedError (synapse/api/errors.py): errcode M_FORBIDDEN, error
-//    « Federation denied with <server>. » (the other server is not on the
-//    federation whitelist);
-//  - an invite refused by the invitee's filter: errcode M_INVITE_BLOCKED
-//    (Matrix spec, 403, « You are not permitted to invite this user. »).
-
 function invite(error: MatrixError): Promise<unknown> {
   const fake = createClient({
     baseUrl: 'https://matrix.twake.app',

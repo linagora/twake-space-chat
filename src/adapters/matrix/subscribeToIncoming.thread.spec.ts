@@ -30,7 +30,6 @@ const message = (
     room_id: ROOM_ID,
     sender,
     type: EventType.RoomMessage,
-    // Live news: older than the start, a message is history
     origin_server_ts: Date.now(),
     content: {
       msgtype: 'm.text',
@@ -41,10 +40,6 @@ const message = (
     }
   })
 
-/**
- * The root of a thread as the server sends it with /event (MSC3440): an old
- * message, with the summary of its thread bundled in `unsigned`.
- */
 const fetchedRoot = (
   sender: string,
   currentUserParticipated: boolean,
@@ -63,14 +58,9 @@ const fetchedRoot = (
   }
 })
 
-/** Lets the SDK fetch the root and the client decide, a bounded time. */
 const settle = (): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, 50))
 
-/**
- * A room of a client with threads, as sliding sync builds it, and the
- * notices that reach the listener.
- */
 const setup = (
   prefs: ReadonlyMap<string, ThreadPref> = new Map()
 ): {
@@ -82,11 +72,8 @@ const setup = (
     baseUrl: 'https://matrix.twake.app',
     userId: ME
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const room = new Room(ROOM_ID, client, ME)
-  // What SlidingSyncSdk.createRoom does for every room (sliding-sync-sdk.js):
-  // the client re-emits the timeline events of the room
   client.reEmitter.reEmit(room, [RoomEvent.Timeline])
   const notices: IncomingNotice[] = []
   subscribeToIncoming(
@@ -97,7 +84,6 @@ const setup = (
   )
   return {
     client,
-    // One sync response at a time, as the server sends them
     arrive: async (...events) => {
       for (const event of events) {
         await room.addLiveEvents([event], { addToState: false })
@@ -106,10 +92,6 @@ const setup = (
     noticesOf: eventId => notices.filter(notice => notice.messageId === eventId)
   }
 }
-
-// The badge counts a thread reply only in a thread the user follows (D60):
-// the notification and its sound tell the same replies, so the notice says
-// whether the thread is followed
 
 describe('subscribeToIncoming, a reply in a thread', () => {
   it('tells a reply in a thread once', async () => {
@@ -212,8 +194,6 @@ describe('subscribeToIncoming, a reply in a thread', () => {
     expect(noticesOf('$main')[0]).not.toHaveProperty('thread')
   })
 
-  // Without threads on the server the SDK never fetches a root: nothing to
-  // wait for
   it('tells a reply at once when the server has no threads, even without its root', async () => {
     const { arrive, noticesOf } = setup()
 
@@ -227,8 +207,6 @@ describe('subscribeToIncoming, a reply in a thread', () => {
   })
 })
 
-// Synapse has threads: the SDK takes another branch to add a reply, and
-// fetches the root and the first page of a new thread
 describe('subscribeToIncoming, a reply in a thread, on a server with threads', () => {
   beforeAll(() => {
     Thread.hasServerSideSupport = FeatureSupport.Stable
@@ -255,10 +233,6 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
     ])
   })
 
-  // After a reload, sliding sync brings the last 20 events of a room: neither
-  // the root nor the earlier reply of the user may be there. The SDK makes the
-  // thread on the fly and fetches its root after the reply is told; the root
-  // bundles whether the user took part
   it('marks a reply as followed when the root, fetched after a reload, says the user took part', async () => {
     const { client, arrive, noticesOf } = setup()
     const reply = message('$reply', BOB, ROOT)
@@ -295,8 +269,6 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
     ])
   })
 
-  // The root held by the room says who started the thread: a slow /event of
-  // the server must not delay the notice
   it('tells a reply at once when the room holds the root of its thread, however slow the server', async () => {
     const { client, arrive, noticesOf } = setup()
     jest
@@ -341,7 +313,6 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
     jest
       .spyOn(client, 'fetchRoomEvent')
       .mockRejectedValue(new Error('M_NOT_FOUND'))
-    // The SDK logs the failure and goes on
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
     jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
 

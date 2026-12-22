@@ -6,10 +6,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { FileNameCut, MiddleCut } from './MiddleCut'
 
-// D632: one line, cut in its middle, the end always whole. FileChip (the end
-// of a file name and its size) and CallStage (the status after a name) depend
-// on it: the two lines of a Matrix id in the members (issue #1205) are a rule
-// of that list alone and must leave this one as it is.
 describe('MiddleCut', () => {
   const draw = (): { start: HTMLElement; end: HTMLElement } => {
     renderWithTheme(
@@ -56,12 +52,6 @@ describe('MiddleCut', () => {
   })
 })
 
-// Measured in Chromium: the two spans are flex items, so made blocks. A
-// button around them was named « n otes.txt » and its innerText, read by the
-// e2e runner, was « n\notes.txt ». jsdom makes no block of a flex item, so
-// what a person gets is judged here by the DOM: the whole name, and the size
-// after it, is one text in one element open to assistive technology, and the
-// two drawn pieces are hidden from it.
 describe('FileNameCut, read whole', () => {
   const NAME = 'IMG_0042.HEIC'
   const SIZE = ' · 4.2 MB'

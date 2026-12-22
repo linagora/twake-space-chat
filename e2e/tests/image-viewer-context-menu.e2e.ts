@@ -1,6 +1,3 @@
-// A right click on the image of the full-screen viewer keeps the menu of the
-// browser, so that « Copy image » is offered (Clément, 2026-11-09); the menu
-// of the message it was opened from stays on the bubble. Nightly only (D411).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,12 +11,15 @@ afterEach(async ({ browser }) => {
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('a right click on the image of the viewer keeps the menu of the browser', async fixtures => {
-  const { screen, browser } = fixtures
+test('a right click on the image of the viewer keeps the menu of the browser', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Viewer menu ${String(Date.now())}`
   await createRoom(name, 'Viewer menu')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
   await screen
     .getByTestId('attachment-dialog')
@@ -33,8 +33,6 @@ test('a right click on the image of the viewer keeps the menu of the browser', a
   const image = viewer.getByRole('img', { name: 'photo.png' })
   await expect(image).toBeVisible({ timeout: 30_000 })
 
-  // The page listens last, on the document: whatever the app did to the
-  // event (the browser shows its menu only when nobody prevented it)
   await browser.evaluate(() => {
     document.addEventListener('contextmenu', event => {
       document.body.dataset.contextMenuPrevented = String(

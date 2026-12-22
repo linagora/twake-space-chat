@@ -7,8 +7,6 @@ const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
 let sent = 0
 
-/** Bob sends two pictures, one right after the other: an album of someone
- * else, drawn on the left. Its caption goes with the last one (D89). */
 export async function bobSendsTwoPictures(
   roomId: string,
   caption?: string

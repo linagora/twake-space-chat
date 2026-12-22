@@ -11,10 +11,6 @@ export interface PickedPerson {
   name: string
 }
 
-/**
- * The one person of a direct chat, among the contacts (shared picker).
- * Used by: CreateRoomView, for the `direct` kind.
- */
 export function DirectPerson({
   person,
   onPick

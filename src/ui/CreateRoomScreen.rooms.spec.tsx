@@ -9,9 +9,6 @@ import { withToasts } from '@/test/withToasts'
 import { CreateRoomView } from './CreateRoomScreen'
 import { type CreateKind } from './createPath'
 
-// What the user sees and what goes out when he makes a group, a feed, a
-// space, a voice room or a Broadcast (characterisation: the form as it is)
-
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
@@ -34,7 +31,6 @@ beforeEach(() => {
   mockNavigate.mockReset()
   URL.createObjectURL = () => 'blob:picture'
   URL.revokeObjectURL = () => undefined
-  // jsdom reads no file
   File.prototype.arrayBuffer = () => Promise.resolve(new ArrayBuffer(1))
 })
 
@@ -96,7 +92,7 @@ async function firstPerson(): Promise<HTMLElement> {
 describe('the title and the fields of each kind', () => {
   it.each([
     ['feed', 'New feed'],
-    ['space', 'New Space'],
+    ['space', 'New space'],
     ['voice', 'New voice room'],
     ['page', 'New broadcast']
   ] as const)('a new %s is titled « %s »', (kind, title) => {
@@ -164,31 +160,39 @@ describe('the title and the fields of each kind', () => {
 })
 
 describe('the name', () => {
-  it('says « Give it a name. » under an empty name, sends nothing and puts the cursor in the field', async () => {
-    const management = show('feed')
-    fireEvent.click(submit())
-    expect(await screen.findByText('Give it a name.')).toBeTruthy()
-    expect(management.created).toHaveLength(0)
-    expect(document.activeElement).toBe(nameField())
-    expect(mockNavigate).not.toHaveBeenCalled()
-  })
+  it.each(['group', 'feed', 'space', 'page'] as const)(
+    'says « This field cannot be empty. » under an empty %s name, sends nothing and puts the cursor in the field',
+    async kind => {
+      const management = show(kind)
+      if (kind === 'group') {
+        fireEvent.click(screen.getByTestId('create-group-next'))
+      }
+      fireEvent.click(submit())
+      expect(
+        await screen.findByText('This field cannot be empty.')
+      ).toBeTruthy()
+      expect(management.created).toHaveLength(0)
+      expect(document.activeElement).toBe(nameField())
+      expect(mockNavigate).not.toHaveBeenCalled()
+    }
+  )
 
   it('takes a name of spaces only for an empty one', async () => {
     const management = show('feed')
     typeName('   ')
     fireEvent.click(submit())
-    expect(await screen.findByText('Give it a name.')).toBeTruthy()
+    expect(await screen.findByText('This field cannot be empty.')).toBeTruthy()
     expect(management.created).toHaveLength(0)
   })
 
   it('stops saying it once a name is given and the form is sent again', async () => {
     const management = show('feed')
     fireEvent.click(submit())
-    await screen.findByText('Give it a name.')
+    await screen.findByText('This field cannot be empty.')
     typeName('News')
     fireEvent.click(submit())
     await createdRoom(management)
-    expect(screen.queryByText('Give it a name.')).toBeNull()
+    expect(screen.queryByText('This field cannot be empty.')).toBeNull()
   })
 
   it('sends the name without the spaces around it', async () => {
@@ -203,7 +207,7 @@ describe('the name', () => {
     typeName('x'.repeat(101))
     fireEvent.click(submit())
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Creation failed. A name takes 100 characters at most.'
+      'Creation failed. Use a name with 100 characters or less.'
     )
     expect(management.created).toHaveLength(0)
   })
@@ -755,7 +759,6 @@ describe('where the page goes', () => {
     typeName('Club')
     fireEvent.click(submit())
     await waitFor(() => {
-      // The frame keeps its room; the state names the room made
       expect(mockNavigate).toHaveBeenCalledWith('/embed/rooms/!r:x', {
         replace: true,
         state: { createdRoomId: '!new1' }

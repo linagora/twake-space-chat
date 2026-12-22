@@ -3,10 +3,6 @@ import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 
 import { makeWatchDoNotDisturbPresence } from './doNotDisturbPresence'
 
-// Clément, 2026-12-04: the presence follows Do not disturb, the master push
-// rule (D652), wherever it is changed: here, on another device, by quiet
-// hours. The use case starts at sign-in, reads the rule once, then follows it.
-
 const settle = (): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, 0))
 
@@ -56,7 +52,6 @@ describe('watching Do not disturb for the presence', () => {
   })
 
   it('tells the presence only when the value changes', async () => {
-    // A rule that repeats its value, as a sync that carries it again does
     let say: (isOn: boolean) => void = () => undefined
     const notificationRules = {
       fetchDoNotDisturb: () => Promise.resolve(true),

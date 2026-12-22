@@ -3,7 +3,6 @@ import { type ComposerProps } from '@/ds/Composer/Composer'
 
 import { type Translate } from './useI18n'
 
-/** The formatting toolbar of a composer, in a room or a thread. */
 export function composerFormatting(
   t: Translate,
   app: { tracking: Pick<ChatApp['tracking'], 'trackUiAction'> },

@@ -8,7 +8,6 @@ import {
 
 export class InMemoryPushSubscriber implements PushSubscriber {
   subscription: WebPushSubscription | null = null
-  /** Makes subscribing fail, as a browser without push service does. */
   isBroken = false
 
   fetch(): Promise<WebPushSubscription | null> {
@@ -32,7 +31,6 @@ export class InMemoryPushSubscriber implements PushSubscriber {
 }
 
 export class InMemoryPushPusher implements PushPusher {
-  /** The pushers of the account, by push key. */
   readonly pushers = new Map<
     string,
     { appId: string; body: string; showText: boolean; ringsCalls: boolean }

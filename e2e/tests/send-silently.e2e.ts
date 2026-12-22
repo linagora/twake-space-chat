@@ -9,20 +9,19 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// #1185 (PR A), D714: a right click, a long press or Shift+F10 on Send opens
-// a menu with « Send without sound »; the message goes out marked
-// `app.twake.chat.silent: true`.
-test('alice sends a message without sound from the menu of Send', async fixtures => {
-  const { screen } = fixtures
+test('alice sends a message without sound from the menu of Send', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Silent send ${stamp}`
   const text = `quiet ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const send = screen.getByTestId('composer-send')
-  // Nothing to send: no menu
   await send.click({ button: 'right', force: true })
   await expect(screen.getByTestId('composer-send-silently')).toHaveCount(0)
 
@@ -43,14 +42,17 @@ test('alice sends a message without sound from the menu of Send', async fixtures
   expect(content['app.twake.chat.silent']).toBe(true)
 })
 
-test('a plain click on Send still sends with the sound, no mark', async fixtures => {
-  const { screen } = fixtures
+test('a plain click on Send still sends with the sound, no mark', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Loud send ${stamp}`
   const text = `loud ${stamp}`
   const roomId = await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').click()
@@ -64,14 +66,17 @@ test('a plain click on Send still sends with the sound, no mark', async fixtures
   expect(content['app.twake.chat.silent']).toBeUndefined()
 })
 
-test('the menu of Send opens from the keyboard, and Escape closes it without sending', async fixtures => {
-  const { screen, browser } = fixtures
+test('the menu of Send opens from the keyboard, and Escape closes it without sending', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Silent keys ${stamp}`
   const text = `by keys ${stamp}`
   await createRoom(name, `Seed ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').focus()
@@ -85,7 +90,6 @@ test('the menu of Send opens from the keyboard, and Escape closes it without sen
     screen.getByTestId('message').filter({ hasText: text })
   ).toHaveCount(0)
 
-  // The menu key does the same
   await screen.getByTestId('composer-send').focus()
   await browser.keyboard.press('ContextMenu')
   await expect(entry).toBeVisible()
@@ -93,14 +97,17 @@ test('the menu of Send opens from the keyboard, and Escape closes it without sen
   await expect(entry).toHaveCount(0)
 })
 
-test('a reply in a thread offers no menu on Send', async fixtures => {
-  const { screen } = fixtures
+test('a reply in a thread offers no menu on Send', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Silent thread ${stamp}`
   const root = `Thread root ${stamp}`
   await createRoom(name, root)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const message = screen
     .getByTestId('timeline')

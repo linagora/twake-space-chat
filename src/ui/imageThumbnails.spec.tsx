@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// The timeline, the tiles of an album and the Media tab show an image from
-// the thumbnail its event carries (`thumbnail_url`, `thumbnail_file`: D429
-// sends them, other clients too), never by downloading the whole file for a
-// box about 320 px wide. The viewer and Download keep the full file. A GIF,
-// an SVG, a PNG and an image without a thumbnail stay on the full file; a
-// thumbnail that fails falls back to it (perf bench, 2026-11-21).
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -25,8 +19,6 @@ jest.mock('react-router', () => ({
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
-// jsdom has no service worker: a spec says when the media URLs stream, and
-// which of them the <img> failed to load
 let mockStreams = false
 const mockFailedUrls = new Set<string>()
 const mockFailureListeners = new Set<() => void>()
@@ -46,7 +38,6 @@ const ROOM = '!r'
 const MEDIA = 'https://hs.test/_matrix/client/v1/media/download/hs.test'
 const FULL_URL = `${MEDIA}/full`
 const THUMBNAIL_URL = `${MEDIA}/thumbnail`
-// The file is 3 bytes and its thumbnail 1: a blob URL says its size
 const FULL_BYTES = new Uint8Array([1, 2, 3])
 const THUMBNAIL_BYTES = new Uint8Array([9])
 const FULL_BLOB = /^blob:.*#3$/
@@ -77,7 +68,6 @@ const actions = (): MessageActions => ({
 })
 
 let media: ReturnType<typeof stubMediaBrowser>
-// The downloads asked from the repository: (room, message, thumbnail?)
 let contentCalls: jest.SpyInstance<unknown, [string, string, boolean?]>
 beforeEach(() => {
   mockStreams = false
@@ -88,13 +78,10 @@ beforeEach(() => {
 })
 
 interface Served {
-  /** An unencrypted room under the media worker: the media URLs stream. */
   isClear?: boolean
-  /** Whether the homeserver gives the thumbnail (else it is not found). */
   hasThumbnailBytes?: boolean
 }
 
-/** A room holding the messages, the file of each served, and its thumbnail. */
 function roomOf(
   messages: Message[],
   { isClear = false, hasThumbnailBytes = true }: Served = {}
@@ -168,16 +155,12 @@ function renderMediaTab(served: Served = {}): InMemoryChatRepository {
   return repository
 }
 
-/** How many times the whole file of a message was downloaded. */
 const fullDownloads = (): number =>
   contentCalls.mock.calls.filter(([, , thumbnail]) => thumbnail !== true).length
 
-/** How many times a thumbnail was downloaded. */
 const thumbnailDownloads = (): number =>
   contentCalls.mock.calls.filter(([, , thumbnail]) => thumbnail === true).length
 
-// Decrypted in the page in an encrypted room; in an unencrypted one the
-// <img> takes the media URL of the thumbnail, as for the file (D536)
 const ENCRYPTED = ['an encrypted', { isClear: false }, THUMBNAIL_BLOB] as const
 const CLEAR = [
   'an unencrypted',
@@ -187,7 +170,6 @@ const CLEAR = [
 const isFullFile = (src: string | null | undefined): boolean =>
   src === FULL_URL || FULL_BLOB.test(src ?? '')
 
-/** The picture of the message in the timeline, once it shows one. */
 const timelineImage = (): Promise<HTMLImageElement> =>
   waitFor(() => {
     const image = within(screen.getByTestId('image-preview')).getByRole('img')
@@ -195,7 +177,6 @@ const timelineImage = (): Promise<HTMLImageElement> =>
     return image as HTMLImageElement
   })
 
-/** The <img> of the homeserver URL fails to load, as the browser tells. */
 function failStream(url: string): void {
   document.querySelectorAll(`img[src="${url}"]`).forEach(image => {
     fireEvent.error(image)
@@ -276,7 +257,6 @@ describe('where quality matters, the full file', () => {
 
       const viewer = await openViewer()
 
-      // A blob in a clear room too: « Save image as » (D759)
       await waitFor(() => {
         expect(
           within(viewer)
@@ -369,7 +349,6 @@ describe('a thumbnail that cannot be fetched', () => {
       isClear: true,
       hasThumbnailBytes: false
     })
-    // Shown from the thumbnail first: the file was not asked up front
     expect((await timelineImage()).getAttribute('src')).toBe(THUMBNAIL_URL)
     expect(fullDownloads()).toBe(0)
 

@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-26 (« option A »): a link to a message shows as a quote
-// card of that message: avatar and name of its sender, the room, the date,
-// its text cut at 3 lines, a small square thumbnail when it has a file. A
-// click opens the message. A deleted message keeps who, where and when.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'

@@ -7,10 +7,6 @@ import {
 import { QUESTION_KEY } from '@/domain/extensions'
 import { isRecord, readText, readTexts } from '@/domain/json'
 
-/**
- * The optional meeting of a mark (`kind: 'meeting'`, D193): without
- * numeric `start_ts` and `end_ts` it is left out, the question stays valid.
- */
 function readMeeting(mark: Record<string, unknown>): QuestionMeeting | null {
   const { start_ts: startTs, end_ts: endTs } = mark
   if (
@@ -30,11 +26,6 @@ function readMeeting(mark: Record<string, unknown>): QuestionMeeting | null {
   }
 }
 
-/**
- * The yes/no question a message marks in its content, `{ id, expires_ts }`
- * (epoch milliseconds); `malformed` for a mark that cannot be read, null
- * without a mark.
- */
 export function readAssistantQuestion(
   event: MatrixEvent
 ): AssistantQuestion | 'malformed' | null {

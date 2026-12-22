@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// The screen of the intent SHARE `io.cozy.mails` (contract C4): Twake Mail
-// frames it, the user picks where the e-mail goes, adds a comment, sends.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
@@ -49,9 +47,7 @@ const ROOMS = [
 
 interface Options {
   rooms?: typeof ROOMS
-  /** What ToM answers to the search of the e-mail of the sender; absent: no ToM. */
   tom?: readonly Contact[]
-  /** Prepares the app before the screen reads it. */
   prepare?: (app: ChatApp, repository: InMemoryChatRepository) => void
 }
 
@@ -66,7 +62,6 @@ function renderScreen(options: Options = {}): {
   const repository = new InMemoryChatRepository({
     rooms: options.rooms ?? ROOMS
   })
-  // The fake answers `{ ok: true }`; the adapter gives the id of the event (contract of the port)
   const saveMessage = repository.saveMessage.bind(repository)
   jest.spyOn(repository, 'saveMessage').mockImplementation(async (...args) => {
     const result = await saveMessage(...args)
@@ -156,7 +151,7 @@ describe('the screen of a shared e-mail', () => {
       target: { value: 'zzz' }
     })
 
-    expect(await screen.findByText('No chat matches.')).toBeTruthy()
+    expect(await screen.findByText('No results found')).toBeTruthy()
   })
 
   it('says it has no chat yet when the user has none and the sender is unknown', async () => {

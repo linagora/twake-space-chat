@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// #1244: a Matrix id typed in full (@name:server) finds that person, whichever
-// search of the app it is typed in. The directory holds nobody here: the
-// person can only come from the id itself.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -60,7 +57,7 @@ describe('a Matrix id typed in full (#1244)', () => {
     type('contacts-search', ID)
 
     expect((await screen.findAllByText(ID)).length).toBeGreaterThan(0)
-    expect(screen.queryByText('No contact matches.')).toBeNull()
+    expect(screen.queryByText('No results found')).toBeNull()
   })
 
   it('offers the person when picking the people of a new group', async () => {

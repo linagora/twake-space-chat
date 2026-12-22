@@ -8,6 +8,7 @@ import { type PageStyle } from '@/domain/roomManagement'
 
 import { liveState } from './liveState'
 import { attempt } from './roomManagementSupport'
+import { membersAddChannelsContent, powerLevelsOf } from './roomPermissions'
 
 function uploadOf(
   client: MatrixClient,
@@ -19,7 +20,6 @@ function uploadOf(
   )
 }
 
-/** A state event of the room made of one flag or value, with an empty key. */
 export function changeRoomState(
   client: MatrixClient,
   roomId: string,
@@ -29,6 +29,21 @@ export function changeRoomState(
   return attempt(async () => {
     await client.sendStateEvent(roomId, type, content, '')
   })
+}
+
+export function changeMembersAddChannels(
+  client: MatrixClient,
+  spaceId: string,
+  enabled: boolean
+): Promise<Result<RoomManagementError>> {
+  const room = client.getRoom(spaceId)
+  if (!room) return Promise.resolve({ ok: false, error: 'not_found' })
+  return changeRoomState(
+    client,
+    spaceId,
+    EventType.RoomPowerLevels,
+    membersAddChannelsContent(powerLevelsOf(room), enabled)
+  )
 }
 
 export function changeRoomSettings(

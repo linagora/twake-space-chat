@@ -8,7 +8,6 @@ import { DropZone } from './DropZone'
 const file = new File(['x'], 'shot.png', { type: 'image/png' })
 const files = { types: ['Files'], files: [file] }
 
-// no jest-dom here: the veil is told by its computed visibility
 const veilShown = (): boolean =>
   getComputedStyle(screen.getByTestId('drop-overlay')).visibility === 'visible'
 const zone = (): HTMLElement => screen.getByTestId('drop-zone')

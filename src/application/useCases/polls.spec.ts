@@ -8,7 +8,6 @@ import {
   makeVotePoll
 } from './polls'
 
-/** Polls that keep what they are asked to send. */
 const makePolls = (): Polls & { sent: unknown[][] } => {
   const sent: unknown[][] = []
   const keep = (...args: unknown[]): Promise<{ ok: true }> => {

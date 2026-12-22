@@ -12,16 +12,11 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { ActivityScreen } from './ActivityScreen'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS: a
-// small router of the search alone, which re-renders its readers when the
-// screen writes it, as the real one does
 let mockPathname = '/activity'
 let mockSearch = ''
 const mockAddressListeners = new Set<() => void>()
-/** Every write of the search by the screen, `replace` as it asked. */
 let mockWrites: { search: string; replace: boolean }[] = []
 const mockNavigate = jest.fn()
-/** Moves the address to `search`, as a link or the back button would. */
 function mockGoTo(search: string): void {
   mockSearch = search
   mockAddressListeners.forEach(listener => {
@@ -94,7 +89,6 @@ const mockApp = {
     setSaved: jest.fn(() => Promise.resolve())
   },
   rooms: { fetchRoomList: jest.fn(), markRoomAsRead: jest.fn() },
-  // Null: a deployment without calls (D855)
   calls: { callControls: {} as object | null }
 }
 jest.mock('./chatAppContext', () => ({
@@ -278,8 +272,6 @@ describe('ActivityScreen, its rows', () => {
     ).toBe(true)
   })
 
-  // An icon alone, its name in a tooltip: the title is no longer cut (D646)
-  // Its tooltip is that of every icon button (IconAction): the e2e reads it
   it('« Mark all read » is an icon alone, still named for screen readers', () => {
     renderScreen({ rooms: [room('!a', 2, 0)] })
 
@@ -346,7 +338,6 @@ describe('ActivityScreen, its rows', () => {
     })
   })
 
-  /** The room and the query the screen navigated to, whatever their order. */
   function openedAddress(): { path: string; query: Record<string, string> } {
     const [to] = mockNavigate.mock.calls.at(-1) as [string]
     const [path = '', search = ''] = to.split('?')
@@ -517,7 +508,6 @@ describe('ActivityScreen, its rows', () => {
 
     const row = screen.getByTestId('activity-thread')
     expect(row.textContent).toContain('Plan · Room')
-    // A message the device cannot read says so
     expect(row.textContent).toContain('chat.undecryptable')
     fireEvent.click(firstOf(within(row).getAllByRole('button')))
     expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r?thread=%24t')
@@ -636,9 +626,6 @@ describe('ActivityScreen, its days and filters', () => {
   })
 })
 
-// The filter lives in the address (Bob, 2026-11-09): « View » of the toast of
-// a save made with the Activity already open must still choose « Saved »,
-// and a reload keeps the chip chosen
 describe('ActivityScreen, its filter in the address', () => {
   const savedEntry = {
     roomId: '!r',
@@ -650,10 +637,6 @@ describe('ActivityScreen, its filter in the address', () => {
   const chip = (filter: string, pressed: boolean): HTMLElement =>
     screen.getByRole('button', { name: `activity.filter.${filter}`, pressed })
 
-  /**
-   * The last address the screen wrote, whichever way (navigate or
-   * setSearchParams), and whether it replaced the entry of the history.
-   */
   function lastAddressWrite(): { search: string; replace: boolean } {
     const viaParams = mockWrites.at(-1)
     if (viaParams) return viaParams
@@ -674,7 +657,6 @@ describe('ActivityScreen, its filter in the address', () => {
     renderScreen({ saved: [savedEntry] })
     expect(chip('all', true)).toBeTruthy()
 
-    // « View » of the toast: same route, ?filter=saved
     await act(async () => {
       mockGoTo('?filter=saved')
       await Promise.resolve()
@@ -712,7 +694,6 @@ describe('ActivityScreen, its filter in the address', () => {
     fireEvent.click(chip('replies', false))
     const { search } = lastAddressWrite()
 
-    // The page loads again at the address written
     unmount()
     mockSearch = search
     renderScreen()

@@ -17,13 +17,15 @@ import {
 } from './polls'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
 import { isRoomEncrypted } from './roomEncryption'
+import { markedSentByOwner } from './sentByOwner'
 
-/** Sends the events of a poll; the SDK encrypts them in an encrypted room. */
 export class MatrixPolls implements Polls {
   readonly #client: MatrixClient
+  readonly #isSupervised: boolean
 
-  constructor(client: MatrixClient) {
+  constructor(client: MatrixClient, options: { isSupervised?: boolean } = {}) {
     this.#client = client
+    this.#isSupervised = options.isSupervised === true
   }
 
   async #send(
@@ -35,17 +37,17 @@ export class MatrixPolls implements Polls {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      await this.#client.sendEvent(roomId, type, content)
+      await this.#client.sendEvent(
+        roomId,
+        type,
+        markedSentByOwner(content, this.#isSupervised)
+      )
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
     }
   }
 
-  /**
-   * A broadcast room where the user may change power levels lets everyone
-   * vote (D54); best effort, the poll goes out anyway.
-   */
   async #openVotes(roomId: string): Promise<void> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
@@ -119,11 +121,12 @@ export class MatrixPolls implements Polls {
     pollId: string,
     answerIds: readonly string[]
   ): Promise<Result<SavePollError>> {
-    const content = buildPollResponse(pollId, answerIds)
+    const content = markedSentByOwner(
+      buildPollResponse(pollId, answerIds),
+      this.#isSupervised
+    )
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
-    // Encrypted as any event of an encrypted room (D422), when the user may
-    // send one
     const mayEncrypt =
       userId !== null &&
       liveState(room)?.maySendEvent(EventType.RoomMessageEncrypted, userId) ===
@@ -131,10 +134,6 @@ export class MatrixPolls implements Polls {
     if (!(await isRoomEncrypted(this.#client, roomId)) || mayEncrypt) {
       return this.#send(roomId, POLL_RESPONSE, content)
     }
-    // In the clear where only votes are open (a broadcast, D54): the server
-    // checks the type against the power levels, which an encrypted event
-    // hides. Only the id of the answer leaks, not the question nor the
-    // answers.
     try {
       await this.#client.http.authedRequest(
         Method.Put,

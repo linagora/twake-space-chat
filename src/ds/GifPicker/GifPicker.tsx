@@ -1,6 +1,3 @@
-// Local design system: the GIFs tab of the picker of the composer (D63, D276):
-// a search field and a grid of previews, each one a button, in the 352 × 552
-// panel of the emoji picker. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Button, ButtonBase, Typography } from '@linagora/twake-mui'
@@ -10,27 +7,21 @@ import { SearchField } from '../SearchField/SearchField'
 
 interface GifPickerItem {
   id: string
-  /** A URL an <img> may load (blob:), null while loading or if it failed. */
   previewUrl: string | null
-  /** Its title, the text of the image. */
   label: string
 }
 
 export interface GifPickerProps {
-  /** Names the panel for screen readers. */
   label: string
-  /** Given by the provider, which requires it: neither translated nor changed. */
   searchPlaceholder: string
   query: string
   onQueryChange: (query: string) => void
   gifs: readonly GifPickerItem[]
   isLoading: boolean
-  /** Said under the field when there is nothing to show, or it failed. */
   message: string | null
   loadMoreLabel: string
   onLoadMore: (() => void) | null
   onPick: (id: string) => void
-  /** The tabs under the grid. */
   footer?: ReactNode
 }
 
@@ -97,7 +88,6 @@ export function GifPicker({
                 onPick(gif.id)
               }}
               sx={{
-                // As a row of the room list
                 borderRadius: '12px',
                 overflow: 'hidden',
                 backgroundColor: 'action.hover',

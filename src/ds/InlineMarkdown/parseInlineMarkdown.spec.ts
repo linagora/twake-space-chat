@@ -63,7 +63,6 @@ describe('a long message (issue #1162)', () => {
     const start = performance.now()
     const plain = toPlainText(text)
     expect(performance.now() - start).toBeLessThan(200)
-    // marks past the scanning cap may stay plain, the text is never dropped
     expect(plain.endsWith('end**')).toBe(true)
   })
 })

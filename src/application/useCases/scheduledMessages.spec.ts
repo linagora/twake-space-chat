@@ -29,8 +29,6 @@ const setup = (
   }
 }
 
-// Issue #1185, « Schedule message »: the homeserver keeps the message and
-// sends it at its time (delayed events, MSC4140). `app.scheduled`.
 describe('scheduling a message', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW })
@@ -222,8 +220,6 @@ describe('the scheduled messages of a room', () => {
     expect(await scheduled.fetchScheduledMessages(ROOM)).toHaveLength(2)
   })
 
-  // Encryption turned on after the schedule: the message would go out in
-  // the clear at its time, so the sender must still see it and cancel it
   it('lists and cancels a message scheduled before its room was encrypted, and schedules no other there', async () => {
     const { server, scheduled } = setup()
     const id = server.seed({

@@ -15,20 +15,21 @@ import {
   saysMentioning
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the owner of a room notifies everyone with « @room »', async fixtures => {
-  const { screen } = fixtures
+test('the owner of a room notifies everyone with « @room »', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Room mention ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Room mention ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Room mention ${stamp}`)
 
   const input = screen.getByTestId('composer-input')
-  // A bare « @ » offers it last, as Slack does: Enter still takes a person
   await input.fill('@')
   await expect(screen.getByTestId('mention-suggestion').last()).toContainText(
     '@room'
@@ -38,7 +39,6 @@ test('the owner of a room notifies everyone with « @room »', async fixtures =>
   ).not.toContainText('@room')
   await input.press('Enter')
   await expect(input).not.toContainText('@room')
-  // « @all » finds it, as in other apps
   await input.fill('@all')
   await expect(screen.getByTestId('mention-suggestion').first()).toContainText(
     '@room'
@@ -54,20 +54,20 @@ test('the owner of a room notifies everyone with « @room »', async fixtures =>
       body: `@room meeting ${stamp}`,
       'm.mentions': { room: true }
     })
-  // « @room » is a pill in the bubble, not a link
   const sent = screen.getByTestId('message').filter({ hasText: stamp })
   await expect(sent.getByText('@room', { exact: true })).toBeVisible()
   await expect(sent.getByRole('link', { name: '@room' })).toHaveCount(0)
 })
 
-test('a person picked after « @ » shows marked in the field, and Backspace erases the name whole', async fixtures => {
-  // Report of 2026-11-09: the name looked like plain text while written,
-  // a link once sent
-  const { screen, browser } = fixtures
+test('a person picked after « @ » shows marked in the field, and Backspace erases the name whole', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Mention mark ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Mention mark ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Mention mark ${stamp}`)
   const input = screen.getByTestId('composer-input')
   const marks = (): Promise<string[]> =>
     browser.evaluate(() =>
@@ -84,7 +84,6 @@ test('a person picked after « @ » shows marked in the field, and Backspace era
   await expect(input).toHaveText('bob ')
   await expect.poll(marks).toEqual(['bob'])
 
-  // The space after the name, then the whole name at once
   await input.press('Backspace')
   await expect(input).toHaveText('bob')
   await input.press('Backspace')
@@ -92,20 +91,22 @@ test('a person picked after « @ » shows marked in the field, and Backspace era
   await expect.poll(marks).toEqual([])
 })
 
-test('a mention stays a mention after an edit and in a draft', async fixtures => {
-  const { screen } = fixtures
+test('a mention stays a mention after an edit and in a draft', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Mention edit ${stamp}`, 'Hello')
   await createRoom(`Mention other ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Mention edit ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Mention edit ${stamp}`)
   const input = screen.getByTestId('composer-input')
 
-  // Picked, then the room is left and reopened: still a mention at send
   await input.fill('@bo')
   await input.press('Enter')
-  await openRoom(fixtures, `Mention other ${stamp}`)
-  await openRoom(fixtures, `Mention edit ${stamp}`)
+  await openRoom({ screen }, `Mention other ${stamp}`)
+  await openRoom({ screen }, `Mention edit ${stamp}`)
   await input.pressSequentially(`can you check ${stamp}`)
   await screen.getByTestId('composer-send').click()
   const sent = screen.getByTestId('message').filter({ hasText: stamp })
@@ -115,7 +116,6 @@ test('a mention stays a mention after an edit and in a draft', async fixtures =>
     'https://matrix.to/#/%40bob%3Alocalhost'
   )
 
-  // Corrected: the name is still a link
   await sent.getByTestId('message-hover').hover()
   await sent.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
@@ -128,14 +128,15 @@ test('a mention stays a mention after an edit and in a draft', async fixtures =>
   )
 })
 
-test('a room where the user is named shows « @ » alone on its row, without its count', async fixtures => {
-  // Clément, 2026-11-06: « si on est tag je veux juste @ »
-  const { screen } = fixtures
+test('a room where the user is named shows « @ » alone on its row, without its count', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Mention badge ${String(Date.now())}`
-  // bob writes twice, naming alice the second time: two unread, one mention
   const roomId = await createRoom(name, 'Hello')
   await bobMentionsAlice(roomId, 'alice, can you look?')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('unread-badge')).toHaveText('@', {
@@ -143,13 +144,13 @@ test('a room where the user is named shows « @ » alone on its row, without its
   })
 })
 
-test('the person highlighted by the arrows after « @ » stays in view', async fixtures => {
-  // Report of 2026-11-06: ↑ / ↓ moved the highlight out of sight, the list
-  // did not follow
-  const { screen, browser } = fixtures
+test('the person highlighted by the arrows after « @ » stays in view', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Mention scroll ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello')
-  // bob and five more people: as many as the list offers, and « @room »
   const alice = await login('alice')
   for (let index = 0; index < 5; index += 1) {
     const { strangerId, stranger } = await registerStranger(
@@ -158,25 +159,20 @@ test('the person highlighted by the arrows after « @ » stays in view', async f
     await inviteAs(alice, roomId, strangerId)
     await joinAs(stranger, roomId)
   }
-  // A short window: the list is taller than the room above the field
   await browser.setViewport({ width: 1280, height: 480 })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const input = screen.getByTestId('composer-input')
   await input.fill('@')
   const options = screen.getByTestId('mention-suggestion')
   await expect(options).toHaveCount(7, { timeout: 30_000 })
-  // Seven rows do not fit in this window: the list scrolls in its own box,
-  // without which the arrows below would prove nothing
   const listScrolls = await browser.evaluate(() => {
     const list = document.querySelector('[data-testid="mention-suggestions"]')
     return list ? list.scrollHeight > list.clientHeight : false
   })
   expect(listScrolls).toBe(true)
 
-  // Seen = inside the box of the list, inside the window, and the row is
-  // what the eye meets at its centre (nothing clips or covers it)
   const highlightedInView = (): Promise<boolean> =>
     browser.evaluate(() => {
       const list = document.querySelector('[data-testid="mention-suggestions"]')
@@ -193,7 +189,6 @@ test('the person highlighted by the arrows after « @ » stays in view', async f
       return inList && inWindow && hit !== null && option.contains(hit)
     })
 
-  // ↑ goes round to « @room », the last, then up to the first person
   for (let step = 1; step <= 7; step += 1) {
     await input.press('ArrowUp')
     await expect(options.nth((7 - step) % 7)).toHaveAttribute(
@@ -202,7 +197,6 @@ test('the person highlighted by the arrows after « @ » stays in view', async f
     )
     await expect.poll(highlightedInView).toBe(true)
   }
-  // ↓ from the first goes back down the list, still in view
   for (let step = 1; step <= 6; step += 1) {
     await input.press('ArrowDown')
     await expect(options.nth(step)).toHaveAttribute('aria-selected', 'true')
@@ -211,17 +205,10 @@ test('the person highlighted by the arrows after « @ » stays in view', async f
 })
 
 interface PillLook {
-  /** The hue of the name, in degrees. */
   hue: number
-  /** The contrast of the name over its block over the bubble (WCAG). */
   contrast: number
 }
 
-/**
- * How the pills of a message look: the one of alice (the reader) and the one
- * of bob, read in the page. The block of a pill is translucent: it is laid
- * over the colour of the bubble before the contrast is measured.
- */
 async function pillsOf(
   browser: Fixtures['browser'],
   stamp: string
@@ -229,7 +216,6 @@ async function pillsOf(
   return browser.evaluate(
     ({ stamp }) => {
       type Rgba = [number, number, number, number]
-      // rgb(), rgba() or color(srgb …), as Chrome resolves color-mix()
       const parse = (colour: string): Rgba => {
         const n = (colour.match(/[\d.]+/g) ?? []).map(Number)
         if (colour.startsWith('color(')) {
@@ -272,7 +258,6 @@ async function pillsOf(
           `a[data-mention][href*="${encodeURIComponent(`@${localpart}:`)}"]`
         )
         if (!link) return null
-        // The bubble: the first box behind the pill with a colour of its own
         let bubble: Rgba = [255, 255, 255, 1]
         for (let el = link.parentElement; el; el = el.parentElement) {
           const background = parse(getComputedStyle(el).backgroundColor)
@@ -298,30 +283,27 @@ async function pillsOf(
   )
 }
 
-// Clément, 2026-11-25: a mention of the reader stands out, as in Discord:
-// orange / yellow (the warning palette), readable at WCAG AA (4.5:1) on the
-// received and the own bubbles, light and dark; a mention of anyone else
-// keeps the blue pill.
-test('a mention of the reader is orange, the others stay blue, readable in both themes', async fixtures => {
-  const { screen, browser, app } = fixtures
+test('a mention of the reader is orange, the others stay blue, readable in both themes', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Own mention ${stamp}`
   const roomId = await createRoom(name, 'Hello')
   await saysMentioning('bob', roomId, `received ${stamp}`, ['alice', 'bob'])
   await saysMentioning('alice', roomId, `own ${stamp}`, ['alice', 'bob'])
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
 
   const check = async (): Promise<void> => {
-    await openRoom(fixtures, name)
+    await openRoom({ screen }, name)
     await expect(
       screen.getByTestId('message').filter({ hasText: `own ${stamp}` })
     ).toBeVisible({ timeout: 30_000 })
-    // A received bubble, then an own one
     for (const text of [`received ${stamp}`, `own ${stamp}`]) {
       const pills = await pillsOf(browser, text)
       expect(pills).not.toBeNull()
       if (!pills) return
-      // Orange to yellow for the reader, blue for bob
       expect(pills.alice.hue).toBeGreaterThanOrEqual(15)
       expect(pills.alice.hue).toBeLessThanOrEqual(60)
       expect(pills.bob.hue).toBeGreaterThanOrEqual(180)
@@ -339,33 +321,29 @@ test('a mention of the reader is orange, the others stay blue, readable in both 
   await app.open('/')
   await check()
 
-  // Back to the theme of the system for the tests that follow
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('theme-system').click()
   await screen.getByTestId('nav-chat').click()
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 })
 
-// Clément, 2026-12-02: « @room » pings the reader but did not stand out. It is
-// orange as a mention of the reader (D823), clickable as the other mentions
-// (it opens the info of the room beside the conversation, never closes it),
-// and the pill of a person shows « @ » before the name (a CSS ::before, the
-// text unchanged).
-test('« @room » is orange, opens the info of the room, and a person shows « @ » before the name', async fixtures => {
-  const { screen, browser } = fixtures
+test('« @room » is orange, opens the info of the room, and a person shows « @ » before the name', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Room pill ${stamp}`
   const roomId = await createRoom(name, 'Hello')
-  // Plain text, then formatted, then an older client (no `m.mentions`)
   await bobMentionsRoom(roomId, `plain (@room) ${stamp}`)
   await bobMentionsRoom(roomId, `html @room ${stamp}`, {
     html: `html <b>@room</b> ${stamp}`
   })
   await bobMentionsRoom(roomId, `old @room ${stamp}`, { mentions: false })
   await saysMentioning('bob', roomId, `person ${stamp}`, ['alice'])
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   for (const word of ['plain', 'html', 'old']) {
     const message = screen
@@ -374,7 +352,6 @@ test('« @room » is orange, opens the info of the room, and a person shows « @
       .filter({ hasText: stamp })
     const pill = message.locator('[data-mention-room]')
     await expect(pill).toHaveText('@room', { timeout: 30_000 })
-    // Orange to yellow, the colour of a mention of the reader
     const hue = await pill.evaluate(element => {
       const [r = 0, g = 0, b = 0] = (
         getComputedStyle(element).color.match(/\d+(\.\d+)?/g) ?? []
@@ -393,7 +370,6 @@ test('« @room » is orange, opens the info of the room, and a person shows « @
     expect(hue).toBeLessThanOrEqual(60)
   }
 
-  // « @ » before the name of a person: a ::before, the text stays the name
   const person = await browser.evaluate(() => {
     const pills = [...document.querySelectorAll('[data-mention]')]
     const pill = pills.find(p => p.textContent === 'alice')
@@ -406,7 +382,6 @@ test('« @room » is orange, opens the info of the room, and a person shows « @
   })
   expect(person).toEqual({ text: 'alice', before: '"@"' })
 
-  // A click on « @room » opens the info of the room beside the conversation
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
   const roomPill = screen
     .getByTestId('message')
@@ -414,7 +389,6 @@ test('« @room » is orange, opens the info of the room, and a person shows « @
     .locator('[data-mention-room]')
   await roomPill.click()
   await expect(screen.getByTestId('info-panel')).toBeVisible()
-  // It never closes an info already open
   await roomPill.click()
   await expect(screen.getByTestId('info-panel')).toBeVisible()
 })

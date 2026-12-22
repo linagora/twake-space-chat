@@ -1,6 +1,3 @@
-// The submenu of an item of the menu of a message, and of a row of a submenu
-// (« AI » › « Translate » › the languages): one component that opens itself
-// again for a row that has a submenu of its own.
 import {
   useEffect,
   useRef,
@@ -25,49 +22,31 @@ import { ExpandMore } from '@/ds/icons'
 
 import { rowSize } from './rowSize'
 
-/** A row of a submenu: a person or an option, a press opens what it leads to. */
 export interface MessageToolbarSubmenuRow {
   key: string
   label: string
   secondary?: string
-  /** A person shows one; an option may go without. */
   avatar?: ReactNode
-  /** Drawn at the end of the row (the emojis of a person who reacted). */
   trailing?: ReactNode
-  /** The press, or the Enter of the keyboard, on a row without a submenu. */
   onClick: (event: MouseEvent) => void
-  /** The row opens a submenu of its own (arrow right, press or hover). */
   submenu?: MessageToolbarSubmenu
-  /** Of the row, for the tests and the analytics; a reader by default. */
   'data-testid'?: string
 }
 
-/** What opens beside an item or a row: its rows. */
 export interface MessageToolbarSubmenu {
-  /** Names the submenu for screen readers. */
   label: string
   rows: readonly MessageToolbarSubmenuRow[]
-  /** Drawn at the end of the item, before its chevron. */
   trailing?: ReactNode
 }
 
-/** How long the pointer rests on an item before its submenu opens, and
- * stays away from an item and its submenu before it closes, in ms. */
 const SUBMENU_HOVER_DELAY = 300
 
-/** The submenu shown: of the item at this place, beside `anchor`. */
 interface OpenSubmenu {
-  /** Its place in the items, which stays: its label may not (« 3 Seen »). */
   index: number
   anchor: HTMLElement
-  /** Opened by a press or the keyboard: its first row takes the focus. */
   isFocused: boolean
 }
 
-/** Keeps the submenu inside the viewport on both axes, 8 px from its edges.
- * The boundary is the page, not the default clipping parents: a nested level
- * sits in the scrolling Paper of its parent level, which would otherwise
- * count as its box and push it back over its anchor row. */
 const submenuInsideScreen = (anchor: HTMLElement): object[] => [
   {
     name: 'preventOverflow',
@@ -81,12 +60,6 @@ const submenuInsideScreen = (anchor: HTMLElement): object[] => [
   { name: 'flip', options: { boundary: anchor.ownerDocument.body } }
 ]
 
-/**
- * A row of a submenu. One with a submenu of its own shows a chevron and opens
- * it on a press or arrow right; any other runs on a press.
- *
- * Used by: Submenu.
- */
 function SubmenuRow({
   row,
   isExpanded,
@@ -144,15 +117,6 @@ function SubmenuRow({
   )
 }
 
-/**
- * The submenu of an item of the menu of a message: a Popper beside the item,
- * drawn inside the menu, so that it takes no pointer and hides nothing. A row
- * with a submenu of its own opens another one of these, beside the row, with
- * the same hover rules (`useSubmenu`); arrow left and Escape close that one
- * alone and give the focus back to its row.
- *
- * Used by: MenuItems, and Submenu for a nested one.
- */
 export function Submenu({
   ref,
   anchor,
@@ -166,13 +130,10 @@ export function Submenu({
   ref: Ref<HTMLDivElement>
   anchor: HTMLElement
   submenu: MessageToolbarSubmenu
-  /** Its first row takes the focus. */
   isFocused: boolean
   onEnter: () => void
   onLeave: () => void
-  /** Arrow left or Escape: back to the item. */
   onBack: () => void
-  /** A row without a submenu: the menu closes and runs it. */
   onPick: (row: MessageToolbarSubmenuRow, event: MouseEvent) => void
 }): ReactElement {
   const nested = useSubmenu(submenu.rows)
@@ -184,11 +145,7 @@ export function Submenu({
       anchorEl={anchor}
       placement="right-start"
       disablePortal
-      // Out of the scroll box of the menu, which would cut it
       popperOptions={{ strategy: 'fixed' }}
-      // Beside the item, on the left when the right lacks room; where
-      // neither side has room (a phone, the menu at its right edge), it
-      // slides along the item, over the menu, rather than off the screen
       modifiers={submenuInsideScreen(anchor)}
       sx={{ zIndex: 1 }}
     >
@@ -205,14 +162,11 @@ export function Submenu({
         }}
       >
         <MenuList
-          // A new list for each item: its first row takes the focus again
           key={submenu.label}
           aria-label={submenu.label}
           autoFocusItem={isFocused}
           dense
           sx={{ p: 0 }}
-          // Arrow left is the way back, as Escape, which closes the submenu
-          // alone: the menu would take it to close itself
           onKeyDown={event => {
             if (event.key !== 'ArrowLeft' && event.key !== 'Escape') return
             event.preventDefault()
@@ -253,22 +207,11 @@ export function Submenu({
   )
 }
 
-/**
- * Which submenu of the menu of a message is open, and the one timer that
- * makes it follow the pointer: resting on an item (`rest`) opens its
- * submenu or closes the open one, leaving the item or the submenu (`leave`)
- * closes it, coming back to either (`keep`) stops that. Each waits
- * SUBMENU_HOVER_DELAY; a press or the keyboard (`open`, `close`) does not.
- *
- * Used by: MenuItems.
- */
 export function useSubmenu(
   items: readonly { submenu?: MessageToolbarSubmenu }[]
 ): {
   shown: OpenSubmenu | null
-  /** Of the drawn submenu, to know whether it holds the focus. */
   ref: RefObject<HTMLDivElement | null>
-  /** Of an item that has a submenu. */
   open: (index: number, anchor: HTMLElement) => void
   rest: (index: number, anchor: HTMLElement) => void
   leave: () => void
@@ -289,7 +232,6 @@ export function useSubmenu(
   }
   const show = (next: OpenSubmenu | null): void => {
     keep()
-    // A Popper is no Menu: nothing gives the focus back to the item
     const anchor = shown?.anchor
     if (anchor && ref.current?.contains(anchor.ownerDocument.activeElement))
       anchor.focus()

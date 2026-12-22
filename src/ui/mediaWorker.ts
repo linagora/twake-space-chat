@@ -1,11 +1,9 @@
 import { type ChatApp } from '@/app/createChatApp'
 import { STORAGE_KEYS } from '@/domain/extensions'
 
-// Messages of public/media-auth.js, which push-sw.js applies
 const MEDIA_TOKEN = STORAGE_KEYS.mediaToken
 const MEDIA_TOKEN_REQUEST = STORAGE_KEYS.mediaTokenRequest
 
-/** The worker of push-sw.js, served at the root so that its scope is the app. */
 const WORKER_URL = '/push-sw.js'
 
 const serviceWorker = (): ServiceWorkerContainer | null =>
@@ -13,13 +11,10 @@ const serviceWorker = (): ServiceWorkerContainer | null =>
     ? navigator.serviceWorker
     : null
 
-/** Whether a worker controls this page: only then a media URL gets its token. */
 export function canStreamMedia(): boolean {
   return Boolean(serviceWorker()?.controller)
 }
 
-// Media URLs an <img> failed to load through the worker: they use the blob
-// path instead. A set and a version, read with useSyncExternalStore.
 const failedUrls = new Set<string>()
 const failedListeners = new Set<() => void>()
 let failedVersion = 0
@@ -31,7 +26,6 @@ export const subscribeStreamFailures = (listener: () => void): (() => void) => {
 }
 export const streamFailureVersion = (): number => failedVersion
 
-/** Notes an <img> of the homeserver media that failed (capture: errors do not bubble). */
 function watchImageErrors(): () => void {
   if (typeof document === 'undefined') return () => undefined
   const onError = (event: Event): void => {
@@ -54,13 +48,6 @@ function watchImageErrors(): () => void {
   }
 }
 
-/**
- * Registers the media worker and keeps it supplied with the token of the
- * session: given at the start, asked back when the worker restarted or the
- * token changed (it answers for its own homeserver only), forgotten on
- * cleanup. Every failure (no support, private mode, a frame of another site)
- * leaves the media on the download path. Returns the cleanup.
- */
 export function startMediaWorker(
   fetchMediaAuth: ChatApp['attachments']['fetchMediaAuth']
 ): () => void {
@@ -107,7 +94,6 @@ export function startMediaWorker(
     .register(WORKER_URL, { scope: '/', updateViaCache: 'none' })
     .then(() => hand())
     .catch(() => undefined)
-  // The first page load is claimed by the worker once active
   const onControl = (): void => {
     void hand().catch(() => undefined)
   }

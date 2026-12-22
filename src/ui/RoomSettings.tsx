@@ -12,12 +12,6 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
-/**
- * « Leave group » / « Leave space » / « Leave channel », a red row at the end
- * of the card of the info (D188); a direct message has none: « Delete chat »
- * is only in the row menu of the chat list. Its name, topic and picture are in
- * `EditRoomDialog`.
- */
 export function RoomSettings({
   info,
   titleKind,
@@ -25,11 +19,8 @@ export function RoomSettings({
   hint
 }: {
   info: RoomInfo
-  /** What the room is, for the name of the row. */
   titleKind: 'contact' | 'space' | 'channel' | 'group'
-  /** Anyone may join it again (the join rule is `public`). */
   isOpenToAll: boolean
-  /** A line under the row (the danger zone of the Edit view). */
   hint?: string
 }): ReactElement {
   const { t } = useI18n()
@@ -76,8 +67,7 @@ export function RoomSettings({
           isOpenToAll
             ? info.memberCount > 1
               ? 'settings.leaveTextOpen'
-              : // Synapse cannot rejoin a room nobody is in
-                'settings.leaveTextLast'
+              : 'settings.leaveTextLast'
             : 'settings.leaveText'
         )}
         confirmLabel={t('settings.leave')}

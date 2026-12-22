@@ -6,23 +6,11 @@ import { openRoom, signIn } from './flows'
 import { recordPerf } from './perfRecord'
 import { createRoomWithPinFarBack } from './rooms'
 
-/**
- * The jump to a pin 1 600 messages back (Clément, 2026-11-06): the time from
- * the click on the pinned bar to the message on screen, the requests of the
- * jump (one `/context`, a page above and a page below: 3), and the heap once
- * back to the latest. Its own room, written by the test: no seed needed. Run
- * with `npx e2e run perf-pin-jump` (tag `perf`).
- *
- * ponytail: PIN_JUMP_MS is provisional, two round trips on the stack; set it
- * to the measure of the reference machine times 1.5 once recorded.
- */
 const FILLERS = 1600
 const PIN_JUMP_MS = 1500
 const JUMP_REQUESTS = 3
-/** As at rest (perf-large.e2e.ts): a jump and back must not leave more. */
 const HEAP_AT_REST_MB = 190
 
-/** The ceilings hold for the production image (E2E_APP_URL), as perf-large. */
 const hasCeilings = Boolean(process.env.E2E_APP_URL)
 
 afterEach(async ({ browser }) => {
@@ -32,8 +20,7 @@ afterEach(async ({ browser }) => {
 test(
   'a pin 1 600 messages back shows within its budget, in three requests',
   { tags: ['perf'], timeout: 300_000 },
-  async fixtures => {
-    const { browser, screen } = fixtures
+  async ({ app, browser, screen }) => {
     const stamp = String(Date.now())
     const name = `Perf pin jump ${stamp}`
     const { pinnedId } = await createRoomWithPinFarBack(
@@ -41,16 +28,14 @@ test(
       `the pinned decision ${stamp}`,
       FILLERS
     )
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, name)
     await expect(
       screen
         .getByTestId('message')
         .filter({ hasText: `filler ${String(FILLERS - 1)}` })
     ).toBeVisible({ timeout: 30_000 })
 
-    // The requests of the jump, as far as the page sees them: the Matrix
-    // client runs in a shared worker (D19), whose requests may not show here
     const jumpRequests = { context: 0, messages: 0 }
     await browser.route('**/_matrix/client/**/context/**', route => {
       jumpRequests.context += 1
@@ -61,7 +46,6 @@ test(
       return route.continue()
     })
 
-    // Measured in the page: from the click to the message inside the timeline
     const jumpMs = await browser.evaluate(async (eventId: string) => {
       const banner = document.querySelector<HTMLElement>(
         '[data-testid="pinned-banner"]'
@@ -109,7 +93,6 @@ test(
     recordPerf('pin_jump_ms', jumpMs, 'ms')
     recordPerf('pin_jump_heap', heapMb, 'MB')
     expect(jumpMs).toBeGreaterThan(0)
-    // Seen by the page only when the client runs there (no shared worker)
     if (seen > 0) {
       recordPerf('pin_jump_requests', seen, 'requests')
       expect(jumpRequests.context).toBe(1)

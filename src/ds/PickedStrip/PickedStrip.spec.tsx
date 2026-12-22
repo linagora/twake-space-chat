@@ -78,7 +78,6 @@ describe('PickedStrip', () => {
     expect(people).toHaveLength(1)
     const [person] = people
     expect(person).toBe(screen.getByTestId('s-person'))
-    // One button per person, inside its list item: the whole pill
     const buttons = screen.getAllByRole('button')
     expect(buttons).toHaveLength(1)
     const pill = screen.getByRole('button', { name: 'Remove ann' })
@@ -86,7 +85,6 @@ describe('PickedStrip', () => {
     expect(person?.contains(pill)).toBe(true)
     expect(pill.textContent).toContain('Ann')
     expect(pill.contains(screen.getByTestId('ann-avatar'))).toBe(true)
-    // A click on the name or the avatar removes, not only on the cross
     fireEvent.click(screen.getByText('Ann'))
     fireEvent.click(screen.getByTestId('ann-avatar'))
     expect(onRemove).toHaveBeenCalledTimes(2)
@@ -135,8 +133,6 @@ describe('PickedStrip', () => {
     expect(height).toBeGreaterThanOrEqual(24)
   })
 
-  // What unfolds takes the 200 ms and the curve of D34, as the spaces of the
-  // room list (Emil skills audit, D633), not the 300 ms of MUI
   it('opens at the first pick in 200 ms, on the curve of the app', () => {
     const view = renderWithTheme(
       <PickedStrip testId="s" items={[]} onRemove={jest.fn()} />

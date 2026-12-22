@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// #1044 (Taisiya): a border around the empty card makes it look like a
-// button. The shared card of every empty area (D294) has none, and stays a
-// card: its translucent surface and its rounded corners.
 import { screen } from '@testing-library/react'
 
 import { declared, rulesForReducedTransparency } from '@/test/cssRules'
@@ -11,7 +8,6 @@ import { EmptyConversation } from './EmptyConversation'
 import { CenteredState } from '../CenteredState/CenteredState'
 import { EmptyState } from '../EmptyState/EmptyState'
 
-/** The card that holds a text of it, as the eye sees it. */
 const cardOf = (text: string): HTMLElement => {
   const card = screen.getByText(text).parentElement
   if (!card) throw new Error(`no card around « ${text} »`)
@@ -22,16 +18,10 @@ const matches = (element: Element, selector: string): boolean => {
   try {
     return element.matches(selector)
   } catch {
-    // A selector jsdom does not know (::backdrop) styles no card
     return false
   }
 }
 
-/**
- * The border lines the stylesheets draw on an element. jsdom does not expand
- * `border: 1px solid` into the computed style, so the rules are read as
- * written: any border declaration other than none or 0 draws a line.
- */
 const borderLines = (element: Element): string[] =>
   Array.from(document.styleSheets)
     .flatMap(sheet => Array.from(sheet.cssRules))
@@ -50,7 +40,6 @@ const borderLines = (element: Element): string[] =>
 
 const expectBorderlessCard = (card: HTMLElement): void => {
   expect(borderLines(card)).toEqual([])
-  // Still a card: its rounded translucent surface
   const style = getComputedStyle(card)
   expect(style.borderRadius).toBe('14px')
   expect(style.backgroundColor).toMatch(/paper/)
@@ -83,8 +72,6 @@ describe('the empty card', () => {
   })
 })
 
-// A reader who asks the system for less transparency gets the card opaque,
-// with no blur of what is behind it (the blur is a see-through effect).
 describe('the empty card, with reduced transparency', () => {
   it('is opaque and does not blur the wallpaper behind it', () => {
     renderWithTheme(<EmptyConversation title="No message yet" />)

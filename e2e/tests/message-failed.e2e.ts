@@ -11,18 +11,19 @@ afterEach(async ({ browser }) => {
 
 const SEND = '**/send/m.room.message/**'
 
-test('a message that could not go is told « Not sent », sent once by Retry, dropped by Discard', async fixtures => {
-  const { browser, screen } = fixtures
+test('a message that could not go is told « Not sent », sent once by Retry, dropped by Discard', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Not sent ${stamp}`
   const kept = `to send again ${stamp}`
   const dropped = `to drop ${stamp}`
   const roomId = await createRoom(name, 'Hello')
-  // The client in the page, as where there is no shared worker (D19): the
-  // routes of the page see its requests
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await browser.route(SEND, route => route.abort())
   const send = async (text: string) => {
@@ -47,7 +48,6 @@ test('a message that could not go is told « Not sent », sent once by Retry, dr
     failed(droppedMessage).getByRole('button', { name: 'Discard' })
   ).toBeVisible()
 
-  // Back online: Retry sends the first once, Discard drops the second
   await browser.unroute(SEND)
   await failed(keptMessage).getByRole('button', { name: 'Retry' }).click()
   await expect(failed(keptMessage)).toHaveCount(0, { timeout: 30_000 })

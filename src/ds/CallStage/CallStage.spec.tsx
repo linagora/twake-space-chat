@@ -30,17 +30,10 @@ function renderControl(load: () => Promise<() => string>): void {
   )
 }
 
-/**
- * The width a tile is drawn at. The width is a custom property of the grid
- * that a fixed rule of the tiles reads; jsdom does not resolve `var()`, so
- * read the property, and fail when the declared rule of the tile no longer
- * reads it (then the property would change nothing on screen).
- */
 function tileWidthOf(tile: HTMLElement): number {
   const grid = tile.closest('li')?.parentElement
   if (!grid) throw new Error('a tile outside its grid')
   const property = grid.style.getPropertyValue('--call-tile-width')
-  // No property (nothing measured): the width the browser would compute
   if (property === '')
     return parseFloat(
       tile.ownerDocument.defaultView?.getComputedStyle(tile).width ?? ''
@@ -105,7 +98,6 @@ describe('the arrow of a call control', () => {
 })
 
 describe('the tiles of a call in a small window', () => {
-  // The browser reports the grid 611.7 px wide; clientWidth rounds it to 612
   beforeEach(() => {
     globalThis.ResizeObserver = class {
       constructor(private readonly callback: ResizeObserverCallback) {}
@@ -173,10 +165,6 @@ describe('the tiles of a call in a small window', () => {
 describe('the tiles of a call that fills its window', () => {
   type Observer = typeof ResizeObserver
 
-  /**
-   * The ResizeObserver of one window of the browser: it measures the grid
-   * `width` × `height` when observed, and again on `resize`.
-   */
   function observerOf(
     width: number,
     height: number
@@ -240,11 +228,6 @@ describe('the tiles of a call that fills its window', () => {
       .map(tile => tileWidthOf(tile))
   }
 
-  /**
-   * Another window of the browser (the one a call pops out into), with its
-   * own ResizeObserver; the stage is drawn into its document as PipCall
-   * does, by a portal, its styles in the head of that document.
-   */
   function renderInAnotherWindow(Observer: Observer): HTMLElement {
     const frame = document.createElement('iframe')
     document.body.append(frame)
@@ -267,7 +250,6 @@ describe('the tiles of a call that fills its window', () => {
   }
 
   afterEach(() => {
-    // The portal leaves the other window before that window goes
     cleanup()
     for (const frame of document.querySelectorAll('iframe')) frame.remove()
   })
@@ -283,8 +265,6 @@ describe('the tiles of a call that fills its window', () => {
   })
 
   test('in another window, they take the largest size that fits the grid of that window', () => {
-    // The page measures nothing useful: its tab is hidden, its one measure
-    // was taken while the window was still tiny
     globalThis.ResizeObserver = observerOf(200, 60).Observer
 
     const body = renderInAnotherWindow(observerOf(640, 480).Observer)
@@ -378,9 +358,6 @@ describe('the tiles of a call that fills its window', () => {
 })
 
 describe('the tiles while the window of the call is pulled', () => {
-  // The browser runs the ResizeObserver callbacks, their microtasks, then
-  // paints: tiles drawn later show one frame at their former size, where they
-  // no longer fit (two columns flash as one, 2026-12-02)
   const reactAct = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   let report: (width: number, height: number) => void = () => undefined
 
@@ -431,7 +408,6 @@ describe('the tiles while the window of the call is pulled', () => {
         }))}
       />
     )
-    // As in the browser: nothing flushes React for the spec
     reactAct.IS_REACT_ACT_ENVIRONMENT = false
 
     report(600, 480)
@@ -454,7 +430,6 @@ describe('the state of a call control', () => {
     }
   })
 
-  /** The tint of each control at rest, by its label. */
   function tints(): Record<string, string> {
     renderWithTheme(
       <CallStage

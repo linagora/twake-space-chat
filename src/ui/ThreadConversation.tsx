@@ -13,17 +13,18 @@ import { moveToBottom, Timeline } from '@/ds/Timeline/Timeline'
 
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
-import { MessageSelectionBar } from './MessageSelectionBar'
 import { useOffersScribe } from './RoomScribeSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
+import { MessageSelectionBar } from './lazyPanels'
 import {
   chatKeys,
   LOCAL_READ,
   permissionsQuery,
   roomListQuery
 } from './queries'
+import { useIsReadOnly } from './takeOver'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -31,17 +32,6 @@ import { useLinkKey } from './useLinkKey'
 import { useMessageActions } from './useMessageActions'
 import { useReadOnScreen } from './useReadOnScreen'
 
-/**
- * The replies of a thread and its composer: in the window of a thread (D3),
- * or beside the call it is the chat of (D105).
- *
- * How it works: reads the thread with TanStack Query and hands its messages
- * to `useMessageActions`, whose « Reply » quotes a message as in the room,
- * where the user may post; the reply and the files sent meanwhile go into the
- * thread with that quote.
- *
- * Used by: ThreadPanel (the window), CallThreadBand (beside the call).
- */
 export function ThreadConversation({
   roomId,
   threadId,
@@ -56,14 +46,13 @@ export function ThreadConversation({
   problem: string | null
   onProblem: (problem: string | null) => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
-  /** A reply quote goes to its message in the room of the thread. */
   onOpenQuote?: (messageId: string) => void
-  /** Each new value puts the caret in the reply field (the window, D509). */
   focusKey?: string
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const hasScribe = useOffersScribe(roomId)
+  const isReadOnly = useIsReadOnly(roomId)
   const scroller = useRef<HTMLDivElement>(null)
   const { data: messages } = useQuery({
     queryKey: chatKeys.thread(accountKey, roomId, threadId),
@@ -71,8 +60,6 @@ export function ThreadConversation({
     networkMode: LOCAL_READ
   })
 
-  // A reply of the user brings the thread down; one of others, only a
-  // reader who is at the bottom
   const atBottom = useRef(true)
   const lastId = messages?.at(-1)?.id
   const isLastOwn = messages?.at(-1)?.isOwn ?? false
@@ -83,7 +70,6 @@ export function ThreadConversation({
     }
   }, [lastId])
 
-  // What the window shows reads the thread, its root left to the main timeline
   const replies = useMemo(
     () => messages?.filter(message => message.id !== threadId),
     [messages, threadId]
@@ -99,13 +85,10 @@ export function ThreadConversation({
     read: app.rooms.readOnScreen
   })
 
-  // A link to a reply of this thread (`?thread=` and `?event=`, a pinned
-  // reply): scrolled to and highlighted
   const [searchParams] = useSearchParams()
   const focusEventId =
     searchParams.get('thread') === threadId ? searchParams.get('event') : null
   const isLoaded = messages !== undefined
-  // Each link counts, even to the reply already linked
   const linkKey = useLinkKey()
   useEffect(() => {
     if (!focusEventId || !isLoaded) return
@@ -115,7 +98,6 @@ export function ThreadConversation({
     target.scrollIntoView({ block: 'center' })
   }, [focusEventId, isLoaded, linkKey])
 
-  // A reply quotes the message it answers, as in the room (reverses D88)
   const mayPost = useMayPost(roomId, listed?.room)
   const botCommands = useCommandSuggestions(roomId)
   const messageActions = useMessageActions(
@@ -152,18 +134,15 @@ export function ThreadConversation({
     <DropZone
       label={t('chat.dropToSend')}
       onDrop={uploads.attach}
-      disabled={messageActions.composer.isEditing}
+      disabled={messageActions.composer.isEditing || isReadOnly}
     >
       <Stack grow>
-        {messageActions.selection.ids ? (
-          <MessageSelectionBar
-            roomId={roomId}
-            messages={messages ?? []}
-            ids={messageActions.selection.ids}
-            onDone={messageActions.selection.stop}
-          />
-        ) : null}
-        {/* A banner at the top, as in the room */}
+        <MessageSelectionBar
+          roomId={roomId}
+          messages={messages ?? []}
+          ids={messageActions.selection.ids}
+          onDone={messageActions.selection.stop}
+        />
         {problem ? (
           <Alert
             severity="warning"
@@ -201,17 +180,19 @@ export function ThreadConversation({
           {attachments.outgoing}
         </Timeline>
         {uploads.progress}
-        <ConversationComposer
-          roomId={roomId}
-          placeholder={t('chat.replyInThread')}
-          messageActions={messageActions}
-          uploads={uploads}
-          botCommands={botCommands}
-          messages={messages ?? []}
-          report={onProblem}
-          hasScribe={hasScribe}
-          focusKey={focusKey}
-        />
+        {isReadOnly ? null : (
+          <ConversationComposer
+            roomId={roomId}
+            placeholder={t('chat.replyInThread')}
+            messageActions={messageActions}
+            uploads={uploads}
+            botCommands={botCommands}
+            messages={messages ?? []}
+            report={onProblem}
+            hasScribe={hasScribe}
+            focusKey={focusKey}
+          />
+        )}
         {messageActions.dialog}
         {uploads.dialogs}
       </Stack>
@@ -219,11 +200,6 @@ export function ThreadConversation({
   )
 }
 
-/**
- * The user may post in the room, so reply in its threads: their power level
- * reaches the one needed to post (`canPost`). Not known yet (the room or the
- * level not read): allowed, as `mayPostIn` does for the room.
- */
 function useMayPost(roomId: string, room: Room | undefined): boolean {
   const { app, accountKey } = useChatApp()
   const { data: permissions } = useQuery(

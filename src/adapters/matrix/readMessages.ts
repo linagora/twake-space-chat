@@ -58,7 +58,7 @@ import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
-import { authorOf, displayNameOf } from './members'
+import { authorOf, displayNameOf, withAvatar } from './members'
 import {
   lastReadersOf,
   lastThreadReadersOf,
@@ -71,24 +71,13 @@ import { makeReadLookup, type ReadLookup } from './readLookup'
 import { readThreadSummaries } from './readThreadSummaries'
 import { redactionsInFlight } from './redactionsInFlight'
 
-/**
- * Kinds of events the app does not draw, shown as a line so that the
- * conversation stays readable. A poll is drawn (D54); not its answers (a
- * vote), one per answer.
- */
 const UNSUPPORTED_TYPES = new Set(['m.sticker', 'm.call.invite'])
-/** The call of Element Web before MatrixRTC: a line, no answer, no unread. */
 const LEGACY_CALL_INVITE = 'm.call.invite'
 
 function isUnsupportedMessage(event: MatrixEvent): boolean {
   return UNSUPPORTED_TYPES.has(event.getType()) && !event.isRedacted()
 }
 
-/**
- * A message deleted for everyone: the list says so rather than hide it. An
- * encrypted one may have been a reaction: once deleted, nothing tells, since
- * Synapse strips its content and the SDK drops what it had decrypted.
- */
 function isDeletedMessage(event: MatrixEvent): boolean {
   const type = event.getType()
   return (
@@ -97,10 +86,6 @@ function isDeletedMessage(event: MatrixEvent): boolean {
   )
 }
 
-/**
- * Older clients quote the answered message at the start of a reply:
- * `> <@bob:x> question` lines then a blank line. The quote is shown apart.
- */
 function stripReplyFallback(body: string): string {
   const lines = body.split('\n')
   const quoted = lines.findIndex(line => !line.startsWith('>'))
@@ -109,11 +94,6 @@ function stripReplyFallback(body: string): string {
     : body
 }
 
-/**
- * The message names everyone: `m.mentions.room` (spec v1.7); without
- * `m.mentions` (older clients), « @room » in the text, as the legacy push
- * rule reads it.
- */
 function mentionsRoom(event: MatrixEvent): boolean {
   const content = event.getContent()
   const mentions: unknown = content['m.mentions']
@@ -127,15 +107,6 @@ function stripHtmlReplyFallback(html: string): string {
   return html.replace(/^<mx-reply>[\s\S]*?<\/mx-reply>/, '')
 }
 
-/**
- * The content of a message sent again elsewhere: the same text or file (an
- * encrypted file keeps its key), without what ties it to its room: no reply,
- * no edit, nobody mentioned again, no command for a bot, and none of our own
- * marks (`app.twake.*`: a call thread, a question, a batch) that would give
- * the copy a role it never had, but the meeting of Calendar, re-written as read
- * (no address another client put in it). An incoming forward mark of MSC2723 is
- * dropped (it holds the origin room and sender).
- */
 export function toCopiedContent(
   content: Record<string, unknown>,
   isReply: boolean = content['m.relates_to'] !== undefined
@@ -155,8 +126,6 @@ export function toCopiedContent(
     )
   )
   const copied: Record<string, unknown> = { ...rest, 'm.mentions': {} }
-  // Any member writes the key: the copy carries the meeting as read, never
-  // what another client put in it (an address); nothing if it is no meeting
   const meeting = readMeetingContent(kept[MEETING_KEY])
   if (meeting) copied[MEETING_KEY] = toMeetingContent(meeting)
   if (typeof rest.body === 'string' && isReply) {
@@ -168,14 +137,12 @@ export function toCopiedContent(
   return copied
 }
 
-/** A copy that says it is a forward: it gets our own mark. */
 export function toForwardedContent(
   content: Record<string, unknown>
 ): Record<string, unknown> {
   return { ...toCopiedContent(content), [FORWARDED_KEY]: {} }
 }
 
-/** The ids of `m.room.pinned_events`, in the order of the list. */
 export function readPinnedIds(content: unknown): string[] {
   const pinned = isRecord(content) ? content.pinned : null
   return Array.isArray(pinned)
@@ -183,17 +150,12 @@ export function readPinnedIds(content: unknown): string[] {
     : []
 }
 
-/** The text of a version of a message, its reply quote taken off. */
 export function readVersionText(content: unknown): string {
   const body =
     isRecord(content) && typeof content.body === 'string' ? content.body : ''
   return stripReplyFallback(body)
 }
 
-/**
- * The message this one answers. A thread reply points at the previous one of
- * its thread for clients without threads (`is_falling_back`): not a quote.
- */
 function readReplyId(event: MatrixEvent): string | null {
   const relation = event.getWireContent()['m.relates_to'] as
     { is_falling_back?: unknown } | undefined
@@ -210,7 +172,6 @@ function readQuote(
   event: MatrixEvent,
   room: Room,
   lookup?: ReadLookup,
-  // A message out of the room, fetched apart
   fetched?: (eventId: string) => MatrixEvent | undefined
 ): Message['replyTo'] {
   const messageId = readReplyId(event)
@@ -231,12 +192,10 @@ function readQuote(
     text:
       quoted.isRedacted() || quoted.isDecryptionFailure()
         ? ''
-        : // A file without caption is quoted by its name
-          readText(quoted) || (readAttachment(quoted)?.name ?? '')
+        : readText(quoted) || (readAttachment(quoted)?.name ?? '')
   }
 }
 
-/** Spellings of one emoji (with or without U+FE0F) are one chip. */
 function groupBySpelling(
   annotations: Iterable<[string, Iterable<MatrixEvent>]> | null | undefined,
   isIgnored: (userId: string) => boolean,
@@ -249,7 +208,6 @@ function groupBySpelling(
       ...[...all].filter(
         reaction =>
           !isIgnored(reaction.getSender() ?? '') &&
-          // Never sent, so nothing to take back; or being taken back
           reaction.status !== EventStatus.NOT_SENT &&
           !isBeingRedacted(reaction.getId() ?? '')
       )
@@ -259,7 +217,6 @@ function groupBySpelling(
   return [...groups.values()]
 }
 
-/** A single message read has no lookup: scan the timeline once for it. */
 function redactionTest(
   room: Room,
   lookup?: ReadLookup
@@ -284,8 +241,6 @@ function readReactions(
       EventType.Reaction
     )
     ?.getSortedAnnotationsByKey()
-  // A key whose reactions were all taken back, or all by ignored people,
-  // is not shown
   return groupBySpelling(annotations, isIgnored, redactionTest(room, lookup))
     .filter(({ events }) => events.length > 0)
     .map(({ key, events }) => ({
@@ -307,15 +262,11 @@ function readReactions(
     }))
 }
 
-/** Why the event cannot be read, null when it can or was deleted. */
 function readUndecryptableReason(
   event: MatrixEvent
 ): UndecryptableReason | null {
-  // Nothing is left to decrypt: no key would bring a deleted message back
   if (event.isRedacted()) return null
   if (!event.isDecryptionFailure()) {
-    // Still encrypted and not failed: not read yet (the keys are on their
-    // way); shown as unreadable rather than as an empty message
     return event.isEncrypted() && event.getClearContent() === null
       ? 'missing_keys'
       : null
@@ -351,16 +302,11 @@ function readHtml(event: MatrixEvent): string | null {
   return readReplyId(event) ? stripHtmlReplyFallback(body) : body
 }
 
-/** Where a message sent from here is: pending, failed, or on the server. */
 function readSendStatus(event: MatrixEvent): Message['sendStatus'] {
   if (!event.status || event.status === EventStatus.SENT) return 'sent'
   return event.status === EventStatus.NOT_SENT ? 'failed' : 'sending'
 }
 
-/**
- * A line in place of the message: deleted, of a kind not drawn here, or a
- * message without anything to show (a type of message from another client)
- */
 function readNotice(
   event: MatrixEvent,
   undecryptable: UndecryptableReason | null
@@ -368,26 +314,20 @@ function readNotice(
   if (event.isRedacted()) return 'deleted'
   if (undecryptable) return null
   if (event.getType() === LEGACY_CALL_INVITE) return 'legacyCall'
-  // Only the rings of a missed call are listed (D577)
   if (RING_EVENT_TYPES.has(event.getType()))
     return isQuietCall(event) ? null : 'missedCall'
-  // The call event of the caller is a line, not a notice
   if (readCallEvent(event)) return null
-  // A poll is drawn, unless its content is not one (D54)
   if (isPollStart(event))
     return readPollStart(event.getContent()) ? null : 'unsupported'
   if (event.getType() !== 'm.room.message') return 'unsupported'
   const content = event.getContent()
   const { body, msgtype } = content
-  // A file is drawn from its file: the Twake Flutter client sends one
-  // without a caption with an empty body and its name in `filename`
   if (readAttachment(event) && hasMediaFile(content)) return null
   return typeof body === 'string' && body !== '' && typeof msgtype === 'string'
     ? null
     : 'unsupported'
 }
 
-/** The place of an `m.location`, from `geo_uri` or its MSC3488 form. */
 function readLocation(event: MatrixEvent): Location | null {
   const content = event.getContent()
   if (content.msgtype !== 'm.location') return null
@@ -397,7 +337,6 @@ function readLocation(event: MatrixEvent): Location | null {
   )
 }
 
-/** The meeting of Twake Calendar a text announces, read as untrusted. */
 function readMeeting(event: MatrixEvent): AnnouncedMeeting | null {
   const content = event.getContent()
   return content.msgtype === 'm.text'
@@ -405,16 +344,13 @@ function readMeeting(event: MatrixEvent): AnnouncedMeeting | null {
     : null
 }
 
-/** One message as the screens show it. */
 export function toMessage(
   event: MatrixEvent,
   room: Room,
   userId: string,
   thread: ThreadSummary | null,
-  // The ignore list as synced; MatrixTimelines passes the one just saved
   isIgnored: (userId: string) => boolean = id =>
     room.client.getIgnoredUsers().includes(id),
-  // Indexes of the whole read; without them each message scans the room
   lookup?: ReadLookup,
   fetched?: (eventId: string) => MatrixEvent | undefined
 ): Message {
@@ -435,7 +371,6 @@ export function toMessage(
     senderName: stripBidi(author?.name ?? senderId),
     senderAvatarUrl: author?.getMxcAvatarUrl() ?? null,
     isFromBot: isBotMember(room, senderId),
-    // The SDK puts its own error message in the body of such an event
     text:
       undecryptable || notice || call
         ? ''
@@ -461,7 +396,6 @@ export function toMessage(
     ...(!undecryptable && !notice && isForwarded(event)
       ? { isForwarded: true }
       : {}),
-    // The caption of a file keeps its formatting (mentions) as a text does
     html:
       undecryptable ||
       notice ||
@@ -487,7 +421,6 @@ export function toMessage(
 const isListedMessage = (event: MatrixEvent): boolean =>
   (isShownMessage(event) || isDeletedMessage(event)) && isInMainTimeline(event)
 
-/** The last message of the main timeline, deleted ones included. */
 export function findLastMessage(
   room: Room,
   isIgnored: (userId: string) => boolean = () => false
@@ -500,10 +433,6 @@ export function findLastMessage(
     )
 }
 
-/**
- * Time of the latest message of the room, a reply in a thread included: the
- * list ranks by it, the preview stays the last message of the main timeline.
- */
 export function findLastActivityTs(
   room: Room,
   last: MatrixEvent | undefined,
@@ -520,10 +449,6 @@ export function findLastActivityTs(
   return known.length > 0 ? Math.max(...known) : undefined
 }
 
-/**
- * The last reaction of someone else to a message of the user, sent after
- * `after` (the last message of the room): the list shows it in its place.
- */
 export function findLastReactionToMe(
   room: Room,
   userId: string,
@@ -532,8 +457,6 @@ export function findLastReactionToMe(
 ): RoomReaction | null {
   const events = room.getLiveTimeline().getEvents()
   const from = after ? events.indexOf(after) : -1
-  // ponytail: the live timeline only; an encrypted reaction not decrypted
-  // yet is skipped until it is
   const reaction = events.slice(from + 1).findLast(event => {
     const sender = event.getSender() ?? ''
     const targetId = event.getRelation()?.event_id
@@ -556,39 +479,25 @@ export function findLastReactionToMe(
     : null
 }
 
-/** Events older than the timeline still wait on the server. */
 export function hasHistoryBeyond(timeline: EventTimeline): boolean {
-  // A new room gets a pagination token from the sync, but its history
-  // starts at its creation, already in the timeline.
   if (timeline.getEvents().some(event => event.getType() === 'm.room.create'))
     return false
   return (timeline.getPaginationToken(Direction.Backward) ?? null) !== null
 }
 
-/** What a message of the list is made of, asked to the server beyond the sync. */
 export const MESSAGE_TYPES = [
   EventType.RoomMessage,
   EventType.RoomMessageEncrypted,
   ...START_TYPES
 ]
-// Edits and thread replies share these types: a few, to reach a message
 const BEYOND_SYNC_PAGE = 10
 
-/**
- * The last message the server holds, for a room whose sync window has none:
- * what the Flutter client asks too (`/messages` filtered on message types).
- */
 export const fetchLastMessage = (
   client: MatrixClient,
   roomId: string
 ): Promise<MatrixEvent | undefined> =>
   fetchEdgeMessage(client, roomId, Direction.Backward)
 
-/**
- * The first message the user can see: one `/messages?dir=f` without `from`
- * (Matrix spec v1.3+: the server starts at the first event visible to the
- * user), asked once, never by paging the room back (D319).
- */
 export const fetchFirstMessage = (
   client: MatrixClient,
   roomId: string
@@ -612,7 +521,6 @@ async function fetchEdgeMessage(
   return response.chunk.map(client.getEventMapper()).find(isListedMessage)
 }
 
-/** `readAttachment` invents « file » when the event holds no name */
 function hasFileName(event: MatrixEvent): boolean {
   const { filename, body } = event.getContent()
   return (
@@ -620,13 +528,6 @@ function hasFileName(event: MatrixEvent): boolean {
   )
 }
 
-/**
- * The text of a preview: nothing for a message hidden (deleted, not
- * decrypted), the question of a poll, the caption of a file or, for a file
- * of kind `file` without one, its name (Clément, 2026-12-02), marked
- * `isFileName` so that the row draws it literally. Image, video, audio and
- * voice keep their word. A name absent or blank gives no text.
- */
 function previewText(
   event: MatrixEvent,
   isHidden: boolean,
@@ -644,10 +545,6 @@ function previewText(
   return name === '' ? { text: '' } : { text: name, isFileName: true }
 }
 
-/**
- * A message as the room list shows it. Lighter than `toMessage`: it runs for
- * every room at each change, and reads neither reactions nor quotes.
- */
 export function readRoomPreview(
   event: MatrixEvent,
   room: Room,
@@ -655,11 +552,9 @@ export function readRoomPreview(
 ): RoomPreview {
   const senderId = event.getSender() ?? ''
   const isOwn = senderId === userId
-  // Never the body of an event not decrypted: the SDK puts its error there
   const isUnreadable = readUndecryptableReason(event) !== null
   const attachment =
     event.isRedacted() || isUnreadable ? null : readAttachment(event)
-  // A poll says its question (D54)
   const poll =
     event.isRedacted() || isUnreadable || !isPollStart(event)
       ? null
@@ -690,10 +585,9 @@ export function readRoomPreview(
       ? { isCallThreadRoot: true }
       : {}),
     senderId,
-    senderName: stripBidi(authorOf(room, event)?.name ?? senderId),
+    ...previewSender(room, event, senderId),
     isOwn,
     sentAt: event.getTs(),
-    // Receipts are read only for a message of the user
     tick: isSentByMe
       ? readersOf(room, event, userId).length > 0
         ? 'read'
@@ -702,7 +596,18 @@ export function readRoomPreview(
   }
 }
 
-/** The messages of the main timeline, oldest first. */
+function previewSender(
+  room: Room,
+  event: MatrixEvent,
+  senderId: string
+): Pick<RoomPreview, 'senderName' | 'senderAvatarUrl'> {
+  const author = authorOf(room, event)
+  return {
+    senderName: stripBidi(author?.name ?? senderId),
+    ...withAvatar(author?.getMxcAvatarUrl())
+  }
+}
+
 export function readMessages(
   room: Room,
   userId: string,
@@ -717,7 +622,6 @@ export function readMessages(
       thread
     ])
   )
-  // A call that has its line is not missed a second time
   const cover = readCallCover(room, userId, timeline)
   const { lines, cards, missed: missedCalls } = cover
   const events = timeline.filter(
@@ -728,7 +632,6 @@ export function readMessages(
       ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
         isInMainTimeline(event))
   )
-  // fetchRoomMessages leaves out the messages of an ignored sender: no reader there
   const lastReaders = lastReadersOf(
     room,
     events.filter(event => !isIgnored?.(event.getSender() ?? '')),
@@ -756,7 +659,6 @@ export function readMessages(
   })
 }
 
-/** The root of a thread, then its replies, oldest first; null if unknown. */
 export function readThreadMessages(
   room: Room,
   threadId: string,
@@ -766,7 +668,6 @@ export function readThreadMessages(
 ): Message[] | null {
   const thread = room.getThread(threadId)
   if (!thread) {
-    // A thread about to start: its root alone, the first reply makes it
     const root = room.findEventById(threadId)
     return root
       ? [toMessage(root, room, userId, null, isIgnored, undefined, fetched)]
@@ -798,7 +699,6 @@ export function readThreadMessages(
   })
 }
 
-/** The one who left a room where no one else is (or is invited); null otherwise. */
 export function readFormerMember(room: Room): RoomMember | null {
   const userId = room.client.getUserId()
   const others = room.getMembers().filter(member => member.userId !== userId)
@@ -806,11 +706,6 @@ export function readFormerMember(room: Room): RoomMember | null {
   return others.find(member => member.name !== '') ?? null
 }
 
-/**
- * The name of the room. A room without a name whose other members all left
- * keeps that of the one who left (the SDK says « Empty room (was …) », in
- * English only); `fallback` is the name otherwise.
- */
 export function readRoomName(room: Room, fallback: string): string {
   const name: unknown = liveState(room)
     ?.getStateEvents('m.room.name', '')
@@ -820,10 +715,6 @@ export function readRoomName(room: Room, fallback: string): string {
   return former ? stripBidi(former.name) : withMemberNames(room, fallback)
 }
 
-/**
- * A name built from heroes without a displayname holds Matrix ids: each one
- * the room knows as a member is shown by the member's name instead.
- */
 function withMemberNames(room: Room, name: string): string {
   if (!name.includes('@')) return name
   return name
@@ -835,7 +726,6 @@ function withMemberNames(room: Room, name: string): string {
     .join(', ')
 }
 
-/** The room that replaces this one (`m.room.tombstone`), null if it was not upgraded. */
 export function readReplacementRoom(room: Room): string | null {
   const replacement: unknown = liveState(room)
     ?.getStateEvents('m.room.tombstone', '')
@@ -845,10 +735,6 @@ export function readReplacementRoom(room: Room): string | null {
     : null
 }
 
-/**
- * The room this one continues (`predecessor` of `m.room.create`), null for a
- * room that was not created by an upgrade.
- */
 export function readPredecessorRoom(room: Room): string | null {
   const predecessor: unknown = liveState(room)
     ?.getStateEvents('m.room.create', '')
@@ -857,10 +743,6 @@ export function readPredecessorRoom(room: Room): string | null {
   return typeof roomId === 'string' && roomId.startsWith('!') ? roomId : null
 }
 
-/**
- * The picture of the room; a room without its own and without a name (a
- * conversation with one person) shows the picture of that person.
- */
 export function readRoomAvatar(room: Room): string | null {
   const own = room.getMxcAvatarUrl()
   if (own) return own
@@ -868,14 +750,12 @@ export function readRoomAvatar(room: Room): string | null {
     ?.getStateEvents('m.room.name', '')
     ?.getContent().name
   if (typeof name === 'string' && name !== '') return null
-  // Not that of an assistant brought in: the person the conversation is with
   const people = peopleOfRoom(room)
   const member =
     people?.length === 1 ? people[0] : room.getAvatarFallbackMember()
   return member?.getMxcAvatarUrl() ?? null
 }
 
-/** The servers a link by the room id joins through. */
 function shareViaOf(room: Room): string[] {
   const domain = room.client.getDomain()
   return domain ? [domain] : []
@@ -898,10 +778,7 @@ export function readRoomInfo(
       room.getJoinedMemberCount() - (spaceBridgeOf(room) === null ? 0 : 1)
     ),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
-    // The alias the bridge of Twake Space gives is no link to share (D162)
     shareAlias: isSpaceManaged(alias) ? null : alias,
-    // ponytail: the own server alone; the routing appendix of the spec
-    // names up to three, worth it once links cross servers often (D749)
     shareVia: shareViaOf(room),
     ...(room.getJoinRule() === JoinRule.Invite ? { isInviteOnly: true } : {}),
     notificationLevel,
@@ -912,7 +789,6 @@ export function readRoomInfo(
   }
 }
 
-/** The `m.room.pinned_events` state lists a pin (as `MatrixPins` reads it). */
 function hasPinnedIds(room: Room): boolean {
   return (
     readPinnedIds(

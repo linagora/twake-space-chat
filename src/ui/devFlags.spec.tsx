@@ -4,8 +4,6 @@ import type { ReactElement } from 'react'
 
 import type * as DevFlags from './devFlags'
 
-// The module keeps a session fallback (blocked storage): a fresh copy per test
-// keeps that state from leaking between tests. React stays the same instance.
 let useDevFlag: typeof DevFlags.useDevFlag
 let useDevReveal: typeof DevFlags.useDevReveal
 const react: unknown = jest.requireActual('react')
@@ -15,13 +13,6 @@ beforeEach(() => {
     ;({ useDevFlag, useDevReveal } = jest.requireActual('./devFlags'))
   })
 })
-
-/*
- * Need of 2026-11-11 (Clément): the flag « Meet call in an iframe » (plan of
- * D656) is a per-device switch of the hidden Development section of the
- * Settings. One exported access, `useDevFlag('meetIframe')`, returns
- * `[isOn, setOn]`. Stored in localStorage under `twake-chat.dev.meetIframe`.
- */
 
 function Reader({ id }: { id: string }): ReactElement {
   const [on] = useDevFlag('meetIframe')
@@ -168,11 +159,6 @@ describe('useDevFlag', () => {
   })
 })
 
-/*
- * Need (Clément, 2026-11-11): the switch must work for the session wherever
- * the storage refuses a write (full quota, Safari private window) even when
- * reading still works and answers null.
- */
 describe('where the storage can be read but not written', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -227,11 +213,6 @@ describe('where the storage can be read but not written', () => {
   })
 })
 
-/*
- * Need (Clément, 2026-11-11): when a write is refused (full quota) the choice
- * of the session wins over the stale value already stored; once a write
- * succeeds again, the storage is the truth again (and other tabs are followed).
- */
 describe('where a value is already stored and the storage then refuses a write', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -280,7 +261,6 @@ describe('where a value is already stored and the storage then refuses a write',
     expect(screen.getByTestId('a').textContent).toBe('on')
     expect(localStorage.getItem('twake-chat.dev.meetIframe')).toBe('true')
 
-    // Session value dropped: another tab's change is followed
     localStorage.setItem('twake-chat.dev.meetIframe', 'false')
     act(() => {
       window.dispatchEvent(
@@ -294,10 +274,6 @@ describe('where a value is already stored and the storage then refuses a write',
   })
 })
 
-/*
- * Need: where the storage works, it is the truth (it outlives the page and is
- * shared with the other tabs); the session fallback never overrides it.
- */
 describe('where the storage works', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -313,7 +289,6 @@ describe('where the storage works', () => {
     fireEvent.click(screen.getByRole('button', { name: 'flip' }))
     expect(screen.getByTestId('a').textContent).toBe('on')
 
-    // Changed behind the page's back (devtools, another script), then re-read.
     localStorage.setItem('twake-chat.dev.meetIframe', 'false')
     act(() => {
       window.dispatchEvent(new StorageEvent('storage'))
@@ -340,11 +315,6 @@ describe('where the storage works', () => {
   })
 })
 
-/*
- * Need (Clément, 2026-11-11): 10 clicks on the version line less than 3 s apart
- * reveal the Development section; a longer pause, or any other section,
- * starts the count again.
- */
 describe('useDevReveal timing', () => {
   let now = 1_000_000
   beforeEach(() => {

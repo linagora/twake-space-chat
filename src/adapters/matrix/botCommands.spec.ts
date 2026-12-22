@@ -171,7 +171,6 @@ describe('peopleRoomName', () => {
       joined('@bot_me:twake.app')
     ])
     expect(peopleRoomName(room)).toBe('@anna:twake.app and @zoe:twake.app')
-    // Sliding sync loads the members lazily: two more joined, not loaded
     room
       .getLiveTimeline()
       .getState(EventTimeline.FORWARDS)
@@ -190,7 +189,6 @@ describe('peopleOfRoom', () => {
     expect(peopleOfRoom(room)?.map(member => member.userId)).toEqual([
       '@michel:twake.app'
     ])
-    // Sliding sync loads the members lazily: one more joined, not loaded
     room
       .getLiveTimeline()
       .getState(EventTimeline.FORWARDS)
@@ -213,7 +211,6 @@ describe('nameRoomsAfterPeople', () => {
       30_000
     )
     nameRoomsAfterPeople(client, slidingSync)
-    // The sync of the SDK, without a network: it reads each room data
     const quiet: Logger = {
       trace: () => undefined,
       debug: () => undefined,
@@ -234,7 +231,6 @@ describe('nameRoomsAfterPeople', () => {
       origin_server_ts: 1,
       content: { membership: 'join', displayname }
     })
-    // The SDK names a new room before it stores it
     await slidingSync.emitPromised(SlidingSyncEvent.RoomData, ROOM_ID, {
       initial: true,
       heroes: [
@@ -253,7 +249,6 @@ describe('nameRoomsAfterPeople', () => {
 
     expect(client.getRoom(ROOM_ID)?.name).toBe('Michel')
 
-    // The person not loaded ($LAZY), only the bot: the heroes name the room
     await slidingSync.emitPromised(SlidingSyncEvent.RoomData, OTHER_ROOM_ID, {
       initial: true,
       heroes: [

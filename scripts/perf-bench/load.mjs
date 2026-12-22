@@ -1,15 +1,4 @@
 /* eslint-disable no-console -- a script run by hand reports on the console */
-// The load of the perf bench: LOAD_USERS accounts of the e2e stack, each in a
-// sliding sync long poll, and user actions fired at a fixed rate (open loop:
-// an action never waits for the one before, so a slow server shows as a rate
-// not delivered, as in a twake-hotspot run).
-//
-//   node scripts/perf-bench/load.mjs --rate 20 --duration 300 [--users 100]
-//
-// Prints one JSON line a second on stderr (rate delivered so far) and, at the
-// end or on SIGTERM, one JSON summary on stdout: per action the calls, mean,
-// p99 and failures, the rate delivered and `valid` (at least 95 % of the
-// actions fired answered within 10 s of the end, no more than 1 % of failures). Seed first: seed.mjs.
 import { writeSync } from 'node:fs'
 
 import {
@@ -61,7 +50,6 @@ const roomIds = Array.from({ length: LOAD_ROOMS }, (_, i) =>
 ).filter(Boolean)
 if (roomIds.length === 0) throw new Error('No load room: run seed.mjs first')
 
-// Each account keeps a sliding sync connection open, as a signed-in tab does
 let isStopped = false
 const SYNC = '/_matrix/client/unstable/org.matrix.simplified_msc3575/sync'
 async function syncLoop(user) {
@@ -81,7 +69,6 @@ async function syncLoop(user) {
           extensions: { receipts: { enabled: true }, typing: { enabled: true } }
         }
       )
-      // The first response is the one an « Open the app » waits for
       record(
         pos ? 'Receive new events (sync)' : 'Open the app (first sync)',
         performance.now() - startedAt,
@@ -101,7 +88,6 @@ const pick = list => list[Math.floor(Math.random() * list.length)]
 const sendPath = (roomId, type) =>
   `/_matrix/client/v3/rooms/${room(roomId)}/send/${type}/load${process.pid}x${sequence++}`
 
-// The mix of a twake-hotspot run, by weight
 const ACTIONS = [
   [
     30,
@@ -225,7 +211,6 @@ function summary(elapsedS) {
       failures += failed
     }
   }
-  // Against what was fired: the first second of an open loop owes nothing
   const delivered = (done - failures) / Math.min(elapsedS, DURATION)
   return {
     users: users.length,
@@ -253,11 +238,9 @@ const finish = () => {
 process.on('SIGTERM', finish)
 process.on('SIGINT', finish)
 
-// Open loop: what the clock owes is fired, whatever is still in flight
 const tick = setInterval(() => {
   if (elapsed() >= DURATION) {
     clearInterval(tick)
-    // What is in flight gets 10 s to land, then counts as not delivered
     setTimeout(finish, 10_000)
     return
   }

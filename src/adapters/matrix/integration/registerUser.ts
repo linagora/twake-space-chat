@@ -1,12 +1,7 @@
 import { createHmac } from 'node:crypto'
 
-/** `registration_shared_secret` of e2e/docker/synapse/homeserver.yaml. */
 const REGISTRATION_SECRET = 'e2e-registration-secret'
 
-/**
- * Creates a user on the test Synapse through its shared-secret registration,
- * so that a test can start from an account without any encryption set up.
- */
 export async function registerUser(
   homeserverUrl: string,
   username: string,

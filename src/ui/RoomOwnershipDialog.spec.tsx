@@ -87,11 +87,10 @@ describe('RoomOwnershipDialog', () => {
       target: { value: 'zzz' }
     })
 
-    expect(await screen.findByText('No contact matches.')).toBeTruthy()
+    expect(await screen.findByText('No results found')).toBeTruthy()
     expect(screen.queryByText('No other members to choose from')).toBeNull()
   })
 
-  // With no right to change levels, every member is greyed with their role
   it('greys the creator as Owner', async () => {
     setup([
       member(ME, 'Me'),
@@ -119,8 +118,6 @@ describe('RoomOwnershipDialog', () => {
     expect(screen.queryByText('Owner')).toBeNull()
   })
 
-  // jsdom draws no layout: the divider that cut the title can only be seen
-  // through the class MUI gives a DialogContent with `dividers`.
   it('draws no divider line through the title', async () => {
     setup([member(ME, 'Me'), member('@bob:test', 'Bob')])
     await screen.findByText('Bob')

@@ -7,7 +7,6 @@ import { type MeetActionError } from '@/domain/call'
 import { isRecord, readText } from '@/domain/json'
 import { type Result } from '@/domain/result'
 
-/** The claims of a JWT, read without checking it: the token comes from ToM. */
 function decodeJwtPayload(token: string): Record<string, unknown> {
   try {
     const [, payload = ''] = token.split('.')
@@ -20,25 +19,16 @@ function decodeJwtPayload(token: string): Record<string, unknown> {
   }
 }
 
-/** The Meet room a LiveKit token is for (`video.room`), or null. */
 export function meetRoomOf(token: string): string | null {
   const video = decodeJwtPayload(token).video
   return isRecord(video) ? readText(video, 'room') : null
 }
 
-/** Meet from v1.27 reads the token under this scheme; before, as a bearer. */
 const LIVEKIT_SCHEME = 'X-LiveKit-Token'
 const BEARER_SCHEME = 'Bearer'
 
 const isRefusal = (status: number): boolean => status === 401 || status === 403
 
-/**
- * The actions of Meet in a call, through its API (D30): the routes of Meet
- * that take the LiveKit token of the call (D665: `X-LiveKit-Token`, then
- * `Bearer` for a Meet before v1.27, remembered). Meet knows the
- * participant by it, so recording, transcription and moderation follow its
- * rules without a Meet session.
- */
 export class MeetActions implements MeetingActions {
   readonly #baseUrl: string
   #scheme = LIVEKIT_SCHEME
@@ -49,7 +39,6 @@ export class MeetActions implements MeetingActions {
 
   isExpired(call: MeetCall): boolean {
     const expiry = decodeJwtPayload(call.token).exp
-    // A margin for the request to reach Meet; no date, no guess
     return typeof expiry === 'number' && expiry * 1000 < Date.now() + 30_000
   }
 
@@ -70,10 +59,6 @@ export class MeetActions implements MeetingActions {
     return this.#post(call, 'start-subtitle')
   }
 
-  /**
-   * The transcription of Meet is a recording in its own mode, from v1.25 on
-   * (D572): one at a time in a room, the same route to stop it.
-   */
   startTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
     return this.#startRecording(call, 'transcript')
   }
@@ -89,7 +74,6 @@ export class MeetActions implements MeetingActions {
     return this.#post(call, 'toggle-hand', { raised: isRaised })
   }
 
-  /** A recording runs already (409): the call server shows which. */
   #startRecording(
     call: MeetCall,
     mode: 'screen_recording' | 'transcript'
@@ -97,10 +81,6 @@ export class MeetActions implements MeetingActions {
     return this.#post(call, 'start-recording', { mode }, [409])
   }
 
-  /**
-   * None runs any more (404): LiveKit says so only when its egress ends, so
-   * the button can still offer to stop what Meet already stopped.
-   */
   #stopRecording(call: MeetCall): Promise<Result<MeetActionError>> {
     return this.#post(call, 'stop-recording', {}, [404])
   }

@@ -18,16 +18,6 @@ import { ChatAppProvider } from './chatAppContext'
 import type * as DevFlags from './devFlags'
 import { useDevFlag } from './devFlags'
 
-/*
- * Need of 2026-11-11 (Clément): a « Development » section of the Settings,
- * hidden by default, shown after 10 clicks on the version line « Version x.y.z » of the About page (not 9; the entry « About » of the list no longer counts: on a phone it hides the list). Its switch
- * turns on the flag « Meet call in an iframe » (`useDevFlag('meetIframe')`).
- * Per device: `twake-chat.dev.revealed` and `twake-chat.dev.meetIframe`
- * ('true') in localStorage. Ids: `open-development`, `settings-development`,
- * `toggle-dev-meet-iframe`. Words: `settings.development`,
- * `settings.devMeetIframe` (the t() mock answers the key).
- */
-
 let mockSection: string | undefined
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({
@@ -53,9 +43,6 @@ jest.mock('./AppFrame', () => ({
   ),
   useOwnProfile: () => ({ name: 'Ada', mxcUrl: undefined })
 }))
-// devFlags keeps a session fallback (blocked storage) in its module: a fresh
-// copy per test keeps it from leaking between tests. React stays the same
-// instance; the screen and the probe both reach the copy through this proxy.
 let mockFlags: typeof DevFlags
 jest.mock('./devFlags', () => ({
   useDevFlag: (...args: Parameters<typeof DevFlags.useDevFlag>) =>
@@ -236,7 +223,6 @@ describe('the Development section of the Settings', () => {
       clickVersion(10)
     }).not.toThrow()
     expect(screen.getByTestId('app-version')).toBeTruthy()
-    // Without storage the section still shows for the session
     expect(developmentEntry()).not.toBeNull()
   })
 

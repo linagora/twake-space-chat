@@ -1,12 +1,9 @@
-// Embed, several accounts, encryption screens and what the Twake platform
-// brings (inventory section M and what the stack does not hold).
 import { APP } from '../lib.mjs'
 import { writeRoomId } from './11-create-contacts-activity.mjs'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const SECOND = 'load001'
 
-/** The first message of the page, from the navigation (in the page, not the driver). */
 const firstMessage = page =>
   page.evaluate(async () => {
     const startedAt = performance.now()
@@ -18,10 +15,6 @@ const firstMessage = page =>
     return -1
   })
 
-/**
- * The well-known of the stack names localhost, the page signed in on
- * 127.0.0.1: both accounts must reach the same homeserver URL (multi-account.e2e).
- */
 const routeWellKnown = page =>
   page.route(`${HOMESERVER}/.well-known/matrix/client`, route =>
     route.fulfill({
@@ -36,7 +29,6 @@ const openMenu = async page => {
   await page.getByTestId('account-identity').waitFor({ timeout: 15_000 })
 }
 
-/** The bench ends signed in as `perf` only: any added account signs out. */
 async function removeExtraAccounts(page) {
   await openMenu(page)
   await page.waitForTimeout(400)
@@ -46,7 +38,6 @@ async function removeExtraAccounts(page) {
     await page.waitForTimeout(300)
     return
   }
-  // The account to remove on screen, then « Sign out » of Settings › Accounts
   await other.click()
   await page.waitForTimeout(1500)
   await page.getByTestId('open-settings').click()
@@ -59,7 +50,6 @@ async function removeExtraAccounts(page) {
   await page.waitForTimeout(300)
 }
 
-/** The add-account dialog through the form of the password, down to its last click. */
 async function fillAddAccount(page) {
   await openMenu(page)
   await page.getByTestId('add-account').click()
@@ -82,7 +72,6 @@ const accountScenario = (name, runs, extra) => ({
   run: extra.run,
   async reset(ctx, i) {
     await extra.reset?.(ctx, i)
-    // Alone again at the end, the route out
     if (i === runs - 1) {
       await removeExtraAccounts(ctx.page)
       await ctx.page
@@ -170,7 +159,6 @@ export const scenarios = [
         await page.waitForTimeout(3000)
       },
       async run({ page, measure }, i) {
-        // The new account is on screen: the first run goes back to perf, the next to it again
         await openMenu(page)
         await page
           .getByTestId('account-switch')
@@ -189,7 +177,6 @@ export const scenarios = [
     }
   ),
 
-  // Encryption screens
   {
     group: 'Encryption',
     name: 'Open Settings › Security: recovery key row shown (masked)',
@@ -225,7 +212,6 @@ export const scenarios = [
     run: () => ({})
   },
 
-  // What the stack cannot run
   ...[
     [
       'Platform bar (apps, Twake sign-in)',

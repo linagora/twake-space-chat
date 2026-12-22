@@ -24,7 +24,6 @@ describe('the registry of extensions', () => {
         ) ?? []
       ).map(literal => `${path.slice(SRC.length)}: ${literal}`)
     )
-    // The Simplified Sliding Sync flag is read from the homeserver, not ours
     expect(found.filter(f => !f.includes('simplified_msc3575'))).toEqual([])
   })
 
@@ -37,7 +36,6 @@ describe('the registry of extensions', () => {
   })
 
   it('keeps every key of the browser storage at the name already on the disks of the users', () => {
-    // Hard-coded on purpose: renaming a key would lose what each device kept.
     expect(STORAGE_KEYS).toEqual({
       rooms: 'twake-chat.rooms:',
       contactNames: 'twake-chat.contact-names:',
@@ -46,6 +44,7 @@ describe('the registry of extensions', () => {
       foldedSpaces: 'twake-chat.folded-spaces',
       foldedSections: 'twake-chat.folded-sections',
       roomListView: 'twake-chat.room-list-view',
+      forumHideDone: 'twake-chat.forum-hide-done',
       driveReopen: 'twake-chat.drive-reopen',
       question: 'twake-chat.question',
       answered: 'twake-chat.answered:',
@@ -89,7 +88,6 @@ describe('the registry of extensions', () => {
   })
 
   it('names the account data of the steps of the first-run dialog seen', () => {
-    // Matrix spec (D418): ours go under app.twake.*; ToM has no write endpoint
     expect(PERSONALIZED_TYPE).toBe('app.twake.chat.personalized')
   })
 })

@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// Need (Clément, 2026-11-20), from a user: « I replied to the message, but
-// having a thread there would have been a better choice ». The hover of a
-// message shows « Start a thread » between Reply and « … », offered exactly
-// when the « … » menu offers it (a main-timeline message with no thread yet,
-// where the user may reply, not undecryptable), and opens the thread of that
-// message. Its name is a tooltip of `IconAction`, never a native title.
-// Need (Clément, 2026-12-02): wherever the app draws a thread, it draws the
-// thread logo, never the speech bubble.
 import { fireEvent, render, screen, within } from '@testing-library/react'
 
 import { Icon } from '@linagora/twake-icons'
@@ -23,7 +15,8 @@ import { type MessageActions } from './useMessageActions'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],
-  useNavigate: () => () => undefined
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/rooms/x', search: '' })
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
@@ -31,7 +24,6 @@ jest.mock('./useI18n', () => ({
 
 const ROOM = '!r'
 const START = 'chat.startThread'
-// jsdom has no matchMedia
 beforeEach(() => {
   stubMediaBrowser()
 })
@@ -79,7 +71,6 @@ function renderMessage(
       messages: { [ROOM]: [message] }
     })
   )
-  // The toolbar is mounted for the message the pointer is on
   hoverOn(screen.getByRole('article'))
   return { onOpenThread }
 }
@@ -88,7 +79,6 @@ const toolbar = (): HTMLElement => screen.getByTestId('message-toolbar')
 const hoverStart = (): HTMLElement | null =>
   within(toolbar()).queryByRole('button', { name: START })
 
-/** Opens the « … » menu and tells whether it offers « Start a thread ». */
 function menuOffersStart(): boolean {
   fireEvent.click(
     within(toolbar()).getByRole('button', { name: 'chat.actions' })
@@ -96,7 +86,6 @@ function menuOffersStart(): boolean {
   return screen.queryByRole('menuitem', { name: START }) !== null
 }
 
-/** What the icons inside an element draw. */
 const drawnIn = (element: HTMLElement): (string | null)[] =>
   [...element.querySelectorAll('svg path')].map(path => path.getAttribute('d'))
 
@@ -172,7 +161,6 @@ describe('MessageItem, « Start a thread » on the hover of a message', () => {
     ]
   ])('is not offered %s, on hover nor in the menu', (_where, options) => {
     renderMessage(options)
-    // The toolbar is there: the button is left out, not the whole hover
     expect(
       within(toolbar()).getByRole('button', { name: 'chat.actions' })
     ).toBeTruthy()

@@ -1,7 +1,3 @@
-// « When someone tags me, I need to scroll all messages to find the
-// message »: a round « @ » button with the number of unread mentions jumps to
-// the oldest one, then the next, in the conversation or in the window of its
-// thread, and goes once none is left.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -15,14 +11,12 @@ import {
   login
 } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
 const FILLERS = 30
 
-/** In the page: the message is inside the box of the timeline, highlighted. */
 function isMarkedInTimeline({ id }: { id: string }): boolean {
   const message = document.getElementById(`message-${id}`)
   const timeline = document.querySelector('[data-testid="timeline"]')
@@ -36,7 +30,6 @@ function isMarkedInTimeline({ id }: { id: string }): boolean {
   return isMarked && box.top >= frame.top && box.bottom <= frame.bottom
 }
 
-/** Bob names alice in a reply of the thread of `rootId` (m.mentions). */
 async function bobMentionsAliceInThread(
   roomId: string,
   rootId: string,
@@ -66,14 +59,15 @@ async function bobMentionsAliceInThread(
   expect(response.ok).toBe(true)
 }
 
-test('« @ » goes from the oldest unread mention to the next, then leaves', async fixtures => {
-  const { browser, screen } = fixtures
+test('« @ » goes from the oldest unread mention to the next, then leaves', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Mention jump ${stamp}`
   const roomId = await bobRoomAliceJoined(name)
-  // Sent while the app is open: it holds them all. The sync of a sign-in
-  // brings only the latest messages of a room
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByText(name, { exact: true })).toBeVisible({
     timeout: 30_000
   })
@@ -87,15 +81,13 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
   await say('Between')
   const second = await bobMentionsAlice(roomId, `alice, second ${stamp}`)
   await say('After')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   const button = screen.getByTestId('jump-to-mention')
   await expect(button).toHaveAttribute(
     'aria-label',
     'Jump to mention, 2 unread mentions',
     { timeout: 30_000 }
   )
-  // The room opened at its first unread: gone up, both buttons show, « @ »
-  // above « Jump to latest », neither over the other
   await expect(screen.getByTestId('jump-to-latest')).toBeVisible()
   const isAbove = await browser.evaluate(() => {
     const box = (id: string): DOMRect | undefined =>
@@ -109,10 +101,8 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
   const isShown = (id: string): Promise<boolean> =>
     browser.evaluate(isMarkedInTimeline, { id })
 
-  // By the keyboard
   await button.press('Enter')
   await expect.poll(() => isShown(first), { timeout: 10_000 }).toBe(true)
-  // Read as it shows (D575): one mention left
   await expect(button).toHaveAttribute(
     'aria-label',
     'Jump to mention, 1 unread mention',
@@ -124,7 +114,6 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
   await expect(screen.getByTestId('jump-to-mention')).toHaveCount(0, {
     timeout: 15_000
   })
-  // The keyboard stays in the conversation
   await expect
     .poll(() =>
       browser.evaluate(
@@ -137,18 +126,20 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
     .toBe(true)
 })
 
-test('« @ » opens the thread of a mention on the reply', async fixtures => {
-  const { screen } = fixtures
+test('« @ » opens the thread of a mention on the reply', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Mention thread ${stamp}`
   const reply = `alice, in the thread ${stamp}`
   const roomId = await bobRoomAliceJoined(name)
   const rootId = await bobSays(roomId, `Thread root ${stamp}`)
-  // Alice takes part: the window of the thread opens folded (D692)
   await aliceSays(roomId, `Alice in the thread ${stamp}`, rootId)
   await bobMentionsAliceInThread(roomId, rootId, reply)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
   await expect(threadWindow).toHaveAttribute('data-minimized', 'true', {
     timeout: 30_000

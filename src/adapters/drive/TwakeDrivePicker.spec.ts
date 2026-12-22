@@ -7,7 +7,6 @@ import { isShortcut, TwakeDrivePicker } from './TwakeDrivePicker'
 import { WorkplaceStack } from './WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
 
-/** What the stack answers to create(): the picker reads none of it */
 const INTENT: IntentDocument = {
   id: 'intent-1',
   attributes: { action: 'PICK', type: 'io.cozy.files' }
@@ -71,7 +70,6 @@ describe('TwakeDrivePicker.pick', () => {
   it('exchanges the ID token once, creates the intent with the token of the stack and downloads the files', async () => {
     const calls: { url: string }[] = []
     const realFetch = global.fetch
-    // Only what the SDK and the picker read of a response
     global.fetch = jest.fn((input: string | URL) => {
       const url = input.toString()
       calls.push({ url })
@@ -102,7 +100,6 @@ describe('TwakeDrivePicker.pick', () => {
           onHideCross?: () => void
         }
       | undefined
-    // The last intent stays open, until the picker is stopped
     const next: { isLeftOpen: boolean; entries: unknown[] } = {
       isLeftOpen: false,
       entries: [
@@ -111,7 +108,6 @@ describe('TwakeDrivePicker.pick', () => {
           mimeType: 'application/pdf',
           downloadLink: 'https://alice.twake.app/files/downloads/x'
         },
-        // A shared drive, offered as its shortcut (#245): never downloaded
         {
           name: 'Team.url',
           mimeType: 'application/internet-shortcut',
@@ -168,14 +164,12 @@ describe('TwakeDrivePicker.pick', () => {
         }),
         ['GET']
       )
-      // The messages of the picker reach the dialog
       startOptions?.onReadyToUse?.()
       startOptions?.onShowCross?.()
       startOptions?.onHideCross?.()
       expect(options.onReady).toHaveBeenCalledTimes(1)
       expect(options.onCloseButton.mock.calls).toEqual([[true], [false]])
 
-      // Closed by the user: the intent stops, and its listener with it
       next.isLeftOpen = true
       void picker.pick(document.createElement('div'), options)
       await waitFor(() => {
@@ -184,13 +178,11 @@ describe('TwakeDrivePicker.pick', () => {
       picker.stop()
       expect(stop).toHaveBeenCalledTimes(1)
 
-      // Closed before the stack answered: no intent is made
       const early = picker.pick(document.createElement('div'), options)
       picker.stop()
       expect(await early).toBe(null)
       expect(create).toHaveBeenCalledTimes(3)
 
-      // « Send a link » in Drive: its public links, nothing downloaded
       next.isLeftOpen = false
       next.entries = [
         { name: 'Plans', mimeType: null, sharingLink: 'https://s/public/x' }

@@ -1,5 +1,7 @@
 import { makeFetchTransport } from '@sentry/react'
 
+import { ignoreExpected } from '@/domain/expected'
+
 import { encodeJpeg } from './jpegEncoder'
 
 type Shrink = (png: Uint8Array) => Promise<Uint8Array | null>
@@ -25,16 +27,15 @@ async function shrinkItem(item: Item, shrink: Shrink): Promise<Item> {
       { ...header, filename, content_type: 'image/jpeg', length: jpeg.length },
       jpeg
     ] as Item
-    // eslint-disable-next-line no-restricted-syntax -- expected: a screenshot that cannot be shrunk goes out as it is
-  } catch {
+  } catch (error) {
+    ignoreExpected(
+      error,
+      'a screenshot that cannot be shrunk goes out as it is'
+    )
     return item
   }
 }
 
-/**
- * The fetch transport of Sentry, sending the PNG screenshot of a feedback as a
- * JPEG: the PNG of a call is too heavy to upload.
- */
 export function makeShrinkingTransport(
   options: Options,
   shrink: Shrink = encodeJpeg

@@ -8,17 +8,14 @@ import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { CallWindow } from './CallWindow'
 import { EDGES } from './windowDrag'
 
-// jsdom has no PointerEvent, and drops the coordinates of its fallback
 class TestPointerEvent extends MouseEvent {
   pointerId = 1
 }
 Object.assign(window, { PointerEvent: TestPointerEvent })
-// Nor pointer capture
 Element.prototype.setPointerCapture = (): void => undefined
 
 const rect = { x: 100, y: 100, width: 420, height: 340 }
 
-/** Where the parent says the window goes: a move, or a pull of its top left. */
 const follow = ({
   from,
   edge,
@@ -39,7 +36,6 @@ const follow = ({
         height: from.height - dy
       }
 
-/** Where the window shows: its place plus any shift of a transform. */
 function shown(): typeof rect {
   const { style } = screen.getByRole('dialog', { name: 'General' })
   const px = (value: string | undefined): number =>
@@ -87,7 +83,6 @@ function renderWindow(): {
   return { onDrag, onDone, onExpand }
 }
 
-/** Presses `element`, moves it by (dx, dy), then `beforeRelease`, lets go. */
 function drag(
   element: HTMLElement,
   dx: number,
@@ -119,7 +114,6 @@ describe('the call window', () => {
     })
     expect(onDone).toHaveBeenCalledTimes(1)
     expect(onDone).toHaveBeenCalledWith('moved', end)
-    // Nothing of the drag is left on the window once the pointer let go
     expect(
       screen.getByRole('dialog', { name: 'General' }).style.transform
     ).toBe('')
@@ -174,14 +168,7 @@ describe('the call window', () => {
   })
 })
 
-// The call drawn by the page of Meet in a frame (D657) lives in an element
-// OUTSIDE the window (CallFrameHost, one layer under the window, laid over
-// the body of the window). So the body of the window has to let it show and
-// let it take the clicks, while the bar, the edges and the menu stay the
-// window's. API: `clearBody` (false by default) on CallWindow; the body is the box that
-// holds the children.
 describe('the call window over a call drawn elsewhere', () => {
-  // The grey of the theme the app gives the window, read where it is rendered
   let grey900 = ''
   function ReadTheme(): null {
     grey900 = useTheme().palette.grey[900]
@@ -210,7 +197,6 @@ describe('the call window over a call drawn elsewhere', () => {
     )
   }
 
-  // The body is the box that holds the children, whatever its test id
   const body = (): HTMLElement => {
     const parent = screen.getByText('the call').parentElement
     if (!parent) throw new Error('the call has no body')

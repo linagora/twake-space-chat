@@ -55,13 +55,6 @@ import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { formatShortDate } from '@/ui/format'
 import { setRoomSearchMatches } from '@/ui/roomSearchMatches'
 
-/*
- * The conversation pane (header, waits, empty states, composer area, head of
- * the timeline, search bar, banners of a direct message): what the user
- * sees, whatever parts the pane is split into.
- */
-
-// react-router ships as ES modules only
 jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
@@ -109,15 +102,10 @@ describe('ChatPane', () => {
       renderPane(DIRECT)
 
       await opened('Peer')
-      // No status nor presence known: the line under the name stays empty
       expect(screen.getByTestId('pane-subtitle').textContent).toBe('')
       expect(screen.queryByText(/info\.members/)).toBeNull()
     })
 
-    // Emil audit, 2026-12-03 (layout-shift): the status and the presence
-    // are read after the header shows; D466 gives a direct message its
-    // `status · presence` line whatever it holds, so the line keeps its
-    // height from the first render, whether or not something comes
     it('keeps the height of the line under the name of a direct message while nothing is known of the person', async () => {
       renderPane(DIRECT)
 
@@ -129,10 +117,6 @@ describe('ChatPane', () => {
       )
     })
 
-    // Emil audit, 2026-12-03 (layout-shift): the banner held its place under
-    // the header while the pins were fetched. The header now floats over the
-    // conversation (2026-12-09), the pill takes none of its height: nothing
-    // to reserve, and no banner (or placeholder of it) while the pins load
     describe('the pinned pill while the pins are being fetched', () => {
       const said = aMessage({ id: '$said', text: 'the agenda' })
       const other = aMessage({ id: '$other', text: 'hello there' })
@@ -169,8 +153,6 @@ describe('ChatPane', () => {
       })
     })
 
-    // #1297, D761: the person of the open direct message is read every
-    // 15 s; the authors of a channel once a minute
     describe('the presence it watches', () => {
       function watchedPresence(): {
         presence: InMemoryPresence
@@ -217,8 +199,6 @@ describe('ChatPane', () => {
       })
     })
 
-    // « In a meeting until 15:00 » under the name of the person of a direct
-    // message, when they are busy now in Twake Calendar (D466 line)
     describe('the busy line of a direct message', () => {
       const H = 3_600_000
       const book = [{ ...aContact(PEER, 'Peer'), emails: ['peer@twake.test'] }]
@@ -434,8 +414,6 @@ describe('ChatPane', () => {
   })
 
   describe('waiting for the room', () => {
-    // Feedback 2026-11-18: the header jumped when the room came (no avatar,
-    // a « Loading » title, then both): its place is held meanwhile
     it('holds the place of the avatar and of the name in the header while the room has not come', async () => {
       renderPane({ syncState: 'initial' })
 
@@ -465,7 +443,6 @@ describe('ChatPane', () => {
 
       expect(await screen.findByTestId('chat-loading')).toBeTruthy()
       expect(screen.queryByTestId('empty-conversation')).toBeNull()
-      // Today the composer is there before the room has come
       expect(composerField()).toBeTruthy()
     })
 
@@ -511,7 +488,6 @@ describe('ChatPane', () => {
     })
 
     describe('the composer keeps its place under the skeleton', () => {
-      /** Every composer field the page has drawn, away or there, in order. */
       function watchComposer(): { seen: () => string[] } {
         const seen: string[] = []
         const note = (): void => {
@@ -554,7 +530,6 @@ describe('ChatPane', () => {
         await waitFor(() => {
           expect(composerField()?.getAttribute('aria-disabled')).toBeNull()
         })
-        // Never away between the first render and the room: no flash
         expect(composer.seen()).not.toContain('absent')
         expect(screen.queryByTestId('chat-loading')).toBeNull()
       })
@@ -583,7 +558,6 @@ describe('ChatPane', () => {
       expect(
         screen.getByRole('heading', { level: 1, name: 'Outside' })
       ).toBeTruthy()
-      // Outside: no composer, not even a disabled one (D166)
       expect(composerField()).toBeNull()
     })
   })
@@ -616,8 +590,6 @@ describe('ChatPane', () => {
         })
 
         await screen.findByTestId('space-open-info')
-        // « Public · 3 members · 2 channels »: the dot stays with the item
-        // before it, so that the line wraps between items (SpaceCard)
         expect(screen.getByText(`${kind} ·`)).toBeTruthy()
       }
     )
@@ -769,8 +741,6 @@ describe('ChatPane', () => {
       expect(within(card).queryByText('chat.emptyEmbed')).toBeNull()
     })
 
-    // D586: the card of an empty conversation goes under its room lines
-    // Four values a row: a fourth parameter left out is taken for `done`
     it.each<[string, Seed, string, PaneProps]>([
       ['a new direct chat', DIRECT, 'header.congrats', {}],
       [
@@ -823,20 +793,16 @@ describe('ChatPane', () => {
         const created = await screen.findByText(/^roomLine\.created/)
         const card = await screen.findByTestId('empty-conversation')
         expect(within(card).getByText(title)).toBeTruthy()
-        // The lines are read first, the card comes after them
         const lines = screen.getAllByTestId('room-line')
         expect(lines.length).toBe(2)
         expect(lines[0]).toBe(created.closest('[data-testid="room-line"]'))
         expect(followsTheLines(card)).toBe(true)
-        // In the flow of the conversation, not laid over it
         for (const box of boxesUpToTimeline(card)) {
           expect(getComputedStyle(box).position).not.toBe('absolute')
         }
       }
     )
 
-    // D153 keeps the card of the assistant at the top of its room: where it
-    // stands against the lines is an open question, not settled here
     it('in the room of the assistant, keeps the room lines readable, never laid over them', async () => {
       renderPane({ ...ASSISTANT_ROOM, events: ROOM_EVENTS })
 
@@ -870,7 +836,6 @@ describe('ChatPane', () => {
       const card = await screen.findByTestId('empty-conversation')
       expect(within(card).getByText('header.congrats')).toBeTruthy()
       expect(screen.queryAllByTestId('room-line')).toEqual([])
-      // Centred over the whole empty conversation, as before
       expect(
         boxesUpToTimeline(card).some(
           box =>
@@ -1231,7 +1196,6 @@ describe('ChatPane', () => {
       await waitFor(() => {
         expect(repository.ignoredUsers).toEqual([])
       })
-      // The bar goes: the person may be written to again
       await waitFor(() => {
         expect(
           screen.queryByRole('button', { name: 'header.unblockUser' })
@@ -1292,7 +1256,6 @@ describe('ChatPane', () => {
         expect(
           await within(menu).findByRole('menuitem', { name: ADD_PEER })
         ).toBeTruthy()
-        // The book is known by now: the banner would be there
         expect(screen.queryByTestId('add-contact-banner')).toBeNull()
       })
 
@@ -1312,7 +1275,6 @@ describe('ChatPane', () => {
         expect(
           (await screen.findByTestId('contact-added')).textContent
         ).toContain(PEER_ADDED)
-        // Once the book has the person, the menu no longer offers it
         await waitFor(async () => {
           const reopened = await openHeaderMenu()
           expect(
@@ -1338,7 +1300,6 @@ describe('ChatPane', () => {
       it('shows no message before the user asks to add the person', async () => {
         const { settled } = renderPane({ ...DIRECT, contacts: [] })
 
-        // Looked at with the menu closed: an open menu hides the rest
         await settled()
         expect(screen.queryByRole('alert')).toBeNull()
         const menu = await openHeaderMenu()
@@ -1357,7 +1318,6 @@ describe('ChatPane', () => {
           await within(menu).findByRole('menuitem', { name: ADD_PEER })
         )
         await screen.findByText(/^chat\.actionFailed/)
-        // The menu closed, the message is all that is left on screen
         await waitFor(() => {
           expect(screen.queryByRole('menu')).toBeNull()
         })
@@ -1377,7 +1337,6 @@ describe('ChatPane', () => {
         const item = await within(menu).findByRole('menuitem', {
           name: ADD_PEER
         })
-        // The time of the toast is counted from here
         jest.useFakeTimers()
         fireEvent.click(item)
         const wait = async (ms: number): Promise<void> => {
@@ -1449,16 +1408,12 @@ describe('ChatPane', () => {
     })
 
     describe('on a large screen', () => {
-      // The Contact info offers it there (InfoPanel.contactRow.spec.tsx), never
-      // the conversation (asked by Clément, 2026-12-02)
       it.each([
         { who: 'someone outside the book', contacts: [] },
         {
           who: 'someone outside a book that holds another person',
           contacts: [aContact('@carol:test', 'Carol', 'c1')]
         },
-        // Contact.contactId: absent for the people of the organisation, whom
-        // the user never added themselves
         {
           who: 'someone of the organisation the user never added',
           contacts: [aContact(PEER, 'Peer')]
@@ -1471,8 +1426,6 @@ describe('ChatPane', () => {
         const { settled } = renderPane({ ...DIRECT, contacts })
 
         const menu = await openHeaderMenu()
-        // The pane alone has no reason left to read the book here: waits
-        // for it only if it is read
         await settled(false)
         expect(screen.queryByTestId('add-contact-banner')).toBeNull()
         expect(
@@ -1483,7 +1436,6 @@ describe('ChatPane', () => {
   })
 
   describe('the head of the timeline', () => {
-    // A first page that fills the timeline: no older page loads by itself
     beforeEach(() => {
       jest
         .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
@@ -1757,7 +1709,6 @@ describe('ChatPane', () => {
       const invite = await screen.findByTestId('header-invite-assistant')
       expect(invite.hasAttribute('disabled')).toBe(false)
       expect(screen.queryByTestId('header-assistant-pending')).toBeNull()
-      // Warned first (D128)
       fireEvent.click(invite)
       expect(await screen.findByTestId('assistant-privacy-invite')).toBeTruthy()
     })
@@ -1799,7 +1750,6 @@ describe('ChatPane', () => {
   })
 
   describe('the message a link leads to', () => {
-    // jsdom has no pointer events: a press is a mouse event of that name
     const hadPointerEvent = 'PointerEvent' in window
     beforeAll(() => {
       if (!hadPointerEvent) {
@@ -1816,7 +1766,6 @@ describe('ChatPane', () => {
       info: anInfo(),
       messages: [aMessage({ id: '$1', sentAt: 1 }), linked]
     }
-    /** The bubble of the linked message shows highlighted. */
     const isHighlighted = async (): Promise<boolean> =>
       (await screen.findByText('the linked one'))
         .closest('[data-message]')
@@ -1921,7 +1870,6 @@ describe('ChatPane', () => {
   })
 
   describe('what a screen reader hears', () => {
-    /** What the live regions of the pane say now. */
     const heard = (): string =>
       screen
         .getAllByRole('status')
@@ -1974,7 +1922,6 @@ describe('ChatPane', () => {
         sentAt: 1
       })
 
-      /** The user is now in the room: its view comes, with its history. */
       async function viewComes(pane: Pane): Promise<void> {
         pane.repository.fetchRoomInfo = () => Promise.resolve(anInfo())
         await pane.receive([history])
@@ -2030,7 +1977,6 @@ describe('ChatPane', () => {
     it('hears the first message of a room that opened empty', async () => {
       const pane = await openedOn([])
 
-      // Sent after the room opened (D595)
       await pane.receive([{ ...news, sentAt: Date.now() }])
 
       await waitFor(() => {
@@ -2057,7 +2003,6 @@ describe('ChatPane', () => {
         })
       ]
 
-      // The history of the room comes late, by its own subscription
       await pane.receive(history)
 
       expect(await screen.findByText('a while ago')).toBeTruthy()
@@ -2108,7 +2053,6 @@ describe('ChatPane', () => {
     })
 
     describe('loading older messages', () => {
-      // A first page that fills the timeline: no older page loads by itself
       beforeEach(() => {
         jest
           .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
@@ -2139,10 +2083,7 @@ describe('ChatPane', () => {
     })
   })
 
-  // A pin or a link far back shows at once, by a jump to it, never by
-  // paging the latest messages back to it (Clément, 2026-11-06)
   describe('a message far back', () => {
-    /** Twelve pages of one message above the latest: out of reach of ten. */
     const PAGES = 12
     const pages = Array.from({ length: PAGES }, (_, page) => [
       aMessage({
@@ -2153,7 +2094,6 @@ describe('ChatPane', () => {
     ])
     const LATEST = aMessage({ id: '$latest', sentAt: 100, text: 'latest' })
 
-    // A list that fills the timeline: no page loads by itself
     beforeEach(() => {
       jest
         .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
@@ -2165,7 +2105,6 @@ describe('ChatPane', () => {
     afterEach(() => {
       jest.restoreAllMocks()
     })
-    // The wheel of the reader is told apart from a pointer: jsdom has none
     const hadPointerEvent = 'PointerEvent' in globalThis
     beforeAll(() => {
       if (!hadPointerEvent) {
@@ -2176,10 +2115,6 @@ describe('ChatPane', () => {
       if (!hadPointerEvent) Reflect.deleteProperty(globalThis, 'PointerEvent')
     })
 
-    /**
-     * The room open at its latest message, then a link to `messageId`;
-     * `older`: the pages of history read back since the link.
-     */
     async function jumpTo(
       messageId: string
     ): Promise<{ pane: Pane; older: jest.SpyInstance }> {
@@ -2196,7 +2131,6 @@ describe('ChatPane', () => {
       return { pane, older }
     }
 
-    /** The reader scrolls the timeline down to its bottom. */
     const scrollDown = (): void => {
       const timeline = screen.getByRole('log', { name: 'chat.timeline' })
       timeline.scrollTop = 600
@@ -2217,7 +2151,6 @@ describe('ChatPane', () => {
         ).toBe(true)
       })
       expect(shown).toHaveBeenCalledWith({ block: 'center' })
-      // Not one page of the latest read back to it
       expect(older.mock.calls.length).toBeLessThanOrEqual(1)
     })
 
@@ -2263,7 +2196,6 @@ describe('ChatPane', () => {
 
       expect(await screen.findByText('page 1')).toBeTruthy()
       await pane.settled()
-      // Not carried down to the new end, which would ask for the next page
       const timeline = screen.getByRole('log', { name: 'chat.timeline' })
       expect(timeline.scrollTop).toBe(600)
     })
@@ -2299,13 +2231,9 @@ describe('ChatPane', () => {
   })
 })
 
-// The toasts of the messages (D374, D636): « Link copied » goes after the one
-// duration of a toast without action; a link to copy by hand stays until
-// closed, with a way to close it
 describe('the toasts of the messages', () => {
   const writeText = jest.fn()
 
-  // jsdom lays nothing out
   beforeAll(() => {
     globalThis.ResizeObserver = class {
       observe = (): void => undefined
@@ -2336,7 +2264,6 @@ describe('the toasts of the messages', () => {
     hoverOn(await screen.findByTestId('message'))
     fireEvent.click(await screen.findByTestId('message-more'))
     const item = await screen.findByTestId('message-copy-link')
-    // The time of the toast is counted from here
     jest.useFakeTimers()
     fireEvent.click(item)
     await wait(300)

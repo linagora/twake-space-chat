@@ -1,5 +1,3 @@
-// Local design system: the check of a resolved thread, named for screen
-// readers. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { CheckCircle, Icon } from '@linagora/twake-icons'

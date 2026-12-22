@@ -1,4 +1,3 @@
-// Helpers of the specs of this folder: nothing in production imports them.
 import {
   createClient,
   EventTimeline,
@@ -10,7 +9,6 @@ import {
 export const ME = '@me:twake.app'
 export const ROOM_ID = '!room:twake.app'
 
-/** A text message of the room, a reply of a thread when it has a root. */
 export const makeEvent = (
   eventId: string,
   sender: string,
@@ -33,13 +31,11 @@ export const makeEvent = (
     }
   })
 
-/** An empty room of `ME`, with the threads on, without a network. */
 export const makeRoom = (): Room => {
   const client = createClient({
     baseUrl: 'https://matrix.twake.app',
     userId: ME
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   return new Room(ROOM_ID, client, ME)
 }
@@ -60,7 +56,6 @@ export const memoryStorage = (): Pick<
   }
 }
 
-/** A room the bridge of Twake Space created, with these people joined. */
 export function makeSpaceRoom(
   bridge: string,
   members: readonly string[] = []
@@ -101,7 +96,6 @@ export interface StateSpec {
   sender?: string
 }
 
-/** A room holding exactly these state events, without a network. */
 export function makeStateRoom(events: readonly StateSpec[]): Room {
   const room = makeRoom()
   room
@@ -120,12 +114,10 @@ export function makeStateRoom(events: readonly StateSpec[]): Room {
           })
       )
     )
-  // The name the room shows, from the state just set
   room.recalculate()
   return room
 }
 
-/** The membership events of these people, joined. */
 export const joined = (...ids: string[]): StateSpec[] =>
   ids.map(id => ({
     type: EventType.RoomMember,

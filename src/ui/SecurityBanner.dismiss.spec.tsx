@@ -15,14 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SecurityBanner } from './SecurityBanner'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-12-04 (a tester of chat-ng): « the banner is annoying me, dont
- * have an option to turn it off ». The warning « verify this device » can be
- * closed; it stays closed for that account on this device. The error banner
- * that holds the new recovery key (set_up_not_saved) is never closable: the
- * key is lost with it.
- */
-
 jest.mock('react-router', () => ({ useNavigate: () => () => undefined }))
 
 let account = 0
@@ -61,6 +53,13 @@ function mount(
 const dismiss = (): HTMLElement =>
   screen.getByRole('button', { name: 'Dismiss' })
 
+it('announces successful automatic device verification', async () => {
+  mount(nextAccount(), { status: 'verified_from_vault' })
+
+  const status = await screen.findByTestId('device-unlocked')
+  expect(status.textContent).toBe('Device verified')
+})
+
 describe('SecurityBanner, closing the warning', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -91,7 +90,6 @@ describe('SecurityBanner, closing the warning', () => {
 
     mount(accountKey)
 
-    // The state of the device is read, then the screen had its turn
     await new Promise(resolve => setTimeout(resolve, 100))
     expect(screen.queryByTestId('security-banner')).toBeNull()
   })
@@ -134,8 +132,6 @@ describe('SecurityBanner, closing the warning', () => {
   })
 
   it('shows the error that holds the recovery key even where the warning was closed', async () => {
-    // The unlock of an account runs once per page load: the closed state is
-    // copied to a second account, whose unlock ends on the error
     const closed = nextAccount()
     const before = Object.keys(localStorage)
     const first = mount(closed)

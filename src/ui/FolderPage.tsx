@@ -44,13 +44,6 @@ import { EmojiPickerPanel } from './lazyPanels'
 import { BUILTIN_LABELS, folderLabel } from './useFolders'
 import { useI18n } from './useI18n'
 
-/**
- * « Create folder » and « Edit folder » (D308, Telegram, D348): the name and
- * its emoji, the kinds of chats it takes in by itself, its colour, then the
- * chats, ticked when in it. A ticked chat not of those kinds is picked by
- * its `u.<name>` tag (D237); an unticked one of those kinds is excluded.
- * A built-in filter (D354) keeps its rule: its name, emoji and colour only.
- */
 export function FolderPage({
   entries,
   folders,
@@ -60,13 +53,9 @@ export function FolderPage({
   onClose
 }: {
   entries: readonly RoomListEntry[]
-  /** Every folder, in order. */
   folders: readonly Folder[]
-  /** The folder being edited; absent for a new one. */
   editing?: string
-  /** The built-in folder being edited. */
   builtin?: BuiltinFolder
-  /** A new folder was saved: the list shows it. */
   onCreated?: (name: string) => void
   onClose: () => void
 }): ReactElement {
@@ -109,8 +98,6 @@ export function FolderPage({
     const type = folderChatTypeOf(entry.room)
     return type !== null && include.includes(type)
   }
-  // A space is a card, not a chat: it is not filed in a folder. A room
-  // without a name could not be told apart
   const needle = normalizeForSearch(query.trim())
   const choices = entries.filter(
     entry =>
@@ -126,7 +113,6 @@ export function FolderPage({
         each === type ? isOn : include.includes(each)
       )
     )
-    // The chats of that kind follow it, as the folder will
     setPicked(currentPicked => {
       const next = new Set(currentPicked)
       for (const entry of entries) {
@@ -142,7 +128,6 @@ export function FolderPage({
     setIsSaving(true)
     setIsFailed(false)
     if (builtin && current) {
-      // Its own name is not kept: it follows the language
       const result = await app.rooms.saveFolders(
         folders.map(folder =>
           folder === current
@@ -162,7 +147,6 @@ export function FolderPage({
       return
     }
     const isRenamed = editing !== undefined && trimmed !== editing
-    // Picked one by one: ticked, and not of a kind the folder takes in
     const tagged = new Set(
       entries
         .filter(entry => picked.has(entry.room.id) && !isOfKind(entry))
@@ -186,8 +170,6 @@ export function FolderPage({
       ...(emoji ? { emoji } : {}),
       ...(color ? { color } : {}),
       include,
-      // Of a kind it takes in, and unticked; those not listed here (hidden,
-      // the assistant) stay excluded
       exclude: [
         ...(current?.exclude ?? []).filter(
           id => !entries.some(entry => entry.room.id === id)
@@ -235,7 +217,6 @@ export function FolderPage({
         }
       />
       <Stack grow scroll>
-        {/* The fields and the chats in one column of 680 px (D407) */}
         <FormColumn>
           <Stack paddingX={2} paddingY={1} gap={2}>
             <Stack direction="row" align="center" gap={1}>
@@ -258,7 +239,6 @@ export function FolderPage({
                 label={t('folders.name')}
                 value={name}
                 error={isTaken}
-                // A space when fine: the line is reserved, the list does not jump
                 helperText={isTaken ? t('folders.taken') : ' '}
                 slotProps={{
                   htmlInput: { maxLength: 60, 'data-testid': 'folder-name' }
@@ -299,7 +279,6 @@ export function FolderPage({
                 }}
               />
             </Popover>
-            {/* A container of their own: no line above the first group */}
             <Stack gap={sectionGap}>
               {builtin ? (
                 <SettingsSection
@@ -429,7 +408,6 @@ export function FolderPage({
         ) : null}
         <PillButton
           data-testid="folder-save"
-          // A folder holds a chat picked, or a kind of chats (D348)
           disabled={
             isSaving ||
             trimmed === '' ||

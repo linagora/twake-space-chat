@@ -6,7 +6,6 @@ import { type useI18n } from './useI18n'
 
 type Kind = 'channel' | 'space' | 'broadcast'
 
-/** What a room of the list is, in the words of a summary. */
 function kindOfListed(room: Room): Kind {
   if (room.isSpace) return 'space'
   return room.isPage === true || room.kind === 'broadcast'
@@ -22,7 +21,6 @@ export interface Facts {
   topic: string | null
 }
 
-/** What the card tells of the room: the list first, else the summary. */
 export function factsOf(
   room: Room | undefined,
   preview: RoomPreview | null | undefined
@@ -49,10 +47,6 @@ export function factsOf(
 
 type Translate = ReturnType<typeof useI18n>['t']
 
-/**
- * « Channel · 128 members »; just the kind for a room of the list; for a
- * card with no facts, what the reader can do about it.
- */
 export function detailsOf(
   t: Translate,
   facts: Facts | null,
@@ -68,7 +62,6 @@ export function detailsOf(
     : `${kind} · ${t('chat.roomCard.members', { smart_count: facts.memberCount })}`
 }
 
-/** The word of the button of each action; none has no button. */
 export function actionOf(
   t: Translate,
   action: RoomCardAction
@@ -85,10 +78,6 @@ export function actionOf(
   return { actionLabel: word ? t(`chat.roomCard.${word}`) : undefined }
 }
 
-/**
- * The name on the card: the room's own, else « Room link » where the
- * summary was not asked, else « Private room » (no server describes it).
- */
 export function nameOf(
   t: Translate,
   facts: Facts | null,

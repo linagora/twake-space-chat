@@ -1,6 +1,3 @@
-// A video of a message opens in the viewer of Chat and plays there, with its
-// controls (Clément, 2026-11-06: « on clique dessus ça ouvre le viewer dans
-// Chat et je peux regarder la vidéo dans Chat »). Nightly only (D411).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,12 +11,15 @@ afterEach(async ({ browser }) => {
 
 const CLIP = new URL('../fixtures/clip.mp4', import.meta.url).pathname
 
-test('a video opens in the viewer of Chat and plays there', async fixtures => {
-  const { screen } = fixtures
+test('a video opens in the viewer of Chat and plays there', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Viewer ${String(Date.now())}`
   await createRoom(name, 'Viewer clip')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
   await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-play')).toBeVisible({
@@ -37,7 +37,7 @@ test('a video opens in the viewer of Chat and plays there', async fixtures => {
     paused: boolean
     controls: boolean
   }> =>
-    fixtures.browser.evaluate(() => {
+    browser.evaluate(() => {
       const v = document.querySelector<HTMLVideoElement>(
         '[data-testid="image-viewer"] video'
       )

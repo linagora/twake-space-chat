@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// The quick reactions a tile of an album shows on hover stay within the album
-// (Bob, 2026-11-09: on the left tile of a message on the left, the row ran out
-// of the bubble and off the timeline). A tile of the left column lines the row
-// up with its own left edge, so that it grows to the right over the album; a
-// tile of the right column with its own right edge, so that it grows left.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -20,7 +15,11 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 jest.mock('./useI18n', () => ({
-  useI18n: () => ({ t: (key: string) => key, lang: 'en' })
+  useI18n: () => ({
+    t: (key: string, params?: { emoji?: string }) =>
+      key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
+    lang: 'en'
+  })
 }))
 
 const ROOM = '!r'
@@ -53,7 +52,6 @@ const actions = (): MessageActions => ({
   save: { isSaved: false, onToggle: jest.fn() }
 })
 
-/** An album of someone else (drawn on the left), of `count` images. */
 function renderAlbum(count: number): void {
   stubMediaBrowser()
   const messages = Array.from({ length: count }, (_, index) =>
@@ -77,23 +75,15 @@ function renderAlbum(count: number): void {
 
 const isSet = (value: string): boolean => value !== '' && value !== 'auto'
 
-/** jsdom gives '' for a position the CSS leaves alone: static. */
 const isStatic = (element: Element): boolean =>
   ['', 'static'].includes(getComputedStyle(element).position)
 
-/**
- * Where the hover row of a tile is drawn, as the CSS of the page asks for it
- * (jsdom lays nothing out): the box it is placed against (its containing
- * block, the nearest ancestor that is not `position: static`), and the edges
- * of that box it holds on to.
- */
 function placementOf(tile: HTMLElement): {
   placedAgainst: Element | null
   holdsLeft: boolean
   holdsRight: boolean
 } {
   const row = within(tile).getByRole('toolbar', { name: 'chat.quickReactions' })
-  // The floating box of the row: the first one taken out of the flow
   let floating: HTMLElement | null = row
   while (floating && isStatic(floating)) {
     floating = floating.parentElement
@@ -121,11 +111,8 @@ describe('ImageAlbum, the quick reactions of a tile stay within the album', () =
     for (const tile of [tiles[0], tiles[2]]) {
       if (!tile) throw new Error('missing tile')
       const placement = placementOf(tile)
-      // Placed against the tile itself, never against the small box of its
-      // Reply / « … » pill at its top right
       expect(placement.placedAgainst).toBe(tile)
       expect(placement.holdsLeft).toBe(true)
-      // Grows to the right, over the album
       expect(placement.holdsRight).toBe(false)
     }
   })
@@ -139,22 +126,11 @@ describe('ImageAlbum, the quick reactions of a tile stay within the album', () =
       const placement = placementOf(tile)
       expect(placement.placedAgainst).toBe(tile)
       expect(placement.holdsRight).toBe(true)
-      // Grows to the left, over the album
       expect(placement.holdsLeft).toBe(false)
     }
   })
 })
 
-// Found in a real browser after D622 (2026-11-09): the menu of a tile, hidden
-// until hover, still took the pointer, and the row of the right tile, spread
-// over the left one, caught a click meant for the row of the left tile (😮 of
-// the left image sent 👎 to the right one). The image's name covered three
-// reactions of the row. At 390 px the album of someone else ran 14 px out of
-// its bubble.
-
-/** The pill (Reply / « … ») and the quick reactions row of a tile, found
- * without their roles: a hidden box may well be out of the accessibility
- * tree. */
 function menuOf(tile: HTMLElement): HTMLElement[] {
   const pill = tile.querySelector<HTMLElement>('.album-tile-menu')
   const row = tile.querySelector<HTMLElement>(
@@ -164,13 +140,11 @@ function menuOf(tile: HTMLElement): HTMLElement[] {
   return [pill, row, ...Array.from(row.querySelectorAll('button'))]
 }
 
-/** Whether a click there reaches it, as the CSS asks (both inherited). */
 const takesPointer = (element: Element): boolean => {
   const style = getComputedStyle(element)
   return style.pointerEvents !== 'none' && style.visibility !== 'hidden'
 }
 
-/** Not drawn transparent, by itself or by a box around it, up to the tile. */
 function isShown(element: HTMLElement, tile: HTMLElement): boolean {
   for (let box: HTMLElement | null = element; box && box !== tile;) {
     if (getComputedStyle(box).opacity === '0') return false
@@ -228,8 +202,6 @@ describe('ImageAlbum, a tile whose menu is not shown takes no click on it', () =
     const [, row] = menuOf(left)
     if (!row) throw new Error('missing row')
 
-    // Neither removed nor made invisible, which would take it out of the
-    // order of Tab: only the pointer is kept off
     for (let box: HTMLElement | null = row; box && box !== left;) {
       const style = getComputedStyle(box)
       expect(style.display).not.toBe('none')
@@ -244,7 +216,6 @@ describe('ImageAlbum, a tile whose menu is not shown takes no click on it', () =
 })
 
 describe('ImageAlbum, the name of an image never covers the quick reactions of its tile', () => {
-  // The theme opens a tooltip after a second of hover
   beforeEach(() => {
     jest.useFakeTimers()
   })
@@ -268,7 +239,6 @@ describe('ImageAlbum, the name of an image never covers the quick reactions of i
   })
 })
 
-/** The tracks of a `grid-template-columns`, `repeat()` spelt out. */
 function tracksOf(template: string): string[] {
   const repeat = /^repeat\(\s*(\d+)\s*,\s*(.+)\)$/.exec(template.trim())
   const [, count, track] = repeat ?? []
@@ -280,14 +250,12 @@ function tracksOf(template: string): string[] {
 
 const TILE = 158
 
-/** A track that gives way down to nothing and grows to 158 px at most. */
 function shrinksUpTo158(track: string, grid: Element): boolean {
   const minmax = /^minmax\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)$/.exec(track)
   if (!minmax?.[1] || !minmax[2]) return false
   if (parseFloat(minmax[1]) !== 0) return false
   const max = minmax[2]
   if (/^[\d.]+px$/.test(max)) return parseFloat(max) <= TILE
-  // Shares of the width: the grid itself is then kept to two tiles and a gap
   if (/^[\d.]+fr$/.test(max)) {
     const width = getComputedStyle(grid).maxWidth
     return /^[\d.]+px$/.test(width) && parseFloat(width) <= TILE * 2 + 4
@@ -305,7 +273,6 @@ describe('ImageAlbum, the album fits the width of its bubble', () => {
     const tracks = tracksOf(getComputedStyle(grid).gridTemplateColumns)
     expect(tracks).toHaveLength(2)
     expect(tracks[0]).toBe(tracks[1])
-    // A bare length (158px) keeps its width whatever the bubble has
     expect(tracks.map(track => shrinksUpTo158(track, grid))).toEqual([
       true,
       true
@@ -324,9 +291,6 @@ describe('ImageAlbum, the album fits the width of its bubble', () => {
   })
 })
 
-/** The z-index the CSS asks for `tile` under the pointer of a mouse: the
- * rules on `:hover` of the page (jsdom matches no `:hover`), those of a
- * screen that hovers included. Null when none asks for one. */
 function hoveredZIndexOf(tile: HTMLElement): number | null {
   let found: number | null = null
   const visit = (rules: CSSRuleList): void => {
@@ -350,7 +314,6 @@ function hoveredZIndexOf(tile: HTMLElement): number | null {
   return found
 }
 
-/** The highest z-index drawn by a tile or anything in it. */
 function highestZIndexIn(tile: HTMLElement): number {
   return Math.max(
     0,
@@ -363,19 +326,118 @@ function highestZIndexIn(tile: HTMLElement): number {
 }
 
 describe('ImageAlbum, the hovered tile is drawn above the others', () => {
-  // The row of a tile spreads over its neighbour: under the pointer, its own
-  // tile must come first, even when the neighbour shows its menu to the
-  // keyboard
   it('under a mouse, a hovered tile is asked above every element of its neighbour', () => {
     renderAlbum(2)
     const [left, right] = screen.getAllByTestId('album-tile')
     if (!left || !right) throw new Error('missing tile')
-    // The neighbour shows its menu to the keyboard
     focusReplyOf(right)
 
     const hovered = hoveredZIndexOf(left)
     expect(hovered).not.toBeNull()
     expect(getComputedStyle(left).position).not.toBe('static')
     expect(hovered).toBeGreaterThan(highestZIndexIn(right))
+  })
+})
+
+describe('ImageAlbum, the reactions of the captioned image', () => {
+  const CAPTION = 'Our holiday by the sea'
+  const thumb: Message['reactions'] = [
+    {
+      key: '👍',
+      count: 1,
+      ownReactionId: null,
+      senders: [{ name: 'Bob', avatarUrl: null }]
+    }
+  ]
+  const heart: Message['reactions'] = [
+    {
+      key: '💜',
+      count: 2,
+      ownReactionId: null,
+      senders: [
+        { name: 'Bob', avatarUrl: null },
+        { name: 'Cleo', avatarUrl: null }
+      ]
+    }
+  ]
+
+  function renderCaptioned(
+    caption: string,
+    lastReactions: Message['reactions']
+  ): Map<string, MessageActions> {
+    stubMediaBrowser()
+    const messages = [
+      { ...anImage(1), reactions: heart },
+      { ...anImage(2), text: caption, reactions: lastReactions }
+    ]
+    const byId = new Map<string, MessageActions>()
+    const repository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: messages }
+    })
+    renderInChatApp(
+      <ImageAlbum
+        roomId={ROOM}
+        messages={messages}
+        isFirstOfGroup
+        isLastOfGroup
+        actionsFor={message => {
+          const own = byId.get(message.id) ?? actions()
+          byId.set(message.id, own)
+          return own
+        }}
+      />,
+      repository
+    )
+    return byId
+  }
+
+  const chipsIn = (box: HTMLElement): HTMLElement[] =>
+    within(box).queryAllByRole('button', { name: 'chat.reaction' })
+
+  const chipsUnderBubble = (): HTMLElement[] =>
+    chipsIn(screen.getByTestId('image-album')).filter(
+      chip => !chip.closest('[data-testid="album-tile"]')
+    )
+
+  it('with a caption, the reactions of the last image show under the bubble, not on its tile', () => {
+    renderCaptioned(CAPTION, thumb)
+    const [, lastTile] = screen.getAllByTestId('album-tile')
+    if (!lastTile) throw new Error('missing tile')
+
+    expect(chipsIn(lastTile)).toHaveLength(0)
+    expect(chipsUnderBubble()).toHaveLength(1)
+  })
+
+  it('with a caption, the other tiles keep their own chips', () => {
+    renderCaptioned(CAPTION, thumb)
+    const [firstTile] = screen.getAllByTestId('album-tile')
+    if (!firstTile) throw new Error('missing tile')
+
+    expect(chipsIn(firstTile)).toHaveLength(1)
+    expect(chipsUnderBubble()).toHaveLength(1)
+  })
+
+  it('without a caption, the reactions of the last image stay on its tile', () => {
+    renderCaptioned('', thumb)
+    const [, lastTile] = screen.getAllByTestId('album-tile')
+    if (!lastTile) throw new Error('missing tile')
+
+    expect(chipsIn(lastTile)).toHaveLength(1)
+    expect(chipsUnderBubble()).toHaveLength(0)
+  })
+
+  it('a right click on the caption opens the menu of the last image, where 👍 reacts to it', () => {
+    const byId = renderCaptioned(CAPTION, [])
+    const caption = screen.getByText(CAPTION)
+
+    fireEvent.mouseDown(caption, { button: 2, buttons: 2 })
+    fireEvent.contextMenu(caption, { button: 2, clientX: 120, clientY: 200 })
+
+    expect(screen.getByRole('menu', { name: 'chat.actions' })).toBeTruthy()
+    const row = screen.getByRole('toolbar', { name: 'chat.actions' })
+    fireEvent.click(within(row).getByRole('button', { name: 'React with 👍' }))
+    expect(byId.get('$i2')?.onReact).toHaveBeenCalledWith('👍')
+    expect(byId.get('$i1')?.onReact).not.toHaveBeenCalled()
   })
 })

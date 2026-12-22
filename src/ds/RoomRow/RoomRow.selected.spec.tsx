@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-19: « la ligne sélectionnée a la même distance du bord à
-// gauche et à droite (à droite l'écart vient de la barre de défilement, je
-// le veux identique à gauche) et des coins arrondis comme WhatsApp. »
 import { cleanup, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -10,7 +7,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomRow, type RoomRowProps } from './RoomRow'
 
-/** An unset length is 0 px. */
 const len = (value: string): number => px(value) || 0
 
 const INSET = 8
@@ -39,7 +35,6 @@ const selected = (): { item: HTMLElement; button: HTMLElement } => {
   return { item, button }
 }
 
-/** Space between the edge of the list item and the grey rectangle. */
 const gap = (side: 'Left' | 'Right'): number => {
   const { item, button } = selected()
   const of = (el: HTMLElement, kind: 'margin' | 'padding'): number =>

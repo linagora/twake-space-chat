@@ -19,17 +19,11 @@ import { accountErrorKey } from './accounts'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/**
- * Adds another Matrix account (D373): a server name or a user id, then the
- * ways its homeserver offers to sign in (its `/login`): the providers of its
- * SSO, in a popup, and a password form when it has one.
- */
 export function AddAccountDialog({
   onClose,
   initialServer = ''
 }: {
   onClose: () => void
-  /** A server or user id to start from: an account signed out, added again. */
   initialServer?: string
 }): ReactElement {
   const { t } = useI18n()
@@ -78,8 +72,6 @@ export function AddAccountDialog({
     onSuccess: onClose,
     onError: fail
   })
-  // A popup of the SSO the user closed never answers: its buttons stay
-  // usable, a click opens it again
   const isBusy =
     discover.isPending || (add.isPending && 'password' in add.variables)
   const signInWithPassword = (): void => {
@@ -107,8 +99,6 @@ export function AddAccountDialog({
             label={t('accounts.server')}
             helperText={t('accounts.serverHelp')}
             value={server}
-            // A server name is no sentence: no capital, no correction, the
-            // keyboard of addresses
             slotProps={{
               htmlInput: {
                 'data-testid': 'add-account-server',
@@ -130,7 +120,6 @@ export function AddAccountDialog({
         ) : (
           <Stack gap={2}>
             <Typography variant="body2" data-testid="add-account-server-name">
-              {/* The well-known may point elsewhere: where the password goes */}
               {new URL(choices.homeserverUrl).host === choices.serverName
                 ? t('accounts.on', { server: choices.serverName })
                 : t('accounts.onVia', {
@@ -140,7 +129,6 @@ export function AddAccountDialog({
             </Typography>
             {choices.sso ? (
               <Stack gap={1}>
-                {/* Each button opens the popup from its click */}
                 {choices.sso.identityProviders.length > 0 ? (
                   choices.sso.identityProviders.map(provider => (
                     <Button

@@ -8,10 +8,6 @@ import { type Result } from '@/domain/result'
 
 import { tomRequest } from './tomRequest'
 
-/**
- * `visibility` of ToM (`/user_info/{id}/visibility`): who sees the e-mail and
- * the phone of the user. Both fields follow the one choice (D78).
- */
 export class TomContactsVisibility implements ContactsVisibilityStore {
   readonly #baseUrl: string
   readonly #userId: string

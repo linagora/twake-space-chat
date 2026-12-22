@@ -35,7 +35,6 @@ describe('planMediaRequest', () => {
     expect(
       planMediaRequest(`${HS}/_matrix/media/v3/download/x/y`, 'GET')
     ).toBeNull()
-    // The path must start the pathname: a query or another site's page
     expect(
       planMediaRequest(`${HS}/x?/_matrix/client/v1/media/download/a`, 'GET')
     ).toBeNull()
@@ -102,7 +101,6 @@ describe('thumbnail cache rules', () => {
     expect(thumbnailCacheKey(url, 'GET')).toBe(url)
     expect(thumbnailCacheKey(`${url}#x`, 'GET')).toBe(url)
     expect(thumbnailCacheKey(url, 'POST')).toBeNull()
-    // A full download is never cached
     expect(
       thumbnailCacheKey(`${HS}/_matrix/client/v1/media/download/hs/abc`, 'GET')
     ).toBeNull()

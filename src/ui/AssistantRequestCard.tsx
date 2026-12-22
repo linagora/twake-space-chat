@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
-import { Assistant, Icon } from '@linagora/twake-icons'
 import { Alert, Button } from '@linagora/twake-mui'
 
 import {
@@ -11,6 +10,7 @@ import {
   type AssistantConsent
 } from '@/domain/assistantConsent'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { RequestCard } from '@/ds/RequestCard/RequestCard'
 
 import { useChatApp } from './chatAppContext'
@@ -18,11 +18,6 @@ import { describeError } from './describeError'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
-/**
- * The request of an assistant, in the conversation below its messages
- * (D132): « Yes » / « No » for a member whose answer it waits for, and to its
- * owner what it waits for.
- */
 export function AssistantRequestCard({
   roomId,
   consent,
@@ -32,7 +27,6 @@ export function AssistantRequestCard({
   roomId: string
   consent: AssistantConsent
   members: readonly RoomMemberDetail[]
-  /** The assistant of the user, null without one. */
   myBotId: string | null
 }): ReactElement | null {
   const { t } = useI18n()
@@ -79,7 +73,7 @@ export function AssistantRequestCard({
     myBotId === null
       ? null
       : assistantConsentStatus(consent, myBotId, memberIds)
-  const icon = <Icon icon={Assistant} />
+  const icon = <AssistantIcon />
 
   if (waiting) {
     const name = nameOf(waiting.requesterId)

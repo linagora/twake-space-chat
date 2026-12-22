@@ -1,32 +1,31 @@
+import { READY_TIMEOUT_MS } from '@/adapters/mail/TwakeMailComposer'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 
-import { intentsOf, type WorkplaceStack } from './WorkplaceStack'
+import { intentsOf, ShownIntent, type WorkplaceStack } from './WorkplaceStack'
 
-/** The folder Chat of Downloads, which Drive makes when absent. */
 const FOLDER = 'io.cozy.apps/chat'
 
-/** A file stored by Drive, as its `done` gives it. */
+const REFERENCE_TYPE = 'io.cozy.chat.attachments'
+
+const REFUSED = 'Unsupported reference'
+const EVENT_ID = /^\$[A-Za-z0-9_-]+$/
+const isEventId = (id: string): boolean => id.length <= 256 && EVENT_ID.test(id)
+
+const referencesOf = (eventId?: string): { type: string; id: string }[] =>
+  eventId && isEventId(eventId) ? [{ type: REFERENCE_TYPE, id: eventId }] : []
+
+const LOOKUP_CHUNK = 100
+
 interface StoredFile {
-  _id?: string
   id?: string
+  _id?: string
   name?: string
   path?: string
   attributes?: { name?: string }
 }
 
-/**
- * How long a save may take: a frame Drive never answers in (no UPLOAD, a
- * frame refused) fails instead of waiting forever, as Twake Mail's 120 s.
- * ponytail: one limit for the whole upload; follow `progress` if large files
- * need more.
- */
 const SAVE_TIMEOUT_MS = 120_000
 
-/**
- * Saves files in the folder Chat of Downloads of the Drive of the workplace,
- * through its UPLOAD intent (local files shape, the type as given): never the
- * files API of the stack (twake-drive `docs/upload-intent.md`).
- */
 export class TwakeDriveFiles implements DriveFiles {
   readonly #stack: WorkplaceStack
 
@@ -46,18 +45,75 @@ export class TwakeDriveFiles implements DriveFiles {
     name: string
     mimeType: string
     data: ArrayBuffer
-  }): Promise<{ id: string; name: string }> {
+    reference?: string
+  }): Promise<{ name: string; fileId: string | null }> {
+    const upload = (
+      references: { type: string; id: string }[]
+    ): Promise<StoredFile[]> =>
+      this.#hidden('UPLOAD', {
+        folderId: FOLDER,
+        files: [new File([file.data], file.name, { type: file.mimeType })],
+        ...(references.length ? { references } : {})
+      }) as Promise<StoredFile[]>
+    const references = referencesOf(file.reference)
+    const [stored] = await upload(references).catch((error: unknown) => {
+      if (!references.length || (error as Error).message !== REFUSED)
+        throw error
+      return upload([])
+    })
+    return {
+      name: stored?.attributes?.name ?? stored?.name ?? file.name,
+      fileId: stored?.id ?? stored?._id ?? null
+    }
+  }
+
+  async lookupFiles(
+    eventIds: readonly string[]
+  ): Promise<ReadonlyMap<string, string>> {
+    const ids = [...new Set(eventIds.filter(isEventId))]
+    const chunks: string[][] = []
+    for (let i = 0; i < ids.length; i += LOOKUP_CHUNK)
+      chunks.push(ids.slice(i, i + LOOKUP_CHUNK))
+    const answers = await Promise.all(chunks.map(chunk => this.#lookup(chunk)))
+    return new Map(answers.flat())
+  }
+
+  async #lookup(ids: string[]): Promise<[string, string][]> {
+    const { files } = (await this.#hidden('LOOKUP', {
+      references: ids.map(id => ({ type: REFERENCE_TYPE, id }))
+    })) as { files?: Record<string, { fileId?: string } | null> }
+    return Object.entries(files ?? {}).flatMap(([id, file]) =>
+      file?.fileId ? [[id, file.fileId] as [string, string]] : []
+    )
+  }
+
+  async openFile(
+    container: HTMLElement,
+    fileId: string,
+    events: { onReady: () => void }
+  ): Promise<void> {
+    await new ShownIntent(
+      this.#stack,
+      'io.cozy.files',
+      READY_TIMEOUT_MS,
+      'OPEN'
+    ).start(
+      container,
+      { id: fileId },
+      { onHideCross: () => undefined, onReady: events.onReady }
+    )
+  }
+
+  async #hidden(
+    action: string,
+    data: Record<string, unknown>
+  ): Promise<unknown> {
     const sdk = await this.#stack.sdk()
     const container = document.createElement('div')
     container.hidden = true
     document.body.appendChild(container)
-    // The File cannot go through the JSON of the stack: cozy-interapp hands
-    // it to the service at the handshake, as Twake Mail does
     const started = intentsOf(sdk)
-      .create('UPLOAD', 'io.cozy.files', {
-        folderId: FOLDER,
-        files: [new File([file.data], file.name, { type: file.mimeType })]
-      })
+      .create(action, 'io.cozy.files', data)
       .start(container)
     let timer: ReturnType<typeof setTimeout> | undefined
     const timedOut = new Promise<never>((_resolve, reject) => {
@@ -66,11 +122,7 @@ export class TwakeDriveFiles implements DriveFiles {
       }, SAVE_TIMEOUT_MS)
     })
     try {
-      const [stored] = (await Promise.race([started, timedOut])) as StoredFile[]
-      return {
-        id: stored?._id ?? stored?.id ?? '',
-        name: stored?.attributes?.name ?? stored?.name ?? file.name
-      }
+      return await Promise.race([started, timedOut])
     } finally {
       clearTimeout(timer)
       started.stop()
@@ -79,26 +131,37 @@ export class TwakeDriveFiles implements DriveFiles {
   }
 
   async organizeFile(
+    container: HTMLElement,
     fileId: string,
     confirmLabel: string
   ): Promise<{ name: string; path: string } | null> {
     const sdk = await this.#stack.sdk()
-    // The picker of Drive shows over the whole page, as the one of PICK
-    const container = document.createElement('div')
-    container.style.cssText =
-      'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.4)'
-    document.body.appendChild(container)
     const started = intentsOf(sdk)
       .create('MOVE', 'io.cozy.files', { fileIds: [fileId], confirmLabel })
       .start(container)
+    let stopped = false
+    const stop = (): void => {
+      if (stopped) return
+      stopped = true
+      started.stop()
+    }
+    let observer: MutationObserver | undefined
+    const closed = new Promise<null>(resolve => {
+      observer = new MutationObserver(() => {
+        if (container.isConnected) return
+        stop()
+        resolve(null)
+      })
+      observer.observe(document, { childList: true, subtree: true })
+    })
     try {
-      // The picker owns the cancellation: no timeout, the user takes their time
-      const moved = (await started) as StoredFile[] | null
+      const moved = (await Promise.race([started, closed])) as
+        StoredFile[] | null
       const [file] = moved ?? []
       return file ? { name: file.name ?? '', path: file.path ?? '' } : null
     } finally {
-      started.stop()
-      container.remove()
+      observer?.disconnect()
+      stop()
     }
   }
 }

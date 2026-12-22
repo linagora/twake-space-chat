@@ -35,10 +35,8 @@ function readMeet(value: unknown): MeetService | null {
 }
 
 function toUrl(value: unknown): string | null {
-  // The access token goes to these services: https only (D210)
   if (typeof value !== 'string' || !isServiceUrl(value)) return null
   try {
-    // Without trailing slash, so that paths are appended as they are
     return new URL(value).href.replace(/\/+$/, '')
   } catch {
     return null
@@ -66,8 +64,6 @@ function readLiveKitUrl(value: unknown): string | null {
   if (!Array.isArray(value)) return null
   for (const focus of value) {
     if (isRecord(focus) && focus.type === 'livekit') {
-      // The token service (MSC4195): `livekit_service_url` in the spec,
-      // `livekit_base_url` in the well-known of Twake (D12)
       const url = toUrl(focus.livekit_service_url ?? focus.livekit_base_url)
       if (url) return url
     }
@@ -75,20 +71,13 @@ function readLiveKitUrl(value: unknown): string | null {
   return null
 }
 
-/** `side_service.user_id`: a valid Matrix id, else null. */
 function readSideServiceUserId(sideService: unknown): string | null {
   const id = isRecord(sideService) ? sideService.user_id : undefined
   return typeof id === 'string' ? parseMatrixUserId(id) : null
 }
 
-/**
- * The Twake services of a well-known document. Every part is optional: a
- * homeserver without ToM is a valid Matrix homeserver (twake-on-matrix does
- * the same), and a document that is not an object gives no service at all.
- */
 export function parseTwakeServices(wellKnown: unknown): TwakeServices {
   const doc = isRecord(wellKnown) ? wellKnown : {}
-  // `t.server` is not namespaced (`m.` is reserved): read after the new key
   const tomServer = doc[WELL_KNOWN_TOM] ?? doc['t.server']
   const app = isRecord(doc[WELL_KNOWN_CHAT]) ? doc[WELL_KNOWN_CHAT] : {}
   const serverName: unknown = isRecord(tomServer)
@@ -104,11 +93,9 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     ),
     liveKitUrl: readLiveKitUrl(doc[WELL_KNOWN_RTC_FOCI]),
     meet: readMeet(app.meet),
-    // The former key until every environment publishes the new one (D405)
     sideServiceUrl:
       readBaseUrl(app.side_service) ?? readBaseUrl(app.assistants),
     invitationsEnabled: app.enable_invitations === true,
-    // Allowed unless the homeserver says no
     profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,
     bansEnabled: app.enable_bans === true,
     quietHoursEnabled: app.quiet_hours === true,
@@ -118,7 +105,6 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
       typeof app.suggestions_user_id === 'string'
         ? parseMatrixUserId(app.suggestions_user_id)
         : null,
-    // Independent of base_url: only the account to invite when a call starts
     sideServiceUserId: readSideServiceUserId(app.side_service),
     commonSettings: readCommonSettings(app.common_settings)
   }

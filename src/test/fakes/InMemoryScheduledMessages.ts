@@ -8,20 +8,10 @@ import {
 import { type Result } from '@/domain/result'
 import { type ScheduledMessage } from '@/domain/scheduledMessage'
 
-/**
- * The scheduled messages as the homeserver keeps them (delayed events,
- * MSC4140): one list for the account, every room in it, read again on every
- * fetch; nothing is changed in place, a message is only added, cancelled or
- * sent now. Like the adapter it refuses an encrypted room before anything.
- */
 export class InMemoryScheduledMessages implements ScheduledMessages {
-  /** What the server holds, in the order it was scheduled. */
   scheduled: ScheduledMessage[] = []
-  /** Sent now or delivered by the server: gone from the list. */
   readonly delivered: ScheduledMessage[] = []
-  /** Every id that was cancelled. */
   readonly cancelled: string[] = []
-  /** How many times the list was read. */
   listReads = 0
   private lastId = 0
   private scheduleFailure: {
@@ -34,42 +24,34 @@ export class InMemoryScheduledMessages implements ScheduledMessages {
 
   constructor(
     private readonly options: {
-      /** False: a homeserver without delayed events. */
       isSupported?: boolean
       encryptedRoomIds?: readonly string[]
-      /** The longest delay the server takes; none by default. */
       maxDelayMs?: number
     } = {}
   ) {}
 
-  /** A message already on the server, scheduled from another device. */
   seed(message: Omit<ScheduledMessage, 'id'> & { id?: string }): string {
     const id = message.id ?? this.nextId()
     this.scheduled.push({ ...message, id })
     return id
   }
 
-  /** The server sends it at its time: it leaves the list. */
   deliver(id: string): void {
     this.take(id, this.delivered)
   }
 
-  /** The next schedule is refused by the server. */
   failSchedulingWith(error: ScheduleMessageError, maxDelayMs?: number): void {
     this.scheduleFailure = { error, ...(maxDelayMs ? { maxDelayMs } : {}) }
   }
 
-  /** The next cancel or send now is refused by the server. */
   failUpdatingWith(error: ScheduledMessageError): void {
     this.updateFailure = error
   }
 
-  /** The next reads of the list fail (network). */
   failListing(times = 1): void {
     this.listFailures = times
   }
 
-  /** The reads of the list wait until the function returned is called. */
   holdListing(): () => void {
     let release = (): void => undefined
     this.held = new Promise<void>(resolve => {

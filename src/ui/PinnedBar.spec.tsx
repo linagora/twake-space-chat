@@ -16,25 +16,14 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { PinnedBar } from './PinnedBar'
 import { ChatAppProvider } from './chatAppContext'
 
-// The pinned banner under the header of a room (Clément, 2026-11-28, banner
-// « A » + « A3 »): a stepper of one segment per pin on the left (4 at most,
-// as Telegram), « Pinned message » and a separate « 1/5 ».
-// Clément, 2026-11-29 (reverses the quick menu « M1 » and « no button on the
-// right » of D851): the list icon is back on the right of the banner, as
-// before #1500, and opens the pane of the pins; a click on the banner opens
-// that pane too, whatever the number of pins, with no quick menu.
-
-/** Two hours ago: the row says « 2 hours ago ». */
 const SENT_AT = Date.now() - 2 * 3_600_000
 
-/** The query of the address: what the conversation reads to show a message. */
 const mockSetSearchParams = jest.fn()
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), mockSetSearchParams]
 }))
 
 function renderPinnedBar(
-  /** The pins, the last pinned first (the order of the banner). */
   pinned: readonly Message[],
   {
     lang = 'en',
@@ -42,7 +31,6 @@ function renderPinnedBar(
   }: { lang?: 'en' | 'fr'; withShowAll?: boolean } = {}
 ): { analytics: InMemoryAnalytics; onShowAll: jest.Mock } {
   const repository = new InMemoryChatRepository({ messages: { '!r': pinned } })
-  // The fake keeps the last pinned last and serves it first
   repository.pinnedIds.set('!r', pinned.map(message => message.id).toReversed())
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
@@ -77,7 +65,6 @@ const pin = (word: string): Message =>
 const ONE = pin('one')
 const TWO = [ONE, pin('two')]
 const THREE = [...TWO, pin('three')]
-/** The order of the banner, « 1/5 » to « 5/5 ». */
 const FIVE = [...THREE, pin('four'), pin('five')]
 
 const banner = (): Promise<HTMLElement> => screen.findByTestId('pinned-banner')
@@ -85,7 +72,6 @@ const banner = (): Promise<HTMLElement> => screen.findByTestId('pinned-banner')
 const segments = (): HTMLElement[] =>
   within(screen.getByTestId('pinned-banner')).queryAllByTestId('pinned-segment')
 
-/** The segments marked as the one of the shown message. */
 const activeSegments = (): HTMLElement[] =>
   segments().filter(segment => segment.getAttribute('aria-current') === 'true')
 
@@ -97,7 +83,6 @@ describe('PinnedBar', () => {
   it('shows nothing when no message is pinned', async () => {
     renderPinnedBar([])
 
-    // The pins come from a query: let it settle
     await waitFor(() => {
       expect(screen.queryByTestId('pinned-banner')).toBeNull()
     })
@@ -122,7 +107,6 @@ describe('PinnedBar', () => {
       renderPinnedBar(FIVE)
 
       const bar = within(await banner())
-      // Two pieces of text, not « Pinned message 1 of 5 »
       expect(bar.getByText('Pinned message', { exact: true })).toBeTruthy()
       expect(bar.getByText('1/5', { exact: true })).toBeTruthy()
       expect(bar.queryByText(/ of /)).toBeNull()
@@ -136,12 +120,10 @@ describe('PinnedBar', () => {
       expect(bar.getByText('1/5', { exact: true })).toBeTruthy()
     })
 
-    // ui-auditor, 2026-11-28: « 1/5 » is read as a date by a screen reader
     it('reads its counter « 1 of 5 » to a screen reader, never « 1/5 », while the eye still sees « 1/5 »', async () => {
       renderPinnedBar(FIVE)
 
       const bar = await banner()
-      // Not « -1 of 5 » nor « 11 of 5 »: the number stands alone
       expect(screen.getByRole('button', { name: /(^|[^\d-])1 of 5\b/ })).toBe(
         bar
       )
@@ -188,7 +170,6 @@ describe('PinnedBar', () => {
       const list = screen.getByRole('button', { name: 'All pinned messages' })
       expect(list).not.toBe(bar)
       expect(bar.contains(list)).toBe(false)
-      // On its right: after the banner in the order of the page
       expect(
         bar.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy()
@@ -221,12 +202,6 @@ describe('PinnedBar', () => {
     })
   })
 
-  /*
-   * Need of 2026-11-29 (Clément, reverses the quick menu of D851): the list
-   * icon on the right of the banner opens the pane of the pins on the right;
-   * a click on the banner itself opens that pane directly, whatever the
-   * number of pins: no quick menu (« Pinned · N ») any more.
-   */
   describe('opening the pane of the pins', () => {
     it('the list icon opens the pane', async () => {
       const { onShowAll } = renderPinnedBar(FIVE)
@@ -260,7 +235,6 @@ describe('PinnedBar', () => {
       renderPinnedBar(FIVE)
 
       fireEvent.click(await banner())
-      // Let a menu that would open have its time
       await new Promise(resolve => setTimeout(resolve, 50))
 
       expect(screen.queryByRole('menu')).toBeNull()

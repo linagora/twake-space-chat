@@ -28,8 +28,6 @@ function draw(author: string, body: string): void {
   )
 }
 
-// D632: what a user wrote sits in a box of its own that takes its direction
-// from its content, and a name with no break never overflows its card.
 describe('PinnedCard, user text', () => {
   const ARABIC = 'مرحبا بالجميع، الاجتماع عند الظهر'
   const UNBREAKABLE = 'Benachrichtigungseinstellungen'.repeat(4)
@@ -54,8 +52,6 @@ describe('PinnedCard, user text', () => {
   })
 
   it('breaks an unfolded body with no break rather than overflow the card', () => {
-    // jsdom has no layout: a body that reports one more line than it shows
-    // is cut, so that « Read all » is offered
     const scroll = jest
       .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
       .mockReturnValue(200)
@@ -68,8 +64,6 @@ describe('PinnedCard, user text', () => {
     expect(['anywhere', 'break-word']).toContain(style.overflowWrap)
   })
 
-  // The block that clamps the body is the one that carries its direction, so
-  // that the lines align on the side of the language
   it('gives the box that clamps the body the direction of the text', () => {
     draw('Alice', ARABIC)
 

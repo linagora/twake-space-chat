@@ -32,17 +32,11 @@ import { describeError } from './describeError'
 import { lengthHint } from './lengthHint'
 import { useI18n } from './useI18n'
 
-/** One field of an answer; `key` keeps its place when another is removed. */
 interface AnswerField {
   key: number
   text: string
 }
 
-/**
- * A new poll (D54, Figma « New poll »): a question, 2 to 20 options, one to
- * pick or several. With `editing`, the same form corrects a poll nobody
- * voted in.
- */
 export function PollDialog({
   roomId,
   editing,
@@ -52,7 +46,6 @@ export function PollDialog({
   roomId: string
   editing?: { pollId: string; poll: PollContent }
   onClose: () => void
-  /** What went wrong, in words, once the dialog is closed. */
   onFailed: (problem: string) => void
 }): ReactElement {
   const { t } = useI18n()
@@ -124,8 +117,6 @@ export function PollDialog({
         onClose={onClose}
       />
       <DialogContent dividers>
-        {/* The theme gives a content with dividers no bottom padding: without
-            its own, the last row sat on the divider (Bob, 2026-11-09) */}
         <Stack gap={1} paddingY={1}>
           <Typography
             component="label"

@@ -1,6 +1,3 @@
-// Drift check of the matrix-js-sdk patch (DECISION.md D87, patches/README.md):
-// the version of package.json, the installed one and the one of the patch file
-// must be the same, and the patch must apply (patch-package is idempotent).
 /* eslint-disable no-console -- a CI script reports on the console */
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'

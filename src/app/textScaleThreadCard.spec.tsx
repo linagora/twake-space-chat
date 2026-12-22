@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Need (Clément, 2026-11-25): « N comments », on the thread row under a root
-// message, follows the text size of the settings (D261) and is drawn 2 px
-// under the body of a message (15 px): 13 px on an 18 px line at the normal
-// size, the size of the reaction chips, and scaled with the rest of the text.
 import { cleanup, render, screen, within } from '@testing-library/react'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
@@ -13,13 +9,10 @@ import { type TextSize } from '@/ui/displayPreferences'
 import { TextScale } from './textScale'
 import { ACCESSIBLE_THEME } from './theme'
 
-/** A length of CSS in px: rem as 16 px. */
 const px = (length: string): number =>
   length.endsWith('rem') ? parseFloat(length) * 16 : parseFloat(length)
 
-/** « 3 comments » at a text size of the settings: its size and line, in px. */
 function countAt(size: TextSize): { text: number; line: number } {
-  // The theme of the app, scaled as main.tsx does
   render(
     <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
       <TextScale size={size}>

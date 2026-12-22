@@ -55,7 +55,6 @@ describe('AssistantOnboarding', () => {
         { roomId: ROOM, text: 'assistant.onboarding.prompt.access' }
       ])
     })
-    // No event of its own: a message sent with the pointer
     expect(analytics.events[0]).toMatchObject({
       name: 'message_sent',
       input: 'pointer'

@@ -1,15 +1,10 @@
 import { useSyncExternalStore } from 'react'
 
-/**
- * The messages a search of the room found, newest first, shared by the
- * search of the info panel and the bar under the header of the room.
- */
 export interface RoomSearchMatches {
   query: string
   messageIds: readonly string[]
 }
 
-// Kept out of the query cache: a sync refreshes the queries, not this
 const stored = new Map<string, RoomSearchMatches>()
 const listeners = new Set<() => void>()
 const key = (accountKey: string, roomId: string): string =>

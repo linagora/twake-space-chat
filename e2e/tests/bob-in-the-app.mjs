@@ -1,9 +1,3 @@
-// Bob, the other person of the encrypted-conversation tests (encryption.e2e.ts),
-// in a process of his own, in the app: the e2e browser is alice's. Prints
-// OPEN <his device id> once his room shows and his device is unlocked, then each second READ <json text> for a message
-// new on his screen and UNDECRYPTABLE <n>; takes SAY <text> on stdin, which
-// he writes in the composer. A new device of bob at each run.
-// Usage: node tests/bob-in-the-app.mjs <app url> <room id> [user]
 import { createInterface } from 'node:readline'
 
 import { chromium } from 'playwright-core'
@@ -13,9 +7,6 @@ const browser = await chromium.launch()
 const page = await (await browser.newContext()).newPage()
 
 try {
-  // Bob's session, opened through the API and handed to the page as the app
-  // keeps it (sealed in IndexedDB, D72): quicker than the SSO, which has its
-  // own tests
   const homeserverUrl = 'http://127.0.0.1:8008'
   const login = await (
     await fetch(`${homeserverUrl}/_matrix/client/v3/login`, {
@@ -34,10 +25,8 @@ try {
     deviceId: login.device_id,
     accessToken: login.access_token
   }
-  // A static page of the origin of the app, to write in its storage
   await page.goto(new URL('/embed/overlay.html', baseUrl).href)
   await page.evaluate(async session => {
-    // As if the dialog of the first visit (D261) had been closed already
     localStorage.setItem('twake-chat.personalized', '1')
     const db = await new Promise((resolve, reject) => {
       const open = indexedDB.open('twake-chat-session', 1)
@@ -68,8 +57,6 @@ try {
   }, credentials)
   await page.goto(new URL(`/rooms/${encodeURIComponent(roomId)}`, baseUrl).href)
   await page.getByTestId('timeline').waitFor({ timeout: 60_000 })
-  // His keys go up once the device has unlocked itself: a message sent
-  // before would not be shared with it
   await page
     .getByTestId('device-unlocked')
     .waitFor({ state: 'attached', timeout: 90_000 })
@@ -79,7 +66,6 @@ try {
     .locator('body')
     .innerText()
     .catch(() => '')
-  // One line: the test reads Bob line by line
   const report = `FAILED at ${page.url()}: ${text.slice(0, 300)} ${String(error)}`
   console.log(report.replace(/\s*\n\s*/g, ' | '))
   await browser.close()

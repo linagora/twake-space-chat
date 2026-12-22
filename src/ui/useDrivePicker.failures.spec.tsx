@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// « Add from Twake Drive » turned the whole page white on dev (#1257, D760).
-// Whatever fails in the picker of Drive, the conversation stays on screen
-// with what was being written, no empty dialog is left over it, the user
-// reads why in a toast (the error of an action is a toast, never an alert
-// inside the dialog) and can try again; the failure reaches the diagnostics
-// with the stage that failed, never with a token.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createElement, type ReactElement } from 'react'
@@ -31,8 +25,6 @@ import { ChatAppProvider } from './chatAppContext'
 import { useDrivePicker } from './useDrivePicker'
 import en from '../locales/en.json'
 
-// The one fault a port cannot inject: the dialog itself breaking as it is
-// drawn (Sentry, D724: an error thrown right under IntentDialog)
 const mockDialog = { isBroken: false }
 jest.mock('@/ds/IntentDialog/IntentDialog', () => {
   const actual = jest.requireActual<typeof IntentDialogModule>(
@@ -48,11 +40,10 @@ jest.mock('@/ds/IntentDialog/IntentDialog', () => {
   }
 })
 
-const FAILED = 'Twake Drive could not be opened, or gave no file. Try again.'
+const FAILED = 'Couldn’t open Twake Drive or retrieve the file. Try again.'
 const DRAFT = 'See the report I am attaching'
 const SECRET = 'eyJhbGciOiJSUzI1NiJ9.c2VjcmV0.c2ln'
 
-/** What Sentry is handed out of the page: the error, where, what failed. */
 const sentToSentry = jest.fn<undefined, [Error, string, string, unknown?]>()
 const onFiles = jest.fn()
 let consoleError: jest.SpyInstance
@@ -61,7 +52,6 @@ beforeEach(async () => {
   mockDialog.isBroken = false
   sentToSentry.mockClear()
   onFiles.mockClear()
-  // The path of the ui to Sentry for an error it caught (#1073)
   globalThis.reportError = jest.fn()
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => {
     return undefined
@@ -95,11 +85,9 @@ function aPicker(pick: () => Promise<DrivePick | null>): DrivePicker {
   }
 }
 
-/** The failure of a stage, as the picker rejects with it. */
 const failureAt = (stage: string, message = 'failed'): Error =>
   Object.assign(new Error(message), { stage })
 
-/** The conversation around the picker: what is being written, and the « + ». */
 function Conversation(): ReactElement {
   const { button, dialog } = useDrivePicker('!r', onFiles, jest.fn(), true)
   return (
@@ -125,8 +113,6 @@ function renderConversation(drivePicker: DrivePicker): void {
     drivePicker
   })
   renderWithTheme(
-    // The toasts inside the i18n of the app, as `App` mounts them: the Close
-    // button of an error toast is translated
     <I18n
       lang="en"
       defaultLang="en"
@@ -151,13 +137,11 @@ const openDrive = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Add from Twake Drive' }))
 }
 
-/** The stages Sentry was told, for Drive. */
 const stagesReported = (): string[] =>
   sentToSentry.mock.calls
     .filter(([, area]) => area === 'drive')
     .map(([, , operation]) => operation)
 
-/** The user reads the failure in a toast, with no dialog left over the page. */
 async function expectToastAndNoDialog(): Promise<void> {
   await waitFor(() => {
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -178,7 +162,6 @@ describe.each(['sdk', 'token', 'intent-create', 'intent-timeout'])(
 
       openDrive()
 
-      // Today the dialog stays, with the alert in it
       await waitFor(() => {
         const dialog = screen.queryByRole('dialog')
         expect(dialog && within(dialog).queryByRole('alert')).toBeNull()
@@ -207,8 +190,6 @@ describe.each(['sdk', 'token', 'intent-create', 'intent-timeout'])(
   }
 )
 
-// The frame of Drive itself gives up, or a picked file does not download:
-// no stage of the list names it (which one does is left open)
 test.each([
   ['the picker of Drive says it broke', new Error('The picker broke')],
   ['a picked file does not download', new Error('download_403')]
@@ -234,8 +215,6 @@ test('a failed picker can be asked again', async () => {
   })
 })
 
-// The stage is the name of an operation in the diagnostics: only a stage of
-// the picker is one, never whatever an error happens to carry
 test('a failure with a stage the picker does not know is reported, without that stage for name', async () => {
   const cause = failureAt('made-up')
   renderConversation(aPicker(() => Promise.reject(cause)))

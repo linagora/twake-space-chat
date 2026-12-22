@@ -1,23 +1,8 @@
-// One suite of behaviours for `ChatRepository`, run against the in-memory fake
-// (`npm test`) and against the Matrix adapter on Synapse (`npm run
-// test:integration`). A bug from a gap between the two adds a case here.
-//
-// What the user pins shows in the pins of the room, the last pinned first,
-// and the subscribers are told (issue #740). Messages are made through
-// `MessageSender`, which has its own suite.
-//
-// The meetings associated with a room (lot 3 of « Meetings in Chat »,
-// Clément, 2026-11-20 and 2026-11-25): a new one goes to the room as its card
-// and is associated; a card already in the room is associated without a new
-// message; « Share in the room » sends the card again; « Remove » takes it
-// out. Here in a room in the clear: the pointer of an encrypted room is the
-// adapter's (MatrixRoomMeetings.spec.ts).
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 
-/** A meeting far ahead, so that it is never ended when the suite runs. */
 const MEETING: AnnouncedMeeting = {
   uid: 'uid-contract',
   title: 'Contract review',
@@ -35,9 +20,7 @@ export interface ChatRepositorySubject {
   chatRepository: ChatRepository
   messageSender: MessageSender
   timelines: Pick<Timelines, 'fetchRoomMessages' | 'fetchRoomInfo'>
-  /** A room the user owns, with no message and no pin yet. */
   roomId: string
-  /** Polls `read` until it gives a value: the sync is instant in the fake. */
   settle: <T>(read: () => Promise<T | null | false | undefined>) => Promise<T>
 }
 
@@ -136,7 +119,6 @@ export function describeChatRepositoryContract(
       entry => entry.meeting?.title ?? null
     )
 
-  /** The cards of meetings in the timeline, by title. */
   const cardTitles = async (): Promise<string[]> =>
     (await subject.timelines.fetchRoomMessages(subject.roomId)).flatMap(
       message => (message.calendarEvent ? [message.calendarEvent.title] : [])
@@ -154,7 +136,6 @@ export function describeChatRepositoryContract(
     return sent.id
   }
 
-  /** The one meeting of the room, once associated. */
   async function theMeeting(): Promise<{
     id: string
     meeting: AnnouncedMeeting | null
@@ -248,8 +229,6 @@ export function describeChatRepositoryContract(
     expect(told).toBeGreaterThan(0)
   })
 
-  // The message a link points at (Clément, 2026-11-26): read with the rights
-  // of the reader, null when they cannot read it.
   it('reads the message a link points at: its room, sender, date and text', async () => {
     const id = await sendText('the linked one')
 

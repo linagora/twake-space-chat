@@ -25,12 +25,9 @@ describe('markdownHtml', () => {
   })
 })
 
-// The names picked while writing, marked as they will be linked once sent;
-// the rule of what is a name is the caller's pattern (one group)
 describe('markdownHtml with the names picked', () => {
   const names = (...picked: string[]): RegExp =>
     new RegExp(`(${picked.join('|')})`, 'gu')
-  // What the field shows: its text, and the text of each mark
   const drawn = (html: string): { text: string; marks: string[] } => {
     const field = document.createElement('div')
     field.innerHTML = html

@@ -9,14 +9,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// D694 reversed (2026-11-16): no expand button; the field grows with the
-// message up to 60% of the window, then scrolls.
-test('the message field grows with the message up to 60% of the window, then scrolls', async fixtures => {
-  const { screen, browser } = fixtures
+test('the message field grows with the message up to 60% of the window, then scrolls', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await createRoom(`Composer grow ${stamp}`, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, `Composer grow ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Composer grow ${stamp}`)
 
   await expect(screen.getByTestId('composer-expand')).toHaveCount(0)
 
@@ -42,18 +43,18 @@ test('the message field grows with the message up to 60% of the window, then scr
   expect(overflows).toBe(true)
 })
 
-// The 60dvh cap is also bounded by the container: in the floating window of a
-// thread, a long message must leave Send in the window and the thread list at
-// least 120 px, the field scrolling instead.
 for (const height of [900, 700]) {
-  test(`a long message in a thread window keeps Send visible and the list usable, ${String(height)} px high`, async fixtures => {
-    const { screen, browser } = fixtures
+  test(`a long message in a thread window keeps Send visible and the list usable, ${String(height)} px high`, async ({
+    app,
+    browser,
+    screen
+  }) => {
     await browser.setViewport({ width: 1280, height })
     const stamp = String(Date.now())
     const room = `Composer grow thread ${stamp}`
     await createRoom(room, `Grow root ${stamp}`, [`Grow reply ${stamp}`])
-    await signIn(fixtures)
-    await openRoom(fixtures, room)
+    await signIn({ app, browser, screen })
+    await openRoom({ screen }, room)
     await screen
       .getByTestId('timeline')
       .first()

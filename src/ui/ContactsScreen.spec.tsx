@@ -47,14 +47,11 @@ describe('ContactsList', () => {
     fireEvent.change(screen.getByTestId('contacts-search'), {
       target: { value: 'zz' }
     })
-    // Shown, and said in the live region (A10Y-6)
-    expect(await screen.findAllByText('No contact matches.')).toHaveLength(2)
+    expect(await screen.findAllByText('No results found')).toHaveLength(2)
     expect(screen.queryByText('No contacts yet.')).toBeNull()
-    expect(screen.getByRole('status').textContent).toBe('No contact matches.')
+    expect(screen.getByRole('status').textContent).toBe('No results found')
   })
 
-  // ToM down: the page keeps what it showed when an outage read as an empty
-  // book (#1050, Clément, 2026-11-08: only « Schedule a meeting » says it)
   it('with ToM down, says there are no contacts, as with an empty book', async () => {
     const directory = new InMemoryDirectory({})
     jest
@@ -70,7 +67,6 @@ describe('ContactsList', () => {
     })
     renderWithTheme(
       <I18nProvider lang="en">
-        {/* As main.tsx builds it: no retry */}
         <QueryClientProvider
           client={
             new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -109,12 +105,10 @@ describe('ContactsList', () => {
       target: { value: 'zz' }
     })
     await new Promise(resolve => setTimeout(resolve, 50))
-    expect(screen.queryByText('No contact matches.')).toBeNull()
+    expect(screen.queryByText('No results found')).toBeNull()
   })
 })
 
-// The toasts of Contacts (D333, D374, D636): « Contact added. » goes after
-// the one duration of a toast without action
 describe('the toasts of Contacts', () => {
   async function wait(ms: number): Promise<void> {
     await act(async () => {
@@ -175,8 +169,6 @@ describe('the toasts of Contacts', () => {
     expect(screen.queryByText('Contact added.')).toBe(null)
   })
 
-  // A new search: what was said of the last action of Contacts goes, a toast
-  // of another screen stays (D374, D636)
   it('typing in the search closes « Contact added. » and keeps a toast of another kind', async () => {
     await addContact()
     act(() => {
@@ -191,7 +183,6 @@ describe('the toasts of Contacts', () => {
   })
 })
 
-// Emil audit, 2026-12-03 (layout-shift): the dialog « New contact ».
 describe('the dialog New contact', () => {
   async function openDialog(): Promise<HTMLElement> {
     const withBook = createChatApp({
@@ -229,7 +220,6 @@ describe('the dialog New contact', () => {
     const field = await openDialog()
     const placeId = field.getAttribute('aria-describedby')
 
-    // Reserved: there before any error, empty of words
     expect(placeId).not.toBeNull()
     const place = document.getElementById(placeId ?? '')
     expect(place).not.toBeNull()

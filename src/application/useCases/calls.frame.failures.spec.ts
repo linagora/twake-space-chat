@@ -8,17 +8,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
-/*
- * Need of 2026-11-12 (Clément, « Erreurs en toast »): when the call drawn in
- * the frame of Meet fails to open, the user must be told, by a toast, and the
- * screen before the call is already closed by then. The controls therefore say
- * every failure of a try in the frame, once, to whoever listens
- * (`subscribeFrameFailures`, listener gets the CallError): a screen mounted
- * for the whole app turns it into a toast, whatever site asked for the call
- * (button, ring, voice room). A try that someone ended (Leave, another join)
- * is no failure and says nothing; neither does a call that goes on well, nor
- * the native call (its screen shows its own error).
- */
 const CHOICE = { ...DEFAULT_CALL_CHOICE, withCamera: true }
 
 interface Setup {

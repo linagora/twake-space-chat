@@ -1,8 +1,3 @@
-// Need (Clément, 2026-11-25, Figma « voici le design exact »): the row of a
-// thread under its root message shows the avatars of the people who replied,
-// most recent replier first, each person once. The summary lists them all
-// (`repliers`); the screen keeps three. An edit, a reaction or a deleted
-// reply is nobody's reply, as for the last reply.
 import { EventTimeline, EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { readThreadSummaries } from './readThreadSummaries'
@@ -13,7 +8,6 @@ const BEN = '@ben:twake.app'
 const CID = '@cid:twake.app'
 const ANA_PICTURE = 'mxc://twake.app/ana'
 
-/** Members of the room, with their display name and picture. */
 function withMembers(
   room: Room,
   members: readonly { userId: string; name: string; avatarUrl?: string }[]
@@ -137,7 +131,6 @@ describe('readThreadSummaries, the people who replied in a thread', () => {
     thread.addEvents(
       [
         makeEvent('$r1', ANA, 'helo', '$root', 10),
-        // An edit is no reply, whoever sends it
         new MatrixEvent({
           event_id: '$edit',
           room_id: ROOM_ID,

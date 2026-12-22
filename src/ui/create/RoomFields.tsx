@@ -11,7 +11,6 @@ import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 import { lengthHint } from '../lengthHint'
 import { useI18n } from '../useI18n'
 
-/** The picture and the name of a new room; the name says when it is missing. */
 export function NameFields({
   isGroup,
   name,
@@ -65,18 +64,16 @@ export function NameFields({
   )
 }
 
-/**
- * « Encrypted » (a group only) and « Public »: one turns the other off, a
- * public room being in the clear.
- */
 export function AccessToggles({
   isGroup,
+  isEncryptable,
   isPublic,
   isEncrypted,
   onPublic,
   onEncrypted
 }: {
   isGroup: boolean
+  isEncryptable: boolean
   isPublic: boolean
   isEncrypted: boolean
   onPublic: (isPublic: boolean) => void
@@ -85,7 +82,7 @@ export function AccessToggles({
   const { t } = useI18n()
   return (
     <>
-      {isGroup ? (
+      {isEncryptable ? (
         <ToggleRow
           label={t('create.encrypted')}
           help={t('info.encryptedHelp')}
@@ -109,7 +106,6 @@ export function AccessToggles({
   )
 }
 
-/** The topic of a new room. */
 export function TopicField({
   topic,
   onTopic

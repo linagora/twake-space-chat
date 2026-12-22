@@ -2,10 +2,15 @@
 import { act, screen } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 
+import type * as Mocks from '@/test/chatPaneMocks'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ThreadPanel } from './ThreadPanel'
 
+jest.mock(
+  'react-router',
+  () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
+)
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, options?: { smart_count?: number }) =>
@@ -18,6 +23,7 @@ jest.mock('./useI18n', () => ({
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: {
+      openAssistantPanel: null,
       tracking: { trackUiAction: jest.fn() },
       threads: {
         fetchThreadResolution: () =>
@@ -66,7 +72,6 @@ async function renderPanel(
         {...props}
       />
     )
-    // Let the follow and resolution queries answer
     await Promise.resolve()
   })
 }

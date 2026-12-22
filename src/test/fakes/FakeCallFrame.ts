@@ -7,24 +7,14 @@ import {
   type CallFrameResult
 } from '@/application/ports/CallFrame'
 
-/**
- * A call frame without a page of Meet: the test fires what the frame would.
- * `strict` makes it keep the contract of the container (an `open` waits for
- * `attach`); the specs of the use cases leave it off, they have no DOM.
- */
 export class FakeCallFrame implements CallFrame {
-  /** Every open, in order. */
   readonly opened: {
     options: CallFrameOptions
     handlers: CallFrameHandlers
   }[] = []
-  /** How many times a frame was closed by the caller. */
   closeCount = 0
-  /** How many times each open (same index as `opened`) was closed. */
   readonly closeCounts: number[] = []
-  /** The next opens fail with this error. */
   openError: CallFrameError | null = null
-  /** The element the screen attached, null when it has none. */
   container: HTMLElement | null = null
   #isClosed = false
   #isOpen = false
@@ -33,7 +23,6 @@ export class FakeCallFrame implements CallFrame {
 
   constructor(private readonly options: { strict?: boolean } = {}) {}
 
-  /** The element the frame open now is drawn in, null when none is. */
   get drawnIn(): HTMLElement | null {
     return this.#isOpen ? this.#drawnIn : null
   }
@@ -97,22 +86,18 @@ export class FakeCallFrame implements CallFrame {
     }
   }
 
-  /** The frame says the user is in the room. */
   joined(): void {
     this.#last()?.handlers.onJoined()
   }
 
-  /** The frame says the user left. */
   left(): void {
     this.#last()?.handlers.onLeft()
   }
 
-  /** The frame says it failed, with this code. */
   fail(code: string): void {
     this.#last()?.handlers.onError(code)
   }
 
-  /** Nothing is heard from a frame once the caller closed it. */
   #last(): { handlers: CallFrameHandlers } | undefined {
     return this.#isClosed ? undefined : this.opened.at(-1)
   }

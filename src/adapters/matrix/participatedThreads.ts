@@ -11,18 +11,12 @@ import {
 } from 'matrix-js-sdk'
 import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { ignoreExpected } from '@/domain/expected'
+
 import { readMainState } from './readMainState'
 
-/** One page is enough: the threads the user takes part in, newest first. */
 const THREADS_LIMIT = 10
 
-/**
- * Whether a thread of `/threads` may hold something unread, the one decision
- * before any request: its latest reply (bundled in its root) exists, is not
- * held by the client, is not the user's, and is not the event of the user's
- * own receipt of the thread. A thread that fails it is left alone: the SDK
- * would fetch its root and a page for nothing.
- */
 export function mayHaveUnreadReply(
   latest: { event_id: string; sender: string } | undefined,
   isHeld: boolean,
@@ -37,29 +31,19 @@ export function mayHaveUnreadReply(
   )
 }
 
-/** Requests of `/threads` at once. */
 const MAX_IN_FLIGHT = 2
 
-/** What the SDK's own first fetch of a thread does: its newest page. */
 async function reloadThread(
   client: MatrixClient,
   thread: Thread
 ): Promise<void> {
   thread.timelineSet.resetLiveTimeline()
   await client.paginateEventTimeline(thread.liveTimeline, { backwards: true })
-  // Its newest page is held, as after the SDK's own first fetch: a thread
-  // whose first fetch failed is not waited for again at the next gap
   thread.initialEventsFetched = true
 }
 
-/** How long a first fetch of the SDK is waited for before loading anyway. */
 const FIRST_FETCH_WAIT_MS = 10_000
 
-/**
- * The end of the first fetch of the thread, or a while later. The thread
- * says `Update` for more than that end (a redacted reply, an edit), and a
- * failed fetch says nothing the client can read: only the delay ends it.
- */
 function firstFetchEnd(thread: Thread): Promise<void> {
   return new Promise(resolve => {
     const done = (): void => {
@@ -75,13 +59,6 @@ function firstFetchEnd(thread: Thread): Promise<void> {
   })
 }
 
-/**
- * A held thread that misses its latest reply loads its newest page again.
- * One still in its first fetch is the SDK's: a second page beside its own
- * leaves the timeline empty, whichever answers last. That fetch is waited
- * for, 10 s at most (the SDK never tries a failed one again), then the
- * thread is looked at again.
- */
 async function reloadIfStale(
   client: MatrixClient,
   room: Room,
@@ -96,12 +73,6 @@ async function reloadIfStale(
   if (!thread.findEventById(latestId)) await reloadThread(client, thread)
 }
 
-/**
- * The roots worth loading. The receipt of a thread the room holds is on the
- * thread; for one it does not hold, the SDK keeps them in
- * `cachedThreadReadReceipts`, in the order they came: the last of the user is
- * the latest.
- */
 function unreadRoots(
   room: Room,
   userId: string,
@@ -127,7 +98,6 @@ function unreadRoots(
   })
 }
 
-/** One page of the threads of the room: the new ones made, the stale ones loaded again. */
 async function loadThreads(
   client: MatrixClient,
   roomId: string,
@@ -153,16 +123,10 @@ async function loadThreads(
   try {
     await Promise.all(held.map(root => reloadIfStale(client, room, root)))
   } finally {
-    // The threads just made are to be read, whatever a reload did
     onLoaded(roomId)
   }
 }
 
-/**
- * The requests of the rooms, `MAX_IN_FLIGHT` at once: a room leaves the queue
- * when a request comes back, success or failure, and its unread is read then.
- * A room already waiting is not queued twice.
- */
 function loadQueue(
   client: MatrixClient,
   hasUnread: (room: Room) => boolean,
@@ -178,8 +142,11 @@ function loadQueue(
     try {
       const room = client.getRoom(roomId)
       if (room && hasUnread(room)) void load(roomId)
-      // eslint-disable-next-line no-restricted-syntax -- expected: a room that cannot be read asks nothing, the next gap asks again
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a room that cannot be read asks nothing, the next gap asks again'
+      )
       // The next gap asks again
     }
   }
@@ -188,13 +155,12 @@ function loadQueue(
       start(queue.shift() ?? '')
     }
   }
-  // The slot is held until the whole load of the room is over
   const load = async (roomId: string): Promise<void> => {
     asking.add(roomId)
     try {
       await loadThreads(client, roomId, onLoaded)
-      // eslint-disable-next-line no-restricted-syntax -- expected: the next gap asks again, nothing is lost
-    } catch {
+    } catch (error) {
+      ignoreExpected(error, 'the next gap asks again, nothing is lost')
       // The next gap asks again
     } finally {
       asking.delete(roomId)
@@ -211,38 +177,12 @@ function loadQueue(
   }
 }
 
-/**
- * Sliding sync brings 20 events of a room, and the client only knows the
- * threads of the events it holds: after a gap with something unread, asks the
- * server for the threads of the room the user takes part in (Matrix v1.4
- * `/threads`), which makes the SDK create them, then tells the repository.
- * The unread is the client's: Synapse sends `notification_count` 0 with
- * sliding sync (readMainState).
- * Only the threads that may be unread are made or loaded again
- * (`mayHaveUnreadReply`): a read one costs no request, so a buried thread
- * already read stays unknown to the client.
- * `noteRoomData` keeps the rooms with a gap (`limited`); `flush` runs at the
- * very end of the sync response (the extension of `watchResponses`, after the
- * receipts), the SDK having made the room and its events by then. Never in a
- * read. One request at a time per room: a gap that comes meanwhile waits for
- * the next flush. A failure is not tried again, the next gap asks again.
- * The rooms wait in a queue, at most `MAX_IN_FLIGHT` requests at once, the
- * next room leaving when a request comes back. The room the user has open
- * goes first; while the room list still widens (`isHeld`) the other gaps are
- * kept, so that a start-up does not send them all before the list is known.
- * The unread is read when a room leaves the queue.
- * ponytail: a gap of thread replies alone, with the main timeline read, asks
- * nothing; every gap would ask if that shows up.
- */
 export function watchParticipatedThreads(
   client: MatrixClient,
   onLoaded: (roomId: string) => void,
-  /** The unread of the main timeline as the app counts it (marks, ignored). */
   hasUnread: (room: Room) => boolean = room =>
     readMainState(room, client.getSafeUserId()).unreadCount > 0,
-  /** The room list still widens: the gaps wait. */
   isHeld: () => boolean = () => false,
-  /** The room the user has open is never held, and goes first. */
   isOpen: (roomId: string) => boolean = () => false
 ): {
   noteRoomData: (roomId: string, data: Partial<MSC3575RoomData>) => void
@@ -265,8 +205,11 @@ export function watchParticipatedThreads(
       rooms.forEach(roomId => {
         try {
           ask(roomId)
-          // eslint-disable-next-line no-restricted-syntax -- expected: the end of a sync response must not fail for one room
-        } catch {
+        } catch (error) {
+          ignoreExpected(
+            error,
+            'the end of a sync response must not fail for one room'
+          )
           // A room that cannot be read asks nothing: the next gap asks again
         }
       })

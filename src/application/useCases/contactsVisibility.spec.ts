@@ -3,7 +3,6 @@ import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibi
 
 import { makeSetContactsVisibility } from './contactsVisibility'
 
-/** A store that keeps what it is given, or fails. */
 const makeStore = (
   fails = false
 ): ContactsVisibilityStore & { saved: string[] } => {

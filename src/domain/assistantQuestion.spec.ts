@@ -6,7 +6,6 @@ import { type Message } from './message'
 const HOUR = 60 * 60 * 1000
 const NOW = new Date('2026-10-08T12:00:00Z').getTime()
 
-/** Sent an hour ago: well within the 24 h of a question. */
 const makeMessage = (overrides: Partial<Message>): Message =>
   aMessage({ sentAt: NOW - HOUR, ...overrides })
 
@@ -108,7 +107,6 @@ describe('findOpenQuestion', () => {
         NOW
       )?.messageId
     ).toBe('$q')
-    // The harness takes a reply in a thread as one in the room
     expect(
       findOpenQuestion(
         [question('$q')],
@@ -133,7 +131,6 @@ describe('findOpenQuestion', () => {
       sendStatus: 'failed'
     })
 
-    // A typed answer that failed has its own retry in the timeline
     expect(
       findOpenQuestion([question('$q'), sending, failed], [], [ASSISTANT], NOW)
     ).toMatchObject({

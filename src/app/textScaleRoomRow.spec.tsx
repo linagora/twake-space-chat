@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Emil skills audit (break-ui report E #18, design report C line 43), asked
-// by Clément, 2026-11-09: the unread count of a room, and the pill around
-// it, grow and shrink with the text size of the settings (D261), as the
-// rest of the row does (D632).
 import { cleanup, render, screen } from '@testing-library/react'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
@@ -13,11 +9,9 @@ import { type TextSize } from '@/ui/displayPreferences'
 import { TextScale } from './textScale'
 import { ACCESSIBLE_THEME } from './theme'
 
-/** A length of CSS in px: rem as 16 px. */
 const px = (length: string): number =>
   length.endsWith('rem') ? parseFloat(length) * 16 : parseFloat(length)
 
-/** The size the text is drawn at: the first one set on it or above, in px. */
 function fontPx(element: Element | null): number {
   for (let at = element; at; at = at.parentElement) {
     const size = getComputedStyle(at).fontSize
@@ -26,13 +20,11 @@ function fontPx(element: Element | null): number {
   return Number.NaN
 }
 
-/** The unread count of a row at a text size of the settings, in px. */
 function badgeAt(size: TextSize): {
   text: number
   height: number
   minWidth: number
 } {
-  // The theme of the app, scaled as main.tsx does
   render(
     <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
       <TextScale size={size}>

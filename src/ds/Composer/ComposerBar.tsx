@@ -1,11 +1,6 @@
-// The row of tools under the text of the composer, as in Slack (need of
-// 2026-11-13): « + », the Scribe, « Aa », the smiley, then at the far right
-// the microphone while there is nothing to send, Send once there is. « Aa »
-// and the Scribe unfold their tools to their right, one at a time, so the
-// row never changes height; a narrow row scrolls sideways.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Box, type SxProps, type Theme } from '@linagora/twake-mui'
+import { Box, useTheme, type SxProps, type Theme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -24,29 +19,29 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { ScribeBar } from './ScribeBar'
-import { rowButtonSx, useRowColor } from './rowButton'
+import { openedLook, rowButtonSx, useRowColor } from './rowButton'
+import { type ComposerLayout } from './types'
 import { type Formatting } from './useFormatting'
 
 type AttachProps = Parameters<typeof AttachMenu>[0]
 
-/**
- * « Aa »: unfolds the formats. It keeps the focus and the selection of the
- * text while it is pressed, so that a format applies to what is selected.
- */
-function FormatsToggle({
+export function FormatsToggle({
   label,
   isOpen,
   controls,
   disabled,
+  layout = 'new',
   onToggle
 }: {
   label: string
   isOpen: boolean
   controls: string
   disabled: boolean
+  layout?: ComposerLayout
   onToggle: () => void
 }): ReactElement {
   const color = useRowColor()
+  const theme = useTheme()
   return (
     <IconAction
       size="small"
@@ -62,7 +57,7 @@ function FormatsToggle({
       sx={{
         ...rowButtonSx,
         color,
-        ...(isOpen && { backgroundColor: 'action.selected' })
+        ...(isOpen && openedLook(theme, layout))
       }}
     >
       <Box
@@ -75,7 +70,6 @@ function FormatsToggle({
   )
 }
 
-/** « Aa » and, once unfolded, the toolbar of the formats right of it. */
 function FormatsSection({
   labels,
   formats,
@@ -107,7 +101,6 @@ function FormatsSection({
   )
 }
 
-/** The frame of the row: tighter in the Compact mode. */
 function barSx(isDense: boolean): SxProps<Theme> {
   return {
     display: 'flex',
@@ -119,7 +112,6 @@ function barSx(isDense: boolean): SxProps<Theme> {
   }
 }
 
-/** The tools between « + » and the end of the row: Scribe, « Aa », the eye, the smiley. */
 function RowTools({
   formatting,
   formats,
@@ -166,12 +158,6 @@ function RowTools({
   )
 }
 
-/**
- * The row of tools, in the field under the text. « Aa » and the Scribe open
- * their tools (`formats.tool`) in the row itself.
- *
- * Used by: Composer.
- */
 export function ComposerBar({
   attach,
   formatting,
@@ -190,26 +176,18 @@ export function ComposerBar({
   formatting?: FormattingLabels
   formats: Formatting
   scribe?: ScribeProps
-  /** No text to work on: the Scribe waits. */
   isTextEmpty: boolean
-  /** The eye of the Markdown preview, right after « Aa »; null: none. */
   preview?: ReactNode
-  /**
-   * A phone with the field idle and empty: only « + » and the microphone
-   * show, laid out by the field around the text (`display: contents`).
-   */
   isCollapsed?: boolean
   emoji?: EmojiProps
   onEmoji: (emoji: string) => void
   voice?: Parameters<typeof Trailing>[0]['voice']
-  /** Opens the scheduled messages of the room, while there are some. */
   scheduled?: { label: string; onClick: () => void }
   send: {
     label: string
     silentLabel?: string
     schedule?: Parameters<typeof Trailing>[0]['schedule']
     onSendSilently?: () => void
-    /** Something to send, or a file waiting: Send shows. */
     hasContent: boolean
     canSend: boolean
     onSend: () => void
@@ -225,9 +203,6 @@ export function ComposerBar({
       <Box
         sx={{
           display: isCollapsed ? 'contents' : 'flex',
-          // « + » comes before the field, which comes first in the document.
-          // The flex item is the span IconAction puts around the button,
-          // the parent of the test id, not the button itself
           '& :has(> [data-testid="composer-attach"])': isCollapsed
             ? { order: -1 }
             : {},
@@ -236,8 +211,6 @@ export function ComposerBar({
           flex: 1,
           minWidth: 0,
           flexWrap: 'nowrap',
-          // A narrow row scrolls sideways, never wraps nor grows taller;
-          // Send and the microphone stay out of it, always in view
           overflowX: 'auto',
           scrollbarWidth: 'none'
         }}

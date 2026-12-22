@@ -14,17 +14,8 @@ import {
   setUpChatPaneSpec,
   typeInto
 } from '@/test/chatPaneSpec'
-import { emittedCss } from '@/test/emittedCss'
-
-/*
- * The header of a room floats (design team, feedback room, 2026-12-09): no
- * solid band, no border; the messages scroll under it and fade out before
- * its content. Its actions sit in one rounded group. The pinned messages are
- * a pill of the same line (pin icon + first line of the shown pin) in place
- * of the banner under the header; below the `md` breakpoint just a pin icon
- * button in the group. Inside Twake Space the header stays as it is; a thread
- * keeps its PinnedBar (PinnedBar.thread.spec).
- */
+import { emittedCss, emittedRules } from '@/test/emittedCss'
+import { headerFade, topStops } from '@/test/maskStops'
 
 jest.mock(
   'react-router',
@@ -42,47 +33,78 @@ const FIVE = ['a', 'b', 'c', 'd', 'e'].map(word =>
   aMessage({ id: `$${word}`, text: `Pin ${word}` })
 )
 
-/** The pinned pill, by what a user perceives: a button naming the pins. */
 const pill = (): HTMLElement =>
   within(screen.getByTestId('pane-header')).getByRole('button', {
     name: /chat\.pinned/
   })
 
-/** The same, once the pins are fetched. */
 const findPill = async (): Promise<HTMLElement> =>
   within(await screen.findByTestId('pane-header')).findByRole('button', {
     name: /chat\.pinned/
   })
 
-/** The actions of the header, as a user finds them. */
 const actionsOf = (): HTMLElement[] => [
   screen.getByTestId('start-call'),
   screen.getByTestId('header-search'),
   screen.getByTestId('header-more')
 ]
 
-/** The backdrop filter of an element: jsdom drops it from the computed
- * style, so it is read from the CSS the element emitted. */
 const backdropOf = (element: HTMLElement): string =>
   /(?:^|[{;\s])backdrop-filter\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ??
   ''
 
-/** The radius, in px, of the blur behind an element. */
-const blurRadiusOf = (element: HTMLElement): number =>
-  Number(/blur\(\s*([\d.]+)px/.exec(backdropOf(element))?.[1] ?? NaN)
-
-/** The mask of an element, read from the CSS it emitted. */
 const maskOf = (element: HTMLElement): string =>
-  /(?:^|[{;\s])mask-image\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ?? ''
+  /mask-image\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ?? ''
 
-/** The alphas of the colours in a paint (`rgba(r, g, b, a)`, or the
- * `rgba(var(--channel) / a)` of the theme); an opaque colour has none. */
 const alphasIn = (paint: string): number[] =>
   [
     ...paint.matchAll(/rgba\([^)]*(?:\([^)]*\))?[^)]*?[,/]\s*([\d.]+)\s*\)/g)
   ].map(match => Number(match[1]))
 
-/** The nearest box around every given element. */
+const normalised = (css: string): string =>
+  css
+    .replace(
+      /#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\b/gi,
+      (_all, ...hex: string[]) => {
+        const [r, g, b, a] = hex.slice(0, 4).map(h => parseInt(h, 16))
+        return `rgba(${[r, g, b, (a ?? 0) / 255].map(String).join(',')})`
+      }
+    )
+    .replace(/\s*,\s*/g, ',')
+    .replace(
+      /rgba\(([^)]*),([\d.]+)\)/g,
+      (_all, rgb: string, alpha: string) =>
+        `rgba(${rgb},${String(Math.round(Number(alpha) * 1000) / 1000)})`
+    )
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const PILL_SHADOW =
+  '0 0 0 1px #0000000a, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
+
+const PILL_SHADOW_DARK =
+  '0 0 0 1px #ffffff14, 0 2px 8px #0000000a, 0 4px 40px 8px #00000005'
+
+const shadowOf = (element: HTMLElement, dark = false): string =>
+  normalised(
+    emittedRules(element)
+      .filter(rule => {
+        const selector = rule.split('{')[0] ?? ''
+        return /dark/i.test(selector) === dark && !/focus/i.test(selector)
+      })
+      .flatMap(rule => [...rule.matchAll(/box-shadow\s*:\s*([^;}]+)/g)])
+      .pop()?.[1] ?? ''
+  )
+
+const hasNoBorder = (element: HTMLElement): boolean => {
+  const last = [
+    ...emittedCss(element).matchAll(
+      /(?:^|[{;\s])border(?:-width)?\s*:\s*([^;}]+)/g
+    )
+  ].pop()?.[1]
+  return last === undefined || /^(none|0(px)?)(\s|$)/.test(last.trim())
+}
+
 function commonAncestor(elements: HTMLElement[]): HTMLElement {
   let box: HTMLElement | null = elements[0] ?? null
   while (box && !elements.every(element => box?.contains(element))) {
@@ -112,7 +134,7 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     )
   })
 
-  it('lets the messages scroll under it, all across: the list has no mask at its top', async () => {
+  it('fades what scrolls under it out: the list mask is transparent at the top, opaque below the header', async () => {
     renderPane({
       room: channel(),
       info: anInfo(),
@@ -121,17 +143,36 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // No transparent layer at the top of the mask: the messages show under
-    // the header, but behind its title and pills (their own paper)
-    expect(
-      getComputedStyle(screen.getByTestId('timeline')).getPropertyValue(
-        'mask-image'
-      )
-    ).not.toMatch(
-      /linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
+    const stops = topStops(maskOf(screen.getByTestId('timeline')))
+    expect(stops[0]).toEqual([0, 0])
+    expect(stops[stops.length - 1]?.[1]).toBe(1)
+  })
+
+  it('fades a message progressively behind the title, from 40 px above the foot of the header to 8 px below it (Swann, 2026-12-13)', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    expect(topStops(maskOf(screen.getByTestId('timeline')))).toEqual(
+      headerFade(56)
     )
-    // They still start below the floating block (its height is the padding)
-    expect(screen.getByTestId('floating-top')).toBeTruthy()
+  })
+
+  it('fades the same on a phone', async () => {
+    atWidth(PHONE)
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    expect(topStops(maskOf(screen.getByTestId('timeline')))[0]).toEqual([0, 0])
   })
 
   it('draws the bars that float under the header on the paper of the theme', async () => {
@@ -142,7 +183,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
       hasCalls: true
     })
     const field = await screen.findByRole('textbox', { name: 'chat.composer' })
-    // A command that does not exist comes back as a problem bar
     typeInto(field, '/nope')
     fireEvent.click(await screen.findByTestId('composer-send'))
 
@@ -168,12 +208,11 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // Absent, or put away: either way no empty band of paper shows
     const bars = screen.queryByTestId('floating-bars')
     if (bars) expect(getComputedStyle(bars).display).toBe('none')
   })
 
-  it('draws one blur under the header, hidden from assistive tech and out of the way of the pointer', async () => {
+  it('blurs nothing under the header: no blur band, no backdrop-filter layer in the floating top', async () => {
     renderPane({
       room: channel(),
       info: anInfo(),
@@ -183,75 +222,27 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
 
     await screen.findByText('hello there')
     const top = screen.getByTestId('floating-top')
-    const blurs = top.querySelectorAll<HTMLElement>(
-      '[data-testid="floating-blur"]'
-    )
-    expect(blurs).toHaveLength(1)
-    const blur = blurs[0]
-    if (!blur) throw new Error('floating-blur missing')
-    expect(blur.getAttribute('aria-hidden')).toBe('true')
-    expect(getComputedStyle(blur).pointerEvents).toBe('none')
-    expect(getComputedStyle(blur).position).toBe('absolute')
-    // Full width of the conversation (the vertical reach is checked in e2e)
-    expect(emittedCss(blur)).toMatch(
-      /width:\s*100%|left:\s*0(px)?;[^}]*right:\s*0|inset:\s*0/
-    )
-  })
-
-  it('stacks five blur layers whose radius doubles, the strongest reaching the top', async () => {
-    renderPane({
-      room: channel(),
-      info: anInfo(),
-      messages: [hello],
-      hasCalls: true
-    })
-
-    await screen.findByText('hello there')
-    const layers = within(screen.getByTestId('floating-blur')).getAllByTestId(
-      'floating-blur-layer'
-    )
-    expect(layers).toHaveLength(5)
-    const radii = layers.map(layer => blurRadiusOf(layer))
-    radii.forEach(radius => {
-      expect(radius).toBeGreaterThan(0)
-    })
-    radii.slice(1).forEach((radius, index) => {
-      expect(radius).toBeGreaterThan(radii[index] ?? Infinity)
-    })
-    expect(radii[radii.length - 1]).toBeGreaterThanOrEqual(12)
-    // Each layer is masked to its band, from the top down to transparent
-    layers.forEach(layer => {
-      const mask = maskOf(layer)
-      expect(mask).toContain('linear-gradient(to top')
-      expect(mask).toContain('transparent')
-    })
-  })
-
-  it('tints the blur with the background colour, fading to nothing', async () => {
-    renderPane({
-      room: channel(),
-      info: anInfo(),
-      messages: [hello],
-      hasCalls: true
-    })
-
-    await screen.findByText('hello there')
-    const blur = screen.getByTestId('floating-blur')
-    const fades = [blur, ...blur.querySelectorAll<HTMLElement>('*')].flatMap(
+    expect(screen.queryByTestId('floating-blur')).toBeNull()
+    expect(screen.queryByTestId('floating-blur-layer')).toBeNull()
+    const layers = [...top.querySelectorAll<HTMLElement>('*')].filter(
       element =>
-        [
-          ...emittedCss(element).matchAll(
-            /(?:^|[{;\s])background(?:-image)?\s*:\s*([^;}]*linear-gradient[^;}]*)/g
-          )
-        ].map(match => match[1] ?? '')
+        backdropOf(element) !== '' &&
+        !screen.getByTestId('pane-header').contains(element)
     )
-    expect(
-      fades.some(
-        fade =>
-          alphasIn(fade).some(alpha => alpha < 1) ||
-          fade.includes('transparent')
-      )
-    ).toBe(true)
+    expect(layers).toEqual([])
+  })
+
+  it('blurs nothing under the header on a phone either', async () => {
+    atWidth(PHONE)
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    expect(screen.queryByTestId('floating-blur')).toBeNull()
   })
 
   it('has no blur veil behind the title alone any more', async () => {
@@ -263,17 +254,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    expect(screen.queryByTestId('title-blur')).toBeNull()
-  })
-
-  it('draws no blur band inside Twake Space either', async () => {
-    renderPane(
-      { room: channel(), info: anInfo(), messages: [hello] },
-      { isEmbedded: true }
-    )
-
-    await screen.findByText('hello there')
-    expect(screen.queryByTestId('floating-blur')).toBeNull()
     expect(screen.queryByTestId('title-blur')).toBeNull()
   })
 
@@ -289,6 +269,24 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     expect(backdropOf(group)).toContain('blur(')
   })
 
+  it('draws the group of actions with no border and the soft three-layer shadow', async () => {
+    renderPane({ room: channel(), info: anInfo(), hasCalls: true })
+
+    await opened()
+    const group = screen.getByTestId('header-actions')
+    expect(hasNoBorder(group)).toBe(true)
+    expect(shadowOf(group)).toBe(normalised(PILL_SHADOW))
+  })
+
+  it('lights the first layer of the shadow of the group of actions in the dark scheme', async () => {
+    renderPane({ room: channel(), info: anInfo(), hasCalls: true })
+
+    await opened()
+    expect(shadowOf(screen.getByTestId('header-actions'), true)).toBe(
+      normalised(PILL_SHADOW_DARK)
+    )
+  })
+
   it('puts the call, the search and the « … » together in one rounded group', async () => {
     renderPane({ room: channel(), info: anInfo(), hasCalls: true })
 
@@ -297,7 +295,6 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     const group = commonAncestor(actions)
     expect(group).not.toBe(screen.getByTestId('pane-header'))
     expect(radiusOf(group)).toBeGreaterThanOrEqual(16)
-    // The title is no part of the group
     expect(group.contains(screen.getByRole('heading', { level: 1 }))).toBe(
       false
     )
@@ -362,6 +359,30 @@ describe('ChatPane, the pinned messages in the header line', () => {
     expect(backdropOf(chip)).toContain('blur(')
   })
 
+  it('draws the pill of the pins with no border and the soft three-layer shadow', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [one, hello],
+      pinnedIds: ['$one']
+    })
+
+    const chip = await findPill()
+    expect(hasNoBorder(chip)).toBe(true)
+    expect(shadowOf(chip)).toBe(normalised(PILL_SHADOW))
+  })
+
+  it('lights the first layer of the shadow of the pill of the pins in the dark scheme', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [one, hello],
+      pinnedIds: ['$one']
+    })
+
+    expect(shadowOf(await findPill(), true)).toBe(normalised(PILL_SHADOW_DARK))
+  })
+
   it('sits in the header line, beside the actions', async () => {
     renderPane({
       room: channel(),
@@ -373,7 +394,6 @@ describe('ChatPane, the pinned messages in the header line', () => {
 
     const chip = await findPill()
     expect(screen.getByTestId('pane-header').contains(chip)).toBe(true)
-    // Not inside the group of the actions: that one is the actions alone
     expect(commonAncestor(actionsOf()).contains(chip)).toBe(false)
   })
 
@@ -441,7 +461,6 @@ describe('ChatPane, the pinned messages in the header line', () => {
     })
 
     const chip = await findPill()
-    // The last pinned first
     expect(chip.textContent).toContain('Pin e')
     expect(chip.textContent).toContain('chat.pinnedOf {"index":1,"count":5}')
 
@@ -473,7 +492,6 @@ describe('ChatPane, the pinned messages below the md breakpoint', () => {
     const button = await findPill()
     expect(screen.queryByText('Pin one')).toBeNull()
     expect(button.textContent).not.toContain('Pin one')
-    // In the group of the actions, beside the « … »
     expect(
       commonAncestor([button, screen.getByTestId('header-more')])
     ).not.toBe(screen.getByTestId('pane-header'))

@@ -1,12 +1,9 @@
-// Issue #1185: when the homeserver says its longest delay, the toast of a
-// moment too far says it to the user (`chat.scheduleTooLongMax`, `%{max}`).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
-/** A sentence of `chat` in a file of this folder, as written. */
 const sentenceOf = (file: string, key: string): unknown => {
   const dictionary: unknown = JSON.parse(
     readFileSync(join(__dirname, file), 'utf8')
@@ -23,7 +20,6 @@ describe('the longest delay of a scheduled message, in each language', () => {
     )
   })
 
-  // Without a limit from the server, nothing to fill in
   it.each(FILES)(
     'promises no delay in the sentence without one in %s',
     file => {

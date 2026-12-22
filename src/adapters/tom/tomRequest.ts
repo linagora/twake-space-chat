@@ -1,9 +1,5 @@
 import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 
-/**
- * A request to the ToM server: JSON, the access token of the user as the
- * authorization, and a time limit; `signal` aborts it sooner.
- */
 export function tomRequest(
   baseUrl: string,
   getAuthorizationHeader: () => string,

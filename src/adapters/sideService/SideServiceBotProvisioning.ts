@@ -4,27 +4,16 @@ import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
 import { isRecord, readText } from '@/domain/json'
 
-// The side service sends a Retry-After with its 503 and its 429; the pause
-// when a request timed out, or a 409 `not a member` has none
 const RETRY_DELAY_MS = 5_000
-// A longer Retry-After would keep the screen waiting past any use
 const MAX_RETRY_AFTER_MS = 30_000
-// ponytail: past the last try the answer is null: the action stays hidden
-// until a reload, or the activation fails and is offered again; with the
-// 5 s of the side service, 12 tries last about a minute
 const MAX_ATTEMPTS = 12
-/** The 409 while the identity of the assistant waits for its owner. */
 const RECOVERY_NEEDED = 'recovery_needed'
-/** The 404 while the user has no assistant. */
 const NOT_ACTIVATED = 'no assistant'
-/** The 409 of the home while the assistant has not joined the room yet. */
 const NOT_A_MEMBER = 'not a member'
 
 interface RetryTiming {
   requestTimeoutMs: number
-  /** The pause before the next try when the answer gives no Retry-After. */
   retryDelayMs: number
-  /** The tries of one request at most, the first one included. */
   maxAttempts: number
 }
 
@@ -33,11 +22,6 @@ interface Answered<T> {
   value: T
 }
 
-/**
- * Why a request is tried again: the bot is not ready yet (503, or no answer
- * in time), too many requests (429), or the side service got no answer of the
- * harness it could use (502), tried once more.
- */
 interface Retry {
   kind: 'not_ready' | 'bad_gateway'
   retryAfterMs: number | null
@@ -47,29 +31,11 @@ type Attempt<T> = Answered<T> | Retry
 
 type Sent = Response | 'timed_out' | 'failed'
 
-/**
- * The assistant of the user from the harness (DECISION.md D27, D98), through
- * `/assistants/me` of the side service, which relays to the harness, with an
- * OpenID token of the user: `GET` reads the bot and `PUT` creates it if
- * needed, both answering `{ userId, deviceId, masterKey }`. The read answers
- * 404 `no assistant` while the user has none (`not_activated`). A 503 says
- * the bot is not ready, a 429 too many requests: the request is tried again
- * after the Retry-After of the answer, or 5 s, 12 times at most; a 502 once
- * more. Once the harness gave the bot, it is not asked again until
- * `forgetMyBot` (the keys of the bot changed). Any other answer gives null.
- * A 409 `recovery_needed` says the agent lost the identity of the bot:
- * `saveRecovery` asks for it back, and the harness answers the same 409 until
- * the agent has it again, which counts as not ready then.
- * The creation carries the timezone of the browser, for the agent whose
- * clock and reminders follow it.
- */
 export class SideServiceBotProvisioning implements BotProvisioning {
   readonly #url: string
   readonly #openId: OpenIdFetch
   readonly #timing: RetryTiming
-  /** The request in flight, then the bot the harness gave. */
   #myBot: Promise<MyBotAnswer> | null = null
-  /** The home rooms sent, in flight or recorded by the harness. */
   readonly #homeRooms = new Map<string, Promise<void>>()
   #recovering = false
 
@@ -88,7 +54,6 @@ export class SideServiceBotProvisioning implements BotProvisioning {
   }
 
   fetchMyBot(): Promise<MyBotAnswer> {
-    // The screens that ask at the same time share one request
     this.#myBot ??= this.#askForMyBot('GET')
     return this.#myBot
   }
@@ -102,18 +67,12 @@ export class SideServiceBotProvisioning implements BotProvisioning {
     this.#myBot = null
   }
 
-  /** `POST …/recover`: the harness queues it at the agent (202). */
   async saveRecovery(): Promise<boolean> {
     const sent = await this.#send('POST', '/recover', undefined)
     this.#recovering = typeof sent !== 'string' && sent.ok
     return this.#recovering
   }
 
-  /**
-   * `PUT …/home`: the harness records it for the bot, once the bot has
-   * joined the room (409 until then). A room the harness recorded is not
-   * sent again.
-   */
   saveHomeRoom(roomId: string): Promise<void> {
     const saving = this.#homeRooms.get(roomId) ?? this.#sendHomeRoom(roomId)
     this.#homeRooms.set(roomId, saving)
@@ -122,14 +81,12 @@ export class SideServiceBotProvisioning implements BotProvisioning {
 
   async #askForMyBot(method: 'GET' | 'PUT'): Promise<MyBotAnswer> {
     const answer = await this.#retrying(() => this.#requestMyBot(method), null)
-    // Without a bot (a refusal, an error, a recovery), a later call asks again
     if (botOf(answer) === null) this.#myBot = null
     return answer
   }
 
   async #sendHomeRoom(roomId: string): Promise<void> {
     const isSaved = await this.#retrying(() => this.#requestHome(roomId), false)
-    // The home channel stays the former one
     if (!isSaved) this.#homeRooms.delete(roomId)
   }
 
@@ -172,7 +129,6 @@ export class SideServiceBotProvisioning implements BotProvisioning {
     return { kind: 'answer', value: sent.ok }
   }
 
-  /** The value of the request, tried again as asked; `fallback` past it. */
   async #retrying<T>(
     request: () => Promise<Attempt<T>>,
     fallback: T
@@ -214,7 +170,6 @@ export class SideServiceBotProvisioning implements BotProvisioning {
   }
 }
 
-/** Why to send the request again; null when its answer is the last one. */
 function retryOf(sent: Sent): Retry | null {
   if (sent === 'timed_out') return { kind: 'not_ready', retryAfterMs: null }
   if (sent === 'failed') return null

@@ -1,8 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-23: the quick reactions (the row on hover and the row at
-// the top of the « … » menu) show the user's own: an emoji the user already
-// gave on that message is highlighted (pressed), and a click on it takes it
-// back (through the same toggle as the pill).
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { type Reaction } from '@/domain/message'
@@ -20,7 +16,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    // A reaction is named after its emoji, as in English; the other labels are their keys
     t: (key: string, params?: { emoji?: string }) =>
       key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
     lang: 'en'
@@ -70,7 +65,6 @@ function renderMessage(reactions: Reaction[]): MessageActions {
       messages: { [ROOM]: [message] }
     })
   )
-  // The toolbar is mounted for the message the pointer is on
   hoverOn(screen.getByRole('article'))
   return actions
 }

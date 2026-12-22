@@ -35,12 +35,9 @@ const BOT = {
   masterKey: 'key'
 }
 const MY_BOT_URL = 'https://side/assistants/me'
-/** The direct room InMemoryRoomManagement makes with the bot. */
 const ROOM_OF_THE_BOT = `!dm-${BOT.userId}`
-/** Past the time LiveUpdates merges a burst of changes in. */
 const AFTER_BURST_MS = 200
 
-/** As much of a `Response` as the app reads (jsdom has none). */
 interface Answer {
   status: number
   ok: boolean
@@ -66,7 +63,6 @@ const openId = (): OpenIdFetch =>
     })
   )
 
-/** A burst of the sync: `chatRepository` changed, the screens refetch. */
 function syncOf(chatRepository: InMemoryChatRepository): Promise<void> {
   return act(async () => {
     chatRepository.notifyChange()
@@ -74,7 +70,6 @@ function syncOf(chatRepository: InMemoryChatRepository): Promise<void> {
   })
 }
 
-/** A message of a room: each one asks whether its author is the assistant. */
 function Message(): ReactElement {
   const assistant = useIsMyAssistant()
   return (
@@ -84,10 +79,6 @@ function Message(): ReactElement {
   )
 }
 
-/**
- * The room as the app shows it, refreshed by the sync: `count` messages.
- * Gives a function that shows more of them, and a burst of the sync.
- */
 function renderRoom(): {
   showMessages: (count: number) => void
   sync: () => Promise<void>
@@ -133,11 +124,6 @@ function shownAuthors(): (string | null)[] {
   return screen.getAllByTestId('message').map(message => message.textContent)
 }
 
-/**
- * The hooks of a screen, in the app with the harness and in-memory Matrix. With
- * `chatRepository`, the live updates refresh them at its changes, as the
- * sync does.
- */
 function renderWithApp<T>(
   hooks: () => T,
   {
@@ -201,7 +187,6 @@ describe('useIsMyAssistant', () => {
       expect(shownAuthors()).toEqual(['assistant'])
     })
 
-    // Messages come in, and the sync goes on
     showMessages(3)
     await sync()
     await sync()
@@ -243,20 +228,14 @@ describe('the activation of the assistant', () => {
     global.fetch = realFetch
   })
 
-  /**
-   * The harness, answering its reads with `reads` and its creations with
-   * `creations` in turn, the last one again and again.
-   */
   function harnessAnswering(reads: Answer[], creations: Answer[] = []): void {
     fetchMock.mockImplementation((url: string, init: RequestInit) => {
-      // The home room of the bot
       if (url !== MY_BOT_URL) return Promise.resolve(answer(204, null))
       const answers = init.method === 'PUT' ? creations : reads
       return Promise.resolve(answers.length > 1 ? answers.shift() : answers[0])
     })
   }
 
-  /** The requests of the app for the assistant, in order. */
   function askedTheHarness(): (string | undefined)[] {
     return (fetchMock.mock.calls as [string, RequestInit][])
       .filter(([url]) => url === MY_BOT_URL)
@@ -296,7 +275,6 @@ describe('the activation of the assistant', () => {
       expect(result.current.answer).toEqual(BOT)
     })
     expect(onOpened).toHaveBeenCalledWith(ROOM_OF_THE_BOT)
-    // The bot the harness created comes back without another request
     expect(askedTheHarness()).toEqual(['GET', 'PUT'])
   })
 
@@ -378,7 +356,6 @@ describe('the activation of the assistant', () => {
   })
 
   it('offers the activation instead of a room with an assistant the harness no longer has', async () => {
-    // The harness gave the bot before its owner deleted it (/delete)
     harnessAnswering([answer(200, BOT), answer(404, { error: 'no assistant' })])
     const roomManagement = new InMemoryRoomManagement()
     const onOpened = jest.fn()
@@ -405,8 +382,6 @@ describe('the activation of the assistant', () => {
   })
 
   it('offers the activation again once the assistant left its room, with no reload', async () => {
-    // The harness gives the bot until its owner deletes it (/delete): the bot
-    // leaves its room, then the harness has none
     harnessAnswering([answer(200, BOT), answer(404, { error: 'no assistant' })])
     const chatRepository = new InMemoryChatRepository({})
     const roomManagement = new InMemoryRoomManagement()

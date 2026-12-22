@@ -20,7 +20,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-// Like the account data: the list is what the last forget left
 class Rooms extends InMemoryRoomManagement {
   override saveForget(roomId: string): Promise<Result<RoomManagementError>> {
     this.archive = this.archive.filter(room => room.roomId !== roomId)

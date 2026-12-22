@@ -1,5 +1,3 @@
-// The digit of an unread count sits in the middle of its badge (#1110): the
-// row's line-height made the line box taller than the digit.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -11,14 +9,16 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the digit of an unread count is centred in its badge, within 1 px', async fixtures => {
-  const { screen, browser } = fixtures
+test('the digit of an unread count is centred in its badge, within 1 px', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Badge digit ${stamp}`
-  // Never the name of alice in the text: it would count as a mention
   const roomId = await createRoom(name, `Morning ${stamp}`)
   await bobSays(roomId, `Second ${stamp}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const badge = screen
     .getByTestId('room-row')
@@ -26,8 +26,6 @@ test('the digit of an unread count is centred in its badge, within 1 px', async 
     .getByTestId('unread-badge')
   await expect(badge).toHaveText('2', { timeout: 30_000 })
 
-  // Real geometry of the page: the box of the digit (a range over its text)
-  // against the box of the badge that draws the pill
   const offsets = await browser.evaluate((room: string) => {
     const badgeEl = [...document.querySelectorAll('[data-testid="room-row"]')]
       .find(row => row.textContent?.includes(room))

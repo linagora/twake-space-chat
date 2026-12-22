@@ -1,5 +1,3 @@
-// Local design system: a message centred in its area (sign-in, loading,
-// nothing selected). Candidate for twake-ui (an `Empty` with actions).
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
@@ -9,12 +7,9 @@ import { emptyCardSx } from '../EmptyConversation/EmptyConversation'
 export interface CenteredStateProps {
   title?: string
   text?: string
-  /** Above the title: a logo, a progress indicator. */
   visual?: ReactNode
-  /** An illustration above the text (a path in `public/`). */
   image?: string
   children?: ReactNode
-  /** The whole page (sign-in, loading): its main landmark. */
   isPage?: boolean
   'data-testid'?: string
 }
@@ -43,7 +38,6 @@ export function CenteredState({
     >
       <Box
         sx={
-          // An illustration makes it an empty area: the shared card
           image
             ? emptyCardSx(theme, 'wide')
             : {

@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// D533 (performance): the rows of a long list that are off screen are
-// skipped (`content-visibility: auto`, at the estimate of their height).
-// Safari 18.2 to 18.4 puts the remembered size back without the page zoom: at
-// 85 % the list jumps by 10 px at every frame, with nobody touching it. There
-// the skipping is off; everywhere else nothing changes.
 import { renderWithTheme } from '@/test/renderWithTheme'
 import {
   CHROMIUM,
@@ -63,9 +58,6 @@ describe('RoomRow, off-screen skipping', () => {
     ])
   })
 
-  // `content-visibility: auto` also gives layout, style and paint containment
-  // (stacking context, whole-pixel placement, clip: D492, D410): turning the
-  // skipping off must not lose it.
   it('keeps layout, style and paint containment of the row in an affected WebKit', () => {
     expect(containKeywords(skippingOf(rowOf({}), SAFARI_18_3).contain)).toEqual(
       ['layout', 'paint', 'style']
@@ -76,8 +68,6 @@ describe('RoomRow, off-screen skipping', () => {
     expect(skippingOf(rowOf({}), CHROMIUM).contain).toBe('')
   })
 
-  // Safari 16 and 17 know no `content-visibility`: a `contain` of ours would
-  // clip what overflows (the quick reactions) and make it unclickable.
   it('declares no containment in a WebKit that knows no content-visibility', () => {
     expect(skippingOf(rowOf({}), SAFARI_17).contain).toBe('')
   })

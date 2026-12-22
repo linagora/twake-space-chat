@@ -1,7 +1,3 @@
-// Three findings of the UI bench of 2026-11-16, on the real app: the label of
-// « In the space » over its value (« Dans l'Aucun space »), a contact shown
-// twice in the people of a new group, and the label « Rechercher » of the
-// group info broken in two at 360 px. Written for the nightly run.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -13,10 +9,13 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a person met in a direct chat shows once in the people of a new group', async fixtures => {
-  const { screen } = fixtures
+test('a person met in a direct chat shows once in the people of a new group', async ({
+  app,
+  browser,
+  screen
+}) => {
   await createDirectRoom(`Hi ${String(Date.now())}`)
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -27,13 +26,15 @@ test('a person met in a direct chat shows once in the people of a new group', as
     .filter({ hasText: '@bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
 
-  // « People you talk to » and « B » do not both hold him
   await expect(bob).toHaveCount(1)
 })
 
-test('the label of « In the space » sits above its value, never over it', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('the label of « In the space » sits above its value, never over it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -64,9 +65,12 @@ test('the label of « In the space » sits above its value, never over it', asyn
   expect(overlap).toBe(false)
 })
 
-test('closed on « No space », the field starts its text at its own left padding, no empty logo slot before it', async fixtures => {
-  const { screen, browser } = fixtures
-  await signIn(fixtures)
+test('closed on « No space », the field starts its text at its own left padding, no empty logo slot before it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
@@ -75,7 +79,6 @@ test('closed on « No space », the field starts its text at its own left paddin
   const field = screen.getByTestId('create-parent-select')
   await expect(field).toContainText('No space', { timeout: 30_000 })
 
-  // The slot of the logo (28 px + 12 px) once pushed the text 40 px right
   const shift = await browser.evaluate(() => {
     const select = document.querySelector(
       '[data-testid="create-parent-select"]'
@@ -99,14 +102,17 @@ test('closed on « No space », the field starts its text at its own left paddin
   expect(Math.abs(shift ?? 99)).toBeLessThanOrEqual(2)
 })
 
-test('the tiles of the group info keep each label on one line at 360 px', async fixtures => {
-  const { screen, browser } = fixtures
+test('the tiles of the group info keep each label on one line at 360 px', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Tiles ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.setViewport({ width: 360, height: 800 })
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
+  await openRoom({ screen }, name)
+  await showRoomInfo({ screen })
   const panel = screen.getByTestId('info-panel')
   await expect(panel.getByText('Search', { exact: true })).toBeVisible({
     timeout: 30_000

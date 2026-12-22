@@ -15,13 +15,16 @@ import {
 
 import {
   MAX_STATUS_LENGTH,
+  splitStatusEmoji,
   STATUS_PRESETS,
   type StatusPreset
 } from '@/domain/text'
 import { ProfileChoices, type ChoiceDot } from '@/ds/ProfileCard/ProfileCard'
+import { Stack } from '@/ds/Stack/Stack'
 import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
+import { StatusEmojiPicker } from './StatusEmojiPicker'
 import { useChatApp } from './chatAppContext'
 import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
 import { lengthHint } from './lengthHint'
@@ -31,7 +34,6 @@ import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
-/** The colour of each presence: green, orange, red, a beach, grey (D781). */
 const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
   available: 'success',
   away: 'warning',
@@ -40,25 +42,14 @@ const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
   offline: 'disabled'
 }
 
-/** The preset the dialog starts on: the master rule, else the one kept. */
 function shownPreset(
   isDoNotDisturb: boolean,
   kept: StatusPreset
 ): StatusPreset {
   if (isDoNotDisturb) return 'dnd'
-  // A `dnd` kept by an earlier version means nothing: the rule says it
   return kept === 'dnd' ? 'available' : kept
 }
 
-/**
- * Saves the status with its preset, as a TanStack mutation. The master rule
- * goes first when the preset changes it (D652): refused, it says so in a
- * toast (`useSaveDoNotDisturb`) and nothing else is saved. Then the status
- * is shown at once (optimistic `setQueryData`), the preset is kept on the
- * device and the dialog closes: the server may ask to wait (rate limit), and
- * nobody waits for it (#1255). A status the server finally refuses shows an
- * error toast and the previous status comes back. Used by StatusDialog.
- */
 function useSaveStatus(
   preset: StatusPreset,
   isDoNotDisturb: boolean,
@@ -83,7 +74,6 @@ function useSaveStatus(
       queryClient.setQueryData(key, next?.trim() ? next.trim() : null)
       saveStatusPreset(preset)
       on.saved()
-      // Not awaited: the dialog is gone when the answer comes
       void (async () => {
         const result = await app.profile.setStatus?.(next, 'pointer', preset)
         if (!result || result.ok) return
@@ -94,17 +84,6 @@ function useSaveStatus(
   })
 }
 
-/**
- * The user picks a preset and writes their status, or clears it (D54, D439).
- *
- * « Do not disturb » is the master push rule of the account (D652): the
- * preset shows it, read with `useDoNotDisturb`, whatever the device kept;
- * the other presets are kept on the device. Saving (`useSaveStatus`) writes
- * the rule first when the preset changes it; a refused rule shows an error
- * toast, saves nothing and shows the preset as before.
- *
- * Used by: AppFrame (the account menu) and ProfileSettings.
- */
 export function StatusDialog({
   onClose
 }: {
@@ -113,14 +92,18 @@ export function StatusDialog({
   const { t } = useI18n()
   const { userId } = useChatApp()
   const current = useStatus(userId)
-  // The field starts from the saved status once it is read
   const [text, setText] = useState<string | null>(null)
+  const saved = splitStatusEmoji(current ?? '')
+  const [pickedEmoji, setPickedEmoji] = useState<string | null | undefined>()
+  const emoji = pickedEmoji === undefined ? saved.emoji : pickedEmoji
   const titleId = useId()
   const display = useDisplayPreferences()
   const isDoNotDisturb = useDoNotDisturb() === true
   const [picked, setPicked] = useState<StatusPreset | null>(null)
   const preset = picked ?? shownPreset(isDoNotDisturb, display.statusPreset)
-  const value = text ?? current ?? ''
+  const value = text ?? saved.text
+  const maxLength = MAX_STATUS_LENGTH - (emoji ? emoji.length + 1 : 0)
+  const whole = emoji ? `${emoji} ${value}` : value
 
   const save = useSaveStatus(preset, isDoNotDisturb, {
     ruleRefused: () => {
@@ -156,28 +139,29 @@ export function StatusDialog({
             if (next) setPicked(next)
           }}
         />
-        <TextField
-          fullWidth
-          margin="normal"
-          label={t('status.field')}
-          placeholder={t('status.placeholder')}
-          value={value}
-          // The counter of the poll fields (D344); a longer status pasted
-          // in is still cut by setStatus
-          helperText={lengthHint(value, MAX_STATUS_LENGTH)}
-          slotProps={{
-            htmlInput: {
-              maxLength: MAX_STATUS_LENGTH,
-              'data-testid': 'status-field'
-            }
-          }}
-          onChange={event => {
-            setText(event.target.value)
-          }}
-          onKeyDown={event => {
-            if (isSubmitEnter(event)) save.mutate(value)
-          }}
-        />
+        <Stack direction="row" align="center" gap={1}>
+          <StatusEmojiPicker emoji={emoji} onChange={setPickedEmoji} />
+          <TextField
+            fullWidth
+            margin="normal"
+            label={t('status.field')}
+            placeholder={t('status.placeholder')}
+            value={value}
+            helperText={lengthHint(value, maxLength)}
+            slotProps={{
+              htmlInput: {
+                maxLength,
+                'data-testid': 'status-field'
+              }
+            }}
+            onChange={event => {
+              setText(event.target.value)
+            }}
+            onKeyDown={event => {
+              if (isSubmitEnter(event)) save.mutate(whole)
+            }}
+          />
+        </Stack>
       </DialogContent>
       <DialogActions>
         <Button
@@ -194,7 +178,7 @@ export function StatusDialog({
           data-testid="status-save"
           disabled={isSaving}
           onClick={() => {
-            save.mutate(value)
+            save.mutate(whole)
           }}
         >
           {t('status.save')}

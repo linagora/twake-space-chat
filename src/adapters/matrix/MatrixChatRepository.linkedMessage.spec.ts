@@ -1,8 +1,3 @@
-// Clément, 2026-11-26 (« option A »): the message a link points at, for its
-// quote card. Read with the rights of the reader: from the timeline when it
-// is held there, else by one request for the event, decrypted on the device;
-// never through the link preview of the homeserver. Null when the reader
-// cannot read it. The real client, without a network.
 import {
   EventType,
   type IEvent,
@@ -19,7 +14,6 @@ const BOB = '@bob:twake.app'
 const AVATAR = 'mxc://twake.app/bob'
 const SENT_AT = 1_741_953_600_000
 
-/** What the server holds of a message of Bob. */
 const raw = (
   eventId: string,
   content: Record<string, unknown>,
@@ -41,15 +35,10 @@ interface Setup {
   client: MatrixClient
   room: Room
   repository: MatrixChatRepository
-  /** The requests for one event of a room. */
   asked: jest.SpyInstance
   previewed: jest.SpyInstance
 }
 
-/**
- * « Design », which Bob (with a name and a picture) and the user joined; the
- * server answers `onServer` to a request for an event, and refuses any other.
- */
 function setup(onServer: Record<string, Partial<IEvent>> = {}): Setup {
   const room = makeStateRoom([
     { type: EventType.RoomName, content: { name: 'Design' } },
@@ -76,7 +65,6 @@ function setup(onServer: Record<string, Partial<IEvent>> = {}): Setup {
         ? Promise.resolve(found)
         : Promise.reject(new Error('M_FORBIDDEN'))
     })
-  // No crypto here: what arrives encrypted stays so
   jest.spyOn(client, 'decryptEventIfNeeded').mockResolvedValue(undefined)
   return {
     client,

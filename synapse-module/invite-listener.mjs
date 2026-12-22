@@ -1,20 +1,5 @@
 #!/usr/bin/env node
 /* eslint-disable no-console -- a command line tool: its output is the report */
-// Invites the listener of the assistant suggestions to the rooms that existed
-// before the module twake_channel_listener (DECISION.md D113). Dry run by
-// default; `--apply` invites.
-//
-//   SYNAPSE_URL=https://matrix.example.com ADMIN_TOKEN=… \
-//   LISTENER=@twake-assistant:example.com node invite-listener.mjs [--apply]
-//
-// Only a room in the clear that is surely a channel: never an encrypted room,
-// a direct conversation, a room of two people outside a space, nor a room
-// whose members already turned the listener off (any membership of it).
-// Nobody outside a room may invite: the invitation comes from a local member
-// who may invite, through a short token of the admin API (no device), that
-// is logged out at the end. A user of an application service (the bridge of
-// Twake Space) has no such token: its service's `as_token` acts for it,
-// given as AS_TOKENS='{"@bridge:example.com":"<as_token>"}'.
 
 const { SYNAPSE_URL, ADMIN_TOKEN, LISTENER } = process.env
 const apply = process.argv.includes('--apply')
@@ -40,7 +25,6 @@ async function call(path, { token = ADMIN_TOKEN, method = 'GET', body } = {}) {
   return response.json()
 }
 
-/** Why the listener stays out of a room, or the local member who invites it. */
 function decide(state, listener, serverName) {
   const of = type => state.filter(event => event.type === type)
   if (of('m.room.encryption').length > 0) return { skip: 'encrypted' }
@@ -63,8 +47,6 @@ function decide(state, listener, serverName) {
   if (!isChannel) return { skip: 'maybe_direct' }
   const levels = of('m.room.power_levels')[0]?.content ?? {}
   const levelOf = user => levels.users?.[user] ?? levels.users_default ?? 0
-  // ponytail: room versions 12+ give creators infinite power; the creator
-  // comes first among equals, which covers them
   const creator = create?.sender
   const locals = members
     .filter(event => ['join', 'invite'].includes(event.content?.membership))
@@ -81,7 +63,6 @@ function decide(state, listener, serverName) {
 }
 
 async function main() {
-  // A dry run lists the rooms before the harness made its listener
   const listener = call(
     `/_synapse/admin/v2/users/${encodeURIComponent(LISTENER)}`
   )
@@ -89,13 +70,10 @@ async function main() {
   else
     await listener.catch(() => console.warn(`${LISTENER} does not exist yet`))
   const tokens = new Map()
-  // The direct rooms of each local member, from its m.direct: once joined, a
-  // member event no longer carries is_direct
   const directs = new Map()
   async function isDirect(roomId, users) {
     for (const user of users) {
       if (!directs.has(user)) {
-        // The sender of an application service has no account: no m.direct
         const data = await call(
           `/_synapse/admin/v1/users/${encodeURIComponent(user)}/accountdata`
         ).catch(err => {
@@ -127,7 +105,6 @@ async function main() {
           ((await isDirect(roomId, decided.locals)) ? 'direct' : undefined)
         let outcome = skip ?? (apply ? 'invited' : 'to_invite')
         if (!skip && apply) {
-          // One room that fails is reported, never the end of the run
           try {
             const asToken = asTokens[inviter]
             if (!asToken && !tokens.has(inviter)) {
@@ -158,7 +135,6 @@ async function main() {
           }
         }
         counts[outcome] = (counts[outcome] ?? 0) + 1
-        // Ids only: never a name or a message
         console.info(roomId, outcome, inviter ?? '')
       }
       if (page.next_batch === undefined) break

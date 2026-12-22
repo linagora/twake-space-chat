@@ -1,6 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement, useState } from 'react'
 import { useLocation } from 'react-router'
+
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { type Footer } from '@/domain/conversationParts'
 import { offersScribe } from '@/domain/room'
@@ -10,7 +12,6 @@ import {
   OverTimeline,
   useIsFloating
 } from '@/ds/Composer/FloatingComposer'
-import { useIsPhone } from '@/ds/Composer/rowButton'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -21,8 +22,9 @@ import { UnavailableNotice, UnblockBar } from './DirectBanners'
 import { RoomReplaced } from './RoomReplaced'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
-import { chatKeys } from './queries'
+import { chatKeys, ownProfileQuery } from './queries'
 import { useOpenScheduled } from './scheduledRoute'
+import { useForgetTakeOver, useIsReadOnly, useTakeOver } from './takeOver'
 import { useComposerStyle } from './useComposerStyle'
 import { type ConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
@@ -33,35 +35,25 @@ type FooterRoom = Pick<
   'view' | 'listedRoom' | 'isBroadcast' | 'messages'
 >
 
-/**
- * Under the conversation: the dialog that adds followers, the files going
- * up, « is typing » for a screen reader, and the bar that takes the place of
- * the composer (`footerOf`, domain). Put away while the call thread shows.
- *
- * Used by: ChatPane.
- */
 export function ChatPaneFooter({
   isHidden,
   addFollowers,
   footer,
   ...bar
 }: {
-  /** The call thread shows in place of the conversation. */
   isHidden: boolean
-  /** « Add followers », open (`useBroadcastFollowers`). */
   addFollowers: ReactElement | null
   footer: Footer | null
 } & FooterBarProps): ReactElement | null {
-  const isPhone = useIsPhone()
+  const isFloating = useIsFloating(useComposerStyle())
+  useForgetTakeOver(bar.roomId)
   if (isHidden) return null
   return (
     <>
       {addFollowers}
-      {/* On a phone the timeline runs under the footer: the bar stays over it */}
-      <OverTimeline isOver={isPhone}>
+      <OverTimeline isOver={isFloating}>
         {bar.composer.uploads.progress}
       </OverTimeline>
-      {/* The header shows it; a screen reader hears it */}
       <LiveStatus text={bar.composer.typingLabel ?? ''} />
       <FooterBar footer={footer} {...bar} />
     </>
@@ -88,7 +80,7 @@ function FooterBar({
     case 'recorder':
       return props.composer.voice.recorder
     case 'composer':
-      return <RoomComposerField {...props} />
+      return <ComposerOrReadOnly key={roomId} {...props} />
     case 'replaced':
       return <RoomReplaced roomId={roomId} replacedBy={footer.replacedBy} />
     case 'cannot-post':
@@ -99,12 +91,10 @@ function FooterBar({
   }
 }
 
-/** The name of the room as read: the blocked person's direct room. */
 function nameOf({ view }: FooterRoom): string {
   return view?.info.name ?? ''
 }
 
-/** The composer stays, disabled: its hint says why, or it awaits the room. */
 function DisabledFooter({
   kind,
   roomId,
@@ -122,8 +112,6 @@ function DisabledFooter({
       />
     )
   }
-  // The usual hint and the formats row, so that it is as tall as the real
-  // composer (the classic one draws a toolbar row above the text)
   return (
     <DisabledComposer
       placeholder={t('chat.composer')}
@@ -132,11 +120,6 @@ function DisabledFooter({
   )
 }
 
-/**
- * The composer, disabled: its hint says why (cannot post) or nothing (the
- * room is awaited). Not the real field, which mounts anew once the room is
- * there, so that its draft and its focus start as ever.
- */
 function DisabledComposer({
   placeholder,
   testId,
@@ -163,6 +146,44 @@ function DisabledComposer({
   )
 }
 
+function ComposerOrReadOnly(props: FooterBarProps): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey, userId } = useChatApp()
+  const isReadOnly = useIsReadOnly(props.roomId)
+  const takeOver = useTakeOver(props.roomId)
+  const profile = useQuery(ownProfileQuery(app, accountKey)).data
+  if (!isReadOnly) return <RoomComposerField {...props} />
+  return (
+    <Stack
+      direction="row"
+      align="center"
+      gap={2}
+      paddingX={3}
+      paddingY={2}
+      data-testid="supervised-bar"
+    >
+      <Typography variant="body2" color="text.secondary">
+        {t('chat.readingAs', { name: profile?.name ?? userId })}
+      </Typography>
+      <Button
+        size="small"
+        variant="contained"
+        data-testid="supervised-take-over"
+        onClick={() => {
+          app.tracking.trackUiAction({
+            name: 'bot_taken_over',
+            roomId: props.roomId,
+            input: 'pointer'
+          })
+          takeOver()
+        }}
+      >
+        {t('chat.takeOver')}
+      </Button>
+    </Stack>
+  )
+}
+
 function RoomComposerField({
   roomId,
   room,
@@ -171,13 +192,10 @@ function RoomComposerField({
 }: FooterBarProps): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  // Opened from Spotchat: the caret goes to the message field even after a
-  // key, which otherwise leaves the focus on the title (D509)
   const isToCompose =
     (useLocation().state as { compose?: boolean } | null)?.compose === true
   const { listedRoom } = room
   const openScheduled = useOpenScheduled()
-  // A phone with the new composer: the conversation runs under it
   const isFloating = useIsFloating(useComposerStyle())
   return (
     <FloatingComposer isFloating={isFloating}>
@@ -233,16 +251,6 @@ function RoomComposerField({
   )
 }
 
-/**
- * The buttons under an empty broadcast channel (`useBroadcastActions`) and
- * the dialog its « Invite followers » opens.
- *
- * How it works: keeps the open state of the dialog here, in the pane, so
- * that it outlives the card (which moves as the conversation fills) and the
- * call thread, as it did when ChatPane kept it.
- *
- * Used by: ChatPane (the empty card and the footer).
- */
 export function useBroadcastFollowers(
   roomId: string,
   room: Pick<
@@ -253,7 +261,6 @@ export function useBroadcastFollowers(
   const { accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [isAdding, setIsAdding] = useState(false)
-  // Under an empty broadcast channel, framed or not
   const actions = useBroadcastActions({
     roomId,
     canInvite: room.permissions?.canInvite === true,

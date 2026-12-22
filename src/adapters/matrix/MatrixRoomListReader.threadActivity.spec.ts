@@ -1,10 +1,3 @@
-// Need of 2026-12-04 (a user): « when we receive new messages, the most
-// recent ones don't always go to the top, even with the recent order chosen;
-// sometimes I have to scroll a lot to find the message ». A reply in a thread
-// is activity of the room (the unread count already includes it): the room
-// ranks by the time of that reply when it is newer than its last message of
-// the main timeline. Read through the list the screen gets; only the network
-// is absent.
 import {
   createClient,
   EventType,
@@ -70,7 +63,6 @@ async function roomListWith(
     baseUrl: 'https://matrix.twake.app',
     userId: ME
   })
-  // What startClient({ threadSupport: true }) sets, without a network
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const slidingSync = new SlidingSync(
     'https://matrix.twake.app',
@@ -122,7 +114,6 @@ async function roomListWith(
 describe('the room list dates a room by its latest activity, threads included', () => {
   it('dates a room by a reply in a thread newer than its last message of the main timeline, so it ranks above a room whose message came in between', async () => {
     const list = await roomListWith({
-      // Older main message, then a newer reply in a thread
       [A]: [message(A, '$a1', 1000), message(A, '$a2', 3000, '$a1')],
       [B]: [message(B, '$b1', 2000)]
     })

@@ -1,10 +1,3 @@
-// Clément, 2026-11-20: a reply in the main timeline that should have been in
-// a thread. Matrix cannot change the relation of a sent event, so « Move to
-// thread » copies the message into the thread of the message it quotes (the
-// root of its thread when that message is itself in one), then deletes the
-// original for everyone. A copy that fails deletes nothing and leaves no
-// failed copy to retry; a deletion that fails after the copy says so
-// distinctly (`original_kept`), the copy staying in the thread.
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
@@ -24,7 +17,6 @@ const question = aMessage({
   sentAt: 1
 })
 
-/** A reply of the user to `quotedId`, in the main timeline. */
 const replyTo = (quotedId: string, quotedText: string): Message =>
   aMessage({
     id: '$m',
@@ -53,7 +45,6 @@ const setup = (
 const move = (deps: Deps): ReturnType<ReturnType<typeof makeMoveToThread>> =>
   makeMoveToThread(deps)(ROOM, '$m', 'pointer')
 
-/** The message `$m` of the main timeline, as the room now shows it. */
 const original = async (deps: Deps): Promise<Message | undefined> =>
   (await deps.timelines.fetchRoomMessages(ROOM)).find(m => m.id === '$m')
 
@@ -152,8 +143,6 @@ describe('moveToThread', () => {
     expect((await original(deps))?.notice).toBeNull()
   })
 
-  // Clément, 2026-11-20: the item stays offered until the deletion lands, so
-  // the menu may be opened and clicked again meanwhile.
   describe('a second click while the move is under way', () => {
     it('copies once and deletes once, both clicks answered with the same result', async () => {
       const deps = setup()
@@ -216,8 +205,6 @@ describe('moveToThread', () => {
     })
   })
 
-  // Clément, 2026-11-25: any message of the user may move, into a thread
-  // chosen in a dialog among those of the room
   describe('into a thread the user chose', () => {
     const plain = aMessage({
       id: '$m',

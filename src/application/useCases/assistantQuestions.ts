@@ -16,11 +16,6 @@ import { type Result } from '@/domain/result'
 
 import { tracked } from './tracked'
 
-/**
- * The questions of the assistant room, for the client that holds the
- * timelines (the shared worker). The answer goes out as a typed message
- * would, guarded by `answerOnce` in the tab (D193).
- */
 export function makeAssistantQuestions(deps: {
   chatRepository: Pick<ChatRepository, 'subscribe' | 'fetchRoomThreads'>
   timelines: Pick<Timelines, 'fetchRoomMessages'>
@@ -40,7 +35,6 @@ export function makeAssistantQuestions(deps: {
           timelines.fetchRoomMessages(roomId),
           chatRepository.fetchRoomThreads(roomId)
         ])
-        // A newer check has the later state; a stopped one tells nobody
         if (isStopped || mine !== run) return
         const open = findOpenQuestion(messages, threads, askerIds, now())
         const question = open ? { ...open, roomId } : null
@@ -71,13 +65,6 @@ export function makeAssistantQuestions(deps: {
   }
 }
 
-/**
- * Tells the listener of the open question of the assistant of the user (the
- * one ToM gives), or of `extraAskerIds` (the creator of the platform), each
- * in its direct room with the user. The rooms are looked for again at each
- * change: they are known once the client synced its direct rooms, and the
- * assistant gets a new one after /delete (D152).
- */
 export type WatchQuestions = (
   extraAskerIds: readonly string[],
   listener: (questions: readonly AskedQuestion[]) => void
@@ -98,12 +85,10 @@ export function makeWatchQuestions(deps: {
   return (extraAskerIds, listener) => {
     let isStopped = false as boolean
     let stopLooking: (() => void) | undefined
-    // Per asker: the room watched, its stop and its open question
     const watched = new Map<
       string,
       { roomId: string; stop: () => void; question: AskedQuestion | null }
     >()
-    // Every open question, the newest first
     const tell = (): void => {
       const open = [...watched.values()].flatMap(entry =>
         entry.question ? [entry.question] : []
@@ -111,7 +96,6 @@ export function makeWatchQuestions(deps: {
       listener(open.sort((a, b) => b.sentAt - a.sentAt))
     }
     void (async () => {
-      // The creator is watched even if ToM does not answer
       const bot = botOf(await botProvisioning.fetchMyBot().catch(() => null))
       if (isStopped) return
       const askerIds = [
@@ -119,14 +103,11 @@ export function makeWatchQuestions(deps: {
         ...extraAskerIds.filter(id => id !== bot?.userId)
       ]
       if (askerIds.length === 0) return
-      // ponytail: runs in the tab, one RPC per asker at each change; a
-      // room-change event would do if that costs
       const look = async (askerId: string): Promise<void> => {
         const roomId = await roomManagement.fetchDirectRoomId(askerId)
         const current = watched.get(askerId)
         if (isStopped) return
         if (roomId === null) {
-          // The room is gone: its question goes with it
           if (current) {
             current.stop()
             watched.delete(askerId)
@@ -150,10 +131,8 @@ export function makeWatchQuestions(deps: {
             tell()
           }
         )
-        // The question of a room left behind goes with it
         if (current?.question) tell()
       }
-      // One look per asker at a time, or two changes would watch twice
       const looking = new Set<string>()
       const lookAll = (): void => {
         for (const askerId of askerIds) {
@@ -175,7 +154,6 @@ export function makeWatchQuestions(deps: {
   }
 }
 
-/** The questions closed on their card (D193): stay closed on every device. */
 export function makeDismissedQuestions(deps: {
   accountPrefs: Pick<
     AccountPrefs,
@@ -206,7 +184,6 @@ export function makeDismissedQuestions(deps: {
   }
 }
 
-/** Whether the questions float over the app; on until the user turns it off. */
 export function makeQuestionPopups(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchQuestionPopups' | 'saveQuestionPopups'>
   analytics: Analytics

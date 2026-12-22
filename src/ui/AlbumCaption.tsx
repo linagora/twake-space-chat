@@ -13,17 +13,6 @@ import { contactNamesQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useParseLink } from './useParseLink'
 
-/**
- * The caption of an album, the text of its last image (D89), or its
- * translation by the Scribe in its place.
- *
- * How it works: it only draws. The translation is held by ImageAlbum, since
- * the menu of every tile asks for it too.
- *
- * Used by: ImageAlbum, as the `content` of its MessageBubble.
- *
- * @param last The last image of the album.
- */
 export function AlbumCaption({
   last,
   translation,

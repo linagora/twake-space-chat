@@ -7,12 +7,6 @@ import { setMiniVideo } from '@/ds/VideoPreview/MiniPlayer'
 import { type StagedFile } from './outgoingFiles'
 import { useI18n } from './useI18n'
 
-/**
- * The viewer of a waiting file, opened from its tile in the composer; a
- * video can move to the corner player.
- *
- * Used by: useAttachmentSender (its `viewer`).
- */
 export function StagedViewer({
   item,
   onClose
@@ -36,8 +30,6 @@ export function StagedViewer({
               poster: null,
               compactLabel: t('chat.videoPlayer.compact'),
               onError: () => undefined,
-              // ponytail: the corner player keeps the local file; once the
-              // file is sent its object URL is released and it stops
               onCompact: player => {
                 setMiniVideo({
                   src: previewUrl,

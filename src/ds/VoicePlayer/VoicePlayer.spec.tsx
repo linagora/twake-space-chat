@@ -1,10 +1,11 @@
 /** @jest-environment jsdom */
-// The voice message bubble as Clément designed it (2026-11-13): the play
-// button is a round blue disc with a white icon; the bars are blue
-// where played and pale blue for the rest; the duration reads « 00:00 »
-// under the waveform. Test ids: `voice-play` (the disc), `voice-bar` (each
-// bar), `voice-waveform`, `voice-time`.
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor
+} from '@testing-library/react'
 
 import { BLUE, ON_BLUE } from '@/test/badge'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -43,7 +44,6 @@ const colour = (element: HTMLElement): string =>
 
 describe('VoicePlayer', () => {
   beforeEach(() => {
-    // jsdom does not implement media playback
     jest
       .spyOn(HTMLMediaElement.prototype, 'pause')
       .mockImplementation(() => undefined)
@@ -67,13 +67,11 @@ describe('VoicePlayer', () => {
 
   it('the bars are blue where played and pale blue for the rest', () => {
     renderPlayer()
-    // Nothing played yet: every bar is of the pale blue
     const rest = screen.getAllByTestId('voice-bar').map(colour)
     expect(new Set(rest).size).toBe(1)
     expect(rest[0]).toMatch(/primary/)
     expect(rest[0]).not.toBe(BLUE)
 
-    // Half way: the arrow moves 5 s of 10 s
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Position' }), {
       key: 'ArrowRight'
     })
@@ -97,7 +95,6 @@ describe('VoicePlayer', () => {
   })
 
   describe('with a sound', () => {
-    // jsdom plays nothing: a real element whose playback state is a plain object
     const RealAudio = window.Audio
     const all: HTMLAudioElement[] = []
     const fakeAudio = (src?: string): HTMLAudioElement => {
@@ -282,7 +279,6 @@ describe('VoicePlayer', () => {
       expect(slider().getAttribute('aria-valuenow')).toBe('0')
     })
 
-    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the message
     it.each([
       ['Alt+↓', { key: 'ArrowDown', altKey: true }],
       ['Alt+↑', { key: 'ArrowUp', altKey: true }],
@@ -341,10 +337,6 @@ describe('VoicePlayer', () => {
   })
 })
 
-// Need of 2026-12-03 (Emil audit, touch, D634): a tap on a touch screen
-// leaves `:hover` on the button until the next tap elsewhere. The disc of the
-// voice message must keep the colour it has at rest, as the send button does;
-// with a mouse it still darkens under the pointer.
 describe('VoicePlayer, the hover of the play button', () => {
   const backgroundOf = (state: ':hover' | null, on = PHONE): string | null =>
     valueOf(screen.getByTestId('voice-play'), 'background-color', {
@@ -364,5 +356,49 @@ describe('VoicePlayer, the hover of the play button', () => {
     expect(backgroundOf(':hover', DESKTOP)).not.toBe(
       backgroundOf(null, DESKTOP)
     )
+  })
+})
+
+describe('VoicePlayer when the browser cannot play the sound', () => {
+  const playFailsWith = (name: string): void => {
+    jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      this.dispatchEvent(new Event('play'))
+      return Promise.reject(new DOMException('cannot play', name))
+    })
+  }
+  beforeEach(() => {
+    jest
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    cleanup()
+    jest.restoreAllMocks()
+  })
+
+  it('goes back to « Play » and says so', async () => {
+    playFailsWith('NotSupportedError')
+    const onPlayFailed = jest.fn()
+    renderPlayer({ onPlayFailed })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+
+    await waitFor(() => {
+      expect(onPlayFailed).toHaveBeenCalledTimes(1)
+    })
+    expect(screen.getByRole('button', { name: 'Play' })).not.toBeNull()
+  })
+
+  it('says nothing when the play was interrupted by a pause', async () => {
+    playFailsWith('AbortError')
+    const onPlayFailed = jest.fn()
+    renderPlayer({ onPlayFailed })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(onPlayFailed).not.toHaveBeenCalled()
   })
 })

@@ -1,13 +1,9 @@
-// Search in a room: « Perf 5000 » (5 000 clear messages, every 100th holds
-// « quarterly budget »). The local index only holds what the device has read
-// (D21), so `prepare` pages back first, as perf-large.e2e.ts does.
 const ROOM = 'Perf 5000'
 const QUERY = 'quarterly budget'
 const PAGES_BACK = 10
 
 const panel = page => page.getByTestId('info-panel')
 
-/** The room opened, ten pages of history read, the info pane on the search. */
 async function toSearch(ctx) {
   const { page } = ctx
   await ctx.openRoom(ROOM)
@@ -33,7 +29,6 @@ const openSearch = async ctx => {
   await ctx.page.getByTestId('room-search').waitFor()
 }
 
-/** Types the query and waits for the index to be ready: one unmeasured search. */
 async function warmSearch(ctx, query = QUERY) {
   const input = ctx.page.getByTestId('room-search')
   await input.fill(query)
@@ -103,7 +98,6 @@ export const scenarios = [
       await input.press('Enter')
       const results = ctx.page.getByTestId('search-result')
       await results.first().waitFor()
-      // The match shown at once is no jump: click the farthest one from it
       const shown = (
         await ctx.page
           .getByTestId('search-match-position')

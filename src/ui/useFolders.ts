@@ -8,7 +8,6 @@ import { folderView } from '@/domain/roomListView'
 import { useChatApp } from './chatAppContext'
 import { foldersQuery, roomListQuery } from './queries'
 
-/** The name of a built-in folder while the user gave it none (D354). */
 export const BUILTIN_LABELS: Record<BuiltinFolder, string> = {
   unread: 'rooms.viewUnread',
   broadcasts: 'rooms.viewBroadcasts',
@@ -25,27 +24,16 @@ export const folderLabel = (
     ? t(BUILTIN_LABELS[folder.builtin])
     : folder.name
 
-/** The page that edits a folder; a built-in by its kind, never renamed. */
 export const folderEditPath = (folder: Folder): string =>
   folder.builtin
     ? `/folders/builtin/${folder.builtin}`
     : `/folders/edit/${encodeURIComponent(folder.name)}`
 
-/**
- * The folders of the user in their order (D348): those of the account data,
- * then those only the tags of the rooms know (D237).
- */
 export function useFolders(): {
   folders: Folder[]
   entries: readonly RoomListEntry[]
-  /** The folders of the account data were read. */
   isRead: boolean
-  /** Saves every folder at once, in this order. */
   save: (next: readonly Folder[]) => Promise<Result<string>>
-  /**
-   * Takes its tag off its rooms (they stay) and drops it from the list; a
-   * built-in is hidden (D354).
-   */
   remove: (folder: Folder) => Promise<Result<string>>
 } {
   const { app, accountKey } = useChatApp()

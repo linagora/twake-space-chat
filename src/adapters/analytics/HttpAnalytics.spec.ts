@@ -1,18 +1,6 @@
 /** @jest-environment jsdom */
 import { HttpAnalytics } from './HttpAnalytics'
 
-/*
- * Need of 2026-11-25 (product owner): analytics are fully anonymous. Every
- * batch carries one random visit id (UUID v4), the same in every tab of the
- * browser during a visit, kept in localStorage under
- * `twake-chat.analytics-visit` (`STORAGE_KEYS.analyticsVisit`, the convention
- * of the browser storage keys) as `{ id, lastAt }`. A new id when the key
- * is absent, unreadable or invalid, or its last event is more than 30 minutes
- * old; each event pushed refreshes `lastAt`. Nothing is written before
- * consent; a no removes the key; a private window still sends, with an id in
- * memory.
- */
-// Hard-coded on purpose: the name on the disks of the users.
 const VISIT_KEY = 'twake-chat.analytics-visit'
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -39,7 +27,6 @@ const setup = (): { analytics: HttpAnalytics; sent: Sent[] } => {
     openId: {
       fetch: (url, init) => {
         sent.push({ url, init: init ?? {} })
-        // ponytail: jsdom has no Response; the adapter reads nothing of it
         return Promise.resolve({ ok: true, status: 202 } as Response)
       }
     },
@@ -48,17 +35,14 @@ const setup = (): { analytics: HttpAnalytics; sent: Sent[] } => {
   return { analytics, sent }
 }
 
-/** One event, and the batch that carries it once the flush delay is over. */
 const sendOneBatch = (analytics: HttpAnalytics): void => {
   analytics.track({ name: 'room_list_filtered', input: 'keyboard' })
   jest.advanceTimersByTime(1000)
 }
 
-/** The visit ids the server received, one per batch. */
 const visitsOf = (sent: Sent[]): unknown[] =>
   sent.map(({ init }) => (init.body as Body).visit)
 
-/** A private window: the storage refuses every read and every write. */
 const storageIsRefused = (): void => {
   const refuse = (): never => {
     throw new DOMException('The operation is insecure.', 'SecurityError')
@@ -107,8 +91,15 @@ describe('HttpAnalytics', () => {
     expect(body.app).toBe('twake-chat')
     expect(body.version).toBe('1.2.3')
     expect(body.events.map(({ at: _at, ...event }) => event)).toEqual([
-      { name: 'room_list_filtered', properties: { input: 'keyboard' } },
-      { name: 'page_viewed', properties: {}, view: '/rooms/:roomId' }
+      {
+        name: 'room_list_filtered',
+        properties: { input: 'keyboard', client: 'react' }
+      },
+      {
+        name: 'page_viewed',
+        properties: { client: 'react' },
+        view: '/rooms/:roomId'
+      }
     ])
   })
 
@@ -244,7 +235,6 @@ describe('HttpAnalytics', () => {
     expect(visit).not.toBe(kept)
   })
 
-  // Each one used a minute ago: only its shape, never its age, ends it
   const recent = (): number => Date.now() - MINUTE
   it.each([
     ['not JSON', () => '{not json'],
@@ -351,12 +341,6 @@ describe('HttpAnalytics', () => {
   })
 })
 
-/*
- * Need of 2026-12-03 (D805): no event leaves the browser with a room id. A
- * direct room id is stable and belongs to two people: it would link visits that
- * the visit id keeps apart. The events keep `roomId` and `toRoomId` in their
- * types; only the wire drops them.
- */
 describe('HttpAnalytics, rooms stay on the device', () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -394,7 +378,8 @@ describe('HttpAnalytics, rooms stay on the device', () => {
       input: 'keyboard',
       isReply: false,
       mentionCount: 2,
-      isBotCommand: false
+      isBotCommand: false,
+      client: 'react'
     })
   })
 
@@ -407,7 +392,7 @@ describe('HttpAnalytics, rooms stay on the device', () => {
     })
     expect(properties).not.toHaveProperty('roomId')
     expect(properties).not.toHaveProperty('toRoomId')
-    expect(properties).toEqual({ input: 'pointer' })
+    expect(properties).toEqual({ input: 'pointer', client: 'react' })
   })
 
   it('keeps no room id in the batch whatever the event', () => {
@@ -422,5 +407,62 @@ describe('HttpAnalytics, rooms stay on the device', () => {
     jest.advanceTimersByTime(1000)
     expect(JSON.stringify(sent[0]?.init.body)).not.toContain('!a:localhost')
     expect(JSON.stringify(sent[0]?.init.body)).not.toContain('roomId')
+  })
+})
+
+/*
+ * Need of 2026-12-15: PostHog tells Twake Chat React from the Flutter client.
+ * Every event on the wire, tracked or page view, carries the property
+ * `client: "react"`. An event property of the same key never overrides it.
+ */
+describe('HttpAnalytics, the client is named', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    localStorage.clear()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    localStorage.clear()
+  })
+
+  const eventsSent = (
+    send: (analytics: HttpAnalytics) => void
+  ): Body['events'] => {
+    const { analytics, sent } = setup()
+    analytics.setConsent(true)
+    send(analytics)
+    jest.advanceTimersByTime(1000)
+    return (sent[0]?.init.body as Body).events
+  }
+
+  it('a tracked event carries client "react" beside its own properties', () => {
+    const [event] = eventsSent(analytics => {
+      analytics.track({ name: 'room_list_filtered', input: 'keyboard' })
+    })
+
+    expect(event?.properties).toEqual({ input: 'keyboard', client: 'react' })
+  })
+
+  it('a page view carries client "react"', () => {
+    const [event] = eventsSent(analytics => {
+      analytics.page('/rooms/:roomId')
+    })
+
+    expect(event?.name).toBe('page_viewed')
+    expect(event?.properties).toEqual({ client: 'react' })
+  })
+
+  it('every event of a batch carries it', () => {
+    const events = eventsSent(analytics => {
+      analytics.track({ name: 'room_list_filtered', input: 'keyboard' })
+      analytics.page('/rooms/:roomId')
+      analytics.track({ name: 'room_list_filtered', input: 'pointer' })
+    })
+
+    expect(events.map(({ properties }) => properties)).toEqual([
+      expect.objectContaining({ client: 'react' }),
+      expect.objectContaining({ client: 'react' }),
+      expect.objectContaining({ client: 'react' })
+    ])
   })
 })

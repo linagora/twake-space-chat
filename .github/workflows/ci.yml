@@ -1,8 +1,8 @@
 name: CI
 
-# A pull request runs the lint and the specs of its changed files (DECISION.md
-# D412, D922); the other checks and the image run nightly from main, by hand,
-# or for a tag, never on each merge (DECISION.md D411)
+# A pull request runs the lint, the specs of its changed files, the typecheck
+# and the size budgets (DECISION.md D412, D922, D935, D965); the other checks and the image
+# run nightly from main, by hand, or for a tag, never on each merge (DECISION.md D411)
 on:
   pull_request:
     # closed: the run of a merged or closed pull request joins its group and
@@ -24,93 +24,66 @@ permissions:
   contents: read
 
 jobs:
+  # One job, one install, on a GitHub runner (free for a public repository,
+  # 4 cores, 16 GB): the linagora runners are shared, and nine of them each
+  # installed the project to run one spec file at a time (D965). `check` is the
+  # required status of main. A red step does not hide the ones after it
   check:
     if: github.event.action != 'closed'
-    runs-on: linagora
-    timeout-minutes: 20
-    env:
-      # A runner has 2 GiB in all (cgroup): a 2 GB heap got Node killed
-      # (exit 137). The lint runs Oxlint (type-aware, in Go), then ESLint
-      # without the types
-      NODE_OPTIONS: --max-old-space-size=1536
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - if: github.event_name != 'pull_request'
-        run: npm run lint
-      # ESLint reads the changed files alone (DECISION.md D884)
-      - if: github.event_name == 'pull_request'
-        run: |
-          git fetch --depth=1 origin main
-          scripts/lint-changed.sh
-      # Unused files and dependencies only: unused exports are left (DECISION.md D582)
-      - run: npm run knip
-      # A high or critical advisory of a shipped package blocks the merge
-      - run: npm audit --omit=dev --audit-level=high
-      # The patched matrix-js-sdk (D87): same version everywhere, patch applies
-      - run: node scripts/check-sdk-patch.mjs
-      # The e2e tools: the lockfile alone is read, nothing is installed
-      - if: github.event_name != 'pull_request'
-        run: npm audit --prefix e2e --audit-level=high
-      - if: github.event_name == 'pull_request'
-        run: node scripts/check-suppressions.mjs
-      - if: github.event_name != 'pull_request'
-        run: |
-          npm run format:check
-          npm run build
-          npm run budget
-
-  # tsc needs more than the 1.5 GB heap a 2 GiB linagora runner allows: it
-  # runs on a GitHub runner (16 GB, free for a public repository, D911)
-  typecheck:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-
-  # The runner plays one spec file at a time: eight runners share them. A pull
-  # request plays the specs of the files it changes (DECISION.md D922)
-  test:
-    if: github.event.action != 'closed'
-    runs-on: linagora
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-    env:
-      NODE_OPTIONS: --max-old-space-size=1536
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - if: github.event_name != 'pull_request'
-        run: npm test -- --shard=${{ matrix.shard }}/8
+      - id: install
+        run: npm ci
       - if: github.event_name == 'pull_request'
+        run: git fetch --depth=1 origin main
+      # ESLint reads the changed files alone (DECISION.md D884)
+      - name: Lint
+        run: ${{ github.event_name == 'pull_request' && 'scripts/lint-changed.sh' || 'npm run lint' }}
+      # Unused files and dependencies only: unused exports are left (DECISION.md D582)
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run knip
+      # A high or critical advisory of a shipped package blocks the merge
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --omit=dev --audit-level=high
+      # The patched matrix-js-sdk (D87): same version everywhere, patch applies
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/check-sdk-patch.mjs
+      # The e2e tools: the lockfile alone is read, nothing is installed
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name != 'pull_request' }}
+        run: npm audit --prefix e2e --audit-level=high
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'pull_request' }}
+        run: node scripts/check-suppressions.mjs
+      # The e2e suite still loads on its runner: a bump of it (#1465) failed
+      # every test at collection, seen at night only. No stack is needed
+      - name: Collect the e2e suite
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
-          git fetch --depth=1 origin main
-          scripts/test-changed.sh ${{ matrix.shard }}/8
+          npm ci --prefix e2e --no-audit --no-fund
+          cd e2e && npx e2e list > /dev/null
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name != 'pull_request' }}
+        run: npm run format:check
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Build and size budgets
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build && npm run budget
+      # A pull request plays the specs its changes reach (DECISION.md D922)
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ${{ github.event_name == 'pull_request' && 'scripts/test-changed.sh' || 'npm test -- --ci' }}
 
   image:
     # main or a tag only: a branch run by hand gets the checks, no image
     if: >-
       github.event_name != 'pull_request' &&
       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    needs: [check, typecheck, test]
+    needs: check
     runs-on: linagora
     timeout-minutes: 30
     permissions:
@@ -147,12 +120,21 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # The build id a tab compares with /version.json (D594)
-          build-args: BUILD_ID=${{ github.sha }}
+          # The build id a tab compares with /version.json (D594), and where the
+          # source maps go (docs/release.md)
+          build-args: |
+            BUILD_ID=${{ github.sha }}
+            SENTRY_URL=${{ vars.SENTRY_URL }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          secrets: ${{ secrets.SENTRY_AUTH_TOKEN != '' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # The secret is not part of the cache key: a tag rebuilds the app, so
+          # that a cached build whose upload failed is not reused without maps
+          no-cache-filters: ${{ startsWith(github.ref, 'refs/tags/v') && 'build' || '' }}
       - if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}

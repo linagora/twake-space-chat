@@ -5,7 +5,6 @@ export interface ActivityMention {
   roomId: string
   roomName: string
   message: Message
-  /** The root of the thread it answers in; none in the main timeline. */
   threadId?: string
 }
 
@@ -15,35 +14,29 @@ export interface ActivityThread {
   thread: ThreadSummary
 }
 
-/** A reaction of someone else on a message of the user. */
 export interface ActivityReaction {
   roomId: string
   roomName: string
   key: string
   senderId?: string
   senderName: string
+  senderAvatarUrl?: string | null
   reactedAt: number
-  /** The message reacted to. */
   message: Message
-  /** The root of the thread the message answers in; none in the main timeline. */
   threadId?: string
 }
 
-/** A call of someone else the user did not answer (D577). */
 export interface ActivityMissedCall {
   roomId: string
   roomName: string
-  /** The line of the call when it has a trusted one (D682), else its ring: where the row opens the room. */
   eventId: string
   callerId: string
   callerName: string
   callerAvatarUrl: string | null
   calledAt: number
-  /** A press calls: a direct room, or a call others are still in. */
   canCallBack: boolean
 }
 
-/** What asks for the user across rooms: mentions, reactions on their messages, the threads they follow and their missed calls. */
 export interface Activity {
   mentions: ActivityMention[]
   threads: ActivityThread[]
@@ -51,13 +44,8 @@ export interface Activity {
   missedCalls: ActivityMissedCall[]
 }
 
-/** How many of each the view shows. */
 export const ACTIVITY_LIMIT = 50
 
-/**
- * Newest mentions and reactions first; followed threads, most recently active first. A
- * thread the user does not follow is not their activity.
- */
 export function buildActivity(
   mentions: readonly ActivityMention[],
   threads: readonly ActivityThread[],
@@ -67,7 +55,6 @@ export function buildActivity(
   const followed = threads.filter(
     entry =>
       entry.thread.isParticipating &&
-      // Own last reply: nothing new to tell
       !(
         entry.thread.lastReply &&
         (entry.thread.lastOwnReplyAt ?? 0) >= entry.thread.lastReply.sentAt

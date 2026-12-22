@@ -113,21 +113,14 @@ import { useRoomDrafts } from './useRoomDrafts'
 const isFolderView = (view: RoomListView): view is `folder:${string}` =>
   view.startsWith(FOLDER_VIEW)
 
-/** How long the hierarchy of a space is kept before it is asked again. */
 const SPACE_CHILDREN_STALE_MS = 60_000
 
-/** The sections of the list that fold, by a key that is never translated. */
 type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
 
-/**
- * What the user folded, on this device: the ids of spaces, or the keys of
- * sections.
- */
 function useFolded(
   name: typeof STORAGE_KEYS.foldedSpaces | typeof STORAGE_KEYS.foldedSections,
   userId: string
 ): [ReadonlySet<string>, (id: string) => void] {
-  // Per account: two accounts do not share a room list
   const key = `${name}:${userId}`
   const [folded, setFolded] = useState<ReadonlySet<string>>(
     () => new Set(readStringList(localStorage, key))
@@ -141,11 +134,6 @@ function useFolded(
   return [folded, toggle]
 }
 
-/**
- * « Folder created » on the way back from the page of a new folder (D326),
- * which says so in the state of the navigation. Said once per mount of the
- * list: a ref keeps the double run of StrictMode from saying it twice.
- */
 function useFolderCreatedToast(folderCreated: string | undefined): void {
   const { t } = useI18n()
   const isSaid = useRef(false)
@@ -156,13 +144,6 @@ function useFolderCreatedToast(folderCreated: string | undefined): void {
   }, [folderCreated, t])
 }
 
-/**
- * What a folded section says is unread, in the shapes of a row: the number of
- * the main timelines of its rooms, their « @ » and the thread icon. Counted
- * rooms only: no grey count on a section.
- *
- * Used by: RoomList (the title of a section that folds).
- */
 function sectionUnread(
   entries: readonly RoomListEntry[],
   t: ReturnType<typeof useI18n>['t']
@@ -179,7 +160,6 @@ function sectionUnread(
   return {
     count: mainCount,
     hasMention,
-    // « @ » says what waits, replies included
     label: t('rooms.unread', {
       smart_count: hasMention ? total.unreadCount : mainCount
     }),
@@ -192,31 +172,22 @@ export function RoomList(): ReactElement {
   const { app, accountKey, userId } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
   const match = useMatch('/rooms/:roomId')
-  // A broken escape in the address names no room (#1446)
   const selectedId = match?.params.roomId
     ? safeDecode(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
-  // The list is drawn from the filter a render behind: typing stays smooth
   const deferredFilter = useDeferredValue(filter)
   const [isBrowsingPublic, setIsBrowsingPublic] = useState(false)
   const location = useLocation()
   const backState = location.state as { folderCreated?: string } | null
-  // Back from « Create folder »: its chip chosen, and said (D326)
   const [view, setView] = useKeptView(accountKey, backState?.folderCreated)
-  // Read again when a conversation gains or loses its draft (#1359)
   const draftOf = useRoomDrafts(selectedId)
-  // The compact view of the settings: smaller avatars, tighter rows
   const display = useDisplayPreferences()
   const isDense = display.density === 'compact'
-  // The selection mode (ORG-15): the ticked rooms, null when it is off, and
-  // the last one ticked, from which a shift press ticks a range
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
-  // The pen opens the Create page, the folder the form of a Space (D187)
   const { pathname, search } = location
   const [folded, toggleFolded] = useFolded(
     STORAGE_KEYS.foldedSpaces,
@@ -227,21 +198,16 @@ export function RoomList(): ReactElement {
     accountKey
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // « All », then the folders, built-in or not, one chip each, in their
-  // order (D238, D348, D354)
   const { folders, remove: removeFolder } = useFolders()
   const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
   useFolderCreatedToast(backState?.folderCreated)
   const [folderMenu, setFolderMenu] = useState<
     { folder: ChatFolder; anchor: HTMLElement; isContext: boolean } | undefined
   >()
-  // The people in each voice room, and the press on its row (D61)
   const voiceCalls = useVoiceCalls(
     entries.filter(entry => entry.room.isVoice).map(entry => entry.room.id)
   )
   const voiceRoom = useToggleVoiceRoom()
-  // The time to the room list, read by the perf e2e test: the first time
-  // rooms are on screen in this page
   const hasRooms = entries.length > 0
   useEffect(() => {
     if (hasRooms) markOnce(START_MARKS.roomList)
@@ -249,30 +215,23 @@ export function RoomList(): ReactElement {
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
   )
-  // Ready, but the first rooms are not in the window yet: the skeleton stays
   const { data: progress } = useQuery(roomListProgressQuery(app, accountKey))
   const isSyncing =
     syncState === 'initial' || (progress?.shown === 0 && progress.total > 0)
   const hasMoreToLoad = hasRoomsLeftToLoad(progress)
 
-  // A folder deleted, or a built-in hidden, gives way to « All »
   const shownView: RoomListView = folders.some(
     folder => folderView(folder) === view
   )
     ? view
     : 'all'
   const needle = normalizeForSearch(deferredFilter.trim())
-  // A word closed with a space matches that whole word only (D392)
   const isWhole = isClosedQuery(deferredFilter)
-  // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = deferredFilter.trim()
-  // The messages keep the trailing space: it closes the last word
   const messageQuery = deferredFilter.trimStart()
-  // Asked of ToM once the typing rests (#1363)
   const { data: found = [] } = useQuery(
     contactSearchQuery(app, accountKey, contactQuery)
   )
-  // D673: nobody whose account is gone
   const gonePeers = useGonePeers()
   const typed = typedContact(contactQuery)
   const contacts = (
@@ -280,8 +239,6 @@ export function RoomList(): ReactElement {
       ? [...found, typed]
       : found
   ).filter(({ userId: id }) => !gonePeers.has(id) && id !== userId)
-  // The messages this device has read that hold the words (local index, D21),
-  // asked once the user stops typing, at most 20 of them
   const [messageTerm, setMessageTerm] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -300,13 +257,9 @@ export function RoomList(): ReactElement {
         entries.map(entry => entry.room.id)
       )
   })
-  // The rooms the sync has not brought yet whose name matches come too, as
-  // the user stops typing (D504)
   useEffect(() => {
     void app.rooms.searchAllRooms(messageTerm.trim())
   }, [app, messageTerm])
-  // The public directory of the homeserver: a space or channel made public
-  // is found here, not only in Spotchat (D42)
   const { data: publicRooms = [] } = useQuery({
     queryKey: chatKeys.publicRooms(accountKey, contactQuery),
     enabled: contactQuery.length >= 2,
@@ -314,7 +267,6 @@ export function RoomList(): ReactElement {
   })
   const joinPublic = useMutation({
     mutationFn: async (room: PublicRoom) => {
-      // On approval (knock): a request, no room to open until it is accepted
       const isOnApproval = room.access === 'approval'
       const result = isOnApproval
         ? await app.pages.followPage(room, 'pointer')
@@ -331,15 +283,9 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
-  // The contacts whose conversation is being made. Not `openContact.variables`:
-  // it forgets a contact once another is pressed, and a second press on the
-  // first would start a second conversation (D365)
   const [openingUserIds, setOpeningUserIds] = useState<ReadonlySet<string>>(
     () => new Set()
   )
-  // A contact opens the direct conversation with them, made if need be.
-  // Callbacks of useMutation, unlike those of `mutate`, run for every call,
-  // so each contact is released when their own call ends
   const openContact = useMutation({
     mutationFn: async (userId: string) => {
       const result = await app.rooms.startDirectChat(userId, 'pointer')
@@ -366,7 +312,6 @@ export function RoomList(): ReactElement {
   const spaceIds = entries
     .filter(entry => entry.room.isSpace)
     .map(entry => entry.room.id)
-  // The spaces the user may add a room to (`m.space.child`)
   const spacePermissions = useQueries({
     queries: spaceIds.map(id => permissionsQuery(app, accountKey, id))
   })
@@ -375,8 +320,6 @@ export function RoomList(): ReactElement {
       (_, index) => spacePermissions[index]?.data?.canAddChildren === true
     )
   )
-  // The sub-spaces of the user's spaces they may join without an invitation,
-  // not joined yet: shown under their space, a press joins them (D202)
   const spaceChildren = useQueries({
     queries: spaceIds.map(spaceId => ({
       queryKey: chatKeys.spaceChildren(accountKey, spaceId),
@@ -408,7 +351,6 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
-  // The header stays out while a search, a selection or a message is shown
   const header = useCollapsingHeader(
     filter !== '' ||
       selected !== null ||
@@ -421,7 +363,6 @@ export function RoomList(): ReactElement {
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
   )
-  // « My notes (you) » comes right after the assistant, out of its section
   const notesEntry = entries.find(entry => entry.room.isNotes && matches(entry))
   const visible = entries.filter(
     entry =>
@@ -430,12 +371,6 @@ export function RoomList(): ReactElement {
       entry.room.id !== notesEntry?.room.id &&
       isInView(entry, shownView, entries, folders)
   )
-  // Favourites on top, low priority at the bottom; the rest by kind, each
-  // channel and sub-space under its space (D2b). A favourite that lives in
-  // a space stays in its space too: the space keeps all its channels. Its
-  // space out of view (a filter, a search), it shows once, in Favourites
-  // A search ignores pins and low priority: every match is in its section
-  // (D238)
   const filed =
     needle !== ''
       ? visible
@@ -450,7 +385,6 @@ export function RoomList(): ReactElement {
 
   const select = (roomId: string, isRange: boolean): void => {
     const next = new Set(selected ?? [])
-    // The rows on screen, in order: a folded section has none
     const ids = [
       ...document.querySelectorAll<HTMLElement>('[data-select-id]')
     ].map(element => element.dataset.selectId ?? '')
@@ -469,9 +403,6 @@ export function RoomList(): ReactElement {
     setAnchorId(null)
   }
 
-  // The line under the name: who is typing, else the draft, else the space
-  // of a favourite (D219). The draft is its text alone: RoomListRow adds the
-  // label, so that its memo compares strings, not a new object every render
   const lineUnderName = (
     entry: RoomListEntry,
     parent?: RoomListEntry
@@ -482,14 +413,11 @@ export function RoomList(): ReactElement {
       entry.room.kind === 'direct'
     )
     if (typing) return { detail: typing }
-    // The open room shows its draft in the composer: '' (useRoomDrafts)
     const draft = draftOf(entry.room.id)
     if (draft !== '') return { draft }
     return { detail: parent ? roomLabel(parent) : undefined }
   }
 
-  // The same object on every render, calling the handlers of the last one:
-  // a row of the list is drawn again only when what it shows changed
   const rowHandlers: Required<RoomListRowActions> = {
     open: (entry, voice) => {
       if (entry.room.isVoice === true) {
@@ -515,8 +443,6 @@ export function RoomList(): ReactElement {
           : createHubPath(pathname, spaceId)
       )
     },
-    // The view the info panel reads (D162), from its cache when the room was
-    // opened: the menu of a row asks for it when it opens
     shareLink: roomId =>
       queryClient
         .query({
@@ -553,7 +479,6 @@ export function RoomList(): ReactElement {
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
-    // The row of a space: its summary in place of a time (#3855)
     space: { isOpen?: boolean; roomCount?: number; canCreateIn?: boolean } = {},
     isAssistant = false,
     parent?: RoomListEntry
@@ -581,9 +506,6 @@ export function RoomList(): ReactElement {
       actions={rowActions}
     />
   )
-  // A space, then what it holds when it is open; a search opens them all
-  // A folded space row counts its rooms (#865); the object stays the same
-  // while the counts do, as RoomListRow is memoised
   const folds = useRef(
     new Map<string, { base: RoomListEntry; entry: RoomListEntry }>()
   )
@@ -610,20 +532,13 @@ export function RoomList(): ReactElement {
     const { id } = node.item.room
     const isOpen = needle !== '' || !folded.has(id)
     const joinable = joinableUnder(id)
-    // A space shows its chevron only when it holds rooms: nothing to fold
     const canFold = node.children.length > 0 || joinable.length > 0
-    // No card around a space (2026-11-29, reverses that of D852): its row is
-    // a row of the list like any other
     return [
       renderRow(isOpen ? node.item : foldedEntry(node), depth, {
         isOpen: canFold ? isOpen : undefined,
-        // Its joined rooms, a sub-space as one: the offers to join are not
         roomCount: node.children.length,
-        // The menu offers it on a sub-space too: its rights are known
         canCreateIn: addableSpaces.has(id)
       }),
-      // What it holds folds and unfolds under it (D34): an item of the list
-      // that holds a list, gone from the page once folded
       <Collapse
         key={`under:${id}`}
         component="li"
@@ -656,8 +571,6 @@ export function RoomList(): ReactElement {
               }}
             />
           ))}
-          {/* Where the « + » of the row was, for whoever may add a room to
-              the space (`m.space.child`): never a refusal at the end (D822) */}
           {addableSpaces.has(id) ? (
             <AddRoomRow
               label={t('rooms.addRoom')}
@@ -673,7 +586,6 @@ export function RoomList(): ReactElement {
       </Collapse>
     ]
   }
-  // A section folds as a space does (D37); a search opens them all
   const sectionExpander = (
     section: FoldableSection
   ): NonNullable<SectionTitleProps['expander']> => {
@@ -697,15 +609,12 @@ export function RoomList(): ReactElement {
   ]
   const lowPriority = visible.filter(entry => entry.tag === 'low_priority')
   const isNew = (entry: RoomListEntry): boolean => isUnread(entry.unread)
-  // One row of a category, however many rooms it holds: a page of the
-  // category never parts a space from its channels
   const spaceRow = (node: SpaceNode<RoomListEntry>): ReactElement => (
     <Fragment key={node.item.room.id}>{renderSpace(node, 0)}</Fragment>
   )
   const favouriteRows = visible
     .filter(entry => entry.tag === 'favourite' && !entry.room.isSpace)
     .map(entry => renderRow(entry, 0))
-  // A pinned space shows once, on top with its channels, not in the tree
   const pinnedSpaces = arranged.spaces.filter(
     node => node.item.tag === 'favourite'
   )
@@ -713,8 +622,6 @@ export function RoomList(): ReactElement {
     node => node.item.tag !== 'favourite'
   )
   const pinnedRows = [...favouriteRows, ...pinnedSpaces.map(spaceRow)]
-  // A space sits where its most recent room would: an active channel does
-  // not sink with a quiet space
   const placeOf = (node: SpaceNode<RoomListEntry>): number =>
     Math.min(...inSpace(node).map(entry => visible.indexOf(entry)))
   const selectedSpaceId = arranged.spaces.find(node =>
@@ -731,18 +638,12 @@ export function RoomList(): ReactElement {
     }
   })
   const roomSections: {
-    /** None for the list of the Figma mockups: one list, no titles */
     title?: string
     rows: ReactNode[]
-    /** A section that folds, with its rooms: their unread count shows then */
     fold?: { section: FoldableSection; entries: readonly RoomListEntry[] }
   }[] =
-    // The Figma list: the pinned rooms, then every room by its last
-    // activity, each space with its rooms under it; low priority at the end
     needle !== ''
-      ? // A search: Groups, then Direct messages (the messages and the
-        // directory follow, D238)
-        [
+      ? [
           {
             title: t('rooms.groups'),
             rows: [
@@ -785,8 +686,6 @@ export function RoomList(): ReactElement {
               title: t('rooms.favourites'),
               rows: pinnedRows
             },
-            // The rooms with new messages first; a channel of a space shows
-            // there on its own row and stays under its space as well (#1591)
             {
               title: t('rooms.new'),
               rows: [
@@ -818,7 +717,6 @@ export function RoomList(): ReactElement {
               rows: arranged.channels
                 .filter(entry => !isNew(entry))
                 .map(entry => renderRow(entry, 0)),
-              // Folded, its count tells of the unread groups shown in New
               fold: { section: 'channels', entries: arranged.channels }
             },
             {
@@ -835,7 +733,6 @@ export function RoomList(): ReactElement {
             }
           ]
   const sections = [...roomSections]
-  // The messages come before the people of the directory (D238)
   const contactSection = {
     title: t('rooms.global'),
     rows: (shownView === 'all' || shownView === 'directs' ? contacts : []).map(
@@ -858,7 +755,6 @@ export function RoomList(): ReactElement {
           hasMention={false}
           unreadLabel=""
           isSelected={false}
-          // Only the contact being opened waits, the others stay usable (D365)
           isBusy={openingUserIds.has(contact.userId)}
           onOpen={() => {
             openContact.mutate(contact.userId)
@@ -867,7 +763,6 @@ export function RoomList(): ReactElement {
       )
     )
   }
-  // Only in the rooms still joined; a stale answer is not shown for new letters
   const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
   const messageRows = foundMessages.flatMap(message => {
     const entry = entryOf.get(message.roomId)
@@ -914,7 +809,6 @@ export function RoomList(): ReactElement {
   })
   sections.push({ title: t('switcher.messages'), rows: messageRows })
   sections.push(contactSection)
-  // Only under « All » and « Direct » (contacts), « All » (public rooms)
   const directory =
     deferredFilter.trim() === '' || shownView !== 'all'
       ? []
@@ -946,15 +840,12 @@ export function RoomList(): ReactElement {
       )
     })
   })
-  // Rooms still to load may be the ones this view wants: not empty yet. A
-  // search stays final, it reads the whole index.
   const isEmpty =
     canBeEmpty(needle, hasMoreToLoad) &&
     visible.length === 0 &&
     contactSection.rows.length === 0 &&
     messageRows.length === 0 &&
     directory.length === 0
-  // A search or a chip that finds nothing says so, never « No conversation yet »
   const emptyText =
     needle !== ''
       ? t('rooms.emptySearch')
@@ -962,9 +853,6 @@ export function RoomList(): ReactElement {
         ? t('rooms.empty')
         : t('rooms.emptyView')
 
-  // Beside the scroller from 769 px up (its bar stays clear of the title and
-  // the search, the keyboard never lands under it); first child of the
-  // scroller below, where it folds as the list scrolls
   const headerBlock = (
     <CollapsingHeader
       data-testid="room-list-header"
@@ -972,13 +860,11 @@ export function RoomList(): ReactElement {
       headerRef={header.headerRef}
       {...header.focusProps}
     >
-      {/* The account is in the menu of the app bar, not here */}
       <SidebarHeader
         title={t('rooms.heading')}
         actions={
           <>
             <DoNotDisturbToggle />
-            {/* Activity is the bell of the bottom bar, left of Chat (D654) */}
             <IconAction
               size="small"
               color="primary"
@@ -1004,7 +890,6 @@ export function RoomList(): ReactElement {
           },
           value: filter,
           onChange: event => {
-            // Once per search, never the text typed
             if (filter === '' && event.target.value !== '') {
               app.tracking.trackUiAction({
                 name: 'room_list_filtered',
@@ -1018,7 +903,6 @@ export function RoomList(): ReactElement {
           }
         }}
         searchAction={
-          // The public spaces and channels not joined yet (D206)
           <IconAction
             size="small"
             label={t('rooms.browsePublic.open')}
@@ -1046,7 +930,6 @@ export function RoomList(): ReactElement {
               ? `${folder.emoji} ${folderLabel(folder, t)}`
               : folderLabel(folder, t),
             color: folder.color,
-            // The name of a folder of the user stays out of its id (D404)
             ...(folder.builtin ? {} : { 'data-testid': 'room-view-folder' }),
             onContextMenu: (anchor: HTMLElement, isContext: boolean) => {
               setFolderMenu({ folder, anchor, isContext })
@@ -1055,7 +938,6 @@ export function RoomList(): ReactElement {
         ]}
         value={shownView}
         onChange={value => {
-          // The chosen folder pressed again lets go of it
           const next = value === shownView ? 'all' : value
           setView(next)
           app.tracking.trackUiAction({
@@ -1128,7 +1010,6 @@ export function RoomList(): ReactElement {
         <Menu
           open
           anchorEl={folderMenu.anchor}
-          // A right click: just there; from the « ⋮ » it keeps its motion (D633)
           transitionDuration={folderMenu.isContext ? 0 : undefined}
           onClose={() => {
             setFolderMenu(undefined)
@@ -1204,13 +1085,11 @@ export function RoomList(): ReactElement {
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null
           if (!title)
-            // Right under the chips: their own padding is the gap
             return (
               <List key="all" disablePadding>
                 {rows}
               </List>
             )
-          // A category of the sections shows its first rooms, and the open one
           const list =
             display.roomOrder === 'sections' && needle === '' ? (
               <CappedList
@@ -1247,8 +1126,6 @@ export function RoomList(): ReactElement {
               >
                 {title}
               </SectionTitle>
-              {/* A block of its own: in the scrolling column the Collapse
-                    (overflow hidden) would shrink and its rooms spill over the next title */}
               <div>
                 <Collapse in={expander.isOpen} {...UNFOLD} unmountOnExit>
                   {list}
@@ -1257,7 +1134,6 @@ export function RoomList(): ReactElement {
             </Fragment>
           )
         })}
-        {/* Said when a filter or a search leaves nothing, and the count of a search (WCAG 4.1.3) */}
         <LiveStatus
           text={
             isSyncing
@@ -1269,9 +1145,6 @@ export function RoomList(): ReactElement {
                   : ''
           }
         />
-        {/* After the lists: a list holds list items only. Past the rooms the
-            list loads by itself, 80 % of the scroll or this line in view
-            loads the next ones, in every view */}
         {!isSyncing && progress && hasMoreToLoad ? (
           <ListFooter
             data-testid="room-list-more"

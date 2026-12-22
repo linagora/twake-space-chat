@@ -6,12 +6,6 @@ import itLocale from './it.json'
 import ru from './ru.json'
 import vi from './vi.json'
 
-// Clément, 2026-11-27: the Translate menu, and the language of the automatic
-// translation, show the name of the language alone, capitalised, without
-// « Into », « En », « Ins »…
-
-// In each list: French, English, Russian, Vietnamese, German, Spanish,
-// Italian, Mongolian
 const LOCALES = [
   [
     'en',

@@ -1,13 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-/*
- * The guards that read the sources (`dialogRootIds.spec.tsx`,
- * `controlIdsInSources.spec.ts`): the screens no spec renders, and the ones
- * yet to come.
- */
-
-/** The production `.tsx` under `dir`: neither specs, stories nor `src/test/`. */
 export function productionSources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name)
@@ -20,26 +13,17 @@ export function productionSources(dir: string): string[] {
 
 export interface OpeningTag {
   line: number
-  /**
-   * Its attributes at the top level, whatever sits inside braces as `{}`, a
-   * spread as `{...}`.
-   */
   attributes: string
-  /** Its whole text, braces included (`slotProps`, handlers). */
   raw: string
 }
 
-/** The comments of a file blanked out, its lines kept where they are. */
 function withoutComments(text: string): string {
   const blank = (comment: string): string => comment.replace(/[^\n]/g, ' ')
-  // After a space or a brace only: never the `/*` of `accept="image/*"` nor
-  // the `//` of `https://`
   return text
     .replace(/(?<=^|[\s{])\/\*[\s\S]*?\*\//g, blank)
     .replace(/(?<=^|\s)\/\/[^\n]*/g, blank)
 }
 
-/** The names of the tags the file opens, `<Box` as `<button`. */
 export function tagNames(file: string): string[] {
   const text = withoutComments(readFileSync(file, 'utf8'))
   return [
@@ -51,10 +35,6 @@ export function tagNames(file: string): string[] {
   ]
 }
 
-/**
- * Each opening tag `<Name …>` of the file. Not a type argument
- * (`useState<Tab>`): a JSX tag never follows a name.
- */
 export function openingTags(file: string, name: string): OpeningTag[] {
   const text = withoutComments(readFileSync(file, 'utf8'))
   const tags: OpeningTag[] = []

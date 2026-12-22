@@ -7,6 +7,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { expected } from '@/domain/expected'
 import { type Result } from '@/domain/result'
 import { PUBLIC_PAGE_STATE_TYPE } from '@/domain/room'
 import { type JoinRuleChoice, type RoomAccess } from '@/domain/roomManagement'
@@ -19,7 +20,6 @@ const JOIN_RULES: Record<JoinRuleChoice, JoinRule> = {
   public: JoinRule.Public
 }
 
-// « private » is reserved by the spec and behaves as invite
 const isInvite = (rule?: JoinRule): boolean =>
   rule === JoinRule.Invite ||
   // oxlint-disable-next-line typescript/no-deprecated -- reserved, read as invite
@@ -36,14 +36,12 @@ export async function readRoomAccess(
   client: MatrixClient,
   roomId: string
 ): Promise<RoomAccess> {
-  // An unknown room gives undefined (« other »); a known one with no rule
-  // gives the SDK default, invite
   const rule = client.getRoom(roomId)?.getJoinRule()
-  // A directory that cannot be read counts as not listing the room
-  const visibility = await client
-    .getRoomDirectoryVisibility(roomId)
-    // eslint-disable-next-line no-restricted-syntax -- expected: an unreadable directory shows the room as not listed
-    .catch(() => ({ visibility: Visibility.Private }))
+  const visibility = await client.getRoomDirectoryVisibility(roomId).catch(
+    expected('an unreadable directory shows the room as not listed', {
+      visibility: Visibility.Private
+    })
+  )
   return {
     joinRule: toJoinRuleChoice(rule),
     isListed: visibility.visibility === Visibility.Public
@@ -55,8 +53,6 @@ export function changeRoomAccess(
   roomId: string,
   change: { joinRule?: JoinRuleChoice; isListed?: boolean }
 ): Promise<Result<RoomManagementError>> {
-  // The rule first, then the listing: a room is never listed under a rule
-  // that was refused (D516)
   let isListing = false
   return attempt(async () => {
     if (change.joinRule !== undefined) {
@@ -75,9 +71,6 @@ export function changeRoomAccess(
       )
     }
   }).then(result =>
-    // A 403 here is the server refusing to list rooms (« Not allowed to
-    // publish room »), not a missing right on the room: the join rule
-    // above has its own `forbidden`
     !result.ok && result.error === 'forbidden' && isListing
       ? { ok: false, error: 'listing_refused' }
       : result
@@ -89,8 +82,6 @@ export function changeRoomPublicPage(
   roomId: string,
   enabled: boolean
 ): Promise<Result<RoomManagementError>> {
-  // The page and the room directory are apart (D896); D388 still keeps the
-  // room public while its page is on (join rule, in the UI)
   return attempt(() =>
     client.sendStateEvent(roomId, PUBLIC_PAGE_STATE_TYPE, { enabled }, '')
   )
@@ -107,8 +98,6 @@ export async function joinRoom(
         viaServers: viaFor(roomIdOrAlias, client.getDomain(), via)
       })
       .catch((error: unknown) => {
-        // Synapse answers 502 « Failed to make_join » for a room nobody is
-        // left in: there is no one to join it through
         throw error instanceof MatrixError && error.httpStatus === 502
           ? new MatrixError({ errcode: 'M_NOT_FOUND' }, 404)
           : error

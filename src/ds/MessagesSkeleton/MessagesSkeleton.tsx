@@ -1,12 +1,9 @@
-// Local design system: the shimmer of a conversation that loads, drawn as its
-// bubbles: the others on the left with their avatar, the user's on the right.
 import { type ReactElement } from 'react'
 
 import { Box, Skeleton } from '@linagora/twake-mui'
 
 const AVATAR_SIZE = 32
 
-// Who wrote each row, and how wide its bubble is
 const ROWS: readonly { isOwn: boolean; width: string; height: number }[] = [
   { isOwn: false, width: '45%', height: 40 },
   { isOwn: false, width: '30%', height: 40 },
@@ -21,7 +18,6 @@ export function MessagesSkeleton({
   label,
   'data-testid': testId
 }: {
-  /** What a screen reader says (« Loading »). */
   label: string
   'data-testid'?: string
 }): ReactElement {

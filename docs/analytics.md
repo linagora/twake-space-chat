@@ -32,8 +32,8 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
     "version": "1.4.0",
     "visit": "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b",
     "events": [
-      { "name": "message_sent", "properties": { "input": "keyboard", "isReply": false, "mentionCount": 0 }, "at": "2026-10-05T10:00:00.000Z" },
-      { "name": "page_viewed", "properties": {}, "view": "/rooms/:roomId", "at": "2026-10-05T10:00:01.000Z" }
+      { "name": "message_sent", "properties": { "input": "keyboard", "isReply": false, "mentionCount": 0, "client": "react" }, "at": "2026-10-05T10:00:00.000Z" },
+      { "name": "page_viewed", "properties": { "client": "react" }, "view": "/rooms/:roomId", "at": "2026-10-05T10:00:01.000Z" }
     ]
   }
   ```
@@ -90,6 +90,7 @@ autocapture and no session recording. Page views carry the route pattern
 |---|---|---|
 | `input` | enum | `pointer`, `keyboard`, `touch`, `auto` (the app, as the other left a direct call): how the action was triggered |
 | `roomId`, `toRoomId` | string | in the code only, for the action: `HttpAnalytics` drops both from every event, they never leave the browser (D880) |
+| `client` | string | on every event, added by `HttpAnalytics` and winning over an event property of the same key: `react` (the Flutter client sends `flutter`), so PostHog splits visits by client; anonymous, no user id |
 | `errorCode` | string | a code of the app or of the server (`request_failed`, `M_FORBIDDEN`...), never a message |
 
 An action that calls a server reports how it ended: `<action>_succeeded` /
@@ -107,8 +108,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `dialog_left` | A dialog is closed, on the page or on the overlay of Twake Space, or the page is hidden while it is open (its time so far, then it counts again): its visible time | `dialog`: the static `data-testid` of the dialog or `unknown`, `view`: the route pattern under it, `durationMs` |
 | `session_started` | Once per page load, after consent | — |
 | `ui_rage_clicked` | One control clicked 3 times or more within 1 s of its first click (a rage click: it seems to do nothing), told once when the burst ends: a click on another control, or 1 s without a click. A control without a static test id is never counted | `target`: the `data-testid` of the control, `view`: the route pattern of the first click, `count`: the clicks of the burst |
-| `settings_snapshot` | Once per ISO week per browser, after consent: the options of Settings › Personalization chosen on this browser (D805: no id, the browser and the system coarse, never the user agent nor the status). The week told is kept on the device (`twake-chat.analytics-snapshot`); a blocked storage sends nothing | `themeMode`: `light`, `dark`, `system`, `language`: a language code or `auto`, `density`: `comfortable`, `compact`, `roomOrder`: `recent`, `sections`, `wallpaper`: `default`, `none`, `seenStyle`: `ticks`, `avatars`, `names`, `markdownPreview`: boolean, `textSize`: `small`, `normal`, `large`, `highContrast`: `on`, `off`, `system`, `grayscale`: boolean, `bubbleAlign`: `own-right`, `left`, `clock`: `auto`, `12h`, `24h`, `popOutCalls`: boolean, `isAutoplay`: boolean, `composerStyle`: `new`, `classic`, `autoTranslate`: a prompt (`translate-french`…) or `off`, `browser`: `chrome`, `edge`, `firefox`, `safari`, `other`, `os`: `mac`, `windows`, `linux`, `ios`, `android`, `other`, `isInstalled`: runs in its own window, `isEmbedded`: in the frame of Twake Space, `accountCount`: 1 to 5 |
-| `performance_measured` | A speed measure, once consent is given: the Web Vitals of the page (`web-vitals`, loaded after the first paint; each reported once, when the page is hidden or the value is final), `room_list` (time to the room list, reported when the page is hidden) and, with it, the three durations it is made of: `accounts_start` (navigation to the accounts started), `sso_wait` (then the wait for the Twake SSO), `first_rooms` (then the first rooms on screen; the sync starts while the SSO is waited for, so this is only what is left of it). The three add up to `room_list` within 2 ms of rounding; `room_list` goes alone when a mark is missing or later than the room list. `room_open` (route to first message or empty state; one opening in 10) | `metric`: `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, `room_list`, `accounts_start`, `sso_wait`, `first_rooms`, `room_open`; `value`: ms, rounded (CLS: score times 1000); `sampleRate`: 1, or 10 for `room_open` (multiply counts by it) |
+| `settings_snapshot` | Once per ISO week per browser, after consent: the options of Settings › Personalization chosen on this browser (D805: no id, the browser and the system coarse, never the user agent nor the status). The week told is kept on the device (`twake-chat.analytics-snapshot`); a blocked storage sends nothing | `themeMode`: `light`, `dark`, `system`, `language`: a language code or `auto`, `density`: `comfortable`, `compact`, `roomOrder`: `recent`, `sections`, `wallpaper`: `default`, `none`, `seenStyle`: `ticks`, `avatars`, `names`, `markdownPreview`: boolean, `textSize`: `small`, `normal`, `large`, `highContrast`: `on`, `off`, `system`, `grayscale`: boolean, `bubbleAlign`: `own-right`, `left`, `clock`: `auto`, `12h`, `24h`, `popOutCalls`: boolean, `isAutoplay`: boolean, `composerStyle`: `new`, `compact`, `composerArm`: `new`, `compact` (the arm of the composer A/B test the account falls in, drawn from the user id, never the id; D950), `autoTranslate`: a prompt (`translate-french`…) or `off`, `browser`: `chrome`, `edge`, `firefox`, `safari`, `other`, `os`: `mac`, `windows`, `linux`, `ios`, `android`, `other`, `isInstalled`: runs in its own window, `isEmbedded`: in the frame of Twake Space, `accountCount`: 1 to 5, `viewport`: the width of the window at that moment, `screen`: the width of the screen, both in coarse buckets `under-769`, `769-1279`, `1280-1679`, `1680-up` (D947: never exact pixels) |
+| `performance_measured` | A speed measure, once consent is given: the Web Vitals of the page (`web-vitals`, loaded after the first paint; each reported once, when the page is hidden or the value is final), `room_list` (time to the room list, reported when the page is hidden) and, with it, the three durations it is made of: `accounts_start` (navigation to the accounts started), `sso_wait` (then the wait for the Twake SSO), `first_rooms` (then the first rooms on screen; the sync starts while the SSO is waited for, so this is only what is left of it). The three add up to `room_list` within 2 ms of rounding; `room_list` goes alone when a mark is missing or later than the room list. `room_open` (route to first message or empty state; one opening in 10) | `metric`: `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, `room_list`, `accounts_start`, `sso_wait`, `first_rooms`, `room_open`; `value`: ms, rounded (CLS: score times 1000); `sampleRate`: 1, or 10 for `room_open` (multiply counts by it); `isEmbedded`: in the frame of Twake Space, which may load while hidden: read its speed apart from that of Chat alone |
 | `session_ended` | The page is hidden: visible time since the last report | `activeMs` |
 | `room_opened` | A conversation is opened | `roomId`, `input`, `kind`: `direct`, `discussion`, `broadcast`, `space` (a space whatever its posting rule), `unknown` (not in the room list yet, or the list could not be read) |
 | `more_rooms_requested` | The room list asks for its next rooms | — |
@@ -129,11 +130,16 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
 | `email_address_used` | An e-mail address of a message is written to in the mail composer (click, or « Compose an e-mail » of its menu) or opened in Twake Mail from its menu | `roomId`, `action`: `compose`, `open_in_mail`, `input` |
 | `shared_media_opened` | A picture or a video of the Media tab of the info is opened in the viewer | `roomId`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `shortcuts`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `shortcuts`, `archive`, `folders`, `assistant`, `bots`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
 | `dev_flag_changed` | A switch of the hidden Development section, kept on this device | `flag`: `meet_iframe` (Meet call in a frame, trial), `value` (`true` / `false`), `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `markdown_preview` (the eye of the Markdown preview in the composer), `pop_out_calls` (a call opens in its own window), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
+| `assistant_panel_toggled` | The assistant is shown or hidden beside a room (D933) | `roomId`, `scope`: `room` or `thread`, `isOpen`: boolean, `input` |
+| `assistant_summary_period_picked` | A period is picked in « Summarize » of the header menu, the assistant opens on it (extends D933). Never a date | `roomId`, `period`: `unread`, `today`, `days7`, `days30`, `range`, `input` |
+| `assistant_panel_ready` | The assistant beside a room can be used | `roomId`, `scope` |
+| `assistant_panel_failed` | The assistant beside a room could not show | `roomId`, `errorCode` |
+| `assistant_answer_inserted` | An answer of the assistant is put in the composer. Never its text | `roomId`, `input` |
 | `scribe_used` | An option of the Scribe of the composer: the AI of Twake Assistant rewrites the text in place (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: the prompt of the catalogue (`correct-grammar`, `make-shorter`, `expand-context`, `emojify`, `transform-to-bullets`, `change-tone-professional`, `change-tone-casual`, `change-tone-polite`, `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, `summarize`), `input` |
 | `message_auto_translated` | The Scribe translated a message of someone else by itself, the automatic translation on: once per message, on screen, in a room in the clear, at most 20 a minute per tab | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian` |
 | `message_translated` | A language of « Translate » in the menu of a message of someone else: the Scribe shows it translated in its bubble, for the reader alone, nothing sent to the room (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, `input` |
@@ -145,7 +151,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_list_bulk_action` | An action of the bar of the selection mode of the room list, for all the rooms ticked: mark as read, mute, favourite, leave | `action`: `mark_read`, `mute`, `favourite`, `leave`, `count`: number, `input` |
 | `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, download, delete | `roomId`, `action`: `copy`, `forward`, `download`, `delete`, `count`: number, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, spaces (a space and the rooms in a space, D187), direct messages, Broadcasts (D109) | `view`: `all`, `unread`, `favourites`, `spaces`, `directs`, `broadcasts`, `input` |
-| `personalize_dialog_closed` | The dialog of the first visit of the web app, which asks for the layout, the order of the room list, the theme, the read receipts, the message field and the messages (only the steps not seen yet), is closed | `action`: `done`, `more_options` (opens the Personalization settings), `input` |
+| `personalize_dialog_closed` | The dialog of the first visit of the web app, which asks for the layout, the order of the room list, the theme, the read receipts, the message field and the messages (only the steps not seen yet), is closed | `action`: `done`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
 | `help_menu_opened` | The Help button of the app bar is opened (D379) | `input` |
@@ -181,6 +187,11 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `meeting_form_closed` | That dialog closed | `outcome`: `created` (the room got the meeting), `cancelled`, or `unavailable` (Calendar failed, or did not show its form in 30 s: it opens in a tab); `attendeeCount`: members prefilled; `missingCount`: members left out, without an address or past the limit (both 0 when it closed before the members were read) |
 | `task_form_opened` | « Create a task » in the menu of a message, with `TWAKE_TASKS_URL`: the form of Twake Tasks, in a dialog of Chat or, without the stack of the workplace or a sign-in, in a tab; tracked at the click, nothing of the message | `input` |
 | `task_form_closed` | That dialog closed | `outcome`: `created` (saved in Twake Tasks), `cancelled`, or `unavailable` (Tasks failed, or did not show its form in 30 s: it opens in a tab) |
+| `doc_form_opened` | « Create a document » in the menu of a message, with `TWAKE_DOCS_URL`: Twake Docs in a dialog of Chat; tracked at the click, nothing of the message | `input` |
+| `doc_form_closed` | That creation ended, once per creation; closing the document then shown tracks nothing | `outcome`: `created` (Docs gave a document), `cancelled` (closed without one), or `unavailable` (Docs, or the sign-in before it, failed) |
+| `doc_link_opened` | A click on a link to Twake Docs that Chat opens itself, not the document shown after its creation; nothing of the link | none |
+| `task_card_section_changed` | The section of a task is changed on its card under a message (D932), tracked once Tasks saved it: nothing of the task, a refusal tracks nothing | none |
+| `task_card_assignees_changed` | The assignees of a task are changed on its card (D932), tracked once Tasks saved them; never who | `count`: how many people the task has now |
 | `meeting_answer_opened` | « Yes » or « No » on the card of a meeting, by a reader it invites by their Matrix id (D775): the event in Twake Calendar (intent `OPEN io.cozy.calendar.events`) in a dialog of Chat or, when it cannot show there, its page in a tab; tracked at the click, the answer itself is Calendar's | `roomId`, `answer`: `accepted` or `declined` |
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
@@ -242,6 +253,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
 | `message_web_link_copied` | A web link found in the text of a message is copied, from its menu | `roomId`, `input` |
 | `attachment_saved_to_drive` | The file of a message is saved in the Twake Drive of the user, from its menu | `roomId`, `input` |
+| `attachment_opened_in_drive` | The file of a message already saved is opened in Twake Drive (« See in Drive »), from its menu | `roomId`, `input` |
 | `attachment_organized_in_drive` | « Organize » of the popup after « Save to Drive » is clicked, which opens the folder picker of Drive for the saved file | `roomId`, `input` |
 | `message_scheduled` | A message is scheduled (the server sends it later, MSC4140) | `roomId`, `input` |
 | `message_schedule_failed` | A message could not be scheduled, or its new time or words could not | `roomId`, `errorCode` |
@@ -257,9 +269,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `older_messages_requested` | Older messages are asked for | `roomId`, `input` |
 | `older_messages_loaded` | | `roomId` |
 | `older_messages_failed` | | `roomId`, `errorCode` |
-| `attachment_sent` | A file is sent, confirmed in the dialog shown before sending | `roomId`, `kind`: `image`, `video`, `audio`, `file`, `hasCaption`: boolean, `input` |
+| `attachment_sent` | A file is sent, confirmed in the dialog shown before sending; for a gallery, each file once every file is uploaded | `roomId`, `kind`: `image`, `video`, `audio`, `file`, `hasCaption`: boolean, `input` |
 | `attachment_send_succeeded` | | `roomId`, `kind` |
-| `attachment_send_failed` | | `roomId`, `errorCode` (`empty_file`, `too_large`...) |
+| `attachment_send_failed` | Also when a file of a gallery fails to upload, before any `attachment_sent` | `roomId`, `errorCode` (`empty_file`, `too_large`, `room_encryption_changed`...) |
 | `attachment_opened` | A file is opened or downloaded | `roomId`, `input` |
 | `attachment_open_failed` | | `roomId`, `errorCode` |
 | `voice_recording_started` | The microphone of the composer starts a voice message (D54) | `roomId`, `input` |
@@ -275,6 +287,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `poll_end_failed` | | `roomId`, `errorCode` |
 | `poll_edited` | A poll nobody voted in is corrected by its author | `roomId`, `input` |
 | `poll_edit_failed` | | `roomId`, `errorCode` |
+| `forum_post_created` | A post is sent in a forum room; never its title nor its text | `roomId`, `kind` (`bug`, `idea`), `input` |
+| `forum_post_create_failed` | | `roomId`, `errorCode` |
+| `forum_vote_toggled` | The user votes for a post or takes the vote back | `roomId`, `isVoted`: boolean (the state asked for), `input` |
+| `forum_vote_failed` | | `roomId`, `errorCode` |
+| `forum_status_set` | A moderator gives a post its status | `roomId`, `status` (`review`, `confirmed`, `planned`, `in_progress`, `done`), `input` |
+| `forum_status_failed` | | `roomId`, `errorCode` |
 | `gif_picker_opened` | The GIFs tab of the picker of the composer opens (D63, D276) | `roomId`, `input` |
 | `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `gif_download_failed` | The GIF picked could not be downloaded (`expired`, `download_failed`) | `roomId`, `errorCode` |
@@ -326,7 +344,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `autoplay_failed` | | `errorCode` |
 | `auto_translate_changed` | The switch, or the language, of the automatic translation of received messages by the Scribe in the display settings (off by default) | `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, or null when turned off, `input` |
 | `auto_translate_failed` | | `errorCode` |
-| `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
+| `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the Compact one, a pill field with « + » and Send outside it (D681, D948) | `style`: `new`, `compact`, `input`, `source`: `dialog` (first-run Personalize) or `settings`, `preselected`: the style the dialog started on (the arm of the account) and `kept`: the user left it unchanged, both only for `dialog` (D950), `viewport`, `screen`: the buckets of the window and of the screen, as in `settings_snapshot` (D947) |
 | `composer_style_failed` | | `errorCode` |
 | `notification_schedule_changed` | The user saves the notification schedule of Settings › Notifications (D764); never its time zone | `enabled`: boolean, `days`: the number of days listed, `start`, `end` (`HH:MM`), `input` |
 | `notification_schedule_failed` | | `errorCode` |
@@ -374,6 +392,15 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_remove_failed` | | `roomId`, `errorCode` |
 | `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D139) | `enabled`: boolean, `input` |
 | `assistant_suggestions_failed` | | `errorCode` |
+| `bot_created` | The user creates a bot account for an agent in Settings › Bots (D946) | `input` |
+| `bot_renamed` | The user renames a bot account | `input` |
+| `bot_agent_token_issued` | The user asks the token of the agent of a bot, the first time or to regenerate it; the token is never in the event | `input` |
+| `bot_suspended` | The user suspends the agent of a bot (its device is deleted, the bot stays) | `input` |
+| `bot_removed` | The user deletes a bot account | `input` |
+| `bot_taken_over` | The owner presses « Take over » in a room of a supervised bot account, to write as the bot (D946) | `roomId`, `input` |
+| `bot_token_copied` | The user copies the token of an agent, or its environment block | `what`: `token`, `environment` (never the text copied), `input` |
+| `bot_scope_saved` | The user saves the channels a bot may go to | `rooms`: the number of channels, `null` for all the rooms (never their ids), `input` |
+| `bot_failed` | A bot action failed or was refused before it left | `action`: `create`, `rename`, `issue_token`, `suspend`, `remove`, `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
 | `assistant_recovery_failed` | | |
 | `invite_answered` | An invitation is accepted or declined | `accept`: boolean, `input` |
@@ -392,6 +419,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `channel_gifs_enabled` | The owner of a channel turns its GIFs back on (D146) | `roomId`, `input` |
 | `channel_gifs_disabled` | The owner of a channel turns its GIFs off (D146) | `roomId`, `input` |
 | `channel_gifs_toggle_failed` | | `roomId`, `errorCode` |
+| `space_members_add_channels_enabled` | The owner of a space lets its members add channels (D952) | `spaceId`, `input` |
+| `space_members_add_channels_disabled` | The owner of a space stops its members adding channels (D952) | `spaceId`, `input` |
+| `space_members_add_channels_toggle_failed` | | `spaceId`, `errorCode` |
 | `channel_scribe_enabled` | The owner of an encrypted channel turns its Scribe on (D215) | `roomId`, `input` |
 | `channel_scribe_disabled` | The owner of an encrypted channel turns its Scribe off (D215) | `roomId`, `input` |
 | `channel_scribe_toggle_failed` | | `roomId`, `errorCode` |

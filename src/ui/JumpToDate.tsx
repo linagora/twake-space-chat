@@ -9,10 +9,6 @@ import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/**
- * « Go to a date », beside `anchor` (the header menu): the
- * conversation reads back to that day (`?date=`).
- */
 export function JumpToDate({
   roomId,
   anchor,
@@ -25,7 +21,6 @@ export function JumpToDate({
   const { t } = useI18n()
   const { app } = useChatApp()
   const [, setSearchParams] = useSearchParams()
-  // YYYY-MM-DD in the time zone of the user (the format of Sweden is ISO)
   const today = new Date().toLocaleDateString('sv')
   const [date, setDate] = useState(today)
   if (!useOpenedOnce(anchor !== null)) return null

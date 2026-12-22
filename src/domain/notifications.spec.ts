@@ -31,7 +31,6 @@ describe('shouldNotify', () => {
     ).toBe(false)
   })
 
-  // D60: a thread reply tells the user only as the unread badge counts it
   it('stays quiet for a reply in a thread the user does not follow', () => {
     const reply = { ...message, thread: { isFollowing: false, isMuted: false } }
 

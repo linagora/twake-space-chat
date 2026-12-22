@@ -2,6 +2,7 @@ import { createLocalVideoTrack, type LocalVideoTrack } from 'livekit-client'
 
 import { type CameraPreviewHandle } from '@/application/ports/CallMedia'
 import { type CallBackgroundEffect } from '@/domain/call'
+import { expected, ignoreExpected } from '@/domain/expected'
 
 import {
   BLUR_RADIUS,
@@ -10,19 +11,9 @@ import {
 import { type BackgroundProcessorInterface } from './background/backgroundConfig'
 import type * as BackgroundProcessors from './background/backgroundProcessors'
 
-/**
- * The processing of the camera (MediaPipe, @livekit/track-processors) is a
- * chunk of its own, loaded by the first blur and never for a call without it.
- */
 export const loadProcessors = (): Promise<typeof BackgroundProcessors> =>
   import('./background/backgroundProcessors')
 
-/**
- * Puts an effect on a camera track, the one of the room or of the screen
- * before a call, as Meet does when the camera turns on (useJoinTracks,
- * EffectsConfiguration.toggleEffect): none stops the processor, a blur changes
- * the one in place or sets a new one. Throws when the browser cannot start it.
- */
 export async function applyBackgroundEffect(
   track: LocalVideoTrack,
   effect: CallBackgroundEffect
@@ -42,7 +33,6 @@ export async function applyBackgroundEffect(
   if (created) await track.setProcessor(created)
 }
 
-/** The camera of the screen before a call: outside any room, its own track. */
 export class CameraPreview implements CameraPreviewHandle {
   isClosed = false
 
@@ -55,22 +45,18 @@ export class CameraPreview implements CameraPreviewHandle {
     }
   }
 
-  /** The processor goes with the camera: MediaPipe and its worker would leak. */
   close(): void {
     if (this.isClosed) return
     this.isClosed = true
     if (this.track.getProcessor()) {
-      // eslint-disable-next-line no-restricted-syntax -- expected: the camera goes out anyway
-      void this.track.stopProcessor().catch(() => undefined)
+      void this.track
+        .stopProcessor()
+        .catch(expected('the camera goes out anyway'))
     }
     this.track.stop()
   }
 }
 
-/**
- * Opens the camera and shows the effect kept. null: the browser refused the
- * camera. A blur that cannot start leaves the picture clear.
- */
 export async function openCameraPreview(
   deviceId?: string
 ): Promise<CameraPreview | null> {
@@ -79,8 +65,8 @@ export async function openCameraPreview(
     track = await createLocalVideoTrack(
       deviceId ? { deviceId: { exact: deviceId } } : {}
     )
-    // eslint-disable-next-line no-restricted-syntax -- expected: the browser refuses the camera
-  } catch {
+  } catch (error) {
+    ignoreExpected(error, 'the browser refuses the camera')
     return null
   }
   const preview = new CameraPreview(track)
@@ -90,8 +76,11 @@ export async function openCameraPreview(
       if ((await loadProcessors()).isBackgroundSupported()) {
         await applyBackgroundEffect(track, effect)
       }
-      // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
-    } catch {
+    } catch (error) {
+      ignoreExpected(
+        error,
+        'a model or a browser that cannot process the camera'
+      )
       // The picture stays as the camera gives it
     }
   }

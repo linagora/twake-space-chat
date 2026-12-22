@@ -4,7 +4,6 @@ import { MAX_STATUS_LENGTH, type StatusPreset } from '@/domain/text'
 
 import { makeSetPreset, makeSetStatus } from './status'
 
-/** A presence that keeps what it is given, or fails. */
 const makePresence = (
   fails = false
 ): Presence & { saved: (string | null)[]; presets: StatusPreset[] } => {

@@ -1,8 +1,3 @@
-// Opens the connections to the homeserver and the SSO, and asks for
-// /config.json, while the bundle downloads (docs/performance.md). Runs after /.env.js, which names them; an
-// external file, as the CSP allows no inline script. The origins are the
-// ones of the runtime configuration only: ToM is known from the well-known,
-// after the homeserver answered.
 ;(function () {
   var names = [
     window.HOMESERVER_ORIGIN || window.HOMESERVER_URL,
@@ -37,7 +32,6 @@
 ;(function () {
   if (typeof fetch !== 'function') return
   var request = fetch('/config.json', { cache: 'no-store' })
-  // A failure is read by the app, which asks again: no unhandled rejection
   request.catch(function () {})
   window.twakeChatConfigRequest = request
 })()

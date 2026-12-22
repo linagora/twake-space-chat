@@ -6,11 +6,6 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-/*
- * Settings › This device, « Send a test notification »: the user checks that
- * the system really shows a notification, right away, whatever the
- * preferences of the rooms.
- */
 const setup = (): InMemoryNotifier => {
   const notifier = new InMemoryNotifier()
   notifier.permission = 'granted'

@@ -1,5 +1,3 @@
-// The message list of a room: older history, jumps (pin, date, a linked
-// message, back to the latest), the pinned list, scrolling, read receipts.
 import { call, login } from '../matrix.mjs'
 import { needRoom, scrollFrames, timed } from './02-room-list.mjs'
 
@@ -10,19 +8,16 @@ const OTHER = 'Channel 150'
 const olderButton = page =>
   page.getByRole('button', { name: 'Load earlier messages' })
 
-/** One page of older history, from the click to the new messages in the list. */
 const loadPage = (ctx, done = { more: MESSAGE }) => {
   const button = olderButton(ctx.page)
   return timed(ctx, () => button.click(), done, { timeout: 30_000 })
 }
 
-/** The room opened afresh (from another room), so that no older page is loaded. */
 async function reopen(ctx, room) {
   await ctx.openRoom(room === OTHER ? 'Channel 149' : OTHER)
   await ctx.openRoom(room)
 }
 
-/** Pages of history, unmeasured, each given the time to settle. */
 async function loadPages(ctx, count) {
   for (let i = 0; i < count; i += 1) {
     const before = await ctx.page.locator(MESSAGE).count()
@@ -36,7 +31,6 @@ async function loadPages(ctx, count) {
   }
 }
 
-/** The id of an event of `room` about `back` messages before the last one (as the account `perf`). */
 async function eventBack(roomId, back) {
   const token = await login('perf')
   const { chunk } = await call(
@@ -54,7 +48,6 @@ const roomIdOf = page =>
 
 const inTimeline = id => `[data-testid="timeline"] [id="message-${id}"]`
 
-/** A link to a message far back, followed inside the app (history API, no reload). */
 const followInApp = (page, url) =>
   page.evaluate(url => {
     history.pushState({}, '', url)
@@ -211,7 +204,6 @@ export const scenarios = [
         { timeout: 30_000 }
       )
     },
-    // The jump leaves the list far from its end: a reload, not a scroll back
     reset: ctx => ctx.newPageLoad({ room: BIG })
   },
   {
@@ -274,7 +266,6 @@ export const scenarios = [
       await ctx.page.goto(
         `${ctx.app}${ctx.roomPath}?event=${encodeURIComponent(ctx.farEvent)}`
       )
-      // performance.now() counts from the navigation: no driver delay in it
       const ms = await ctx.page.evaluate(async selector => {
         while (performance.now() < 60_000) {
           const el = document.querySelector(selector)
@@ -301,7 +292,6 @@ export const scenarios = [
       ctx.writeRoom = roomIdOf(ctx.page)
     },
     async run(ctx) {
-      // A message of the account, sent from outside the page: its ticks show one tick
       const { event_id: eventId } = await call(
         'PUT',
         `/_matrix/client/v3/rooms/${encodeURIComponent(ctx.writeRoom)}/send/m.room.message/receipt${Date.now()}`,
@@ -313,7 +303,6 @@ export const scenarios = [
         { timeout: 15_000 }
       )
       await ctx.settle(300)
-      // The clock starts as the page asks Synapse for the receipt of the other member
       return timed(
         ctx,
         () =>

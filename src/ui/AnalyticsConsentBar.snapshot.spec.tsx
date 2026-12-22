@@ -18,6 +18,7 @@ import {
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { ACCESSIBLE_THEME } from '@/app/theme'
+import { composerArm } from '@/domain/composerArm'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -26,14 +27,6 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { ChatAppProvider } from './chatAppContext'
-
-/*
- * Need of 2026-11-25 (Clément): the options chosen in Settings ›
- * Personalization before the analytics existed are unknown; product wants
- * « at time T, X browsers have option A ». Each browser tells its options
- * once per ISO week (`settings_snapshot`), only after a yes, anonymously
- * (D805): the week it last told is kept on the device, nothing else.
- */
 
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
@@ -52,7 +45,6 @@ type Sent = Record<string, unknown> & { name: string }
 let isStandalone = false
 
 beforeAll(() => {
-  // jsdom has none; the consent bar measures itself with one
   global.ResizeObserver = class {
     observe = jest.fn()
     unobserve = jest.fn()
@@ -72,7 +64,6 @@ beforeAll(() => {
     configurable: true,
     get: () => CHROME_MAC
   })
-  // The choices of this device, made before the analytics existed
   localStorage.setItem(
     STORAGE_KEYS.display,
     JSON.stringify({
@@ -93,12 +84,19 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 1024
+  })
+  Object.defineProperty(window.screen, 'width', {
+    configurable: true,
+    value: 1440
+  })
   mockPath = '/rooms/!a:hs'
   window.history.pushState({}, '', '/rooms/a')
   isStandalone = false
   localStorage.removeItem(WEEK_KEY)
   localStorage.setItem('mui-mode', 'dark')
-  // A Wednesday: ISO week 48 of 2026. The clock still runs, for the queries
   jest.useFakeTimers({
     now: new Date('2026-11-25T12:00:00Z'),
     advanceTimers: true
@@ -116,9 +114,8 @@ function renderTracked(
   ui: ReactNode = null
 ): { named: (name: string) => Sent[] } {
   const repository = new InMemoryChatRepository({})
-  // The choices kept in the account data, on every device
   repository.autoplay = false
-  repository.composerStyle = 'classic'
+  repository.composerStyle = 'compact'
   repository.autoTranslate = 'translate-french'
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
@@ -153,7 +150,6 @@ function renderTracked(
   return { named }
 }
 
-/** Lets the queries of the account data and of the consent answer. */
 const settle = (): Promise<void> =>
   act(
     () =>
@@ -187,17 +183,18 @@ describe('the weekly settings snapshot', () => {
       grayscale: true,
       bubbleAlign: 'left',
       clock: '24h',
-      // Never stored on this device: the default of D821, off
       popOutCalls: false,
       isAutoplay: false,
-      composerStyle: 'classic',
+      composerStyle: 'compact',
+      composerArm: composerArm('@a:hs'),
       autoTranslate: 'translate-french',
       browser: 'chrome',
       os: 'mac',
       isInstalled: false,
       isEmbedded: false,
-      // Without the session of the accounts on screen, the one of the app
-      accountCount: 1
+      accountCount: 1,
+      viewport: '769-1279',
+      screen: '1280-1679'
     })
   })
 

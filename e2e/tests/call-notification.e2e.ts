@@ -3,14 +3,9 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
-import { signIn } from './flows'
+import { signIn, type Fixtures } from './flows'
 import { createRoom, login } from './rooms'
 
-type Fixtures = Parameters<Parameters<typeof test>[2]>[0]
-
-// The button of the notification of a call (public/push-sw.js): a system
-// notification cannot be clicked from a test, so this test leaves what the
-// click leaves for the page it opens (DECISION.md D578).
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -36,7 +31,6 @@ const clickedAnswer = (
 const HOMESERVER = 'http://127.0.0.1:8008'
 const DECLINE = 'org.matrix.msc4310.rtc.decline'
 
-/** The events of the room, newest first, of the types asked for. */
 async function eventsOf(
   roomId: string,
   types: string[]
@@ -57,13 +51,12 @@ describe('declining a call', () => {
   test(
     'tells the one who rang, from the ring of the page',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const roomId = await createRoom(`Declined ${String(Date.now())}`, 'Hi')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open('/')
-        await signIn(fixtures)
+        await signIn({ app, browser, screen })
         await screen.getByTestId('decline-call').click({ timeout: 60_000 })
         await expect
           .poll(async () => (await eventsOf(roomId, [DECLINE])).length, {
@@ -82,14 +75,13 @@ describe('the button of the notification of a call', () => {
   test(
     'answers the call as the page opens, with no click on the page',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Notified ${stamp}`, 'Call me')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open('/')
-        await signIn(fixtures)
+        await signIn({ app, browser, screen })
         await clickedAnswer(browser, roomId)
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
         await expect(screen.getByTestId('call-stage')).toBeVisible({
@@ -105,14 +97,13 @@ describe('the button of the notification of a call', () => {
   test(
     'a link never answers: the microphone stays closed, the call rings',
     { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Link ${stamp}`, 'Call me')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open('/')
-        await signIn(fixtures)
+        await signIn({ app, browser, screen })
         await app.open(`/rooms/${encodeURIComponent(roomId)}?call=answer`)
         await expect(screen.getByTestId('incoming-call')).toBeVisible({
           timeout: 60_000
@@ -127,12 +118,11 @@ describe('the button of the notification of a call', () => {
   test(
     'leaves the room as it is when the call is over',
     { timeout: 120_000 },
-    async fixtures => {
-      const { app, browser, screen } = fixtures
+    async ({ app, browser, screen }) => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`No call ${stamp}`, 'Nobody calls')
       await app.open('/')
-      await signIn(fixtures)
+      await signIn({ app, browser, screen })
       await clickedAnswer(browser, roomId)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await expect(screen.getByTestId('room-list')).toBeVisible({

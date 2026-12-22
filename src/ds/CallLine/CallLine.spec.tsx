@@ -1,15 +1,4 @@
 /** @jest-environment jsdom */
-// One call is one bubble of the conversation, drawn as a message line
-// (Clément, 2026-11-13): a camera or a phone, a title, a status under it,
-// the time at the right. `ds/CallLine` takes its words from its caller (the
-// words and the duration are those of the language, formatted in `ui/`):
-//   <CallLine isOwn isVideo title status tone time />
-// `tone`: 'error' (Missed, Canceled: red) or 'success' (a duration: green).
-// Every status line has an arrow, whatever the tone: outgoing when the call
-// is the user's own, incoming otherwise (design of Clément, 2026-11-13).
-// Test ids: `call-line` (with `data-own`), `call-line-status`,
-// `call-line-icon-video` | `call-line-icon-audio`, `call-line-arrow` (with
-// `data-direction`: 'out' | 'in').
 import { screen } from '@testing-library/react'
 
 import { Box } from '@linagora/twake-mui'
@@ -103,7 +92,6 @@ describe('CallLine', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  // Design of Clément (D682): the icon alone, no disc behind it
   describe('icon', () => {
     it.each([
       ['call-line-icon-audio', false],
@@ -127,7 +115,6 @@ describe('CallLine', () => {
         )
         const icon = screen.getByTestId(id)
         expect(color(icon)).toBe(color(screen.getByTestId('probe')))
-        // Neither the icon nor any ancestor up to the bubble draws a disc
         for (
           let el: HTMLElement | null = icon;
           el && el !== screen.getByTestId('call-line');
@@ -143,8 +130,6 @@ describe('CallLine', () => {
     )
   })
 
-  // « call_missed » red, « call_received » green, « call_made » (red when
-  // canceled, green when answered)
   describe('status arrow', () => {
     const arrowOf = (props: Partial<CallLineProps>): HTMLElement => {
       render(props)
@@ -193,7 +178,6 @@ describe('CallLine', () => {
     })
   })
 
-  // Same rhythm as the bubbles of the messages around it (D682)
   describe('same layout as MessageBubble', () => {
     const SIDES = [
       'paddingTop',
@@ -210,7 +194,7 @@ describe('CallLine', () => {
 
     const messageBubble = (
       isOwn: boolean,
-      { isFirstOfGroup = false, isDense = false } = {}
+      { isFirstOfGroup = false, isDense = false, isAllLeft = false } = {}
     ): HTMLElement => {
       renderWithTheme(
         <MessageBubble
@@ -221,6 +205,7 @@ describe('CallLine', () => {
           isFirstOfGroup={isFirstOfGroup}
           isLastOfGroup={false}
           isDense={isDense}
+          isAllLeft={isAllLeft}
         />
       )
       return screen.getByTestId('message-bubble')
@@ -245,7 +230,6 @@ describe('CallLine', () => {
       }
     )
 
-    // jsdom has no layout: lengths come as `calc(2 * var(--twake-spacing))`
     const px = (value: string): number => {
       if (value === '' || value === '0') return 0
       const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
@@ -258,8 +242,6 @@ describe('CallLine', () => {
       'own %s: the row has the side padding and the bottom margin of a message row',
       isOwn => {
         const ref = getComputedStyle(rowOf(messageBubble(isOwn)))
-        // Same lengths as drawn: the bubble row says « 16px », the call row
-        // « calc(2 * var(--twake-spacing)) », which is 16 px too
         const expected = [px(ref.paddingLeft), px(ref.paddingRight)]
         document.body.innerHTML = ''
         render({ isOwn, direction: isOwn ? 'out' : 'in' })
@@ -270,9 +252,6 @@ describe('CallLine', () => {
       }
     )
 
-    // A call is a bubble of its own: it never sticks to the message above,
-    // it is spaced as the first message of a group (Clément: « même distance
-    // entre les bulles que les messages »)
     it.each([
       ['', false],
       [' (dense)', true]
@@ -289,7 +268,6 @@ describe('CallLine', () => {
         ).paddingTop
 
         expect(top).toBe(ref)
-        // not the 0.5 / 0.25 of a message inside a group
         const inGroup = messageBubble(false, { isDense })
         expect(top).not.toBe(getComputedStyle(rowOf(inGroup)).paddingTop)
       }
@@ -310,6 +288,79 @@ describe('CallLine', () => {
       expect(px(callRow.paddingLeft) + px(call.marginLeft)).toBe(indent)
     })
 
+    describe('all on the left (flat)', () => {
+      const flatTextIndent = (isOwn: boolean): number => {
+        renderWithTheme(
+          <MessageBubble
+            isOwn={isOwn}
+            author="Alice"
+            content="hello"
+            time="10:31"
+            isFirstOfGroup
+            isLastOfGroup
+            isAllLeft
+          />
+        )
+        const text = screen.getByText('hello')
+        const row = rowOf(text)
+        let left = px(getComputedStyle(row).paddingLeft)
+        for (
+          let el: HTMLElement | null = text;
+          el && el !== row;
+          el = el.parentElement
+        ) {
+          const style = getComputedStyle(el)
+          const siblings = Array.from(el.parentElement?.children ?? [])
+          const parent = getComputedStyle(el.parentElement ?? el)
+          const before =
+            parent.flexDirection === 'column'
+              ? []
+              : siblings.slice(0, siblings.indexOf(el))
+          left += px(style.marginLeft) + px(style.paddingLeft)
+          for (const sibling of before) {
+            left += px(getComputedStyle(sibling).width) + px(parent.gap)
+          }
+        }
+        document.body.innerHTML = ''
+        return left
+      }
+
+      const cardIndent = (isOwn: boolean): number => {
+        render({ isOwn, isFlat: true, direction: isOwn ? 'out' : 'in' })
+        const row = getComputedStyle(rowOf(screen.getByTestId('call-line')))
+        const call = getComputedStyle(screen.getByTestId('call-line'))
+        return px(row.paddingLeft) + px(call.marginLeft)
+      }
+
+      it.each([false, true])('own %s: the call stands on the left', isOwn => {
+        render({ isOwn, isFlat: true, direction: isOwn ? 'out' : 'in' })
+
+        expect(
+          getComputedStyle(rowOf(screen.getByTestId('call-line')))
+            .justifyContent
+        ).toBe('flex-start')
+      })
+
+      it.each([false, true])(
+        'own %s: the left edge of the card is that of the text of a flat message',
+        isOwn => {
+          const expected = flatTextIndent(isOwn)
+
+          expect(expected).toBeGreaterThan(16 + 32)
+          expect(cardIndent(isOwn)).toBe(expected)
+        }
+      )
+    })
+
+    it('with bubbles, an own call has no indent and stands on the right', () => {
+      render({ isOwn: true, isFlat: false, direction: 'out' })
+      const row = getComputedStyle(rowOf(screen.getByTestId('call-line')))
+      const call = getComputedStyle(screen.getByTestId('call-line'))
+
+      expect(row.justifyContent).toBe('flex-end')
+      expect(px(call.marginLeft)).toBe(0)
+    })
+
     it('an own call stands on the right, as own bubbles', () => {
       render({ isOwn: true, direction: 'out' })
 
@@ -320,7 +371,6 @@ describe('CallLine', () => {
   })
 
   describe('thread card slot', () => {
-    // a negative margin, in px or as the spacing variable of the theme
     const PULLED_OUT = /^(-|calc\(-)/
     const slot = (): CSSStyleDeclaration => {
       const parent = screen.getByTestId('thread-card').parentElement
@@ -355,16 +405,16 @@ describe('CallLine', () => {
     const maxWidth = (): string =>
       getComputedStyle(screen.getByTestId('call-line')).maxWidth
 
-    it('flat display lets the card grow to 420 px so the thread button fits on one line', () => {
+    it('flat display lets the card take the whole column up to 420 px, so the title and the thread button hold on one line in a narrow one', () => {
       render({ isFlat: true })
 
-      expect(maxWidth()).toBe('min(75%, 420px)')
+      expect(maxWidth()).toBe('min(100%, 420px)')
     })
 
-    it('keeps the card at 360 px otherwise', () => {
+    it('takes the whole column up to 360 px otherwise', () => {
       render({})
 
-      expect(maxWidth()).toBe('min(75%, 360px)')
+      expect(maxWidth()).toBe('min(100%, 360px)')
     })
   })
 })

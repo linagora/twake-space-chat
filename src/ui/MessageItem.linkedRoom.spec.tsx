@@ -1,15 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-12-03: a link to a ROOM (Twake Chat `/rooms/<id>?via=`, or
-// matrix.to to `!id` or `#alias`) showed as a bare URL. It shows a card of
-// the room, of the family of the card of a linked message (D827): avatar,
-// name, « kind · N members », the topic cut at two lines, and ONE button by
-// reader: Open (in the room list, nothing asked), Join (open room), Ask
-// (on request, then « Request sent »), « Request sent » (already asked), none
-// (« Private room »: the server cannot tell private from missing). In an
-// encrypted room the summary of a room the reader is not in is never asked
-// (D211): « Room link » with « View ». A link with an event keeps its card of
-// a message, which wins; one card per message; the room card wins over the web
-// preview. Written for the need, red until the card exists.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -34,7 +23,6 @@ jest.mock('react-router', () => ({
 }))
 
 const HERE = '!here:twake.test'
-/** A room of the list, and rooms of another server the reader is not in. */
 const KNOWN = '!known:twake.test'
 const CLUB = '!club:other.org'
 const CLUB_ALIAS = '#club:other.org'
@@ -48,7 +36,6 @@ const linkOf = (roomId: string, servers: readonly string[] = via): string =>
 const CLUB_LINK = linkOf(CLUB)
 const CLUB_MATRIX_TO = `https://matrix.to/#/${encodeURIComponent(CLUB)}?via=other.org`
 const CLUB_ALIAS_MATRIX_TO = `https://matrix.to/#/${encodeURIComponent(CLUB_ALIAS)}`
-/** Where a click on the link goes today. */
 const CLUB_TARGET = `/rooms/${encodeURIComponent(CLUB)}?via=other.org`
 const WEB = 'https://example.org/page'
 
@@ -66,20 +53,15 @@ const club = (overrides: Partial<Described> = {}): Described => ({
 })
 
 interface Seed {
-  /** What the homeserver can describe (summary); default: the club. */
   described?: readonly Described[]
-  /** The rooms already asked to join (knock). */
   knocked?: readonly string[]
-  /** Other rooms of the list. */
   listed?: readonly Room[]
   here?: Partial<Room>
   prepare?: (
     repository: InMemoryChatRepository,
     rooms: InMemoryRoomManagement
   ) => void
-  /** Text of further messages rendered in the same page. */
   alsoText?: string
-  /** Where the events of the reader's actions go. */
   analytics?: InMemoryAnalytics
 }
 
@@ -496,7 +478,6 @@ describe('a link to a room the reader is not in', () => {
     ).toBeTruthy()
     expect(rooms.joined).toEqual([])
     expect(mockNavigate).not.toHaveBeenCalled()
-    // An error toast stays until closed
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
     const again = screen.getByRole('button', { name: 'Join' })
     expect((again as HTMLButtonElement).disabled).toBe(false)

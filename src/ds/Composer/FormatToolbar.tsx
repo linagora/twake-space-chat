@@ -1,6 +1,3 @@
-// The formats of the composer (bold, italic, link, quote, code…): the tools
-// « Aa » unfolds to its right in the row under the text, or, in the classic
-// composer, the bar over the text.
 import { type ReactElement } from 'react'
 
 import {
@@ -16,16 +13,13 @@ import { type ScribeBarProps } from './ScribeBar'
 import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { ROW_ICON, rowButtonSx } from './rowButton'
-import { type ComposerLayout } from './types'
 import { type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
 import { hasCommandModifier } from '../commandModifier'
 import { unfolding } from '../motion'
 import { IS_MAC } from '../platform'
 
-/** What the toolbar says; the `formatting` prop of the composer. */
 export interface FormattingLabels {
-  /** Names the toolbar: « Formatting ». */
   label: string
   labelFor: (format: TextFormat) => string
 }
@@ -35,11 +29,7 @@ export type ScribeProps = Omit<
   'isOpen' | 'onToggle' | 'disabled' | 'isBusy' | 'onPick'
 >
 
-// What each layout draws: the 32 px buttons of the row, 20 px icons, the 32 px of the bar
-const LOOK = {
-  new: { button: rowButtonSx, icon: ROW_ICON, divider: 20 },
-  classic: { button: { width: 32, height: 32 }, icon: 20, divider: 20 }
-} as const
+const DIVIDER_HEIGHT = 20
 
 const UNFOLDED_SX = {
   ...unfolding,
@@ -50,7 +40,6 @@ const UNFOLDED_SX = {
 
 const keyName = (code: string): string => code.replace(/^(Key|Digit)/, '')
 
-/** « ⌘ ⌥ ⇧ C » on a Mac, « Ctrl Alt Shift C » elsewhere. */
 function shortcutKeys({ code, shift, alt }: FormatShortcut): string[] {
   return [
     IS_MAC ? '⌘' : 'Ctrl',
@@ -60,7 +49,6 @@ function shortcutKeys({ code, shift, alt }: FormatShortcut): string[] {
   ]
 }
 
-/** As `aria-keyshortcuts` wants it: « Meta+Alt+Shift+C ». */
 const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
   [
     IS_MAC ? 'Meta' : 'Control',
@@ -69,26 +57,14 @@ const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
     keyName(code)
   ].join('+')
 
-/**
- * The formats, unfolded to the right of « Aa » (or, `classic`, in the bar over
- * the text): one tab stop, the arrows move between the buttons. A button
- * keeps the selection of the text while it is clicked (`onMouseDown`), then
- * applies its format to it.
- *
- * Used by: ComposerBar, ClassicToolbar.
- */
 export function FormatToolbar({
   labels,
   formatting,
   disabled,
-  layout = 'new',
   unfoldProps,
   rootSx = UNFOLDED_SX
 }: {
-  /** From `useUnfold`: marks the toolbar while it folds. */
   unfoldProps?: object
-  layout?: ComposerLayout
-  /** The frame of the toolbar; absent: unfolds in a row. */
   rootSx?: SxProps<Theme>
   labels: FormattingLabels
   formatting: Formatting
@@ -97,7 +73,6 @@ export function FormatToolbar({
   const theme = useTheme()
   const palette = theme.vars.palette
   const { shownFormats, activeFormat, setActiveFormat } = formatting
-  const look = LOOK[layout]
   return (
     <Box
       {...unfoldProps}
@@ -107,15 +82,10 @@ export function FormatToolbar({
       data-testid="composer-formatting"
       onKeyDown={event => {
         const step = KEY_STEPS[event.key]
-        // A modified arrow is a shortcut of the page (Settings › Shortcuts)
         if (!step || hasCommandModifier(event)) return
         event.preventDefault()
         const next = step(activeFormat, shownFormats.length)
         setActiveFormat(next)
-        // Found in the toolbar, not kept by a ref: a callback ref on the
-        // child of a Tooltip, new at each render, made the Tooltip set
-        // its state twice per commit, and a screen rendering the
-        // composer ~50 times in a row threw « Maximum update depth »
         event.currentTarget.querySelectorAll('button')[next]?.focus()
       }}
       sx={rootSx}
@@ -132,7 +102,7 @@ export function FormatToolbar({
                 aria-hidden
                 sx={{
                   width: '1px',
-                  height: look.divider,
+                  height: DIVIDER_HEIGHT,
                   flex: 'none',
                   mx: 0.5,
                   backgroundColor: palette.divider
@@ -173,7 +143,6 @@ export function FormatToolbar({
                 data-testid={`format-${each}`}
                 tabIndex={index === activeFormat ? 0 : -1}
                 disabled={disabled}
-                // Keeps the selection of the text while clicking
                 onMouseDown={event => {
                   event.preventDefault()
                 }}
@@ -183,13 +152,9 @@ export function FormatToolbar({
                 onClick={() => {
                   formatting.format(each, 'pointer')
                 }}
-                sx={{ ...look.button, color: 'text.secondary' }}
+                sx={{ ...rowButtonSx, color: 'text.secondary' }}
               >
-                <Glyph
-                  width={look.icon}
-                  height={look.icon}
-                  fill="currentColor"
-                />
+                <Glyph width={ROW_ICON} height={ROW_ICON} fill="currentColor" />
               </IconButton>
             </Tooltip>
           </Box>

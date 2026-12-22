@@ -11,49 +11,33 @@ import {
   formatOfKey,
   type TextFormat
 } from './applyFormat'
-import { type ComposerLayout } from './types'
 
-// The row of the new composer: every format but the lists, a Markdown habit
-// with no button (need of 2026-11-13); the classic bar has them all (D506)
 const SHOWN_FORMATS = FORMATS.filter(
   ({ format }) => format !== 'bullet_list' && format !== 'ordered_list'
 )
 
 export interface Formatting {
   id: string
-  /** The one tool unfolded in the row of the composer, if any. */
   tool: 'scribe' | 'formats' | null
   isScribeBusy: boolean
   toggleScribe: () => void
   toggleFormats: () => void
+  closeTool: () => void
   pickScribe: (prompt: string) => void
   shownFormats: typeof FORMATS
   activeFormat: number
   setActiveFormat: (index: number) => void
-  /**
-   * Applies a format to the selection; `typed` (a format picked after « / »):
-   * the word typed goes, the format applies where it was. Never a link.
-   */
   format: (
     format: TextFormat,
     method: 'pointer' | 'keyboard',
     typed?: { from: number; to: number }
   ) => void
-  /** A shortcut of the toolbar pressed in the text; true: handled. */
   handleShortcut: (event: KeyboardEvent) => boolean
-  /** The link being added or edited in the dialog; null: closed. */
   link: LinkTarget | null
-  /** Writes the link, then the caret goes after it. */
   submitLink: (label: string, url: string) => void
-  /** Closes the dialog, the focus back in the text. */
   closeLink: () => void
 }
 
-/**
- * Where a format applies: the selection, or, for a format picked after « / »,
- * the place of the word typed, in the text without it (`source`). `to` is
- * the end of what a code card replaces.
- */
 function formatRange(
   element: FieldHandle,
   text: string,
@@ -71,12 +55,6 @@ function formatRange(
   }
 }
 
-/**
- * The Scribe's work in progress: `pickScribe` sends the message with the
- * prompt and writes the answer back (`replaceText`) if there is one.
- *
- * Used by: useFormatting.
- */
 function useScribePick(
   scribe:
     | { onPick: (prompt: string, text: string) => Promise<string | null> }
@@ -88,8 +66,6 @@ function useScribePick(
   const pickScribe = (prompt: string): void => {
     if (!scribe) return
     setIsScribeBusy(true)
-    // ponytail: what the user types while the AI works is
-    // replaced too; compare the text if they complain
     void scribe
       .onPick(prompt, message)
       .then(answer => {
@@ -104,12 +80,6 @@ function useScribePick(
   return { isScribeBusy, pickScribe }
 }
 
-/**
- * The link dialog: the link being added or edited (null: closed), and what
- * writing it or closing it does to the text and the focus.
- *
- * Used by: useFormatting.
- */
 function useLinkDialog(
   input: { readonly current: FieldHandle | null },
   text: string,
@@ -146,14 +116,7 @@ function useLinkDialog(
   return { link, setLink, closeLink, submitLink }
 }
 
-/**
- * The state of the formatting toolbar and the Scribe in it, and what a
- * format does to the text. `changeText` and `openCard` write it; `onFormat`
- * hears each format applied; `scribe.onPick` answers the text that replaces
- * the message (`replaceText`), if any.
- */
 export function useFormatting({
-  layout = 'new',
   onFormat,
   scribe,
   text,
@@ -163,7 +126,6 @@ export function useFormatting({
   openCard,
   replaceText
 }: {
-  layout?: ComposerLayout
   onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
   scribe?: { onPick: (prompt: string, text: string) => Promise<string | null> }
   text: string
@@ -174,7 +136,6 @@ export function useFormatting({
   replaceText: (next: string) => void
 }): Formatting {
   const id = useId()
-  // Only one tool is unfolded at a time: opening one folds the other
   const [tool, setTool] = useState<'scribe' | 'formats' | null>(null)
   const toggleTool = (chosen: 'scribe' | 'formats'): void => {
     setTool(tool === chosen ? null : chosen)
@@ -184,7 +145,6 @@ export function useFormatting({
     message,
     replaceText
   )
-  // The toolbar is one tab stop; the arrows move between its buttons
   const [activeFormat, setActiveFormat] = useState(0)
 
   const { link, setLink, closeLink, submitLink } = useLinkDialog(
@@ -234,15 +194,17 @@ export function useFormatting({
     toggleFormats: (): void => {
       toggleTool('formats')
     },
+    closeTool: (): void => {
+      setTool(null)
+    },
     pickScribe,
-    shownFormats: layout === 'classic' ? FORMATS : SHOWN_FORMATS,
+    shownFormats: SHOWN_FORMATS,
     activeFormat,
     setActiveFormat,
     format,
     link,
     submitLink,
     closeLink,
-    /** A shortcut of the toolbar pressed in the text; true: handled. */
     handleShortcut: (event: KeyboardEvent): boolean => {
       const shortcut = formatOfKey(event, IS_MAC)
       if (!shortcut) return false

@@ -1,5 +1,3 @@
-// « All on the left »: a picture going up stands where its message will land
-// (Clément, 2026-12-04), so it does not jump sideways once sent.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,13 +12,15 @@ afterEach(async ({ browser }) => {
 const UPLOAD = '**/_matrix/media/*/upload*'
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('with all bubbles on the left, a picture going up stands at the left edge of the sent one', async fixtures => {
-  const { browser, screen, app } = fixtures
+test('with all bubbles on the left, a picture going up stands at the left edge of the sent one', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `All left upload ${String(Date.now())}`
   await createRoom(name, 'Hello')
-  // The client in the page, as where there is no shared worker (D19)
   await browser.addInitScript('delete window.SharedWorker')
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
@@ -29,9 +29,8 @@ test('with all bubbles on the left, a picture going up stands at the left edge o
     return true
   })
   await app.open('/')
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
 
-  // The server holds the upload until released
   let release = () => {}
   const held = new Promise<void>(resolve => {
     release = resolve

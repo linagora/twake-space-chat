@@ -2,15 +2,8 @@ import type { MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 
-/*
- * The automatic translation by the Scribe (2026-11-09), kept in the account
- * data `app.twake.chat.auto_translate` as `{ enabled, prompt }`: off unless
- * the user turned it on, on every device of the account.
- */
-
 const TYPE = 'app.twake.chat.auto_translate'
 
-/** A client whose account data is `stored`, and which writes there. */
 const clientWith = (
   stored: Record<string, unknown>,
   setAccountData: jest.Mock = jest.fn((type: string, content: unknown) => {

@@ -9,16 +9,9 @@ import { type TwakeServices } from '@/domain/twakeServices'
 import { InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 
 import { type AppConfig } from './config'
-import { wireChatApp } from './wireChatApp'
+import { wireChatApp, type WireOptions } from './wireChatApp'
 
-// The Twake SSO (openid-client, ESM) is not what this spec exercises
 jest.mock('./twakeSso', () => ({ twakeSsoOf: () => null }))
-
-/*
- * Need of 2026-11-18 (Clément, option b of D40): the errors go to Sentry with
- * no consent; the consent covers the usage measurement alone. A deployment
- * with a DSN and no analytics endpoint asks nothing.
- */
 
 const config = {
   homeserverUrl: 'https://hs.test',
@@ -28,7 +21,6 @@ const config = {
     environment: 'test',
     isFeedbackEnabled: false
   },
-  // What readConfig gives without CALLS_ENABLED nor SCRIBE_ENABLED
   isCallsEnabled: true,
   isScribeEnabled: true
 } as Partial<AppConfig>
@@ -49,7 +41,8 @@ function wire(
   appConfig: Partial<AppConfig>,
   twakeServices: Partial<TwakeServices> = {},
   workplace: WorkplaceStack | null = null,
-  isScribeOffered = true
+  isScribeOffered = true,
+  sso: WireOptions['sso'] = null
 ): ReturnType<typeof wireChatApp>['app'] {
   const { app } = wireChatApp(
     { ...config, ...appConfig } as AppConfig,
@@ -62,6 +55,7 @@ function wire(
     { ...services, ...twakeServices } as TwakeServices,
     {
       workplace,
+      sso,
       sideServiceOpenId: new OpenIdFetch(() =>
         Promise.resolve({
           access_token: 'o',
@@ -78,8 +72,6 @@ function wire(
   return app
 }
 
-// Ad blockers (EasyList) refuse any `/analytics/event…` request: the side
-// service takes the events at `/activity/events`
 describe('where the usage events are sent', () => {
   const fetchMock = jest.fn<
     ReturnType<typeof fetch>,
@@ -147,7 +139,6 @@ describe('the consent of a deployment', () => {
   })
 })
 
-// ToM-Private#13: the stack of the workplace sends « Create a task » to Tasks
 describe('the form of Twake Tasks', () => {
   it('is served by the stack of the workplace', () => {
     const workplace = new WorkplaceStack(
@@ -164,7 +155,6 @@ describe('the form of Twake Tasks', () => {
   })
 })
 
-// Twake Docs: CREATE and OPEN, with the stack of the workplace and its address
 describe('Twake Docs', () => {
   const workplace = new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
 
@@ -183,7 +173,6 @@ describe('Twake Docs', () => {
   })
 })
 
-// On unless the deployment turns them off, whatever the well-known names
 describe('the calls', () => {
   it('are on by default', () => {
     expect(wire({}).calls.callControls).not.toBeNull()
@@ -218,5 +207,77 @@ describe('the Scribe', () => {
 
     expect(app.scribe).toBeNull()
     expect(app.drivePicker).not.toBeNull()
+  })
+})
+
+describe('the bots without a session of the Twake SSO', () => {
+  const fetchMock = jest.fn<
+    ReturnType<typeof fetch>,
+    Parameters<typeof fetch>
+  >()
+  beforeEach(() => {
+    fetchMock.mockReset()
+    global.fetch = fetchMock
+  })
+
+  const signedOut = (): NonNullable<WireOptions['sso']> & {
+    startLoginSilently: jest.Mock
+  } => ({
+    getAuthorizationHeader: () => Promise.resolve(null),
+    startLoginSilently: jest.fn(() =>
+      Promise.reject(new Error('login_required'))
+    )
+  })
+
+  it('asks the hidden frame once, then answers signin_required without a request', async () => {
+    const sso = signedOut()
+    const app = wire(
+      {},
+      { sideServiceUrl: 'https://side.test' },
+      null,
+      true,
+      sso
+    )
+
+    expect(await app.bots?.list()).toEqual({
+      ok: false,
+      error: 'signin_required'
+    })
+    expect(await app.bots?.list()).toEqual({
+      ok: false,
+      error: 'signin_required'
+    })
+
+    expect(sso.startLoginSilently).toHaveBeenCalledTimes(1)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('calls the side service with the token the hidden frame gave', async () => {
+    let token: string | null = null
+    const sso = {
+      getAuthorizationHeader: () => Promise.resolve(token),
+      startLoginSilently: () => {
+        token = 'Bearer from-frame'
+        return Promise.resolve()
+      }
+    }
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve([])
+    } as Response)
+    const app = wire(
+      {},
+      { sideServiceUrl: 'https://side.test' },
+      null,
+      true,
+      sso
+    )
+
+    expect(await app.bots?.list()).toEqual({ ok: true, bots: [] })
+
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(url).toBe('https://side.test/bots')
+    expect(init?.headers).toMatchObject({ authorization: 'Bearer from-frame' })
   })
 })

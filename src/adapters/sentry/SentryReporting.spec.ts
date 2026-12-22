@@ -129,6 +129,41 @@ describe('startSentry', () => {
     expect(sent).not.toHaveProperty('user')
   })
 
+  describe('an unhandled rejection of an account the worker no longer runs', () => {
+    const rejection = (message: string): object => ({
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value: message,
+            mechanism: { type: 'onunhandledrejection', handled: false }
+          }
+        ]
+      }
+    })
+    const beforeSend = (): ((event: object) => object | null) => {
+      startSentry(options)
+      return jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+        event: object
+      ) => object | null
+    }
+
+    it('is not sent as an event: the page reloads', () => {
+      expect(beforeSend()(rejection('account_not_running'))).toBeNull()
+    })
+
+    it('is sent when the message only starts with it', () => {
+      expect(
+        beforeSend()(rejection('account_not_running: more'))
+      ).not.toBeNull()
+    })
+
+    it('is sent for any other error, an unknown rpc port included', () => {
+      expect(beforeSend()(rejection('rpc: no rooms.list'))).not.toBeNull()
+      expect(beforeSend()(rejection('something else'))).not.toBeNull()
+    })
+  })
+
   it('sends no Matrix id nor token from the messages, breadcrumbs and headers of an error', () => {
     startSentry(options)
     const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
@@ -272,8 +307,6 @@ describe('report of an error met out of the page', () => {
     )
   })
 
-  // Sentry ng #363: one « Error sending event » issue for a refused reaction,
-  // message or redaction alike said nothing of which send failed.
   const refusedSend = {
     errcode: 'M_FORBIDDEN',
     httpStatus: 403,
@@ -321,9 +354,6 @@ describe('report of an error met out of the page', () => {
     ])
   })
 
-  // chat-ng, 2026-11-21: the browser closed the keys store under the worker,
-  // a full disk suspected. The storage left reads on the issue as a tag; it
-  // never splits the closures into one issue per class.
   it('tags how much storage was left when the keys store closed', () => {
     const { tags } = sent({ storageLeft: 'under_1g' })
 
@@ -355,9 +385,6 @@ describe('report of an error met out of the page', () => {
   })
 })
 
-// chat-ng, 2026-11-21: the page reloads when the browser closed the keys
-// store (D781); the report of the closure must have left before. The page
-// asks Sentry to send what it holds and waits for it.
 describe('a warning of the SDK', () => {
   beforeEach(() => {
     jest.mocked(addBreadcrumb).mockClear()
@@ -395,7 +422,6 @@ describe('a warning of the SDK', () => {
 })
 
 describe('asked to send what it holds', () => {
-  // Not written yet: read by its name, so that the older cases still compile
   const flushOf = (
     started: ReturnType<typeof startSentry>
   ): ((timeoutMs: number) => Promise<boolean>) => {

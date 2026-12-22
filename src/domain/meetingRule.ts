@@ -1,9 +1,7 @@
 import { MAX_RULE_LENGTH } from './meetingRecurrenceContent'
 
 export interface ByDay {
-  /** 0 for every one; 2 the second, -1 the last. */
   ordinal: number
-  /** Monday is 0. */
   weekday: number
 }
 
@@ -11,7 +9,6 @@ export interface Rule {
   freq: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
   interval: number
   count: number | null
-  /** As written: `YYYYMMDD`, `YYYYMMDDTHHMMSS`, with a `Z` or not. */
   until: string | null
   weekStart: number
   byMonth: number[]
@@ -68,12 +65,6 @@ function with_<K extends keyof Rule>(key: K, value: Rule[K] | null): Part {
   return value === null ? null : { [key]: value }
 }
 
-/**
- * The rule as a value, null for text that is not one, a part this does not
- * know or support (an hour, a week number, a day of the year, a frequency
- * under a day) or parts that contradict each other: such a meeting is read as
- * its first occurrence alone, never at a wrong date.
- */
 export function parseRule(text: string): Rule | null {
   if (text.length > MAX_RULE_LENGTH) return null
   const rule = {
@@ -96,7 +87,6 @@ export function parseRule(text: string): Rule | null {
   return isCoherent(rule, seen) ? rule : null
 }
 
-/** One `KEY=value` part, null if unknown, repeated or malformed. */
 function readPart(part: string, seen: Set<string>): Part {
   const [key = '', value, ...rest] = part.split('=')
   if (!Object.hasOwn(SETTERS, key) || value === undefined) return null

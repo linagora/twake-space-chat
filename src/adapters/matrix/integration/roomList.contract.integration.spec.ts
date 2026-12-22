@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { describeRoomListContract } from '@/application/ports/contracts/RoomList.contract'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
@@ -26,7 +25,6 @@ describe('MatrixRoomList', () => {
         }
       ]
     })
-    // The sync brings it with a delay
     const mentionId = await waitFor(async () => {
       const state = await me.chat.roomList.fetchRoomReadState(roomId)
       const messages = await me.chat.timelines.fetchRoomMessages(roomId)

@@ -10,20 +10,25 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the assistant shows what it does, sends a first request, and keeps its card above the messages', async fixtures => {
-  const { screen, browser } = fixtures
-  // A new user plays the assistant of alice: its conversation is new, empty
+test('the assistant shows what it does, sends a first request, and keeps its card above the messages', async ({
+  app,
+  browser,
+  screen
+}) => {
   const { roomId, strangerId } = await aliceDirectRoomWithStranger()
-  await answerAsAssistant(fixtures, {
-    userId: strangerId,
-    deviceId: 'ASSISTANT',
-    masterKey: 'none'
-  })
-  await signIn(fixtures)
+  await answerAsAssistant(
+    { browser },
+    {
+      userId: strangerId,
+      deviceId: 'ASSISTANT',
+      masterKey: 'none'
+    }
+  )
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000
   })
-  await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
   const card = screen.getByTestId('empty-conversation')
   await expect(card).toContainText('Your assistant is ready', {
@@ -34,13 +39,11 @@ test('the assistant shows what it does, sends a first request, and keeps its car
   await expect(prompts.getByRole('button')).toHaveCount(5)
   await expectNoAxeViolations(browser)
 
-  // A press sends the request as the user would type it
   await prompts.getByRole('button', { name: 'What it can access' }).click()
   await expect(screen.getByTestId('timeline')).toContainText(
     'What can you access?',
     { timeout: 30_000 }
   )
-  // The card stays at the top, the message under it
   await expect(card).toBeVisible()
   await expect(prompts.getByRole('button')).toHaveCount(5)
   await expectNoAxeViolations(browser)

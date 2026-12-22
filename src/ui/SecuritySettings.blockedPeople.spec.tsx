@@ -15,9 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SecuritySettings } from './SecuritySettings'
 import { ChatAppProvider } from './chatAppContext'
 
-// Need of 2026-11-19 (feedback batch, lot B): in Settings > Security and
-// devices, each blocked person shows as an item of the contact list: avatar,
-// name, Matrix id, and the « Unblock user » button. Only the id text showed.
 const BOB = {
   userId: '@bob:localhost',
   displayName: 'Bob Martin',
@@ -75,7 +72,6 @@ describe('SecuritySettings, the blocked people', () => {
     setup([BOB.userId])
 
     const person = await firstPerson()
-    // The avatar of a person is an image-like element named after them
     expect(person.querySelector('[class*="MuiAvatar"]')).not.toBeNull()
   })
 
@@ -107,7 +103,6 @@ describe('SecuritySettings, the blocked people', () => {
     ).toBeTruthy()
   })
 
-  // Audit of 2026-11-19: the name falls back on the id, which then showed twice
   it('shows the id once for a person the directory does not know', async () => {
     setup(['@ghost:localhost'])
 
@@ -115,7 +110,6 @@ describe('SecuritySettings, the blocked people', () => {
     expect(within(person).getAllByText('@ghost:localhost')).toHaveLength(1)
   })
 
-  // The old title attribute is gone: a long id must wrap, not be cut
   it('wraps a very long id instead of cutting it with an ellipsis', async () => {
     const id = `@${'a'.repeat(80)}:localhost`
     setup([id])

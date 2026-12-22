@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Saved messages live in the Activity view under « Saved » (D59, D318), and
-// nobody found them (Bob, 2026-11-09): a save that succeeds says so in a
-// toast whose « View » opens the Activity with « Saved » chosen. Removing
-// from saved shows no toast; a failure keeps the failure report. Inside
-// Twake Space there is no Activity (no room list, no bell): no « View ».
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -20,8 +15,6 @@ import { chatKeys } from './queries'
 import { useMessageActions } from './useMessageActions'
 import en from '../locales/en.json'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS: the
-// location is a variable, set from what the toast navigates to
 interface FakeLocation {
   pathname: string
   search: string
@@ -43,7 +36,6 @@ jest.mock('react-router', () => ({
 const ROOM = '!r'
 const MESSAGE = aMessage({ id: '$m', text: 'Keep this one', senderName: 'Ann' })
 let savedList: SavedMessage[] = []
-// Plain functions: `resetMocks` of the Jest config empties every jest.fn
 const mockApp = {
   scribe: null,
   tracking: { trackUiAction: jest.fn() },
@@ -68,7 +60,6 @@ const mockApp = {
     fetchPermissions: () => Promise.resolve({ canRedact: false }),
     markRoomAsRead: () => Promise.resolve({ ok: true })
   },
-  // Not null: a deployment with calls (D855)
   calls: { callControls: {} }
 }
 jest.mock('./chatAppContext', () => ({
@@ -86,7 +77,6 @@ jest.mock('./displayPreferences', () => ({
 
 const report = jest.fn()
 
-/** One message of the room, its « Save » / « Remove from saved » entry. */
 function Room(): ReactElement {
   const { actionsFor, dialog } = useMessageActions(
     ROOM,
@@ -123,7 +113,6 @@ function renderInI18n(ui: ReactElement): ReturnType<typeof renderWithTheme> {
   )
 }
 
-/** The room open at `path`, the message saved or not yet. */
 function renderRoom(
   path: string,
   isSaved = false
@@ -142,7 +131,6 @@ function renderRoom(
       ]
     : []
   client.setQueryData(chatKeys.saved('account'), savedList)
-  // The app mounts its one toast host beside the screens (D636)
   return renderInI18n(withToasts(<Room />))
 }
 
@@ -153,7 +141,6 @@ async function clickSave(label: string): Promise<void> {
   })
 }
 
-/** Where the last navigation went, as the router would then show it. */
 function locationNavigatedTo(): FakeLocation {
   const [to, options] = mockNavigate.mock.lastCall as [
     string | { pathname?: string; search?: string; hash?: string },
@@ -217,11 +204,9 @@ describe('the toast of a saved message (Bob, 2026-11-09)', () => {
     await clickSave('Save')
     fireEvent.click(await screen.findByRole('button', { name: 'View' }))
 
-    // The route of the bell with a room open (D285, D654)
     const next = locationNavigatedTo()
     expect(next.pathname).toBe(`/rooms/${ROOM}/activity`)
 
-    // The router shows the Activity at that address
     unmount()
     mockLocation = next
     renderInI18n(<ActivityScreen />)
@@ -235,7 +220,6 @@ describe('the toast of a saved message (Bob, 2026-11-09)', () => {
     })
   })
 
-  // A thread window stays open across navigation (D3), here over Settings
   it('« View » opens the Activity of the list without a room open', async () => {
     renderRoom('/settings')
     await clickSave('Save')

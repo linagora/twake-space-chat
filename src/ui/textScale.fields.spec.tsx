@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-12-03 (Emil audit, mobile-native §4, D635): iOS zooms the page
-// into a field whose text is under 16 px and does not zoom back out. The
-// « small » text size of the settings (D261) makes every size of the theme
-// 0.9 times: a field typed in under a finger fell to 14.4 px. On a touch
-// screen what is typed in a form field is 16 px at least, whatever the text
-// size; with a mouse the size of the settings is kept.
 import { screen } from '@testing-library/react'
 
 import { MenuItem, Select, TextField } from '@linagora/twake-mui'

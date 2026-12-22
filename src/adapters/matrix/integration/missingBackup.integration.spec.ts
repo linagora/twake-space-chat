@@ -1,4 +1,3 @@
-// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient } from 'matrix-js-sdk'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -49,8 +48,6 @@ describe('an account with a secret storage but no key backup', () => {
     devices.push(first.chat)
     const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(`Recovery setup failed: ${setUp.error}`)
-    // What another client leaves: the identity in the secret storage, no
-    // backup on the server and no backup key in the storage
     const crypto = first.chat.client.getCrypto()
     const backup = await crypto?.getKeyBackupInfo()
     if (backup?.version) await crypto?.deleteKeyBackupVersion(backup.version)

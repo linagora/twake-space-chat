@@ -1,8 +1,3 @@
-// TWAKE_TASKS_URL (ToM-Private#13), at the start of the container: the app
-// reads it from /.env.js, and the Content-Security-Policy lets the page of
-// Twake Tasks be framed, where the stack sends the intent « Create a task »:
-// on the main page and, inside Twake Space, on /embed/ (as Calendar, D672).
-// The script runs for real, its paths moved to a temporary folder.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

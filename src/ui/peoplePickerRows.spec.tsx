@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// What « Add members » says of the room and of each person (asked by Clément,
-// 2026-12-02): the room under the title, the short id of the own server, the
-// whole one and « External » for another, who is already in the room, and how
-// to invite somebody the search does not find. Driven from the members of the
-// room, where the user opens it.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
@@ -32,7 +27,6 @@ jest.mock('react-router', () => ({
 }))
 
 const ROOM = '!room:localhost'
-// The user of `renderInChatApp`, on the server « localhost »
 const ME = '@a:localhost'
 const ANN: Contact = {
   ...aPerson('@ann:localhost', 'Ann'),
@@ -42,11 +36,8 @@ const NORA: Contact = {
   ...aPerson('@nora:partner.example', 'Nora'),
   emails: ['nora@partner.example']
 }
-/** In the room, and a contact. */
 const BOB = aPerson('@bob:localhost', 'Bob')
-/** Invited to the room, and a contact. */
 const IVAN = aPerson('@ivan:localhost', 'Ivan')
-/** In the room, in no contact of the user. */
 const ZOE = aPerson('@zoe:localhost', 'Zoe')
 
 const aMember = (
@@ -66,7 +57,6 @@ const aMember = (
   ...overrides
 })
 
-// Three joined, one invited: « 3 members », as in the header of the room
 const IN_ROOM = [
   aMember(aPerson(ME, 'Me'), { powerLevel: 100, role: 'admin' }),
   aMember(BOB),
@@ -126,7 +116,6 @@ async function showAddMembers(
   options: Parameters<typeof show>[1] = {}
 ): Promise<InMemoryRoomManagement> {
   const management = show(<RoomMembers roomId={ROOM} />, options)
-  // The members are read: the dialog knows who is in the room
   await waitFor(() => {
     expect(screen.getAllByTestId('member')).toHaveLength(IN_ROOM.length)
   })
@@ -267,7 +256,6 @@ describe('the rows of « Add members »', () => {
   it('keep the whole id at hand, and invite it', async () => {
     const management = await showAddMembers()
     const row = await findRow('add-member', 'Ann')
-    // On hover, for a screen reader…: wherever the row gives it
     expect(row.outerHTML).toContain('@ann:localhost')
 
     fireEvent.click(row)
@@ -320,7 +308,6 @@ describe('who is already in the room, in « Add members »', () => {
       expect(within(row).getByText(label)).toBeTruthy()
       expect(isDisabled(row)).toBe(true)
 
-      // Not pickable
       fireEvent.click(row)
       expect(screen.queryAllByTestId('add-member-picked-person')).toEqual([])
       expect(
@@ -367,8 +354,6 @@ describe('a search of « Add members » that finds nobody', () => {
   })
 })
 
-// Who « Add members » lists, from the dialog itself (the other callers hand it
-// the same props): the room, its space, the people already checked.
 const SPACE = '!space:localhost'
 const SAM = aPerson('@sam:localhost', 'Sam')
 const SPACE_MEMBERS = [
@@ -433,7 +418,6 @@ const listed = (name: string): boolean =>
 
 const KIM = '@kim:localhost'
 
-/** Types a whole id, ticks the row it offers, empties the search. */
 async function pickTyped(): Promise<void> {
   await screen.findAllByTestId('add-member-option')
   search(KIM)
@@ -539,7 +523,6 @@ describe('the members of the space, in « Add members » of a room in it', () =>
     await findRow('add-member', 'Sam')
     expect(listed('Ivy')).toBe(false)
     expect(listed('Botty')).toBe(false)
-    // In the room already
     expect(listed('Bob')).toBe(false)
   })
 

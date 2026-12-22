@@ -53,7 +53,6 @@ const TEXT_SIZES: readonly TextSize[] = ['small', 'normal', 'large']
 
 const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
 
-// Each language in its own name, as language pickers show them
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   en: 'English',
   fr: 'Français',
@@ -64,7 +63,6 @@ const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   vi: 'Tiếng Việt'
 }
 
-/** A yes or no choice of this device, tracked as the others. */
 function PreferenceSwitch({
   setting,
   preference,
@@ -108,11 +106,6 @@ function PreferenceSwitch({
   )
 }
 
-/**
- * « Autoplay animated images »: off, an animated image shows its first frame
- * until opened. Saved in the account data through
- * `app.notifications.saveAutoplay`, then the autoplay query is read again.
- */
 function AutoplaySwitch(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -145,7 +138,6 @@ function AutoplaySwitch(): ReactElement {
   )
 }
 
-/** The link to the page of the common settings, where shared choices change. */
 function CommonSettingsLink(): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -179,14 +171,11 @@ export function AppearanceSettings(): ReactElement {
   return (
     <>
       <SettingsSection title={t('display.language')}>
-        {/* The language of the common settings wins (D67): changed there only */}
         {sharedLanguage && (
           <SettingHelper data-testid="language-shared">
             {t('display.languageShared')} <CommonSettingsLink />
           </SettingHelper>
         )}
-        {/* As wide as its choice, not the whole pane; its icon in blue at
-            the right, out of the field (D505) */}
         <Stack align="start">
           <Stack direction="row" gap={1} align="center">
             <TextField
@@ -196,14 +185,11 @@ export function AppearanceSettings(): ReactElement {
               disabled={Boolean(sharedLanguage)}
               slotProps={{
                 htmlInput: { 'data-testid': 'language' },
-                // The section title is the label: no second one in the field
                 select: {
                   SelectDisplayProps: {
                     'aria-label': t('display.language'),
-                    // The field the user presses; `language` is its hidden input
                     'data-testid': 'language-select'
                   } as object,
-                  // The name alone: the icon of the menu item stays out
                   renderValue: value =>
                     value === 'auto'
                       ? t('display.languageAuto')
@@ -253,12 +239,10 @@ export function AppearanceSettings(): ReactElement {
           </Stack>
         </Stack>
       </SettingsSection>
-      {/* Under the translation of messages, or alone without a Scribe */}
       <AutoTranslateSetting>
         <AutoplaySwitch />
       </AutoTranslateSetting>
       <SettingsSection title={t('personalize.theme')}>
-        {/* The theme of the common settings wins (D38): changed there only */}
         {themeMode.shared && (
           <SettingHelper data-testid="theme-shared">
             {t('theme.shared')} <CommonSettingsLink />
@@ -286,7 +270,6 @@ export function AppearanceSettings(): ReactElement {
         />
       </SettingsSection>
       <SettingsSection title={t('display.density')}>
-        {/* The room list as each choice draws it, side by side */}
         <OptionCards
           label={t('display.density')}
           value={display.density}
@@ -313,7 +296,6 @@ export function AppearanceSettings(): ReactElement {
           }}
         />
       </SettingsSection>
-      {/* The room list: by kind under titles, or by last activity */}
       <SettingsSection title={t('personalize.order')}>
         <OptionCards
           label={t('personalize.order')}
@@ -341,7 +323,6 @@ export function AppearanceSettings(): ReactElement {
           }}
         />
       </SettingsSection>
-      {/* Chosen with the theme: not while the common settings decide (D261) */}
       {!themeMode.shared && (
         <SettingsSection title={t('display.wallpaper')}>
           <ProfileChoices
@@ -373,8 +354,6 @@ export function AppearanceSettings(): ReactElement {
       <SettingsSection title={t('display.markdownPreview')}>
         <MarkdownPreviewCards />
       </SettingsSection>
-      {/* A browser without the window could do nothing with it (Firefox,
-          Safari); inside Twake Space a call never leaves the frame (D618) */}
       {canPopOutCall() && !isEmbedded() && (
         <SettingsSection title={t('display.calls')}>
           <PreferenceSwitch

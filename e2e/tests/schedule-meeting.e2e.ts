@@ -1,16 +1,8 @@
-// « Schedule a meeting » in the « + » of the composer (D672): the form of
-// Twake Calendar for a new event, a cozy-stack intent (`CREATE
-// io.cozy.calendar.events`, data `{ attendees }`) shown in a dialog of Chat,
-// as the composer of Twake Mail (D65); the other members invited, and the
-// room told of the meeting once created. The stack of the workplace and the
-// page of Calendar that serves the intent are stubs (`routeTwakeServices`),
-// which speak cozy-interapp as the real ones do (README of
-// twake-calendar-frontend, « Cozy-stack intents »).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, type Fixtures } from './flows'
 import { bobReads, bobReadsLastContent, createRoom } from './rooms'
 import { INTENT, routeTwakeServices } from './twakeServices'
 
@@ -18,18 +10,9 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// TWAKE_CALENDAR_URL: the `.env.js` of `routeTwakeServices` takes the place
-// of the one of e2e.config.ts, so it is given again here
 const CALENDAR = 'https://calendar.twake.test'
 const ENV = [`window.TWAKE_CALENDAR_URL = '${CALENDAR}'`]
 
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
-
-/**
- * The form of Calendar served for the intent: takes the attendees, shows
- * them in its heading, draws its own close (« Cancel ») and « Save », which
- * gives back `event`. Its `hideCross` hides the close button of Chat.
- */
 const calendarForm = (event: Record<string, unknown>): string =>
   `<!doctype html><html lang="en"><title>Twake Calendar</title><body><main><script>
 let started = false
@@ -55,10 +38,6 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-/**
- * Calendar that cannot serve the intent (its session ended): it throws to
- * its client, as twake-calendar-frontend does once it knows it.
- */
 const CALENDAR_FAILS = `<!doctype html><html lang="en"><title>Twake Calendar</title><body><main><script>
 window.addEventListener('message', event => {
   const data = event.data
@@ -71,28 +50,20 @@ window.addEventListener('message', event => {
 parent.postMessage({ type: '${INTENT}:ready' }, '*')
 </script></main></body></html>`
 
-// ToM is on another origin and takes a bearer: it answers the CORS preflight
 const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type',
   'access-control-allow-methods': 'GET, POST, PUT, DELETE'
 }
 
-/**
- * The address book of ToM, in its own shape (`{ contacts: [{ mxid, cn, mail }] }`):
- * Bob and his address, or an error status for an outage. The ToM of the stack
- * runs without its additional features, so its own book has no address for
- * Bob (2026-11-08): the test does not depend on it.
- */
 async function stubAddressBook(
-  { browser }: Fixtures,
+  { browser }: Pick<Fixtures, 'browser'>,
   status = 200
 ): Promise<void> {
   await browser.route('**/_twake/addressbook**', route => {
     const { method, url } = route.request
     if (method === 'OPTIONS')
       return route.fulfill({ status: 204, headers: cors })
-    // The whole book only: the own contacts and the writes go to ToM
     if (method !== 'GET' || url.includes('personal=true'))
       return route.continue()
     return route.fulfill({
@@ -110,10 +81,9 @@ async function stubAddressBook(
   })
 }
 
-/** Keeps where each tab goes, without leaving for a server that does not exist. */
 async function stubTabs({
   browser
-}: Fixtures): Promise<() => Promise<string[]>> {
+}: Pick<Fixtures, 'browser'>): Promise<() => Promise<string[]>> {
   await browser.evaluate(() => {
     const opened: string[] = []
     const tab = {
@@ -141,18 +111,26 @@ async function stubTabs({
     )
 }
 
-/** « Schedule a meeting », from the « + » of the composer. */
-async function scheduleMeeting({ screen }: Fixtures): Promise<void> {
+async function scheduleMeeting({
+  screen
+}: Pick<Fixtures, 'screen'>): Promise<void> {
   await screen.getByTestId('composer-attach').click()
-  await screen.getByRole('menuitem', { name: 'Schedule a meeting' }).click()
+  const meeting = screen.getByTestId('composer-meeting')
+  await expect(meeting).toContainText('Schedule a meeting')
+  await expect(meeting).toContainText(
+    'Calendar • Invite participants to an event'
+  )
+  await meeting.click()
 }
 
-/** The form of Calendar, in the dialog of Chat. */
-const calendarIn = ({ browser }: Fixtures) =>
+const calendarIn = ({ browser }: Pick<Fixtures, 'browser'>) =>
   browser.frameLocator('[data-testid="meeting-picker"] iframe')
 
-test('a user schedules a meeting from the composer, in the form of Twake Calendar, the room told of it', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user schedules a meeting from the composer, in the form of Twake Calendar, the room told of it', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const title = `Review ${stamp}`
   const services = await routeTwakeServices(
@@ -166,7 +144,6 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
       timeZone: 'Europe/Paris',
       videoConferenceUrl: `https://meet.twake.test/${stamp}`,
       url: `${CALENDAR}/events/uid-${stamp}`,
-      // Every attendee, the organizer too (meeting card v2, 2026-11-20)
       attendees: [
         { email: 'alice@twake.test', name: 'Alice' },
         { email: 'bob@twake.test', name: null }
@@ -175,14 +152,13 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
     ENV
   )
   const roomId = await createRoom(`Meeting ${stamp}`, 'Shall we meet?')
-  await stubAddressBook(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Meeting ${stamp}`)
+  await stubAddressBook({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Meeting ${stamp}`)
 
-  await scheduleMeeting(fixtures)
+  await scheduleMeeting({ screen })
 
-  // The stack sends the intent to Calendar, Bob invited by his address
-  const calendar = calendarIn(fixtures)
+  const calendar = calendarIn({ browser })
   await expect(
     calendar.getByRole('heading', { name: 'New event with bob@twake.test' })
   ).toBeVisible({ timeout: 30_000 })
@@ -191,8 +167,6 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
       attributes: { action: 'CREATE', type: 'io.cozy.calendar.events' }
     }
   })
-  // Calendar shows its form: Escape does not drop what is being written,
-  // and its own close takes the place of the one of Chat
   const dialog = screen.getByRole('dialog', { name: 'Schedule a meeting' })
   await browser.keyboard.press('Escape')
   await expect(dialog).toBeVisible()
@@ -200,20 +174,15 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
 
   await calendar.getByRole('button', { name: 'Save' }).click()
 
-  // Created in Calendar: the dialog closes, the room reads the meeting
   await expect(dialog).toHaveCount(0, { timeout: 15_000 })
   await expect(screen.getByTestId('timeline')).toContainText(title, {
     timeout: 15_000
   })
-  // Its card names who Calendar invited; the organizer, who sent it, is
-  // offered no answer (meeting card v2, 2026-11-20)
   const card = screen.getByTestId('meeting-card').filter({ hasText: title })
   await expect(card.getByText('2 participants', { exact: true })).toBeVisible()
-  // Alice, whom the address book does not list, by the initials of her name
   await expect(card.getByText('AL', { exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Yes' })).toHaveCount(0)
   await expect(card.getByRole('button', { name: 'No' })).toHaveCount(0)
-  // One message, with the link of the video conference
   await expect
     .poll(
       async () => (await bobReads(roomId)).filter(text => text.includes(title)),
@@ -223,9 +192,6 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   expect((await bobReads(roomId)).find(text => text.includes(title))).toContain(
     `https://meet.twake.test/${stamp}`
   )
-  // Once on the server (the card shows from the local echo before): the
-  // room reads its attendees by their Matrix id, found in the address book
-  // by their address, never that address (orchestrator, 2026-11-20)
   const key = (await bobReadsLastContent(roomId))['app.twake.chat.meeting']
   expect(key).toMatchObject({
     uid: `uid-${stamp}`,
@@ -237,12 +203,65 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   expect(JSON.stringify(key)).not.toContain('@twake.test')
 })
 
-// D868 (Clément, 2026-12-02): the box of Chat starts at the size of the form
-// of Calendar, 570 px wide, the width Calendar asks for. The single dialog
-// needs linagora/twake-calendar-frontend#2218 (below 600 px Calendar keeps
-// 32 px around its own dialog).
-test('the dialog of Twake Calendar is 570 px wide on a desktop screen', async fixtures => {
-  const { browser, screen } = fixtures
+const CALENDAR_WAITING = `<!doctype html><html lang="en"><title>Twake Calendar</title><body><main><script>
+let started = false
+window.addEventListener('message', event => {
+  const data = event.data
+  if (started || !data || data.type || !Array.isArray(data.attendees)) return
+  started = true
+  const ready = document.createElement('button')
+  ready.textContent = 'Ready to use'
+  ready.onclick = () => parent.postMessage({ type: '${INTENT}:readyToUse' }, '*')
+  document.querySelector('main').append(ready)
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></main></body></html>`
+
+test('the skeleton of Calendar shows until Calendar is ready, with the only close button of Chat', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await routeTwakeServices(browser, CALENDAR_WAITING, ENV)
+  const stamp = String(Date.now())
+  await createRoom(`Meeting skeleton ${stamp}`, 'Shall we meet?')
+  await stubAddressBook({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Meeting skeleton ${stamp}`)
+
+  await scheduleMeeting({ screen })
+
+  const skeleton = screen.getByTestId('meeting-skeleton')
+  const calendar = calendarIn({ browser })
+  await expect(
+    calendar.getByRole('button', { name: 'Ready to use' })
+  ).toBeAttached({ timeout: 30_000 })
+  await expect(skeleton).toBeVisible()
+  await expect(skeleton).toHaveText('')
+  await expect(screen.getByTestId('meeting-picker')).toHaveAttribute(
+    'aria-busy',
+    'true'
+  )
+  await expect(
+    screen
+      .getByRole('dialog', { name: 'Schedule a meeting' })
+      .getByRole('button', { name: 'Close' })
+  ).toHaveCount(1)
+
+  await calendar.getByRole('button', { name: 'Ready to use' }).press('Enter')
+
+  await expect(skeleton).toHaveCount(0)
+  await expect(screen.getByTestId('meeting-picker')).not.toHaveAttribute(
+    'aria-busy',
+    'true'
+  )
+})
+
+test('the dialog of Twake Calendar is 570 px wide on a desktop screen', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await routeTwakeServices(
     browser,
@@ -250,22 +269,25 @@ test('the dialog of Twake Calendar is 570 px wide on a desktop screen', async fi
     ENV
   )
   await createRoom(`Meeting width ${stamp}`, 'Shall we meet?')
-  await stubAddressBook(fixtures)
+  await stubAddressBook({ browser })
   await browser.setViewport({ width: 1280, height: 900 })
-  await signIn(fixtures)
-  await openRoom(fixtures, `Meeting width ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Meeting width ${stamp}`)
 
-  await scheduleMeeting(fixtures)
+  await scheduleMeeting({ screen })
 
   await expect(
-    calendarIn(fixtures).getByRole('heading', { name: /^New event/ })
+    calendarIn({ browser }).getByRole('heading', { name: /^New event/ })
   ).toBeVisible({ timeout: 30_000 })
   const box = await screen.getByTestId('meeting-picker').boundingBox()
   expect(Math.round(box?.width ?? 0)).toBe(570)
 })
 
-test('a user who closes the form of Twake Calendar without saving sends nothing to the room', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user who closes the form of Twake Calendar without saving sends nothing to the room', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const title = `Never ${stamp}`
   await routeTwakeServices(
@@ -283,13 +305,13 @@ test('a user who closes the form of Twake Calendar without saving sends nothing 
     ENV
   )
   const roomId = await createRoom(`Meeting cancel ${stamp}`, 'Shall we meet?')
-  await stubAddressBook(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Meeting cancel ${stamp}`)
-  const tabs = await stubTabs(fixtures)
+  await stubAddressBook({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Meeting cancel ${stamp}`)
+  const tabs = await stubTabs({ browser })
 
-  await scheduleMeeting(fixtures)
-  const calendar = calendarIn(fixtures)
+  await scheduleMeeting({ screen })
+  const calendar = calendarIn({ browser })
   await calendar
     .getByRole('button', { name: 'Cancel' })
     .click({ timeout: 30_000 })
@@ -297,24 +319,26 @@ test('a user who closes the form of Twake Calendar without saving sends nothing 
   await expect(
     screen.getByRole('dialog', { name: 'Schedule a meeting' })
   ).toHaveCount(0, { timeout: 15_000 })
-  // Nothing in the room, no tab of Calendar either
   expect((await bobReads(roomId)).some(text => text.includes(title))).toBe(
     false
   )
   expect(await tabs()).toEqual([])
 })
 
-test('a user whose Twake Calendar cannot show its form in Chat gets it in a tab', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user whose Twake Calendar cannot show its form in Chat gets it in a tab', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await routeTwakeServices(browser, CALENDAR_FAILS, ENV)
   await createRoom(`Meeting tab ${stamp}`, 'Shall we meet?')
-  await stubAddressBook(fixtures)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Meeting tab ${stamp}`)
-  const tabs = await stubTabs(fixtures)
+  await stubAddressBook({ browser })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Meeting tab ${stamp}`)
+  const tabs = await stubTabs({ browser })
 
-  await scheduleMeeting(fixtures)
+  await scheduleMeeting({ screen })
 
   await expect(
     screen.getByRole('dialog', { name: 'Schedule a meeting' })
@@ -324,10 +348,11 @@ test('a user whose Twake Calendar cannot show its form in Chat gets it in a tab'
     .toEqual([`${CALENDAR}/newEvent?attendee=bob%40twake.test`])
 })
 
-// ToM down at the opening (Clément, 2026-11-08): the form all the same,
-// nobody added, and a toast that says so
-test('a user whose address book cannot be read gets the form, told the attendees were not added', async fixtures => {
-  const { browser, screen } = fixtures
+test('a user whose address book cannot be read gets the form, told the attendees were not added', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   await routeTwakeServices(
     browser,
@@ -335,15 +360,14 @@ test('a user whose address book cannot be read gets the form, told the attendees
     ENV
   )
   await createRoom(`Meeting outage ${stamp}`, 'Shall we meet?')
-  await stubAddressBook(fixtures, 500)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Meeting outage ${stamp}`)
+  await stubAddressBook({ browser }, 500)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Meeting outage ${stamp}`)
 
-  await scheduleMeeting(fixtures)
+  await scheduleMeeting({ screen })
 
-  // Calendar got no attendee; its form stays open beside the toast
   await expect(
-    calendarIn(fixtures).getByRole('heading', {
+    calendarIn({ browser }).getByRole('heading', {
       name: 'New event',
       exact: true
     })

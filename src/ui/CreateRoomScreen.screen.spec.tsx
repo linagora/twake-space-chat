@@ -6,9 +6,6 @@ import { ALPHA, renderCreateRoom } from '@/test/renderCreateRoom'
 
 import { CreateRoomScreen } from './CreateRoomScreen'
 
-// The screen around the form: which form a path or a link asks for, and the
-// frame it is in (the room list beside it, or alone in Twake Space)
-
 jest.mock('./AppFrame', () => ({
   FramedShell: ({
     start,
@@ -58,7 +55,7 @@ describe('the screen of a new conversation', () => {
   it.each([
     ['direct', 'New direct message'],
     ['feed', 'New feed'],
-    ['space', 'New Space'],
+    ['space', 'New space'],
     ['voice', 'New voice room'],
     ['page', 'New broadcast']
   ])('opens the form of « %s » the path asks for', (kind, title) => {

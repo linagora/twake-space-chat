@@ -11,19 +11,19 @@ import table from './emojiVersions.json'
 
 describe('isEmojiDrawable', () => {
   it('hides the emojis newer than the device, skin tones and FE0F aside', () => {
-    expect(isEmojiDrawable('🥱', 11)).toBe(false) // Emoji 12
+    expect(isEmojiDrawable('🥱', 11)).toBe(false)
     expect(isEmojiDrawable('🥱', 12)).toBe(true)
-    expect(isEmojiDrawable('👍', 0)).toBe(true) // Emoji 0.6
-    expect(isEmojiDrawable('🫶🏽', 13)).toBe(false) // Emoji 14, with a skin tone
-    expect(isEmojiDrawable('🏃‍➡️', 15)).toBe(false) // Emoji 15.1 (ZWJ, FE0F)
+    expect(isEmojiDrawable('👍', 0)).toBe(true)
+    expect(isEmojiDrawable('🫶🏽', 13)).toBe(false)
+    expect(isEmojiDrawable('🏃‍➡️', 15)).toBe(false)
     expect(isEmojiDrawable('🏃‍➡', 15)).toBe(false)
   })
 
   it('keeps an old emoji whose skin tones came later (D514)', () => {
-    expect(isEmojiDrawable('🤝', 12)).toBe(true) // Emoji 3, tones 14
-    expect(isEmojiDrawable('💏', 12)).toBe(true) // Emoji 2, tones 13.1
-    expect(isEmojiDrawable('👫', 11)).toBe(true) // Emoji 2, tones 12
-    expect(isEmojiDrawable('🧑‍🤝‍🧑', 11)).toBe(false) // Emoji 12
+    expect(isEmojiDrawable('🤝', 12)).toBe(true)
+    expect(isEmojiDrawable('💏', 12)).toBe(true)
+    expect(isEmojiDrawable('👫', 11)).toBe(true)
+    expect(isEmojiDrawable('🧑‍🤝‍🧑', 11)).toBe(false)
     expect(isEmojiDrawable('🧑‍🤝‍🧑', 12)).toBe(true)
   })
 
@@ -34,7 +34,7 @@ describe('isEmojiDrawable', () => {
   })
 
   it('draws the N.1 sequences once N + 1 is drawn', () => {
-    expect(isEmojiDrawable('😶‍🌫️', 13)).toBe(false) // Emoji 13.1
+    expect(isEmojiDrawable('😶‍🌫️', 13)).toBe(false)
     expect(isEmojiDrawable('😶‍🌫️', 14)).toBe(true)
   })
 })
@@ -76,7 +76,7 @@ describe('isDrawn', () => {
   it('keeps a monochrome glyph that is no box, hides the box', () => {
     expect(isDrawn(box, box)).toBe(false)
     expect(isDrawn([0, 0, 0, 255, 9, 9, 9, 0], box)).toBe(true)
-    expect(isDrawn([0, 0, 0, 0, 0, 0, 0, 0], box)).toBe(false) // nothing drawn
+    expect(isDrawn([0, 0, 0, 0, 0, 0, 0, 0], box)).toBe(false)
     expect(isDrawn([250, 200, 40, 255, 0, 0, 0, 0], box)).toBe(true)
   })
 })

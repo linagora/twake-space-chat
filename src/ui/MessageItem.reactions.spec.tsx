@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// « More reactions » of a message opens the emoji picker with the keyboard in
-// its search as it opens, not once the picker has finished entering: a name
-// typed at once lands in the search (Emil skills audit, D633).
 import { fireEvent, screen } from '@testing-library/react'
 
 import { aRoom } from '@/test/builders'
@@ -17,8 +14,6 @@ jest.mock('react-router', () => ({
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
-// The chunk of the picker is fetched on idle after the first paint: loaded
-// by the time the user asks for it. Its search field stands for it
 jest.mock('./lazyPanels', () => ({
   ...jest.requireActual<object>('./lazyPanels'),
   EmojiPickerPanel: ({ label }: { label: string }) => (
@@ -30,7 +25,6 @@ const ROOM = '!r'
 
 beforeEach(() => {
   stubMediaBrowser()
-  // jsdom lays nothing out: a picker as tall as the real one
   jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(552)
 })
 afterEach(() => {
@@ -56,7 +50,6 @@ it('gives the keyboard to the search of the picker as it opens', () => {
   )
   jest.useFakeTimers()
 
-  // On hover, the chevron of the quick reactions over the message
   const [more] = screen.getAllByRole('button', { name: 'chat.moreReactions' })
   if (!more) throw new Error('no « More reactions »')
   fireEvent.click(more)

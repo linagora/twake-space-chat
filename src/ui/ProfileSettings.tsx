@@ -15,7 +15,7 @@ import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { InviteDialog } from './InviteDialog'
 import { PersonAvatar } from './PersonAvatar'
-import { StatusDialog } from './StatusDialog'
+import { StatusDialog } from './lazyPanels'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
@@ -23,16 +23,10 @@ import { useMediaUrl } from './useMediaUrl'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useStatus } from './useStatus'
 
-/**
- * The profile of the user, as the Flutter client shows it: picture, name and
- * Matrix id. Chat never edits it (D18): the common settings of Twake do,
- * and delete the account, when the well-known names their page.
- */
 export function ProfileSettings(): ReactElement {
   const { t } = useI18n()
   const { app, userId } = useChatApp()
   const profile = useOwnProfile()
-  // Refused clipboard (no https, no permission): the id is there to copy
   const { isCopied, isRefused, copy } = useCopy()
   const url = app.settings.commonSettingsUrl
   const [isStatusOpen, setIsStatusOpen] = useState(false)
@@ -40,7 +34,6 @@ export function ProfileSettings(): ReactElement {
   const [isEditing, setIsEditing] = useState(false)
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const largePhoto = useMediaUrl(isPhotoLarge ? profile.mxcUrl : null, 640)
-  // Chat edits the name and the picture where the server allows (D239)
   const editable = useOwnProfileEdit()
 
   const copyId = async (): Promise<void> => {
@@ -146,7 +139,6 @@ export function ProfileSettings(): ReactElement {
         </Typography>
       ) : null}
       <ProfileCard>
-        {/* Also in the account menu, which a Twake platform bar replaces (D64) */}
         {app.profile.setStatus ? (
           <ProfileRow
             label={t('status.set')}

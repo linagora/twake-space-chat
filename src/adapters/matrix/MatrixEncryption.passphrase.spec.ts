@@ -6,12 +6,6 @@ import {
 
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 
-// Need of 2026-12-04 (a tester of chat-ng): « I cannot use recovery key to
-// verify device ». Users coming from Element often keep a Security Phrase, not
-// a recovery key. Matrix spec: the description of the secret storage key
-// (`m.secret_storage.key.<id>`) may carry `passphrase: { algorithm:
-// "m.pbkdf2", salt, iterations, bits }`; the key is PBKDF2-SHA512 of the
-// phrase. Text that is no recovery key is tried as that phrase.
 const PHRASE = 'correct horse battery staple'
 const SALT = 'a-salt-of-the-account'
 const ITERATIONS = 10
@@ -23,7 +17,6 @@ interface StorageKeyInfo {
     iterations: number
     bits?: number
   }
-  /** The key bytes this storage key opens with. */
   opensWith: Uint8Array
 }
 

@@ -1,5 +1,3 @@
-// Local design system: a choice among others in a menu, the current one
-// checked, the names of the list aligned. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
@@ -10,17 +8,19 @@ import { Done } from '@/ds/icons'
 export function MenuRadio({
   label,
   isChecked,
+  isMultiple = false,
   onClick,
   ...props
 }: {
   label: string
   isChecked: boolean
+  isMultiple?: boolean
   onClick: () => void
   'data-testid'?: string
 }): ReactElement {
   return (
     <MenuItem
-      role="menuitemradio"
+      role={isMultiple ? 'menuitemcheckbox' : 'menuitemradio'}
       aria-checked={isChecked}
       selected={isChecked}
       onClick={onClick}

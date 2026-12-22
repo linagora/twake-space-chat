@@ -1,10 +1,4 @@
 /** @jest-environment jsdom */
-// Feedback of 2026-11-25 (Clément): on a touch screen every tile of an album
-// showed its menu (quick reactions, Reply, « … ») at once. A touch screen has
-// no hover: the way in is a long press, as for a message (D634). A finger
-// held 500 ms on the image of a tile opens the menu of that tile's « … »,
-// where the finger is; a short tap, a finger that scrolls and a held mouse
-// open nothing, and no tile shows its menu at rest.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
@@ -21,7 +15,6 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 jest.mock('./useI18n', () => ({
-  // Each quick reaction its own label
   useI18n: () => ({
     t: (key: string, params?: { emoji?: string }) =>
       key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
@@ -59,10 +52,8 @@ const actions = (): MessageActions => ({
   save: { isSaved: false, onToggle: jest.fn() }
 })
 
-/** The actions given to each image, by its id. */
 let perMessage: Map<string, MessageActions>
 
-/** An album of someone else, of three images. */
 function renderAlbum(): void {
   stubMediaBrowser()
   perMessage = new Map()
@@ -73,7 +64,6 @@ function renderAlbum(): void {
       messages={messages}
       isFirstOfGroup
       isLastOfGroup
-      // The same actions at every render, so that a call is found again
       actionsFor={message => {
         const own = perMessage.get(message.id) ?? actions()
         perMessage.set(message.id, own)
@@ -87,7 +77,6 @@ function renderAlbum(): void {
   )
 }
 
-/** A pointer event of `pointerType` (jsdom has no PointerEvent). */
 function pointer(
   target: Element,
   type: string,
@@ -103,7 +92,6 @@ function pointer(
   fireEvent(target, event)
 }
 
-/** Holds the pointer on `target` for `ms`, then lifts it. */
 function hold(
   target: Element,
   ms: number,
@@ -117,22 +105,15 @@ function hold(
   pointer(target, 'pointerup', { ...point, pointerType })
 }
 
-/** The image of the tile at `index`, where the finger goes. */
 function imageOf(index: number): HTMLElement {
   const tile = screen.getAllByTestId('album-tile')[index]
   if (!tile) throw new Error(`missing tile ${String(index)}`)
   return within(tile).getByRole('button', { name: 'chat.openImage' })
 }
 
-/** Every menu of actions open, the ones a later menu covers included. */
 const openMenus = (): HTMLElement[] =>
   screen.queryAllByRole('menu', { name: 'chat.actions', hidden: true })
 
-/**
- * « Reply » of the menu on screen, the one the finger can reach, tapped a
- * moment after the finger lifted: the click that ends the press itself is
- * swallowed (watchLongPress), a real tap on Reply comes later.
- */
 function replyFromTheMenu(): void {
   act(() => {
     jest.advanceTimersByTime(400)
@@ -210,11 +191,6 @@ describe('ImageAlbum, a long press on the image of a tile (D634)', () => {
   })
 })
 
-/**
- * Whether a screen that cannot hover (a finger) matches the media
- * condition. Only the hover and pointer features are known; a condition
- * about anything else is not about touch and is left out (false).
- */
 function matchesOnTouch(condition: string): boolean {
   const TOUCH: Record<string, boolean> = {
     'hover:hover': false,
@@ -232,12 +208,6 @@ function matchesOnTouch(condition: string): boolean {
   return negated ? !holds : holds
 }
 
-/**
- * The declarations of `property` a touch screen applies to `element` at
- * rest, in the order of the page (jsdom reads no `@media`: the rules of the
- * conditions a touch screen matches are gathered here, the way
- * `e2e/tests/touch.ts` makes Chromium answer as a phone).
- */
 function touchValuesOf(element: Element, property: string): string[] {
   const values: string[] = []
   const visit = (rules: CSSRuleList, applies: boolean): void => {
@@ -265,7 +235,6 @@ describe('ImageAlbum on a touch screen, at rest', () => {
 
     for (const pill of pills) {
       if (!pill) throw new Error('missing menu of a tile')
-      // The last declaration wins
       expect(touchValuesOf(pill, 'opacity').at(-1)).toBe('0')
       expect(touchValuesOf(pill, 'pointer-events').at(-1)).toBe('none')
     }

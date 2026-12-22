@@ -1,11 +1,5 @@
 import { createHubPath, createPath } from './createPath'
 
-/*
- * Need (D326, AGENTS.md « Create »): Create opens beside the open room
- * (`/rooms/:id/new`), at `/new` when no room is open, under `/embed/` inside
- * Twake Space.
- */
-
 describe('where Create opens', () => {
   it('at /new when no room is open', () => {
     expect(createHubPath('/')).toBe('/new')

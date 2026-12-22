@@ -33,14 +33,9 @@ describe('DetailPage', () => {
       </DetailPage>
     )
     const header = screen.getByText('Head').parentElement
-    // MUI puts the labels of text fields and the badges at 1
     expect(Number(header && getComputedStyle(header).zIndex)).toBeGreaterThan(1)
   })
 
-  // One entrance per container (Emil skills audit, D633): the side pane
-  // slides in with its page already there, and a page that replaces another
-  // (Edit, Permissions, then back) does not slide in from the same side
-  // whichever way the user goes
   it('plays no entrance of its own: the pane that opens carries it', () => {
     renderWithTheme(
       <DetailPage header={<p>Head</p>} data-testid="page">
@@ -98,7 +93,6 @@ describe('KeptPage', () => {
     rerender(true)
     expect(scroller.scrollTop).toBe(0)
 
-    // The page shown in its place scrolls: not the place of this one
     scroller.scrollTop = 50
     fireEvent.scroll(scroller)
 

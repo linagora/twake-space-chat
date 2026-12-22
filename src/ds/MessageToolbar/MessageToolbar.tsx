@@ -1,7 +1,3 @@
-// Local design system: the actions of a message (quick reactions, reply,
-// edit, delete), in the menu of its « … ». The quick ones are a toolbar at
-// the head of the menu: one tab stop, the arrows move between its buttons
-// (WAI-ARIA toolbar pattern). Candidate for twake-ui.
 import {
   createContext,
   useContext,
@@ -41,26 +37,18 @@ import { rowSize } from './rowSize'
 
 export interface MessageToolbarAction {
   label: string
-  /** An icon, or an emoji for a quick reaction. */
   icon: ReactNode
-  /** `anchor`: the button, to open a menu beside it; `isPointer`: a mouse
-   * click rather than the keyboard (`detail` is 0 for a key press). */
   onClick: (anchor: HTMLElement, isPointer: boolean) => void
-  /** Opens a menu: whether it is open, which keeps the toolbar shown. */
   isExpanded?: boolean
-  /** A toggle (a quick reaction): whether it is on, drawn selected. */
   isPressed?: boolean
   'data-testid'?: string
 }
 
-/** A button that is on: the primary tint of a reaction the user gave
- * (ReactionChips), opaque over the menu. */
 const PRESSED = {
   backgroundColor: (theme: Theme): string =>
     `color-mix(in srgb, ${theme.vars.palette.primary.main} 16%, ${theme.vars.palette.background.paper})`
 }
 
-/** The look of the toolbar, shared by the menu that holds it. */
 const SURFACE = { p: 0.25, borderRadius: 2 } as const
 
 export const KEY_STEPS: Record<
@@ -73,13 +61,6 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
-/**
- * The arrows, Home and End move the keyboard between the buttons of the pill
- * beside a message (Reply, « … »), as in a toolbar. A key from a menu opened
- * from it (a portal, which React still bubbles here) is left alone.
- *
- * Used by: MessageBubble, on the place of the toolbar.
- */
 export function moveAmongButtons(event: KeyboardEvent<HTMLElement>): void {
   const step = KEY_STEPS[event.key]
   if (!step || hasCommandModifier(event)) return
@@ -89,25 +70,15 @@ export function moveAmongButtons(event: KeyboardEvent<HTMLElement>): void {
   const index = buttons.indexOf(event.target as HTMLElement)
   if (index < 0) return
   event.preventDefault()
-  // The arrows of the toolbar are not those of the timeline
   event.stopPropagation()
   buttons[step(index, buttons.length)]?.focus()
 }
 
 export type HoverAlign = 'left' | 'right' | 'bubble' | 'safe-bubble'
 
-/** A ref to the box of the bubble of a message, which `MessageBubble`
- * provides: the quick row is drawn inside it (a portal), so that it is placed
- * against the bubble and not against the whole hover row, where the Reply /
- * « … » pill stands between the two. A stable ref, not state: the bubble does
- * not render again to tell its box. Null outside a bubble. */
 export const HoverReactionsHost =
   createContext<RefObject<HTMLElement | null> | null>(null)
 
-/** The quick row floating above a message, on its hover: touching the top of
- * the hover box, never over a one-line bubble (D493).
- *
- * Used by: MessageToolbarFor (a message, an album tile). */
 export function MessageHoverReactions({
   label,
   actions,
@@ -115,42 +86,25 @@ export function MessageHoverReactions({
 }: {
   label: string
   actions: readonly MessageToolbarAction[]
-  /** The edge it holds: `bubble`, the right edge of the bubble of the
-   * message, the row growing to the left when it is the wider (D493);
-   * `safe-bubble`, for a bubble on the left: the same, falling back to the
-   * left edge of the bubble (+ 8 px) when the row is wider, so that the row is not cut
-   * by the message row or the window; `left`
-   * or `right` (the default), the edge of its box for an album tile, so that
-   * it grows over the album (D622). */
   align?: HoverAlign
 }): ReactElement | null {
   const hostRef = useContext(HoverReactionsHost)
   const isOnBubble = align === 'bubble' || align === 'safe-bubble'
-  // The bubble box is read once, before the first paint (the bubble is
-  // committed before its toolbar): only this small component renders twice
   const [host, setHost] = useState<HTMLElement | null>(null)
   useLayoutEffect(() => {
     setHost(hostRef?.current ?? null)
   }, [hostRef])
-  // Drawn once the bubble is there
   if (isOnBubble && !host) return null
   const row = (
     <Paper
       data-testid="message-hover-reactions"
-      // Shown by the hover of the message, as its toolbar (MessageBubble)
       data-message-hover-reactions={isOnBubble || undefined}
       elevation={2}
       sx={{
         position: 'absolute',
-        // Touching the hover box: the pointer reaches it without a gap
         bottom: '100%',
-        // `safe-bubble`: `justify-self: safe end` sits on the right edge when
-        // the row fits and on the left one when it is wider (an auto margin
-        // would spill out on the left). The Paper stays the direct child of
-        // the bubble, whose rules gate its pointer: no wrapper to catch it.
         ...(align === 'safe-bubble'
-          ? // left 8: the row starts 8 px right of the bubble edge (D677)
-            { left: 8, right: 0, width: 'max-content', justifySelf: 'safe end' }
+          ? { left: 8, right: 0, width: 'max-content', justifySelf: 'safe end' }
           : isOnBubble
             ? { right: 0, width: 'max-content' }
             : { [align]: 8 }),
@@ -168,7 +122,6 @@ export function MessageToolbar({
   label,
   actions
 }: {
-  /** Names the group for screen readers: « Message actions ». */
   label: string
   actions: readonly MessageToolbarAction[]
 }): ReactElement {
@@ -178,10 +131,8 @@ export function MessageToolbar({
 
   const move = (event: KeyboardEvent): void => {
     const step = KEY_STEPS[event.key]
-    // A modified arrow is a shortcut of the page (Settings › Shortcuts)
     if (!step || hasCommandModifier(event)) return
     event.preventDefault()
-    // The arrows of the toolbar are not those of the timeline
     event.stopPropagation()
     const next = step(current, actions.length)
     setActive(next)
@@ -239,59 +190,41 @@ export function MessageToolbar({
 
 export interface MessageToolbarMenuItem {
   label: string
-  /** Every item has one. */
   icon: ReactNode
-  /** The click, or the Enter of the keyboard (`detail` 0), on the item. */
   onClick: (event: MouseEvent) => void
-  /** Takes something away: drawn in the colour of an error. */
   isDestructive?: boolean
-  /** A line above it: the first item of a new section. */
   startsSection?: boolean
-  /** Shown disabled, this reason under its label; a press only closes the menu. */
   disabledReason?: string
-  /** Shown disabled with no reason (one not ready yet); a press only closes. */
   isDisabled?: boolean
-  /** The item opens a dialog. */
   'aria-haspopup'?: 'dialog'
-  /** The item opens a submenu (arrow right, press or hover) with these rows. */
   submenu?: MessageToolbarSubmenu
   'data-testid'?: string
 }
 
-/** The look of an item of the menu; one that takes away is in red. */
 function itemSx(isDestructive: boolean, isDense: boolean): SxProps<Theme> {
   return {
     borderRadius: 1.5,
     ...rowSize(isDense),
     typography: 'body2',
     color: isDestructive ? 'error.main' : undefined,
-    // Disabled with its reason: greyed, the reason still easy to read
     '&[aria-disabled="true"]': {
       color: 'text.disabled',
       cursor: 'default',
       '& p': { color: 'text.secondary' }
     },
-    // twake-mui sizes the icon column to its icon, and greys it with a rule
-    // of its own, which only a rule here outranks
     '& .MuiListItemIcon-root': {
       width: 16,
       flexShrink: 0,
       color: isDestructive ? 'error.main' : 'text.secondary',
-      // The icons of the library set their own colour and fill
       ...(isDestructive && {
         '& svg': { color: 'inherit' },
         '& svg, & svg *': { fill: 'currentColor' },
-        // Keep fill="none" on the transparent box of some icons (CalendarToday),
-        // or it turns into a coloured square
         '& svg [fill="none"]': { fill: 'none' }
       })
     }
   }
 }
 
-/** What an item of the menu shows: its icon, its label, and the chevron of
- * its submenu after what the submenu puts there. Used by: MenuEntry. */
-/** Shown disabled: with a reason, or not ready yet. */
 const isItemDisabled = (item: MessageToolbarMenuItem): boolean =>
   item.isDisabled === true || Boolean(item.disabledReason)
 
@@ -327,11 +260,6 @@ function ItemContent({ item }: { item: MessageToolbarMenuItem }): ReactElement {
   )
 }
 
-/**
- * An item of the menu of a message. One with a submenu opens it on a press
- * or arrow right; the pointer resting on any item tells the menu, which
- * decides what its submenu does (`MenuItems`). Used by: MenuItems.
- */
 function MenuEntry({
   item,
   isExpanded,
@@ -341,13 +269,10 @@ function MenuEntry({
   onPick
 }: {
   item: MessageToolbarMenuItem
-  /** Its submenu is open. */
   isExpanded: boolean
-  /** Opens its submenu beside `anchor`, its first row focused. */
   onOpen: (anchor: HTMLElement) => void
   onRest: (anchor: HTMLElement) => void
   onLeave: () => void
-  /** An item without a submenu: closes the menu and runs it. */
   onPick: (event: MouseEvent) => void
 }): ReactElement {
   const isDense = useDense()
@@ -356,15 +281,11 @@ function MenuEntry({
       aria-haspopup={item.submenu ? 'menu' : item['aria-haspopup']}
       aria-expanded={item.submenu ? isExpanded : undefined}
       data-testid={item['data-testid']}
-      // Not MUI's `disabled`, which takes the item out of the keyboard: a
-      // screen reader still reaches it and reads why
       aria-disabled={isItemDisabled(item) ? true : undefined}
       onClick={event => {
         if (item.submenu) onOpen(event.currentTarget)
         else onPick(event.nativeEvent)
       }}
-      // Only once the pointer rests on an item: one that crosses it on its
-      // way to the reactions above, or to the submenu, changes nothing
       onMouseEnter={event => {
         onRest(event.currentTarget)
       }}
@@ -382,20 +303,6 @@ function MenuEntry({
   )
 }
 
-/**
- * The items of the menu of a message, and the submenu of one of them
- * (« N Seen », « Translate »).
- *
- * The submenu is a Popper, not a Menu: no backdrop takes the pointer, and the
- * other items stay within reach of the pointer and of screen readers (D623).
- * It follows the pointer (`useSubmenu`). It is drawn inside the menu
- * (`disablePortal`): the focus trap of the menu lets the keyboard in, and it
- * opens in the document of the menu, the overlay of Twake Space too. Its
- * state lives here, under the Popover of the menu, which unmounts it on
- * close: a menu opened again starts without a submenu.
- *
- * Used by: MessageToolbarMenu.
- */
 function MenuItems({
   id,
   label,
@@ -410,7 +317,6 @@ function MenuItems({
   const isDense = useDense()
   const submenu = useSubmenu(items)
   const { shown } = submenu
-  // Looked up at each render: the readers of « Seen » arrive while it is open
   const content = shown ? items[shown.index]?.submenu : undefined
 
   return (
@@ -425,9 +331,6 @@ function MenuItems({
             />
           ) : null,
           <MenuEntry
-            // Not by its label, which may change while its submenu is open
-            // (« 3 Seen »): a new node would leave the submenu anchored to
-            // the old one
             key={item['data-testid'] ?? item.label}
             item={item}
             isExpanded={shown?.index === index}
@@ -440,7 +343,6 @@ function MenuItems({
             onLeave={submenu.leave}
             onPick={event => {
               onClose()
-              // A press on a disabled item only closes the menu
               if (!isItemDisabled(item)) item.onClick(event)
             }}
           />
@@ -465,8 +367,6 @@ function MenuItems({
   )
 }
 
-/** The paper of the menu: a card of its own, or, under a toolbar, only the
- * place of the two cards of `MenuCards`. */
 function menuPaper(
   hasHeader: boolean,
   isAbove: boolean
@@ -476,8 +376,6 @@ function menuPaper(
     ? {
         elevation: 0,
         sx: {
-          // Two cards, as the mockup: the quick actions in a pill, the menu
-          // under it (D171). The paper only places them
           ...gap,
           display: 'flex',
           flexDirection: 'column',
@@ -490,8 +388,6 @@ function menuPaper(
     : { elevation: 2, sx: { ...SURFACE, ...gap, minWidth: 200 } }
 }
 
-/** The toolbar of the quick actions in a pill, the items in a card under
- * it; without a toolbar, the items alone. Used by: MessageToolbarMenu. */
 function MenuCards({
   header,
   children
@@ -505,7 +401,6 @@ function MenuCards({
       <Paper
         elevation={2}
         data-testid="message-menu-quick"
-        // Only the background is see-through, the buttons stay opaque
         sx={theme => ({
           borderRadius: '20px',
           backgroundColor: theme.alpha(
@@ -513,7 +408,6 @@ function MenuCards({
             0.8
           ),
           backdropFilter: 'blur(8px)',
-          // Asked for less transparency: opaque, nothing blurred behind it
           '@media (prefers-reduced-transparency: reduce)': {
             backgroundColor: theme.vars.palette.background.paper,
             backdropFilter: 'none'
@@ -533,11 +427,6 @@ function MenuCards({
   )
 }
 
-/**
- * Where the menu of a message stands against its « … »: above it at the foot
- * of a message, below it elsewhere; at the pointer it grows from its left.
- * Used by: MessageToolbarMenu.
- */
 function menuOrigins(
   isAbove: boolean,
   align: 'left' | 'right',
@@ -552,9 +441,6 @@ function menuOrigins(
   }
 }
 
-/**
- * The menu of the « … » of a message, with the toolbar at its head.
- */
 export function MessageToolbarMenu({
   id,
   label,
@@ -568,29 +454,20 @@ export function MessageToolbarMenu({
   isInstant = false,
   disableRestoreFocus
 }: {
-  /** Of the list of items, for the `aria-controls` of its button. */
   id?: string
-  /** The name of the menu for screen readers. */
   label?: string
   anchor: HTMLElement | null
-  /** Opens at the pointer (right click) rather than at `anchor`. */
   point?: { top: number; left: number } | null
-  /** Opens with no motion, as at a right click, though anchored. */
   isInstant?: boolean
-  /** The toolbar of the quick actions, above the items. */
   header?: ReactNode
   items: readonly MessageToolbarMenuItem[]
   onClose: () => void
-  /** `above` for the « … » at the foot of a message, `below` elsewhere. */
   placement?: 'above' | 'below'
-  /** The edge of the anchor the menu lines up with. */
   align?: 'left' | 'right'
-  /** Opened with the pointer: closing leaves the keyboard where it was. */
   disableRestoreFocus?: boolean
 }): ReactElement | null {
   const isAbove = placement === 'above'
   const isOpen = anchor !== null || !!point
-  // One per message: built at its first opening only
   const isBuilt = useOpenedOnce(isOpen)
   if (!isBuilt) return null
   return (
@@ -600,13 +477,8 @@ export function MessageToolbarMenu({
       anchorPosition={point ?? undefined}
       open={isOpen}
       onClose={onClose}
-      // At a right click (or the menu key) it is just there, as a context
-      // menu; from its « … » it opens quickly and closes at once (D633)
       transitionDuration={point || isInstant ? 0 : MENU_TIMEOUT}
       disableRestoreFocus={disableRestoreFocus}
-      // Without a toolbar the keyboard starts on the first item, once the
-      // popover has entered, as Menu of MUI does: a focus set on mount is
-      // taken back by the focus trap in StrictMode
       disableAutoFocus={header === undefined}
       {...menuOrigins(isAbove, align, !!point)}
       slotProps={{
@@ -614,7 +486,6 @@ export function MessageToolbarMenu({
         transition: {
           easing: EASE_OUT,
           onEntering: (element: HTMLElement) => {
-            // The first action: the toolbar at the head, else the first item
             element
               .querySelector<HTMLElement>(
                 '[role="toolbar"] [tabindex="0"], [role="menuitem"]'

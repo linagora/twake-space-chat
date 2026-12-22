@@ -1,5 +1,3 @@
-// The close button of a twake-mui Snackbar that stays until closed
-// (WCAG 2.2.1).
 import { type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'

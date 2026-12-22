@@ -21,8 +21,6 @@ jest.mock('./chatAppContext', () => ({
     accountKey: 'account'
   })
 }))
-// Labels with the name of the file: `chat.removeAttachment` and
-// `chat.openAttachment` take `{ name }`
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: { name?: string; limit?: string }) =>
@@ -42,23 +40,12 @@ jest.mock('./useMemberSuggestions', () => ({
 
 let revokeObjectURL: jest.Mock
 
-interface Sent {
-  name: string
-  caption: string
-  batch: string
-}
-
 const clearReply = jest.fn()
 let threadId: string | null = null
 let sender: ReturnType<typeof useAttachmentSender> | undefined
 let replyId: string | null = null
-// Where the pane says the focus goes back to: its composer, or nowhere yet
 let focusTarget: 'composer' | 'none' | 'unset' = 'composer'
 
-/**
- * What the panes do with the hook: the strip goes to the composer, and the
- * composer sends the files with its own text as the caption.
- */
 function Host(): ReactElement {
   const composerFocus = useRef<(() => void) | null>(null)
   const hook = useAttachmentSender(
@@ -148,7 +135,6 @@ describe('useAttachmentSender, files in the composer', () => {
     mockTrack.mockClear()
     mockCancel.mockClear()
     mockReport.mockClear()
-    // jsdom has no File.arrayBuffer
     Object.defineProperty(File.prototype, 'arrayBuffer', {
       configurable: true,
       value: () => Promise.resolve(new ArrayBuffer(1))
@@ -267,6 +253,11 @@ describe('useAttachmentSender, files in the composer', () => {
   })
 
   it('puts the caption on the last file only, so the images stay one album (D89)', async () => {
+    const uploadAttachment = jest.fn((_room: string, file: { name: string }) =>
+      Promise.resolve({ ok: true, uploaded: { name: file.name } })
+    )
+    const sendUploadedAttachments = jest.fn().mockResolvedValue({ ok: true })
+    Object.assign(attachments, { uploadAttachment, sendUploadedAttachments })
     renderHost()
     typeInto('Trip')
     pick(PHOTO)
@@ -278,21 +269,21 @@ describe('useAttachmentSender, files in the composer', () => {
     send()
 
     await waitFor(() => {
-      expect(attachments.sendAttachment).toHaveBeenCalledTimes(2)
+      expect(sendUploadedAttachments).toHaveBeenCalledTimes(1)
     })
-    const calls = (attachments.sendAttachment?.mock.calls ?? []) as [
-      unknown,
-      Sent
-    ][]
-    const a = nth(calls, 0)[1]
-    const b = nth(calls, 1)[1]
-    expect(a).toEqual(
-      expect.objectContaining({ name: 'photo.png', caption: '' })
+    expect(attachments.sendAttachment).not.toHaveBeenCalled()
+    expect(sendUploadedAttachments).toHaveBeenCalledWith(
+      '!room',
+      [{ name: 'photo.png' }, { name: 'snap.png' }],
+      expect.objectContaining({ caption: 'Trip' })
     )
-    expect(b).toEqual(
-      expect.objectContaining({ name: 'snap.png', caption: 'Trip' })
+    const uploads = uploadAttachment.mock.calls.map(
+      ([, file]) => file as { name: string; batch?: string; caption?: string }
     )
-    expect(a.batch).toBe(b.batch)
+    expect(uploads.map(file => file.name)).toEqual(['photo.png', 'snap.png'])
+    expect(uploads[0]?.batch).toBeTruthy()
+    expect(uploads[0]?.batch).toBe(uploads[1]?.batch)
+    expect(uploads.map(file => file.caption ?? '')).toEqual(['', ''])
   })
 
   it('answers the reply in progress with the first file, then ends the reply', async () => {
@@ -303,7 +294,6 @@ describe('useAttachmentSender, files in the composer', () => {
     await waitFor(() => {
       expect(screen.getAllByTestId('composer-attachment')).toHaveLength(2)
     })
-    // The reply is kept while the file waits
     expect(clearReply).not.toHaveBeenCalled()
 
     send()
@@ -430,12 +420,10 @@ describe('useAttachmentSender, files in the composer', () => {
     expect(
       within(viewer).queryByRole('button', { name: /next|previous/i })
     ).toBeNull()
-    // Nothing went out by looking
     expect(attachments.sendAttachment).not.toHaveBeenCalled()
 
     fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
     expect(screen.queryByTestId('image-viewer')).toBeNull()
-    // The file still waits
     expect(screen.getByTestId('composer-attachment')).toBeTruthy()
   })
 
@@ -559,7 +547,6 @@ interface Upload {
   finish: (result: unknown) => void
 }
 
-/** Uploads that stay open until the test finishes them. */
 function holdUploads(): Upload[] {
   const uploads: Upload[] = []
   attachments.sendAttachment = jest.fn(
@@ -909,7 +896,6 @@ describe('useAttachmentSender, edges of the waiting files and the bubbles', () =
     URL.revokeObjectURL = revokeObjectURL
   })
 
-  /** The cross of a tile, as the strip hands it to the composer. */
   function removeTile(index: number, id?: string): void {
     const strip = sender?.composerAttachments
     if (!strip) throw new Error('no strip')

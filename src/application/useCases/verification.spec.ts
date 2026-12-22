@@ -193,7 +193,6 @@ describe('verification', () => {
     await verification.dismiss()
 
     expect(await verification.fetch()).toBeNull()
-    // Nothing was cancelled: no event says so
     expect(analytics.events).toEqual([])
   })
 })

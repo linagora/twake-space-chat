@@ -10,13 +10,6 @@ import {
 
 import { isMention } from './isShownMessage'
 
-/*
- * « Do not disturb » is the master push rule (Clément, 2026-11-10): while it
- * is enabled the server pushes nothing, but the app keeps its own counts.
- * A mention stays a mention (the badge, the Activity, the mention count of
- * the room): the highlight is read as if the master rule were off.
- */
-
 const ME = '@me:twake.app'
 const BOB = '@bob:twake.app'
 const ROOM_ID = '!room:twake.app'
@@ -29,7 +22,6 @@ const master = (enabled: boolean): IPushRule => ({
   actions: []
 })
 
-/** The intentional mention of the spec (`m.mentions`), as Synapse has it. */
 const isUserMention: IPushRule = {
   rule_id: '.m.rule.is_user_mention',
   default: true,
@@ -48,7 +40,6 @@ const isUserMention: IPushRule = {
   ]
 }
 
-/** A muted room: an override rule without actions on its id (D22). */
 const mutedRoom: IPushRule = {
   rule_id: ROOM_ID,
   default: false,
@@ -69,7 +60,6 @@ const roomWith = (override: IPushRule[]): Room => {
 }
 
 let counter = 0
-/** A new event each time: the SDK keeps the push actions on the event. */
 const mentionOfMe = (): MatrixEvent => {
   counter += 1
   return new MatrixEvent({
@@ -132,14 +122,7 @@ describe('a mention, while « Do not disturb » is on', () => {
   })
 })
 
-/*
- * Performance: while the master rule is off, the highlight is the one the
- * client already keeps for the event (`getPushActionsForEvent`), never
- * evaluated again for each message; only while it is on is it evaluated
- * without the master rule.
- */
 describe('the push actions of a message, read for a mention', () => {
-  /** A message that names nobody: evaluated, it is no mention. */
   const plain = (): MatrixEvent => {
     counter += 1
     return new MatrixEvent({
@@ -151,7 +134,6 @@ describe('the push actions of a message, read for a mention', () => {
       content: { msgtype: 'm.text', body: 'lunch?' }
     })
   }
-  /** The client keeps a highlight for the event: one the rules would not give. */
   const keptHighlight = (room: Room): jest.SpyInstance =>
     jest
       .spyOn(room.client, 'getPushActionsForEvent')
@@ -176,7 +158,6 @@ describe('the push actions of a message, read for a mention', () => {
   it('a mention read while the master rule was on is still one once it is off', () => {
     const room = roomWith([master(true), isUserMention])
     const event = mentionOfMe()
-    // Read once with the rule on: the client may keep these actions
     room.client.getPushActionsForEvent(event)
     expect(isMention(room, event, ME)).toBe(true)
 

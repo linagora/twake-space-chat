@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Emil skills audit (break-ui, report E #4, #5), asked by Clément,
-// 2026-11-09: user text in Arabic or Hebrew reads in its own order, the
-// `!`, `?` and numbers at its end on the right side (D632).
 import { screen, within } from '@testing-library/react'
 
 import { isolatesText } from '@/test/isolatesText'
@@ -53,7 +50,6 @@ describe('MessageBubble, text written right to left', () => {
   it('a message in English is left as it is: nothing turns it around', () => {
     renderBubble({ content: 'Meeting at 10:30!' })
 
-    // dir="auto" reads English left to right: the same box serves both
     expect(screen.getByText('Meeting at 10:30!')).toBeTruthy()
     expect(screen.getByText('Meeting at 10:30!').closest('[dir="rtl"]')).toBe(
       null
@@ -61,14 +57,7 @@ describe('MessageBubble, text written right to left', () => {
   })
 })
 
-// Clément, 2026-11-25 (updates D746): the reactions still straddle the foot
-// of the bubble, on its left, but on the band of the time: the time stays
-// inside the bubble on the right, the pills take their place in its last row
-// beside it (the bubble widens when needed, the pills never cover the time
-// or the ticks), and the bubble keeps the same margin at its foot with or
-// without reactions: no empty band between the time and the pills.
 describe('MessageBubble, the reactions on the band of the time', () => {
-  /** A length of the theme in px, the spacing unit being 8 px. */
   const px = (length: string): number =>
     length
       .replace(/var\(--twake-spacing\)/g, '8px')
@@ -109,7 +98,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
 
   const pill = <div data-testid="reactions">💜</div>
 
-  /** The closest box that holds both elements. */
   const commonBox = (a: Element, b: Element): HTMLElement => {
     let box: HTMLElement | null = a.parentElement
     while (box && !box.contains(b)) box = box.parentElement
@@ -122,7 +110,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
       Node.DOCUMENT_POSITION_FOLLOWING) !==
     0
 
-  /** A row read left to right: a flex row, not reversed, not in rtl. */
   const isLeftToRightRow = (box: HTMLElement): boolean => {
     const style = getComputedStyle(box)
     return (
@@ -132,7 +119,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
     )
   }
 
-  /** Pushed to the right of its row: by an auto margin or the row's alignment. */
   const isPushedRight = (time: HTMLElement, row: HTMLElement): boolean => {
     for (
       let node: HTMLElement | null = time;
@@ -148,7 +134,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
     )
   }
 
-  /** In the flow of its row: nothing takes it out to float over the time. */
   const isInFlow = (node: HTMLElement, row: HTMLElement): boolean => {
     for (
       let box: HTMLElement | null = node;
@@ -196,11 +181,9 @@ describe('MessageBubble, the reactions on the band of the time', () => {
       expect(bubble.contains(reactions)).toBe(true)
       const row = commonBox(reactions, time)
       expect(bubble.contains(row)).toBe(true)
-      // Side by side: the reactions on the left, the time on the right
       expect(isLeftToRightRow(row)).toBe(true)
       expect(follows(reactions, time)).toBe(true)
       expect(isPushedRight(time, row)).toBe(true)
-      // One band under the text, no line of its own for the time
       expect(row.contains(text)).toBe(false)
       expect(follows(text, row)).toBe(true)
     })
@@ -244,9 +227,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
     expect(screen.getAllByTestId('reactions')).toHaveLength(1)
   })
 
-  // D800, D801: with a thread row (« N comments ») at the foot of the bubble,
-  // the time row keeps the time alone; the pills come under the thread row,
-  // on its left, so that they never cover its faces.
   describe('with a thread row', () => {
     const threadRow = <div data-testid="thread-row">3 comments</div>
 
@@ -282,10 +262,8 @@ describe('MessageBubble, the reactions on the band of the time', () => {
         expect(bubble.contains(time)).toBe(true)
         expect(follows(screen.getByText('ok'), time)).toBe(true)
         expect(follows(time, thread)).toBe(true)
-        // The row of the time holds the time and the ticks, never the pills
         const timeRow = commonBox(time, screen.getByText('✓'))
         expect(timeRow.contains(reactions)).toBe(false)
-        // Not in one row: the thread row lies between the time and the pills
         expect(commonBox(reactions, time).contains(thread)).toBe(true)
       })
 
@@ -295,7 +273,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
       })
     })
 
-    /** The box the thread row takes in the bubble: the parent of the row. */
     const slotOf = (
       props: Partial<MessageBubbleProps>
     ): CSSStyleDeclaration => {
@@ -305,7 +282,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
       return getComputedStyle(slot)
     }
 
-    /** A signed length in px: `-8px`, `calc(-1 * var(--twake-spacing))`. */
     const signedPx = (length: string): number => {
       const minus = /-(?=\d|\.\d)/
       return minus.test(length)
@@ -345,7 +321,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
       const thread = screen.getByTestId('thread-row')
 
       expect(screen.queryByTestId('reactions')).toBe(null)
-      // No row for the pills after the thread row
       const after = [...bubble.querySelectorAll('*')].filter(
         node => follows(thread, node) && !thread.contains(node)
       )
@@ -354,8 +329,6 @@ describe('MessageBubble, the reactions on the band of the time', () => {
   })
 })
 
-// Clément, 2026-11-19: a forwarded message read as written by the forwarder.
-// It says « Forwarded message », with a small icon, at the top of its bubble.
 describe('MessageBubble, a forwarded message', () => {
   it.each([
     ['of someone else', false],

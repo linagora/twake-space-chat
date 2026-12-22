@@ -8,14 +8,6 @@ import { withToasts } from '@/test/withToasts'
 
 import { PublicRoomsDialog } from './PublicRoomsDialog'
 
-/*
- * Emil audit, 2026-12-03 (layout-shift): what a join says (it failed, or a
- * request was sent on approval) is said in a toast (D636, one toast host),
- * never in an alert inserted above the list just clicked, which would push
- * the row under the pointer. The dialog stays open.
- */
-
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
 jest.mock('react-router', () => ({ useNavigate: () => jest.fn() }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
@@ -94,7 +86,6 @@ describe('PublicRoomsDialog, what a join says', () => {
     expect(screen.getByTestId('public-rooms-dialog')).toBeTruthy()
   })
 
-  // An error stays after a click elsewhere, a toast of information goes (D636)
   it('keeps a failed join on screen after a click elsewhere', async () => {
     shown = room
     joined = { ok: false }

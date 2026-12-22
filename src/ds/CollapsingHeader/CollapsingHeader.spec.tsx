@@ -1,6 +1,4 @@
 /** @jest-environment jsdom */
-// The header that slides away and comes back (D34): what slides eases on a
-// curve of the app (`src/ds/motion.ts`), never the bare `ease` of CSS.
 import { screen } from '@testing-library/react'
 
 import { transitionsOf } from '@/test/motion'

@@ -1,5 +1,6 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
+  isValidElement,
   memo,
   useEffect,
   useRef,
@@ -11,13 +12,10 @@ import {
 import { useNavigate, useSearchParams } from 'react-router'
 
 import {
-  Assistant,
   CalendarToday,
   Check,
   Copy,
   Dots,
-  Download,
-  File,
   Flag,
   Forbidden,
   Globe,
@@ -46,6 +44,7 @@ import {
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
+import { driveShareLinksOf } from '@/domain/driveShare'
 import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { isJumboEmoji } from '@/domain/jumboEmoji'
@@ -62,10 +61,12 @@ import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import { taskLinksOf } from '@/domain/task'
 import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
+import { AssistantIcon } from '@/ds/AssistantIcon/AssistantIcon'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { useShort } from '@/ds/Density/Density'
 import { FileChip } from '@/ds/FileChip/FileChip'
+import { fileTypeIcon } from '@/ds/FileChip/fileTypeIcon'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
@@ -101,7 +102,8 @@ import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useLongPressAround } from '@/ds/watchLongPress'
 
 import { CallMessage } from './CallMessage'
-import { LinkPreview } from './LinkPreview'
+import { DriveFileCards } from './DriveFileCards'
+import { LinkPreviews } from './LinkPreview'
 import { findMessageLink, LinkedMessage } from './LinkedMessage'
 import { findRoomLink, LinkedRoom } from './LinkedRoom'
 import { useMessageEmails } from './MailCompose'
@@ -110,13 +112,14 @@ import { MessageReactions } from './MessageReactions'
 import { MessageThreadCard } from './MessageThreadCard'
 import {
   TranslatedText,
-  TranslationMark,
+  translationMarkOf,
   useMessageTranslation
 } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
 import { ReactionPickerPopover } from './ReactionPickerPopover'
+import { StatusEmoji } from './StatusEmoji'
 import { TaskCards } from './TaskCards'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
@@ -135,24 +138,24 @@ import {
 import { rememberEmoji } from './recentEmojis'
 import { replyCaption } from './replyCaption'
 import { useSendTiming } from './sendTiming'
+import { showToast } from './toasts'
 import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
-import { useMessageSelection } from './useMessageSelection'
 import { useIsMyAssistant } from './useMyBot'
 import { useParseLink } from './useParseLink'
+import { useSelectedText } from './useSelectedText'
 import { useStillFrame } from './useStillFrame'
+import { useSummariseThreadItem } from './useSummariseThreadItem'
 
 export const AVATAR_SIZE = 32
 
-/** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
+const MAX_LINK_PREVIEWS = 3
 
-/** The quick row of the message menu (mockup 4): fixed. */
 const QUICK_REACTIONS = ['💜', '👍', '👎', '😂', '😮', '😢']
 
-/** The emojis the user gave, whatever their spelling (U+FE0F). */
 const ownEmojis = (reactions: readonly Reaction[] = []): Set<string> =>
   new Set(
     reactions
@@ -160,9 +163,7 @@ const ownEmojis = (reactions: readonly Reaction[] = []): Set<string> =>
       .map(reaction => bareEmoji(reaction.key))
   )
 
-/** The bars of a voice message: 40, flat when the sender gave none. */
 const VOICE_BARS = 40
-/** « 00:05 »: the clock of a voice bubble (the audio player keeps formatDuration). */
 const voiceClock = (milliseconds: number): string => {
   const total = Math.max(0, Math.round(milliseconds / 1000))
   const pad = (n: number): string => String(n).padStart(2, '0')
@@ -175,10 +176,6 @@ const voiceBars = (waveform: readonly number[]): number[] =>
         value => value / MAX_WAVEFORM_VALUE
       )
 
-/**
- * What a bubble needs of its room. The selection is a small stable object: a
- * message in another room redraws no bubble of this one.
- */
 function useRoomFacts(roomId: string): {
   isDirect: boolean
   isEncrypted: boolean
@@ -198,11 +195,6 @@ function useRoomFacts(roomId: string): {
   )
 }
 
-/**
- * « Translate with Scribe » (the product is named, D826) and its languages,
- * those of the Scribe (D53): a language picked shows the message translated
- * in its bubble, for the reader alone. Nothing without `onTranslate`.
- */
 function translateItems(
   t: Translate,
   onTranslate: ((prompt: ScribePrompt) => void) | undefined
@@ -229,11 +221,6 @@ function translateItems(
   ]
 }
 
-/**
- * The one « AI » item of the menu of a message (D903): its submenu holds the
- * AI actions offered (Translate with Scribe and its languages, the assistant),
- * each with its icon in the primary blue. Nothing when none is offered.
- */
 function aiItem(
   t: Translate,
   entries: readonly MessageToolbarMenuItem[]
@@ -244,7 +231,7 @@ function aiItem(
       label: t('chat.aiSection'),
       icon: (
         <PrimaryIcon>
-          <Icon icon={Assistant} size={16} />
+          <AssistantIcon size={16} />
         </PrimaryIcon>
       ),
       'data-testid': 'message-ai',
@@ -264,22 +251,41 @@ function aiItem(
   ]
 }
 
-/**
- * What the encryption did not vouch for in a message (issue #1448), shown in
- * its bubble and said right after its author; own messages too, since
- * another device of the user may have sent it. Null when it vouched for it.
- */
 function shieldLabelOf(message: Message, t: Translate): string | null {
   return message.shield ? t(`chat.shield.${message.shield}`) : null
 }
 
-/** Whether a message sits on the right of the pane: own messages, unless the
- * user keeps every bubble on the left. Drives the seen line and the hover row. */
 export function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
   return isOwn && bubbleAlign !== 'left'
 }
 
+type ToolbarProps = Omit<
+  ComponentProps<typeof MessageToolbarForBody>,
+  'extraAiEntries'
+> & {
+  threadId?: string
+}
+
 export function MessageToolbarFor({
+  threadId,
+  ...props
+}: ToolbarProps): ReactElement {
+  return threadId === undefined ? (
+    <MessageToolbarForBody {...props} />
+  ) : (
+    <SummarisingToolbar {...props} threadId={threadId} />
+  )
+}
+
+function SummarisingToolbar({
+  threadId,
+  ...props
+}: ToolbarProps & { threadId: string }): ReactElement {
+  const extraAiEntries = useSummariseThreadItem(props.roomId, threadId)
+  return <MessageToolbarForBody {...props} extraAiEntries={extraAiEntries} />
+}
+
+function MessageToolbarForBody({
   roomId,
   messageId,
   actions,
@@ -289,25 +295,19 @@ export function MessageToolbarFor({
   onTranslate,
   hoverAlign,
   onMenuOpenChange,
-  reactions
+  reactions,
+  extraAiEntries = []
 }: {
   roomId: string
   messageId: string
+  extraAiEntries?: readonly MessageToolbarMenuItem[]
   actions: MessageActions
-  /** Who gave what: the « Reactions » row of the menu, under « Seen ». */
   reactions?: readonly Reaction[]
-  /** A message with no thread yet, in a room the user may post in: drives
-   * both « Start a thread » of the menu and its button on the hover. */
   onStartThread?: () => void
-  /** « Move to thread », from `useMoveToThread`: absent where not offered. */
   onMoveToThread?: (event: MouseEvent, trigger: HTMLElement | null) => void
   onOpenProfile?: (userId: string, source: 'author') => void
-  /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
-  /** The edge the hover row holds: the inner one of an album tile, or
-   * `bubble` or `safe-bubble` for a message (see `MessageHoverReactions`). */
   hoverAlign?: HoverAlign
-  /** Tells the message row when its menu opens or closes (it is highlighted). */
   onMenuOpenChange?: (isOpen: boolean) => void
 }): ReactElement {
   const { t, lang } = useI18n()
@@ -315,33 +315,22 @@ export function MessageToolbarFor({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const isPickerBuilt = useOpenedOnce(menuAnchor !== null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  // A menu or picker opened with the mouse must not give the focus back to
-  // the bar on closing: a restored focus counts as :focus-visible and keeps
-  // the hover reactions on screen. The keyboard keeps its restoration.
   const [isPointer, setIsPointer] = useState(false)
-  // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
-  const selection = useMessageSelection(moreButton)
-  // A touch screen has no hover and iOS sends no contextmenu: a finger held
-  // on the message opens this menu where it is (D634), as on a room row; the
-  // menu of an image of an album, on its tile alone
+  const selection = useSelectedText(moreButton)
   useLongPressAround(moreButton, `${TILE}, [data-message-hover]`, place => {
     selection.capture()
     setPoint(place)
     setMoreAnchor(moreButton.current)
   })
-  // A direct room has no « Seen » row: its avatar under the bubble says it (D501)
   const { isDirect } = useRoomFacts(roomId)
-  // The menu, the picker: the message stays engaged while one is open
   useHoldEngaged(moreAnchor !== null || menuAnchor !== null || point !== null)
-  // The row lives above this lazily mounted toolbar: it learns of the menu here
   const isMenuOpen = moreAnchor !== null || point !== null
   useEffect(() => {
     onMenuOpenChange?.(isMenuOpen)
     return () => onMenuOpenChange?.(false)
   }, [isMenuOpen, onMenuOpenChange])
-  // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useMessageReaders(
     roomId,
     messageId,
@@ -378,7 +367,6 @@ export function MessageToolbarFor({
           }
         ]
       : []
-  // Under « Seen », a direct room too: a row per person
   const reactors = reactions ? reactionRows(reactions) : []
   const reactionsItem: MessageToolbarMenuItem[] =
     reactors.length > 0
@@ -394,7 +382,7 @@ export function MessageToolbarFor({
       : []
   const item = (
     label: string,
-    icon: typeof Pen,
+    icon: typeof Pen | ReactElement,
     testId: string,
     onClick: MessageToolbarMenuItem['onClick'] | undefined,
     extra: { isDestructive?: boolean } = {}
@@ -403,29 +391,24 @@ export function MessageToolbarFor({
       ? [
           {
             label,
-            icon: <Icon icon={icon} size={16} />,
+            icon: isValidElement(icon) ? icon : <Icon icon={icon} size={16} />,
             'data-testid': testId,
             onClick,
             ...extra
           }
         ]
       : []
-  // What the assistant can do with the message (D201): in the menu, its
-  // placement is to discuss (D234)
   const ask = actions.onAskAssistant
   const createDocument = actions.onCreateDocument
-  // The menu gives the click to its item: never as the task asked
   const asking = (task?: AssistantTask): (() => void) | undefined =>
     ask &&
     (() => {
       ask(task)
     })
-  // With Twake Tasks too, the assistant's task request is an item of its own
-  // (2026-12-09); the Tasks form is in the main menu (ToM-Private#13)
   const assistantItems: MessageToolbarMenuItem[] = [
     ...item(
       t('chat.askAssistant'),
-      Assistant,
+      <AssistantIcon size={16} />,
       'message-ask-assistant',
       asking()
     ),
@@ -449,8 +432,6 @@ export function MessageToolbarFor({
     )
   ]
 
-  // What happens in the chat first, then the AI item (the Scribe, the
-  // assistant), then the message itself, what takes it away last (design review V3, item 4)
   const sections: MessageToolbarMenuItem[][] = [
     [
       ...item(t('chat.reply'), Reply, 'message-reply', actions.onReply),
@@ -470,7 +451,6 @@ export function MessageToolbarFor({
       ...item(t('chat.forward'), Forward, 'message-forward', actions.onForward),
       ...downloadItems(t, actions),
       ...item(t('chat.select'), Check, 'message-select', actions.onSelect),
-      // Twake Tasks form: a plain item, not an AI action (D903)
       ...item(
         t('chat.assistantTask'),
         TasksApp,
@@ -494,7 +474,6 @@ export function MessageToolbarFor({
         'message-start-thread',
         onStartThread
       ),
-      // The « … » goes with it: the dialog it may open gives the focus back there
       ...moveToThreadItems(
         t,
         onMoveToThread &&
@@ -504,7 +483,11 @@ export function MessageToolbarFor({
       ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
-    aiItem(t, [...translateItems(t, onTranslate), ...assistantItems]),
+    aiItem(t, [
+      ...translateItems(t, onTranslate),
+      ...assistantItems,
+      ...extraAiEntries
+    ]),
     [
       ...webLinkItems(t, actions),
       ...item(
@@ -545,26 +528,20 @@ export function MessageToolbarFor({
 
   const react = (emoji: string): void => {
     rememberEmoji(emoji)
-    actions.onReact(emoji)
+    actions.onReact?.(emoji)
   }
-  // An action of the menu closes it first
   const closing =
     (run: () => void): (() => void) =>
     () => {
       setMoreAnchor(null)
-      // A right click opened it at the pointer: that point keeps it open
       setPoint(null)
       run()
     }
-  // The quick reactions, then a chevron for the whole picker (mockup 4)
-  // The fixed list, not the recent ones (D234)
-  // Pressed in the quick row, where a click takes them back (same toggle)
   const own = ownEmojis(reactions)
   const quick: MessageToolbarAction[] = QUICK_REACTIONS.map(emoji => ({
     label: t('chat.react', { emoji }),
     icon: emoji,
     isPressed: own.has(bareEmoji(emoji)),
-    // One id for the six: the reaction itself is `reaction_toggled`
     'data-testid': 'quick-reaction',
     onClick: closing(() => {
       react(emoji)
@@ -581,15 +558,12 @@ export function MessageToolbarFor({
   })
   const toolbarActions = [
     ...quick,
-    // The picker takes the place of the menu, under the same « … »
     moreReactions('more-reactions', () => {
       setMenuAnchor(moreAnchor)
       setMoreAnchor(null)
       setPoint(null)
     })
   ]
-  // The same row on hover, above the top right of the message, its chevron
-  // opening the picker on itself; hidden while the menu that holds it is open
   const hoverReactions = [
     ...quick,
     moreReactions('hover-more-reactions', (anchor, byPointer) => {
@@ -600,16 +574,13 @@ export function MessageToolbarFor({
 
   return (
     <>
-      {moreAnchor === null ? (
+      {moreAnchor === null && actions.onReact ? (
         <MessageHoverReactions
           label={t('chat.quickReactions')}
           actions={hoverReactions}
           align={hoverAlign}
         />
       ) : null}
-      {/* Beside the bubble on hover: reply, start a thread where the menu
-          offers it (same callback), then « … » which holds the rest, the
-          assistant too (D234) */}
       {actions.onReply ? (
         <IconAction
           size="small"
@@ -645,7 +616,6 @@ export function MessageToolbarFor({
           setPoint(null)
           setMoreAnchor(event.currentTarget)
         }}
-        // A right click on the message is sent here by the bubble
         onContextMenu={event => {
           event.preventDefault()
           event.stopPropagation()
@@ -663,7 +633,12 @@ export function MessageToolbarFor({
         point={point}
         disableRestoreFocus={isPointer}
         header={
-          <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
+          actions.onReact ? (
+            <MessageToolbar
+              label={t('chat.actions')}
+              actions={toolbarActions}
+            />
+          ) : undefined
         }
         items={more}
         onClose={() => {
@@ -688,7 +663,6 @@ export function MessageToolbarFor({
   )
 }
 
-/** Keeps the message engaged while `isHeld`: its dialog open, or giving the focus back (`useHoldEngaged`). */
 function HeldDialog({
   isHeld,
   children
@@ -714,10 +688,6 @@ function useMessageReaders(
   })
 }
 
-/**
- * One row per person, their avatar first and their emojis at its end (one
- * person may give several), as the rows of « Seen » (`readerRows`).
- */
 function reactionRows(
   reactions: readonly Reaction[]
 ): MessageToolbarSubmenuRow[] {
@@ -727,7 +697,6 @@ function reactionRows(
   >()
   for (const reaction of reactions)
     for (const sender of reaction.senders) {
-      // A sender with no id is told apart by name
       const id = sender.userId ?? sender.name
       const person = byPerson.get(id) ?? {
         name: sender.name,
@@ -765,11 +734,6 @@ function readerRows(
   }))
 }
 
-/**
- * A message that is one line of plain text: on a short screen its time sits
- * on that line (amends D782). Anything drawn beside the text (a card, a
- * kind of message that is no text) keeps the time under it.
- */
 function isTextAlone(
   message: Message,
   text: string,
@@ -788,11 +752,6 @@ function isTextAlone(
   )
 }
 
-/**
- * Whether the seen readers (avatars or names) show for these readers. The one
- * condition shared by `MessageSeenBy` and the status of the bubble: when they
- * show, they already say the message was read, so no ticks are drawn.
- */
 export function showsReaders(
   readers: readonly MessageReader[],
   seenStyle: string
@@ -800,11 +759,6 @@ export function showsReaders(
   return seenStyle !== 'ticks' && readers.length > 0
 }
 
-/**
- * Where the seen avatars go: on a short screen, in the slot of the toolbar
- * beside the bubble (`seen`); everywhere else, and for the names, under the
- * bubble (`footer`). The one place that decides, for messages and albums.
- */
 export function useSeenPlacement(
   readers: readonly MessageReader[],
   isOwn: boolean
@@ -819,10 +773,6 @@ export function useSeenPlacement(
     : { footer: seenBy, seen: undefined }
 }
 
-/**
- * Who stopped reading at this message, in the style chosen (D470); nothing
- * to press, the « Seen » submenu of the message lists them all (D486).
- */
 function MessageSeenBy({
   readers,
   isOwn
@@ -836,7 +786,6 @@ function MessageSeenBy({
   const names = readers.map(reader => reader.name)
   return (
     <SeenBy
-      // showsReaders ruled out 'ticks' above
       variant={display.seenStyle as 'avatars' | 'names'}
       label={
         names.length <= 3
@@ -878,38 +827,34 @@ function MessageItemView({
 }: {
   roomId: string
   message: Message
-  /** The owner of the room turned its GIFs off (D146): read by the run. */
   gifsOff?: boolean
   isFirstOfGroup: boolean
   isLastOfGroup: boolean
-  /** The open yes/no question this message asks: answered from buttons. */
   question?: OpenQuestion | null
-  /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
-  /** Goes to a quoted message in place of the default (the room open here). */
   onOpenQuote?: (messageId: string) => void
   actions?: MessageActions
-  /** The message a link points to. */
   isHighlighted?: boolean
-  /** The newest own sent message of the conversation: it alone has ticks. */
   showsTicks?: boolean
-  /** Selection mode, for a message that can be ticked. */
   selection?: { isChecked: boolean; onToggle: (isRange: boolean) => void }
-  /** Opens the profile of a person: the author, or someone mentioned. */
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
-  // The words searched, marked in the message the search opened (`?q=`)
   const [searchParams] = useSearchParams()
   const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { t, lang } = useI18n()
-  const { app, accountKey, userId: ownUserId, twakeTasksUrl } = useChatApp()
+  const {
+    app,
+    accountKey,
+    userId: ownUserId,
+    twakeTasksUrl,
+    twakeDriveUrl
+  } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
     useRoomFacts(roomId)
   const { data: contactNames } = useQuery(contactNamesQuery(app, accountKey))
-  // Asked for an unreadable message only: the help depends on the device
   const { data: security } = useQuery({
     ...deviceSecurityQuery(app, accountKey),
     enabled: message.undecryptable !== null
@@ -920,14 +865,10 @@ function MessageItemView({
   const display = useDisplayPreferences()
   const emails = useMessageEmails(roomId)
   const { thread, replyTo } = message
-  // A thread starts where one may answer, and opens from its card once it has
-  // replies
   const startThread =
     actions?.onReply && !thread && !message.undecryptable
       ? onOpenThread
       : undefined
-  // The call notice is drawn from its own time, in the zone and clock of the
-  // reader; an action (`/me`) as « * alice waves »
   const shown = message.isCallThreadRoot
     ? {
         text: t('call.threadRoot', {
@@ -951,16 +892,18 @@ function MessageItemView({
       : { text: message.text, html: message.html }
   const links = extractLinks(shown.text)
   const linkedMessage = findMessageLink(links, parseLink)
-  // The card of a message wins over the one of a room
   const linkedRoom = linkedMessage ? null : findRoomLink(links, parseLink)
-  // A link to a task has its card instead (D211: the homeserver never sees it)
-  const previewHref = links.find(
-    href =>
+  const previewHrefs: string[] = []
+  for (const href of new Set(links)) {
+    if (previewHrefs.length === MAX_LINK_PREVIEWS) break
+    if (
       !href.startsWith('https://matrix.to/') &&
       parseLink(href) === null &&
-      taskLinksOf(href, twakeTasksUrl ?? '').length === 0
-  )
-  // The servers of the link join a room of another server
+      taskLinksOf(href, twakeTasksUrl ?? '').length === 0 &&
+      driveShareLinksOf(href, twakeDriveUrl ?? '').length === 0
+    )
+      previewHrefs.push(href)
+  }
   const openRoomLink = (
     roomId: string,
     eventId: string | null,
@@ -974,15 +917,12 @@ function MessageItemView({
       `/rooms/${encodeURIComponent(roomId)}` + (query ? `?${query}` : '')
     )
   }
-  // A GIF of a room that has them off (D146): a notice, never downloaded
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment
-  // A video is never downloaded here (D525): the viewer plays it (D587)
   const preview = useSmallPreview(roomId, message.id, attachment, false)
   const videoPoster = useVideoPoster(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
-  // A PDF opens in the viewer where the browser shows one, else downloads
   const isPdf =
     attachment !== null && isViewablePdf(attachment, navigator.pdfViewerEnabled)
   const isAutoplay = useAutoplay()
@@ -1006,6 +946,10 @@ function MessageItemView({
     }
   }
 
+  const unplayable = (): void => {
+    showToast({ message: t('chat.audioUnplayable'), isError: true })
+  }
+
   useSendTiming(message)
   const translation = useMessageTranslation(
     message.text,
@@ -1014,14 +958,12 @@ function MessageItemView({
     actions?.autoTranslate
   )
   const time = formatTime(message.sentAt, lang, display.clock)
-  // One line in its bubble, with no send or read state
   const isDeleted = message.notice === 'deleted'
   const isShort = useShort()
   const seenPlacement = useSeenPlacement(
     message.lastReadBy ?? [],
     message.isOwn
   )
-  // Shown in the bubble and read by a screen reader, right after the author
   const forwardedLabel = message.isForwarded ? t('chat.forwardedMessage') : null
   const shieldLabel = shieldLabelOf(message, t)
   const label = messageLabel({
@@ -1089,30 +1031,31 @@ function MessageItemView({
       }
       authorLabel={t('profile.open', { name: message.senderName })}
       botLabel={message.isFromBot ? t('profile.bot') : null}
+      authorMark={
+        isDirectRoom ? null : (
+          <StatusEmoji
+            userId={message.senderId}
+            data-testid="author-status-emoji"
+          />
+        )
+      }
       avatar={
         <PersonAvatar
           name={message.senderName}
           mxcUrl={message.senderAvatarUrl}
           size={AVATAR_SIZE}
           isAssistant={assistant.isUser(message.senderId)}
-          // In a group only: a direct message has it in its header
           presenceOf={isDirectRoom ? null : message.senderId}
         />
       }
-      beforeTime={
-        <TranslationMark
-          translation={translation.shown}
-          onShowOriginal={translation.showOriginal}
-          onShowTranslation={translation.showTranslation}
-        />
-      }
+      beforeTime={translationMarkOf(translation)}
       isOneLine={
         isDeleted ||
         (isShort &&
           isTextAlone(
             message,
             shown.text,
-            previewHref !== undefined || linkedMessage !== null
+            previewHrefs.length > 0 || linkedMessage !== null
           ))
       }
       content={
@@ -1122,19 +1065,16 @@ function MessageItemView({
             title={t('chat.notice.deleted')}
             testId="notice-deleted"
           />
-        ) : // A poll draws its question in its card, a meeting its own (D769)
-        message.undecryptable ||
+        ) : message.undecryptable ||
           message.notice ||
           message.poll ||
           message.calendarEvent ? null : (
           <>
-            {/* A link to a message: its quote card under the text */}
             <LinkedMessage
               link={linkedMessage}
               text={shown.text}
               onOpen={openRoomLink}
             >
-              {/* A link to a room: its card, when no card of a message */}
               <LinkedRoom
                 link={linkedRoom}
                 text={shown.text}
@@ -1201,16 +1141,13 @@ function MessageItemView({
                 </TranslatedText>
               </LinkedRoom>
             </LinkedMessage>
-            {/* The first web link, previewed as in the links of the info
-              (#568); an encrypted room never asks the homeserver (D211). The
-              card of a linked message wins: one card per message */}
-            {previewHref &&
-            !isEncryptedRoom &&
-            !linkedMessage &&
-            !linkedRoom ? (
-              <LinkPreview roomId={roomId} href={previewHref} />
-            ) : null}
+            {!isEncryptedRoom && !linkedMessage && !linkedRoom
+              ? previewHrefs.length > 0 && (
+                  <LinkPreviews roomId={roomId} hrefs={previewHrefs} />
+                )
+              : null}
             <TaskCards text={shown.text} />
+            <DriveFileCards text={shown.text} />
           </>
         )
       }
@@ -1218,8 +1155,6 @@ function MessageItemView({
         replyTo
           ? {
               ...replyCaption(t, replyTo.senderName ?? ''),
-              // The small avatar of the flat recall line: the picture of the
-              // author as they are now in the room (initials without one)
               ...(display.bubbleAlign === 'left' && {
                 avatar: (
                   <PersonAvatar
@@ -1236,7 +1171,6 @@ function MessageItemView({
                     ? 'chat.notice.deleted'
                     : 'chat.quoteUnavailable'
                 ),
-              // Goes to the message answered, loading older history if needed
               onClick: () => {
                 if (onOpenQuote) onOpenQuote(replyTo.messageId)
                 else
@@ -1256,16 +1190,12 @@ function MessageItemView({
       forwardedLabel={forwardedLabel}
       shieldLabel={shieldLabel}
       editedLabel={message.isEdited ? t('chat.edited') : null}
-      // The place of the toolbar until the reader engages with the message:
-      // Reply, « … » and, where offered, « Start a thread »
       idleToolbar={
         <IdleToolbar
           count={1 + (actions?.onReply ? 1 : 0) + (startThread ? 1 : 0)}
         />
       }
-      // A message not on the server yet takes no action but its own
       toolbar={
-        // A deleted message takes no action
         actions && !selection && message.sendStatus === 'sent' && !isDeleted ? (
           <>
             <MessageToolbarFor
@@ -1278,6 +1208,7 @@ function MessageItemView({
                   : 'safe-bubble'
               }
               reactions={message.reactions}
+              threadId={thread && onOpenThread ? message.id : undefined}
               onOpenProfile={onOpenProfile}
               onStartThread={
                 startThread
@@ -1290,9 +1221,6 @@ function MessageItemView({
               onTranslate={translation.pick}
               onMenuOpenChange={setIsMenuOpen}
             />
-            {/* Portalled to the body (or the overlay of Space): the hidden
-              toolbar around it never hides it; the message stays engaged
-              while it is open */}
             <HeldDialog isHeld={moveToThread.isHeld}>
               {moveToThread.dialog}
             </HeldDialog>
@@ -1313,6 +1241,7 @@ function MessageItemView({
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
       hasText={shown.text !== '' && !message.poll}
+      isBubbleless={!!message.calendarEvent}
       jumboEmoji={
         !message.attachment &&
         !message.location &&
@@ -1325,8 +1254,6 @@ function MessageItemView({
       }
       status={
         isDeleted ? null : message.sendStatus === 'sending' ? (
-          // No wrapper: an inline one takes the height of a line, and the
-          // bubble shrank once the clock became a tick
           <ReadTicks
             isRead={false}
             isSending
@@ -1336,9 +1263,7 @@ function MessageItemView({
         ) : showsTicks &&
           message.isOwn &&
           message.sendStatus === 'sent' &&
-          // Avatars and names replace the ticks, the sent one included
           display.seenStyle === 'ticks' ? (
-          // The ticks of the room list too: one sent, two read
           <ReadTicks
             isRead={message.isReadByOthers}
             label={t(message.isReadByOthers ? 'chat.read' : 'chat.sent')}
@@ -1440,6 +1365,7 @@ function MessageItemView({
               input: 'pointer'
             })
           }}
+          onPlayFailed={unplayable}
         />
       ) : attachment && preview !== null && isPlayableAudio(attachment) ? (
         <AudioPlayer
@@ -1458,12 +1384,12 @@ function MessageItemView({
               input: 'pointer'
             })
           }}
+          onPlayFailed={unplayable}
           onDownload={() => {
             void download()
           }}
         />
       ) : attachment?.kind === 'video' ? (
-        // Never a file chip: the viewer plays it, or says it cannot (D587)
         <VideoPreview
           poster={videoPoster}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE, 16 / 9)}
@@ -1492,7 +1418,12 @@ function MessageItemView({
           action={t(isPdf ? 'chat.openImage' : 'chat.download', {
             name: attachment.name
           })}
-          icon={<Icon icon={isPdf ? File : Download} size={14} />}
+          icon={
+            <Icon
+              icon={fileTypeIcon(attachment.name, attachment.mimeType)}
+              size={14}
+            />
+          }
           label={attachment.name}
           size={
             attachment.size === null
@@ -1529,13 +1460,6 @@ function MessageItemView({
   )
 }
 
-/**
- * Memoised: a page of history adds thirty messages, the hundreds already
- * there must not render again. The query keeps the identity of an unchanged
- * message (structural sharing), and `actions` is cached per message.
- * A call, and the root of a call thread that carries its call, is drawn by
- * `CallMessage` and skips the rest of `MessageItemView`.
- */
 export const MessageItem = memo(function MessageItem(
   props: ComponentProps<typeof MessageItemView>
 ): ReactElement {

@@ -1,7 +1,3 @@
-// The pane of a conversation, as a user sees it: the header (name, members,
-// search, « … »), the card of a new chat, and the composer, or the disabled
-// one where the user only reads. Pinned before the pane is split into
-// smaller parts, which must change nothing on screen.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -20,12 +16,15 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a channel has its name, its members, the search and the « … » over the conversation, and a composer', async fixtures => {
-  const { screen } = fixtures
+test('a channel has its name, its members, the search and the « … » over the conversation, and a composer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Pane header ${String(Date.now())}`
   await createRoom(name, 'Morning all')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
     timeout: 30_000
@@ -43,12 +42,15 @@ test('a channel has its name, its members, the search and the « … » over the
   await expect(screen.getByTestId('cannot-post')).toHaveCount(0)
 })
 
-test('a new chat greets with what it offers, over the composer', async fixtures => {
-  const { screen } = fixtures
+test('a new chat greets with what it offers, over the composer', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Pane empty ${String(Date.now())}`
   await createEmptyRoom(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const card = screen.getByTestId('empty-conversation')
   await expect(card).toContainText('Congratulations on your new chat!', {
@@ -58,12 +60,15 @@ test('a new chat greets with what it offers, over the composer', async fixtures 
   await expect(screen.getByTestId('composer-input')).toBeEnabled()
 })
 
-test('a broadcast the user only reads keeps a disabled composer that says why', async fixtures => {
-  const { screen } = fixtures
+test('a broadcast the user only reads keeps a disabled composer that says why', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Pane readonly ${String(Date.now())}`
   await bobBroadcastAliceJoined(name)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('timeline')).toContainText(
     'Announcements only',
@@ -74,21 +79,22 @@ test('a broadcast the user only reads keeps a disabled composer that says why', 
   await expect(input).toBeDisabled()
 })
 
-test('a long chat loads its earlier messages from the head of the timeline', async fixtures => {
-  const { screen } = fixtures
+test('a long chat loads its earlier messages from the head of the timeline', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Pane history ${stamp}`
   const first = `First of all ${stamp}`
-  // More than a page after the first message: it is not read at once
   await createRoomWithOldMessage(name, first, 80)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   const timeline = screen.getByTestId('timeline')
   await expect(timeline).toContainText('filler 79', { timeout: 30_000 })
   await expect(timeline).not.toContainText(first)
   const older = screen.getByRole('button', { name: 'Load earlier messages' })
-  // A page at a time, until the first message is there
   for (let page = 0; page < 5; page += 1) {
     if ((await screen.getByText(first).count()) > 0) break
     const before = await screen.getByTestId('message').count()
@@ -100,17 +106,19 @@ test('a long chat loads its earlier messages from the head of the timeline', asy
   await expect(
     screen.getByTestId('message').filter({ hasText: first })
   ).toBeVisible()
-  // The history is all read: nothing older to load
   await expect(older).toHaveCount(0)
 })
 
-test('on a phone, the name keeps the header and the search goes in the « … » of the room (D473)', async fixtures => {
-  const { browser, screen } = fixtures
+test('on a phone, the name keeps the header and the search goes in the « … » of the room (D473)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const name = `Pane phone ${String(Date.now())}`
   await browser.setViewport({ width: 360, height: 700 })
   await createRoom(name, 'Morning from a phone')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
 
   await expect(screen.getByTestId('timeline')).toContainText(
     'Morning from a phone',
@@ -123,19 +131,20 @@ test('on a phone, the name keeps the header and the search goes in the « … »
   await expect(screen.getByTestId('menu-search')).toContainText('Search')
 })
 
-test('a chat that opened empty says the first message of someone else to a screen reader (D595)', async fixtures => {
-  const { screen } = fixtures
+test('a chat that opened empty says the first message of someone else to a screen reader (D595)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Pane first word ${stamp}`
   const roomId = await createEmptyRoom(name)
   await aliceInvitesBob(roomId)
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  // The room is read, and empty
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
   await expect(screen.getByTestId('empty-conversation')).toBeVisible({
     timeout: 30_000
   })
-  // The history of the room is not said as it opens
   await expect(screen.getByTestId('timeline').getByRole('status')).toHaveText(
     ''
   )
@@ -151,8 +160,11 @@ test('a chat that opened empty says the first message of someone else to a scree
   ).toHaveText(new RegExp(`^bob: Hello there ${stamp}$`, 'i'))
 })
 
-test('coming back to the room keeps the position of the message a link led to, the link gone from the address, its highlight fading by itself (D595, D693)', async fixtures => {
-  const { app, browser, screen } = fixtures
+test('coming back to the room keeps the position of the message a link led to, the link gone from the address, its highlight fading by itself (D595, D693)', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const name = `Pane linked ${stamp}`
   const roomId = await createRoom(name, `Start ${stamp}`)
@@ -160,7 +172,7 @@ test('coming back to the room keeps the position of the message a link led to, t
   for (let index = 0; index < 25; index += 1) {
     await bobSays(roomId, `after ${stamp} ${String(index)}`)
   }
-  await signIn(fixtures)
+  await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await app.open(
@@ -172,19 +184,15 @@ test('coming back to the room keeps the position of the message a link led to, t
   const latest = screen
     .getByTestId('message')
     .filter({ hasText: `after ${stamp} 24` })
-  // Right after the jump: highlighted
   await expect(linked).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
 
-  // The room again from the list: the link leaves the address and the
-  // position is kept, the linked message on screen, the latest further down
-  await openRoom(fixtures, name)
+  await openRoom({ screen }, name)
   await expect(browser).not.toHaveURL(/\?event=/)
   await expect(linked).toBeVisible()
   await expect(latest).toHaveCount(0)
 
-  // About 2 s after the jump, with no press, the highlight is gone (D693)
   await expect(linked).not.toHaveAttribute('data-highlighted', 'true', {
     timeout: 10_000
   })

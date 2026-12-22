@@ -15,6 +15,31 @@
     "moreFilters": "Altri filtri",
     "previousFilters": "Filtri precedenti"
   },
+  "assistantPanel": {
+    "title": "Assistente",
+    "failed": "Impossibile aprire l'assistente.",
+    "summariseNew": "Riassumi i nuovi messaggi",
+    "summarise": "Riassumi la conversazione",
+    "actions": "Elenca le decisioni e le attività",
+    "insert": "Inserisci",
+    "inserted": "Aggiunto alla bozza",
+    "summariseThread": "Riassumi il thread"
+  },
+  "summary": {
+    "menu": "Riassumi",
+    "sinceRead": "Dall’ultima lettura",
+    "today": "Oggi",
+    "last7": "Ultimi 7 giorni",
+    "last30": "Ultimi 30 giorni",
+    "custom": "Intervallo personalizzato…",
+    "dialogTitle": "Riassumi un periodo",
+    "from": "Da",
+    "to": "A",
+    "confirm": "Riassumi",
+    "chipToday": "Riassumi oggi",
+    "chipDays": "Riassumi gli ultimi %{days} giorni",
+    "chipRange": "Riassumi %{range}"
+  },
   "login": {
     "title": "Benvenuto in Twake Chat",
     "subtitle": "Accedi con il tuo account Twake per raggiungere le tue conversazioni.",
@@ -187,6 +212,7 @@
       "play": "Riproduci %{name}",
       "compact": "Mini player"
     },
+    "audioUnplayable": "Questo audio non può essere riprodotto qui. Scaricalo per ascoltarlo.",
     "videoUnplayable": "Questo video non può essere riprodotto qui. Scaricalo per guardarlo.",
     "imageUndisplayable": "Questa immagine non può essere mostrata qui. Scaricala per vederla.",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
@@ -260,6 +286,8 @@
     "copyMessageLink": "Copia link del messaggio",
     "copyWebLink": "Copia link",
     "downloadToDrive": "In Twake Drive",
+    "seeInDrive": "Mostra in Drive",
+    "openInDriveFailed": "Impossibile aprire il file in Twake Drive",
     "downloadToDevice": "Sul mio dispositivo",
     "savedToDrive": "Salvato in Drive",
     "saveToDriveFailed": "Impossibile salvare in Twake Drive",
@@ -408,7 +436,25 @@
     "banned": "Sei stato bandito da questa stanza.",
     "bannedBy": "%{name} ti ha bandito da questa stanza.",
     "bannedReason": "Motivo: %{reason}",
-    "deletedBefore": "Hai eliminato i messaggi precedenti il %{date}"
+    "deletedBefore": "Hai eliminato i messaggi precedenti il %{date}",
+    "ownerCanRead": "Il suo proprietario può leggere questa conversazione",
+    "readingAs": "Lettura come %{name} (sola lettura)",
+    "takeOver": "Prendi il controllo"
+  },
+  "plusMenu": {
+    "close": "Chiudi",
+    "search": "Scrivi per cercare",
+    "noResults": "Nessuna azione trovata per «%{query}»",
+    "deviceTitle": "Carica dal dispositivo",
+    "deviceDescription": "Questo dispositivo • Allega foto, video o file",
+    "driveTitle": "Carica da Twake Drive",
+    "driveDescription": "Twake Drive • Allega un file dal tuo drive",
+    "pollTitle": "Crea sondaggio",
+    "pollDescription": "Sondaggi • Fai una domanda con delle opzioni",
+    "eventTitle": "Crea evento",
+    "eventDescription": "Calendario • Crea un nuovo invito a un evento",
+    "taskTitle": "Crea attività",
+    "taskDescription": "Attività • Crea un'attività in questa chat"
   },
   "info": {
     "title": {
@@ -495,6 +541,11 @@
       "title": "GIF",
       "on": "Le GIF vengono mostrate in questo canale.",
       "off": "Le GIF sono disattivate in questo canale: Twake Chat non le invia né le mostra."
+    },
+    "spaceAddChannels": {
+      "title": "I membri possono aggiungere canali",
+      "on": "I membri possono aggiungere a questo space i canali che amministrano.",
+      "off": "Solo gli admin possono aggiungere canali."
     },
     "scribe": {
       "title": "Aiuto alla scrittura (Scribe)",
@@ -629,7 +680,8 @@
       "feed": "Nuovo feed",
       "space": "Nuovo spazio",
       "voice": "Nuova stanza vocale",
-      "page": "Nuova diffusione"
+      "page": "Nuova diffusione",
+      "forum": "Nuovo forum"
     },
     "page": {
       "access": "Chi può seguire",
@@ -666,7 +718,8 @@
       "group": "Tutti i membri possono scrivere.",
       "feed": "Solo tu e i moderatori pubblicate.",
       "space": "Riunisce persone e più canali.",
-      "page": "Post per i follower, con una pagina web pubblica facoltativa."
+      "page": "Post per i follower, con una pagina web pubblica facoltativa.",
+      "forum": "Bug e idee come post per cui tutti votano."
     }
   },
   "people": {
@@ -861,7 +914,9 @@
     "sharedChats": "Chat in comune",
     "username": "Nome utente",
     "verify": "Verifica",
-    "verified": "Verificato"
+    "verified": "Verificato",
+    "mailNewMessage": "Nuovo messaggio",
+    "mailSubject": "Oggetto"
   },
   "devices": {
     "title": "Sicurezza e dispositivi",
@@ -1059,7 +1114,7 @@
     "composerStyle": "Campo messaggio",
     "composerStyleChoice": {
       "new": "Moderno",
-      "classic": "Classico"
+      "compact": "Compatto"
     },
     "accessibility": "Accessibilità",
     "grayscale": "Scala di grigi (daltonismo)",
@@ -1333,7 +1388,20 @@
     "unavailable": "Impossibile aprire Twake Tasks qui.",
     "openTasks": "Apri Twake Tasks",
     "done": "Completata",
-    "due": "Scadenza %{date}"
+    "due": "Scadenza %{date}",
+    "openLink": "Apri",
+    "section": "Sezione",
+    "assignees": "Assegnatari",
+    "noSection": "Nessuna sezione",
+    "nobody": "Nessuno",
+    "estimate": "Stima %{smart_count} giorno |||| Stima %{smart_count} giorni",
+    "optionsFailed": "Impossibile caricare le scelte di Twake Tasks.",
+    "saveFailed": "Twake Tasks non ha salvato la modifica."
+  },
+  "driveCard": {
+    "folder": "Cartella",
+    "site": "Twake Drive",
+    "open": "Apri"
   },
   "docs": {
     "create": "Creare un documento",
@@ -1371,6 +1439,8 @@
     "alreadyAssociated": "Questa riunione è già in questa stanza."
   },
   "status": {
+    "emoji": "Scegli un'emoji",
+    "noEmoji": "Nessuna emoji",
     "set": "Imposta il mio stato",
     "title": "Il mio stato",
     "field": "Cosa stai facendo?",
@@ -1391,6 +1461,7 @@
     "saveTo": "Salva in",
     "movedTo": "%{name} spostato in %{path}",
     "moveFailed": "Impossibile spostare il file. Resta dove è stato salvato.",
+    "moveTitle": "Sposta il file",
     "title": "Twake Drive",
     "open": "Aggiungi da Twake Drive",
     "attach": "Allega",
@@ -1401,6 +1472,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Opzioni di Scribe",
+    "emptyHint": "Scrivi prima un messaggio",
     "failed": "Twake Assistant non è riuscito a riscrivere il messaggio. Riprova.",
     "outside": "Inviato fuori dalla crittografia a %{host}",
     "outsideUnknown": "Inviato fuori dalla crittografia",
@@ -1512,6 +1584,63 @@
     "label": "Suggerimenti dell'assistente",
     "help": "L'assistente Twake legge i tuoi messaggi nei canali non cifrati per proporti azioni, come una riunione. Disattivato, non legge nessuno dei tuoi messaggi e non ti propone nulla.",
     "failed": "Non salvato. Riprova."
+  },
+  "bots": {
+    "title": "Bot",
+    "help": "Un bot è un account Matrix per uno dei tuoi agenti IA. Va solo dove lo permetti tu.",
+    "loading": "Caricamento dei tuoi bot…",
+    "loadFailed": "Impossibile caricare i tuoi bot.",
+    "empty": "Non hai ancora nessun bot.",
+    "create": "Nuovo bot",
+    "quota": "Puoi avere al massimo %{max} bot. Eliminane uno per crearne un altro.",
+    "name": "Nome",
+    "createAction": "Crea",
+    "slugTaken": "Questo identificatore è già in uso. Scegline un altro.",
+    "failed": "Non riuscito. Riprova.",
+    "rateLimited": "Troppe richieste. Riprova tra un momento.",
+    "suspend": "Sospendi",
+    "suspended": "L'agente di %{name} è sospeso.",
+    "rename": "Rinomina",
+    "renameTitle": "Rinomina il bot",
+    "save": "Salva",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare questo bot?",
+    "deleteText": "%{name} verrà eliminato con il suo agente, che perde subito l'accesso. Non si può annullare.",
+    "tokenOnce": "Questa è l’unica volta in cui il token viene mostrato. Se lo perdi, chiedi un Nuovo token: il vecchio smette di funzionare.",
+    "identityFailed": "Non è stato possibile configurare l'identità di questo bot, quindi non ha ancora un token.",
+    "suspendedLabel": "Sospeso",
+    "suspendedReason": {
+      "unknown_device": "I suoi dispositivi sono cambiati senza di te: il suo agente è stato disconnesso.",
+      "identity_changed": "La sua identità è cambiata senza di te: il suo agente è stato disconnesso.",
+      "backup_changed": "Il backup delle sue chiavi è cambiato senza di te: il suo agente è stato disconnesso."
+    },
+    "identityNotReady": "La cifratura di questo bot non è ancora pronta. Riprova tra un attimo.",
+    "createHelp": "Un bot è un account per uno dei tuoi agenti IA.",
+    "idLabel": "Il suo identificativo",
+    "signInRequired": "Accedi per gestire i tuoi bot.",
+    "signIn": "Accedi",
+    "createTitle": "Crea un bot",
+    "connect": "Collega un agente",
+    "channels": "Canali",
+    "moreActions": "Altre azioni per %{name}",
+    "newToken": "Nuovo token",
+    "newTokenHint": "Il vecchio smette di funzionare.",
+    "deleteBot": "Elimina il bot",
+    "scopeAll": "Tutte le mie stanze",
+    "scopeOnly": "Solo in %{rooms}",
+    "connectTitle": "Collega « %{name} » al tuo agente",
+    "tabEnvironment": "File .env",
+    "tabToken": "Solo il token",
+    "copy": "Copia",
+    "copiedIt": "L’ho copiato",
+    "channelsTitle": "Dove può andare « %{name} »?",
+    "scopeOnlyThese": "Solo questi canali",
+    "searchChannels": "Cerca nei tuoi canali",
+    "summaryAll": "Ogni stanza in cui sei",
+    "summaryNone": "Il bot non andrà da nessuna parte",
+    "summaryCount": "%{smart_count} canale |||| %{smart_count} canali",
+    "cannotInvite": "Non hai il diritto di invitare un bot in questa stanza.",
+    "notInvited": "Il limite è salvato, ma non è stato possibile invitare il bot in: %{rooms}."
   },
   "assistantQuestionPopups": {
     "label": "Domande in un popup",
@@ -1710,7 +1839,6 @@
     "text": "Scegli l'aspetto dell'app. Puoi cambiarlo quando vuoi in Impostazioni, Personalizzazione.",
     "order": "Elenco delle chat",
     "theme": "Tema",
-    "more": "Altre opzioni",
     "done": "Fatto",
     "comfortable": "Ariosa",
     "compact": "Compatta",
@@ -1761,7 +1889,8 @@
       "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server.",
       "account_mismatch": "Questo server ha risposto con un account di un altro server.",
       "sign_in_hijacked": "Questo accesso è tornato con il tuo account Twake, non con uno di questo server: è stato fermato. Non aggiungere questo server."
-    }
+    },
+    "supervised": "Bot · supervisionato"
   },
   "help": {
     "shortcuts": "Scorciatoie da tastiera",
@@ -1799,6 +1928,11 @@
     "taken": "Già usato da «%{action}»",
     "help": "Questi tasti valgono solo su questo dispositivo."
   },
+  "intent": {
+    "minimizeChat": "Riduci la chat",
+    "restoreChat": "Ripristina la chat con %{name}",
+    "unavailable": "Impossibile aprire questa richiesta in Chat."
+  },
   "mailShare": {
     "title": "Discuti in Chat",
     "to": "Invia a",
@@ -1808,5 +1942,62 @@
     "loadFailed": "Impossibile caricare le tue chat.",
     "retry": "Riprova",
     "unavailable": "Questa e-mail non può essere condivisa."
+  },
+  "forum": {
+    "posts": "%{smart_count} post |||| %{smart_count} post",
+    "list": "Post",
+    "search": "Descrivi il bug o l’idea: la cerchiamo prima…",
+    "newPost": "Nuovo post",
+    "filters": "Filtra i post",
+    "sorts": "Ordina i post",
+    "hideDone": "Nascondi chiusi",
+    "filter": {
+      "all": "Tutti",
+      "bug": "Bug",
+      "idea": "Idea",
+      "open": "Aperti",
+      "closed": "Chiusi"
+    },
+    "sort": {
+      "votes": "Più votati",
+      "recent": "Più recenti"
+    },
+    "kind": {
+      "bug": "Bug",
+      "idea": "Idea"
+    },
+    "post": "Post",
+    "status": {
+      "review": "In esame",
+      "confirmed": "Confermato",
+      "planned": "Pianificato",
+      "in_progress": "In corso",
+      "done": "Fatto"
+    },
+    "replies": "%{smart_count} risposta |||| %{smart_count} risposte",
+    "vote": "Vota per %{title}",
+    "similar": "Già segnalato? %{smart_count} post simile: vota o aggiungi qualcosa invece di crearne uno nuovo. |||| Già segnalato? %{smart_count} post simili: vota o aggiungi qualcosa invece di crearne uno nuovo.",
+    "nothingClose": "Niente di simile: il tuo post sarà il primo su questo tema.",
+    "empty": "Ancora nessun post. Segnala per primo un bug o condividi un’idea.",
+    "noMatch": "Nessun post corrisponde.",
+    "loadFailed": "Non è stato possibile caricare i post.",
+    "voteFailed": "Non è stato possibile salvare il tuo voto.",
+    "postFailed": "Non è stato possibile inviare il post. Il testo è stato conservato.",
+    "statusFailed": "Non è stato possibile cambiare lo stato.",
+    "form": {
+      "title": "Titolo",
+      "kind": "Tipo",
+      "text": "Descrizione",
+      "submit": "Pubblica",
+      "addImage": "Aggiungi immagine",
+      "removeImage": "Rimuovi immagine",
+      "tags": "Tag"
+    },
+    "meToo": "Anch’io · %{count}",
+    "setStatus": "Imposta lo stato",
+    "markDone": "Segna come completato",
+    "missing": "Questo post non esiste più.",
+    "reply": "Rispondi a questo post…",
+    "replyFailed": "Non è stato possibile inviare la tua risposta."
   }
 }

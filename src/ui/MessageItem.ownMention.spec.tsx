@@ -1,7 +1,4 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-25: in the message list, a mention of the signed-in user
-// is drawn in orange / yellow, as Discord does; one of anyone else keeps the
-// blue pill. `renderInChatApp` signs in as @a:localhost.
 import { screen } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'

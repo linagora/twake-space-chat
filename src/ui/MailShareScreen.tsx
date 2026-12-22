@@ -19,18 +19,12 @@ import { mailTargetRows, type MailTargetRow as Row } from './mailShareRows'
 import { mailSenderQuery, roomListQuery } from './queries'
 import { useI18n, type Translate } from './useI18n'
 
-/** What Twake Mail is given back once the e-mail is posted. */
 export interface MailShareDone {
   roomId: string
   eventId: string
   url: string
 }
 
-/**
- * The places the e-mail can go, from the room list and the sender (ToM):
- * `rows` once both are read. No retry of its own: the screen offers it.
- * Used by: MailShareScreen.
- */
 function useMailTargets(
   email: string,
   filter: string
@@ -49,7 +43,6 @@ function useMailTargets(
   }
 }
 
-/** What the user reads when the send was refused, or failed: null if it did not. */
 function problemOf(
   t: Translate,
   result: ShareMailResult | undefined,
@@ -60,11 +53,6 @@ function problemOf(
   return t('chat.actionFailed', { reason: describeError(t, code) })
 }
 
-/**
- * Posts the e-mail (`app.messages.shareMail`) on a click of « Send »; a
- * refusal stays in `problem` for the screen, which keeps what the user
- * wrote and sends again on request. Used by: MailShareScreen.
- */
 function useSendMail(
   share: MailShare,
   onDone: (done: MailShareDone) => void
@@ -75,8 +63,6 @@ function useSendMail(
 } {
   const { t } = useI18n()
   const { app } = useChatApp()
-  // Set at once by the click: the render that disables « Send » comes later,
-  // and a second click in between would post the e-mail twice
   const isSending = useRef(false)
   const mutation = useMutation({
     mutationFn: (request: { target: Row['target']; comment: string }) =>
@@ -92,7 +78,6 @@ function useSendMail(
         onDone({ roomId, eventId, url })
       }
     },
-    // Only a send that went stays locked: a failed one is sent again on request
     onSettled: result => {
       isSending.current = result?.ok === true
     }
@@ -104,13 +89,11 @@ function useSendMail(
       isSending.current = true
       mutation.mutate({ target, comment })
     },
-    // A second click while it sends, or after it went, posts nothing
     isLocked: mutation.isPending || mutation.data?.ok === true,
     problem
   }
 }
 
-/** The places as radios, or why there are none (loading, failed, empty). */
 function TargetList({
   targets,
   filter,
@@ -168,14 +151,6 @@ function TargetList({
   )
 }
 
-/**
- * The screen of the intent SHARE of an e-mail (contract C4), framed by Twake
- * Mail: the e-mail, the place to post it (the sender first, then the rooms,
- * searched by name), an optional comment, « Send » and « Cancel ». The title
- * takes the focus; Escape cancels. A failed send keeps the screen as it is.
- *
- * Used by: IntentsPage.
- */
 export function MailShareScreen({
   share,
   onDone,
@@ -189,7 +164,6 @@ export function MailShareScreen({
   const { app } = useChatApp()
   const [filter, setFilter] = useState('')
   const [comment, setComment] = useState('')
-  // The row itself, not its key: a search may hide it from the list
   const [picked, setPicked] = useState<Row | null>(null)
   const targets = useMailTargets(share.from.email, filter)
   const { send, isLocked, problem } = useSendMail(share, onDone)

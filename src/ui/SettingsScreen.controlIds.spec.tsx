@@ -15,12 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SettingsScreen } from './SettingsScreen'
 import { ChatAppProvider } from './chatAppContext'
 
-/*
- * Need of 2026-11-09 (Clément): « every button and choice of personalisation
- * is tracked ». Each control of the Settings, in every section the app shows
- * here, has its own static test id, and none names the user.
- */
-
 let mockSection: string | undefined
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
@@ -28,7 +22,6 @@ jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/settings', search: '', key: 'k' }),
   Navigate: () => null
 }))
-// Two accounts in the browser: the rows of « accounts » repeat
 let mockAccounts: unknown[] = []
 jest.mock('@/app/session', () => ({
   useSession: () => ({
@@ -42,7 +35,6 @@ jest.mock('@/app/session', () => ({
     }
   })
 }))
-// The frame around the screen: both panes, the list and the section
 jest.mock('./AppFrame', () => ({
   FramedShell: ({ start, main }: { start: unknown; main: unknown }) => (
     <>
@@ -56,7 +48,6 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-// Lowercase letters only: an id built from them would pass as a static one
 const ME = '@quillon:zorghs'
 const OTHER = '@vexmira:zorghs'
 const PRIVATE = ['quillon', 'quillonname', 'vexmira', 'zorghs', 'zorgfolder']
@@ -64,7 +55,6 @@ const PRIVATE = ['quillon', 'quillonname', 'vexmira', 'zorghs', 'zorgfolder']
 async function renderSection(section: string | undefined): Promise<void> {
   stubMediaBrowser()
   mockSection = section
-  // A folder of the user, so that « folders » has a row to scan
   const repository = new InMemoryChatRepository({})
   repository.folderList = [{ name: 'zorgfolder', include: [], exclude: [] }]
   const app = createChatApp({
@@ -90,14 +80,11 @@ async function renderSection(section: string | undefined): Promise<void> {
       </ChatAppProvider>
     </QueryClientProvider>
   )
-  // Every read of the fakes answered: what is not on screen by then never is
   for (let tick = 0; tick < 5; tick += 1) {
     await act(() => new Promise(resolve => setTimeout(resolve, 0)))
   }
 }
 
-// The sections of SettingsScreen; « assistant » and « analytics » need
-// services the fakes do not have (side service, consent store)
 const SECTIONS = [
   'account',
   'accounts',
@@ -116,7 +103,6 @@ describe('the controls of the Settings', () => {
     async section => {
       await renderSection(section)
 
-      // The section is on screen, or the check below would prove nothing
       expect(screen.getByTestId(`settings-${section}`)).toBeTruthy()
       expect(controlsWithoutOwnId(document.body)).toEqual([])
     }

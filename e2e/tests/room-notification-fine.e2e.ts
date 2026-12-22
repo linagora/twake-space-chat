@@ -1,8 +1,3 @@
-// « Advanced settings » of a room: the level (« Only @mentions »), the
-// length of a mute (« For 1 hour ») and « Suppress @room » are kept, and
-// the dialog shows all three when it is opened again.
-//
-// Written, never run by hand: the e2e run nightly on main (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,14 +9,17 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the level, the length of a mute and « Suppress @room » of a room are kept', async fixtures => {
-  const { screen } = fixtures
+test('the level, the length of a mute and « Suppress @room » of a room are kept', async ({
+  app,
+  browser,
+  screen
+}) => {
   const room = `Fine notifications ${String(Date.now())}`
   await bobRoomAliceJoined(room)
 
-  await signIn(fixtures)
-  await openRoom(fixtures, room)
-  await showRoomInfo(fixtures)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, room)
+  await showRoomInfo({ screen })
 
   const openDialog = async () => {
     await screen.getByTestId('info-more').click({ timeout: 30_000 })
@@ -39,8 +37,7 @@ test('the level, the length of a mute and « Suppress @room » of a room are kep
   await suppress.click()
   await expect(suppress).toBeChecked()
 
-  // Closed and opened again: the three choices are still there
-  await fixtures.browser.keyboard.press('Escape')
+  await browser.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   const again = await openDialog()
   await expect(

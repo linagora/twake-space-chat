@@ -41,19 +41,13 @@ const renderComposer = (props: Partial<Props> = {}): void => {
 
 const field = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Message' })
-// By test id: while the menu is open the page behind it is hidden from roles
 const sendButton = (): HTMLElement => screen.getByTestId('composer-send')
 const openMenu = (): void => {
   typeInto(field(), 'see you at nine')
   fireEvent.contextMenu(sendButton())
 }
 
-// Issue #1185, « Schedule message »: the second entry of the menu of Send
-// (D714). `schedule = { label, disabledReason?, onSelect(text, picked) }`:
-// choosing it sends nothing and leaves the draft, the screen asks for the
-// moment. `scheduled = { label, onClick }`: the button that opens the
-// scheduled messages of the room.
-describe.each(['new', 'classic'] as const)(
+describe.each(['new', 'compact'] as const)(
   'Composer, schedule message (%s layout)',
   layout => {
     it('offers « Schedule message » under « Send without sound »', () => {
@@ -125,13 +119,11 @@ describe.each(['new', 'classic'] as const)(
       expect(entry.getAttribute('aria-disabled')).toBe('true')
       expect(entry.textContent).toContain(ENTRY)
       expect(screen.getByText(REASON)).toBeTruthy()
-      // « Send without sound » stays usable beside it
       expect(
         screen
           .getByRole('menuitem', { name: SILENT })
           .getAttribute('aria-disabled')
       ).not.toBe('true')
-      // A press only closes the menu: the field is read once it is closed
       fireEvent.click(entry)
 
       expect(onSelect).not.toHaveBeenCalled()

@@ -24,7 +24,6 @@ export type RemoveDevice = (
   input: InputMethod
 ) => Promise<Result<RemoveDeviceError>>
 
-/** Signs other devices of the user out: one, or all of them at once. */
 export function makeRemoveDevice(deps: {
   encryption: Pick<Encryption, 'saveDeviceRemoval'>
   analytics: Analytics
@@ -65,7 +64,6 @@ export type BlockDevice = (
   input: InputMethod
 ) => Promise<Result<'request_failed'>>
 
-/** Stops (or resumes) sending message keys to a device of the user (D87). */
 export function makeBlockDevice(deps: {
   encryption: Pick<Encryption, 'saveDeviceBlock'>
   analytics: Analytics
@@ -80,10 +78,6 @@ export function makeBlockDevice(deps: {
     )
 }
 
-/**
- * `keySaved`: the vault (ToM, D14) keeps the new key; otherwise the user
- * must keep `recoveryKey`, or lose it with this device.
- */
 export type ResetIdentityResult =
   | { ok: true; keySaved: true }
   | { ok: true; keySaved: false; recoveryKey: string }
@@ -91,7 +85,6 @@ export type ResetIdentityResult =
 
 export type ResetIdentity = (input: InputMethod) => Promise<ResetIdentityResult>
 
-/** The last resort when no device and no key can unlock the account. */
 export function makeResetIdentity(deps: {
   encryption: Pick<Encryption, 'saveIdentityReset'>
   analytics: Analytics
@@ -105,8 +98,6 @@ export function makeResetIdentity(deps: {
       analytics.track({ name: 'identity_reset_failed', errorCode: reset.error })
       return reset
     }
-    // The vault never replaces a key: the one of the old identity, which
-    // opens nothing now, would be read by the next device
     await recoveryVault?.deleteRecoveryKey()
     const saved = recoveryVault
       ? await recoveryVault.saveRecoveryKey(reset.recoveryKey)

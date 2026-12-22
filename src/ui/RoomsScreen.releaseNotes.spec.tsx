@@ -1,9 +1,4 @@
 /** @jest-environment jsdom */
-// Need of 2026-11-25 (Clément): after « Reload » of the new version dialog,
-// the user lands on the Release notes room of their deployment
-// (RELEASE_NOTES_ROOM, an id or an alias), previewed with Join when they are
-// not in it (D581). Without that room, or inside Twake Space (/embed/), the
-// page just reloads, as before.
 import { fireEvent, screen } from '@testing-library/react'
 import {
   Children,
@@ -20,8 +15,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomsScreen } from './RoomsScreen'
 
-// react-router 8 is ES modules only: this stands in for it (as in
-// RoomsScreen.spec.tsx), the address being the one of each test
 let mockPath = '/'
 function mockMatch(pattern: string): Record<string, string> | null {
   const names: string[] = []
@@ -68,8 +61,6 @@ jest.mock('react-router', () => {
   }
 })
 
-// The dialog of the package, as the user sees it once a new build is served:
-// its « Reload » runs the reload it was given, else reloads the page itself
 const mockPackageReload = jest.fn()
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: ({ reload }: { reload?: () => void }) => (
@@ -80,14 +71,12 @@ jest.mock('@linagora/twake-react-new-version', () => ({
     </div>
   )
 }))
-// The page leaves or reloads through these seams: jsdom navigates nowhere
 jest.mock('@/app/navigatePage', () => ({
   assignPage: jest.fn(),
   replacePage: jest.fn()
 }))
 jest.mock('@/app/reloadPage', () => ({ reloadPage: jest.fn() }))
 
-// The Release notes room of the deployment, null: none
 let mockReleaseNotesRoom: string | null = null
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
@@ -109,7 +98,6 @@ jest.mock('./chatAppContext', () => ({
   })
 }))
 
-// The rest of the screen is not what is tested
 jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
@@ -211,21 +199,18 @@ beforeEach(() => {
   mockReleaseNotesRoom = null
 })
 
-/** The rooms screen at `path`, where the user presses « Reload ». */
 function reloadAt(path: string): void {
   mockPath = path
   renderWithTheme(<RoomsScreen />)
   fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
 }
 
-/** Where the page went, as an address of the app (origin of jsdom). */
 function wentTo(): URL[] {
   return jest
     .mocked(assignPage)
     .mock.calls.map(([url]) => new URL(url, window.location.origin))
 }
 
-/** How many times the page reloaded in place, by the app or the package. */
 const reloadsInPlace = (): number =>
   jest.mocked(reloadPage).mock.calls.length +
   mockPackageReload.mock.calls.length
@@ -240,7 +225,6 @@ describe('« Reload » of the new version dialog', () => {
     expect(more).toEqual([])
     expect(target?.origin).toBe(window.location.origin)
     expect(target?.pathname).toBe('/rooms/!notes%3Atwake.app')
-    // Joined through its server when the user is not in it (D581)
     expect(target?.searchParams.getAll('via')).toEqual(['twake.app'])
     expect(reloadsInPlace()).toBe(0)
   })

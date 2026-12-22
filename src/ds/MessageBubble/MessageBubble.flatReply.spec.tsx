@@ -1,12 +1,4 @@
 /** @jest-environment jsdom */
-// In a flat row (« All on the left », Clément, 2026-12-04) the message answered
-// is one plain line above the text, at its left edge: the arrow, the quoted
-// author in bold, the quoted text cut by an ellipsis, as wide as the row. No
-// pill: no background, no outline, no rounded box, no padding that shifts it.
-// With bubbles the ghost pill stays (MessageBubble.reply.spec.tsx).
-// 2026-12-07 (accepted design UG1C3sNohy7E9KMyKpDzsh): in a flat row the arrow
-// gives way to the small avatar of the quoted author and the line stands above
-// the header (MessageBubble.flatQuoteAbove.spec.tsx).
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { reachesWith, styleRules } from '@/test/cssRules'
@@ -34,12 +26,9 @@ const render = (props: Partial<MessageBubbleProps> = {}): void => {
 }
 
 const quote = (): HTMLElement => screen.getByTestId('message-quote')
-/** The quote and every box in it. */
 const boxes = (): Element[] => [quote(), ...quote().querySelectorAll('*')]
-/** The caption for screen readers: clipped to 1 px, with a -1 px margin. */
 const isCaption = (box: Element): boolean =>
   getComputedStyle(box).width === '1px'
-/** The left and right values of a `padding` shorthand (jsdom keeps it whole). */
 const horizontalPadding = (shorthand: string): string[] => {
   const parts = shorthand.match(/(?:[^\s(]|\([^)]*\))+/g) ?? []
   const [top = '0', right = top, , left = right] = parts
@@ -192,7 +181,6 @@ describe('the reply quote of a flat row: one line of at most 600 px', () => {
     expect(style.overflow).toBe('hidden')
     expect(style.textOverflow).toBe('ellipsis')
     expect(style.display).not.toBe('inline')
-    // The line is as high as one line, not as the text
     expect(getComputedStyle(quote()).height).toBe('24px')
   })
 

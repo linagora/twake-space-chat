@@ -5,7 +5,6 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { createRoom, login } from './rooms'
 
-// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
@@ -13,7 +12,6 @@ afterEach(async ({ browser }) => {
 const LARGE_PHOTO = new URL('../fixtures/large-photo.png', import.meta.url)
   .pathname
 
-/** The `info` of the last image of the room, as other clients read it. */
 async function lastImageInfo(
   roomId: string
 ): Promise<Record<string, unknown> | null> {
@@ -29,12 +27,15 @@ async function lastImageInfo(
   return (image?.content.info as Record<string, unknown> | undefined) ?? null
 }
 
-test('a large photo goes with a thumbnail other clients preview', async fixtures => {
-  const { screen } = fixtures
+test('a large photo goes with a thumbnail other clients preview', async ({
+  app,
+  browser,
+  screen
+}) => {
   const stamp = String(Date.now())
   const roomId = await createRoom(`Thumbnail ${stamp}`, `Photos ${stamp}`)
-  await signIn(fixtures)
-  await openRoom(fixtures, `Thumbnail ${stamp}`)
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Thumbnail ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(LARGE_PHOTO)
   await screen.getByTestId('composer-send').click()
@@ -42,7 +43,6 @@ test('a large photo goes with a thumbnail other clients preview', async fixtures
     timeout: 30_000
   })
 
-  // At most 800x600, ratio kept: 1600x1200 gives 800x600
   await expect
     .poll(async () => (await lastImageInfo(roomId))?.thumbnail_info, {
       timeout: 30_000

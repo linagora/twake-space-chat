@@ -13,8 +13,6 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS. The
-// path is a store: a navigation renders what reads it, as the router does
 const mockRoute = {
   path: '/rooms/!room0',
   listeners: new Set<() => void>(),
@@ -41,7 +39,6 @@ jest.mock('react-router', () => {
   }
 })
 
-// Every draw of a row, by its name: what a change costs the list
 const mockDrawn: string[] = []
 jest.mock('@/ds/RoomRow/RoomRow', () => {
   const actual = jest.requireActual<typeof RoomRowModule>(
@@ -124,8 +121,6 @@ jest.mock('./VoiceRooms', () => ({
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
-// Its search field needs the i18n of twake-mui; the rows are under test
-// A bare field stands for its search: the typing and the focus are what matter
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
   SidebarHeader: (props: {
     search?: {
@@ -143,7 +138,6 @@ jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
           typeof props.search?.value === 'string' ? props.search.value : '',
         onChange: props.search?.onChange
       }),
-      // The bell, a control of the header that keeps the focus after a touch
       createElement('button', { 'data-testid': 'nav-activity' }, 'bell')
     )
 }))
@@ -165,7 +159,6 @@ const entry = (index: number): RoomListEntry => ({
 
 const rooms = Array.from({ length: 20 }, (_, index) => entry(index))
 
-// Below 769 px every media query of the list matches, above none does
 function setNarrow(isNarrow: boolean): void {
   window.matchMedia = jest.fn().mockReturnValue({
     matches: isNarrow,
@@ -196,7 +189,6 @@ function scrollTo(top: number): void {
   fireEvent.scroll(list)
 }
 
-// A row of the list, or a failed test when it is not there
 function rowAt(index: number): HTMLElement {
   const row = screen.getAllByTestId('room-row').at(index)
   if (!row) throw new Error(`no room row at ${String(index)}`)
@@ -207,11 +199,6 @@ const isCollapsed = (): boolean =>
   screen.getByTestId('room-list-header').getAttribute('data-collapsed') ===
   'true'
 
-// Clément, 2026-11-16: on a phone the title, the search and the chips hide
-// when the list scrolls down and come back when it scrolls up, as a floating
-// sliver of Flutter. Contract: one wrapper, data-testid="room-list-header",
-// around the SidebarHeader and the FilterChips, with data-collapsed="true"
-// while hidden and "false" otherwise
 describe('RoomList, header that folds on a phone', () => {
   beforeEach(() => {
     performance.getEntriesByName = () => []
@@ -401,9 +388,6 @@ describe('RoomList, header that folds on a phone', () => {
   })
 })
 
-// The sticky header keeps its place at the top of the list: while scrollTop is
-// under its height that place is still on screen, and folding it would leave an
-// empty band above the first room
 describe('RoomList, header height and the blocks under the chips', () => {
   const HEIGHT = 120
   const realHeight = Object.getOwnPropertyDescriptor(
@@ -527,9 +511,6 @@ describe('RoomList, header height and the blocks under the chips', () => {
   })
 })
 
-// Every message of the list sits in the header, under the chips, and keeps it
-// shown: a search typed to reach a row is cleared afterwards, so that the
-// message alone holds the header
 describe('RoomList, messages that keep the header', () => {
   const publicRoom = (
     access: 'open' | 'approval'
@@ -662,9 +643,6 @@ describe('RoomList, messages that keep the header', () => {
 
 const headerEl = (): HTMLElement => screen.getByTestId('room-list-header')
 
-// Review of 2026-11-16: from 769 px the header is no part of the scrolling
-// list, on a phone it is its first child; folded, it is out of reach of the
-// keyboard and of screen readers; a fold costs the rows next to nothing
 describe('RoomList, where the header sits', () => {
   beforeEach(() => {
     performance.getEntriesByName = () => []
@@ -796,11 +774,6 @@ describe('RoomList, the cost of a fold', () => {
   })
 })
 
-// Need of 2026-12-03 (Emil audit, gestures): on iOS the list rubber-bands at
-// its end. Dragged past the bottom, scrollTop goes over its maximum, then
-// the list springs back to it: scrollTop falls, as for a finger that goes
-// up, and the header came back at the foot of the list. Only a real scroll
-// up, away from the end, brings it back.
 describe('RoomList, the rebound at the bottom of the list', () => {
   const HEIGHT = 1000
   const VIEW = 600
@@ -826,7 +799,6 @@ describe('RoomList, the rebound at the bottom of the list', () => {
   it('keeps the header folded while the list springs back to its end', async () => {
     await renderAtTheEnd()
 
-    // The finger drags past the end, lets go, the list returns to the end
     for (const top of [MAX + 20, MAX + 45, MAX + 30, MAX + 12, MAX]) {
       scrollTo(top)
       expect(isCollapsed()).toBe(true)
