@@ -3,6 +3,8 @@
 import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
 
+import { PERSONALIZE_STEPS } from '../src/domain/personalizedSteps.ts'
+
 const HELP = `Usage: node scripts/see.mjs --as alice --route <route> [--width 1280] [--height 800] [--theme light|dark] [--out shot.png]
 A /rooms/<x> route takes a room id or a room name (part of it): /rooms/Child project 1
 
@@ -119,18 +121,8 @@ page.on('pageerror', e => problems.push(`pageerror: ${e.message}`))
 
 await page.goto(new URL('/embed/overlay.html', app).href)
 await page.evaluate(
-  async ({ session, theme }) => {
-    localStorage.setItem(
-      'twake-chat.personalized',
-      JSON.stringify([
-        'density',
-        'order',
-        'theme',
-        'seen-style',
-        'composer',
-        'align'
-      ])
-    )
+  async ({ session, theme, steps }) => {
+    localStorage.setItem('twake-chat.personalized', JSON.stringify(steps))
     localStorage.setItem('twake-chat.local-theme', theme)
     localStorage.setItem(
       'twake-chat.notification-prompt-snoozed',
@@ -165,6 +157,7 @@ await page.evaluate(
   },
   {
     theme: o.theme,
+    steps: PERSONALIZE_STEPS,
     session: {
       homeserverUrl: hs,
       userId: login.user_id,
