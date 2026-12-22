@@ -11,6 +11,7 @@ import {
   setUpChatPaneSpec
 } from '@/test/chatPaneSpec'
 import { type InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import type * as Held from '@/test/heldMessages'
 import {
   PAGE,
   held,
@@ -26,6 +27,11 @@ jest.mock(
   'react-router',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
 )
+jest.mock('./MessageItem', () => ({
+  ...jest.requireActual<object>('./MessageItem'),
+  MessageItem: jest.requireActual<typeof Held>('@/test/heldMessages')
+    .lightMessageItem
+}))
 jest.mock(
   './useI18n',
   () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').i18nMock

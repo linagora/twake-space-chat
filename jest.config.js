@@ -23,7 +23,6 @@ const ESM_PACKAGES = [
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
-  testSequencer: '<rootDir>/jest.sequencer.js',
   testTimeout: 20000,
   globals: { __MEDIAPIPE_VERSION__: '0.10.14' },
   resetMocks: true,
@@ -32,6 +31,7 @@ export default {
     '<rootDir>/src/test/resetStagedFiles.ts',
     '<rootDir>/src/test/asyncUtilTimeout.ts',
     '<rootDir>/src/test/snoozeNotificationPrompt.ts',
+    '<rootDir>/src/test/mediaCannotDecode.ts',
     '<rootDir>/src/test/lottieStub.ts'
   ],
   roots: ['<rootDir>/src'],

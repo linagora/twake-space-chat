@@ -1,0 +1,71 @@
+diff --git a/node_modules/jsdom/lib/jsdom/living/helpers/style-rules.js b/node_modules/jsdom/lib/jsdom/living/helpers/style-rules.js
+index 82d2f34..34b566d 100644
+--- a/node_modules/jsdom/lib/jsdom/living/helpers/style-rules.js
++++ b/node_modules/jsdom/lib/jsdom/living/helpers/style-rules.js
+@@ -95,7 +95,55 @@ exports.propertiesWithResolvedValueImplemented = {
+   }
+ };
+ 
++// The classes each selector of a list needs on the element or an ancestor of it,
++// or null when that cannot be told from its text
++const neededClasses = new Map();
++function getNeededClasses(selectorText) {
++  let needed = neededClasses.get(selectorText);
++  if (needed === undefined) {
++    let top = selectorText;
++    for (let before = ""; before !== top;) {
++      before = top;
++      top = top.replace(/\([^()]*\)|\[[^\][]*\]/g, "");
++    }
++    needed = /[\\"'()[\]+~|&]/.test(top) ?
++      null :
++      top.split(",").map(part => (part.match(/\.[^\s.#:>*]+/g) || []).map(name => name.slice(1)));
++    neededClasses.set(selectorText, needed);
++  }
++  return needed;
++}
++
++function getClassesInReach(elementImpl) {
++  const classes = new Set();
++  for (let node = elementImpl; node; node = node.parentNode || node._host) {
++    const value = node.getAttributeNS && node.getAttributeNS(null, "class");
++    if (value) {
++      for (const name of value.split(/\s+/)) {
++        classes.add(name);
++      }
++    }
++  }
++  return classes;
++}
++
+ function forEachMatchingSheetRuleOfElement(elementImpl, handleRule) {
++  const classesInReach = getClassesInReach(elementImpl);
++  const isQuirks = elementImpl._ownerDocument._mode === "quirks";
++
++  // Matching a selector is slow (`:has()` above all): leave out the rules made
++  // for a class that neither the element nor an ancestor has
++  function matches(rule, element) {
++    if (!rule.selectorText) {
++      return false;
++    }
++    const needed = isQuirks ? null : getNeededClasses(rule.selectorText);
++    if (needed && !needed.some(names => names.every(name => classesInReach.has(name)))) {
++      return false;
++    }
++    return matchesDontThrow(element, rule.selectorText);
++  }
++
+   function handleSheet(sheet) {
+     forEach.call(sheet.cssRules, rule => {
+       if (rule.media) {
+@@ -168,10 +216,6 @@ exports.getDeclarationForElement = elementImpl => {
+   return declaration;
+ };
+ 
+-function matches(rule, element) {
+-  return matchesDontThrow(element, rule.selectorText);
+-}
+-
+ // Naive implementation of https://drafts.csswg.org/css-cascade-4/#cascading
+ // based on the previous jsdom implementation of getComputedStyle.
+ // Does not implement https://drafts.csswg.org/css-cascade-4/#cascade-specificity,
