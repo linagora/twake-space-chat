@@ -26,6 +26,7 @@ const forgetCalls = jest.fn()
 let mockSsoName: string | null = null
 const silentCalls = jest.fn()
 const pendingCalls = jest.fn()
+let mockSilentLogin = Promise.resolve()
 
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
@@ -67,7 +68,7 @@ jest.mock('./twakeSso', () => ({
           },
           silentLoginPending: () => {
             pendingCalls()
-            return Promise.resolve()
+            return mockSilentLogin
           }
         },
   platformOf: () => ({ name: 'platform' }),
@@ -173,6 +174,7 @@ const inAct = async (work: () => Promise<unknown>): Promise<void> => {
 
 beforeEach(() => {
   mockSsoName = null
+  mockSilentLogin = Promise.resolve()
   silentCalls.mockClear()
   pendingCalls.mockClear()
   forgetCalls.mockClear()
@@ -331,10 +333,26 @@ describe('the silent sign-in of the stack at the start of the page', () => {
     window.history.pushState(null, '', '/intents')
     mockSsoName = 'a'
 
-    await boot([credentials('a')], { drive: true })
+    let settleSignIn: () => void = () => undefined
+    mockSilentLogin = new Promise<void>(resolve => {
+      settleSignIn = resolve
+    })
+
+    await boot([credentials('a')], { drive: true, keepsCalls: true })
 
     expect(silentCalls).toHaveBeenCalledTimes(1)
-    expect(pendingCalls).toHaveBeenCalled()
+    expect(silentCalls.mock.invocationCallOrder[0]).toBeLessThan(
+      startCalls.mock.invocationCallOrder[0] ?? 0
+    )
+    expect(session().state.status).toBe('loading')
+
+    await inAct(() => {
+      settleSignIn()
+      return Promise.resolve()
+    })
+
+    expect(accountsOnScreen().map(a => a.userId)).toEqual(['@a:hs.test'])
+    expect(silentCalls).toHaveBeenCalledTimes(1)
   })
 
   it('starts nothing on /intents when no Twake Drive is configured', async () => {

@@ -85,6 +85,7 @@ import { MAX_ACCOUNTS } from './sessionAccounts'
 import { SessionContext } from './sessionContext'
 import {
   transition,
+  type EndReason,
   type ReadyAccount,
   type SessionEffect,
   type SessionFlag,
@@ -323,16 +324,26 @@ function onStoreClosed(): void {
   )
 }
 
+type AccountEnd = Exclude<EndReason, 'taken-over'>
+
+// An end is told once: the one of an account still starting waits for its stop.
+const endedWhileStarting = new Map<string, AccountEnd>()
+
 async function onSessionEvent(
   config: AppConfig,
   credentials: MatrixCredentials,
-  reason: Exclude<SharedSessionEvent, 'started'>
+  reason: Exclude<SharedSessionEvent, 'started'>,
+  hasPeers = false
 ): Promise<void> {
   if (reason === 'store-closed' || reason === 'sync-stopped') {
     onStoreClosed()
     return
   }
   const { userId, homeserverUrl } = credentials
+  if (reason !== 'taken-over' && starting.has(userId) && !stops.has(userId)) {
+    endedWhileStarting.set(userId, reason)
+    return
+  }
   const ended = transition(pageState, {
     type: 'session-ended',
     reason,
@@ -344,7 +355,7 @@ async function onSessionEvent(
   const forgotten = transition(pageState, {
     type: 'account-forgotten',
     reason,
-    othersStay: othersStay(userId),
+    othersStay: hasPeers || othersStay(userId),
     isEmbedded: isEmbedded(),
     isConfiguredServer: sameHomeserver(homeserverUrl, config.homeserverUrl),
     isSupervised: credentials.isSupervised === true,
@@ -412,7 +423,7 @@ async function joinStartedElsewhere(
     stops.has(each.userId)
   )
   const account = await startAccount(config, live, before).catch(() => null)
-  if (account === null || account === 'other-tab') return
+  if (account === null || typeof account === 'string') return
   setSessionState?.(state => {
     const ready = readyState(state)
     if (!ready || ready.accounts.some(each => each.userId === userId)) {
@@ -422,17 +433,31 @@ async function joinStartedElsewhere(
   })
 }
 
+type NotStarted = 'other-tab' | 'ended' | 'signed-out'
+
+// `hasPeers`: at boot, the accounts not started yet stay too.
 async function startAccount(
   config: AppConfig,
   credentials: MatrixCredentials,
-  others: readonly AccountOf[]
-): Promise<ReadyAccount | 'other-tab'> {
-  starting.add(credentials.userId)
+  others: readonly AccountOf[],
+  hasPeers = false
+): Promise<ReadyAccount | NotStarted> {
+  const { userId } = credentials
+  starting.add(userId)
   try {
-    return await startAccountNow(config, credentials, others)
+    const started = await startAccountNow(config, credentials, others)
+    const reason = endedWhileStarting.get(userId)
+    if (!reason) return started
+    await onSessionEvent(config, credentials, reason, hasPeers)
+    return reason === 'signed-out' ? 'signed-out' : 'ended'
   } finally {
-    starting.delete(credentials.userId)
+    starting.delete(userId)
+    endedWhileStarting.delete(userId)
   }
+}
+
+function startFailure(result: NotStarted): string {
+  return result === 'other-tab' ? 'keys_store_unavailable' : 'chat_start_failed'
 }
 
 type SharedWorker = NonNullable<ReturnType<typeof connectSharedSession>>
@@ -602,14 +627,20 @@ function isKeysLost(error: unknown): boolean {
   )
 }
 
+function endsBoot(result: ReadyAccount | NotStarted, isOnly: boolean): boolean {
+  return isOnly && (result === 'ended' || result === 'signed-out')
+}
+
 async function startOwnedAccount(
   config: AppConfig,
   credentials: MatrixCredentials,
   others: readonly MatrixCredentials[],
   isOnly: boolean
-): Promise<ReadyAccount | 'other-tab' | 'redirected' | null> {
+): Promise<ReadyAccount | NotStarted | 'redirected' | null> {
   try {
-    return await startAccount(config, credentials, others)
+    const started = await startAccount(config, credentials, others, !isOnly)
+    // The end of an only account has navigated: the boot must not do it again.
+    return endsBoot(started, isOnly) ? 'redirected' : started
   } catch (error) {
     if (isKeysStoreTaken(error)) {
       reloadPage()
@@ -659,8 +690,8 @@ async function startAccounts(
     if (result === 'redirected') {
       return { status: 'loading', homeserverUrl: config.homeserverUrl }
     }
-    if (result) ready.push(result)
-    else failed = credentials.userId
+    if (result && typeof result === 'object') ready.push(result)
+    else if (result !== 'signed-out') failed = credentials.userId
   }
   sessionStorage.removeItem(TAKE_OVER_KEY)
   markOnce(START_MARKS.accountsStarted)
@@ -880,20 +911,20 @@ async function addAccount(
       throw new Error('account_mismatch')
     }
     const joined = await startAccount(config, live, current)
-    if (joined === 'other-tab') throw new Error('keys_store_unavailable')
+    if (typeof joined === 'string') throw new Error(startFailure(joined))
     await saveActiveSession(sessionVault, joined.userId)
     return joined
   }
-  let started: ReadyAccount | 'other-tab'
+  let started: ReadyAccount | NotStarted
   try {
     started = await startAccount(config, credentials, current)
   } catch (error) {
     await signOutCredentials(credentials).catch(() => undefined)
     throw error
   }
-  if (started === 'other-tab') {
+  if (typeof started === 'string') {
     await signOutCredentials(credentials).catch(() => undefined)
-    throw new Error('keys_store_unavailable')
+    throw new Error(startFailure(started))
   }
   await storePersistentSession(sessionVault, credentials)
   await saveActiveSession(sessionVault, started.userId)
@@ -909,8 +940,8 @@ async function addSupervisedAccount(
   await storePersistentSession(sessionVault, credentials)
   try {
     const started = await startAccount(config, credentials, current)
-    if (started !== 'other-tab') return started
-    throw new Error('keys_store_unavailable')
+    if (typeof started !== 'string') return started
+    throw new Error(startFailure(started))
   } catch (error) {
     await forgetPersistentSession(sessionVault, credentials.userId)
     throw error
