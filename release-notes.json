@@ -1,4 +1,4 @@
 {
-  "en": "- Message field: the choice between Modern and Compact is asked again once, since Compact changed. Pick the one you prefer; you can change it later in Settings.",
-  "fr": "- Champ de message : le choix entre Moderne et Compact est reposé une fois, car Compact a changé. Choisissez celui que vous préférez ; vous pourrez le changer plus tard dans les Réglages."
+  "en": "- Voice messages: while you record, a live waveform and a halo follow your voice, and « Cancel » is a clear text button.\n- Videos: a new video sent in a conversation that is not encrypted starts playing much sooner, Mac screen recordings included.\n- Threads: the thread window has a compact message field, and its expand button works from any conversation.\n- Forums: « Hide done » leaves the finished posts out of the list.",
+  "fr": "- Messages vocaux : pendant l’enregistrement, une onde et un halo suivent votre voix, et « Annuler » est un bouton texte bien visible.\n- Vidéos : une nouvelle vidéo envoyée dans une conversation non chiffrée démarre bien plus vite, y compris les enregistrements d’écran Mac.\n- Fils : la fenêtre d’un fil a un champ de message compact, et son bouton d’agrandissement marche depuis toute conversation.\n- Forums : « Masquer les terminés » retire les posts terminés de la liste."
 }
