@@ -11,9 +11,9 @@
   "devDependencies": {
     "@e2e-dev/web": "0.17.2",
     "@openrouter/ai-sdk-provider": "^3.1.0",
-    "ai": "^7.1.5",
+    "ai": "^7.1.15",
     "axe-core": "^4.14.1",
     "e2e": "0.26.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
