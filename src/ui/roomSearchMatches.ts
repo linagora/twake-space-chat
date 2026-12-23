@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 export interface RoomSearchMatches {
   query: string
   messageIds: readonly string[]
+  /** The server holds further matches: the total is not known. */
+  hasMore?: boolean
 }
 
 const stored = new Map<string, RoomSearchMatches>()

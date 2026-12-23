@@ -773,9 +773,14 @@ export function createChatApp(deps: {
           timelines,
           accountPrefs,
           searchIndex,
-          analytics
+          analytics,
+          roomList,
+          serverSearch: deps.serverSearch
         }),
-        renameHits
+        (result, names) => ({
+          ...result,
+          messages: renameHits(result.messages, names)
+        })
       ),
       createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
       votePoll: polls ? makeVotePoll({ polls, analytics }) : null,

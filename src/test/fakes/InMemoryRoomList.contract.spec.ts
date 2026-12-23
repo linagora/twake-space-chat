@@ -4,12 +4,16 @@ import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from './InMemoryChatRepository'
 
 const ROOM = '!room:test'
+const ENCRYPTED = '!encrypted:test'
 
 describe('InMemoryChatRepository as RoomList', () => {
   describeRoomListContract(() =>
     Promise.resolve({
       port: new InMemoryChatRepository({
-        rooms: [aRoom({ id: ROOM }), aRoom({ id: '!other:test' })],
+        rooms: [
+          aRoom({ id: ROOM, isEncrypted: false }),
+          aRoom({ id: ENCRYPTED, isEncrypted: true })
+        ],
         readStates: [
           {
             roomId: ROOM,
@@ -24,7 +28,8 @@ describe('InMemoryChatRepository as RoomList', () => {
         ]
       }),
       roomId: ROOM,
-      mentionId: '$e'
+      mentionId: '$e',
+      encryptedRoomId: ENCRYPTED
     })
   )
 })

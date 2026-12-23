@@ -3082,14 +3082,6 @@ The pin of « Twake Workplace Environments and Ops support » is 1 579 events ba
 - Unchanged: a pinned reply in a thread opens its thread window (D438); « Go to date » still pages back (`MAX_DATE_PAGES`), `/timestamp_to_event` would give it the same jump.
 - Risk: the SDK keeps every timeline a jump loaded until the page is reloaded (no API to drop one); 10 jumps between two pins kept the heap of the page at 72 to 78 MB (the page before: 178 to 1 155 MB, the pages piling up). Scrolling down by hand from a far pin to the live messages still loads every page on the way, as scrolling up did (5 000 events: about 2.5 GB), since the list is not windowed. The last readers and the missed calls of a far window are read from what is loaded around it.
 
-## D611. The search of a room in the clear asks the server too (reported by Taisiya, #881, 2026-11-06; completes D21, D484)
-
-The search of a room found only what this device had read, so messages the server holds were missing, while the Flutter client finds them (it uses `POST /_matrix/client/v3/search`, Server Side Search).
-
-- For a room in the room list that is not encrypted, `searchMessages` also asks the server (`ServerSearch`, `MatrixServerSearch`), in parallel with the local index. The results go through the same filters (author, date, file, ignored people, Delete chat), once per message, newest first. They are not written into the local index.
-- An encrypted or unknown room never leaves the device (D21). A search with no words (author only) stays local. A failing server leaves the local results.
-- Limits: one page of server results (`next_batch` is not followed); `isComplete` and « Search older » (D484) are unchanged.
-
 ## D616. End-to-end tests run nightly only, never by hand or locally (asked by Clément, 2026-11-09; updates D411)
 
 The e2e suite runs every night on `main` and nowhere else: not on a pull
@@ -4239,3 +4231,13 @@ The `linagora` runners are shared by the organisation: in seven days this reposi
 - **Risk**: depends on GitHub-hosted runners and on the repository staying public.
 - **Matrix spec** (D418): not concerned, CI only.
 - `.github/workflows/ci.yml`, `scripts/test-changed.sh`; spec `ciRunners.spec.ts`.
+
+## D966. Every search of messages asks the server and says what it left out (asked by Clément, 2026-12-23; replaces D611, completes D21, D484)
+
+Messages were missing without a word: D611 never asked the server (no room was ever marked in the clear), the search of all rooms read only this device, the screens cut at 20.
+
+- **Server**: the search of a room, of the room list and of Spotchat ask `POST /_matrix/client/v3/search`, one request for all the rooms, 50 results a page, `next_batch` followed on demand. Only rooms known to be in the clear are named to it, never an encrypted or unknown one (D21). Its results pass the same filters and never enter the index.
+- **Shown**: 20 rows, then « Show more ». The view of the room list picks the rooms asked. A search of all rooms says when it covered part of the history.
+- **« Search older »** also reads the threads of the pages it loads: the SDK drops their replies.
+- **Limits**: Synapse finds whole words, with English rules; a long thread is read on one page.
+- `src/application/useCases/searchAll.ts`, `searchSources.ts`, `src/adapters/matrix/MatrixServerSearch.ts`.

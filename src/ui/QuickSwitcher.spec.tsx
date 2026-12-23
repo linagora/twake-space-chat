@@ -22,7 +22,17 @@ jest.mock('./useI18n', () => ({
 const mockApp = {
   tracking: { trackUiAction: () => undefined },
   messages: {
-    searchAllMessages: jest.fn((): Promise<unknown[]> => Promise.resolve([]))
+    searchAllMessages: jest.fn(
+      (
+        _query: string,
+        _roomIds: readonly string[],
+        _after?: string
+      ): Promise<{
+        messages: unknown[]
+        isComplete: boolean
+        next: string | null
+      }> => Promise.resolve({ messages: [], isComplete: true, next: null })
+    )
   },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
@@ -93,6 +103,16 @@ const entry: RoomListEntry = {
   lastMessage: null,
   notificationLevel: 'all'
 }
+
+const page = (
+  messages: unknown[],
+  next: string | null = null,
+  isComplete = true
+): { messages: unknown[]; isComplete: boolean; next: string | null } => ({
+  messages,
+  isComplete,
+  next
+})
 
 describe('QuickSwitcher', () => {
   it('opens a room picked with the keyboard to write in it (D509)', async () => {
@@ -256,21 +276,23 @@ describe('QuickSwitcher', () => {
           kind: 'channel'
         }
       ])
-      mockApp.messages.searchAllMessages.mockResolvedValue([
-        {
-          messageId: '$m',
-          roomId: '!general',
-          sentAt: 1,
-          senderName: 'Zed',
-          text: 'zed said it'
-        }
-      ])
+      mockApp.messages.searchAllMessages.mockResolvedValue(
+        page([
+          {
+            messageId: '$m',
+            roomId: '!general',
+            sentAt: 1,
+            senderName: 'Zed',
+            text: 'zed said it'
+          }
+        ])
+      )
     })
     afterEach(() => {
       mockDisplay.density = 'comfortable'
       mockApp.contacts.searchContacts.mockResolvedValue([])
       mockApp.rooms.fetchPublicRooms.mockResolvedValue([])
-      mockApp.messages.searchAllMessages.mockResolvedValue([])
+      mockApp.messages.searchAllMessages.mockResolvedValue(page([]))
     })
 
     it.each([
@@ -327,7 +349,7 @@ describe('QuickSwitcher', () => {
         a.getAttribute('data-photo')
       )
     afterEach(() => {
-      mockApp.messages.searchAllMessages.mockResolvedValue([])
+      mockApp.messages.searchAllMessages.mockResolvedValue(page([]))
     })
 
     it('a group room that has a photo shows it, not its initials', async () => {
@@ -365,15 +387,17 @@ describe('QuickSwitcher', () => {
     })
 
     it('a message found in a room that has a photo shows that photo', async () => {
-      mockApp.messages.searchAllMessages.mockResolvedValue([
-        {
-          messageId: '$m',
-          roomId: '!g',
-          sentAt: 1,
-          senderName: 'Zed',
-          text: 'tulips said Zed'
-        }
-      ])
+      mockApp.messages.searchAllMessages.mockResolvedValue(
+        page([
+          {
+            messageId: '$m',
+            roomId: '!g',
+            sentAt: 1,
+            senderName: 'Zed',
+            text: 'tulips said Zed'
+          }
+        ])
+      )
       const section = await open(
         [
           {
@@ -770,6 +794,161 @@ describe('QuickSwitcher', () => {
         ['@qbis:x', 'keyboard'],
         ['@qter:x', 'keyboard']
       ])
+    })
+  })
+})
+
+describe('QuickSwitcher, every message found', () => {
+  const hit = (index: number): unknown => ({
+    messageId: `$m${String(index)}`,
+    roomId: '!general',
+    sentAt: 1000 - index,
+    senderName: 'Zed',
+    text: `tulips ${String(index)}`
+  })
+  const hits = (from: number, to: number): unknown[] =>
+    Array.from({ length: to - from + 1 }, (_, index) => hit(from + index))
+
+  const answer = (pages: (after?: string) => ReturnType<typeof page>): void => {
+    mockApp.messages.searchAllMessages.mockImplementation(
+      (_query, _roomIds, after) => Promise.resolve(pages(after))
+    )
+  }
+
+  const search = async (): Promise<void> => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), [entry])
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <QuickSwitcher />
+      </QueryClientProvider>
+    )
+    act(() => {
+      fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
+    })
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'tulips' }
+    })
+    await waitFor(
+      () => {
+        expect(mockApp.messages.searchAllMessages).toHaveBeenCalled()
+      },
+      { timeout: 2000 }
+    )
+    await act(() => Promise.resolve())
+  }
+
+  const rows = (): number =>
+    screen
+      .queryByTestId('switcher-messages')
+      ?.querySelectorAll('[data-testid="switcher-option"]').length ?? 0
+  const rowsBecome = (count: number): Promise<void> =>
+    waitFor(() => {
+      expect(rows()).toBe(count)
+    })
+  const more = (): HTMLElement => screen.getByTestId('switcher-more')
+
+  beforeEach(() => {
+    mockApp.messages.searchAllMessages.mockClear()
+  })
+
+  it('shows 20 messages, then the following ones on « Show more »', async () => {
+    answer(() => page(hits(1, 30)))
+    await search()
+    await rowsBecome(20)
+    expect(more().closest('button')).not.toBeNull()
+
+    fireEvent.click(more())
+
+    await rowsBecome(30)
+    expect(screen.queryByTestId('switcher-more')).toBeNull()
+  })
+
+  it('offers no « Show more » when everything is shown', async () => {
+    answer(() => page(hits(1, 20)))
+    await search()
+
+    await rowsBecome(20)
+    expect(screen.queryByTestId('switcher-more')).toBeNull()
+  })
+
+  it('asks the next page of the server once the held ones are all shown', async () => {
+    answer(after =>
+      after === 'page2' ? page(hits(25, 40)) : page(hits(1, 25), 'page2')
+    )
+    await search()
+    await rowsBecome(20)
+
+    fireEvent.click(more())
+    await rowsBecome(25)
+    expect(
+      mockApp.messages.searchAllMessages.mock.calls.some(call => call[2])
+    ).toBe(false)
+
+    fireEvent.click(more())
+
+    await rowsBecome(40)
+    expect(mockApp.messages.searchAllMessages).toHaveBeenLastCalledWith(
+      'tulips',
+      ['!general'],
+      'page2'
+    )
+    expect(screen.queryByTestId('switcher-more')).toBeNull()
+  })
+
+  it('keeps what is shown, and « Show more », when the next page fails', async () => {
+    mockApp.messages.searchAllMessages.mockImplementation(
+      (_query, _roomIds, after) =>
+        after
+          ? Promise.reject(new Error('offline'))
+          : Promise.resolve(page(hits(1, 5), 'page2'))
+    )
+    await search()
+    await rowsBecome(5)
+
+    fireEvent.click(more())
+    await act(() => Promise.resolve())
+
+    expect(rows()).toBe(5)
+    expect(more()).toBeTruthy()
+  })
+
+  it.each([
+    ['some messages', hits(1, 2)],
+    ['no result', []]
+  ])(
+    'says the search covered part of the history, with %s',
+    async (_, list) => {
+      answer(() => page(list, null, false))
+      await search()
+
+      expect(await screen.findByTestId('switcher-incomplete')).toBeTruthy()
+    }
+  )
+
+  it('says nothing of the sort when it covered everything', async () => {
+    answer(() => page(hits(1, 2)))
+    await search()
+    await rowsBecome(2)
+
+    expect(screen.queryByTestId('switcher-incomplete')).toBeNull()
+  })
+
+  it('gives the keyboard focus back to the search field when the last « Show more » goes away', async () => {
+    answer(() => page(hits(1, 30)))
+    await search()
+    await rowsBecome(20)
+    const button = more()
+    button.focus()
+    expect(document.activeElement).toBe(button)
+
+    fireEvent.click(button)
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('switcher-more')).toBeNull()
+      expect(document.activeElement).toBe(screen.getByTestId('switcher-input'))
     })
   })
 })

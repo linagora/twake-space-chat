@@ -25,6 +25,7 @@ import { IS_MAC } from '@/ds/platform'
 
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
+import { SwitcherMessagesFooter } from './SwitcherMessagesFooter'
 import { useChatApp } from './chatAppContext'
 import { createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
@@ -33,6 +34,7 @@ import { rankRooms, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
 import { useShortcuts } from './shortcutPreferences'
+import { useAllMessagesSearch } from './useAllMessagesSearch'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -86,15 +88,12 @@ export function QuickSwitcher(): ReactElement | null {
       enabled: isOpen && term !== ''
     }
   )
-  const { data: foundMessages = [] } = useQuery({
-    queryKey: chatKeys.spotchatMessages(accountKey, term),
-    queryFn: () =>
-      app.messages.searchAllMessages(
-        term,
-        entries.map(entry => entry.room.id)
-      ),
-    enabled: isOpen && term !== ''
-  })
+  const foundMessages = useAllMessagesSearch(
+    chatKeys.spotchatMessages(accountKey, term),
+    term,
+    entries.map(entry => entry.room.id),
+    isOpen && term !== ''
+  )
 
   const people = useContactChoices(isOpen ? term : '', isOpen)
 
@@ -152,7 +151,7 @@ export function QuickSwitcher(): ReactElement | null {
   const messages: Option[] =
     deferredQuery.trim() === ''
       ? []
-      : foundMessages
+      : foundMessages.shown
           .filter(message => joinedIds.has(message.roomId))
           .map(message => ({
             kind: 'message',
@@ -508,6 +507,12 @@ export function QuickSwitcher(): ReactElement | null {
           </SpotlightSection>
         )}
       </Box>
+      {deferredQuery.trim() === '' ? null : (
+        <SwitcherMessagesFooter
+          found={foundMessages}
+          onExhausted={() => field.current?.focus()}
+        />
+      )}
       <Stack direction="row" paddingX={1.5} paddingY={1}>
         <Button
           data-testid="switcher-shortcuts"

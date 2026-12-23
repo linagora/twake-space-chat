@@ -93,12 +93,10 @@ import {
   permissionsQuery,
   roomListQuery,
   roomListProgressQuery,
-  syncStateQuery,
-  TYPING_SETTLE_MS
+  syncStateQuery
 } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
-import { roomBadgeKind } from './roomBadgeKind'
-import { describeTime, excerptAround } from './roomRowText'
+import { describeTime } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { showToast } from './toasts'
 import { useCollapsingHeader } from './useCollapsingHeader'
@@ -106,6 +104,7 @@ import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useKeptView } from './useKeptView'
+import { useMessageSearchRows } from './useMessageSearchRows'
 import { useMyAssistantRoomId } from './useMyBot'
 import { useOpenRoomInView } from './useOpenRoomInView'
 import { useRoomDrafts } from './useRoomDrafts'
@@ -228,7 +227,6 @@ export function RoomList(): ReactElement {
   const needle = normalizeForSearch(deferredFilter.trim())
   const isWhole = isClosedQuery(deferredFilter)
   const contactQuery = deferredFilter.trim()
-  const messageQuery = deferredFilter.trimStart()
   const { data: found = [] } = useQuery(
     contactSearchQuery(app, accountKey, contactQuery)
   )
@@ -239,27 +237,6 @@ export function RoomList(): ReactElement {
       ? [...found, typed]
       : found
   ).filter(({ userId: id }) => !gonePeers.has(id) && id !== userId)
-  const [messageTerm, setMessageTerm] = useState('')
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setMessageTerm(contactQuery.length >= 2 ? messageQuery : '')
-    }, TYPING_SETTLE_MS)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [contactQuery, messageQuery])
-  const { data: foundMessages = [] } = useQuery({
-    queryKey: chatKeys.roomListMessages(accountKey, messageTerm),
-    enabled: messageTerm !== '',
-    queryFn: () =>
-      app.messages.searchAllMessages(
-        messageTerm,
-        entries.map(entry => entry.room.id)
-      )
-  })
-  useEffect(() => {
-    void app.rooms.searchAllRooms(messageTerm.trim())
-  }, [app, messageTerm])
   const { data: publicRooms = [] } = useQuery({
     queryKey: chatKeys.publicRooms(accountKey, contactQuery),
     enabled: contactQuery.length >= 2,
@@ -382,6 +359,14 @@ export function RoomList(): ReactElement {
               parentSpaceOf(entry, visible) !== undefined)
         )
   const arranged = arrangeRooms(filed, needle === '')
+
+  const messageSearch = useMessageSearchRows(
+    deferredFilter,
+    entries,
+    needle === ''
+      ? []
+      : entries.filter(entry => isInView(entry, shownView, entries, folders))
+  )
 
   const select = (roomId: string, isRange: boolean): void => {
     const next = new Set(selected ?? [])
@@ -763,51 +748,7 @@ export function RoomList(): ReactElement {
       )
     )
   }
-  const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
-  const messageRows = foundMessages.flatMap(message => {
-    const entry = entryOf.get(message.roomId)
-    if (!entry || messageTerm !== messageQuery) return []
-    if (!isInView(entry, shownView, entries, folders)) return []
-    return [
-      <RoomRow
-        key={message.messageId}
-        data-testid="message-row"
-        name={roomLabel(entry)}
-        time={new Date(message.sentAt).toLocaleDateString(lang)}
-        isDense={isDense}
-        previewQuery={messageTerm}
-        preview={`${message.senderName}: ${excerptAround(message.text, messageTerm)}`}
-        avatar={
-          entry.room.avatarUrl ? (
-            <PersonAvatar
-              name={roomLabel(entry)}
-              mxcUrl={entry.room.avatarUrl}
-              size={roomAvatarSize(0, isDense)}
-            />
-          ) : undefined
-        }
-        kind={roomBadgeKind(entry.room)}
-        unreadCount={0}
-        hasMention={false}
-        unreadLabel=""
-        isSelected={false}
-        onOpen={() => {
-          app.tracking.trackUiAction({
-            name: 'room_list_message_opened',
-            input: 'pointer'
-          })
-          const at = new URLSearchParams({
-            event: message.messageId,
-            q: messageTerm
-          })
-          void navigate(
-            `/rooms/${encodeURIComponent(message.roomId)}?${at.toString()}`
-          )
-        }}
-      />
-    ]
-  })
-  sections.push({ title: t('switcher.messages'), rows: messageRows })
+  sections.push({ title: t('switcher.messages'), rows: messageSearch.rows })
   sections.push(contactSection)
   const directory =
     deferredFilter.trim() === '' || shownView !== 'all'
@@ -844,7 +785,7 @@ export function RoomList(): ReactElement {
     canBeEmpty(needle, hasMoreToLoad) &&
     visible.length === 0 &&
     contactSection.rows.length === 0 &&
-    messageRows.length === 0 &&
+    !messageSearch.hasHits &&
     directory.length === 0
   const emptyText =
     needle !== ''

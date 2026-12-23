@@ -67,7 +67,10 @@ const mockApp: {
 } = {
   tracking: { trackUiAction: () => undefined },
   contacts: { searchContacts: null },
-  messages: { searchAllMessages: () => Promise.resolve([]) },
+  messages: {
+    searchAllMessages: () =>
+      Promise.resolve({ messages: [], isComplete: true, next: null })
+  },
   pages: { followPage: () => Promise.resolve({ ok: true }) },
   rooms: {
     joinRoom: () => Promise.resolve({ ok: true }),

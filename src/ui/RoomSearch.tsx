@@ -28,10 +28,13 @@ import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 import { UNFOLD } from '@/ds/motion'
 
+import { ShowMore } from './ShowMore'
 import { useChatApp } from './chatAppContext'
 import { membersQuery } from './queries'
 import { setRoomSearchMatches } from './roomSearchMatches'
+import { focusRow, useFocusAfterMore } from './useFocusAfterMore'
 import { useI18n } from './useI18n'
+import { type MessagePage, mergeMessages, useShowMore } from './useShowMore'
 
 const SHOWS_ADVANCED = false as boolean
 
@@ -67,6 +70,51 @@ export function RoomSearch({
   const [hasFile, setHasFile] = useState(false)
   const [isAdvanced, setIsAdvanced] = useState(false)
   const [result, setResult] = useState<SearchMessagesResult | null>(null)
+  const pages = useShowMore(
+    result,
+    result?.ok ? result : undefined,
+    async after => {
+      const page = await app.messages.searchMessages(
+        roomId,
+        filter,
+        'keyboard',
+        after
+      )
+      if (!page.ok) throw new Error(page.error)
+      return page
+    }
+  )
+  const highlight = ({ messages, next }: MessagePage): void => {
+    setRoomSearchMatches(
+      accountKey,
+      roomId,
+      messages.length === 0
+        ? null
+        : {
+            query,
+            messageIds: messages.map(message => message.messageId),
+            ...(next !== null && { hasMore: true })
+          }
+    )
+  }
+  const markMore = useFocusAfterMore(
+    pages.shown.length,
+    pages.hasMore,
+    index => {
+      focusRow('search-result', index)
+    }
+  )
+  const showMore = async (): Promise<void> => {
+    markMore()
+    const added = await pages.showMore()
+    if (added) highlight(added)
+  }
+  const countText = (count: number): string =>
+    t(
+      pages.next === null ? 'info.searchResults' : 'info.searchResultsAtLeast',
+      { smart_count: count }
+    )
+  const isEmpty = !!result?.ok && pages.all.length === 0 && pages.next === null
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const filter = {
     query,
@@ -94,24 +142,18 @@ export function RoomSearch({
     },
     onSuccess: ({ found, run }) => {
       if (run.dropped || !found.ok) return
-      setResult(found)
+      // The older search reads this device only: the pages of the server stay
+      const messages = mergeMessages(pages.all, found.messages)
+      const isServerAsked = !!result?.ok && result.isServerAsked
+      setResult({ ...found, messages, next: pages.next, isServerAsked })
       setOlderOutcome(
         found.stop === 'found'
-          ? t('info.searchResults', { smart_count: found.messages.length })
+          ? countText(messages.length)
           : t(`info.searchOlder_${found.stop}`)
       )
-      setRoomSearchMatches(
-        accountKey,
-        roomId,
-        found.messages.length === 0
-          ? null
-          : {
-              query,
-              messageIds: found.messages.map(message => message.messageId)
-            }
-      )
-      if (!(result?.ok && result.messages.length > 0)) {
-        const newest = found.messages[0]
+      highlight({ messages, next: pages.next })
+      if (pages.all.length === 0) {
+        const newest = messages[0]
         if (newest) show(newest.messageId)
       }
     },
@@ -144,16 +186,7 @@ export function RoomSearch({
     onSuccess: found => {
       setResult(found)
       if (!found.ok) return
-      setRoomSearchMatches(
-        accountKey,
-        roomId,
-        found.messages.length === 0
-          ? null
-          : {
-              query,
-              messageIds: found.messages.map(message => message.messageId)
-            }
-      )
+      highlight(found)
       const newest = found.messages[0]
       if (newest) show(newest.messageId)
       else hideFound()
@@ -298,19 +331,19 @@ export function RoomSearch({
       <LiveStatus
         text={
           olderOutcome ||
-          (result?.ok
-            ? result.messages.length === 0
-              ? t('info.searchNone')
-              : t('info.searchResults', { smart_count: result.messages.length })
-            : '')
+          (isEmpty
+            ? t('info.searchNone')
+            : pages.all.length > 0
+              ? countText(pages.all.length)
+              : '')
         }
       />
-      {result?.ok && result.messages.length === 0 ? (
+      {isEmpty ? (
         <CenteredState text={t('info.searchNone')} data-testid="search-empty" />
       ) : null}
       {result?.ok && !result.isComplete ? (
         <Stack gap={1} data-testid="search-incomplete">
-          {result.messages.length === 0 ? (
+          {pages.all.length === 0 ? (
             <Typography variant="caption" color="text.secondary">
               {t('info.searchIncomplete')}
             </Typography>
@@ -352,18 +385,19 @@ export function RoomSearch({
           )}
         </Stack>
       ) : null}
-      {result?.ok && result.messages.length > 0 ? (
+      {result?.ok && pages.all.length > 0 ? (
         <Stack data-testid="search-results">
           <Typography variant="caption" color="text.secondary">
-            {result.messages.length === 0
-              ? t('info.searchNone')
-              : t('info.searchResults', {
-                  smart_count: result.messages.length
-                })}
-            {result.isComplete ? '' : ` ${t('info.searchIncomplete')}`}
+            {countText(pages.all.length)}
+            {result.isComplete || result.isServerAsked ? null : (
+              <>
+                <br />
+                {t('info.searchIncomplete')}
+              </>
+            )}
           </Typography>
           <List dense>
-            {result.messages.slice(0, 20).map(message => (
+            {pages.shown.map(message => (
               <ListItem key={message.messageId} disablePadding>
                 <ListItemButton
                   data-testid="search-result"
@@ -387,6 +421,15 @@ export function RoomSearch({
             ))}
           </List>
         </Stack>
+      ) : null}
+      {result?.ok && pages.hasMore ? (
+        <ShowMore
+          data-testid="search-more"
+          hasFailed={pages.hasFailed}
+          onClick={() => {
+            void showMore()
+          }}
+        />
       ) : null}
     </Stack>
   )

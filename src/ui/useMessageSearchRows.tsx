@@ -1,0 +1,126 @@
+import { useEffect, useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
+
+import { ListItem, Typography } from '@linagora/twake-mui'
+
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+
+import { PersonAvatar } from './PersonAvatar'
+import { ShowMore } from './ShowMore'
+import { useChatApp } from './chatAppContext'
+import { useDisplayPreferences } from './displayPreferences'
+import { chatKeys, TYPING_SETTLE_MS } from './queries'
+import { roomLabel } from './rankRooms'
+import { roomBadgeKind } from './roomBadgeKind'
+import { excerptAround } from './roomRowText'
+import { useAllMessagesSearch } from './useAllMessagesSearch'
+import { focusRow, useFocusAfterMore } from './useFocusAfterMore'
+import { useI18n } from './useI18n'
+
+export function useMessageSearchRows(
+  filter: string,
+  entries: readonly RoomListEntry[],
+  inView: readonly RoomListEntry[]
+): { rows: ReactElement[]; hasHits: boolean } {
+  const { t, lang } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const navigate = useNavigate()
+  const isDense = useDisplayPreferences().density === 'compact'
+  const trimmed = filter.trim()
+  const query = filter.trimStart()
+  const [term, setTerm] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(trimmed.length >= 2 ? query : '')
+    }, TYPING_SETTLE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [trimmed, query])
+  useEffect(() => {
+    void app.rooms.searchAllRooms(term.trim())
+  }, [app, term])
+  const found = useAllMessagesSearch(
+    chatKeys.roomListMessages(accountKey, term),
+    term,
+    inView.map(entry => entry.room.id),
+    // A term still settling is not shown: no request for it either
+    term !== '' && term === query
+  )
+  const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
+  const listed = found.shown.flatMap(message => {
+    const entry = entryOf.get(message.roomId)
+    return entry ? [{ message, entry }] : []
+  })
+  const markMore = useFocusAfterMore(listed.length, found.hasMore, index => {
+    focusRow('message-row', index)
+  })
+  if (term !== query) return { rows: [], hasHits: false }
+
+  const rows = listed.map(({ message, entry }) => {
+    return (
+      <RoomRow
+        key={message.messageId}
+        data-testid="message-row"
+        name={roomLabel(entry)}
+        time={new Date(message.sentAt).toLocaleDateString(lang)}
+        isDense={isDense}
+        previewQuery={term}
+        preview={`${message.senderName}: ${excerptAround(message.text, term)}`}
+        avatar={
+          entry.room.avatarUrl ? (
+            <PersonAvatar
+              name={roomLabel(entry)}
+              mxcUrl={entry.room.avatarUrl}
+              size={roomAvatarSize(0, isDense)}
+            />
+          ) : undefined
+        }
+        kind={roomBadgeKind(entry.room)}
+        unreadCount={0}
+        hasMention={false}
+        unreadLabel=""
+        isSelected={false}
+        onOpen={() => {
+          app.tracking.trackUiAction({
+            name: 'room_list_message_opened',
+            input: 'pointer'
+          })
+          const at = new URLSearchParams({
+            event: message.messageId,
+            q: term
+          })
+          void navigate(
+            `/rooms/${encodeURIComponent(message.roomId)}?${at.toString()}`
+          )
+        }}
+      />
+    )
+  })
+  const hasHits = rows.length > 0 || found.hasMore
+  if (found.hasMore) {
+    rows.push(
+      <ListItem key="more" disablePadding>
+        <ShowMore
+          data-testid="messages-more"
+          hasFailed={found.hasFailed}
+          onClick={() => {
+            markMore()
+            void found.showMore()
+          }}
+        />
+      </ListItem>
+    )
+  }
+  if (found.isIncomplete) {
+    rows.push(
+      <ListItem key="incomplete" data-testid="messages-incomplete">
+        <Typography variant="caption" color="text.secondary">
+          {t('info.searchPartial')}
+        </Typography>
+      </ListItem>
+    )
+  }
+  return { rows, hasHits }
+}

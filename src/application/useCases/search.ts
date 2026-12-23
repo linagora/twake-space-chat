@@ -1,86 +1,68 @@
 import { type InputMethod } from '@/application/analytics/events'
-import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
-import { type RoomList } from '@/application/ports/RoomList'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
-import { type ServerSearch } from '@/application/ports/ServerSearch'
+import { type ServerSearchPage } from '@/application/ports/ServerSearch'
 import { type Timelines } from '@/application/ports/Timelines'
-import { isAfterDeletion } from '@/domain/deletedChats'
 import {
   isEmptyFilter,
-  isLocalEchoId,
-  matchesFilter,
-  toIndexedMessage,
   type IndexedMessage,
   type SearchFilter
 } from '@/domain/search'
 
-async function indexHeldMessages(
-  timelines: Pick<Timelines, 'fetchRoomMessages'>,
-  searchIndex: SearchIndex,
-  roomIds: readonly string[]
-): Promise<void> {
-  const held = await Promise.all(
-    roomIds.map(async roomId =>
-      (await timelines.fetchRoomMessages(roomId))
-        .map(message => toIndexedMessage(roomId, message))
-        .filter(entry => entry !== null)
-    )
-  )
-  await searchIndex.saveEntries(held.flat())
-}
+import {
+  askServer,
+  clearAmong,
+  coversHistory,
+  newestFirst,
+  NO_PAGE,
+  readKeeps,
+  toEntries,
+  type DeletedChats,
+  type SearchDeps,
+  type ServerSearchDeps
+} from './searchSources'
+
+export {
+  makeSearchAllMessages,
+  type SearchAllMessages,
+  type SearchAllMessagesResult
+} from './searchAll'
 
 export type SearchMessagesResult =
   | {
       ok: true
       messages: readonly IndexedMessage[]
       isComplete: boolean
+      isServerAsked: boolean
+      next: string | null
     }
   | { ok: false; error: 'empty_query' }
 
 export type SearchMessages = (
   roomId: string,
   filter: SearchFilter,
-  input: InputMethod
+  input: InputMethod,
+  after?: string
 ) => Promise<SearchMessagesResult>
-
-interface SearchDeps {
-  timelines: Pick<
-    Timelines,
-    'fetchHasOlderMessages' | 'fetchRoomMessages' | 'fetchIgnoredUsers'
-  >
-  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
-  searchIndex: SearchIndex
-}
-
-const keeps =
-  (
-    deleted: Awaited<ReturnType<AccountPrefs['fetchDeletedChats']>>,
-    ignored: readonly string[],
-    roomId: string
-  ) =>
-  (message: IndexedMessage): boolean =>
-    !isLocalEchoId(message.messageId) &&
-    isAfterDeletion(deleted, roomId, message.sentAt) &&
-    !ignored.includes(message.senderId)
 
 async function readHeld(
   { timelines, searchIndex }: SearchDeps,
   roomId: string,
-  deleted: Awaited<ReturnType<AccountPrefs['fetchDeletedChats']>>,
+  deleted: DeletedChats,
   seen: Set<string>
-): Promise<{ fresh: readonly IndexedMessage[]; isComplete: boolean }> {
+): Promise<{
+  fresh: readonly IndexedMessage[]
+  threadIds: readonly string[]
+  isComplete: boolean
+}> {
   const all = await timelines.fetchRoomMessages(roomId)
-  const fresh = all
-    .filter(message => !seen.has(message.id))
-    .map(message => toIndexedMessage(roomId, message))
-    .filter(entry => entry !== null)
+  const unseen = all.filter(message => !seen.has(message.id))
+  const fresh = toEntries(roomId, unseen)
   all.forEach(message => seen.add(message.id))
   await searchIndex.saveEntries(fresh)
-  const isComplete =
-    all.some(message => !isAfterDeletion(deleted, roomId, message.sentAt)) ||
-    !(await timelines.fetchHasOlderMessages(roomId))
-  return { fresh, isComplete }
+  const threadIds = unseen.flatMap(m => (m.thread ? [m.thread.threadId] : []))
+  const isComplete = await coversHistory(timelines, roomId, deleted, all)
+  return { fresh, threadIds, isComplete }
 }
 
 async function findInRoom(
@@ -91,40 +73,50 @@ async function findInRoom(
   messages: readonly IndexedMessage[]
   isComplete: boolean
   seen: Set<string>
+  deleted: DeletedChats
   keep: (message: IndexedMessage) => boolean
 }> {
-  const [deleted, ignored] = await Promise.all([
-    deps.accountPrefs.fetchDeletedChats(),
-    deps.timelines.fetchIgnoredUsers()
-  ])
+  const { deleted, keep } = await readKeeps(deps, filter)
   const seen = new Set<string>()
   const { isComplete } = await readHeld(deps, roomId, deleted, seen)
-  const keep = keeps(deleted, ignored, roomId)
   const messages = (await deps.searchIndex.fetchMatches(roomId, filter)).filter(
     keep
   )
-  return { messages, isComplete, seen, keep }
+  return { messages, isComplete, seen, deleted, keep }
 }
 
-async function askServer(
+async function askAboutRoom(
   { serverSearch, roomList }: ServerSearchDeps,
   roomId: string,
-  query: string
-): Promise<readonly IndexedMessage[]> {
-  if (!serverSearch || !roomList || query.trim() === '') return []
-  try {
-    const rooms = await roomList.fetchRoomList()
-    const room = rooms.find(item => item.room.id === roomId)?.room
-    if (room?.isEncrypted !== false) return []
-    return await serverSearch.fetchMatches(roomId, query)
-  } catch {
-    return []
+  query: string,
+  after?: string
+): Promise<ServerSearchPage & { isServerAsked: boolean }> {
+  const clear = await clearAmong(roomList, [roomId])
+  const page = await askServer(serverSearch, query, clear, after)
+  return {
+    ...(page ?? NO_PAGE),
+    isServerAsked: page !== null && page !== NO_PAGE
   }
 }
 
-interface ServerSearchDeps {
-  serverSearch?: ServerSearch
-  roomList?: Pick<RoomList, 'fetchRoomList'>
+async function readServerPage(
+  deps: SearchDeps & ServerSearchDeps,
+  roomId: string,
+  filter: SearchFilter,
+  after: string
+): Promise<SearchMessagesResult> {
+  const [{ deleted, keep }, page, held] = await Promise.all([
+    readKeeps(deps, filter),
+    askAboutRoom(deps, roomId, filter.query, after),
+    deps.timelines.fetchRoomMessages(roomId)
+  ])
+  return {
+    ok: true,
+    messages: newestFirst(page.messages.filter(keep)),
+    isComplete: await coversHistory(deps.timelines, roomId, deleted, held),
+    isServerAsked: page.isServerAsked,
+    next: page.next
+  }
 }
 
 export function makeSearchMessages(
@@ -132,7 +124,10 @@ export function makeSearchMessages(
 ): SearchMessages {
   const { analytics } = deps
 
-  return async (roomId, filter, input) => {
+  return async (roomId, filter, input, after) => {
+    if (after !== undefined) {
+      return readServerPage(deps, roomId, filter, after)
+    }
     analytics.track({
       name: 'room_search_submitted',
       roomId,
@@ -152,27 +147,24 @@ export function makeSearchMessages(
 
     const [local, remote] = await Promise.all([
       findInRoom(deps, roomId, filter),
-      askServer(deps, roomId, filter.query)
+      askAboutRoom(deps, roomId, filter.query).catch(() => ({
+        ...NO_PAGE,
+        isServerAsked: false
+      }))
     ])
     const { isComplete } = local
-    const found = new Map(local.messages.map(m => [m.messageId, m]))
-    for (const entry of remote) {
-      if (
-        !found.has(entry.messageId) &&
-        local.keep(entry) &&
-        matchesFilter(entry, filter)
-      ) {
-        found.set(entry.messageId, entry)
-      }
-    }
-    const messages = [...found.values()].sort((a, b) => b.sentAt - a.sentAt)
+    const messages = newestFirst([
+      ...local.messages,
+      ...remote.messages.filter(local.keep)
+    ])
     analytics.track({
       name: 'room_search_completed',
       roomId,
       resultCount: messages.length,
       isComplete
     })
-    return { ok: true, messages, isComplete }
+    const { isServerAsked, next } = remote
+    return { ok: true, messages, isComplete, isServerAsked, next }
   }
 }
 
@@ -194,9 +186,37 @@ export type SearchOlderMessages = (
   | { ok: false; error: 'empty_query' }
 >
 
+// The history pages leave thread replies out: each thread is read apart
+async function readReplies(
+  {
+    timelines,
+    searchIndex
+  }: {
+    timelines: Pick<Timelines, 'fetchThreadMessages'>
+    searchIndex: SearchIndex
+  },
+  roomId: string,
+  threadIds: readonly string[],
+  seen: Set<string>,
+  signal: AbortSignal
+): Promise<readonly IndexedMessage[]> {
+  const found: IndexedMessage[] = []
+  for (const threadId of threadIds) {
+    if (signal.aborted) break
+    const thread = await timelines
+      .fetchThreadMessages(roomId, threadId)
+      .catch(() => null)
+    const unseen = (thread ?? []).filter(message => !seen.has(message.id))
+    unseen.forEach(message => seen.add(message.id))
+    found.push(...toEntries(roomId, unseen))
+  }
+  await searchIndex.saveEntries(found)
+  return found
+}
+
 export function makeSearchOlderMessages(
   deps: SearchDeps & {
-    timelines: Pick<Timelines, 'saveOlderMessages'>
+    timelines: Pick<Timelines, 'saveOlderMessages' | 'fetchThreadMessages'>
     analytics: Analytics
   }
 ): SearchOlderMessages {
@@ -206,8 +226,7 @@ export function makeSearchOlderMessages(
     if (isEmptyFilter(filter)) return { ok: false, error: 'empty_query' }
     analytics.track({ name: 'room_search_older_requested', roomId })
     const first = await findInRoom(deps, roomId, filter)
-    const { seen, keep } = first
-    const deleted = await deps.accountPrefs.fetchDeletedChats()
+    const { seen, keep, deleted } = first
     const found = new Map(first.messages.map(m => [m.messageId, m]))
     let isComplete = first.isComplete
     const before = found.size
@@ -227,15 +246,15 @@ export function makeSearchOlderMessages(
         pages++
         const held = await readHeld(deps, roomId, deleted, seen)
         isComplete = held.isComplete
-        for (const entry of held.fresh) {
-          if (keep(entry) && matchesFilter(entry, filter)) {
-            found.set(entry.messageId, entry)
-          }
+        const ids = held.threadIds
+        const replies = await readReplies(deps, roomId, ids, seen, signal)
+        for (const entry of [...held.fresh, ...replies].filter(keep)) {
+          found.set(entry.messageId, entry)
         }
       }
     }
     const reason = await run()
-    const messages = [...found.values()].sort((a, b) => b.sentAt - a.sentAt)
+    const messages = newestFirst([...found.values()])
     analytics.track({
       name: 'room_search_older_ended',
       roomId,
@@ -245,35 +264,5 @@ export function makeSearchOlderMessages(
       ...(errorCode && { errorCode })
     })
     return { ok: true, messages, isComplete, stop: reason }
-  }
-}
-
-const SPOTCHAT_MESSAGE_LIMIT = 20
-
-export type SearchAllMessages = (
-  query: string,
-  roomIds: readonly string[]
-) => Promise<readonly IndexedMessage[]>
-
-export function makeSearchAllMessages(deps: {
-  timelines: Pick<Timelines, 'fetchRoomMessages'>
-  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
-  searchIndex: SearchIndex
-  analytics: Analytics
-}): SearchAllMessages {
-  const { timelines, accountPrefs, searchIndex, analytics } = deps
-  return async (query, roomIds) => {
-    const filter = { query, senderId: null, since: null, hasFile: false }
-    if (isEmptyFilter(filter)) return []
-    await indexHeldMessages(timelines, searchIndex, roomIds)
-    const deleted = await accountPrefs.fetchDeletedChats()
-    const found = (await searchIndex.fetchMatches(null, filter)).filter(
-      message =>
-        !isLocalEchoId(message.messageId) &&
-        isAfterDeletion(deleted, message.roomId, message.sentAt)
-    )
-    const shown = found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
-    analytics.track({ name: 'messages_searched', resultCount: shown.length })
-    return shown
   }
 }

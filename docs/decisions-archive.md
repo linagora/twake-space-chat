@@ -6061,6 +6061,14 @@ The list over the composer (people after « @ », rooms, commands, emojis) had n
 - A failure that comes once the dialog is closed is reported too, without touching the screen.
 - Limit: no timeout. A Drive that never answers leaves the dialog empty and reports nothing.
 
+## D611. The search of a room in the clear asks the server too (reported by Taisiya, #881, 2026-11-06; completes D21, D484; replaced by D966)
+
+The search of a room found only what this device had read, so messages the server holds were missing, while the Flutter client finds them (it uses `POST /_matrix/client/v3/search`, Server Side Search).
+
+- For a room in the room list that is not encrypted, `searchMessages` also asks the server (`ServerSearch`, `MatrixServerSearch`), in parallel with the local index. The results go through the same filters (author, date, file, ignored people, Delete chat), once per message, newest first. They are not written into the local index.
+- An encrypted or unknown room never leaves the device (D21). A search with no words (author only) stays local. A failing server leaves the local results.
+- Limits: one page of server results (`next_batch` is not followed); `isComplete` and « Search older » (D484) are unchanged.
+
 ## D612. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
 
 The shared empty card (`emptyCardSx`: new chat, empty channel, nothing selected) loses its border, which made it look clickable; its translucent surface, radius, blur and spacing stay.

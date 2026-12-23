@@ -173,7 +173,9 @@ export function normalizeSlidingSyncRoom(
       ...(isPage ? { isPage } : {}),
       ...(isForum ? { isForum } : {}),
       ...(createdAt !== undefined ? { createdAt } : {}),
-      ...(isEncrypted ? { isEncrypted } : {}),
+      // The state comes whole with m.room.create: before it, a room without
+      // m.room.encryption may still be encrypted, and is not called clear
+      ...(isEncrypted || createdAt !== undefined ? { isEncrypted } : {}),
       ...(isWorldReadable ? { isWorldReadable } : {}),
       ...(isOpenToAll ? { isOpenToAll } : {}),
       ...(isAlone ? { isAlone } : {}),

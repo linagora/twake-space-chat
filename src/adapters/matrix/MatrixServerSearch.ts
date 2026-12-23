@@ -1,10 +1,15 @@
 import { SearchOrderBy, type MatrixClient } from 'matrix-js-sdk'
 
-import { type ServerSearch } from '@/application/ports/ServerSearch'
-import { toIndexedMessage, type IndexedMessage } from '@/domain/search'
+import {
+  type ServerSearch,
+  type ServerSearchPage
+} from '@/application/ports/ServerSearch'
+import { toIndexedMessage } from '@/domain/search'
 
 import { isShownMessage } from './isShownMessage'
 import { toMessage } from './readMessages'
+
+const PAGE_SIZE = 50
 
 export class MatrixServerSearch implements ServerSearch {
   readonly #client: MatrixClient
@@ -13,32 +18,38 @@ export class MatrixServerSearch implements ServerSearch {
     this.#client = client
   }
 
-  async fetchMatches(
-    roomId: string,
-    query: string
-  ): Promise<readonly IndexedMessage[]> {
-    const room = this.#client.getRoom(roomId)
+  async fetchMatches({
+    query,
+    roomIds,
+    after
+  }: Parameters<ServerSearch['fetchMatches']>[0]): Promise<ServerSearchPage> {
     const userId = this.#client.getUserId()
-    if (!room || !userId) return []
+    if (!userId || roomIds.length === 0) return { messages: [], next: null }
     const response = await this.#client.search({
       body: {
         search_categories: {
           room_events: {
             search_term: query,
-            filter: { rooms: [roomId] },
+            filter: { rooms: [...roomIds], limit: PAGE_SIZE },
             order_by: SearchOrderBy.Recent
           }
         }
-      }
+      },
+      ...(after !== undefined && { next_batch: after })
     })
-    const results = response.search_categories.room_events.results ?? []
+    const page = response.search_categories.room_events
     const mapper = this.#client.getEventMapper()
-    return results
+    const messages = (page.results ?? [])
       .map(({ result }) => mapper(result))
       .filter(isShownMessage)
-      .map(event =>
-        toIndexedMessage(roomId, toMessage(event, room, userId, null))
-      )
+      .map(event => {
+        const room = this.#client.getRoom(event.getRoomId())
+        return (
+          room &&
+          toIndexedMessage(room.roomId, toMessage(event, room, userId, null))
+        )
+      })
       .filter(entry => entry !== null)
+    return { messages, next: page.next_batch ?? null }
   }
 }

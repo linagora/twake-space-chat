@@ -1,8 +1,14 @@
 import { type IndexedMessage } from '@/domain/search'
 
+export interface ServerSearchPage {
+  messages: readonly IndexedMessage[]
+  next: string | null
+}
+
 export interface ServerSearch {
-  fetchMatches(
-    roomId: string,
+  fetchMatches(search: {
     query: string
-  ): Promise<readonly IndexedMessage[]>
+    roomIds: readonly string[]
+    after?: string
+  }): Promise<ServerSearchPage>
 }

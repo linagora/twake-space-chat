@@ -1,0 +1,40 @@
+import { useQuery } from '@tanstack/react-query'
+
+import { useChatApp } from './chatAppContext'
+import { type ShowMoreState, useShowMore } from './useShowMore'
+
+export function useAllMessagesSearch(
+  queryKey: readonly unknown[],
+  term: string,
+  roomIds: readonly string[],
+  isEnabled: boolean
+): ShowMoreState & { isIncomplete: boolean } {
+  const { app } = useChatApp()
+  // Sorted: the key only moves with the rooms asked, not with their order
+  const asked = [...roomIds].sort()
+  const key = [...queryKey, term, asked]
+  const words = key.slice(0, -1)
+  const { data, isPlaceholderData } = useQuery({
+    queryKey: key,
+    queryFn: async () => ({
+      ...(await app.messages.searchAllMessages(term, asked)),
+      asked
+    }),
+    enabled: isEnabled,
+    // A room joining or leaving the view must not blink the rows out, but the
+    // rows of other words are never shown
+    placeholderData: (former, query) =>
+      JSON.stringify(query?.queryKey.slice(0, -1)) === JSON.stringify(words)
+        ? former
+        : undefined
+  })
+  // The rooms of the answer on screen: its pages and `next` token are theirs
+  const shownFor = data?.asked ?? asked
+  const pages = useShowMore(
+    JSON.stringify([...words, shownFor]),
+    data,
+    after => app.messages.searchAllMessages(term, shownFor, after),
+    !isPlaceholderData
+  )
+  return { ...pages, isIncomplete: data?.isComplete === false }
+}

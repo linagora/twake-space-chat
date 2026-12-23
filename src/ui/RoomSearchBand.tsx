@@ -28,6 +28,9 @@ export function RoomSearchBand({
   if (!matches) return null
   const { messageIds } = matches
   const place = matchPlaceOf(messageIds, focusEventId)
+  const positionKey = matches.hasMore
+    ? 'chat.searchPositionAtLeast'
+    : 'chat.searchPosition'
   const goToMatch = (index: number, direction: 'older' | 'newer'): void => {
     const messageId = messageIds[index]
     if (!messageId) return
@@ -47,8 +50,11 @@ export function RoomSearchBand({
       query={matches.query}
       position={
         place.index === -1
-          ? t('chat.searchCount', { smart_count: messageIds.length })
-          : t('chat.searchPosition', {
+          ? t(
+              matches.hasMore ? 'chat.searchCountAtLeast' : 'chat.searchCount',
+              { smart_count: messageIds.length }
+            )
+          : t(positionKey, {
               index: place.index + 1,
               count: messageIds.length
             })
