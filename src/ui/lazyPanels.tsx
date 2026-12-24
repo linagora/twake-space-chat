@@ -52,6 +52,8 @@ const loaders = {
     })),
   TaskDialog: () =>
     import('./TaskDialog').then(module => ({ default: module.TaskDialog })),
+  DocsDialog: () =>
+    import('./DocsDialog').then(module => ({ default: module.DocsDialog })),
   SpaceLanding: () =>
     import('./SpaceLanding').then(module => ({
       default: module.SpaceLanding
@@ -170,6 +172,7 @@ export const MeetingMessage = panel(loaders.MeetingMessage)
 export const RoomMeetings = panel(loaders.RoomMeetings)
 export const RoomMeetingsView = panel(loaders.RoomMeetingsView)
 export const TaskDialog = panel(loaders.TaskDialog)
+export const DocsDialog = panel(loaders.DocsDialog)
 export const SpaceLanding = panel(loaders.SpaceLanding)
 export const CreatePage = panel(loaders.CreatePage)
 export const CreateRoomScreen = panel(loaders.CreateRoomScreen)

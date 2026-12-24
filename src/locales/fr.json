@@ -1403,6 +1403,14 @@
     "site": "Twake Drive",
     "open": "Ouvrir"
   },
+  "docs": {
+    "create": "Créer un document",
+    "title": "Twake Docs",
+    "fromMessage": "Depuis un message de Twake Chat",
+    "createFailed": "Le document n’a pas pu être créé.",
+    "unavailable": "Twake Docs n’a pas pu s’ouvrir ici.",
+    "openDocs": "Ouvrir le document"
+  },
   "meeting": {
     "schedule": "Planifier une réunion",
     "unavailable": "Twake Calendar n'a pas pu s'ouvrir ici.",

@@ -16,6 +16,7 @@ declare global {
     TWAKE_CALENDAR_URL?: string
     TWAKE_TASKS_URL?: string
     TWAKE_CALENDAR_API_URL?: string
+    TWAKE_DOCS_URL?: string
     PUBLIC_PAGES_URL?: string
     SSO_URL?: string
     SSO_CLIENT_ID?: string
@@ -42,6 +43,7 @@ export interface AppConfig {
   twakeCalendarUrl: string | null
   twakeTasksUrl: string | null
   twakeCalendarApiUrl: string | null
+  twakeDocsUrl: string | null
   releaseNotesRoom: string | null
   publicPagesUrl: string | null
   sso: { url: string; clientId: string } | null
@@ -147,6 +149,7 @@ export function readConfig(
     twakeCalendarUrl: readBaseUrl(source.TWAKE_CALENDAR_URL),
     twakeTasksUrl: readBaseUrl(source.TWAKE_TASKS_URL),
     twakeCalendarApiUrl: readBaseUrl(source.TWAKE_CALENDAR_API_URL),
+    twakeDocsUrl: readBaseUrl(source.TWAKE_DOCS_URL),
     publicPagesUrl: readBaseUrl(source.PUBLIC_PAGES_URL),
     releaseNotesRoom: readRoomIdOrAlias(source.RELEASE_NOTES_ROOM),
     sso:

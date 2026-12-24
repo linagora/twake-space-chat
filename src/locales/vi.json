@@ -1403,6 +1403,14 @@
     "site": "Twake Drive",
     "open": "Mở"
   },
+  "docs": {
+    "create": "Tạo tài liệu",
+    "title": "Twake Docs",
+    "fromMessage": "Từ một tin nhắn trong Twake Chat",
+    "createFailed": "Không thể tạo tài liệu.",
+    "unavailable": "Không thể mở Twake Docs tại đây.",
+    "openDocs": "Mở tài liệu"
+  },
   "meeting": {
     "schedule": "Lên lịch họp",
     "unavailable": "Không thể mở Twake Calendar tại đây.",

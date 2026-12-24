@@ -419,6 +419,17 @@ export type UiActionEvent =
       outcome: 'created' | 'cancelled' | 'unavailable'
     }
   | {
+      name: 'doc_form_opened'
+      input: InputMethod
+    }
+  | {
+      name: 'doc_form_closed'
+      outcome: 'created' | 'cancelled' | 'unavailable'
+    }
+  | {
+      name: 'doc_link_opened'
+    }
+  | {
       name: 'task_card_section_changed'
     }
   | {

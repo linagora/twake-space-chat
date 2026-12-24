@@ -4239,3 +4239,8 @@ The `linagora` runners are shared by the organisation: in seven days this reposi
 - **Risk**: depends on GitHub-hosted runners and on the repository staying public.
 - **Matrix spec** (D418): not concerned, CI only.
 - `.github/workflows/ci.yml`, `scripts/test-changed.sh`; spec `ciRunners.spec.ts`.
+
+## D966. Twake Docs from a message (asked by Crash--, CTO, 2026-12-10)
+
+- With `TWAKE_DOCS_URL`, a message becomes a document (its selection, else all of it), and links to Docs open in Chat; without it, nothing changes.
+- **To be confirmed by Crash--**: an encrypted room offers it too: the text goes in clear to Docs on that explicit gesture. One URL, not a list.
