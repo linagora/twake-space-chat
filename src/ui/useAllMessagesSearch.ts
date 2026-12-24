@@ -7,14 +7,16 @@ export function useAllMessagesSearch(
   queryKey: readonly unknown[],
   term: string,
   roomIds: readonly string[],
-  isEnabled: boolean
-): ShowMoreState & { isIncomplete: boolean } {
+  isEnabled: boolean,
+  // The words on screen, empty if too short: `term` lags behind while typing
+  wanted: string
+): ShowMoreState & { isIncomplete: boolean; isSearching: boolean } {
   const { app } = useChatApp()
   // Sorted: the key only moves with the rooms asked, not with their order
   const asked = [...roomIds].sort()
   const key = [...queryKey, term, asked]
   const words = key.slice(0, -1)
-  const { data, isPlaceholderData } = useQuery({
+  const { data, isPlaceholderData, isPending } = useQuery({
     queryKey: key,
     queryFn: async () => ({
       ...(await app.messages.searchAllMessages(term, asked)),
@@ -36,5 +38,9 @@ export function useAllMessagesSearch(
     after => app.messages.searchAllMessages(term, shownFor, after),
     !isPlaceholderData
   )
-  return { ...pages, isIncomplete: data?.isComplete === false }
+  return {
+    ...pages,
+    isIncomplete: data?.isComplete === false,
+    isSearching: wanted !== '' && (wanted !== term || isPending)
+  }
 }

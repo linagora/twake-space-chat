@@ -4,6 +4,7 @@ import { Typography } from '@linagora/twake-mui'
 
 import { Stack } from '@/ds/Stack/Stack'
 
+import { MessagesSearching } from './MessagesSearching'
 import { ShowMore } from './ShowMore'
 import { type useAllMessagesSearch } from './useAllMessagesSearch'
 import { useFocusAfterMore } from './useFocusAfterMore'
@@ -12,9 +13,11 @@ import { useI18n } from './useI18n'
 // Beside the listbox, never inside it: a listbox holds options only
 export function SwitcherMessagesFooter({
   found,
+  hasOption,
   onExhausted
 }: {
   found: ReturnType<typeof useAllMessagesSearch>
+  hasOption: boolean
   onExhausted: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -26,6 +29,9 @@ export function SwitcherMessagesFooter({
   )
   return (
     <>
+      {found.isSearching && !hasOption ? (
+        <MessagesSearching data-testid="switcher-searching" />
+      ) : null}
       {found.hasMore ? (
         <ShowMore
           data-testid="switcher-more"

@@ -952,3 +952,110 @@ describe('QuickSwitcher, every message found', () => {
     })
   })
 })
+
+describe('QuickSwitcher, while the messages are searched', () => {
+  const unanswered = (): void => {
+    mockApp.messages.searchAllMessages.mockImplementation(
+      () => new Promise(() => undefined)
+    )
+  }
+  const type = (text: string): void => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), [entry])
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <QuickSwitcher />
+      </QueryClientProvider>
+    )
+    act(() => {
+      fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
+    })
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: text }
+    })
+  }
+  const asked = (): Promise<void> =>
+    waitFor(
+      () => {
+        expect(mockApp.messages.searchAllMessages).toHaveBeenCalled()
+      },
+      { timeout: 2000 }
+    )
+  const progress = (): HTMLElement | null =>
+    screen.queryByTestId('switcher-searching')
+  const expectSearching = (): void => {
+    const holder = screen.getByTestId('switcher-searching')
+    const bars = screen.getAllByRole('progressbar', { name: /\S/ })
+    expect(bars.some(bar => holder.contains(bar) || bar.contains(holder))).toBe(
+      true
+    )
+  }
+
+  beforeEach(() => {
+    mockApp.messages.searchAllMessages.mockReset()
+    unanswered()
+  })
+  afterEach(() => {
+    mockApp.messages.searchAllMessages.mockImplementation(() =>
+      Promise.resolve(page([]))
+    )
+  })
+
+  it('shows a named progress as soon as words that match nothing are typed', () => {
+    type('zzzz')
+
+    expectSearching()
+  })
+
+  it('keeps the progress until the search answers, Create offered as before', async () => {
+    type('zzzz')
+    await asked()
+
+    expect(
+      await screen.findByTestId('switcher-create', undefined, { timeout: 2000 })
+    ).toBeTruthy()
+    expectSearching()
+  })
+
+  it('drops the progress once the search answers with nothing', async () => {
+    mockApp.messages.searchAllMessages.mockImplementation(() =>
+      Promise.resolve(page([]))
+    )
+    type('zzzz')
+    expectSearching()
+    await asked()
+
+    await waitFor(() => {
+      expect(progress()).toBeNull()
+    })
+  })
+
+  it('drops the progress when the search fails', async () => {
+    mockApp.messages.searchAllMessages.mockImplementation(() =>
+      Promise.reject(new Error('offline'))
+    )
+    type('zzzz')
+    expectSearching()
+    await asked()
+
+    await waitFor(() => {
+      expect(progress()).toBeNull()
+    })
+  })
+
+  it('shows no progress beside a room already found', async () => {
+    type('general')
+    await asked()
+
+    expect(screen.getByTestId('switcher-option')).toBeTruthy()
+    expect(progress()).toBeNull()
+  })
+
+  it('shows no progress before anything is typed', () => {
+    type('')
+
+    expect(progress()).toBeNull()
+  })
+})

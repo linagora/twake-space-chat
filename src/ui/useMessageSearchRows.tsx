@@ -19,26 +19,34 @@ import { useAllMessagesSearch } from './useAllMessagesSearch'
 import { focusRow, useFocusAfterMore } from './useFocusAfterMore'
 import { useI18n } from './useI18n'
 
+const searchedWords = (query: string): string =>
+  query.trim().length >= 2 ? query : ''
+
 export function useMessageSearchRows(
   filter: string,
   entries: readonly RoomListEntry[],
   inView: readonly RoomListEntry[]
-): { rows: ReactElement[]; hasHits: boolean; notice: ReactElement | null } {
+): {
+  rows: ReactElement[]
+  hasHits: boolean
+  isSearching: boolean
+  notice: ReactElement | null
+} {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const isDense = useDisplayPreferences().density === 'compact'
-  const trimmed = filter.trim()
   const query = filter.trimStart()
+  const wanted = searchedWords(query)
   const [term, setTerm] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => {
-      setTerm(trimmed.length >= 2 ? query : '')
+      setTerm(wanted)
     }, TYPING_SETTLE_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [trimmed, query])
+  }, [wanted])
   useEffect(() => {
     void app.rooms.searchAllRooms(term.trim())
   }, [app, term])
@@ -47,7 +55,8 @@ export function useMessageSearchRows(
     term,
     inView.map(entry => entry.room.id),
     // A term still settling is not shown: no request for it either
-    term !== '' && term === query
+    term !== '' && term === query,
+    wanted
   )
   const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
   const listed = found.shown.flatMap(message => {
@@ -57,7 +66,10 @@ export function useMessageSearchRows(
   const markMore = useFocusAfterMore(listed.length, found.hasMore, index => {
     focusRow('message-row', index)
   })
-  if (term !== query) return { rows: [], hasHits: false, notice: null }
+  const { isSearching } = found
+  if (term !== query) {
+    return { rows: [], hasHits: false, isSearching, notice: null }
+  }
 
   const rows = listed.map(({ message, entry }) => {
     return (
@@ -133,5 +145,5 @@ export function useMessageSearchRows(
         {partial}
       </Stack>
     ) : null
-  return { rows, hasHits, notice }
+  return { rows, hasHits, isSearching, notice }
 }

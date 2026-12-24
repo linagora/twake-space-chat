@@ -141,7 +141,7 @@ function renderList(): QueryClient {
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark
   const client = new QueryClient({
-    defaultOptions: { queries: { staleTime: Infinity } }
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } }
   })
   client.setQueryData(chatKeys.rooms('account'), [
     entry('!garden', 'discussion'),
@@ -370,4 +370,129 @@ describe('RoomList, every message found', () => {
       })
     }
   )
+})
+
+describe('RoomList, while the messages are searched', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    mockApp.messages.searchAllMessages.mockReset()
+  })
+
+  const unanswered = (): void => {
+    mockApp.messages.searchAllMessages.mockImplementation(
+      () => new Promise(() => undefined)
+    )
+  }
+  const progress = (): HTMLElement | null =>
+    screen.queryByTestId('messages-searching')
+  const expectSearching = (): void => {
+    const holder = screen.getByTestId('messages-searching')
+    const bars = screen.getAllByRole('progressbar', { name: /\S/ })
+    expect(bars.some(bar => holder.contains(bar) || bar.contains(holder))).toBe(
+      true
+    )
+    expect(screen.queryByText('rooms.emptySearch')).toBeNull()
+    expect(screen.queryByText('rooms.found')).toBeNull()
+  }
+  const settled = (): Promise<void> =>
+    act(() => new Promise<void>(resolve => setTimeout(resolve, 400)))
+
+  it.each(['zz', 'zzzz'])(
+    'shows a named progress, not « no result », as soon as « %s » is typed',
+    words => {
+      unanswered()
+      renderList()
+
+      type(words)
+
+      expectSearching()
+    }
+  )
+
+  it('keeps the progress, and says no « no result », until the search answers', async () => {
+    unanswered()
+    renderList()
+    type('zzzz')
+    await asked()
+    await settled()
+
+    expectSearching()
+  })
+
+  it('says « no result », without progress, once the search answers with nothing', async () => {
+    answer(() => page([]))
+    renderList()
+    type('zzzz')
+    expectSearching()
+
+    expect(
+      (
+        await screen.findAllByText('rooms.emptySearch', undefined, {
+          timeout: 2000
+        })
+      ).length
+    ).toBe(2)
+    expect(progress()).toBeNull()
+  })
+
+  it('drops the progress once the search finds messages', async () => {
+    answer(() => page(hits(1, 2)))
+    renderList()
+    type('zzzz')
+    expectSearching()
+
+    await rowsBecome(2)
+
+    expect(progress()).toBeNull()
+  })
+
+  it('drops the progress when the search fails', async () => {
+    mockApp.messages.searchAllMessages.mockImplementation(() =>
+      Promise.reject(new Error('offline'))
+    )
+    renderList()
+    type('zzzz')
+    expectSearching()
+    await asked()
+
+    await waitFor(() => {
+      expect(progress()).toBeNull()
+    })
+  })
+
+  it('searches again, without the former « no result », when the words change', async () => {
+    answer(() => page([]))
+    renderList()
+    type('zzzz')
+    await screen.findAllByText('rooms.emptySearch', undefined, {
+      timeout: 2000
+    })
+    unanswered()
+
+    type('zzzzq')
+
+    expectSearching()
+  })
+
+  it('shows no progress beside a chat already found', async () => {
+    unanswered()
+    renderList()
+
+    type('garden')
+    await asked()
+
+    expect(progress()).toBeNull()
+  })
+
+  it('says « no result » for one letter, which searches no message', async () => {
+    unanswered()
+    renderList()
+
+    type('q')
+
+    expect(screen.getAllByText('rooms.emptySearch').length).toBe(2)
+    await settled()
+    expect(progress()).toBeNull()
+    expect(mockApp.messages.searchAllMessages).not.toHaveBeenCalled()
+  })
 })

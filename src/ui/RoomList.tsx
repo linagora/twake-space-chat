@@ -75,6 +75,7 @@ import { UNFOLD } from '@/ds/motion'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DoNotDisturbToggle } from './DoNotDisturbToggle'
 import { InvitesSection } from './InvitesSection'
+import { MessagesSearching } from './MessagesSearching'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { RoomListRow, type RoomListRowActions } from './RoomListRow'
@@ -781,12 +782,13 @@ export function RoomList(): ReactElement {
       )
     })
   })
-  const isEmpty =
+  const isNothingFound =
     canBeEmpty(needle, hasMoreToLoad) &&
     visible.length === 0 &&
     contactSection.rows.length === 0 &&
     !messageSearch.hasHits &&
     directory.length === 0
+  const isEmpty = isNothingFound && !messageSearch.isSearching
   const emptyText =
     needle !== ''
       ? t('rooms.emptySearch')
@@ -1081,7 +1083,7 @@ export function RoomList(): ReactElement {
               ? ''
               : isEmpty
                 ? emptyText
-                : needle !== ''
+                : needle !== '' && !isNothingFound
                   ? t('rooms.found', { smart_count: visible.length })
                   : ''
           }
@@ -1101,6 +1103,9 @@ export function RoomList(): ReactElement {
               {emptyText}
             </Typography>
           </Stack>
+        ) : null}
+        {!isSyncing && isNothingFound && messageSearch.isSearching ? (
+          <MessagesSearching data-testid="messages-searching" />
         ) : null}
         {messageSearch.notice}
       </Stack>
