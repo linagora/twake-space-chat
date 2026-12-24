@@ -20,7 +20,10 @@ const mockApp = {
       Promise<unknown>,
       [string, { query: string }, string, string?]
     >(),
-    searchOlderMessages: () => Promise.resolve({ ok: false })
+    searchOlderMessages: jest.fn<
+      Promise<unknown>,
+      [string, unknown, AbortSignal, (readonly string[])?]
+    >()
   }
 }
 jest.mock('./chatAppContext', () => ({
@@ -218,4 +221,122 @@ describe('the search of a room, on a history not wholly read by this device', ()
       expect(olderButton()).toBeTruthy()
     }
   )
+})
+
+describe('the search of a room, « Show more » on pages that add nothing new', () => {
+  beforeEach(() => {
+    mockApp.messages.searchMessages.mockReset()
+  })
+
+  const nextAfter = (after: string): string =>
+    `p${String(Number(after[1]) + 1)}`
+
+  it('goes on to the page that has a new message', async () => {
+    answer(after => {
+      if (!after) return page(hits(1, 5), 'p1')
+      return after === 'p3'
+        ? page(hits(6, 8))
+        : page(hits(1, 5), nextAfter(after))
+    })
+    open()
+    await rowsBecome(5)
+
+    fireEvent.click(more())
+
+    await rowsBecome(8)
+  })
+
+  it('asks 5 pages at most for one press', async () => {
+    answer(after => page(hits(1, 5), after ? nextAfter(after) : 'p1'))
+    open()
+    await rowsBecome(5)
+
+    fireEvent.click(more())
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 50)))
+
+    expect(mockApp.messages.searchMessages).toHaveBeenCalledTimes(1 + 5)
+    expect(more()).toBeTruthy()
+  })
+})
+
+describe('the search of a room, after « Search older »', () => {
+  beforeEach(() => {
+    mockApp.messages.searchMessages.mockReset()
+    mockApp.messages.searchOlderMessages.mockReset()
+    mockApp.messages.searchOlderMessages.mockResolvedValue({
+      ok: true,
+      messages: hits(100, 100),
+      isComplete: false,
+      stop: 'found'
+    })
+  })
+
+  const searchOlder = (): void => {
+    fireEvent.click(screen.getByRole('button', { name: 'info.searchOlder' }))
+  }
+  const olderRow = (): Promise<unknown> =>
+    waitFor(() => {
+      expect(
+        screen
+          .queryAllByTestId('search-result')
+          .some(row => row.textContent.includes('tulips 100'))
+      ).toBe(true)
+    })
+  const partial = (messages: unknown[], next: string | null = null): object =>
+    page(messages, next, { isComplete: false })
+
+  it.each([
+    ['', null],
+    [', the server having more', 'page2']
+  ])('shows the older message found beyond 20 results%s', async (_, next) => {
+    answer(() => partial(hits(1, 30), next))
+    open()
+    await rowsBecome(20)
+
+    searchOlder()
+
+    await olderRow()
+  })
+
+  it('keeps the unfolded rows unfolded', async () => {
+    answer(() => partial(hits(1, 30)))
+    open()
+    await rowsBecome(20)
+    fireEvent.click(more())
+    await rowsBecome(30)
+
+    searchOlder()
+
+    await olderRow()
+    expect(rows()).toBe(31)
+  })
+
+  it('tells the older search which messages are on screen', async () => {
+    answer(() => partial(hits(1, 3)))
+    open()
+    await rowsBecome(3)
+
+    searchOlder()
+    await olderRow()
+
+    expect(mockApp.messages.searchOlderMessages.mock.calls[0]?.[3]).toEqual([
+      '$m1',
+      '$m2',
+      '$m3'
+    ])
+  })
+
+  it('starts again at 20 for a new query', async () => {
+    answer(() => partial(hits(1, 30)))
+    open()
+    await rowsBecome(20)
+    fireEvent.click(more())
+    await rowsBecome(30)
+    searchOlder()
+    await olderRow()
+
+    search('tulip')
+
+    await rowsBecome(20)
+  })
 })

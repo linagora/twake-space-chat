@@ -29,6 +29,8 @@ export type DeletedChats = Awaited<
   ReturnType<AccountPrefs['fetchDeletedChats']>
 >
 
+type Keep = (message: IndexedMessage) => boolean
+
 const keeps =
   (deleted: DeletedChats, ignored: readonly string[], filter: SearchFilter) =>
   (message: IndexedMessage): boolean =>
@@ -42,21 +44,31 @@ export async function readKeeps(
   filter: SearchFilter
 ): Promise<{
   deleted: DeletedChats
-  keep: (message: IndexedMessage) => boolean
+  keep: Keep
+  keepFromServer: Keep
 }> {
   const [deleted, ignored] = await Promise.all([
     accountPrefs.fetchDeletedChats(),
     timelines.fetchIgnoredUsers()
   ])
-  return { deleted, keep: keeps(deleted, ignored, filter) }
+  return {
+    deleted,
+    keep: keeps(deleted, ignored, filter),
+    // The server also matches other forms of a word: its word is taken
+    keepFromServer: keeps(deleted, ignored, { ...filter, query: '' })
+  }
 }
 
-export const newestFirst = (
+// The first copy wins: the device knows the edits, the server search does not
+export function newestFirst(
   messages: readonly IndexedMessage[]
-): readonly IndexedMessage[] =>
-  [...new Map(messages.map(m => [m.messageId, m])).values()].sort(
-    (a, b) => b.sentAt - a.sentAt
-  )
+): readonly IndexedMessage[] {
+  const byId = new Map<string, IndexedMessage>()
+  for (const message of messages) {
+    if (!byId.has(message.messageId)) byId.set(message.messageId, message)
+  }
+  return [...byId.values()].sort((a, b) => b.sentAt - a.sentAt)
+}
 
 export const toEntries = (
   roomId: string,
@@ -111,4 +123,22 @@ export async function askServer(
     roomIds,
     ...(after !== undefined && { after })
   })
+}
+
+const FIRST_PAGE_CAP = 5
+
+// A page can hold only messages that are not shown (deleted chat, ignored
+// person): the first answer goes on to one that has something to show
+export async function askServerFirst(
+  serverSearch: ServerSearch | undefined,
+  query: string,
+  roomIds: readonly string[],
+  keep: Keep
+): Promise<ServerSearchPage | null> {
+  let page = await askServer(serverSearch, query, roomIds)
+  for (let asked = 1; asked < FIRST_PAGE_CAP; asked++) {
+    if (!page?.next || page.messages.some(keep)) break
+    page = await askServer(serverSearch, query, roomIds, page.next)
+  }
+  return page
 }

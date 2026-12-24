@@ -1,4 +1,5 @@
 import { type Analytics } from '@/application/ports/Analytics'
+import { type ServerSearchPage } from '@/application/ports/ServerSearch'
 import { type Message } from '@/domain/message'
 import {
   isEmptyFilter,
@@ -8,6 +9,7 @@ import {
 
 import {
   askServer,
+  askServerFirst,
   clearAmong,
   coversHistory,
   newestFirst,
@@ -40,14 +42,13 @@ async function findHeld(
   deps: SearchDeps,
   filter: SearchFilter,
   roomIds: readonly string[],
-  clear: readonly string[]
+  clear: readonly string[],
+  { deleted, keep }: Awaited<ReturnType<typeof readKeeps>>
 ): Promise<{
   messages: readonly IndexedMessage[]
   isComplete: boolean
-  keep: (message: IndexedMessage) => boolean
 }> {
   const held = await indexHeld(deps, roomIds)
-  const { deleted, keep } = await readKeeps(deps, filter)
   const covered = await Promise.all(
     [...held]
       .filter(([roomId]) => !clear.includes(roomId))
@@ -58,7 +59,7 @@ async function findHeld(
   const messages = (await deps.searchIndex.fetchMatches(null, filter)).filter(
     keep
   )
-  return { messages, isComplete: covered.every(Boolean), keep }
+  return { messages, isComplete: covered.every(Boolean) }
 }
 
 export interface SearchAllMessagesResult {
@@ -73,40 +74,62 @@ export type SearchAllMessages = (
   after?: string
 ) => Promise<SearchAllMessagesResult>
 
+export const SERVER_ANSWER_MS = 60_000
+
+// An open search is run again at every change of the sync. The new messages
+// come from the device: the server is not asked again each time, nor after a
+// refusal (429)
+function makeRecentAnswer(): (
+  key: string,
+  ask: () => Promise<ServerSearchPage | null>
+) => Promise<ServerSearchPage | null> {
+  let recent: {
+    key: string
+    at: number
+    page: Promise<ServerSearchPage | null>
+  } | null = null
+  return (key, ask) => {
+    const now = Date.now()
+    if (recent?.key !== key || now - recent.at >= SERVER_ANSWER_MS) {
+      recent = { key, at: now, page: ask().catch(() => null) }
+    }
+    return recent.page
+  }
+}
+
 export function makeSearchAllMessages(
   deps: SearchDeps & ServerSearchDeps & { analytics: Analytics }
 ): SearchAllMessages {
   const { serverSearch, roomList, analytics } = deps
+  const recentAnswer = makeRecentAnswer()
   return async (query, roomIds, after) => {
     const filter = { query, senderId: null, since: null, hasFile: false }
     if (isEmptyFilter(filter)) return { ...NO_PAGE, isComplete: true }
     const clear = await clearAmong(roomList, roomIds)
     const asked = new Set(roomIds)
-    const shownOf = (
-      messages: readonly IndexedMessage[],
-      keep: (message: IndexedMessage) => boolean
-    ): readonly IndexedMessage[] =>
-      newestFirst(messages.filter(m => asked.has(m.roomId) && keep(m)))
+    const keeps = await readKeeps(deps, filter)
+    const { keepFromServer } = keeps
+    const isAsked = (message: IndexedMessage): boolean =>
+      asked.has(message.roomId)
     if (after !== undefined) {
-      const [{ keep }, page] = await Promise.all([
-        readKeeps(deps, filter),
-        askServer(serverSearch, query, clear, after)
-      ])
+      const page = await askServer(serverSearch, query, clear, after)
       const { messages, next } = page ?? NO_PAGE
       return {
-        messages: shownOf(messages, keep),
+        messages: newestFirst(messages.filter(keepFromServer)),
         isComplete: page !== null,
         next
       }
     }
     const [local, page] = await Promise.all([
-      findHeld(deps, filter, roomIds, clear),
-      askServer(serverSearch, query, clear).catch(() => null)
+      findHeld(deps, filter, roomIds, clear, keeps),
+      recentAnswer(JSON.stringify([query, clear]), () =>
+        askServerFirst(serverSearch, query, clear, keepFromServer)
+      )
     ])
-    const messages = shownOf(
-      [...local.messages, ...(page?.messages ?? [])],
-      local.keep
-    )
+    const messages = newestFirst([
+      ...local.messages.filter(isAsked),
+      ...(page?.messages ?? []).filter(keepFromServer)
+    ])
     analytics.track({ name: 'messages_searched', resultCount: messages.length })
     return {
       messages,

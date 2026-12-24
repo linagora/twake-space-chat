@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { type MessagePage } from './useShowMore'
+
 export interface RoomSearchMatches {
   query: string
   messageIds: readonly string[]
@@ -39,4 +41,23 @@ export function setRoomSearchMatches(
   listeners.forEach(listener => {
     listener()
   })
+}
+
+export function highlightFound(
+  accountKey: string,
+  roomId: string,
+  query: string,
+  { messages, next }: MessagePage
+): void {
+  setRoomSearchMatches(
+    accountKey,
+    roomId,
+    messages.length === 0
+      ? null
+      : {
+          query,
+          messageIds: messages.map(message => message.messageId),
+          ...(next !== null && { hasMore: true })
+        }
+  )
 }

@@ -4236,7 +4236,7 @@ The `linagora` runners are shared by the organisation: in seven days this reposi
 
 Messages were missing without a word: D611 never asked the server (no room was ever marked in the clear), the search of all rooms read only this device, the screens cut at 20.
 
-- **Server**: the search of a room, of the room list and of Spotchat ask `POST /_matrix/client/v3/search`, one request for all the rooms, 50 results a page, `next_batch` followed on demand. Only rooms known to be in the clear are named to it, never an encrypted or unknown one (D21). Its results pass the same filters and never enter the index.
+- **Server**: the search of a room, of the room list and of Spotchat ask `POST /_matrix/client/v3/search`, one request for all the rooms, 50 results a page, `next_batch` followed on demand. Only rooms known to be in the clear are named to it, never an encrypted or unknown one (D21). Its results pass the filters, except the words (it finds « meeting » for « meetings »), and never enter the index; the copy of the device wins. A search left open asks it once a minute at most.
 - **Shown**: 20 rows, then « Show more ». The view of the room list picks the rooms asked. A search of all rooms says when it covered part of the history.
 - **« Search older »** also reads the threads of the pages it loads: the SDK drops their replies.
 - **Limits**: Synapse finds whole words, with English rules; a long thread is read on one page.

@@ -30,13 +30,19 @@ export function useAllMessagesSearch(
         ? former
         : undefined
   })
-  // The rooms of the answer on screen: its pages and `next` token are theirs
+  const inView = new Set(asked)
+  // The rooms of the answer on screen: its `next` token is theirs
   const shownFor = data?.asked ?? asked
   const pages = useShowMore(
-    JSON.stringify([...words, shownFor]),
+    JSON.stringify(words),
     data,
     after => app.messages.searchAllMessages(term, shownFor, after),
-    !isPlaceholderData
+    {
+      canFetch: !isPlaceholderData,
+      source: JSON.stringify(shownFor),
+      // Rows of a room that left the view go before the new answer is there
+      keep: message => inView.has(message.roomId)
+    }
   )
   return {
     ...pages,

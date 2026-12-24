@@ -31,7 +31,7 @@ import { UNFOLD } from '@/ds/motion'
 import { ShowMore } from './ShowMore'
 import { useChatApp } from './chatAppContext'
 import { membersQuery } from './queries'
-import { setRoomSearchMatches } from './roomSearchMatches'
+import { highlightFound, setRoomSearchMatches } from './roomSearchMatches'
 import { focusRow, useFocusAfterMore } from './useFocusAfterMore'
 import { useI18n } from './useI18n'
 import { type MessagePage, mergeMessages, useShowMore } from './useShowMore'
@@ -70,8 +70,10 @@ export function RoomSearch({
   const [hasFile, setHasFile] = useState(false)
   const [isAdvanced, setIsAdvanced] = useState(false)
   const [result, setResult] = useState<SearchMessagesResult | null>(null)
+  // The answer of the submission: « Search older » replaces `result`, not it
+  const [submitted, setSubmitted] = useState<SearchMessagesResult | null>(null)
   const pages = useShowMore(
-    result,
+    result && submitted,
     result?.ok ? result : undefined,
     async after => {
       const page = await app.messages.searchMessages(
@@ -84,18 +86,8 @@ export function RoomSearch({
       return page
     }
   )
-  const highlight = ({ messages, next }: MessagePage): void => {
-    setRoomSearchMatches(
-      accountKey,
-      roomId,
-      messages.length === 0
-        ? null
-        : {
-            query,
-            messageIds: messages.map(message => message.messageId),
-            ...(next !== null && { hasMore: true })
-          }
-    )
+  const highlight = (page: MessagePage): void => {
+    highlightFound(accountKey, roomId, query, page)
   }
   const markMore = useFocusAfterMore(
     pages.shown.length,
@@ -136,14 +128,16 @@ export function RoomSearch({
       const found = await app.messages.searchOlderMessages(
         roomId,
         filter,
-        run.controller.signal
+        run.controller.signal,
+        pages.all.map(message => message.messageId)
       )
       return { found, run }
     },
     onSuccess: ({ found, run }) => {
       if (run.dropped || !found.ok) return
       // The older search reads this device only: the pages of the server stay
-      const messages = mergeMessages(pages.all, found.messages)
+      const messages = mergeMessages(found.messages, pages.all)
+      if (found.stop === 'found') pages.reveal(messages.length)
       const isServerAsked = !!result?.ok && result.isServerAsked
       setResult({ ...found, messages, next: pages.next, isServerAsked })
       setOlderOutcome(
@@ -185,6 +179,7 @@ export function RoomSearch({
     mutationFn: () => app.messages.searchMessages(roomId, filter, 'keyboard'),
     onSuccess: found => {
       setResult(found)
+      setSubmitted(found)
       if (!found.ok) return
       highlight(found)
       const newest = found.messages[0]

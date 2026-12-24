@@ -13,6 +13,7 @@ import {
   makeSearchOlderMessages,
   SEARCH_OLDER_PAGE_CAP
 } from './search'
+import { SERVER_ANSWER_MS } from './searchAll'
 
 const makeMessage = (id: string, text: string): Message =>
   aMessage({ id, text, sentAt: Number(id.slice(1)) })
@@ -862,5 +863,199 @@ describe('searchOlderMessages, replies inside threads', () => {
     expect(
       result.ok && result.messages.map(message => message.messageId)
     ).toEqual(['$2'])
+  })
+})
+
+const deviceAndServer = (
+  held: Message[] = []
+): {
+  searchRoom: ReturnType<typeof makeSearchMessages>
+  searchAll: ReturnType<typeof makeSearchAllMessages>
+  server: InMemoryServerSearch
+  chatRepository: InMemoryChatRepository
+} => {
+  const chatRepository = new InMemoryChatRepository({
+    rooms: [
+      aRoom({ id: '!a', isEncrypted: false }),
+      aRoom({ id: '!b', isEncrypted: false })
+    ],
+    messages: { '!a': held }
+  })
+  const server = new InMemoryServerSearch()
+  const ports = (): Parameters<typeof makeSearchMessages>[0] => ({
+    ...chatPorts(chatRepository),
+    serverSearch: server,
+    analytics: new InMemoryAnalytics(),
+    searchIndex: new InMemorySearchIndex()
+  })
+  return {
+    searchRoom: makeSearchMessages(ports()),
+    searchAll: makeSearchAllMessages(ports()),
+    server,
+    chatRepository
+  }
+}
+
+describe('searchAllMessages, run again while a search stays open', () => {
+  let now = 0
+  beforeEach(() => {
+    now = 1_000_000
+    jest.spyOn(Date, 'now').mockImplementation(() => now)
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('asks the server once within the minute, and still shows what the device got meanwhile', async () => {
+    const first = makeMessage('$5', 'owner held here')
+    const { searchAll, server, chatRepository } = deviceAndServer([first])
+    server.entries.push(serverEntry('$3'))
+    await searchAll('owner', ['!a'])
+    jest
+      .spyOn(chatRepository, 'fetchRoomMessages')
+      .mockResolvedValue([first, makeMessage('$8', 'owner just arrived')])
+    now += SERVER_ANSWER_MS - 1
+
+    const again = await searchAll('owner', ['!a'])
+
+    expect(server.calls).toHaveLength(1)
+    expect(again.messages.map(message => message.messageId)).toEqual([
+      '$8',
+      '$5',
+      '$3'
+    ])
+  })
+
+  it.each([
+    ['a minute later', SERVER_ANSWER_MS, 'owner', ['!a']],
+    ['for other words', 0, 'own', ['!a']],
+    ['for other rooms', 0, 'owner', ['!a', '!b']]
+  ])('asks the server again %s', async (_, later, words, roomIds) => {
+    const { searchAll, server } = deviceAndServer()
+    await searchAll('owner', ['!a'])
+    now += later
+
+    await searchAll(words, roomIds)
+
+    expect(server.calls).toHaveLength(2)
+  })
+
+  it('does not ask a server that refused again within the minute, and stays partial', async () => {
+    const { searchAll, server } = deviceAndServer()
+    server.error = new Error('M_LIMIT_EXCEEDED')
+    expect(await searchAll('owner', ['!a'])).toMatchObject({
+      isComplete: false
+    })
+    server.error = null
+    now += SERVER_ANSWER_MS - 1
+
+    expect(await searchAll('owner', ['!a'])).toMatchObject({
+      isComplete: false
+    })
+    expect(server.calls).toHaveLength(1)
+  })
+})
+
+describe.each(['searchMessages', 'searchAllMessages'] as const)(
+  '%s, between the device and the server',
+  name => {
+    const run = async (
+      { searchRoom, searchAll }: ReturnType<typeof deviceAndServer>,
+      words: string
+    ): Promise<readonly IndexedMessage[]> => {
+      if (name === 'searchAllMessages') {
+        return (await searchAll(words, ['!a'])).messages
+      }
+      const result = await searchRoom('!a', query(words), 'keyboard')
+      return result.ok ? result.messages : []
+    }
+
+    it('shows the text of the device for a message both hold', async () => {
+      const app = deviceAndServer([makeMessage('$5', 'rdv mardi')])
+      app.server.entries.push(serverEntry('$5', { text: 'rdv lundi' }))
+
+      const found = await run(app, 'rdv')
+
+      expect(found.map(message => message.text)).toEqual(['rdv mardi'])
+    })
+
+    it('shows a server match in another form of the word, never from ignored people or before Delete chat', async () => {
+      const app = deviceAndServer()
+      app.chatRepository.deletedChats = { '!a': { before_ts: 4 } }
+      app.chatRepository.ignoredUsers = ['@ignored:t']
+      const text = 'meeting at noon'
+      jest.spyOn(app.server, 'fetchMatches').mockResolvedValue({
+        messages: [
+          serverEntry('$7', { text, senderId: '@ignored:t' }),
+          serverEntry('$6', { text }),
+          serverEntry('$3', { text })
+        ],
+        next: null
+      })
+
+      const found = await run(app, 'meetings')
+
+      expect(found.map(message => message.messageId)).toEqual(['$6'])
+    })
+
+    const hidden = (count: number): IndexedMessage[] =>
+      serverEntries(101, 100 + count, { senderId: '@ignored:t' })
+
+    it('goes past a first server page of hidden messages', async () => {
+      const app = deviceAndServer()
+      app.chatRepository.ignoredUsers = ['@ignored:t']
+      app.server.entries.push(...hidden(50), serverEntry('$9'))
+
+      const found = await run(app, 'owner')
+
+      expect(found.map(message => message.messageId)).toEqual(['$9'])
+    })
+
+    it('asks 5 pages of hidden messages at most for the first answer', async () => {
+      const app = deviceAndServer()
+      app.chatRepository.ignoredUsers = ['@ignored:t']
+      app.server.entries.push(...hidden(300))
+
+      await run(app, 'owner')
+
+      expect(app.server.calls).toHaveLength(5)
+    })
+  }
+)
+
+describe('searchOlderMessages, with messages already on screen', () => {
+  const setup = (): ReturnType<typeof makeSearchOlderMessages> =>
+    makeSearchOlderMessages({
+      ...chatPorts(
+        new InMemoryChatRepository({
+          messages: { '!a': [makeMessage('$900', 'recent')] },
+          olderPages: {
+            '!a': [
+              [makeMessage('$1', 'lunch')],
+              [makeMessage('$2', 'the owner, older')],
+              [makeMessage('$3', 'the owner')]
+            ]
+          }
+        })
+      ),
+      analytics: new InMemoryAnalytics(),
+      searchIndex: new InMemorySearchIndex()
+    })
+
+  it.each([
+    ['until a message not on screen', ['$3'], 'found', ['$3', '$2']],
+    ['to the start when all are on screen', ['$3', '$2'], 'start', ['$3', '$2']]
+  ])('goes on %s', async (_, shownIds, stop, ids) => {
+    const result = await setup()(
+      '!a',
+      query('owner'),
+      new AbortController().signal,
+      shownIds
+    )
+
+    expect(result).toMatchObject({ ok: true, stop })
+    expect(
+      result.ok && result.messages.map(message => message.messageId)
+    ).toEqual(ids)
   })
 })

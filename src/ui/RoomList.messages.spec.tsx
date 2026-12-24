@@ -496,3 +496,121 @@ describe('RoomList, while the messages are searched', () => {
     expect(mockApp.messages.searchAllMessages).not.toHaveBeenCalled()
   })
 })
+
+describe('RoomList, the messages shown while the rooms asked change', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    mockApp.messages.searchAllMessages.mockReset()
+  })
+
+  const addRoom = (client: QueryClient): void => {
+    act(() => {
+      client.setQueryData(chatKeys.rooms('account'), [
+        entry('!garden', 'discussion'),
+        entry('!zed', 'direct'),
+        entry('!new', 'discussion')
+      ])
+    })
+  }
+  const fresh = (messages: unknown[]): unknown[] =>
+    (messages as { text: string }[]).map(message => ({
+      ...message,
+      text: `fresh ${message.text}`
+    }))
+  const freshShown = (): Promise<void> =>
+    waitFor(() => {
+      expect(screen.getAllByTestId('message-row')[0]?.textContent).toContain(
+        'fresh'
+      )
+    })
+
+  it('keeps more than 20 rows unfolded', async () => {
+    answer(() => page(hits(1, 30)))
+    const client = renderList()
+    type('tulips')
+    await rowsBecome(20)
+    fireEvent.click(more())
+    await rowsBecome(30)
+    answer(() => page(fresh(hits(1, 30))))
+
+    addRoom(client)
+    await freshShown()
+
+    expect(rows()).toBe(30)
+  })
+
+  it('keeps the pages of the server already loaded', async () => {
+    answer(after => (after ? page(hits(26, 40)) : page(hits(1, 25), 'page2')))
+    const client = renderList()
+    type('tulips')
+    await rowsBecome(20)
+    fireEvent.click(more())
+    await rowsBecome(25)
+    fireEvent.click(more())
+    await rowsBecome(40)
+    answer(after =>
+      after ? page(hits(26, 40)) : page(fresh(hits(1, 25)), 'page2')
+    )
+
+    addRoom(client)
+    await freshShown()
+
+    expect(rows()).toBe(40)
+  })
+
+  it('hides at once the messages of rooms outside the view switched to', async () => {
+    const ofZed = { ...(hit(3) as object), roomId: '!zed' }
+    answer(() => page([hit(1), hit(2), ofZed]))
+    renderList()
+    type('tulips')
+    await rowsBecome(3)
+    mockApp.messages.searchAllMessages.mockImplementation(
+      () => new Promise(() => undefined)
+    )
+
+    fireEvent.click(screen.getByText('Directs'))
+
+    expect(
+      screen.queryAllByTestId('message-row').map(row => row.textContent)
+    ).toEqual([expect.stringContaining('tulips 3')])
+  })
+})
+
+describe('RoomList, « Show more » on pages that add nothing new', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    mockApp.messages.searchAllMessages.mockReset()
+  })
+
+  const nextAfter = (after: string): string =>
+    `p${String(Number(after[1]) + 1)}`
+
+  it('goes on to the page that has a new message', async () => {
+    answer(after => {
+      if (!after) return page(hits(1, 5), 'p1')
+      return after === 'p3'
+        ? page(hits(6, 8))
+        : page(hits(1, 5), nextAfter(after))
+    })
+    renderList()
+    type('tulips')
+    await rowsBecome(5)
+
+    fireEvent.click(more())
+
+    await rowsBecome(8)
+  })
+
+  it('asks 5 pages at most for one press', async () => {
+    answer(after => page(hits(1, 5), after ? nextAfter(after) : 'p1'))
+    renderList()
+    type('tulips')
+    await rowsBecome(5)
+
+    fireEvent.click(more())
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 50)))
+
+    expect(calls().filter(call => call[2])).toHaveLength(5)
+    expect(more()).toBeTruthy()
+  })
+})

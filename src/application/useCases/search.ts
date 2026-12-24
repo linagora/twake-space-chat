@@ -11,6 +11,7 @@ import {
 
 import {
   askServer,
+  askServerFirst,
   clearAmong,
   coversHistory,
   newestFirst,
@@ -68,31 +69,28 @@ async function readHeld(
 async function findInRoom(
   deps: SearchDeps,
   roomId: string,
-  filter: SearchFilter
+  filter: SearchFilter,
+  { deleted, keep }: Awaited<ReturnType<typeof readKeeps>>
 ): Promise<{
   messages: readonly IndexedMessage[]
   isComplete: boolean
   seen: Set<string>
-  deleted: DeletedChats
-  keep: (message: IndexedMessage) => boolean
 }> {
-  const { deleted, keep } = await readKeeps(deps, filter)
   const seen = new Set<string>()
   const { isComplete } = await readHeld(deps, roomId, deleted, seen)
   const messages = (await deps.searchIndex.fetchMatches(roomId, filter)).filter(
     keep
   )
-  return { messages, isComplete, seen, deleted, keep }
+  return { messages, isComplete, seen }
 }
 
 async function askAboutRoom(
-  { serverSearch, roomList }: ServerSearchDeps,
+  roomList: ServerSearchDeps['roomList'],
   roomId: string,
-  query: string,
-  after?: string
+  ask: (clear: readonly string[]) => Promise<ServerSearchPage | null>
 ): Promise<ServerSearchPage & { isServerAsked: boolean }> {
   const clear = await clearAmong(roomList, [roomId])
-  const page = await askServer(serverSearch, query, clear, after)
+  const page = await ask(clear)
   return {
     ...(page ?? NO_PAGE),
     isServerAsked: page !== null && page !== NO_PAGE
@@ -105,14 +103,16 @@ async function readServerPage(
   filter: SearchFilter,
   after: string
 ): Promise<SearchMessagesResult> {
-  const [{ deleted, keep }, page, held] = await Promise.all([
+  const [{ deleted, keepFromServer }, page, held] = await Promise.all([
     readKeeps(deps, filter),
-    askAboutRoom(deps, roomId, filter.query, after),
+    askAboutRoom(deps.roomList, roomId, clear =>
+      askServer(deps.serverSearch, filter.query, clear, after)
+    ),
     deps.timelines.fetchRoomMessages(roomId)
   ])
   return {
     ok: true,
-    messages: newestFirst(page.messages.filter(keep)),
+    messages: newestFirst(page.messages.filter(keepFromServer)),
     isComplete: await coversHistory(deps.timelines, roomId, deleted, held),
     isServerAsked: page.isServerAsked,
     next: page.next
@@ -145,9 +145,13 @@ export function makeSearchMessages(
       return { ok: false, error: 'empty_query' }
     }
 
+    const keeps = await readKeeps(deps, filter)
+    const { keepFromServer } = keeps
     const [local, remote] = await Promise.all([
-      findInRoom(deps, roomId, filter),
-      askAboutRoom(deps, roomId, filter.query).catch(() => ({
+      findInRoom(deps, roomId, filter, keeps),
+      askAboutRoom(deps.roomList, roomId, clear =>
+        askServerFirst(deps.serverSearch, filter.query, clear, keepFromServer)
+      ).catch(() => ({
         ...NO_PAGE,
         isServerAsked: false
       }))
@@ -155,7 +159,7 @@ export function makeSearchMessages(
     const { isComplete } = local
     const messages = newestFirst([
       ...local.messages,
-      ...remote.messages.filter(local.keep)
+      ...remote.messages.filter(keepFromServer)
     ])
     analytics.track({
       name: 'room_search_completed',
@@ -175,7 +179,9 @@ type SearchOlderStop = 'found' | 'start' | 'cap' | 'stopped' | 'failed'
 export type SearchOlderMessages = (
   roomId: string,
   filter: SearchFilter,
-  signal: AbortSignal
+  signal: AbortSignal,
+  // What the screen already shows, from the server too: finding it is no news
+  shownIds?: readonly string[]
 ) => Promise<
   | {
       ok: true
@@ -222,19 +228,22 @@ export function makeSearchOlderMessages(
 ): SearchOlderMessages {
   const { timelines, analytics } = deps
 
-  return async (roomId, filter, signal) => {
+  return async (roomId, filter, signal, shownIds = []) => {
     if (isEmptyFilter(filter)) return { ok: false, error: 'empty_query' }
     analytics.track({ name: 'room_search_older_requested', roomId })
-    const first = await findInRoom(deps, roomId, filter)
-    const { seen, keep, deleted } = first
+    const keeps = await readKeeps(deps, filter)
+    const { deleted, keep } = keeps
+    const first = await findInRoom(deps, roomId, filter, keeps)
+    const { seen } = first
     const found = new Map(first.messages.map(m => [m.messageId, m]))
     let isComplete = first.isComplete
-    const before = found.size
+    const known = new Set([...found.keys(), ...shownIds])
+    let hasNew = false
     let pages = 0
     let errorCode: string | undefined
     const run = async (): Promise<SearchOlderStop> => {
       for (;;) {
-        if (found.size > before) return 'found'
+        if (hasNew) return 'found'
         if (isComplete) return 'start'
         if (signal.aborted) return 'stopped'
         if (pages >= SEARCH_OLDER_PAGE_CAP) return 'cap'
@@ -250,6 +259,7 @@ export function makeSearchOlderMessages(
         const replies = await readReplies(deps, roomId, ids, seen, signal)
         for (const entry of [...held.fresh, ...replies].filter(keep)) {
           found.set(entry.messageId, entry)
+          hasNew ||= !known.has(entry.messageId)
         }
       }
     }
