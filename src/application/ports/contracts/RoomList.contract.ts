@@ -4,6 +4,7 @@ export interface RoomListSubject {
   port: RoomList
   roomId: string
   mentionId: string
+  encryptedRoomId: string
 }
 
 export function describeRoomListContract(
@@ -25,6 +26,15 @@ export function describeRoomListContract(
     expect(states.map(entry => entry.roomId).toSorted()).toEqual(
       listed.toSorted()
     )
+  })
+
+  it('says that a room in the clear is not encrypted, and that an encrypted one is', async () => {
+    const rooms = (await port.fetchRoomList()).map(({ room }) => room)
+    const isEncrypted = (id: string): boolean | undefined =>
+      rooms.find(room => room.id === id)?.isEncrypted
+
+    expect(isEncrypted(subject.roomId)).toBe(false)
+    expect(isEncrypted(subject.encryptedRoomId)).toBe(true)
   })
 
   it('lists the unread mention of a room in its read state, with its time', async () => {

@@ -103,6 +103,26 @@ const loaders = {
   ForumPostPane: () =>
     import('./forum/ForumPostPane').then(module => ({
       default: module.ForumPostPane
+    })),
+  PublicRoomsDialog: () =>
+    import('./PublicRoomsDialog').then(module => ({
+      default: module.PublicRoomsDialog
+    })),
+  RoomNotificationPrefsDialog: () =>
+    import('./RoomNotificationPrefsDialog').then(module => ({
+      default: module.RoomNotificationPrefsDialog
+    })),
+  InviteDialog: () =>
+    import('./InviteDialog').then(module => ({
+      default: module.InviteDialog
+    })),
+  NewContactDialog: () =>
+    import('./NewContactDialog').then(module => ({
+      default: module.NewContactDialog
+    })),
+  EditContactDialog: () =>
+    import('./EditContactDialog').then(module => ({
+      default: module.EditContactDialog
     }))
 }
 
@@ -181,6 +201,13 @@ export const RoomEditPanel = panel(loaders.RoomEditPanel)
 export const FolderPage = panel(loaders.FolderPage)
 export const AssistantPanel = panel(loaders.AssistantPanel)
 export const StatusDialog = panel(loaders.StatusDialog)
+export const PublicRoomsDialog = panel(loaders.PublicRoomsDialog)
+export const RoomNotificationPrefsDialog = panel(
+  loaders.RoomNotificationPrefsDialog
+)
+export const InviteDialog = panel(loaders.InviteDialog)
+export const NewContactDialog = panel(loaders.NewContactDialog)
+export const EditContactDialog = panel(loaders.EditContactDialog)
 export const ForumView = panel(loaders.ForumView, ForumSkeleton)
 export const ForumPostPane = panel(loaders.ForumPostPane, ForumSkeleton)
 export const EmojiPickerPanel = panel(

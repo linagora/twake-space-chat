@@ -27,7 +27,10 @@ const mockApp = {
   contacts: {
     searchContacts: jest.fn((): Promise<Contact[]> => Promise.resolve([]))
   },
-  messages: { searchAllMessages: () => Promise.resolve([]) },
+  messages: {
+    searchAllMessages: () =>
+      Promise.resolve({ messages: [], isComplete: true, next: null })
+  },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
     fetchSyncState: () => Promise.resolve('ready'),

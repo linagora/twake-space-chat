@@ -27,7 +27,10 @@ const mockApp = {
     subscribeDoNotDisturb: () => () => undefined
   },
   contacts: { searchContacts: () => Promise.resolve([]) },
-  messages: { searchAllMessages: () => Promise.resolve([]) },
+  messages: {
+    searchAllMessages: () =>
+      Promise.resolve({ messages: [], isComplete: true, next: null })
+  },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
     fetchSyncState: () => Promise.resolve('ready'),

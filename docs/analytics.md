@@ -301,7 +301,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `thread_resolved_failed` | | `roomId`, `errorCode` |
 | `thread_follow_changed` | A thread followed, unfollowed or muted | `roomId`, `pref`: `follow` / `unfollow` / `mute`, `input` |
 | `thread_follow_failed` | | `roomId`, `errorCode` |
-| `room_search_submitted` | A search in a conversation | `roomId`, `input`, `hasAuthorFilter`, `hasDateFilter`, `hasFileFilter`: booleans |
+| `room_search_submitted` | A search in a conversation (not the further pages of the server) | `roomId`, `input`, `hasAuthorFilter`, `hasDateFilter`, `hasFileFilter`: booleans |
 | `room_search_completed` | | `roomId`, `resultCount`: number, `isComplete`: boolean |
 | `room_search_failed` | | `roomId`, `errorCode` |
 | `room_search_older_requested` | « Search older » pressed in the search of a conversation | `roomId` |
@@ -455,7 +455,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `public_rooms_browsed` | « Browse public groups » under the search of the room list lists the whole public directory (D202) | `resultCount`: number |
 | `picked_person_removed` | The cross on a person of the strip of people picked (new group, add members, assign roles; D480) | `input` |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
-| `messages_searched` | A search of the messages of every room this device has read (the search of the room list, the quick switcher); none for empty words. Never the words, nor their length. Sent by the query of the search: each settled search (`useDeferredValue`, no debounce) and a refetch send it again | `resultCount`: number, the messages shown |
+| `messages_searched` | A search of the messages of every room this device has read (the search of the room list, the quick switcher); none for empty words. Never the words, nor their length. Sent by the query of the search: each settled search (`useDeferredValue`, no debounce) and a refetch send it again; the further pages of the server send none | `resultCount`: number, the messages found |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
 | `invitation_succeeded` | | `medium` |
 | `invitation_failed` | | `errorCode` |

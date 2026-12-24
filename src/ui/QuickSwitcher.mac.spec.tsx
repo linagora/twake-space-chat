@@ -18,7 +18,10 @@ jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: {
       tracking: { trackUiAction: () => undefined },
-      messages: { searchAllMessages: () => Promise.resolve([]) },
+      messages: {
+        searchAllMessages: () =>
+          Promise.resolve({ messages: [], isComplete: true, next: null })
+      },
       rooms: {
         fetchRoomList: () => Promise.resolve([]),
         fetchPublicRooms: () => Promise.resolve([])

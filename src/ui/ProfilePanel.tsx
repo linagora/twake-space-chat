@@ -17,7 +17,6 @@ import { Stack } from '@/ds/Stack/Stack'
 import { useOwnProfile } from './AppFrame'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ContactBookAction, useContactId } from './ContactBookAction'
-import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { MemberRole } from './MemberRole'
 import { PersonContact } from './PersonCard'
@@ -25,6 +24,7 @@ import { PersonHero, useBotKind } from './PersonHero'
 import { ProfileTiles } from './ProfileTiles'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { EditContactDialog } from './lazyPanels'
 import {
   membersQuery,
   permissionsQuery,

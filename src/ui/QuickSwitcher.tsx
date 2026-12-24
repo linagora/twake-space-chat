@@ -7,7 +7,7 @@ import {
   useState,
   type ReactElement
 } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { Alert, Box, Button } from '@linagora/twake-mui'
 
@@ -25,14 +25,16 @@ import { IS_MAC } from '@/ds/platform'
 
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
+import { SwitcherCreate } from './SwitcherCreate'
+import { SwitcherMessagesFooter } from './SwitcherMessagesFooter'
 import { useChatApp } from './chatAppContext'
-import { createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { chatKeys, roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
 import { useShortcuts } from './shortcutPreferences'
+import { useAllMessagesSearch } from './useAllMessagesSearch'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -52,7 +54,6 @@ export function QuickSwitcher(): ReactElement | null {
   const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
@@ -86,15 +87,13 @@ export function QuickSwitcher(): ReactElement | null {
       enabled: isOpen && term !== ''
     }
   )
-  const { data: foundMessages = [] } = useQuery({
-    queryKey: chatKeys.spotchatMessages(accountKey, term),
-    queryFn: () =>
-      app.messages.searchAllMessages(
-        term,
-        entries.map(entry => entry.room.id)
-      ),
-    enabled: isOpen && term !== ''
-  })
+  const foundMessages = useAllMessagesSearch(
+    chatKeys.spotchatMessages(accountKey, term),
+    term,
+    entries.map(entry => entry.room.id),
+    isOpen && term !== '',
+    query.trim()
+  )
 
   const people = useContactChoices(isOpen ? term : '', isOpen)
 
@@ -152,7 +151,7 @@ export function QuickSwitcher(): ReactElement | null {
   const messages: Option[] =
     deferredQuery.trim() === ''
       ? []
-      : foundMessages
+      : foundMessages.shown
           .filter(message => joinedIds.has(message.roomId))
           .map(message => ({
             kind: 'message',
@@ -435,23 +434,12 @@ export function QuickSwitcher(): ReactElement | null {
         </Alert>
       )}
       {canCreate ? (
-        <Stack direction="row" paddingX={1.5} paddingY={1}>
-          <Button
-            data-testid="switcher-create"
-            onClick={() => {
-              app.tracking.trackUiAction({
-                name: 'quick_switcher_create_chosen',
-                input: 'pointer'
-              })
-              void navigate(
-                createPath('group', pathname, { name: query.trim() })
-              )
-              setIsOpen(false)
-            }}
-          >
-            {t('switcher.create', { name: query.trim() })}
-          </Button>
-        </Stack>
+        <SwitcherCreate
+          name={query.trim()}
+          onChosen={() => {
+            setIsOpen(false)
+          }}
+        />
       ) : null}
       <Box id={listId} role="listbox" aria-label={t('switcher.title')}>
         {addressOption && (
@@ -508,6 +496,13 @@ export function QuickSwitcher(): ReactElement | null {
           </SpotlightSection>
         )}
       </Box>
+      {deferredQuery.trim() === '' ? null : (
+        <SwitcherMessagesFooter
+          found={foundMessages}
+          hasOption={options.length > 0}
+          onExhausted={() => field.current?.focus()}
+        />
+      )}
       <Stack direction="row" paddingX={1.5} paddingY={1}>
         <Button
           data-testid="switcher-shortcuts"

@@ -69,7 +69,9 @@ describe('normalizeSlidingSyncRoom', () => {
   it('maps a room where everyone posts to a discussion', () => {
     const { room } = normalizeSlidingSyncRoom(ROOM_ID, makeRoomData())
 
-    expect(room).toEqual(aRoom({ id: ROOM_ID, createdAt: 0 }))
+    expect(room).toEqual(
+      aRoom({ id: ROOM_ID, createdAt: 0, isEncrypted: false })
+    )
   })
 
   it('maps a room where posting is restricted to a broadcast', () => {
@@ -236,9 +238,41 @@ describe('normalizeSlidingSyncRoom', () => {
 
     expect(first.room.isEncrypted).toBe(true)
     expect(next.room.isEncrypted).toBe(true)
-    expect(
-      normalizeSlidingSyncRoom(ROOM_ID, makeRoomData()).room.isEncrypted
-    ).toBeUndefined()
+  })
+
+  it('says a created room without encryption is in the clear, and keeps it between responses', () => {
+    const first = normalizeSlidingSyncRoom(ROOM_ID, makeRoomData())
+    const next = normalizeSlidingSyncRoom(ROOM_ID, { name: 'Calm' }, first)
+
+    expect(first.room.isEncrypted).toBe(false)
+    expect(next.room.isEncrypted).toBe(false)
+  })
+
+  it('does not call a room in the clear before its m.room.create is known', () => {
+    const { room } = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({ required_state: [] })
+    )
+
+    expect(room.isEncrypted).toBeUndefined()
+  })
+
+  it('knows a room in the clear whose encryption is turned on later', () => {
+    const clear = normalizeSlidingSyncRoom(ROOM_ID, makeRoomData())
+    const encrypted = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      {
+        required_state: [
+          makeStateEvent('m.room.encryption', {
+            algorithm: 'm.megolm.v1.aes-sha2'
+          })
+        ]
+      },
+      clear
+    )
+
+    expect(clear.room.isEncrypted).toBe(false)
+    expect(encrypted.room.isEncrypted).toBe(true)
   })
 
   it('knows a room whose owner turned its public page on, until they turn it off (D178)', () => {

@@ -28,7 +28,10 @@ const mockApp = {
       (_text: string, _input: string): Promise<Contact[]> => Promise.resolve([])
     )
   },
-  messages: { searchAllMessages: () => Promise.resolve([]) },
+  messages: {
+    searchAllMessages: () =>
+      Promise.resolve({ messages: [], isComplete: true, next: null })
+  },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
     fetchSyncState: () => Promise.resolve('ready'),

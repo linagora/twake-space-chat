@@ -32,6 +32,12 @@ describe('MatrixRoomList', () => {
         ? messages.find(message => message.text.includes('look'))?.id
         : null
     })
-    return { port: me.chat.roomList, roomId, mentionId }
+    const encryptedRoomId = await makeSharedRoom(other, me, true)
+    await waitFor(async () =>
+      (await me.chat.roomList.fetchRoomList()).find(
+        ({ room }) => room.id === encryptedRoomId && room.isEncrypted
+      )
+    )
+    return { port: me.chat.roomList, roomId, mentionId, encryptedRoomId }
   })
 })

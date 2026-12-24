@@ -301,7 +301,12 @@ describe('MatrixChatRepository', () => {
     const readState = await repository.roomList.fetchRoomReadState(ROOM_ID)
 
     expect(rooms).toEqual([
-      aRoom({ id: ROOM_ID, createdAt: 0, parentSpaceIds: [SPACE_ID] })
+      aRoom({
+        id: ROOM_ID,
+        createdAt: 0,
+        isEncrypted: false,
+        parentSpaceIds: [SPACE_ID]
+      })
     ])
     expect(readState?.main.unreadCount).toBe(2)
   })
