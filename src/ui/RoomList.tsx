@@ -77,7 +77,6 @@ import { DoNotDisturbToggle } from './DoNotDisturbToggle'
 import { InvitesSection } from './InvitesSection'
 import { MessagesSearching } from './MessagesSearching'
 import { PersonAvatar } from './PersonAvatar'
-import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { RoomListRow, type RoomListRowActions } from './RoomListRow'
 import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
@@ -87,6 +86,7 @@ import { createHubPath, createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
+import { PublicRoomsDialog } from './lazyPanels'
 import {
   chatKeys,
   chatViewQuery,

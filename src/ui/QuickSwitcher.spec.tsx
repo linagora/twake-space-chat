@@ -114,6 +114,14 @@ const page = (
   next
 })
 
+// `resetMocks` of the jest config drops the implementations given to `jest.fn`
+beforeEach(() => {
+  mockApp.messages.searchAllMessages.mockResolvedValue(page([]))
+  mockApp.rooms.fetchPublicRooms.mockResolvedValue([])
+  mockApp.rooms.startDirectChat.mockResolvedValue({ ok: true, roomId: '!new' })
+  mockApp.contacts.searchContacts.mockResolvedValue([])
+})
+
 describe('QuickSwitcher', () => {
   it('opens a room picked with the keyboard to write in it (D509)', async () => {
     const client = new QueryClient({

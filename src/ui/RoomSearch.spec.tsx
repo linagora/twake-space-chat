@@ -2,6 +2,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
+import { I18n } from 'twake-i18n'
+
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomSearch } from './RoomSearch'
@@ -66,10 +68,19 @@ function search(text: string): void {
 }
 
 function open(): void {
+  // The SearchBar of twake-mui reads its own words from twake-i18n
   renderWithTheme(
-    <QueryClientProvider client={new QueryClient()}>
-      <RoomSearch roomId="!a" onShown={() => undefined} />
-    </QueryClientProvider>
+    <I18n
+      lang="en"
+      defaultLang="en"
+      dictRequire={() => ({})}
+      polyglot={null}
+      context={null}
+    >
+      <QueryClientProvider client={new QueryClient()}>
+        <RoomSearch roomId="!a" onShown={() => undefined} />
+      </QueryClientProvider>
+    </I18n>
   )
   search('tulips')
 }
