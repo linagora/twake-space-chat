@@ -1102,6 +1102,7 @@ export function RoomList(): ReactElement {
             </Typography>
           </Stack>
         ) : null}
+        {messageSearch.notice}
       </Stack>
     </>
   )

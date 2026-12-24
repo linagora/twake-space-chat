@@ -5,6 +5,7 @@ import { ListItem, Typography } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
 import { ShowMore } from './ShowMore'
@@ -22,7 +23,7 @@ export function useMessageSearchRows(
   filter: string,
   entries: readonly RoomListEntry[],
   inView: readonly RoomListEntry[]
-): { rows: ReactElement[]; hasHits: boolean } {
+): { rows: ReactElement[]; hasHits: boolean; notice: ReactElement | null } {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
@@ -56,7 +57,7 @@ export function useMessageSearchRows(
   const markMore = useFocusAfterMore(listed.length, found.hasMore, index => {
     focusRow('message-row', index)
   })
-  if (term !== query) return { rows: [], hasHits: false }
+  if (term !== query) return { rows: [], hasHits: false, notice: null }
 
   const rows = listed.map(({ message, entry }) => {
     return (
@@ -113,14 +114,24 @@ export function useMessageSearchRows(
       </ListItem>
     )
   }
-  if (found.isIncomplete) {
+  const partial = found.isIncomplete ? (
+    <Typography variant="caption" color="text.secondary" role="status">
+      {t('info.searchPartial')}
+    </Typography>
+  ) : null
+  if (partial && hasHits) {
     rows.push(
       <ListItem key="incomplete" data-testid="messages-incomplete">
-        <Typography variant="caption" color="text.secondary">
-          {t('info.searchPartial')}
-        </Typography>
+        {partial}
       </ListItem>
     )
   }
-  return { rows, hasHits }
+  // With nothing found, no section holds it: a title would head the notice alone
+  const notice =
+    partial && !hasHits ? (
+      <Stack paddingX={2} data-testid="messages-incomplete">
+        {partial}
+      </Stack>
+    ) : null
+  return { rows, hasHits, notice }
 }

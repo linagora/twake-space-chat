@@ -29,6 +29,7 @@ export function SwitcherMessagesFooter({
       {found.hasMore ? (
         <ShowMore
           data-testid="switcher-more"
+          paddingX={0.5}
           hasFailed={found.hasFailed}
           onClick={() => {
             markMore()
@@ -37,7 +38,7 @@ export function SwitcherMessagesFooter({
         />
       ) : null}
       {found.isIncomplete ? (
-        <Stack paddingX={1.5} data-testid="switcher-incomplete">
+        <Stack paddingX={2.5} data-testid="switcher-incomplete">
           <Typography variant="caption" color="text.secondary" role="status">
             {t('info.searchPartial')}
           </Typography>

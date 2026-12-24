@@ -9,19 +9,24 @@ import { useI18n } from './useI18n'
 export function ShowMore({
   'data-testid': testId,
   hasFailed,
-  onClick
+  onClick,
+  paddingX
 }: {
   'data-testid': string
   hasFailed: boolean
   onClick: () => void
+  paddingX?: number
 }): ReactElement {
   const { t } = useI18n()
   return (
-    <Stack align="start" paddingX={1.5}>
+    <Stack align="start" gap={0.5} paddingX={paddingX}>
       {hasFailed ? (
-        <Typography variant="caption" color="error" role="alert">
-          {t('info.searchMoreFailed')}
-        </Typography>
+        // The padding of a small button: the error starts where its label does
+        <Stack paddingX={2}>
+          <Typography variant="caption" color="error" role="alert">
+            {t('info.searchMoreFailed')}
+          </Typography>
+        </Stack>
       ) : null}
       <Button size="small" data-testid={testId} onClick={onClick}>
         {t('roomLine.showMore')}
