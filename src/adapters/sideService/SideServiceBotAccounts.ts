@@ -146,7 +146,13 @@ export class SideServiceBotAccounts implements BotAccounts {
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      }).catch(async (error: unknown) => {
+        // A missing route has no CORS headers, so its 404 is unreadable.
+        const listing = method === 'GET' && error instanceof TypeError
+        if (listing && (await this.#isReachable())) return null
+        throw error
       })
+      if (!response) return { ok: false, error: 'unsupported' }
       const parsed: unknown = await response
         .json()
         .catch(expected('a 204 or an error page has no JSON body'))
@@ -160,6 +166,14 @@ export class SideServiceBotAccounts implements BotAccounts {
       )
       return FAILED
     }
+  }
+
+  async #isReachable(): Promise<boolean> {
+    const opaque = await fetch(this.#url, {
+      mode: 'no-cors',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    }).catch(expected('the server is out of reach: request_failed'))
+    return opaque !== undefined
   }
 }
 

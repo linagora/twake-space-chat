@@ -364,6 +364,69 @@ describe('SideServiceBotAccounts', () => {
     })
   })
 
+  // A gateway with no /bots route answers 404 without CORS headers, which the
+  // browser reports as a network failure: only an opaque request tells them apart.
+  it('says a deployment without bots is unsupported when GET /bots fails as a network error but the server answers a no-cors request', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    fetchMock.mockResolvedValueOnce({ type: 'opaque', status: 0, ok: false })
+
+    expect(await port.fetchBots()).toEqual({ ok: false, error: 'unsupported' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(sent(1)).toMatchObject({
+      url: 'https://side/bots',
+      method: 'GET',
+      authorization: null
+    })
+    expect(fetchMock.mock.calls[1]).toMatchObject([
+      'https://side/bots',
+      { mode: 'no-cors' }
+    ])
+  })
+
+  it('does not take a GET /bots that timed out for a deployment without bots, and asks only once', async () => {
+    fetchMock.mockRejectedValueOnce(
+      new DOMException('The operation timed out', 'TimeoutError')
+    )
+    fetchMock.mockResolvedValue({ type: 'opaque', status: 0, ok: false })
+
+    expect(await port.fetchBots()).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([403, 502])(
+    'keeps a readable %i of GET /bots as request_failed, and asks only once',
+    async status => {
+      fetchMock.mockResolvedValue(answer(status, {}))
+
+      expect(await port.fetchBots()).toEqual({
+        ok: false,
+        error: 'request_failed'
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['createBot', () => port.createBot({ slug: 'hermes', name: 'Hermes' })],
+    ['renameBot', () => port.renameBot(BOT, 'Hermes 2')],
+    ['issueAgentToken', () => port.issueAgentToken(BOT)],
+    ['superviseBot', () => port.superviseBot(BOT)],
+    ['suspendBot', () => port.suspendBot(BOT)],
+    ['removeBot', () => port.removeBot(BOT)]
+  ])(
+    'sends no second request when %s fails as a network error',
+    async (_name, call) => {
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      fetchMock.mockResolvedValue({ type: 'opaque', status: 0, ok: false })
+
+      expect(await call()).toEqual({ ok: false, error: 'request_failed' })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    }
+  )
+
   it('sends nothing without a session of the Twake SSO, and says the sign-in is missing', async () => {
     authorization = null
 

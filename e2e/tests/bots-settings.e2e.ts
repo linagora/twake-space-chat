@@ -277,3 +277,46 @@ test('a bot whose identifier is taken gets the next one, with no field to fill',
       .filter({ hasText: '@bot.alice.hermes-2:localhost' })
   ).toBeVisible()
 })
+
+test('the settings offer no Bots, and show no error, where the gateway does not route /bots', async ({
+  app,
+  browser,
+  screen
+}) => {
+  let asked = false
+  await browser.route(`${SIDE_SERVICE}/bots**`, route => {
+    asked ||= route.request.headers.authorization !== undefined
+    // Without an allow-origin header, route.fulfill adds a permissive one and
+    // the 404 becomes readable: a foreign one keeps it unreadable, as the
+    // gateway's is, while a no-cors request still resolves.
+    return route.fulfill({
+      status: 404,
+      headers: { 'access-control-allow-origin': 'http://gateway.invalid' },
+      body: '404 page not found'
+    })
+  })
+  await routeTwakeServices(browser)
+  await signIn({ app, browser, screen })
+  await screen.getByTestId('open-settings').click()
+  await expect(screen.getByTestId('open-notifications')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect.poll(() => asked, { timeout: 30_000 }).toBe(true)
+
+  // The entry shows while the answer is pending, so its absence follows it
+  await expect(screen.getByTestId('open-bots')).toHaveCount(0)
+  await expect(screen.getByText('Your bots could not be loaded.')).toHaveCount(
+    0
+  )
+  // A readable 404 would hide the entry too: the fake must stay unreadable
+  expect(
+    await browser.evaluate(
+      url =>
+        fetch(url).then(
+          () => 'readable',
+          (error: unknown) => (error as Error).name
+        ),
+      `${SIDE_SERVICE}/bots`
+    )
+  ).toBe('TypeError')
+})
