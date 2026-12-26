@@ -53,4 +53,51 @@ describe('MatrixPushPusher', () => {
       user_id: '@alice:example.org'
     })
   })
+
+  it('sets the pusher of the Teams tab with the data as it came: the service needs the type and the sender, that `event_id_only` leaves out', async () => {
+    const setPusher = jest.fn().mockResolvedValue({})
+    const client = { setPusher } as Partial<MatrixClient> as MatrixClient
+
+    await new MatrixPushPusher(client).saveTeamsPusher(
+      {
+        appId: 'teams.activity',
+        pushkey: 'random',
+        data: { url: 'https://teams.test/push' }
+      },
+      'fr'
+    )
+
+    expect(setPusher).toHaveBeenCalledWith({
+      kind: 'http',
+      app_id: 'teams.activity',
+      pushkey: 'random',
+      app_display_name: 'Twake Chat',
+      device_display_name: 'Twake Chat (Teams)',
+      lang: 'fr',
+      data: { url: 'https://teams.test/push' }
+    })
+  })
+
+  it('finds the pusher of the Teams tab by its app and its key', async () => {
+    const client = {
+      getPushers: () =>
+        Promise.resolve({
+          pushers: [
+            { app_id: 'web', pushkey: 'random' },
+            { app_id: 'teams.activity', pushkey: 'other' }
+          ]
+        })
+    } as Partial<MatrixClient> as MatrixClient
+    const pusher = new MatrixPushPusher(client)
+
+    expect(
+      await pusher.hasTeamsPusher({ appId: 'teams.activity', pushkey: 'other' })
+    ).toBe(true)
+    expect(
+      await pusher.hasTeamsPusher({
+        appId: 'teams.activity',
+        pushkey: 'random'
+      })
+    ).toBe(false)
+  })
 })

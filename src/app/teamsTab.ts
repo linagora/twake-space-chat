@@ -6,6 +6,7 @@ import {
 import { isTeamsTabEnabled } from './config'
 import { withTimeout } from './deadWorker'
 import { isEmbedded } from './embedSignIn'
+import type * as TeamsPairing from './teamsPairing'
 
 const MARKER = 'teams'
 export const TEAMS_STATE_PREFIX = 'teams-'
@@ -77,4 +78,16 @@ export function signInWithTeams(
 
 export function isTeamsWindowClosed(error: unknown): boolean {
   return error instanceof Error && error.message === 'CancelledByUser'
+}
+
+export async function pairWithTeams(
+  ...account: Parameters<typeof TeamsPairing.pairAccount>
+): Promise<void> {
+  if (!isTeamsTab()) return
+  try {
+    const { pairAccount } = await import('./teamsPairing')
+    await pairAccount(...account)
+  } catch (error) {
+    console.warn('[teams] not paired: the next start tries again', error)
+  }
 }

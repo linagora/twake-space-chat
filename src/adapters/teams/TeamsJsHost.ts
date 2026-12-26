@@ -10,6 +10,11 @@ export async function fetchSubPageId(): Promise<string | null> {
   return context.page.subPageId ?? null
 }
 
+export async function fetchTeamsToken(): Promise<string> {
+  await app.initialize()
+  return await authentication.getAuthToken()
+}
+
 export async function openSignInWindow(url: string): Promise<string> {
   await app.initialize()
   return await authentication.authenticate({ url, width: 520, height: 680 })
