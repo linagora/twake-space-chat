@@ -79,15 +79,20 @@ describe('what the tab asks Teams', () => {
     expect(await host.fetchTeamsToken()).toBe('teams-token')
   })
 
-  it('opens the sign-in page in a window of Teams, and reads its answer', async () => {
-    const { host, calls } = await openedBy('content', {
-      'authentication.authenticate': [true, CALLBACK]
-    })
-    const start = 'https://chat.test/embed/teams-start?to=x'
+  it.each([TEAMS, 'https://teams.cloud.microsoft'])(
+    'opens the sign-in page in a window of Teams, and reads its answer, at %s',
+    async origin => {
+      const { host, calls } = await openedBy(
+        'content',
+        { 'authentication.authenticate': [true, CALLBACK] },
+        origin
+      )
+      const start = 'https://chat.test/embed/teams-start?to=x'
 
-    expect(await host.openSignInWindow(start)).toBe(CALLBACK)
-    expect(argsOf(calls, 'authentication.authenticate')?.[0]).toBe(start)
-  })
+      expect(await host.openSignInWindow(start)).toBe(CALLBACK)
+      expect(argsOf(calls, 'authentication.authenticate')?.[0]).toBe(start)
+    }
+  )
 })
 
 describe('what the sign-in window answers', () => {
