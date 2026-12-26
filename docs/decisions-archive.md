@@ -8814,3 +8814,19 @@ A type error and a budget over its limit were found only at night and held `main
 - **Risk**: a few more minutes per pull request; the typecheck and the build run on every push of it.
 - **Matrix spec** (D418): not concerned, CI only.
 - `.github/workflows/ci.yml`.
+
+## D955. Classic emoticons become their emoji as they are typed (suggestion of a user, asked by Clément, 2026-12-17)
+
+« :D », « :) », « :P », « ;) », « <3 », « :3 », « ^^ »… become 😄, 🙂, 😛, 😉, ❤️, 😺, 😊 in the composer (table in `src/ds/Composer/emoticons.ts`).
+- **When**: on the space or the new line typed right after the emoticon, and on send for the one that ends the message. The emoticon starts the text or follows a space: « http://x:D », « 12:30 » and « abc:P » stay. Never in code (a fence or an open « ` » on the line), never on a paste.
+- **« :v »** (Clément, 2026-12-17): a Pac-Man, which neither Unicode nor the Flutter client has. It is sent as the text « :v » and the bubbles of Chat draw it as a Pac-Man image of the app (`ds/RichText`), with the same rules (after a space or the start, before a space or the end, never in code); other clients show « :v ». No custom emoji (MSC2545): no upload, nothing new on the wire.
+- **Shortcodes**: « :clown » still opens the list of names, but an emoticon (« :P », « :D », « :o », « :v »…) opens none: Enter sent its first name in place of the message (`isEmoticon`, `ConversationComposer`). « :pa » and « :d » still open it.
+- **Matrix spec**: not concerned (the emoji is plain text of the body). Files: `src/ds/Composer/emoticons.ts`, `typedEmoticon.ts`, `Composer.tsx`; e2e `emoticons.e2e.ts`.
+
+## D963. The composer choice is asked again, since Compact changed (asked by Clément, 2026-12-20; updates D950, follows D960)
+
+- **Why**: Compact now grows as one piece (D960); whoever chose before saw another composer. Every user picks again.
+- **What**: the step `composer-choice` of the first-run dialog becomes `composer-choice-2`, so every account that saw it is asked that step alone. As in D950: « Done » alone closes it, the cards start on the 50/50 arm (`composerArm`, Clément: keeps the `kept` measure), the old ids stay in the seen list. Below 769 px it is not asked.
+- **Risk**: same as D950 (not inside Twake Space, not with blocked storage). A user who keeps Compact still has to click « Done ».
+- **Matrix spec** (D418): not concerned, the account data is unchanged.
+- `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PersonalizeSteps.tsx`; spec `PersonalizeDialog.spec.tsx`; e2e `flows.ts`.
