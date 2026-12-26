@@ -49,7 +49,8 @@
     "starting": "Connessione a %{url}…",
     "rateLimited": "Troppi accessi di seguito: il server chiede di attendere %{seconds} s prima di riprovare.",
     "sessionEnded": "La tua sessione è terminata sul server. Accedi di nuovo per continuare.",
-    "rejected": "Questo link di accesso non è stato richiesto in questa scheda. Accedi di nuovo."
+    "rejected": "Questo link di accesso non è stato richiesto in questa scheda. Accedi di nuovo.",
+    "teamsAppRefused": "Questa app di Teams non è autorizzata su questo server Twake Chat. Chiedi al tuo amministratore di aggiungere il suo ID a TEAMS_APP_IDS: %{appId}"
   },
   "rooms": {
     "browsePublic": {

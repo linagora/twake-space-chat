@@ -49,7 +49,8 @@
     "starting": "Đang kết nối tới %{url}…",
     "rateLimited": "Đăng nhập quá nhiều lần liên tiếp: máy chủ yêu cầu chờ %{seconds} giây rồi thử lại.",
     "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục.",
-    "rejected": "Liên kết đăng nhập này không được yêu cầu trong thẻ này. Hãy đăng nhập lại."
+    "rejected": "Liên kết đăng nhập này không được yêu cầu trong thẻ này. Hãy đăng nhập lại.",
+    "teamsAppRefused": "Ứng dụng Teams này không được phép trên máy chủ Twake Chat này. Hãy nhờ quản trị viên thêm mã ứng dụng vào TEAMS_APP_IDS: %{appId}"
   },
   "rooms": {
     "browsePublic": {

@@ -49,7 +49,8 @@
     "starting": "Conectando con %{url}…",
     "rateLimited": "Demasiados inicios de sesión seguidos: el servidor pide esperar %{seconds} s antes de reintentar.",
     "sessionEnded": "Tu sesión ha terminado en el servidor. Vuelve a iniciar sesión para continuar.",
-    "rejected": "Este enlace de inicio de sesión no se pidió en esta pestaña. Vuelve a iniciar sesión."
+    "rejected": "Este enlace de inicio de sesión no se pidió en esta pestaña. Vuelve a iniciar sesión.",
+    "teamsAppRefused": "Esta aplicación de Teams no está autorizada en este servidor de Twake Chat. Pide a tu administrador que añada su identificador a TEAMS_APP_IDS: %{appId}"
   },
   "rooms": {
     "browsePublic": {

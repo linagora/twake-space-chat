@@ -25,13 +25,13 @@ function isSignInServer(
 
 // Teams hands the answer of this window to the app that opened it: another app
 // with our host in its valid domains would read the login token
-async function isOpenedByAnotherApp(): Promise<boolean> {
+async function refuseAnotherApp(): Promise<void> {
   const ours = readTeamsAppIds(window)
-  if (ours.length === 0) return false
+  if (ours.length === 0) return
   const appId = await fetchAppId()
-  if (appId === null || ours.includes(appId.toLowerCase())) return false
-  console.warn('[teams] another app opened the sign-in window:', appId)
-  return true
+  if (appId !== null && !ours.includes(appId.toLowerCase())) {
+    throw new Error(`teams-app-refused:${appId}`)
+  }
 }
 
 async function goToSignIn(target: URL | null): Promise<void> {
@@ -42,7 +42,7 @@ async function goToSignIn(target: URL | null): Promise<void> {
 }
 
 async function relay({ href, pathname, searchParams }: URL): Promise<void> {
-  if (await isOpenedByAnotherApp()) throw new Error(REFUSED)
+  await refuseAnotherApp()
   if (pathname === START_PATH) {
     await goToSignIn(URL.parse(searchParams.get('to') ?? ''))
   } else {

@@ -7,7 +7,23 @@ import { useSession } from '@/app/session'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 
 import { describeError } from './describeError'
-import { useI18n } from './useI18n'
+import { type Translate, useI18n } from './useI18n'
+
+function describeSignInError(t: Translate, error: string): string {
+  const [code, detail] = error.split(':')
+  switch (code) {
+    case 'session-ended':
+      return t('login.sessionEnded')
+    case 'sign-in-rejected':
+      return t('login.rejected')
+    case 'rate-limited':
+      return t('login.rateLimited', { seconds: detail })
+    case 'teams-app-refused':
+      return t('login.teamsAppRefused', { appId: detail })
+    default:
+      return t('login.failed', { reason: describeError(t, error) })
+  }
+}
 
 export function LoginScreen({
   config,
@@ -28,13 +44,7 @@ export function LoginScreen({
     >
       {error ? (
         <Typography variant="body2" color="error" role="alert">
-          {error === 'session-ended'
-            ? t('login.sessionEnded')
-            : error === 'sign-in-rejected'
-              ? t('login.rejected')
-              : error.startsWith('rate-limited:')
-                ? t('login.rateLimited', { seconds: error.split(':')[1] })
-                : t('login.failed', { reason: describeError(t, error) })}
+          {describeSignInError(t, error)}
         </Typography>
       ) : null}
       <Button
