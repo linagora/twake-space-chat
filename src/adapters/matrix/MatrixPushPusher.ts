@@ -1,6 +1,7 @@
 import { type MatrixClient } from 'matrix-js-sdk'
 
 import { type PushPusher } from '@/application/ports/PushPusher'
+import { type TeamsPusher, type TeamsPusherKey } from '@/domain/teamsPusher'
 import {
   type WebPushConfig,
   type WebPushPayload,
@@ -65,6 +66,28 @@ export class MatrixPushPusher implements PushPusher {
       device_display_name: 'Twake Chat (web)',
       lang: 'en',
       data: {}
+    })
+  }
+
+  async hasTeamsPusher({ appId, pushkey }: TeamsPusherKey): Promise<boolean> {
+    const { pushers } = await this.#client.getPushers()
+    return pushers.some(
+      pusher => pusher.app_id === appId && pusher.pushkey === pushkey
+    )
+  }
+
+  async saveTeamsPusher(
+    { appId, pushkey, data }: TeamsPusher,
+    lang: string
+  ): Promise<void> {
+    await this.#client.setPusher({
+      kind: 'http',
+      app_id: appId,
+      pushkey,
+      app_display_name: 'Twake Chat',
+      device_display_name: 'Twake Chat (Teams)',
+      lang,
+      data
     })
   }
 }

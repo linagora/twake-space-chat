@@ -10,6 +10,7 @@ import {
 import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { clearContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
+import { clearTeamsPusher } from '@/adapters/browser/teamsTabStorage'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   discoverLogin,
@@ -101,6 +102,7 @@ import {
   isHosted,
   isTeamsTab,
   isTeamsWindowClosed,
+  pairWithTeams,
   signInWithTeams
 } from './teamsTab'
 import { clearThumbnailCache } from './thumbnailCache'
@@ -240,6 +242,7 @@ async function forgetAccount(
   if (!keepDevice) forgetDeviceId(localStorage, credentials)
   clearRoomListCache(localStorage, credentials.userId)
   clearContactNamesCache(localStorage, credentials.userId)
+  clearTeamsPusher(credentials.userId)
   clearDrafts(sessionStorage, credentials.userId)
   await clearThumbnailCache(credentials.userId)
 }
@@ -609,6 +612,7 @@ async function startAccountNow(
   })
   stops.set(started.userId, stop)
   apps.set(started.userId, app)
+  if (isDeployment) void pairWithTeams(config, started, matrix)
   return {
     app,
     userId: started.userId,

@@ -17,3 +17,11 @@ export function isMarkedTeamsTab(): boolean {
     return false
   }
 }
+
+export function teamsPusherKey(accountKey: string): string {
+  return STORAGE_KEYS.teamsPusher + accountKey
+}
+
+export function clearTeamsPusher(accountKey: string): void {
+  localStorage.removeItem(teamsPusherKey(accountKey))
+}

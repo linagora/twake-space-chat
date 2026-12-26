@@ -19,13 +19,18 @@ let tellPage: (userId: string, event: SharedSessionEvent) => void = jest.fn()
 const reloads = jest.fn()
 const navigations = jest.fn()
 const windows = jest.fn<Promise<URL>, [(redirectUrl: string) => string]>()
+const pairings = jest.fn()
 
 jest.mock('./teamsTab', () => ({
   ...jest.requireActual<object>('./teamsTab'),
   isTeamsTab: () => true,
   isHosted: () => true,
   signInWithTeams: (ssoLoginUrl: (redirectUrl: string) => string) =>
-    windows(ssoLoginUrl)
+    windows(ssoLoginUrl),
+  pairWithTeams: (_config: unknown, { userId }: MatrixCredentials) => {
+    pairings(userId)
+    return Promise.resolve()
+  }
 }))
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
@@ -143,7 +148,7 @@ describe('the session of the tab of Teams', () => {
     expect(windows).not.toHaveBeenCalled()
   })
 
-  it('signs in through the window of Teams', async () => {
+  it('signs in through the window of Teams, then pairs the account', async () => {
     windows.mockImplementation(ssoLoginUrl => {
       const callback = `${HS}/embed/teams-callback?state=teams-1`
       expect(ssoLoginUrl(callback)).toContain(encodeURIComponent(callback))
@@ -158,6 +163,7 @@ describe('the session of the tab of Teams', () => {
       status: 'ready',
       activeUserId: ALICE.userId
     })
+    expect(pairings).toHaveBeenCalledWith(ALICE.userId)
     expect(navigations).not.toHaveBeenCalled()
   })
 
@@ -178,6 +184,7 @@ describe('the session of the tab of Teams', () => {
     await openTab([ALICE])
 
     expect(session().state).toMatchObject({ status: 'ready' })
+    expect(pairings).toHaveBeenCalledTimes(1)
   })
 
   it('reloads when the homeserver ends the session, never the SSO on the page', async () => {

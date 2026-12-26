@@ -1,5 +1,6 @@
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
+import { type TeamsPusher, type TeamsPusherKey } from '@/domain/teamsPusher'
 import {
   type WebPushConfig,
   type WebPushPayload,
@@ -35,6 +36,7 @@ export class InMemoryPushPusher implements PushPusher {
     string,
     { appId: string; body: string; showText: boolean; ringsCalls: boolean }
   >()
+  readonly teamsPushers = new Map<string, TeamsPusher>()
 
   save(
     subscription: WebPushSubscription,
@@ -52,6 +54,15 @@ export class InMemoryPushPusher implements PushPusher {
 
   remove(subscription: WebPushSubscription): Promise<void> {
     this.pushers.delete(subscription.p256dh)
+    return Promise.resolve()
+  }
+
+  hasTeamsPusher({ appId, pushkey }: TeamsPusherKey): Promise<boolean> {
+    return Promise.resolve(this.teamsPushers.get(pushkey)?.appId === appId)
+  }
+
+  saveTeamsPusher(pusher: TeamsPusher): Promise<void> {
+    this.teamsPushers.set(pusher.pushkey, pusher)
     return Promise.resolve()
   }
 }

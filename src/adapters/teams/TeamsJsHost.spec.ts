@@ -71,6 +71,14 @@ describe('what the tab asks Teams', () => {
     expect(await host.fetchSubPageId()).toBe(expected)
   })
 
+  it('asks for the token of the Teams user', async () => {
+    const { host } = await openedBy('content', {
+      'authentication.getAuthToken': [true, 'teams-token']
+    })
+
+    expect(await host.fetchTeamsToken()).toBe('teams-token')
+  })
+
   it('opens the sign-in page in a window of Teams, and reads its answer', async () => {
     const { host, calls } = await openedBy('content', {
       'authentication.authenticate': [true, CALLBACK]

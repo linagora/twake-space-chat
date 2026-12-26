@@ -1,3 +1,4 @@
+import { type TeamsPusher, type TeamsPusherKey } from '@/domain/teamsPusher'
 import {
   type WebPushConfig,
   type WebPushPayload,
@@ -14,4 +15,6 @@ export interface PushPusher {
     subscription: WebPushSubscription,
     config: WebPushConfig
   ): Promise<void>
+  hasTeamsPusher(key: TeamsPusherKey): Promise<boolean>
+  saveTeamsPusher(pusher: TeamsPusher, lang: string): Promise<void>
 }
