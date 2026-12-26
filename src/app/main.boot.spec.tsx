@@ -21,9 +21,17 @@ jest.mock('./embedSignIn', () => ({
   isSpaceEmbed: () => false,
   relayEmbedCallback: () => false
 }))
+let mockSpaceLinks = 0
 jest.mock('./twakeSpace', () => ({
-  connectTwakeSpace: () => undefined,
+  connectTwakeSpace: () => {
+    mockSpaceLinks += 1
+  },
   connectChatOverlay: () => null
+}))
+let mockTeamsPage: 'tab' | null = null
+jest.mock('./teamsTab', () => ({
+  startTeamsTab: () => Promise.resolve(),
+  isTeamsTab: () => mockTeamsPage === 'tab'
 }))
 jest.mock('./session', () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => children
@@ -129,6 +137,8 @@ beforeEach(() => {
   )
   mockSentryChunkLoads = 0
   mockSentryChunkHangs = false
+  mockSpaceLinks = 0
+  mockTeamsPage = null
   document.body.innerHTML = '<div id="root"></div>'
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -167,6 +177,24 @@ describe('main.tsx, the Sentry chunk (#1365, updates D530)', () => {
     config.answer({})
     await act(() => started)
     expect(screen.getByText('The app started')).toBeTruthy()
+  })
+})
+
+describe('main.tsx, a page Microsoft Teams opened', () => {
+  it.each([
+    ['a browser looks for Twake Space around the page', null, 1],
+    ['the tab does not take Teams for Twake Space', 'tab', 0]
+  ] as const)('%s', async (_what, page, spaceLinks) => {
+    mockTeamsPage = page
+    const config = serveConfig()
+
+    const started = startPage()
+    await flush()
+    config.answer({})
+    await act(() => started)
+
+    expect(screen.getByText('The app started')).toBeTruthy()
+    expect(mockSpaceLinks).toBe(spaceLinks)
   })
 })
 

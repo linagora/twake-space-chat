@@ -59,6 +59,12 @@ const SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER = {
     'Only adapters/sentry/ imports @linagora/twake-feedback/sentry: go through app/errorReporting.'
 }
 
+const TEAMS_JS_ONLY_IN_ITS_ADAPTER = {
+  name: '@microsoft/teams-js',
+  message:
+    'Only adapters/teams/ imports @microsoft/teams-js: go through app/teamsTab.'
+}
+
 const MATRIX_ONLY_IN_ITS_ADAPTER = {
   group: ['matrix-js-sdk', 'matrix-js-sdk/*', '@matrix-org/*'],
   message:
@@ -90,7 +96,8 @@ const LIBRARIES_IN_THEIR_ADAPTER = [
   NO_POSTHOG,
   LIVEKIT_ONLY_IN_ITS_ADAPTER,
   SENTRY_ONLY_IN_ITS_ADAPTER,
-  SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER
+  SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER,
+  TEAMS_JS_ONLY_IN_ITS_ADAPTER
 ]
 
 const ADAPTERS_PATTERNS = [
@@ -395,7 +402,8 @@ export default defineConfig(
           paths: [
             NO_POSTHOG,
             SENTRY_ONLY_IN_ITS_ADAPTER,
-            SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER
+            SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER,
+            TEAMS_JS_ONLY_IN_ITS_ADAPTER
           ],
           patterns: ADAPTERS_IMPORTS.patterns
         }
@@ -408,7 +416,28 @@ export default defineConfig(
       'no-restricted-imports': [
         'error',
         {
-          paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
+          paths: [
+            NO_POSTHOG,
+            LIVEKIT_ONLY_IN_ITS_ADAPTER,
+            TEAMS_JS_ONLY_IN_ITS_ADAPTER
+          ],
+          patterns: ADAPTERS_IMPORTS.patterns
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/adapters/teams/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            NO_POSTHOG,
+            LIVEKIT_ONLY_IN_ITS_ADAPTER,
+            SENTRY_ONLY_IN_ITS_ADAPTER,
+            SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER
+          ],
           patterns: ADAPTERS_IMPORTS.patterns
         }
       ]
