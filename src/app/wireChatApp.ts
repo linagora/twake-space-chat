@@ -6,6 +6,7 @@ import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
 import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
 import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
+import { TeamsTabNotifier } from '@/adapters/browser/TeamsTabNotifier'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { TwakeCalendarAvailability } from '@/adapters/calendar/TwakeCalendarAvailability'
 import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
@@ -43,6 +44,7 @@ import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
 import { type MatrixServices } from './matrixSession'
 import { pickCallFrame } from './pickCallFrame'
+import { isTeamsTab } from './teamsTab'
 import { twakeSsoOf } from './twakeSso'
 
 const lazyDriveShareReader: DriveShareReader = {
@@ -102,6 +104,8 @@ export function wireChatApp(
   const analyticsUrl =
     (isDeployment ? config.analyticsUrl : null) ??
     (sideServiceUrl ? `${sideServiceUrl}/activity` : null)
+  const isInTeams = isTeamsTab()
+  const PageNotifier = isInTeams ? TeamsTabNotifier : BrowserNotifier
   const pushSubscriber = new BrowserPushSubscriber()
   const tasks =
     sso && config.twakeTasksUrl
@@ -176,13 +180,13 @@ export function wireChatApp(
       credentials.userId
     ),
     notifier: new SpaceNotifier(
-      new BrowserNotifier(localStorage, credentials.userId)
+      new PageNotifier(localStorage, credentials.userId)
     ),
     searchIndex: matrix.searchIndex,
     serverSearch: matrix.serverSearch,
     consentStore: analyticsUrl ? matrix.consentStore : undefined,
     webPush:
-      config.webPush && isDeployment
+      config.webPush && isDeployment && !isInTeams
         ? {
             config: config.webPush,
             subscriber: pushSubscriber,
