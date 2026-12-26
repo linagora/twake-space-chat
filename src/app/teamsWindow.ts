@@ -35,27 +35,33 @@ async function isOpenedByAnotherApp(): Promise<boolean> {
 }
 
 async function goToSignIn(target: URL | null): Promise<void> {
-  await startInTeams()
-  if (target && isSignInServer(target, await loadConfig())) {
-    replacePage(target.href)
+  if (!target || !isSignInServer(target, await loadConfig())) {
+    throw new Error(REFUSED)
+  }
+  replacePage(target.href)
+}
+
+async function relay({ href, pathname, searchParams }: URL): Promise<void> {
+  if (await isOpenedByAnotherApp()) throw new Error(REFUSED)
+  if (pathname === START_PATH) {
+    await goToSignIn(URL.parse(searchParams.get('to') ?? ''))
   } else {
-    await refuseSignIn(REFUSED)
+    await answerSignIn(href)
   }
 }
 
 export async function relayToTeams(): Promise<void> {
-  const { href, pathname, searchParams } = new URL(window.location.href)
   try {
-    if (await isOpenedByAnotherApp()) {
-      await refuseSignIn(REFUSED)
-    } else if (pathname === START_PATH) {
-      await goToSignIn(URL.parse(searchParams.get('to') ?? ''))
-    } else {
-      await answerSignIn(href)
-    }
+    await startInTeams()
   } catch (error) {
     ignoreExpected(error, 'outside Teams these pages lead to the chat')
     replacePage('/')
+    return
+  }
+  try {
+    await relay(new URL(window.location.href))
+  } catch (error) {
+    await refuseSignIn(error instanceof Error ? error.message : String(error))
   }
 }
 
