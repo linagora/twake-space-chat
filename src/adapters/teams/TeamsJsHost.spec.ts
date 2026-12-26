@@ -91,6 +91,17 @@ describe('what the tab asks Teams', () => {
 })
 
 describe('what the sign-in window answers', () => {
+  const APP_ID = '6f1b0c1e-0000-4000-8000-00000000000a'
+
+  it.each([
+    ['the app that opened it', { appId: APP_ID }, APP_ID],
+    ['none when Teams names no app', {}, null]
+  ])('reads %s', async (_what, context, expected) => {
+    const { host } = await openedBy('authentication', { getContext: [context] })
+
+    expect(await host.fetchAppId()).toBe(expected)
+  })
+
   it('gives its address to Teams', async () => {
     const { host, calls } = await openedBy('authentication', {})
     await host.answerSignIn(CALLBACK)

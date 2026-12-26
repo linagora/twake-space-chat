@@ -12,6 +12,7 @@ import {
 
 jest.mock('@/adapters/teams/TeamsJsHost', () => ({
   startInTeams: jest.fn(),
+  fetchAppId: jest.fn(),
   openSignInWindow: jest.fn(),
   answerSignIn: jest.fn(),
   refuseSignIn: jest.fn()
@@ -44,6 +45,49 @@ beforeEach(() => {
 
 afterEach(() => {
   delete window.TEAMS_TAB_ENABLED
+  delete window.TEAMS_APP_IDS
+})
+
+describe('the app that opens the window', () => {
+  const IN_MANIFEST = '6f1b0c1e-0000-4000-8000-00000000000a'
+  const IN_CATALOG = '6f1b0c1e-0000-4000-8000-00000000000b'
+  const OF_ANOTHER_APP = '6f1b0c1e-0000-4000-8000-00000000000c'
+  const CALLBACK = '/embed/teams-callback?state=teams-1&loginToken=t'
+
+  it.each([startPage(HOMESERVER_SSO), CALLBACK])(
+    'gets nothing when it is not ours, %s',
+    async path => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation()
+      window.TEAMS_APP_IDS = `${IN_MANIFEST} ${IN_CATALOG}`
+      host.fetchAppId.mockResolvedValue(OF_ANOTHER_APP)
+
+      expect(await show(path)).toBe(true)
+      expect(host.refuseSignIn).toHaveBeenCalledWith('sign-in-rejected')
+      expect(host.answerSignIn).not.toHaveBeenCalled()
+      expect(replacePage).not.toHaveBeenCalled()
+      expect(warn).toHaveBeenCalledWith(expect.any(String), OF_ANOTHER_APP)
+    }
+  )
+
+  it.each([
+    ['the id of the manifest', IN_MANIFEST.toUpperCase()],
+    ['the id the catalog gave', IN_CATALOG],
+    ['no id, when Teams tells none', null]
+  ])('gets the login token with %s', async (_which, appId) => {
+    window.TEAMS_APP_IDS = `${IN_MANIFEST} ${IN_CATALOG}`
+    host.fetchAppId.mockResolvedValue(appId)
+
+    expect(await show(CALLBACK)).toBe(true)
+    expect(host.answerSignIn).toHaveBeenCalledWith(
+      `${window.location.origin}${CALLBACK}`
+    )
+  })
+
+  it('is not asked for where the deployment names no app', async () => {
+    expect(await show(CALLBACK)).toBe(true)
+    expect(host.fetchAppId).not.toHaveBeenCalled()
+    expect(host.answerSignIn).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('the start page of the window Teams opens', () => {

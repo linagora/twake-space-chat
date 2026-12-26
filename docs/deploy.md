@@ -55,6 +55,7 @@ Content-Security-Policy. All are optional.
 | `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (served by twake-harness) do. Without it, only the questions of the assistant get buttons |
 | `RELEASE_NOTES_ROOM` | none | The Release notes room of the deployment, by id (`!id:server`) or address (`#name:server`). « Reload » of the « new version » dialog opens it, joined through the server of the id; a user not in it sees its preview with « Join » (D581). Inside Twake Space, or without it, « Reload » reloads the page. Dev: `!jeiFXZzLWIJuPkhYVl:space.twake-dev.lin-saas.com`, ng: `!lyAVTXjCqbvxdiukxh:linagora.com` |
 | `TEAMS_TAB_ENABLED` | off | `true` lets Microsoft Teams show the whole app in the tab of a Teams app whose content URL is `https://<chat>/?teams` (D967): `https://teams.microsoft.com`, `https://*.teams.microsoft.com` and `https://*.cloud.microsoft` may then frame every page. The tab signs in through a window Teams opens (« What the homeserver must accept »). Only the tab and that window load TeamsJS, which reads the list of Microsoft's hosts on `https://res.cdn.office.net` |
+| `TEAMS_APP_IDS` | none | With `TEAMS_TAB_ENABLED`, the ids of the Teams apps whose tab shows Chat, space separated: the `id` of the manifest and, for an app uploaded to the catalog of a tenant, the id this catalog gives it. When Teams says that an app outside this list opened the sign-in window, the window gives it nothing. Without the list, or when Teams names no app, it answers |
 | `TEAMS_NOTIFICATION_SERVICE_URL` | none | With `TEAMS_TAB_ENABLED`, the service that shows the messages as activity notifications of Teams. The tab sends it a token of Teams and a Matrix OpenID token (`POST {url}/pairings`), and sets the pusher it answers on the homeserver. It must allow the origin of Chat (CORS). Without it, the tab gives no notification: it never asks the browser for them |
 | `CSP_FRAME_SRC` | none | The origins a frame goes through besides the ones Chat already names, space separated, on every page. Inside Twake Space (D39), for the hidden frame of the sign-in: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL`. With Twake Drive, the `redirect_uri` of the stack's OIDC (`https://oauthcallback.mycozy.cloud` in production), which its frames pass through when the stack has no session. The origin of the `baseUrl` of `app.twake.chat.meet` of the well-known (a path is dropped), for the frame of the call to draw (D657; `Permissions-Policy` already opens the camera, the microphone and the screen) |
 | `REMOVE_CHAT_FLUTTER` | on | `false` answers 404 for `/web/flutter_service_worker.js` and `/web/push_sw.js`, the workers that retire the Flutter client (D961): set it while the Flutter client still serves on the same host. A 404 to the update check leaves the Flutter worker installed |
@@ -88,8 +89,9 @@ environment, then `config.json`, then the defaults above.
   provider, so that the CSP of `/embed/` lets the hidden frame reach it.
 - **In the tab of Teams** (D967): the window hands the login token to the tab
   through Teams. Another Teams app that names the host of Chat in its
-  `validDomains` could open the same window and get that token, so let the
-  tenant admin approve every app, the custom ones too. Left out of
+  `validDomains` could open the same window and get that token: set
+  `TEAMS_APP_IDS`, and let the tenant admin approve every app, the custom
+  ones too, since Teams may not name the app to the window. Left out of
   `sso.client_whitelist`, `/embed/teams-callback` makes Synapse show its
   « Continue to your account » page each time.
 - **CORS**: Synapse allows any origin by default.

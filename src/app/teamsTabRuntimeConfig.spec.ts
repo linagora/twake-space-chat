@@ -92,15 +92,20 @@ describe('the tab of Microsoft Teams at the start of the container (D967)', () =
   it('gives the app its settings, served by the dev server too', () => {
     const { envJs } = start({
       TEAMS_TAB_ENABLED: 'true',
+      TEAMS_APP_IDS: '0000000a-0000 0000000b-0000',
       TEAMS_NOTIFICATION_SERVICE_URL: 'https://teams.twake.test'
     })
     const devServer = readFileSync(join(root, 'rsbuild.config.ts'), 'utf8')
 
     expect(envJs).toContain('window.TEAMS_TAB_ENABLED = "true"')
     expect(envJs).toContain(
+      'window.TEAMS_APP_IDS = "0000000a-0000 0000000b-0000"'
+    )
+    expect(envJs).toContain(
       'window.TEAMS_NOTIFICATION_SERVICE_URL = "https://teams.twake.test"'
     )
     expect(devServer).toContain("'TEAMS_TAB_ENABLED'")
+    expect(devServer).toContain("'TEAMS_APP_IDS'")
     expect(devServer).toContain("'TEAMS_NOTIFICATION_SERVICE_URL'")
     expect(start({}).envJs).not.toContain('TEAMS_')
   })

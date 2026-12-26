@@ -28,6 +28,7 @@ declare global {
     ASSISTANT_CREATOR_USER_ID?: string
     RELEASE_NOTES_ROOM?: string
     TEAMS_TAB_ENABLED?: string
+    TEAMS_APP_IDS?: string
     TEAMS_NOTIFICATION_SERVICE_URL?: string
     twakeChatConfigRequest?: Promise<Response>
   }
@@ -130,6 +131,10 @@ function readSameOriginPath(value: string | undefined): string | null {
 
 export function isTeamsTabEnabled(source: Window): boolean {
   return source.TEAMS_TAB_ENABLED?.trim() === 'true'
+}
+
+export function readTeamsAppIds(source: Window): string[] {
+  return source.TEAMS_APP_IDS?.toLowerCase().match(/\S+/g) ?? []
 }
 
 export function readConfig(
