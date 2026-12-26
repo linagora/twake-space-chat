@@ -4145,14 +4145,6 @@ The « + » of the Modern and of the Compact composer opens a panel of actions a
 - **Search**: title and subtitle (« Source • description »), case and accents apart; the first match of each line in bold primary; « No actions found for "…" ». Arrows move, Enter runs, Escape closes.
 - **Matrix spec**: not concerned. Files: `src/ds/Composer/AttachMenu.tsx`, `PlusPanel.tsx`, `usePlusMenu.ts`, `plusRows.tsx`; specs `Composer.plusMenu.spec.tsx`; e2e `plus-menu-search.e2e.ts`.
 
-## D955. Classic emoticons become their emoji as they are typed (suggestion of a user, asked by Clément, 2026-12-17)
-
-« :D », « :) », « :P », « ;) », « <3 », « :3 », « ^^ »… become 😄, 🙂, 😛, 😉, ❤️, 😺, 😊 in the composer (table in `src/ds/Composer/emoticons.ts`).
-- **When**: on the space or the new line typed right after the emoticon, and on send for the one that ends the message. The emoticon starts the text or follows a space: « http://x:D », « 12:30 » and « abc:P » stay. Never in code (a fence or an open « ` » on the line), never on a paste.
-- **« :v »** (Clément, 2026-12-17): a Pac-Man, which neither Unicode nor the Flutter client has. It is sent as the text « :v » and the bubbles of Chat draw it as a Pac-Man image of the app (`ds/RichText`), with the same rules (after a space or the start, before a space or the end, never in code); other clients show « :v ». No custom emoji (MSC2545): no upload, nothing new on the wire.
-- **Shortcodes**: « :clown » still opens the list of names, but an emoticon (« :P », « :D », « :o », « :v »…) opens none: Enter sent its first name in place of the message (`isEmoticon`, `ConversationComposer`). « :pa » and « :d » still open it.
-- **Matrix spec**: not concerned (the emoji is plain text of the body). Files: `src/ds/Composer/emoticons.ts`, `typedEmoticon.ts`, `Composer.tsx`; e2e `emoticons.e2e.ts`.
-
 ## D956. The page probes its shared worker without waiting for the tab to show again (Clément, 2026-12-17; completes D796)
 
 Back to Chat after a while (chat-ng, Arc), the avatars showed initials and a room loaded forever until a reload. Reproduced on the e2e stack: the shared worker gone (Chromium tells the page nothing: no `close` on its port), the tab visible all along, every call to the worker waits forever (the media token the service worker asks for too: 401), and the probe of D796 never runs, as no `visibilitychange` comes.
@@ -4204,14 +4196,6 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - The manifest registers `OPEN io.cozy.chat.conversations` at `/intents`. The Cozy stack selects the service. Twake Space keeps its separate room frame at `/embed/`.
 - Send exactly one target, a Matrix `userId` or an `email` resolved through the same ToM lookup as D924.
 - **Risk**. An allowed client can create a DM and invite its recipient by opening the intent without a confirmation click. The CSP allows the configured Mail, Calendar and Space origins and Chat itself. The direct-chat handshake also requires the stack's `frameAncestors`.
-
-## D963. The composer choice is asked again, since Compact changed (asked by Clément, 2026-12-20; updates D950, follows D960)
-
-- **Why**: Compact now grows as one piece (D960); whoever chose before saw another composer. Every user picks again.
-- **What**: the step `composer-choice` of the first-run dialog becomes `composer-choice-2`, so every account that saw it is asked that step alone. As in D950: « Done » alone closes it, the cards start on the 50/50 arm (`composerArm`, Clément: keeps the `kept` measure), the old ids stay in the seen list. Below 769 px it is not asked.
-- **Risk**: same as D950 (not inside Twake Space, not with blocked storage). A user who keeps Compact still has to click « Done ».
-- **Matrix spec** (D418): not concerned, the account data is unchanged.
-- `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PersonalizeSteps.tsx`; spec `PersonalizeDialog.spec.tsx`; e2e `flows.ts`.
 
 ## D964. A video leaves with its index first (asked by Clément, 2026-12-21; completes D526)
 
