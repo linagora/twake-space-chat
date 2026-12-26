@@ -42,6 +42,15 @@ dsn_origin() {
 # file of the image, or the one the infrastructure mounts over it)
 file_homeserver=$(sed -n 's/.*"homeserver" *: *"\([^"]*\)".*/\1/p' /usr/share/nginx/html/config.json 2>/dev/null | head -n 1)
 homeserver=$(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}")
+media=$homeserver
+teams_tab=$(printf '%s' "${TEAMS_TAB_ENABLED:-}" | tr -d ' ')
+# One address for several Teams tenants (D968): the tab learns its homeserver
+# from the service, so its images may come from any https origin, as D385
+# already lets every request go
+if [ "$teams_tab" = "true" ] && [ -n "$(origin "${TEAMS_NOTIFICATION_SERVICE_URL:-}")" ] && [ -z "${HOMESERVER_URL:-}$file_homeserver" ]; then
+  homeserver=""
+  media="https:"
+fi
 # The homeserver the app will use, for the preconnect of public/preconnect.js
 # (the one of config.json when HOMESERVER_URL is unset)
 [ -n "$homeserver" ] && printf 'window.HOMESERVER_ORIGIN = %s\n' "$(js_string "$homeserver")" >>"$out"
@@ -81,7 +90,7 @@ main_frame=$frame
 # The Twake SSO of the platform bar (D64) is asked in a hidden frame (D511)
 [ -n "$drive_origin" ] && main_frame="$main_frame $(origin "${SSO_URL:-}")"
 # The bar of the platform (D64) shows its home icon and the avatar of the user
-img="'self' blob: data: $homeserver"
+img="'self' blob: data: $media"
 [ -n "$drive_origin" ] && img="$img $drive_origin"
 # The previews of the GIF picker (D63) load from twake-common-proxy
 proxy_origin=$(origin "${TWAKE_PROXY_URL:-}")
@@ -90,13 +99,13 @@ img="$img $proxy_origin"
 # hosts, which are then ancestors of the sign-in relay that page frames
 main_ancestors="'none'"
 teams_ancestors=""
-if [ "$(printf '%s' "${TEAMS_TAB_ENABLED:-}" | tr -d ' ')" = "true" ]; then
+if [ "$teams_tab" = "true" ]; then
   main_ancestors="https://teams.microsoft.com https://*.teams.microsoft.com https://*.cloud.microsoft"
   teams_ancestors=" $main_ancestors"
 fi
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $main_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors $main_ancestors" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $media; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $main_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors $main_ancestors" always;
 EOF
 # The routes /embed/ (D39, ADR 010 of Twake Space): framed by Twake Space
 # (TWAKE_SPACE_URL) and by Chat itself, which signs in in a hidden frame
@@ -108,7 +117,7 @@ EOF
 space_origin=$(origin "${TWAKE_SPACE_URL:-}")
 embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${SSO_URL:-}")"
 # The pages that are framed differ by their frame-ancestors alone
-framed_policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+framed_policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $media; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 cat >/tmp/nginx/csp-embed.conf <<EOF
 add_header Content-Security-Policy "$framed_policy $space_origin$teams_ancestors" always;
 EOF
