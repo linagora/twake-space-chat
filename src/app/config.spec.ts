@@ -1,6 +1,6 @@
 import { parseClientConfig } from '@/domain/clientConfig'
 
-import { fetchClientConfig, readConfig } from './config'
+import { fetchClientConfig, isTeamsTabEnabled, readConfig } from './config'
 
 describe('readConfig', () => {
   it('takes the homeserver from the environment, else from config.json, else Linagora', () => {
@@ -243,6 +243,26 @@ describe('readConfig', () => {
     expect(
       readConfig({ CALLS_ENABLED: '0', SCRIBE_ENABLED: 'true' } as Window)
     ).toMatchObject({ isCallsEnabled: true, isScribeEnabled: true })
+  })
+
+  it('keeps the tab of Microsoft Teams off unless « true » turns it on', () => {
+    const isEnabled = (value?: string): boolean =>
+      isTeamsTabEnabled({ TEAMS_TAB_ENABLED: value } as Window)
+
+    expect(isEnabled()).toBe(false)
+    expect(isEnabled('')).toBe(false)
+    expect(isEnabled('1')).toBe(false)
+    expect(isEnabled(' true ')).toBe(true)
+  })
+
+  it('pairs the tab with an https service only (D210)', () => {
+    const serviceOf = (value?: string): string | null =>
+      readConfig({ TEAMS_NOTIFICATION_SERVICE_URL: value } as Window)
+        .teamsNotificationServiceUrl
+
+    expect(serviceOf()).toBe(null)
+    expect(serviceOf('https://teams.test/')).toBe('https://teams.test')
+    expect(serviceOf('http://teams.test')).toBe(null)
   })
 
   it('reads the creator of the platform as a Matrix user id', () => {

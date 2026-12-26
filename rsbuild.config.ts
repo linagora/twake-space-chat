@@ -87,7 +87,9 @@ export default defineConfig({
                 'CALLS_ENABLED',
                 'SCRIBE_ENABLED',
                 'ASSISTANT_CREATOR_USER_ID',
-                'RELEASE_NOTES_ROOM'
+                'RELEASE_NOTES_ROOM',
+                'TEAMS_TAB_ENABLED',
+                'TEAMS_NOTIFICATION_SERVICE_URL'
               ]
                 .filter(name => process.env[name])
                 .map(

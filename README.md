@@ -130,7 +130,7 @@ Turned into `/.env.js` and the Content-Security-Policy at start. All optional.
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway for notifications with the tab closed                    |
 | `CSP_CONNECT_SRC`  | —                                               | `http:` origins the browser may call (dev); every `https:`/`wss:` origin is allowed (D385) |
 
-The Twake platform (Drive, Mail, Calendar, the app bar), the GIF proxy, the public pages and Sentry each have their own variables: see [`docs/deploy.md`](docs/deploy.md).
+The Twake platform (Drive, Mail, Calendar, the app bar), the GIF proxy, the public pages, the tab of Microsoft Teams and Sentry each have their own variables: see [`docs/deploy.md`](docs/deploy.md).
 
 ### Local runtime
 
@@ -163,7 +163,7 @@ container to the available space.
 
 ### Homeserver side
 
-- Add `https://<chat host>/callback` and `https://<chat host>/embed/callback` to `sso.client_whitelist` of Synapse, never the host alone.
+- Add `https://<chat host>/callback` and `https://<chat host>/embed/callback` to `sso.client_whitelist` of Synapse, never the host alone; for the tab of Microsoft Teams, `https://<chat host>/embed/teams-callback` too.
 - If analytics runs on another origin, it must answer the CORS preflight of `POST /events`.
 
 👉 Full guide: [`docs/deploy.md`](docs/deploy.md) · Calls on Kubernetes: [`docs/deploy-calls.md`](docs/deploy-calls.md)

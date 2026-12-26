@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL TWAKE_TASKS_URL TWAKE_CALENDAR_API_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED CALLS_ENABLED SCRIBE_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL TWAKE_TASKS_URL TWAKE_CALENDAR_API_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED CALLS_ENABLED SCRIBE_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM TEAMS_TAB_ENABLED TEAMS_NOTIFICATION_SERVICE_URL; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -86,9 +86,17 @@ img="'self' blob: data: $homeserver"
 # The previews of the GIF picker (D63) load from twake-common-proxy
 proxy_origin=$(origin "${TWAKE_PROXY_URL:-}")
 img="$img $proxy_origin"
+# The tab of Microsoft Teams (D967): Teams frames the main page from these
+# hosts, which are then ancestors of the sign-in relay that page frames
+main_ancestors="'none'"
+teams_ancestors=""
+if [ "$(printf '%s' "${TEAMS_TAB_ENABLED:-}" | tr -d ' ')" = "true" ]; then
+  main_ancestors="https://teams.microsoft.com https://*.teams.microsoft.com https://*.cloud.microsoft"
+  teams_ancestors=" $main_ancestors"
+fi
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $main_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $main_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors $main_ancestors" always;
 EOF
 # The routes /embed/ (D39, ADR 010 of Twake Space): framed by Twake Space
 # (TWAKE_SPACE_URL) and by Chat itself, which signs in in a hidden frame
@@ -102,14 +110,14 @@ embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matri
 # The pages that are framed differ by their frame-ancestors alone
 framed_policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 cat >/tmp/nginx/csp-embed.conf <<EOF
-add_header Content-Security-Policy "$framed_policy $space_origin" always;
+add_header Content-Security-Policy "$framed_policy $space_origin$teams_ancestors" always;
 EOF
 # Mail and Calendar frame /intents. When either sits in Space, every
 # ancestor of the chain must be allowed, including on the sign-in relay.
 mail_origin=$(origin "${TWAKE_MAIL_URL:-}")
 calendar_origin=$(origin "${TWAKE_CALENDAR_URL:-}")
 cat >/tmp/nginx/csp-intents.conf <<EOF
-add_header Content-Security-Policy "$framed_policy $calendar_origin $mail_origin $space_origin" always;
+add_header Content-Security-Policy "$framed_policy $calendar_origin $mail_origin $space_origin$teams_ancestors" always;
 EOF
 # The Sentry tunnel: the app sends its reports to /errors, on its own origin,
 # and nginx passes them to the envelope endpoint of the project of the DSN.
