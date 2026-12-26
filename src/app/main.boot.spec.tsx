@@ -28,10 +28,11 @@ jest.mock('./twakeSpace', () => ({
   },
   connectChatOverlay: () => null
 }))
-let mockTeamsPage: 'tab' | null = null
+let mockTeamsPage: 'tab' | 'sign-in window' | null = null
 jest.mock('./teamsTab', () => ({
   startTeamsTab: () => Promise.resolve(),
-  isTeamsTab: () => mockTeamsPage === 'tab'
+  isTeamsTab: () => mockTeamsPage === 'tab',
+  relayTeamsWindow: () => Promise.resolve(mockTeamsPage === 'sign-in window')
 }))
 jest.mock('./session', () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => children
@@ -195,6 +196,17 @@ describe('main.tsx, a page Microsoft Teams opened', () => {
 
     expect(screen.getByText('The app started')).toBeTruthy()
     expect(mockSpaceLinks).toBe(spaceLinks)
+  })
+
+  it('a page of the sign-in window starts no app', async () => {
+    mockTeamsPage = 'sign-in window'
+    const config = serveConfig()
+
+    void startPage()
+    await flush()
+
+    expect(config.count()).toBe(0)
+    expect(document.getElementById('root')?.textContent).toBe('')
   })
 })
 

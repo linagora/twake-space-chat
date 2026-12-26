@@ -97,6 +97,12 @@ import { newSsoState, takeSsoState } from './ssoState'
 import { markOnce, START_MARKS } from './startMarks'
 import { reloadForClosedStore } from './storeClosedReload'
 import { holdStoreLock } from './storeLock'
+import {
+  isHosted,
+  isTeamsTab,
+  isTeamsWindowClosed,
+  signInWithTeams
+} from './teamsTab'
 import { clearThumbnailCache } from './thumbnailCache'
 import {
   completeTwakeSso,
@@ -172,7 +178,7 @@ async function holdTabLock(
     credentials,
     steal
       ? { steal: true }
-      : isEmbedded()
+      : isHosted()
         ? { signal: AbortSignal.timeout(EMBED_LOCK_WAIT_MS) }
         : { ifAvailable: true },
     () => {
@@ -297,7 +303,7 @@ async function runEffects(
 }
 
 function signInAgain(config: AppConfig, credentials: MatrixCredentials): void {
-  if (isEmbedded()) window.location.reload()
+  if (isHosted()) window.location.reload()
   else if (sameHomeserver(credentials.homeserverUrl, config.homeserverUrl)) {
     redirectToSso(config, credentials.userId)
   } else restart()
@@ -356,7 +362,7 @@ async function onSessionEvent(
     type: 'account-forgotten',
     reason,
     othersStay: hasPeers || othersStay(userId),
-    isEmbedded: isEmbedded(),
+    isEmbedded: isHosted(),
     isConfiguredServer: sameHomeserver(homeserverUrl, config.homeserverUrl),
     isSupervised: credentials.isSupervised === true,
     userId
@@ -479,9 +485,9 @@ async function startInWorker(
         suggestionsUserId: services.suggestionsUserId,
         sideServiceUserId: services.sideServiceUserId,
         openRoomId: roomIdOfPath(window.location.pathname),
-        ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
+        ...(isHosted() && { waitMs: EMBED_LOCK_WAIT_MS })
       }),
-      START_TIMEOUT_MS + (isEmbedded() ? EMBED_LOCK_WAIT_MS : 0),
+      START_TIMEOUT_MS + (isHosted() ? EMBED_LOCK_WAIT_MS : 0),
       'chat_start_failed'
     )
   } catch (error) {
@@ -564,7 +570,12 @@ async function startAccountNow(
   const sso = hasWorkplace ? twakeSsoOf(config) : null
   const workplace =
     config.twakeDriveUrl && sso
-      ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
+      ? new WorkplaceStack(
+          config.twakeDriveUrl,
+          sso,
+          localpart,
+          isTeamsTab() ? sso.startLoginInPopup : undefined
+        )
       : null
   const sideServiceOpenId = new OpenIdFetch(() =>
     matrix.session.getOpenIdToken()
@@ -738,6 +749,7 @@ function redirectToSso(
 }
 
 function signedOutWith(error: unknown): SessionState {
+  if (isTeamsWindowClosed(error)) return { status: 'signed-out', error: null }
   const retryAfter = readRetryAfterSeconds(error)
   if (retryAfter !== null) {
     return { status: 'signed-out', error: `rate-limited:${String(retryAfter)}` }
@@ -850,9 +862,10 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       )?.userId ?? null
     const empty = transition(pageState, {
       type: 'bootstrap-empty',
-      isEmbedded: isEmbedded(),
+      isEmbedded: isHosted(),
       hasSessionEndedFlag: sessionStorage.getItem(SESSION_ENDED_KEY) !== null,
-      hasNoAutoSignInFlag: sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) !== null,
+      hasNoAutoSignInFlag:
+        isTeamsTab() || sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) !== null,
       hasDevice:
         readDeviceId(localStorage, {
           homeserverUrl: config.homeserverUrl,
@@ -1032,11 +1045,14 @@ export function SessionProvider({
       state,
       signIn: () => {
         sessionStorage.removeItem(NO_AUTO_SIGN_IN_KEY)
-        if (!isEmbedded()) {
+        if (!isHosted()) {
           redirectToSso(config)
           return
         }
-        signInWithPopup(ssoLoginUrl(config))
+        const signInWithWindow = isTeamsTab()
+          ? signInWithTeams
+          : signInWithPopup
+        signInWithWindow(ssoLoginUrl(config))
           .then(callback => {
             setState({ status: 'loading', homeserverUrl: config.homeserverUrl })
             return signInWith(config, callback, null)

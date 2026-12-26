@@ -1,7 +1,26 @@
-import { app } from '@microsoft/teams-js'
+import { app, authentication } from '@microsoft/teams-js'
+
+export async function startInTeams(): Promise<void> {
+  await app.initialize()
+}
 
 export async function fetchSubPageId(): Promise<string | null> {
   await app.initialize()
   const context = await app.getContext()
   return context.page.subPageId ?? null
+}
+
+export async function openSignInWindow(url: string): Promise<string> {
+  await app.initialize()
+  return await authentication.authenticate({ url, width: 520, height: 680 })
+}
+
+export async function answerSignIn(callbackUrl: string): Promise<void> {
+  await app.initialize()
+  authentication.notifySuccess(callbackUrl)
+}
+
+export async function refuseSignIn(reason: string): Promise<void> {
+  await app.initialize()
+  authentication.notifyFailure(reason)
 }

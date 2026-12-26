@@ -1,7 +1,12 @@
 /** @jest-environment jsdom */
 import * as TeamsJsHost from '@/adapters/teams/TeamsJsHost'
 
-import { isTeamsTab, startTeamsTab, TEAMS_TIMEOUT_MS } from './teamsTab'
+import {
+  isHosted,
+  isTeamsTab,
+  startTeamsTab,
+  TEAMS_TIMEOUT_MS
+} from './teamsTab'
 
 jest.mock('@/adapters/teams/TeamsJsHost', () => ({
   fetchSubPageId: jest.fn()
@@ -107,6 +112,20 @@ describe('the tab of Twake Chat in Microsoft Teams', () => {
 
     expect(isTeamsTab()).toBe(true)
     expect(shownPath()).toBe('/')
+  })
+})
+
+describe('a page that no sign-in may navigate', () => {
+  it('is the tab and every page Twake Space frames, never the client alone', async () => {
+    await open('/')
+    expect(isHosted()).toBe(false)
+
+    await open('/embed/rooms/!a%3Ahs.test')
+    expect(isHosted()).toBe(true)
+
+    frame()
+    await open('/?teams')
+    expect(isHosted()).toBe(true)
   })
 })
 

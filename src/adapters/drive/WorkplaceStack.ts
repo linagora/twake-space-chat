@@ -29,14 +29,21 @@ export class WorkplaceStack {
   readonly #template: string
   readonly #sso: DriveSso
   readonly #fallbackLocalpart: string
+  readonly #startLogin: () => Promise<void>
   #sdk: Sdk | null = null
   #login: Promise<void> | null = null
   #refused = { token: null as string | null }
 
-  constructor(template: string, sso: DriveSso, fallbackLocalpart: string) {
+  constructor(
+    template: string,
+    sso: DriveSso,
+    fallbackLocalpart: string,
+    startLogin: () => Promise<void> = () => sso.startLoginSilently()
+  ) {
     this.#template = template
     this.#sso = sso
     this.#fallbackLocalpart = fallbackLocalpart
+    this.#startLogin = startLogin
   }
 
   isSignedIn(): boolean {
@@ -44,7 +51,7 @@ export class WorkplaceStack {
   }
 
   async signIn(): Promise<void> {
-    await this.#sso.startLoginSilently()
+    await this.#startLogin()
     await this.sdk()
   }
 
