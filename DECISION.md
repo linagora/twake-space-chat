@@ -4225,3 +4225,17 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **« Search older »** also reads the threads of the pages it loads: the SDK drops their replies.
 - **Limits**: Synapse finds whole words, with English rules; a long thread is read on one page.
 - `src/application/useCases/searchAll.ts`, `searchSources.ts`, `src/adapters/matrix/MatrixServerSearch.ts`.
+
+## D967. Chat runs in a tab of Microsoft Teams (asked for twake-teams-connect, 2026-12-26; completes D39, amends D892)
+
+[The request](https://github.com/linagora/twake-teams-connect/blob/c63165c2/docs/twake-chat-client-changes.md): the whole app in the tab of a Teams app, for the people who stay on Teams.
+
+- **Off by default**: `TEAMS_TAB_ENABLED` lets the three hosts of Teams frame every page. Without it, no header and no behaviour changes.
+- **Marker**: the tab is `/?teams` in a page that a host holds (a frame, or the `nativeInterface` of a web view), never under `/embed/`. TeamsJS loads there and in the sign-in window alone; the start waits 5 s at most for it. `isTeamsTab` is that tab, `isHosted` any page no sign-in may navigate.
+- **Sign-in**: on a click, in the window Teams opens. `/embed/teams-start` goes only to the homeserver or `SSO_URL`; `/embed/teams-callback` hands its address to the tab (`notifySuccess`), which checks the `state` it made. The hidden frame and our own popup failed in Teams on the web (2026-12-15).
+- **Twake SSO**: never asked at start. In the tab alone, an action of the stack (Drive, Scribe, Mail) opens that window, against D892.
+- **Notifications**: those of Teams, by the pusher `TEAMS_NOTIFICATION_SERVICE_URL` gives. No browser permission, no web push.
+- **Matrix spec** (D418): `m.login.sso`, `m.login.token`, an OpenID token, an `http` pusher; no custom field.
+- **Risk**: Microsoft advises against a token in `notifySuccess`: another Teams app with the host of Chat in its `validDomains` could open the window and read the login token. The tenant admin approves the apps (`docs/deploy.md`).
+- **Left out**: an account added by SSO and the SSO confirmation of a sensitive action still open our own popup.
+- `src/app/teamsTab.ts`, `teamsWindow.ts`, `teamsPairing.ts`, `src/adapters/teams/`; e2e `teams-tab.e2e.ts`.

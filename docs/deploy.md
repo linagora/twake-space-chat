@@ -54,6 +54,8 @@ Content-Security-Policy. All are optional.
 | `SCRIBE_ENABLED` | on | `false` turns the Scribe (AI) off, with the stack of the workplace (`TWAKE_DRIVE_URL` and the Twake SSO, D855). Off, the Drive picker and the Mail composer of that stack stay, without the Scribe. On, when the well-known also says `"app.twake.chat": { "scribe_plans": true }`, the Scribe needs `GET /features` of the side service to answer `{ "scribe": true }` for the user (the plan on SaaS). The start waits 3 s at most for it; an error or no answer keeps the Scribe off until the next start. Without `scribe_plans`, Chat asks nothing: set it only where the side service serves `/features` |
 | `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (served by twake-harness) do. Without it, only the questions of the assistant get buttons |
 | `RELEASE_NOTES_ROOM` | none | The Release notes room of the deployment, by id (`!id:server`) or address (`#name:server`). « Reload » of the « new version » dialog opens it, joined through the server of the id; a user not in it sees its preview with « Join » (D581). Inside Twake Space, or without it, « Reload » reloads the page. Dev: `!jeiFXZzLWIJuPkhYVl:space.twake-dev.lin-saas.com`, ng: `!lyAVTXjCqbvxdiukxh:linagora.com` |
+| `TEAMS_TAB_ENABLED` | off | `true` lets Microsoft Teams show the whole app in the tab of a Teams app whose content URL is `https://<chat>/?teams` (D967): `https://teams.microsoft.com`, `https://*.teams.microsoft.com` and `https://*.cloud.microsoft` may then frame every page. The tab signs in through a window Teams opens (« What the homeserver must accept »). Only the tab and that window load TeamsJS, which reads the list of Microsoft's hosts on `https://res.cdn.office.net` |
+| `TEAMS_NOTIFICATION_SERVICE_URL` | none | With `TEAMS_TAB_ENABLED`, the service that shows the messages as activity notifications of Teams. The tab sends it a token of Teams and a Matrix OpenID token (`POST {url}/pairings`), and sets the pusher it answers on the homeserver. It must allow the origin of Chat (CORS). Without it, the tab gives no notification: it never asks the browser for them |
 | `CSP_FRAME_SRC` | none | The origins a frame goes through besides the ones Chat already names, space separated, on every page. Inside Twake Space (D39), for the hidden frame of the sign-in: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL`. With Twake Drive, the `redirect_uri` of the stack's OIDC (`https://oauthcallback.mycozy.cloud` in production), which its frames pass through when the stack has no session. The origin of the `baseUrl` of `app.twake.chat.meet` of the well-known (a path is dropped), for the frame of the call to draw (D657; `Permissions-Policy` already opens the camera, the microphone and the screen) |
 | `REMOVE_CHAT_FLUTTER` | on | `false` answers 404 for `/web/flutter_service_worker.js` and `/web/push_sw.js`, the workers that retire the Flutter client (D961): set it while the Flutter client still serves on the same host. A 404 to the update check leaves the Flutter worker installed |
 | `CSP_CONNECT_SRC` | none | `http:` origins the browser may call besides the homeserver, analytics and proxy, space separated (dev); every `https:`/`wss:` origin is already allowed (D385) |
@@ -70,7 +72,8 @@ environment, then `config.json`, then the defaults above.
 ## What the homeserver must accept
 
 - **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`
-  (and `/embed/callback` inside Twake Space). List those two URLs in
+  (and `/embed/callback` inside Twake Space, `/embed/teams-callback` in the
+  tab of Teams). List those URLs in
   `sso.client_whitelist`, never the host alone: an account added from the
   menu comes back on `/accounts/callback`, where Synapse must show its
   « Continue to your account » page, or a server added by the user could
@@ -83,11 +86,18 @@ environment, then `config.json`, then the defaults above.
   provider on one registrable domain (ADR 010), so that the cookie of the
   identity provider reaches the hidden frame; `SSO_URL` set to that
   provider, so that the CSP of `/embed/` lets the hidden frame reach it.
+- **In the tab of Teams** (D967): the window hands the login token to the tab
+  through Teams. Another Teams app that names the host of Chat in its
+  `validDomains` could open the same window and get that token, so let the
+  tenant admin approve every app, the custom ones too. Left out of
+  `sso.client_whitelist`, `/embed/teams-callback` makes Synapse show its
+  « Continue to your account » page each time.
 - **CORS**: Synapse allows any origin by default.
 - **Content-Security-Policy**: `connect-src` allows every `https:` and
   `wss:` origin, since an account may be on any homeserver (D385), plus the
   `http:` origins of the homeserver, `ANALYTICS_URL`, `TWAKE_PROXY_URL` and
-  `CSP_CONNECT_SRC` (dev). Only `/embed/` may be framed, by Twake Space.
+  `CSP_CONNECT_SRC` (dev). Only `/embed/` may be framed, by Twake Space;
+  `TEAMS_TAB_ENABLED` lets Teams frame every page.
   The app also ignores a service of the well-known, or `ANALYTICS_URL`,
   `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL`, that is not `https:`
   (`http:` is kept on `localhost` and `127.0.0.1` for dev), so the access token

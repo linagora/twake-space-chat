@@ -27,6 +27,8 @@ declare global {
     SCRIBE_ENABLED?: string
     ASSISTANT_CREATOR_USER_ID?: string
     RELEASE_NOTES_ROOM?: string
+    TEAMS_TAB_ENABLED?: string
+    TEAMS_NOTIFICATION_SERVICE_URL?: string
     twakeChatConfigRequest?: Promise<Response>
   }
 }
@@ -50,6 +52,7 @@ export interface AppConfig {
   sentry: SentryConfig | null
   supportUrl: string | null
   assistantCreatorId: string | null
+  teamsNotificationServiceUrl: string | null
 }
 
 export interface SentryConfig {
@@ -125,6 +128,10 @@ function readSameOriginPath(value: string | undefined): string | null {
   return /^\/(?![/\\])/.test(path) ? path : null
 }
 
+export function isTeamsTabEnabled(source: Window): boolean {
+  return source.TEAMS_TAB_ENABLED?.trim() === 'true'
+}
+
 export function readConfig(
   source: Window = window,
   clientConfig: ClientConfig = parseClientConfig(null)
@@ -158,6 +165,9 @@ export function readConfig(
     sentry: readSentry(source),
     assistantCreatorId: readAssistantCreatorId(
       source.ASSISTANT_CREATOR_USER_ID
+    ),
+    teamsNotificationServiceUrl: readServiceUrl(
+      source.TEAMS_NOTIFICATION_SERVICE_URL
     ),
     webPush:
       clientConfig.webPushEnabled && clientConfig.vapidPublicKey
