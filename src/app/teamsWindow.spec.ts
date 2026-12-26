@@ -110,6 +110,14 @@ describe('the start page of the window Teams opens', () => {
     expect(replacePage).not.toHaveBeenCalled()
     expect(host.refuseSignIn).toHaveBeenCalledWith('sign-in-rejected')
   })
+
+  it('tells the tab why it failed, and shows no chat in the window', async () => {
+    jest.mocked(loadConfig).mockRejectedValue(new Error('config_timeout'))
+
+    expect(await show(startPage(HOMESERVER_SSO))).toBe(true)
+    expect(host.refuseSignIn).toHaveBeenCalledWith('config_timeout')
+    expect(replacePage).not.toHaveBeenCalled()
+  })
 })
 
 describe('the callback page of the window Teams opens', () => {
@@ -127,9 +135,7 @@ describe('the callback page of the window Teams opens', () => {
 
 describe('the same pages anywhere else', () => {
   it('lead to the chat outside Teams', async () => {
-    const noHost = new Error('No Parent window found.')
-    host.startInTeams.mockRejectedValue(noHost)
-    host.answerSignIn.mockRejectedValue(noHost)
+    host.startInTeams.mockRejectedValue(new Error('No Parent window found.'))
 
     expect(await show(startPage(HOMESERVER_SSO))).toBe(true)
     expect(await show('/embed/teams-callback?state=teams-1')).toBe(true)
