@@ -25,17 +25,19 @@ import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
+import { isTeamsTab, startTeamsTab } from './teamsTab'
 import { TextScale } from './textScale'
 import { ACCESSIBLE_THEME, withThemeOptions } from './theme'
 import { connectChatOverlay, connectTwakeSpace } from './twakeSpace'
 
 if (relayEmbedCallback()) await new Promise(() => undefined)
+await startTeamsTab()
 followSystemByDefault()
 const sentryChunk = readSentry(window)
   ? import('@/adapters/sentry/SentryReporting')
   : null
 sentryChunk?.catch(() => undefined)
-connectTwakeSpace()
+if (!isTeamsTab()) connectTwakeSpace()
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
 const overlay = isSpaceEmbed() ? connectChatOverlay() : null
 const theme =
