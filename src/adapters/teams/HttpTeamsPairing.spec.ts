@@ -1,6 +1,6 @@
 import { answer } from '@/test/http'
 
-import { HttpTeamsPairing } from './HttpTeamsPairing'
+import { endTeamsPairing, HttpTeamsPairing } from './HttpTeamsPairing'
 
 const realFetch = global.fetch
 const fetchMock = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
@@ -62,5 +62,28 @@ describe('HttpTeamsPairing', () => {
     fetchMock.mockResolvedValue(answer(201, body))
 
     await expect(pairing.pair()).rejects.toThrow('teams_pairing_unreadable')
+  })
+})
+
+describe('endTeamsPairing', () => {
+  it('names the pairing by its key, in a request that outlives the page', async () => {
+    fetchMock.mockResolvedValue(answer(204))
+
+    await endTeamsPairing('https://teams.test', 'random')
+
+    expect(fetchMock).toHaveBeenCalledWith('https://teams.test/pairings', {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pushkey: 'random' }),
+      keepalive: true
+    })
+  })
+
+  it('fails when the service does not end it', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 503 }))
+
+    await expect(
+      endTeamsPairing('https://teams.test', 'random')
+    ).rejects.toThrow('teams_unpairing_503')
   })
 })

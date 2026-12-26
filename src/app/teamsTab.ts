@@ -91,3 +91,15 @@ export async function pairWithTeams(
     console.warn('[teams] not paired: the next start tries again', error)
   }
 }
+
+export async function unpairFromTeams(
+  ...account: Parameters<typeof TeamsPairing.unpairAccount>
+): Promise<void> {
+  if (!isTeamsTab()) return
+  try {
+    const { unpairAccount } = await import('./teamsPairing')
+    await unpairAccount(...account)
+  } catch (error) {
+    console.warn('[teams] the service keeps the pairing', error)
+  }
+}

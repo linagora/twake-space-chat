@@ -10,7 +10,6 @@ import {
 import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { clearContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
-import { clearTeamsPusher } from '@/adapters/browser/teamsTabStorage'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   discoverLogin,
@@ -103,7 +102,8 @@ import {
   isTeamsTab,
   isTeamsWindowClosed,
   pairWithTeams,
-  signInWithTeams
+  signInWithTeams,
+  unpairFromTeams
 } from './teamsTab'
 import { clearThumbnailCache } from './thumbnailCache'
 import {
@@ -235,6 +235,7 @@ function localpartOf(userId: string): string {
 }
 
 async function forgetAccount(
+  config: AppConfig,
   credentials: AccountOf,
   keepDevice: boolean
 ): Promise<void> {
@@ -242,12 +243,16 @@ async function forgetAccount(
   if (!keepDevice) forgetDeviceId(localStorage, credentials)
   clearRoomListCache(localStorage, credentials.userId)
   clearContactNamesCache(localStorage, credentials.userId)
-  clearTeamsPusher(credentials.userId)
+  // The end of an account never waits for the notification service
+  void unpairFromTeams(config, credentials.userId)
   clearDrafts(sessionStorage, credentials.userId)
   await clearThumbnailCache(credentials.userId)
 }
 
-async function endAccount(account: AccountOf): Promise<void> {
+async function endAccount(
+  config: AppConfig,
+  account: AccountOf
+): Promise<void> {
   leaving.add(account.userId)
   const stop = stops.get(account.userId)
   stops.delete(account.userId)
@@ -257,7 +262,7 @@ async function endAccount(account: AccountOf): Promise<void> {
   } catch {
     // The session ends here whatever the server says
   }
-  await forgetAccount(account, false)
+  await forgetAccount(config, account, false)
 }
 
 function readyState(
@@ -290,7 +295,7 @@ async function runEffects(
       case 'silent-sign-in':
         break
       case 'forget-account':
-        await forgetAccount(credentials, effect.keepDevice)
+        await forgetAccount(config, credentials, effect.keepDevice)
         break
       case 'drop-account':
         dropAccount(credentials.userId, effect.reason)
@@ -671,7 +676,7 @@ async function startOwnedAccount(
       const { abandonDevice } = await import('@/adapters/matrix/rekeyDevice')
       await abandonDevice(sessionVault, credentials)
     }
-    await forgetAccount(credentials, false)
+    await forgetAccount(config, credentials, false)
     if (!isOnly) return null
     signInAgain(config, credentials)
     return 'redirected'
@@ -1074,7 +1079,7 @@ export function SessionProvider({
           account => account.userId === ready?.activeUserId
         )
         if (!active) return
-        await endAccount(active)
+        await endAccount(config, active)
         if (accounts.length > 1) {
           window.history.replaceState(null, '', '/')
           dropAccount(active.userId, 'signed-out')
@@ -1088,7 +1093,7 @@ export function SessionProvider({
       },
       signOutAll: async () => {
         for (const account of accounts) {
-          await endAccount(account)
+          await endAccount(config, account)
         }
         await signedOutLast({ homeserverUrl: '', userId: '' })
       },
@@ -1165,7 +1170,7 @@ export function SessionProvider({
       removeSupervisedAccount: async userId => {
         const bot = accounts.find(account => account.userId === userId)
         if (!bot?.isSupervised) return
-        await endAccount(bot)
+        await endAccount(config, bot)
         dropAccount(userId, 'signed-out')
       },
       signInTwakeSso: async () => {

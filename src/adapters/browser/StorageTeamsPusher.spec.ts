@@ -1,6 +1,5 @@
 /** @jest-environment jsdom */
 import { StorageTeamsPusher } from './StorageTeamsPusher'
-import { clearTeamsPusher } from './teamsTabStorage'
 
 const KEY = { appId: 'teams.activity', pushkey: 'random' }
 
@@ -26,9 +25,10 @@ describe('StorageTeamsPusher', () => {
   )
 
   it('forgets at sign-out', () => {
-    new StorageTeamsPusher('alice').write(KEY)
-    clearTeamsPusher('alice')
+    const kept = new StorageTeamsPusher('alice')
+    kept.write(KEY)
+    kept.clear()
 
-    expect(new StorageTeamsPusher('alice').read()).toBe(null)
+    expect(kept.read()).toBe(null)
   })
 })

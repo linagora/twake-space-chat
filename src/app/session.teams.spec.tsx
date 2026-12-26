@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { type AppConfig } from './config'
 import { type SharedSessionEvent } from './matrixWorker'
@@ -20,6 +21,7 @@ const reloads = jest.fn()
 const navigations = jest.fn()
 const windows = jest.fn<Promise<URL>, [(redirectUrl: string) => string]>()
 const pairings = jest.fn()
+const unpairings = jest.fn()
 
 jest.mock('./teamsTab', () => ({
   ...jest.requireActual<object>('./teamsTab'),
@@ -30,6 +32,10 @@ jest.mock('./teamsTab', () => ({
   pairWithTeams: (_config: unknown, { userId }: MatrixCredentials) => {
     pairings(userId)
     return Promise.resolve()
+  },
+  unpairFromTeams: (_config: unknown, userId: string) => {
+    unpairings(userId)
+    return new Promise(() => undefined)
   }
 }))
 jest.mock('./sharedSession', () => ({
@@ -195,5 +201,13 @@ describe('the session of the tab of Teams', () => {
 
     expect(reloads).toHaveBeenCalledTimes(1)
     expect(navigations).not.toHaveBeenCalled()
+  })
+
+  it('ends the pairing at sign-out, and never waits for the service', async () => {
+    await openTab([ALICE])
+    await inAct(() => session().signOut())
+
+    expect(unpairings).toHaveBeenCalledWith(ALICE.userId)
+    expect(sessionStorage.getItem(STORAGE_KEYS.noAutoSignIn)).toBe('1')
   })
 })

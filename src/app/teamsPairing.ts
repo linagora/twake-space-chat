@@ -1,6 +1,9 @@
 import { StorageTeamsPusher } from '@/adapters/browser/StorageTeamsPusher'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
-import { HttpTeamsPairing } from '@/adapters/teams/HttpTeamsPairing'
+import {
+  endTeamsPairing,
+  HttpTeamsPairing
+} from '@/adapters/teams/HttpTeamsPairing'
 import { fetchTeamsToken } from '@/adapters/teams/TeamsJsHost'
 import { makePairTeamsTab } from '@/application/useCases/pairTeamsTab'
 
@@ -23,4 +26,14 @@ export async function pairAccount(
     pusher: pushPusher
   })
   await pairTeamsTab(document.documentElement.lang)
+}
+
+export async function unpairAccount(
+  { teamsNotificationServiceUrl: serviceUrl }: AppConfig,
+  userId: string
+): Promise<void> {
+  const kept = new StorageTeamsPusher(userId)
+  const key = kept.read()
+  kept.clear()
+  if (serviceUrl && key) await endTeamsPairing(serviceUrl, key.pushkey)
 }
