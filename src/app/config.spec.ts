@@ -282,6 +282,18 @@ describe('readConfig', () => {
     expect(serviceOf('http://teams.test')).toBe(null)
   })
 
+  it('asks that service for the homeserver only when no setting names one', () => {
+    const askedOf = (source: Partial<Window>, file: unknown): string | null =>
+      readConfig(source as Window, parseClientConfig(file)).homeserverServiceUrl
+    const service = { TEAMS_NOTIFICATION_SERVICE_URL: 'https://teams.test' }
+    const homeserver = 'https://hs.test'
+
+    expect(askedOf(service, {})).toBe('https://teams.test')
+    expect(askedOf({ ...service, HOMESERVER_URL: homeserver }, {})).toBe(null)
+    expect(askedOf(service, { homeserver })).toBe(null)
+    expect(askedOf({}, {})).toBe(null)
+  })
+
   it('reads the creator of the platform as a Matrix user id', () => {
     expect(readConfig({} as Window).assistantCreatorId).toBe(null)
     expect(

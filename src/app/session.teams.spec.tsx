@@ -27,8 +27,10 @@ jest.mock('./teamsTab', () => ({
   ...jest.requireActual<object>('./teamsTab'),
   isTeamsTab: () => true,
   isHosted: () => true,
-  signInWithTeams: (ssoLoginUrl: (redirectUrl: string) => string) =>
-    windows(ssoLoginUrl),
+  signInWithTeams: (
+    _config: unknown,
+    ssoLoginUrl: (redirectUrl: string) => string
+  ) => windows(ssoLoginUrl),
   pairWithTeams: (_config: unknown, { userId }: MatrixCredentials) => {
     pairings(userId)
     return Promise.resolve()

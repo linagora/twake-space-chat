@@ -233,6 +233,7 @@ export const STORAGE_KEYS = {
   twakeSsoTried: 'twake-chat.twake-sso-tried',
   teamsTab: 'twake-chat.teams-tab',
   teamsPusher: 'twake-chat.teams-pusher:',
+  teamsHomeserver: 'twake-chat.teams-homeserver:',
   notifications: 'twake-chat.notifications',
   notificationPromptSnoozed: 'twake-chat.notification-prompt-snoozed',
   openRoom: 'twake-chat.open-room',

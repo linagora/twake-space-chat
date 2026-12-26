@@ -25,7 +25,12 @@ import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
-import { isTeamsTab, relayTeamsWindow, startTeamsTab } from './teamsTab'
+import {
+  isTeamsTab,
+  relayTeamsWindow,
+  startTeamsTab,
+  withTeamsTenant
+} from './teamsTab'
 import { TextScale } from './textScale'
 import { ACCESSIBLE_THEME, withThemeOptions } from './theme'
 import { connectChatOverlay, connectTwakeSpace } from './twakeSpace'
@@ -120,18 +125,23 @@ async function startApp(page: HTMLElement, config: AppConfig): Promise<void> {
   )
 }
 
+async function loadSettings(): Promise<AppConfig> {
+  try {
+    return await withTeamsTenant(await loadConfig())
+  } catch (error) {
+    console.warn('The settings of the page did not answer', error)
+    throw error
+  }
+}
+
 async function boot(page: HTMLElement): Promise<void> {
   let config: AppConfig
   try {
-    config = await loadConfig()
-  } catch (error) {
-    console.warn('config.json did not answer', (error as Error).name)
+    config = await loadSettings()
+  } catch {
     const failed = createRoot(page)
     const retry = async (): Promise<void> => {
-      const answered = await loadConfig().catch((retryError: unknown) => {
-        console.warn('config.json did not answer', (retryError as Error).name)
-        throw retryError
-      })
+      const answered = await loadSettings()
       failed.unmount()
       await startApp(page, answered)
     }

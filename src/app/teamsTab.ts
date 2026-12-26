@@ -3,7 +3,7 @@ import {
   markTeamsTab
 } from '@/adapters/browser/teamsTabStorage'
 
-import { isTeamsTabEnabled } from './config'
+import { type AppConfig, isTeamsTabEnabled } from './config'
 import { withTimeout } from './deadWorker'
 import { isEmbedded } from './embedSignIn'
 import type * as TeamsPairing from './teamsPairing'
@@ -25,6 +25,12 @@ export function isTeamsTab(): boolean {
 // The page of another application: no sign-in may navigate it
 export function isHosted(): boolean {
   return isEmbedded() || isTeamsTab()
+}
+
+export function teamsCallback(state: string): string {
+  const url = new URL('/embed/teams-callback', window.location.origin)
+  url.searchParams.set('state', state)
+  return url.href
 }
 
 async function fetchRoomPath(): Promise<string | null> {
@@ -52,6 +58,13 @@ export async function startTeamsTab(): Promise<void> {
   window.history.replaceState(null, '', url)
 }
 
+export async function withTeamsTenant(config: AppConfig): Promise<AppConfig> {
+  const serviceUrl = config.homeserverServiceUrl
+  if (serviceUrl === null || !isTeamsTab()) return config
+  const { findTeamsTenant } = await import('./teamsTenant')
+  return await findTeamsTenant(config, serviceUrl)
+}
+
 export async function relayTeamsWindow(): Promise<boolean> {
   const state = new URLSearchParams(window.location.search).get('state')
   if (!isTeamsTabEnabled(window) || !state?.startsWith(TEAMS_STATE_PREFIX)) {
@@ -66,14 +79,21 @@ export async function signInInTeamsWindow(
   authorize: (state: string) => Promise<string> | string
 ): Promise<URL> {
   const { openTeamsWindow } = await import('./teamsWindow')
-  return await openTeamsWindow(authorize)
+  return await openTeamsWindow(async state => ({ to: await authorize(state) }))
 }
 
-export function signInWithTeams(
+export async function signInWithTeams(
+  config: AppConfig,
   ssoLoginUrl: (redirectUrl: string) => string
 ): Promise<URL> {
-  const callback = `${window.location.origin}/embed/teams-callback`
-  return signInInTeamsWindow(state => ssoLoginUrl(`${callback}?state=${state}`))
+  const serviceUrl = config.homeserverServiceUrl
+  if (serviceUrl === null) {
+    return await signInInTeamsWindow(state => ssoLoginUrl(teamsCallback(state)))
+  }
+  const { fetchSignInCode } = await import('./teamsTenant')
+  const code = await fetchSignInCode(config, serviceUrl)
+  const { openTeamsWindow } = await import('./teamsWindow')
+  return await openTeamsWindow(() => ({ code }))
 }
 
 export function isTeamsWindowClosed(error: unknown): boolean {

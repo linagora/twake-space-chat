@@ -4218,3 +4218,13 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **Risk**: Microsoft advises against a token in `notifySuccess`: another Teams app with the host of Chat in its `validDomains` could open the window and read the login token. With `TEAMS_APP_IDS` the window answers the listed apps alone; without it, the tenant admin who approves the apps is the only guard (`docs/deploy.md`).
 - **Left out**: an account added by SSO and the SSO confirmation of a sensitive action still open our own popup.
 - `src/app/teamsTab.ts`, `teamsWindow.ts`, `teamsPairing.ts`, `src/adapters/teams/`; e2e `teams-tab.e2e.ts`.
+
+## D968. The tab of Teams finds its homeserver by the tenant (asked for twake-teams-connect, 2026-12-27; completes D967)
+
+[The spec](https://github.com/linagora/twake-teams-connect/issues/495): an app of the Teams store opens one address for every tenant, and each tenant has its homeserver.
+
+- **When**: neither `HOMESERVER_URL` nor `config.json` names a homeserver, and `TEAMS_NOTIFICATION_SERVICE_URL` is set. Any other deployment keeps D967.
+- **Homeserver**: the tab gives the service a token of Teams (`POST /homeserver`), and keeps the answer for a start without the service. `SSO_IDP_ID` is left out: the homeserver shows the sign-in it offers.
+- **Sign-in window**: it takes the code the service gave the tab, never an address: anyone can open that page with an address of their choice.
+- **Matrix spec** (D418): `m.login.sso`, `m.login.token`; no custom field.
+- `src/app/teamsTenant.ts`, `src/adapters/teams/HttpTeamsTenants.ts`.

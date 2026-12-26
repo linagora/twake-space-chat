@@ -1058,10 +1058,10 @@ export function SessionProvider({
           redirectToSso(config)
           return
         }
-        const signInWithWindow = isTeamsTab()
-          ? signInWithTeams
-          : signInWithPopup
-        signInWithWindow(ssoLoginUrl(config))
+        const answer = isTeamsTab()
+          ? signInWithTeams(config, ssoLoginUrl(config))
+          : signInWithPopup(ssoLoginUrl(config))
+        answer
           .then(callback => {
             setState({ status: 'loading', homeserverUrl: config.homeserverUrl })
             return signInWith(config, callback, null)

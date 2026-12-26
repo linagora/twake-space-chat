@@ -33,7 +33,7 @@ Content-Security-Policy. All are optional.
 
 | Variable | Default | What |
 |---|---|---|
-| `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit |
+| `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit. For the tab of Teams alone, a deployment may name none (« One address for several Teams tenants ») |
 | `SSO_IDP_ID` | none | Identity provider of the SSO of Synapse; unset, its only one |
 | `ANALYTICS_URL` | `/activity` of the side service of the well-known (D405) | Where the events go (`POST {url}/events`, `docs/analytics.md`); the side service publishes them to the user activity bridge (D404). Without it and without the side service, no analytics is sent (the bar is still shown with `SENTRY_DSN`, for the error reports) |
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15), and its origin may frame `/embed/` (D39); without it, Chat runs alone |
@@ -70,6 +70,18 @@ the Flutter client: the app reads its `homeserver` when `HOMESERVER_URL` is
 not set, and the Content-Security-Policy follows it. The order is the
 environment, then `config.json`, then the defaults above.
 
+### One address for several Teams tenants
+
+An app of the Teams store opens the same address for every tenant, and each
+tenant has its homeserver (D968). Leave `HOMESERVER_URL` unset, and mount a
+`config.json` without `homeserver`: the one of the image names one. With
+`TEAMS_TAB_ENABLED` and `TEAMS_NOTIFICATION_SERVICE_URL`, the tab then gives
+that service a token of Teams and gets the homeserver of the tenant
+(`POST {url}/homeserver`). `SSO_IDP_ID` is left out: the sign-in window shows
+what this homeserver offers. When the service does not answer, the tab opens
+on the homeserver of its last start. Outside Teams, this address opens on the
+default homeserver.
+
 ## What the homeserver must accept
 
 - **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`
@@ -94,7 +106,8 @@ environment, then `config.json`, then the defaults above.
   Without it, the tenant admin who approves every app, the custom ones too,
   is the only guard. Left out of
   `sso.client_whitelist`, `/embed/teams-callback` makes Synapse show its
-  « Continue to your account » page each time. Teams on the web has two
+  « Continue to your account » page each time. With one address for several
+  tenants, the homeserver of each tenant lists it. Teams on the web has two
   addresses, `teams.microsoft.com` and `teams.cloud.microsoft`, and the
   browser keeps the storage of the tab apart for each (seen in Chrome,
   2026-12-27): a user signs in once at each.

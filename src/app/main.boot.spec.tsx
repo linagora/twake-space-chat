@@ -32,7 +32,8 @@ let mockTeamsPage: 'tab' | 'sign-in window' | null = null
 jest.mock('./teamsTab', () => ({
   startTeamsTab: () => Promise.resolve(),
   isTeamsTab: () => mockTeamsPage === 'tab',
-  relayTeamsWindow: () => Promise.resolve(mockTeamsPage === 'sign-in window')
+  relayTeamsWindow: () => Promise.resolve(mockTeamsPage === 'sign-in window'),
+  withTeamsTenant: (config: object) => Promise.resolve(config)
 }))
 jest.mock('./session', () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => children

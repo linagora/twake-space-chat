@@ -2,6 +2,7 @@ import { type ClientConfig, parseClientConfig } from '@/domain/clientConfig'
 import { DEFAULT_PUSH_APP_ID } from '@/domain/extensions'
 import { parseMatrixUserId } from '@/domain/roomManagement'
 import { isServiceUrl } from '@/domain/serviceUrl'
+import { type TeamsTenant } from '@/domain/teamsTenant'
 import { type WebPushConfig } from '@/domain/webPush'
 
 declare global {
@@ -54,6 +55,9 @@ export interface AppConfig {
   supportUrl: string | null
   assistantCreatorId: string | null
   teamsNotificationServiceUrl: string | null
+  // Where the tab of Teams asks for its homeserver, when no setting names one
+  homeserverServiceUrl: string | null
+  teamsTenant: TeamsTenant | null
 }
 
 export interface SentryConfig {
@@ -142,12 +146,13 @@ export function readConfig(
   clientConfig: ClientConfig = parseClientConfig(null)
 ): AppConfig {
   const ssoUrl = readServiceUrl(source.SSO_URL)
+  const namedHomeserver = source.HOMESERVER_URL ?? clientConfig.homeserverUrl
+  const teamsServiceUrl = readServiceUrl(source.TEAMS_NOTIFICATION_SERVICE_URL)
   return {
-    homeserverUrl: (
-      source.HOMESERVER_URL ??
-      clientConfig.homeserverUrl ??
-      DEFAULT_HOMESERVER_URL
-    ).replace(/\/+$/, ''),
+    homeserverUrl: (namedHomeserver ?? DEFAULT_HOMESERVER_URL).replace(
+      /\/+$/,
+      ''
+    ),
     ssoIdpId: source.SSO_IDP_ID,
     analyticsUrl: readServiceUrl(source.ANALYTICS_URL),
     supportUrl: readHttpsUrl(clientConfig.supportUrl ?? undefined),
@@ -171,9 +176,9 @@ export function readConfig(
     assistantCreatorId: readAssistantCreatorId(
       source.ASSISTANT_CREATOR_USER_ID
     ),
-    teamsNotificationServiceUrl: readServiceUrl(
-      source.TEAMS_NOTIFICATION_SERVICE_URL
-    ),
+    teamsNotificationServiceUrl: teamsServiceUrl,
+    homeserverServiceUrl: namedHomeserver === null ? teamsServiceUrl : null,
+    teamsTenant: null,
     webPush:
       clientConfig.webPushEnabled && clientConfig.vapidPublicKey
         ? {
