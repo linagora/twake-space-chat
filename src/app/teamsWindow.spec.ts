@@ -55,17 +55,17 @@ describe('the app that opens the window', () => {
   const CALLBACK = '/embed/teams-callback?state=teams-1&loginToken=t'
 
   it.each([startPage(HOMESERVER_SSO), CALLBACK])(
-    'gets nothing when it is not ours, %s',
+    'gets its own id and nothing else when it is not ours, %s',
     async path => {
-      const warn = jest.spyOn(console, 'warn').mockImplementation()
       window.TEAMS_APP_IDS = `${IN_MANIFEST} ${IN_CATALOG}`
       host.fetchAppId.mockResolvedValue(OF_ANOTHER_APP)
 
       expect(await show(path)).toBe(true)
-      expect(host.refuseSignIn).toHaveBeenCalledWith('sign-in-rejected')
+      expect(host.refuseSignIn).toHaveBeenCalledWith(
+        `teams-app-refused:${OF_ANOTHER_APP}`
+      )
       expect(host.answerSignIn).not.toHaveBeenCalled()
       expect(replacePage).not.toHaveBeenCalled()
-      expect(warn).toHaveBeenCalledWith(expect.any(String), OF_ANOTHER_APP)
     }
   )
 

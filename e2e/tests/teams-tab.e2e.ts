@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { type Fixtures, signIn } from './flows'
 import { createRoom, login } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -14,24 +14,37 @@ const SERVICE = 'https://teams-notifications.twake.test'
 const APP_ID = 'com.linagora.twake_teams_connect.activity'
 const TEAMS_PAGE = '/teams-e2e'
 
-// TeamsJS takes an answer from its own origin too, so this page can play Teams
-const teamsPage = (
-  roomId: string
-): string => `<!doctype html><html lang="en"><title>Teams</title>
+interface TeamsPage {
+  context: Record<string, string>
+  frame?: 'content' | 'authentication'
+  src?: string
+}
+
+// TeamsJS takes an answer from its own origin too, so this page can play Teams.
+// TeamsJS opens a sign-in window on https only: the page shows it in its frame
+const teamsPage = ({
+  context,
+  frame = 'content',
+  src = '/?teams'
+}: TeamsPage): string => `<!doctype html><html lang="en"><title>Teams</title>
 <script>
   const answers = {
-    initialize: ['content', 'web', JSON.stringify({ apiVersion: 4, supports: {} }), '2.60.0'],
-    getContext: [{ subEntityId: ${JSON.stringify(roomId)} }],
+    initialize: ['${frame}', 'web', JSON.stringify({ apiVersion: 4, supports: {} }), '2.60.0'],
+    getContext: [${JSON.stringify(context)}],
     'authentication.getAuthToken': [true, 'teams-token']
   }
   addEventListener('message', event => {
-    const { id, uuidAsString, func } = event.data ?? {}
-    if (event.origin !== location.origin || !answers[func]) return
+    const { id, uuidAsString, func, args } = event.data ?? {}
+    if (event.origin !== location.origin) return
+    if (func?.startsWith('authentication.authenticate.')) {
+      document.querySelector('output').textContent = args[0]
+    }
+    if (!answers[func]) return
     event.source.postMessage({ id, uuidAsString, args: answers[func] }, event.origin)
   })
 </script>
-<body style="margin:0"><main><h1>Teams</h1>
-<iframe title="Twake Chat" style="border:0;width:100vw;height:90vh" src="/?teams"></iframe></main></body></html>`
+<body style="margin:0"><main><h1>Teams</h1><output></output>
+<iframe title="Twake Chat" style="border:0;width:100vw;height:90vh" src="${src}"></iframe></main></body></html>`
 
 interface Pusher {
   app_id: string
@@ -60,6 +73,29 @@ async function removeTeamsPushers(token: string): Promise<void> {
   }
 }
 
+async function deployInTeams(
+  { browser }: Pick<Fixtures, 'browser'>,
+  { settings, page }: { settings: Record<string, string>; page: string }
+): Promise<void> {
+  const values = {
+    ...settings,
+    TEAMS_TAB_ENABLED: 'true',
+    TEAMS_NOTIFICATION_SERVICE_URL: SERVICE
+  }
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: Object.entries(values)
+        .map(([name, value]) => `window.${name} = '${value}'`)
+        .join('\n')
+    })
+  )
+  await browser.route(`**${TEAMS_PAGE}`, route =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: page })
+  )
+}
+
 test('a tab of Teams shows the whole chat on the room of the link, and pairs its notifications', async ({
   app,
   browser,
@@ -69,16 +105,12 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   const roomId = await createRoom(`Teams ${stamp}`, `from Teams ${stamp}`)
   const token = await login('alice')
   const pairings: unknown[] = []
-  await browser.route('**/.env.js', route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'text/javascript',
-      body: [
-        `window.HOMESERVER_URL = '${HOMESERVER}'`,
-        `window.TEAMS_TAB_ENABLED = 'true'`,
-        `window.TEAMS_NOTIFICATION_SERVICE_URL = '${SERVICE}'`
-      ].join('\n')
-    })
+  await deployInTeams(
+    { browser },
+    {
+      settings: { HOMESERVER_URL: HOMESERVER },
+      page: teamsPage({ context: { subEntityId: roomId } })
+    }
   )
   await browser.route(`${SERVICE}/pairings`, route => {
     pairings.push(JSON.parse(route.request.postData ?? '{}'))
@@ -92,13 +124,6 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
       }
     })
   })
-  await browser.route(`**${TEAMS_PAGE}`, route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'text/html',
-      body: teamsPage(roomId)
-    })
-  )
   await browser.addInitScript(() => {
     Object.defineProperty(Notification, 'permission', { get: () => 'default' })
   })
@@ -136,4 +161,33 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   } finally {
     await removeTeamsPushers(token)
   }
+})
+
+test('the sign-in window gives an app outside the list of the deployment nothing but the id of this app', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const signInPage = new URLSearchParams({
+    state: 'teams-e2e',
+    to: `${HOMESERVER}/_matrix/client/v3/login/sso/redirect`
+  })
+  await deployInTeams(
+    { browser },
+    {
+      settings: { HOMESERVER_URL: HOMESERVER, TEAMS_APP_IDS: 'e2e-our-app' },
+      page: teamsPage({
+        context: { appId: 'e2e-another-app' },
+        frame: 'authentication',
+        src: `/embed/teams-start?${String(signInPage)}`
+      })
+    }
+  )
+
+  await app.open(TEAMS_PAGE)
+
+  await expect(screen.getByRole('status')).toHaveText(
+    'teams-app-refused:e2e-another-app',
+    { timeout: 30_000 }
+  )
 })
