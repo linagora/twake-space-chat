@@ -31,7 +31,6 @@ import {
 import {
   forgetPersistentSession,
   STORE_KEY_UNREADABLE,
-  indexedDbSessionVault,
   readPersistentSessions,
   saveActiveSession,
   storePersistentSession
@@ -91,6 +90,7 @@ import {
   type SessionFlag,
   type SessionState
 } from './sessionMachine'
+import { vaultOf } from './sessionVault'
 import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
@@ -130,8 +130,6 @@ type AccountOf = Pick<
 >
 
 export { MAX_ACCOUNTS }
-
-const sessionVault = indexedDbSessionVault()
 
 export type { ReadyAccount } from './sessionMachine'
 
@@ -239,7 +237,7 @@ async function forgetAccount(
   credentials: AccountOf,
   keepDevice: boolean
 ): Promise<void> {
-  await forgetPersistentSession(sessionVault, credentials.userId)
+  await forgetPersistentSession(vaultOf(config), credentials.userId)
   if (!keepDevice) forgetDeviceId(localStorage, credentials)
   clearRoomListCache(localStorage, credentials.userId)
   clearContactNamesCache(localStorage, credentials.userId)
@@ -517,7 +515,8 @@ function listenToWorker(shared: SharedWorker, config: AppConfig): void {
   )
   shared.control.subscribeEvents((userId, event) => {
     if (event === 'started') {
-      void joinStartedElsewhere(config, userId)
+      // It may be the account of another tenant, in the tab of this one
+      if (!config.teamsTenant) void joinStartedElsewhere(config, userId)
       return
     }
     const account = workerAccounts.get(userId)
@@ -540,7 +539,7 @@ async function startAccountNow(
   let started = credentials
   if (shared) {
     started = await startInWorker(shared, config, credentials, services)
-    await storePersistentSession(sessionVault, started)
+    await storePersistentSession(vaultOf(config), started)
     saveDeviceId(localStorage, started)
     workerAccounts.set(started.userId, started)
     matrix = shared.servicesOf(started.userId)
@@ -567,7 +566,7 @@ async function startAccountNow(
     started.homeserverUrl,
     config.homeserverUrl
   )
-  const stored = (await readPersistentSessions(sessionVault)).accounts
+  const stored = (await readPersistentSessions(vaultOf(config))).accounts
   await twakeSsoAsked()
   await settleIntentSignIn(config)
   const hasWorkplace = ownsWorkplace(config, started, others, [
@@ -674,7 +673,7 @@ async function startOwnedAccount(
     }
     if (isLost) {
       const { abandonDevice } = await import('@/adapters/matrix/rekeyDevice')
-      await abandonDevice(sessionVault, credentials)
+      await abandonDevice(vaultOf(config), credentials)
     }
     await forgetAccount(config, credentials, false)
     if (!isOnly) return null
@@ -785,10 +784,10 @@ async function signInWith(
       deviceName: deviceDisplayName(navigator.userAgent)
     })
     saveDeviceId(localStorage, credentials)
-    await storePersistentSession(sessionVault, credentials)
+    await storePersistentSession(vaultOf(config), credentials)
     if (isEmbedded()) return await startAccounts(config, [credentials], null)
-    const { accounts } = await readPersistentSessions(sessionVault)
-    const others = await validOthers(accounts, credentials.userId)
+    const { accounts } = await readPersistentSessions(vaultOf(config))
+    const others = await validOthers(config, accounts, credentials.userId)
     return await startAccounts(
       config,
       [...others, credentials],
@@ -800,6 +799,7 @@ async function signInWith(
 }
 
 async function validOthers(
+  config: AppConfig,
   accounts: readonly MatrixCredentials[],
   except: string
 ): Promise<MatrixCredentials[]> {
@@ -815,7 +815,7 @@ async function validOthers(
   )
   for (const [index, account] of others.entries()) {
     if (checked[index]) continue
-    await forgetPersistentSession(sessionVault, account.userId)
+    await forgetPersistentSession(vaultOf(config), account.userId)
   }
   return checked.filter(account => account !== null)
 }
@@ -846,7 +846,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       return signInWith(config, url, userId)
     }
     const stored = await readPersistentSessions(
-      sessionVault,
+      vaultOf(config),
       config.homeserverUrl
     )
     const candidates = isEmbedded()
@@ -856,7 +856,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
           config.homeserverUrl
         )
       : stored.accounts
-    const valid = await validOthers(candidates, '')
+    const valid = await validOthers(config, candidates, '')
     const named = url.searchParams.get('account')
     if (named !== null) {
       url.searchParams.delete('account')
@@ -914,7 +914,7 @@ async function addAccount(
   ) {
     return refuse('account_mismatch')
   }
-  const { accounts: stored } = await readPersistentSessions(sessionVault)
+  const { accounts: stored } = await readPersistentSessions(vaultOf(config))
   if (
     stored.filter(account => account.userId !== credentials.userId).length >=
     MAX_ACCOUNTS
@@ -934,7 +934,7 @@ async function addAccount(
     }
     const joined = await startAccount(config, live, current)
     if (typeof joined === 'string') throw new Error(startFailure(joined))
-    await saveActiveSession(sessionVault, joined.userId)
+    await saveActiveSession(vaultOf(config), joined.userId)
     return joined
   }
   let started: ReadyAccount | NotStarted
@@ -948,8 +948,8 @@ async function addAccount(
     await signOutCredentials(credentials).catch(() => undefined)
     throw new Error(startFailure(started))
   }
-  await storePersistentSession(sessionVault, credentials)
-  await saveActiveSession(sessionVault, started.userId)
+  await storePersistentSession(vaultOf(config), credentials)
+  await saveActiveSession(vaultOf(config), started.userId)
   return started
 }
 
@@ -959,13 +959,13 @@ async function addSupervisedAccount(
   current: readonly ReadyAccount[]
 ): Promise<ReadyAccount> {
   const credentials: MatrixCredentials = { ...fields, isSupervised: true }
-  await storePersistentSession(sessionVault, credentials)
+  await storePersistentSession(vaultOf(config), credentials)
   try {
     const started = await startAccount(config, credentials, current)
     if (typeof started !== 'string') return started
     throw new Error(startFailure(started))
   } catch (error) {
-    await forgetPersistentSession(sessionVault, credentials.userId)
+    await forgetPersistentSession(vaultOf(config), credentials.userId)
     throw error
   }
 }
@@ -1086,7 +1086,7 @@ export function SessionProvider({
           const next = accounts.find(
             account => account.userId !== active.userId
           )
-          if (next) await saveActiveSession(sessionVault, next.userId)
+          if (next) await saveActiveSession(vaultOf(config), next.userId)
           return
         }
         await signedOutLast(active)
@@ -1100,7 +1100,7 @@ export function SessionProvider({
       switchAccount: (userId, path = '/') => {
         if (!accounts.some(account => account.userId === userId)) return
         leaveCallsOfOthers(accounts, userId)
-        void saveActiveSession(sessionVault, userId)
+        void saveActiveSession(vaultOf(config), userId)
         window.history.pushState(null, '', path)
         setState(current => {
           const now = readyState(current)

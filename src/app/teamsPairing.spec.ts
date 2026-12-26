@@ -79,6 +79,16 @@ describe('the pairing of the tab with Teams', () => {
     expect(sent).not.toContain('session-token')
   })
 
+  it('pairs each account of Teams with the same Matrix account', async () => {
+    await showIn({})
+    for (const account of ['tenant/alice', 'other-tenant/alice']) {
+      const teamsTenant = { account, isServed: true, signInCode: null }
+      await pairWithTeams({ ...CONFIG, teamsTenant }, ALICE, matrix())
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('leaves the chat alone when the service refuses, and logs no token', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(jest.fn())
     fetchMock.mockResolvedValue({ status: 401 } as Response)

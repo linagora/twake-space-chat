@@ -13,9 +13,15 @@ const ALICE: MatrixCredentials = {
   deviceId: 'D',
   accessToken: 't'
 }
+const BOB = { ...ALICE, userId: '@bob:hs.test' }
 const CONFIG = { homeserverUrl: HS } as AppConfig
+const tabOf = (account: string): AppConfig => ({
+  ...CONFIG,
+  teamsTenant: { account, isServed: true, signInCode: null }
+})
 
-let stored: MatrixCredentials[] = []
+const stored = new Map<string, MatrixCredentials[]>()
+let running: MatrixCredentials[] = []
 let tellPage: (userId: string, event: SharedSessionEvent) => void = jest.fn()
 const reloads = jest.fn()
 const navigations = jest.fn()
@@ -43,7 +49,7 @@ jest.mock('./teamsTab', () => ({
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
     control: {
-      running: () => Promise.resolve([]),
+      running: () => Promise.resolve(running),
       probe: () => Promise.resolve(true),
       start: (each: MatrixCredentials) => Promise.resolve(each),
       subscribeEvents: (listener: typeof tellPage) => {
@@ -85,9 +91,12 @@ jest.mock('@/adapters/matrix/startMatrixChat', () => ({
 }))
 jest.mock('@/adapters/matrix/persistentSession', () => ({
   STORE_KEY_UNREADABLE: 'unreadable',
-  indexedDbSessionVault: () => ({}),
-  readPersistentSessions: () =>
-    Promise.resolve({ accounts: stored, active: stored[0]?.userId ?? null }),
+  indexedDbSessionVault: () => ({ scope: '' }),
+  scopedSessionVault: (_vault: unknown, scope: string) => ({ scope }),
+  readPersistentSessions: ({ scope }: { scope: string }) => {
+    const accounts = stored.get(scope) ?? []
+    return Promise.resolve({ accounts, active: accounts[0]?.userId ?? null })
+  },
   forgetPersistentSession: () => Promise.resolve(),
   storePersistentSession: () => Promise.resolve(),
   saveActiveSession: () => Promise.resolve()
@@ -118,8 +127,11 @@ const inAct = async (work: () => unknown): Promise<void> => {
   })
 }
 
-async function openTab(accounts: MatrixCredentials[]): Promise<void> {
-  stored = accounts
+async function openTab(
+  accounts: MatrixCredentials[],
+  config = CONFIG
+): Promise<void> {
+  stored.set(config.teamsTenant?.account ?? '', accounts)
   jest.resetModules()
   process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
   const { render } = await import('@testing-library/react')
@@ -131,7 +143,7 @@ async function openTab(accounts: MatrixCredentials[]): Promise<void> {
   }
   await inAct(() =>
     render(
-      <SessionProvider config={CONFIG}>
+      <SessionProvider config={config}>
         <Watch />
       </SessionProvider>
     )
@@ -145,6 +157,8 @@ beforeEach(() => {
   })
   localStorage.clear()
   sessionStorage.clear()
+  stored.clear()
+  running = []
 })
 
 describe('the session of the tab of Teams', () => {
@@ -193,6 +207,34 @@ describe('the session of the tab of Teams', () => {
 
     expect(session().state).toMatchObject({ status: 'ready' })
     expect(pairings).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the accounts of each account of Teams apart in one browser', async () => {
+    await openTab([ALICE], tabOf('tenant/alice'))
+    expect(session().state).toMatchObject({ status: 'ready' })
+
+    await openTab([], tabOf('other-tenant/bob'))
+    expect(session().state).toEqual({ status: 'signed-out', error: null })
+  })
+
+  it.each([
+    ['joins the account another tab adds', CONFIG, [ALICE, BOB]],
+    [
+      'never joins the one of another account of Teams',
+      tabOf('tenant/alice'),
+      [ALICE]
+    ]
+  ])('%s', async (_what, config, accounts) => {
+    await openTab([ALICE], config)
+    running = [ALICE, BOB]
+    await inAct(() => {
+      tellPage(BOB.userId, 'started')
+    })
+
+    const { state } = session()
+    expect(
+      state.status === 'ready' && state.accounts.map(({ userId }) => userId)
+    ).toEqual(accounts.map(({ userId }) => userId))
   })
 
   it('reloads when the homeserver ends the session, never the SSO on the page', async () => {
