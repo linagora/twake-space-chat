@@ -1,6 +1,11 @@
 import { parseClientConfig } from '@/domain/clientConfig'
 
-import { fetchClientConfig, isTeamsTabEnabled, readConfig } from './config'
+import {
+  fetchClientConfig,
+  isTeamsTabEnabled,
+  readConfig,
+  readTeamsAppIds
+} from './config'
 
 describe('readConfig', () => {
   it('takes the homeserver from the environment, else from config.json, else Linagora', () => {
@@ -253,6 +258,18 @@ describe('readConfig', () => {
     expect(isEnabled('')).toBe(false)
     expect(isEnabled('1')).toBe(false)
     expect(isEnabled(' true ')).toBe(true)
+  })
+
+  it('reads the ids of the Teams apps, whatever their case and spaces', () => {
+    const idsOf = (value?: string): string[] =>
+      readTeamsAppIds({ TEAMS_APP_IDS: value } as Window)
+
+    expect(idsOf()).toEqual([])
+    expect(idsOf('  ')).toEqual([])
+    expect(idsOf(' 0000000A-0000 \n 0000000b-0000')).toEqual([
+      '0000000a-0000',
+      '0000000b-0000'
+    ])
   })
 
   it('pairs the tab with an https service only (D210)', () => {

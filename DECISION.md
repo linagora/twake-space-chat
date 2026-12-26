@@ -4236,6 +4236,6 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **Twake SSO**: never asked at start. In the tab alone, an action of the stack (Drive, Scribe, Mail) opens that window, against D892.
 - **Notifications**: those of Teams, by the pusher `TEAMS_NOTIFICATION_SERVICE_URL` gives. No browser permission, no web push.
 - **Matrix spec** (D418): `m.login.sso`, `m.login.token`, an OpenID token, an `http` pusher; no custom field.
-- **Risk**: Microsoft advises against a token in `notifySuccess`: another Teams app with the host of Chat in its `validDomains` could open the window and read the login token. The tenant admin approves the apps (`docs/deploy.md`).
+- **Risk**: Microsoft advises against a token in `notifySuccess`: another Teams app with the host of Chat in its `validDomains` could open the window and read the login token. With `TEAMS_APP_IDS` the window refuses another app that Teams names; when Teams names none, the tenant admin who approves the apps is the only guard (`docs/deploy.md`).
 - **Left out**: an account added by SSO and the SSO confirmation of a sensitive action still open our own popup.
 - `src/app/teamsTab.ts`, `teamsWindow.ts`, `teamsPairing.ts`, `src/adapters/teams/`; e2e `teams-tab.e2e.ts`.

@@ -89,6 +89,7 @@ export default defineConfig({
                 'ASSISTANT_CREATOR_USER_ID',
                 'RELEASE_NOTES_ROOM',
                 'TEAMS_TAB_ENABLED',
+                'TEAMS_APP_IDS',
                 'TEAMS_NOTIFICATION_SERVICE_URL'
               ]
                 .filter(name => process.env[name])

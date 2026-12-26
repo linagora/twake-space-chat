@@ -10,6 +10,12 @@ export async function fetchSubPageId(): Promise<string | null> {
   return context.page.subPageId ?? null
 }
 
+export async function fetchAppId(): Promise<string | null> {
+  await app.initialize()
+  const context = await app.getContext()
+  return context.app.appId?.toString() ?? null
+}
+
 export async function fetchTeamsToken(): Promise<string> {
   await app.initialize()
   return await authentication.getAuthToken()
