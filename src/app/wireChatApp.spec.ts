@@ -8,9 +8,11 @@ import { type TwakeServices } from '@/domain/twakeServices'
 import { InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 
 import { type AppConfig } from './config'
+import { isTeamsTab } from './teamsTab'
 import { wireChatApp, type WireOptions } from './wireChatApp'
 
 jest.mock('./twakeSso', () => ({ twakeSsoOf: () => null }))
+jest.mock('./teamsTab', () => ({ isTeamsTab: jest.fn() }))
 
 const config = {
   homeserverUrl: 'https://hs.test',
@@ -188,6 +190,35 @@ describe('the Scribe', () => {
 
     expect(app.scribe).toBeNull()
     expect(app.drivePicker).not.toBeNull()
+  })
+})
+
+describe('the notifications of the browser', () => {
+  const webPush = {
+    vapidPublicKey: 'key',
+    gatewayUrl: 'https://push.test/notify',
+    appId: 'app.test'
+  }
+
+  beforeEach(() => {
+    Object.assign(window, { Notification: { permission: 'default' } })
+  })
+
+  it('are asked for in a browser, with the push of the deployment', () => {
+    const { notifications } = wire({ webPush })
+
+    expect(notifications.fetchNotificationDevice().permission).toBe('default')
+    expect(notifications.syncWebPush).not.toBeNull()
+  })
+
+  it('are left alone in the tab of Teams, which notifies by itself', () => {
+    jest.mocked(isTeamsTab).mockReturnValue(true)
+    const { notifications } = wire({ webPush })
+
+    expect(notifications.fetchNotificationDevice().permission).toBe(
+      'unsupported'
+    )
+    expect(notifications.syncWebPush).toBeNull()
   })
 })
 
