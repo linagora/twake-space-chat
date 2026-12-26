@@ -79,7 +79,10 @@ tenant has its homeserver (D968). Leave `HOMESERVER_URL` unset, and mount a
 that service a token of Teams and gets the homeserver of the tenant
 (`POST {url}/homeserver`). `SSO_IDP_ID` is left out: the sign-in window shows
 what this homeserver offers. When the service does not answer, the tab opens
-on the homeserver of its last start. Outside Teams, this address opens on the
+on the homeserver of its last start. When it answers 404 with
+`{"error": "tenant_not_served"}`, the tab says that the organization is not
+connected yet, with a link to the `support_url` of `config.json`: set it to a
+page that says how to subscribe. Outside Teams, this address opens on the
 default homeserver.
 
 ## What the homeserver must accept

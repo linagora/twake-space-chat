@@ -4226,5 +4226,6 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **When**: neither `HOMESERVER_URL` nor `config.json` names a homeserver, and `TEAMS_NOTIFICATION_SERVICE_URL` is set. Any other deployment keeps D967.
 - **Homeserver**: the tab gives the service a token of Teams (`POST /homeserver`), and keeps the answer for a start without the service. `SSO_IDP_ID` is left out: the homeserver shows the sign-in it offers.
 - **Sign-in window**: it takes the code the service gave the tab, never an address: anyone can open that page with an address of their choice.
+- **Tenant the service does not know**: a screen says that its administrator can ask LINAGORA to connect the organization, with a link to `support_url`. No other homeserver is offered.
 - **Matrix spec** (D418): `m.login.sso`, `m.login.token`; no custom field.
-- `src/app/teamsTenant.ts`, `src/adapters/teams/HttpTeamsTenants.ts`.
+- `src/app/teamsTenant.ts`, `src/adapters/teams/HttpTeamsTenants.ts`, `src/ui/TeamsTenantScreen.tsx`.

@@ -2,7 +2,14 @@
 import '@linagora/twake-css/dist/utils.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode, useEffect, type ReactElement, type ReactNode } from 'react'
+import {
+  lazy,
+  StrictMode,
+  Suspense,
+  useEffect,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 import { createRoot } from 'react-dom/client'
 
 import {
@@ -84,18 +91,30 @@ function Shell({ children }: { children: ReactNode }): ReactElement {
   )
 }
 
+const TeamsTenantScreen = lazy(() =>
+  import('@/ui/TeamsTenantScreen').then(module => ({
+    default: module.TeamsTenantScreen
+  }))
+)
+
 function Root({ config }: { config: AppConfig }): ReactElement {
   const { density } = useDisplayPreferences()
   return (
     <Shell>
       <RootErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <SessionProvider config={config}>
-            <DensityProvider compact={density === 'compact'}>
-              <App config={config} />
-            </DensityProvider>
-          </SessionProvider>
-        </QueryClientProvider>
+        {config.teamsTenant?.isServed === false ? (
+          <Suspense>
+            <TeamsTenantScreen config={config} />
+          </Suspense>
+        ) : (
+          <QueryClientProvider client={queryClient}>
+            <SessionProvider config={config}>
+              <DensityProvider compact={density === 'compact'}>
+                <App config={config} />
+              </DensityProvider>
+            </SessionProvider>
+          </QueryClientProvider>
+        )}
       </RootErrorBoundary>
     </Shell>
   )

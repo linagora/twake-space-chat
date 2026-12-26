@@ -11,11 +11,17 @@ afterEach(async ({ browser }) => {
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const SERVICE = 'https://teams-notifications.twake.test'
+const SUPPORT = 'https://support.twake.test/chat'
 const APP_ID = 'com.linagora.twake_teams_connect.activity'
 const TEAMS_PAGE = '/teams-e2e'
+const ANY_ORIGIN = { 'access-control-allow-origin': '*' }
+
+const teamsToken = (claims: { tid: string; oid: string }): string =>
+  `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
 
 interface TeamsPage {
-  context: Record<string, string>
+  context?: Record<string, string>
+  token?: string
   frame?: 'content' | 'authentication'
   src?: string
 }
@@ -23,7 +29,8 @@ interface TeamsPage {
 // TeamsJS takes an answer from its own origin too, so this page can play Teams.
 // TeamsJS opens a sign-in window on https only: the page shows it in its frame
 const teamsPage = ({
-  context,
+  context = {},
+  token = 'teams-token',
   frame = 'content',
   src = '/?teams'
 }: TeamsPage): string => `<!doctype html><html lang="en"><title>Teams</title>
@@ -31,7 +38,7 @@ const teamsPage = ({
   const answers = {
     initialize: ['${frame}', 'web', JSON.stringify({ apiVersion: 4, supports: {} }), '2.60.0'],
     getContext: [${JSON.stringify(context)}],
-    'authentication.getAuthToken': [true, 'teams-token']
+    'authentication.getAuthToken': [true, ${JSON.stringify(token)}]
   }
   addEventListener('message', event => {
     const { id, uuidAsString, func, args } = event.data ?? {}
@@ -43,7 +50,7 @@ const teamsPage = ({
     event.source.postMessage({ id, uuidAsString, args: answers[func] }, event.origin)
   })
 </script>
-<body style="margin:0"><main><h1>Teams</h1><output></output>
+<body style="margin:0"><main aria-label="Teams"><h1>Teams</h1><output></output>
 <iframe title="Twake Chat" style="border:0;width:100vw;height:90vh" src="${src}"></iframe></main></body></html>`
 
 interface Pusher {
@@ -75,7 +82,7 @@ async function removeTeamsPushers(token: string): Promise<void> {
 
 async function deployInTeams(
   { browser }: Pick<Fixtures, 'browser'>,
-  { settings, page }: { settings: Record<string, string>; page: string }
+  { settings = {}, page }: { settings?: Record<string, string>; page: string }
 ): Promise<void> {
   const values = {
     ...settings,
@@ -116,7 +123,7 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     pairings.push(JSON.parse(route.request.postData ?? '{}'))
     return route.fulfill({
       status: 201,
-      headers: { 'access-control-allow-origin': '*' },
+      headers: ANY_ORIGIN,
       json: {
         app_id: APP_ID,
         pushkey: `e2e-${stamp}`,
@@ -199,3 +206,50 @@ for (const [which, context, answer] of [
     })
   })
 }
+
+test('one address for every tenant: the tab says that the organization is not connected, then signs in at its homeserver', async ({
+  app,
+  browser
+}) => {
+  const token = teamsToken({ tid: 'e2e-tenant', oid: 'e2e-person' })
+  const asked: unknown[] = []
+  let isConnected = false
+  await deployInTeams({ browser }, { page: teamsPage({ token }) })
+  await browser.route('**/config.json', route =>
+    route.fulfill({ status: 200, json: { support_url: SUPPORT } })
+  )
+  await browser.route(`${SERVICE}/homeserver`, route => {
+    asked.push(JSON.parse(route.request.postData ?? '{}'))
+    return isConnected
+      ? route.fulfill({
+          status: 200,
+          headers: ANY_ORIGIN,
+          json: {
+            base_url: HOMESERVER,
+            server_name: 'localhost',
+            sign_in_code: 'e2e-code'
+          }
+        })
+      : route.fulfill({
+          status: 404,
+          headers: ANY_ORIGIN,
+          json: { error: 'tenant_not_served' }
+        })
+  })
+
+  await app.open(TEAMS_PAGE)
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByTestId('teams-tenant')).toContainText(
+    'not connected to Twake Chat yet',
+    { timeout: 30_000 }
+  )
+  await expect(tab.getByTestId('contact-link')).toHaveAttribute('href', SUPPORT)
+  await expectNoAxeViolations(browser)
+
+  isConnected = true
+  await tab.getByTestId('teams-tenant-check').click()
+  await expect(tab.getByTestId('login')).toContainText('127.0.0.1:8008', {
+    timeout: 30_000
+  })
+  expect(asked).toEqual([{ teams_token: token }, { teams_token: token }])
+})
