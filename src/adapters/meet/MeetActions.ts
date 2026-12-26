@@ -5,22 +5,11 @@ import {
 } from '@/application/ports/MeetingActions'
 import { type MeetActionError } from '@/domain/call'
 import { isRecord, readText } from '@/domain/json'
+import { readJwtClaims } from '@/domain/jwtClaims'
 import { type Result } from '@/domain/result'
 
-function decodeJwtPayload(token: string): Record<string, unknown> {
-  try {
-    const [, payload = ''] = token.split('.')
-    const parsed: unknown = JSON.parse(
-      atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
-    )
-    return isRecord(parsed) ? parsed : {}
-  } catch {
-    return {}
-  }
-}
-
 export function meetRoomOf(token: string): string | null {
-  const video = decodeJwtPayload(token).video
+  const video = readJwtClaims(token).video
   return isRecord(video) ? readText(video, 'room') : null
 }
 
@@ -38,7 +27,7 @@ export class MeetActions implements MeetingActions {
   }
 
   isExpired(call: MeetCall): boolean {
-    const expiry = decodeJwtPayload(call.token).exp
+    const expiry = readJwtClaims(call.token).exp
     return typeof expiry === 'number' && expiry * 1000 < Date.now() + 30_000
   }
 
