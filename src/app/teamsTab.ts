@@ -8,6 +8,7 @@ import { withTimeout } from './deadWorker'
 import { isEmbedded } from './embedSignIn'
 
 const MARKER = 'teams'
+export const TEAMS_STATE_PREFIX = 'teams-'
 export const TEAMS_TIMEOUT_MS = 5_000
 
 function canBeTeamsTab(): boolean {
@@ -18,6 +19,11 @@ function canBeTeamsTab(): boolean {
 
 export function isTeamsTab(): boolean {
   return canBeTeamsTab() && isMarkedTeamsTab()
+}
+
+// The page of another application: no sign-in may navigate it
+export function isHosted(): boolean {
+  return isEmbedded() || isTeamsTab()
 }
 
 async function fetchRoomPath(): Promise<string | null> {
@@ -43,4 +49,32 @@ export async function startTeamsTab(): Promise<void> {
     console.warn('[teams] the chat starts without an answer of Teams', error)
   }
   window.history.replaceState(null, '', url)
+}
+
+export async function relayTeamsWindow(): Promise<boolean> {
+  const state = new URLSearchParams(window.location.search).get('state')
+  if (!isTeamsTabEnabled(window) || !state?.startsWith(TEAMS_STATE_PREFIX)) {
+    return false
+  }
+  const { relayToTeams } = await import('./teamsWindow')
+  await relayToTeams()
+  return true
+}
+
+export async function signInInTeamsWindow(
+  authorize: (state: string) => Promise<string> | string
+): Promise<URL> {
+  const { openTeamsWindow } = await import('./teamsWindow')
+  return await openTeamsWindow(authorize)
+}
+
+export function signInWithTeams(
+  ssoLoginUrl: (redirectUrl: string) => string
+): Promise<URL> {
+  const callback = `${window.location.origin}/embed/teams-callback`
+  return signInInTeamsWindow(state => ssoLoginUrl(`${callback}?state=${state}`))
+}
+
+export function isTeamsWindowClosed(error: unknown): boolean {
+  return error instanceof Error && error.message === 'CancelledByUser'
 }

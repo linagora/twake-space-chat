@@ -9,12 +9,12 @@ import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { type AppConfig } from './config'
 import {
-  isEmbedded,
   PROMPT_NONE_TIMEOUT_MS,
   signInInFrame,
   signInInPopup
 } from './embedSignIn'
 import { toLocalPath } from './returnTo'
+import { isHosted, isTeamsTab, signInInTeamsWindow } from './teamsTab'
 
 const TWAKE_SSO_CALLBACK_PATH = '/oidc/callback'
 let twakeSso: TwakeOidcSession | null = null
@@ -29,9 +29,9 @@ export function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
       postLogoutRedirectUri: window.location.origin,
       apiUrl: window.location.origin
     },
-    signInInPopup,
+    isTeamsTab() ? signInInTeamsWindow : signInInPopup,
     authorize => signInInFrame(authorize, PROMPT_NONE_TIMEOUT_MS),
-    isEmbedded()
+    isHosted()
   )
   return twakeSso
 }
@@ -48,7 +48,7 @@ export function signInTwakeSso(config: AppConfig): () => Promise<boolean> {
   if (
     !sso ||
     !config.twakeDriveUrl ||
-    isEmbedded() ||
+    isHosted() ||
     sso.isAuthenticated() ||
     sessionStorage.getItem(TWAKE_SSO_TRIED_KEY) !== null
   ) {

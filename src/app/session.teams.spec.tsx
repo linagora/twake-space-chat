@@ -1,0 +1,192 @@
+/** @jest-environment jsdom */
+import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+
+import { type AppConfig } from './config'
+import { type SharedSessionEvent } from './matrixWorker'
+import type { useSession } from './session'
+
+const HS = 'https://hs.test'
+const ALICE: MatrixCredentials = {
+  homeserverUrl: HS,
+  userId: '@alice:hs.test',
+  deviceId: 'D',
+  accessToken: 't'
+}
+const CONFIG = { homeserverUrl: HS } as AppConfig
+
+let stored: MatrixCredentials[] = []
+let tellPage: (userId: string, event: SharedSessionEvent) => void = jest.fn()
+const reloads = jest.fn()
+const navigations = jest.fn()
+const windows = jest.fn<Promise<URL>, [(redirectUrl: string) => string]>()
+
+jest.mock('./teamsTab', () => ({
+  ...jest.requireActual<object>('./teamsTab'),
+  isTeamsTab: () => true,
+  isHosted: () => true,
+  signInWithTeams: (ssoLoginUrl: (redirectUrl: string) => string) =>
+    windows(ssoLoginUrl)
+}))
+jest.mock('./sharedSession', () => ({
+  connectSharedSession: () => ({
+    control: {
+      running: () => Promise.resolve([]),
+      probe: () => Promise.resolve(true),
+      start: (each: MatrixCredentials) => Promise.resolve(each),
+      subscribeEvents: (listener: typeof tellPage) => {
+        tellPage = listener
+        return () => undefined
+      }
+    },
+    servicesOf: () => ({})
+  })
+}))
+jest.mock('./reloadPage', () => ({
+  reloadPage: () => {
+    reloads()
+  }
+}))
+jest.mock('./navigatePage', () => ({
+  assignPage: (url: string) => {
+    navigations(url)
+  },
+  replacePage: (url: string) => {
+    navigations(url)
+  }
+}))
+jest.mock('./wireChatApp', () => ({
+  wireChatApp: () => ({ app: { calls: {} }, stop: () => Promise.resolve() })
+}))
+jest.mock('./twakeSso', () => ({
+  completeTwakeSso: () => Promise.resolve(),
+  signInTwakeSso: () => () => Promise.resolve(false),
+  twakeSsoOf: () => null,
+  platformOf: () => null,
+  twakeSsoAsked: () => Promise.resolve()
+}))
+jest.mock('@/adapters/tom/discoverTwakeServices', () => ({
+  discoverTwakeServices: () => Promise.resolve({ liveKitUrl: null })
+}))
+jest.mock('@/adapters/matrix/startMatrixChat', () => ({
+  DEVICE_KEYS_DIVERGED: 'diverged'
+}))
+jest.mock('@/adapters/matrix/persistentSession', () => ({
+  STORE_KEY_UNREADABLE: 'unreadable',
+  indexedDbSessionVault: () => ({}),
+  readPersistentSessions: () =>
+    Promise.resolve({ accounts: stored, active: stored[0]?.userId ?? null }),
+  forgetPersistentSession: () => Promise.resolve(),
+  storePersistentSession: () => Promise.resolve(),
+  saveActiveSession: () => Promise.resolve()
+}))
+jest.mock('@/adapters/matrix/sessionStore', () => ({
+  isSessionValid: () => Promise.resolve(true),
+  readRetryAfterSeconds: () => null
+}))
+jest.mock('@/adapters/matrix/matrixLogin', () => ({
+  ...jest.requireActual<object>('@/adapters/matrix/matrixLogin'),
+  loginWithToken: (homeserverUrl: string, loginToken: string) =>
+    homeserverUrl === HS && loginToken === 'login-token'
+      ? Promise.resolve(ALICE)
+      : Promise.reject(new Error('login_failed'))
+}))
+
+let api: ReturnType<typeof useSession> | null = null
+const session = (): ReturnType<typeof useSession> => {
+  if (!api) throw new Error('not rendered')
+  return api
+}
+
+const inAct = async (work: () => unknown): Promise<void> => {
+  const { act } = await import('@testing-library/react')
+  await act(async () => {
+    work()
+    await new Promise(resolve => setTimeout(resolve, 50))
+  })
+}
+
+async function openTab(accounts: MatrixCredentials[]): Promise<void> {
+  stored = accounts
+  jest.resetModules()
+  process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
+  const { render } = await import('@testing-library/react')
+  const { SessionProvider, useSession: useFreshSession } =
+    await import('./session')
+  function Watch(): null {
+    api = useFreshSession()
+    return null
+  }
+  await inAct(() =>
+    render(
+      <SessionProvider config={CONFIG}>
+        <Watch />
+      </SessionProvider>
+    )
+  )
+}
+
+beforeEach(() => {
+  Object.assign(Object.getPrototypeOf(performance) as object, {
+    mark: () => ({}),
+    getEntriesByName: () => []
+  })
+  localStorage.clear()
+  sessionStorage.clear()
+})
+
+describe('the session of the tab of Teams', () => {
+  it('waits for a click: the page neither leaves for the SSO nor signs in by itself', async () => {
+    await openTab([])
+
+    expect(session().state).toEqual({ status: 'signed-out', error: null })
+    expect(navigations).not.toHaveBeenCalled()
+    expect(windows).not.toHaveBeenCalled()
+  })
+
+  it('signs in through the window of Teams', async () => {
+    windows.mockImplementation(ssoLoginUrl => {
+      const callback = `${HS}/embed/teams-callback?state=teams-1`
+      expect(ssoLoginUrl(callback)).toContain(encodeURIComponent(callback))
+      return Promise.resolve(new URL(`${callback}&loginToken=login-token`))
+    })
+    await openTab([])
+    await inAct(() => {
+      session().signIn()
+    })
+
+    expect(session().state).toMatchObject({
+      status: 'ready',
+      activeUserId: ALICE.userId
+    })
+    expect(navigations).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['says nothing when the user closes the window', 'CancelledByUser', null],
+    ['tells a window that failed', 'FailedToOpenWindow', 'FailedToOpenWindow']
+  ])('%s', async (_what, reason, error) => {
+    windows.mockRejectedValue(new Error(reason))
+    await openTab([])
+    await inAct(() => {
+      session().signIn()
+    })
+
+    expect(session().state).toEqual({ status: 'signed-out', error })
+  })
+
+  it('opens the account it kept', async () => {
+    await openTab([ALICE])
+
+    expect(session().state).toMatchObject({ status: 'ready' })
+  })
+
+  it('reloads when the homeserver ends the session, never the SSO on the page', async () => {
+    await openTab([ALICE])
+    await inAct(() => {
+      tellPage(ALICE.userId, 'soft')
+    })
+
+    expect(reloads).toHaveBeenCalledTimes(1)
+    expect(navigations).not.toHaveBeenCalled()
+  })
+})

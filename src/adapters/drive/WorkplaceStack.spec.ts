@@ -122,6 +122,33 @@ describe('WorkplaceStack', () => {
     }
   })
 
+  it('signs in by the window the page gives instead of the hidden frame', async () => {
+    const realFetch = global.fetch
+    global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
+    let idToken: string | null = null
+    const silently = jest.fn()
+    const inWindow = jest.fn(() => {
+      idToken = 'id'
+      return Promise.resolve()
+    })
+    try {
+      const stack = new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        { ...sso, getIdToken: () => idToken, startLoginSilently: silently },
+        'alice',
+        inWindow
+      )
+
+      await stack.signIn()
+
+      expect(inWindow).toHaveBeenCalledTimes(1)
+      expect(silently).not.toHaveBeenCalled()
+      expect(stack.isSignedIn()).toBe(true)
+    } finally {
+      global.fetch = realFetch
+    }
+  })
+
   it('rejects the sign-in when the silent sign-in fails, and exchanges nothing', async () => {
     const realFetch = global.fetch
     const exchange = jest.fn(() => stackAnswer(TOKEN_EXCHANGE))

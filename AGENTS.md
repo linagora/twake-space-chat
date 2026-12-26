@@ -73,8 +73,10 @@ No `ponytail:` comments.
 - **Local data**: the search index (`SearchIndex`, D21) is encrypted on the
   device; never send its content anywhere.
 - **Embedding**: only `/embed/`, `/intents` and `/oidc/callback` may be framed
-  (`docker/nginx/embed-headers.conf`). A page under `/embed/` keeps its one
-  room and never navigates for the SSO (`src/app/embedSignIn.ts`).
+  (`docker/nginx/embed-headers.conf`), and every page by Microsoft Teams with
+  `TEAMS_TAB_ENABLED` (D967). A page under `/embed/` keeps its one room
+  (`isEmbedded`). Neither it nor the tab of Teams navigates for the SSO
+  (`isHosted` of `src/app/teamsTab.ts`).
 - **Third parties**: GIFs go through twake-common-proxy with a Matrix OpenID
   token, never the access token; the browser never calls Klipy (D63).
   Analytics go to the side service, never to PostHog, and no event says who

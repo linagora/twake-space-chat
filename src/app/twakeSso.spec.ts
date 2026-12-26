@@ -8,8 +8,17 @@ const sso = {
   startLogin: jest.fn(() => Promise.resolve()),
   startLoginSilently: jest.fn(() => Promise.resolve())
 }
+const created = jest.fn()
 jest.mock('@/adapters/oidc/TwakeOidcSession', () => ({
-  createTwakeOidcSession: (): Partial<TwakeOidcSession> => sso
+  createTwakeOidcSession: (...args: unknown[]): Partial<TwakeOidcSession> => {
+    created(...args)
+    return sso
+  }
+}))
+jest.mock('./teamsTab', () => ({
+  isTeamsTab: jest.fn(),
+  isHosted: jest.fn(),
+  signInInTeamsWindow: jest.fn()
 }))
 
 const CONFIG = {
@@ -81,5 +90,23 @@ describe('the sign-in of the Twake SSO for the platform bar (D64)', () => {
     await jest.advanceTimersByTimeAsync(3_000)
     expect(await left).toBe(true)
     jest.useRealTimers()
+  })
+
+  it('in the tab of Teams, asks nothing at the start and signs in by the window of Teams, never on the page', async () => {
+    jest.resetModules()
+    const teamsTab = jest.mocked(await import('./teamsTab'))
+    teamsTab.isHosted.mockReturnValue(true)
+    teamsTab.isTeamsTab.mockReturnValue(true)
+    const inTab = await import('./twakeSso')
+
+    expect(await inTab.signInTwakeSso(CONFIG)()).toBe(false)
+
+    expect(sso.startLoginSilently).not.toHaveBeenCalled()
+    expect(created).toHaveBeenCalledWith(
+      expect.anything(),
+      teamsTab.signInInTeamsWindow,
+      expect.any(Function),
+      true
+    )
   })
 })

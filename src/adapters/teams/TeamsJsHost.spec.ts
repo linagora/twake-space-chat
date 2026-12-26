@@ -3,6 +3,7 @@ import type * as TeamsJsHost from './TeamsJsHost'
 
 const TEAMS = 'https://teams.microsoft.com'
 const ROOM = '!room:hs.test'
+const CALLBACK = 'https://chat.test/embed/teams-callback?state=teams-1'
 
 interface TeamsCall {
   id: number
@@ -45,6 +46,9 @@ async function openedBy(
   return { host: await import('./TeamsJsHost'), calls }
 }
 
+const argsOf = (calls: TeamsCall[], func: string): unknown[] | undefined =>
+  calls.find(call => call.func === func)?.args
+
 beforeEach(() => {
   globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline')))
 })
@@ -65,5 +69,48 @@ describe('what the tab asks Teams', () => {
     const { host } = await openedBy('content', { getContext: [context] })
 
     expect(await host.fetchSubPageId()).toBe(expected)
+  })
+
+  it('opens the sign-in page in a window of Teams, and reads its answer', async () => {
+    const { host, calls } = await openedBy('content', {
+      'authentication.authenticate': [true, CALLBACK]
+    })
+    const start = 'https://chat.test/embed/teams-start?to=x'
+
+    expect(await host.openSignInWindow(start)).toBe(CALLBACK)
+    expect(argsOf(calls, 'authentication.authenticate')?.[0]).toBe(start)
+  })
+})
+
+describe('what the sign-in window answers', () => {
+  it('gives its address to Teams', async () => {
+    const { host, calls } = await openedBy('authentication', {})
+    await host.answerSignIn(CALLBACK)
+
+    expect(argsOf(calls, 'authentication.authenticate.success')).toEqual([
+      CALLBACK
+    ])
+  })
+
+  it('gives the reason of a refusal', async () => {
+    const { host, calls } = await openedBy('authentication', {})
+    await host.refuseSignIn('sign-in-rejected')
+
+    expect(argsOf(calls, 'authentication.authenticate.failure')).toEqual([
+      'sign-in-rejected'
+    ])
+  })
+
+  it('gives nothing to a page that is not Teams', async () => {
+    const { host, calls } = await openedBy(
+      'authentication',
+      {},
+      'https://elsewhere.test'
+    )
+    void host.answerSignIn(CALLBACK)
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(calls.map(call => call.func)).toEqual(['initialize'])
+    expect(JSON.stringify(calls)).not.toContain(CALLBACK)
   })
 })
