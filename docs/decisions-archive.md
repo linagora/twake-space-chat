@@ -8830,3 +8830,24 @@ A type error and a budget over its limit were found only at night and held `main
 - **Risk**: same as D950 (not inside Twake Space, not with blocked storage). A user who keeps Compact still has to click « Done ».
 - **Matrix spec** (D418): not concerned, the account data is unchanged.
 - `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PersonalizeSteps.tsx`; spec `PersonalizeDialog.spec.tsx`; e2e `flows.ts`.
+
+## D944. A gallery goes out once all its files are up; videos join it (decided by Clément, 2026-12-15; completes D89)
+
+- Events go out once every file is up, back to back: the recipient gets one ready gallery.
+- A room turned encrypted after the upload refuses the send (`room_encryption_changed`); the files go up again.
+- Images and videos share an album; other files stay apart.
+- Caption and mentions are set at send time, on the last file sent.
+
+## D954. The « + » menu with search, in both composers (asked by Clément, 2026-12-16; prototype of Bob and Swann)
+
+The « + » of the Modern and of the Compact composer opens a panel of actions above the field, with a search.
+- **Open**: « + » shows a cross (named « Close ») while the panel is open; the search takes the place of the text in the same box, after a fixed « / » that is never part of the draft. The draft is hidden, not cleared, and comes back on Escape, Close or after an action.
+- **Rows**: only what the app does today, in order: Upload from device, Upload from Twake Drive, Create poll, Create event (Calendar), Create task. Note, video link, document, presentation and spreadsheet do not exist yet: not listed, never a dead row. A single source (attach alone) still picks a file at once.
+- **Search**: title and subtitle (« Source • description »), case and accents apart; the first match of each line in bold primary; « No actions found for "…" ». Arrows move, Enter runs, Escape closes.
+- **Matrix spec**: not concerned. Files: `src/ds/Composer/AttachMenu.tsx`, `PlusPanel.tsx`, `usePlusMenu.ts`, `plusRows.tsx`; specs `Composer.plusMenu.spec.tsx`; e2e `plus-menu-search.e2e.ts`.
+
+## D960. The Compact composer grows as one piece (asked by Clément from the designers' feedback, 2026-12-18; updates D948, reverses the centring of D951)
+
+- The field keeps a 24 px radius at every height; only its height animates (200 ms), measured from its content (`useMeasuredHeight`). The content sits at the bottom of the clipped box, so the input line never moves; popups stay outside the clip. « + », microphone and Send stay at the bottom at every height.
+- The « + » keeps its Plus and turns 45° while open. The Scribe star stays still while its options are open (`AssistantIcon isStill`).
+- No transition with reduced motion; Modern unchanged. Matrix spec (D418): not concerned.

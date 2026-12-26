@@ -4046,13 +4046,6 @@ Each intent created (`intentsOf`: Twake Assistant, Drive, the Meet call frame) m
 - A share link is never sent to `/preview_url`: the homeserver used to draw a screenshot of Drive, and never sees the link now, in an encrypted room or not (D211).
 - **Matrix spec** (D418): not concerned, the message stays an `m.text` with its link. **Risk**: a stack that stops allowing the origin of Chat in CORS, or a share revoked, shows no card; the sharecode, already in the message, goes only to the stack it came from.
 
-## D944. A gallery goes out once all its files are up; videos join it (decided by Clément, 2026-12-15; completes D89)
-
-- Events go out once every file is up, back to back: the recipient gets one ready gallery.
-- A room turned encrypted after the upload refuses the send (`room_encryption_changed`); the files go up again.
-- Images and videos share an album; other files stay apart.
-- Caption and mentions are set at send time, on the last file sent.
-
 ## D945. Synapse counts the active devices per client and tells the side service once a day (asked by Clément, 2026-12-16)
 
 - **What**: once a day the module `synapse-module/twake_client_stats.py` counts the devices seen in the last 7 and 30 days per client (Twake Chat React, Twake Chat Flutter per system, Element Web / Desktop / X, bots, any other client by the software name of its user agent) and posts the counts to `POST /analytics/server-stats/<token>/clients` of the side service, which publishes them to PostHog. The counts carry the homeserver and the time, no user id, no device name. A client under 5 devices in 30 days is merged into `other`.
@@ -4137,14 +4130,6 @@ Owner switch: on puts `m.space.child` at `users_default`; off (default) removes 
 - **Risk**: one request to their well-known and to their ToM per server; their ToM may ask for terms (`M_TERMS_NOT_SIGNED`), then the card stays bare.
 - `src/adapters/tom/RemoteTomPeople.ts`, `src/application/useCases/directory.ts`; specs `RemoteTomPeople.spec.ts`, `directory.spec.ts`.
 
-## D954. The « + » menu with search, in both composers (asked by Clément, 2026-12-16; prototype of Bob and Swann)
-
-The « + » of the Modern and of the Compact composer opens a panel of actions above the field, with a search.
-- **Open**: « + » shows a cross (named « Close ») while the panel is open; the search takes the place of the text in the same box, after a fixed « / » that is never part of the draft. The draft is hidden, not cleared, and comes back on Escape, Close or after an action.
-- **Rows**: only what the app does today, in order: Upload from device, Upload from Twake Drive, Create poll, Create event (Calendar), Create task. Note, video link, document, presentation and spreadsheet do not exist yet: not listed, never a dead row. A single source (attach alone) still picks a file at once.
-- **Search**: title and subtitle (« Source • description »), case and accents apart; the first match of each line in bold primary; « No actions found for "…" ». Arrows move, Enter runs, Escape closes.
-- **Matrix spec**: not concerned. Files: `src/ds/Composer/AttachMenu.tsx`, `PlusPanel.tsx`, `usePlusMenu.ts`, `plusRows.tsx`; specs `Composer.plusMenu.spec.tsx`; e2e `plus-menu-search.e2e.ts`.
-
 ## D956. The page probes its shared worker without waiting for the tab to show again (Clément, 2026-12-17; completes D796)
 
 Back to Chat after a while (chat-ng, Arc), the avatars showed initials and a room loaded forever until a reload. Reproduced on the e2e stack: the shared worker gone (Chromium tells the page nothing: no `close` on its port), the tab visible all along, every call to the worker waits forever (the media token the service worker asks for too: 401), and the probe of D796 never runs, as no `visibilitychange` comes.
@@ -4173,12 +4158,6 @@ The owner renews the token of a bot from any browser, not only the one that crea
 ## D959. « Jump to latest » and « @ » are ghost (Clément, 2026-12-18; updates D319)
 
 Ghost tint of twake-mui over `background.paper`: messages never show through.
-
-## D960. The Compact composer grows as one piece (asked by Clément from the designers' feedback, 2026-12-18; updates D948, reverses the centring of D951)
-
-- The field keeps a 24 px radius at every height; only its height animates (200 ms), measured from its content (`useMeasuredHeight`). The content sits at the bottom of the clipped box, so the input line never moves; popups stay outside the clip. « + », microphone and Send stay at the bottom at every height.
-- The « + » keeps its Plus and turns 45° while open. The Scribe star stays still while its options are open (`AssistantIcon isStill`).
-- No transition with reduced motion; Modern unchanged. Matrix spec (D418): not concerned.
 
 ## D961. A service worker under /web/ retires the one of the Flutter client (asked by Crash--, CTO, 2026-11-30)
 
