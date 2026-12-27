@@ -47,6 +47,7 @@
     "homeserver": "Server: %{url}",
     "failed": "Anmeldung fehlgeschlagen: %{reason}",
     "starting": "Verbindung mit %{url}…",
+    "startFailed": "Twake Chat konnte nicht gestartet werden. Laden Sie die Seite neu. Wenn diese Meldung wieder erscheint, aktualisieren Sie Ihren Browser.",
     "rateLimited": "Zu viele Anmeldungen hintereinander: Der Server bittet, %{seconds} s zu warten.",
     "sessionEnded": "Ihre Sitzung wurde auf dem Server beendet. Melden Sie sich erneut an, um fortzufahren.",
     "rejected": "Dieser Anmeldelink wurde in diesem Tab nicht angefordert. Melden Sie sich erneut an.",
@@ -2008,6 +2009,7 @@
     "replyFailed": "Deine Antwort konnte nicht gesendet werden."
   },
   "inTeams": {
+    "login": { "starting": "Twake Chat wird geladen…" },
     "call": { "start": "Twake-Chat-Anruf starten" },
     "permissions": { "action": { "startCall": "Twake-Chat-Anruf starten" } },
     "contacts": {

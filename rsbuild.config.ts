@@ -5,7 +5,23 @@ import { pluginReact } from '@rsbuild/plugin-react'
 
 import { pluginSentrySourceMaps } from '@linagora/twake-feedback/rsbuild'
 
+import { SUPPORTED_LANGUAGES } from './src/app/languages'
 import { versionFileContent } from './src/app/versionFile'
+
+const starting = Object.fromEntries(
+  SUPPORTED_LANGUAGES.map(lang => {
+    const { login, inTeams } = JSON.parse(
+      readFileSync(`src/locales/${lang}.json`, 'utf8')
+    ) as {
+      login: { startFailed: string }
+      inTeams: { login: { starting: string } }
+    }
+    return [
+      lang,
+      { loading: inTeams.login.starting, failed: login.startFailed }
+    ]
+  })
+)
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as {
   version: string
@@ -54,7 +70,7 @@ export default defineConfig({
     pluginVersionFile,
     pluginSentrySourceMaps({ release: `${version}+${buildId}` })
   ],
-  html: { template: './public/index.html' },
+  html: { template: './public/index.html', templateParameters: { starting } },
   server: {
     host: process.env.HOST ?? 'localhost',
     port: Number(process.env.PORT ?? 3000),

@@ -47,6 +47,7 @@
     "homeserver": "Serveur : %{url}",
     "failed": "Échec de la connexion : %{reason}",
     "starting": "Connexion à %{url}…",
+    "startFailed": "Twake Chat n'a pas pu démarrer. Rechargez la page. Si ce message revient, mettez à jour votre navigateur.",
     "rateLimited": "Trop de connexions à la suite : le serveur demande d'attendre %{seconds} s avant de réessayer.",
     "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer.",
     "rejected": "Ce lien de connexion n'a pas été demandé dans cet onglet. Reconnectez-vous.",
@@ -2008,6 +2009,7 @@
     "replyFailed": "Votre réponse n’a pas pu être envoyée."
   },
   "inTeams": {
+    "login": { "starting": "Chargement de Twake Chat…" },
     "call": { "start": "Démarrer un appel Twake Chat" },
     "permissions": { "action": { "startCall": "Lancer un appel Twake Chat" } },
     "contacts": {

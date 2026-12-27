@@ -14,6 +14,7 @@ const SERVICE = 'https://teams-notifications.twake.test'
 const SUPPORT = 'https://support.twake.test/chat'
 const APP_ID = 'com.linagora.twake_teams_connect.activity'
 const TEAMS_PAGE = '/teams-e2e'
+const BUNDLE = '**/static/js/**'
 const ANY_ORIGIN = { 'access-control-allow-origin': '*' }
 
 const teamsToken = (claims: { tid: string; oid: string }): string =>
@@ -187,6 +188,55 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   } finally {
     await removeTeamsPushers(token)
   }
+})
+
+test('the tab says that it loads until the bundle draws it', async ({
+  app,
+  browser
+}) => {
+  await deployInTeams(
+    { browser },
+    { settings: { HOMESERVER_URL: HOMESERVER }, page: teamsPage({}) }
+  )
+  await app.open(TEAMS_PAGE)
+  const bundle = Promise.withResolvers<undefined>()
+  await browser.route(BUNDLE, async route => {
+    await bundle.promise
+    await route.continue()
+  })
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  const page = tab.getByTestId('starting-page')
+
+  const opened = app.open(TEAMS_PAGE)
+  await expect(page.getByText('Loading Twake Chat…')).toBeVisible()
+  bundle.resolve(undefined)
+
+  await opened
+  await expect(tab.getByTestId('login')).toBeVisible({ timeout: 30_000 })
+  await expect(page).toBeHidden()
+})
+
+test('the tab says what to do when the browser cannot read the bundle', async ({
+  app,
+  browser
+}) => {
+  await deployInTeams(
+    { browser },
+    { settings: { HOMESERVER_URL: HOMESERVER }, page: teamsPage({}) }
+  )
+  await browser.route(BUNDLE, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: 'a syntax that this browser does not know'
+    })
+  )
+
+  await app.open(TEAMS_PAGE)
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByTestId('starting-page')).toHaveText(
+    'Twake Chat could not start. Reload the page. If this message comes back, update your browser.'
+  )
 })
 
 for (const [which, context, answer] of [

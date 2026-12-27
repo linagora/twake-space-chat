@@ -6,6 +6,7 @@ import { Button } from '@linagora/twake-mui'
 import { type AppConfig } from '@/app/config'
 import { INTENTS_PATH } from '@/app/embedSignIn'
 import { useSession } from '@/app/session'
+import { isTeamsTab } from '@/app/teamsTab'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
@@ -84,6 +85,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
     return (
       <SplashLoader
         label={t('login.starting', { url: state.homeserverUrl })}
+        isLabelShown={isTeamsTab()}
         data-testid="starting"
       />
     )

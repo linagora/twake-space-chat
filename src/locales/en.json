@@ -47,6 +47,7 @@
     "homeserver": "Server: %{url}",
     "failed": "Sign-in failed: %{reason}",
     "starting": "Connecting to %{url}…",
+    "startFailed": "Twake Chat could not start. Reload the page. If this message comes back, update your browser.",
     "rateLimited": "Too many sign-in attempts. Try again in %{seconds} seconds.",
     "sessionEnded": "Your session has ended on the server. Sign in again to continue.",
     "rejected": "Sign in again in this tab to request a new link.",
@@ -2008,6 +2009,7 @@
     "replyFailed": "Your reply could not be sent."
   },
   "inTeams": {
+    "login": { "starting": "Loading Twake Chat…" },
     "call": { "start": "Start a Twake Chat call" },
     "permissions": { "action": { "startCall": "Start Twake Chat call" } },
     "contacts": {

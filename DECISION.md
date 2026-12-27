@@ -4231,3 +4231,7 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **Policy**: the container does not know the homeserver, so `img-src` and `media-src` allow every `https:` origin there, as `connect-src` does (D385).
 - **Matrix spec** (D418): `m.login.sso`, `m.login.token`; no custom field.
 - `src/app/teamsTenant.ts`, `sessionVault.ts`, `src/adapters/teams/HttpTeamsTenants.ts`, `src/ui/TeamsTenantScreen.tsx`.
+
+## D969. The tab of Teams says that it loads (asked for the Teams store, 2026-12-27; completes D967)
+
+The store refuses a tab silent for two seconds. One second after the tab opens, `public/index.html` shows « Loading Twake Chat… » in the language of the person (`public/starting.js`, under the conditions of `isTeamsTab`), then `SplashLoader` the same words at the same place, without the address of the server. A bundle that does not start says so there. Anywhere else, the start keeps no visible word (D278).

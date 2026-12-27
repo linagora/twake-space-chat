@@ -47,6 +47,7 @@
     "homeserver": "Máy chủ: %{url}",
     "failed": "Đăng nhập không thành công: %{reason}",
     "starting": "Đang kết nối tới %{url}…",
+    "startFailed": "Không thể khởi động Twake Chat. Hãy tải lại trang. Nếu thông báo này xuất hiện lại, hãy cập nhật trình duyệt.",
     "rateLimited": "Đăng nhập quá nhiều lần liên tiếp: máy chủ yêu cầu chờ %{seconds} giây rồi thử lại.",
     "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục.",
     "rejected": "Liên kết đăng nhập này không được yêu cầu trong thẻ này. Hãy đăng nhập lại.",
@@ -2008,6 +2009,7 @@
     "replyFailed": "Không thể gửi phản hồi của bạn."
   },
   "inTeams": {
+    "login": { "starting": "Đang tải Twake Chat…" },
     "call": { "start": "Bắt đầu cuộc gọi Twake Chat" },
     "permissions": {
       "action": { "startCall": "Bắt đầu cuộc gọi Twake Chat" }

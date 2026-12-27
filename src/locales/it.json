@@ -47,6 +47,7 @@
     "homeserver": "Server: %{url}",
     "failed": "Accesso non riuscito: %{reason}",
     "starting": "Connessione a %{url}…",
+    "startFailed": "Impossibile avviare Twake Chat. Ricarica la pagina. Se questo messaggio ricompare, aggiorna il browser.",
     "rateLimited": "Troppi accessi di seguito: il server chiede di attendere %{seconds} s prima di riprovare.",
     "sessionEnded": "La tua sessione è terminata sul server. Accedi di nuovo per continuare.",
     "rejected": "Questo link di accesso non è stato richiesto in questa scheda. Accedi di nuovo.",
@@ -2008,6 +2009,7 @@
     "replyFailed": "Non è stato possibile inviare la tua risposta."
   },
   "inTeams": {
+    "login": { "starting": "Caricamento di Twake Chat…" },
     "call": { "start": "Avvia una chiamata Twake Chat" },
     "permissions": {
       "action": { "startCall": "Avvia una chiamata Twake Chat" }
