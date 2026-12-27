@@ -12,6 +12,7 @@ afterEach(async ({ browser }) => {
 const HOMESERVER = 'http://127.0.0.1:8008'
 const SERVICE = 'https://teams-notifications.twake.test'
 const SUPPORT = 'https://support.twake.test/chat'
+const CALENDAR = 'https://calendar.twake.test'
 const APP_ID = 'com.linagora.twake_teams_connect.activity'
 const TEAMS_PAGE = '/teams-e2e'
 const BUNDLE = '**/static/js/**'
@@ -116,7 +117,7 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   await deployInTeams(
     { browser },
     {
-      settings: { HOMESERVER_URL: HOMESERVER },
+      settings: { HOMESERVER_URL: HOMESERVER, TWAKE_CALENDAR_URL: CALENDAR },
       page: teamsPage({ context: { subEntityId: roomId } })
     }
   )
@@ -151,6 +152,17 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     )
     await expect(tab.getByTestId('room-list')).toBeVisible()
     await expect(tab.getByTestId('notification-prompt')).toHaveCount(0)
+
+    await tab.getByTestId('composer-attach').click()
+    await tab.getByTestId('composer-meeting').click()
+    await expect(tab.getByTestId('meeting-tab-refused')).toContainText(
+      'Twake Calendar opens outside Teams.',
+      { timeout: 30_000 }
+    )
+    await expect(tab.getByTestId('meeting-open-calendar')).toHaveAttribute(
+      'href',
+      new RegExp(`^${CALENDAR}/`)
+    )
 
     await expect(tab.getByTestId('app-bar-region')).toHaveCount(0)
     await expect(tab.getByTestId('nav-chat')).toHaveCount(0)

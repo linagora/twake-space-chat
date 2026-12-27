@@ -68,4 +68,16 @@ describe('RichText in a bubble, a phone number', () => {
     expect(icon).not.toBe(web)
     expect(icon).not.toBe(envelope)
   })
+
+  it('calls from the window the page asks for', () => {
+    renderWithTheme(
+      <RichText
+        html={null}
+        text={`Call ${NUMBER}`}
+        phone={{ ...phone, target: '_blank' }}
+      />
+    )
+
+    expect(phoneLink().getAttribute('target')).toBe('_blank')
+  })
 })

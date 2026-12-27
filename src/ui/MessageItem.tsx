@@ -1101,6 +1101,7 @@ function MessageItemView({
                     phone={{
                       callLabel: number => t('chat.phoneCall', { number }),
                       copyLabel: t('chat.phoneCopy'),
+                      target: isTeamsTab() ? '_blank' : undefined,
                       onAction: action => {
                         app.tracking.trackUiAction({
                           name: 'phone_number_used',
