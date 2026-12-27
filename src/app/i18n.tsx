@@ -5,8 +5,13 @@ import { I18n } from 'twake-i18n'
 import en from '@/locales/en.json'
 
 import { type SupportedLanguage } from './languages'
+import { isTeamsTab } from './teamsTab'
 
 type Dictionary = typeof en
+
+interface Words {
+  readonly [key: string]: string | Words
+}
 
 const LOADERS: Record<
   Exclude<SupportedLanguage, 'en'>,
@@ -21,6 +26,25 @@ const LOADERS: Record<
 }
 
 const loaded: Partial<Record<SupportedLanguage, Dictionary>> = { en }
+
+function reword(words: Words, others: Words): Words {
+  const reworded: Record<string, string | Words> = { ...words }
+  for (const [key, other] of Object.entries(others)) {
+    const known = words[key]
+    reworded[key] =
+      typeof known === 'object' && typeof other === 'object'
+        ? reword(known, other)
+        : other
+  }
+  return reworded
+}
+
+// The Teams Store refuses the names of the functions of Teams for ours, and a
+// button that leaves Teams without a word of it
+function wordsOf(code: SupportedLanguage): Words {
+  const words = loaded[code] ?? en
+  return isTeamsTab() ? reword(words, words.inTeams) : words
+}
 
 export function I18nProvider({
   lang,
@@ -56,7 +80,7 @@ export function I18nProvider({
     <I18n
       lang={shown}
       defaultLang="en"
-      dictRequire={(code: SupportedLanguage) => loaded[code] ?? en}
+      dictRequire={wordsOf}
       polyglot={null}
       context={null}
     >

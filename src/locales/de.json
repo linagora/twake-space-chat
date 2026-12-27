@@ -2006,5 +2006,31 @@
     "missing": "Dieser Beitrag existiert nicht mehr.",
     "reply": "Auf diesen Beitrag antworten…",
     "replyFailed": "Deine Antwort konnte nicht gesendet werden."
+  },
+  "inTeams": {
+    "call": { "start": "Twake-Chat-Anruf starten" },
+    "permissions": { "action": { "startCall": "Twake-Chat-Anruf starten" } },
+    "contacts": {
+      "pick": "Wählen Sie einen Kontakt, um ihm zu schreiben.",
+      "inviteIntro": "Wer diesen Link öffnet oder diesen Code scannt, kann Ihnen auf Twake Chat schreiben."
+    },
+    "meeting": {
+      "join": "Außerhalb von Teams beitreten",
+      "seeInCalendar": "In Twake Calendar ansehen",
+      "unavailable": "Twake Calendar öffnet sich außerhalb von Teams."
+    },
+    "task": {
+      "open": "In Twake Tasks öffnen",
+      "openLink": "In Twake Tasks öffnen",
+      "unavailable": "Twake Tasks öffnet sich außerhalb von Teams."
+    },
+    "driveCard": { "open": "In Twake Drive öffnen" },
+    "profile": {
+      "mailUnavailable": "Twake Mail öffnet sich außerhalb von Teams."
+    },
+    "profileSettings": {
+      "delete": "Konto in den Twake-Einstellungen löschen"
+    },
+    "settings": { "help": "Hilfe und Support, außerhalb von Teams" }
   }
 }

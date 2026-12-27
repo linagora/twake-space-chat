@@ -158,8 +158,14 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
       'aria-current',
       'page'
     )
+    await tab.getByTestId('nav-contacts').click()
+    await expect(tab.getByTestId('contacts-search')).toBeVisible()
+    await expect(
+      tab.getByRole('button', { name: 'Start a Twake Chat call' })
+    ).toBeVisible()
+    await tab.getByTestId('sections-menu').click()
     await tab.getByTestId('open-settings').click()
-    await expect(tab.getByTestId('settings-page')).toBeVisible()
+    await expect(tab.getByTestId('settings-profile')).toBeVisible()
     await tab.getByTestId('sections-menu').click()
     await tab.getByTestId('nav-chat').click()
     await expect(tab.getByTestId('room-list')).toBeVisible()

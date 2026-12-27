@@ -2006,5 +2006,29 @@
     "missing": "Bài viết này không còn tồn tại.",
     "reply": "Trả lời bài viết này…",
     "replyFailed": "Không thể gửi phản hồi của bạn."
+  },
+  "inTeams": {
+    "call": { "start": "Bắt đầu cuộc gọi Twake Chat" },
+    "permissions": {
+      "action": { "startCall": "Bắt đầu cuộc gọi Twake Chat" }
+    },
+    "contacts": {
+      "pick": "Chọn một liên hệ để nhắn tin.",
+      "inviteIntro": "Ai mở liên kết này hoặc quét mã này đều có thể nhắn tin cho bạn trên Twake Chat."
+    },
+    "meeting": {
+      "join": "Tham gia bên ngoài Teams",
+      "seeInCalendar": "Xem trong Twake Calendar",
+      "unavailable": "Twake Calendar mở bên ngoài Teams."
+    },
+    "task": {
+      "open": "Mở trong Twake Tasks",
+      "openLink": "Mở trong Twake Tasks",
+      "unavailable": "Twake Tasks mở bên ngoài Teams."
+    },
+    "driveCard": { "open": "Mở trong Twake Drive" },
+    "profile": { "mailUnavailable": "Twake Mail mở bên ngoài Teams." },
+    "profileSettings": { "delete": "Xóa tài khoản trong cài đặt Twake" },
+    "settings": { "help": "Trợ giúp và hỗ trợ, bên ngoài Teams" }
   }
 }

@@ -2006,5 +2006,31 @@
     "missing": "Этой записи больше нет.",
     "reply": "Ответить на эту запись…",
     "replyFailed": "Не удалось отправить ответ."
+  },
+  "inTeams": {
+    "call": { "start": "Начать звонок в Twake Chat" },
+    "permissions": { "action": { "startCall": "Начать звонок в Twake Chat" } },
+    "contacts": {
+      "pick": "Выберите контакт, чтобы написать ему.",
+      "inviteIntro": "Каждый, кто откроет эту ссылку или отсканирует этот код, сможет написать вам в Twake Chat."
+    },
+    "meeting": {
+      "join": "Войти за пределами Teams",
+      "seeInCalendar": "Открыть в Twake Calendar",
+      "unavailable": "Twake Calendar открывается за пределами Teams."
+    },
+    "task": {
+      "open": "Открыть в Twake Tasks",
+      "openLink": "Открыть в Twake Tasks",
+      "unavailable": "Twake Tasks открывается за пределами Teams."
+    },
+    "driveCard": { "open": "Открыть в Twake Drive" },
+    "profile": {
+      "mailUnavailable": "Twake Mail открывается за пределами Teams."
+    },
+    "profileSettings": {
+      "delete": "Удалить учётную запись в настройках Twake"
+    },
+    "settings": { "help": "Помощь и поддержка, за пределами Teams" }
   }
 }
