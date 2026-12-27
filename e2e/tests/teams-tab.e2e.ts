@@ -257,6 +257,13 @@ test('one address for every tenant: the tab says that the organization is not co
     { timeout: 30_000 }
   )
   await expect(tab.getByTestId('contact-link')).toHaveAttribute('href', SUPPORT)
+  const sign = await browser.evaluate(() => {
+    const link = document
+      .querySelector('iframe')
+      ?.contentDocument?.querySelector('[data-testid="contact-link"]')
+    return link ? getComputedStyle(link, '::after').maskImage : 'none'
+  })
+  expect(sign).toContain('data:image/svg+xml')
   await expectNoAxeViolations(browser)
 
   isConnected = true

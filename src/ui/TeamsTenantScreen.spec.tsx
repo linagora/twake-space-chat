@@ -42,7 +42,6 @@ describe('the tab of an organization that is not connected', () => {
     })
     expect(contact.getAttribute('href')).toBe('https://support.test/chat')
     expect(contact.getAttribute('target')).toBe('_blank')
-    expect(contact.querySelector('svg')).toBeTruthy()
   })
 
   it('says to accept the request when Teams did not name the organization', () => {

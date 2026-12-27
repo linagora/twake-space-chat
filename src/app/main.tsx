@@ -51,7 +51,8 @@ const sentryChunk = readSentry(window)
   ? import('@/adapters/sentry/SentryReporting')
   : null
 sentryChunk?.catch(() => undefined)
-if (!isTeamsTab()) connectTwakeSpace()
+if (isTeamsTab()) document.documentElement.dataset.teamsTab = ''
+else connectTwakeSpace()
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
 const overlay = isSpaceEmbed() ? connectChatOverlay() : null
 const theme =

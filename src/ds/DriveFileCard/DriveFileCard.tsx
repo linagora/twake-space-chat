@@ -156,7 +156,7 @@ export function DriveFileCard({
             color: theme.vars.palette.text.secondary
           })}
         >
-          <span>{siteLabel}</span>
+          <span data-link-out="">{siteLabel}</span>
           <Box
             component="span"
             sx={theme => ({
