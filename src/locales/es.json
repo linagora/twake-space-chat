@@ -45,6 +45,7 @@
     "subtitle": "Inicia sesión con tu cuenta de Twake para acceder a tus conversaciones.",
     "button": "Iniciar sesión con Twake",
     "homeserver": "Servidor: %{url}",
+    "noAccount": "¿Aún no tienes una cuenta de Twake? Pregunta a tu administrador o contáctanos.",
     "failed": "No se pudo iniciar sesión: %{reason}",
     "starting": "Conectando con %{url}…",
     "startFailed": "No se ha podido iniciar Twake Chat. Vuelve a cargar la página. Si este mensaje vuelve a aparecer, actualiza tu navegador.",

@@ -45,6 +45,7 @@
     "subtitle": "Connectez-vous avec votre compte Twake pour accéder à vos conversations.",
     "button": "Se connecter avec Twake",
     "homeserver": "Serveur : %{url}",
+    "noAccount": "Pas encore de compte Twake ? Demandez à votre administrateur ou contactez-nous.",
     "failed": "Échec de la connexion : %{reason}",
     "starting": "Connexion à %{url}…",
     "startFailed": "Twake Chat n'a pas pu démarrer. Rechargez la page. Si ce message revient, mettez à jour votre navigateur.",

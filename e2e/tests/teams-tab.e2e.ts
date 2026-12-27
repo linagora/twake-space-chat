@@ -339,5 +339,6 @@ test('one address for every tenant: the tab says that the organization is not co
   await expect(tab.getByTestId('login')).toContainText('127.0.0.1:8008', {
     timeout: 30_000
   })
+  await expect(tab.getByTestId('contact-link')).toHaveAttribute('href', SUPPORT)
   expect(asked).toEqual([{ teams_token: token }, { teams_token: token }])
 })

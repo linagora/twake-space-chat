@@ -45,6 +45,7 @@
     "subtitle": "Sign in with your Twake account to reach your conversations.",
     "button": "Sign in with Twake",
     "homeserver": "Server: %{url}",
+    "noAccount": "No Twake account yet? Ask your administrator, or contact us.",
     "failed": "Sign-in failed: %{reason}",
     "starting": "Connecting to %{url}…",
     "startFailed": "Twake Chat could not start. Reload the page. If this message comes back, update your browser.",

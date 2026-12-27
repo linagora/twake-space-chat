@@ -45,6 +45,7 @@
     "subtitle": "Đăng nhập bằng tài khoản Twake để xem các cuộc trò chuyện của bạn.",
     "button": "Đăng nhập bằng Twake",
     "homeserver": "Máy chủ: %{url}",
+    "noAccount": "Chưa có tài khoản Twake? Hãy hỏi quản trị viên của bạn hoặc liên hệ với chúng tôi.",
     "failed": "Đăng nhập không thành công: %{reason}",
     "starting": "Đang kết nối tới %{url}…",
     "startFailed": "Không thể khởi động Twake Chat. Hãy tải lại trang. Nếu thông báo này xuất hiện lại, hãy cập nhật trình duyệt.",

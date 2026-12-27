@@ -45,6 +45,7 @@
     "subtitle": "Accedi con il tuo account Twake per raggiungere le tue conversazioni.",
     "button": "Accedi con Twake",
     "homeserver": "Server: %{url}",
+    "noAccount": "Non hai ancora un account Twake? Chiedi al tuo amministratore o contattaci.",
     "failed": "Accesso non riuscito: %{reason}",
     "starting": "Connessione a %{url}…",
     "startFailed": "Impossibile avviare Twake Chat. Ricarica la pagina. Se questo messaggio ricompare, aggiorna il browser.",

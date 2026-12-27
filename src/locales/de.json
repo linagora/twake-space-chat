@@ -45,6 +45,7 @@
     "subtitle": "Melden Sie sich mit Ihrem Twake-Konto an, um Ihre Unterhaltungen zu öffnen.",
     "button": "Mit Twake anmelden",
     "homeserver": "Server: %{url}",
+    "noAccount": "Noch kein Twake-Konto? Fragen Sie Ihren Administrator oder kontaktieren Sie uns.",
     "failed": "Anmeldung fehlgeschlagen: %{reason}",
     "starting": "Verbindung mit %{url}…",
     "startFailed": "Twake Chat konnte nicht gestartet werden. Laden Sie die Seite neu. Wenn diese Meldung wieder erscheint, aktualisieren Sie Ihren Browser.",

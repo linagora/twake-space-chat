@@ -9,6 +9,8 @@ import { themed } from '@/test/renderWithTheme'
 import { LoginScreen } from './LoginScreen'
 
 jest.mock('@/app/session', () => ({ useSession: () => ({}) }))
+let mockIsTeamsTab = false
+jest.mock('@/app/teamsTab', () => ({ isTeamsTab: () => mockIsTeamsTab }))
 
 async function explain(
   error: string,
@@ -53,4 +55,41 @@ describe('why a sign-in failed', () => {
       )
     }
   )
+})
+
+describe('a person without an account', () => {
+  const SUPPORT = 'https://support.test/chat'
+
+  function showContact(supportUrl: string | null): HTMLElement | null {
+    const config = { homeserverUrl: 'https://hs.test', supportUrl } as AppConfig
+    render(
+      themed(
+        <I18nProvider lang="en">
+          <LoginScreen config={config} error={null} />
+        </I18nProvider>
+      )
+    )
+    return screen.queryByRole('link')
+  }
+
+  afterEach(() => {
+    mockIsTeamsTab = false
+  })
+
+  it('finds in a tab of Teams whom to ask', () => {
+    mockIsTeamsTab = true
+
+    expect(showContact(SUPPORT)?.getAttribute('href')).toBe(SUPPORT)
+    expect(screen.getByText(/Ask your administrator/)).toBeTruthy()
+  })
+
+  it('has no link where the deployment names no support page', () => {
+    mockIsTeamsTab = true
+
+    expect(showContact(null)).toBe(null)
+  })
+
+  it('has none outside Teams', () => {
+    expect(showContact(SUPPORT)).toBe(null)
+  })
 })

@@ -4,8 +4,10 @@ import { Button, Typography } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
+import { isTeamsTab } from '@/app/teamsTab'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 
+import { ContactLink } from './ContactLink'
 import { describeError } from './describeError'
 import { type Translate, useI18n } from './useI18n'
 
@@ -60,6 +62,14 @@ export function LoginScreen({
       <Typography variant="caption" color="text.secondary">
         {t('login.homeserver', { url: config.homeserverUrl })}
       </Typography>
+      {isTeamsTab() && config.supportUrl ? (
+        <>
+          <Typography variant="body2" color="text.secondary">
+            {t('login.noAccount')}
+          </Typography>
+          <ContactLink url={config.supportUrl} />
+        </>
+      ) : null}
     </CenteredState>
   )
 }
