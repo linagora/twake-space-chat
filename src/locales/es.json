@@ -2009,6 +2009,11 @@
     "reply": "Responder a esta publicación…",
     "replyFailed": "No se pudo enviar tu respuesta."
   },
+  "undo": {
+    "deleteMessages": "Se va a eliminar %{smart_count} mensaje. |||| Se van a eliminar %{smart_count} mensajes.",
+    "leave": "Vas a salir de %{name}.",
+    "leaveMany": "Vas a salir de %{smart_count} conversación. |||| Vas a salir de %{smart_count} conversaciones."
+  },
   "inTeams": {
     "login": { "starting": "Cargando Twake Chat…" },
     "call": { "start": "Iniciar una llamada de Twake Chat" },

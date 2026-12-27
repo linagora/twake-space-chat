@@ -65,6 +65,17 @@ export async function withTeamsTenant(config: AppConfig): Promise<AppConfig> {
   return await findTeamsTenant(config, serviceUrl)
 }
 
+export async function finishBeforeTeamsCloses(
+  finish: () => Promise<void>
+): Promise<void> {
+  try {
+    const { beforeTeamsCloses } = await import('@/adapters/teams/TeamsJsHost')
+    await beforeTeamsCloses(finish)
+  } catch (error) {
+    console.warn('[teams] the tab may close before it finishes', error)
+  }
+}
+
 export async function relayTeamsWindow(): Promise<boolean> {
   const state = new URLSearchParams(window.location.search).get('state')
   if (!isTeamsTabEnabled(window) || !state?.startsWith(TEAMS_STATE_PREFIX)) {

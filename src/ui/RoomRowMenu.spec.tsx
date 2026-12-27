@@ -8,6 +8,11 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomRowMenu } from './RoomRowMenu'
 
+let mockIsTeamsTab = false
+jest.mock('@/app/teamsTab', () => ({
+  isTeamsTab: () => mockIsTeamsTab,
+  finishBeforeTeamsCloses: () => Promise.resolve()
+}))
 jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
@@ -114,6 +119,25 @@ describe('the toasts of the « … » of a row', () => {
       'pointer'
     )
     expect(screen.queryByText('header.deleted')).toBe(null)
+  })
+
+  it('in a tab of Teams, leaves the room only once the time to undo has passed', async () => {
+    mockIsTeamsTab = true
+    mockRooms.leaveRoom.mockResolvedValue({ ok: true })
+    renderRow()
+    await leaveOrDelete('row-leave-room')
+    expect(screen.queryByText('undo.leave {"name":"Team"}')).not.toBe(null)
+    fireEvent.click(screen.getByTestId('undo'))
+    await wait(60_000)
+    expect(mockRooms.leaveRoom).not.toHaveBeenCalled()
+
+    await leaveOrDelete('row-leave-room')
+    await wait(60_000)
+    expect(mockRooms.leaveRoom).toHaveBeenCalledWith(
+      '!row:localhost',
+      'pointer'
+    )
+    mockIsTeamsTab = false
   })
 })
 

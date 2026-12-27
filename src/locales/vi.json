@@ -2009,6 +2009,11 @@
     "reply": "Trả lời bài viết này…",
     "replyFailed": "Không thể gửi phản hồi của bạn."
   },
+  "undo": {
+    "deleteMessages": "%{smart_count} tin nhắn sẽ bị xóa.",
+    "leave": "Bạn sẽ rời khỏi %{name}.",
+    "leaveMany": "Bạn sẽ rời %{smart_count} cuộc trò chuyện."
+  },
   "inTeams": {
     "login": { "starting": "Đang tải Twake Chat…" },
     "call": { "start": "Bắt đầu cuộc gọi Twake Chat" },

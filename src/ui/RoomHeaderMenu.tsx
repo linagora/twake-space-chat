@@ -34,6 +34,7 @@ import { useChatApp } from './chatAppContext'
 import { refreshAccount, roomListQuery } from './queries'
 import { useIsReadOnly } from './takeOver'
 import { showActionFailed, showToast } from './toasts'
+import { undoable } from './undoable'
 import { useI18n } from './useI18n'
 import { useRoomNotificationLevel } from './useRoomNotificationLevel'
 import { useSummarize, type SummarizeAction } from './useSummarize'
@@ -268,9 +269,9 @@ export function RoomHeaderMenu({
           setDialog(null)
         }}
         onConfirm={() => {
-          void app.rooms
-            .leaveRoom(roomId, 'pointer')
-            .then(result => settle(result, () => void navigate('/'), fail))
+          void undoable(t, t('undo.leave', { name }), () =>
+            app.rooms.leaveRoom(roomId, 'pointer')
+          ).then(result => settle(result, () => void navigate('/'), fail))
         }}
       />
     </>

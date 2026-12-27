@@ -28,6 +28,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { markOnce, START_MARKS } from '@/app/startMarks'
+import { isTeamsTab } from '@/app/teamsTab'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
@@ -994,7 +995,7 @@ export function RoomList(): ReactElement {
         onConfirm={() => {
           if (folderToDelete === undefined) return
           void removeFolder(folderToDelete)
-          showToast({ message: t('folders.deleted') })
+          if (!isTeamsTab()) showToast({ message: t('folders.deleted') })
         }}
       />
       {header.isPhone ? null : headerBlock}

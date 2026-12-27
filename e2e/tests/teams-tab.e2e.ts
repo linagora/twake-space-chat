@@ -179,9 +179,40 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     await tab.getByTestId('sections-menu').click()
     await tab.getByTestId('open-settings').click()
     await expect(tab.getByTestId('settings-profile')).toBeVisible()
+
+    await tab.getByTestId('open-folders').click()
+    const folders = tab.getByTestId('folder-row')
+    await expect(folders.first()).toBeVisible()
+    const count = await folders.count()
+    await tab.getByTestId('folder-row-menu').first().click()
+    await tab.getByTestId('folder-delete').click()
+    await tab.getByTestId('confirm').click()
+    await expect(folders).toHaveCount(count - 1)
+    await tab.getByTestId('undo').click()
+    await expect(folders).toHaveCount(count)
+
     await tab.getByTestId('sections-menu').click()
     await tab.getByTestId('nav-chat').click()
     await expect(tab.getByTestId('room-list')).toBeVisible()
+
+    const deleteMessage = async (): Promise<void> => {
+      await tab.getByTestId('message-hover').last().hover()
+      await tab.getByTestId('message-more').last().click()
+      await tab.getByTestId('message-delete').click()
+      await tab.getByTestId('confirm').click()
+      await expect(tab.getByTestId('undo-notice')).toContainText(
+        '1 message will be deleted.'
+      )
+    }
+    await tab.getByTestId('room-row').first().click()
+    await deleteMessage()
+    await tab.getByTestId('undo').click()
+    await expect(tab.getByTestId('undo-notice')).toHaveCount(0)
+    await expect(tab.getByTestId('notice-deleted')).toHaveCount(0)
+    await deleteMessage()
+    await expect(tab.getByTestId('notice-deleted')).toBeVisible({
+      timeout: 30_000
+    })
 
     await expect
       .poll(() => teamsPushers(token), { timeout: 30_000 })

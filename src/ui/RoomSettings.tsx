@@ -10,6 +10,7 @@ import { PanelAction } from '@/ds/PanelCard/PanelCard'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { undoable } from './undoable'
 import { useI18n } from './useI18n'
 
 export function RoomSettings({
@@ -75,7 +76,9 @@ export function RoomSettings({
           setIsLeaving(false)
         }}
         onConfirm={() => {
-          void app.rooms.leaveRoom(info.roomId, 'pointer').then(result => {
+          void undoable(t, t('undo.leave', { name: info.name }), () =>
+            app.rooms.leaveRoom(info.roomId, 'pointer')
+          ).then(result => {
             if (result.ok) void navigate('/')
             else report(result)
             return result

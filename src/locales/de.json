@@ -2009,6 +2009,11 @@
     "reply": "Auf diesen Beitrag antworten…",
     "replyFailed": "Deine Antwort konnte nicht gesendet werden."
   },
+  "undo": {
+    "deleteMessages": "%{smart_count} Nachricht wird gleich gelöscht. |||| %{smart_count} Nachrichten werden gleich gelöscht.",
+    "leave": "Sie verlassen gleich %{name}.",
+    "leaveMany": "Sie verlassen gleich %{smart_count} Unterhaltung. |||| Sie verlassen gleich %{smart_count} Unterhaltungen."
+  },
   "inTeams": {
     "login": { "starting": "Twake Chat wird geladen…" },
     "call": { "start": "Twake-Chat-Anruf starten" },

@@ -28,6 +28,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { announceDeletedChat } from './DeletedChatNotice'
 import { useChatApp } from './chatAppContext'
 import { showActionFailed, showToast } from './toasts'
+import { undoable } from './undoable'
 import { type Translate, useI18n } from './useI18n'
 
 function readShareLink(
@@ -282,7 +283,9 @@ export function RoomRowMenu({
         }}
         onConfirm={() => {
           setIsLeaving(false)
-          void app.rooms.leaveRoom(entry.room.id, 'pointer').then(result => {
+          void undoable(t, t('undo.leave', { name: entry.room.name }), () =>
+            app.rooms.leaveRoom(entry.room.id, 'pointer')
+          ).then(result => {
             if (result.ok) onLeft()
             else showActionFailed(t, result.error)
             return result

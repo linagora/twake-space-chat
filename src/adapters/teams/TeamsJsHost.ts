@@ -21,6 +21,13 @@ export async function fetchTeamsToken(): Promise<string> {
   return await authentication.getAuthToken()
 }
 
+export async function beforeTeamsCloses(
+  finish: () => Promise<void>
+): Promise<void> {
+  await app.initialize()
+  app.lifecycle.registerBeforeSuspendOrTerminateHandler(finish)
+}
+
 export async function openSignInWindow(url: string): Promise<string> {
   await app.initialize()
   return await authentication.authenticate({ url, width: 520, height: 680 })
