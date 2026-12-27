@@ -4235,3 +4235,13 @@ Messages were missing without a word: D611 never asked the server (no room was e
 ## D969. The tab of Teams says that it loads (asked for the Teams store, 2026-12-27; completes D967)
 
 The store refuses a tab silent for two seconds. One second after the tab opens, `public/index.html` shows « Loading Twake Chat… » in the language of the person (`public/starting.js`, under the conditions of `isTeamsTab`), then `SplashLoader` the same words at the same place, without the address of the server. A bundle that does not start says so there. Anywhere else, the start keeps no visible word (D278).
+
+## D970. The tab follows the rules of the Teams store (asked for the store, 2026-12-27; completes D967, D636)
+
+In the tab alone (`isTeamsTab`): elsewhere Chat keeps its screens and its words.
+
+- **Sections**: a menu with words (`SectionsMenu`). No app bar, no bottom bar: Teams has its own.
+- **Leaving Teams**: only by a link the person clicks, with `target="_blank"` and the name of the app it opens. The theme draws its pop-out sign, on `data-link-out` in a card.
+- **Words**: the section `inTeams` of the locale files rewords a key.
+- **Downloads**: the chip of a file that a click downloads shows a sign.
+- **Undo**: what the homeserver cannot give back goes through `undoable`, which waits eight seconds. Its notice shows before the toasts that wait.
