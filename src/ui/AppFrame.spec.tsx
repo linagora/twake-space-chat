@@ -300,14 +300,21 @@ describe('the feedback button', () => {
   })
 })
 
-describe('the bottom bar', () => {
-  it('leaves the place to the navigation of Teams in its tab', () => {
+describe('a tab of Teams', () => {
+  it.each([
+    ['the local bar', null],
+    ['the bar of the platform', {} as Sdk]
+  ])('leaves the place of %s to Teams', (_name, platform) => {
     mockIsTeamsTab = true
+    mockPlatform = platform
     renderAt('/')
 
+    expect(screen.queryByRole('banner')).toBe(null)
     expect(screen.queryByTestId('nav-chat')).toBe(null)
   })
+})
 
+describe('the bottom bar', () => {
   it('keeps the open room in the centre on a wide screen', () => {
     renderAt('/rooms/!r')
 

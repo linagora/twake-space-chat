@@ -151,6 +151,7 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     await expect(tab.getByTestId('room-list')).toBeVisible()
     await expect(tab.getByTestId('notification-prompt')).toHaveCount(0)
 
+    await expect(tab.getByTestId('app-bar-region')).toHaveCount(0)
     await expect(tab.getByTestId('nav-chat')).toHaveCount(0)
     await tab.getByTestId('sections-menu').click()
     await expect(tab.getByTestId('nav-chat')).toHaveAttribute(

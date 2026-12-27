@@ -405,6 +405,13 @@ export function FramedShell(
   const { platform = null } = useChatApp()
   const { signOut } = useSession()
   const menus = useLocalBarMenus()
+  // Teams has its own header and its own navigation around the tab
+  const isFramedByTeams = isTeamsTab()
+  const appBar = platform ? (
+    <PlatformBar platform={platform} onLogOut={() => void signOut()} />
+  ) : (
+    <LocalAppBar menus={menus} />
+  )
   return (
     <>
       <QuickSwitcher />
@@ -416,16 +423,10 @@ export function FramedShell(
           bottomBar: t('frame.rail'),
           skip: t('frame.skip')
         }}
-        appBar={
-          platform ? (
-            <PlatformBar platform={platform} onLogOut={() => void signOut()} />
-          ) : (
-            <LocalAppBar menus={menus} />
-          )
-        }
-        bottomBar={isTeamsTab() ? undefined : <FrameBottomNav />}
+        appBar={isFramedByTeams ? undefined : appBar}
+        bottomBar={isFramedByTeams ? undefined : <FrameBottomNav />}
       />
-      {platform ? null : <LocalMenus menus={menus} />}
+      {platform || isFramedByTeams ? null : <LocalMenus menus={menus} />}
     </>
   )
 }
