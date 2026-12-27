@@ -29,6 +29,33 @@ describe('FileChip', () => {
   })
 })
 
+describe('FileChip, the sign of a download', () => {
+  const signOf = (isDownload: boolean): HTMLElement | null => {
+    renderWithTheme(
+      <FileChip
+        icon={<span />}
+        label="report.zip"
+        action="Download report.zip"
+        isDownload={isDownload}
+        isBelowText={false}
+        onClick={jest.fn()}
+      />
+    )
+    return screen.queryByTestId('file-chip-download')
+  }
+
+  it('shows it, and leaves it out of the name read aloud', () => {
+    const sign = signOf(true)
+
+    expect(sign?.querySelector('svg')).toBeTruthy()
+    expect(sign && isHiddenFromReaders(sign)).toBe(true)
+  })
+
+  it('leaves it out for a file that opens in the app', () => {
+    expect(signOf(false)).toBeNull()
+  })
+})
+
 describe('FileChip, its name and its size', () => {
   const LONG = 'IMG_20250914_183022_HDR_portrait_edited_final_v12.HEIC'
 

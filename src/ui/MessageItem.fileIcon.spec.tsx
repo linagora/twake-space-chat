@@ -30,6 +30,8 @@ jest.mock('react-router', () => ({
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
+let mockIsTeamsTab = false
+jest.mock('@/app/teamsTab', () => ({ isTeamsTab: () => mockIsTeamsTab }))
 
 const ROOM = '!r'
 
@@ -86,6 +88,7 @@ const drawingOf = (icon: typeof FileTypePdf): string[] => {
 }
 
 beforeEach(() => {
+  mockIsTeamsTab = false
   stubMediaBrowser()
 })
 
@@ -149,6 +152,26 @@ describe('the icon of a file sent in a message', () => {
 
     expect(drawing(chip)).toEqual(drawingOf(icon))
   })
+
+  it.each([
+    ['backup.zip', 'application/zip', 'in a tab of Teams', true, true],
+    ['report.pdf', 'application/pdf', 'that opens in this tab', true, false],
+    ['backup.zip', 'application/zip', 'anywhere else', false, false]
+  ])(
+    '%s (%s) %s: the sign of a download',
+    (name, mimeType, _where, isTab, hasDownload) => {
+      mockIsTeamsTab = isTab
+      Object.defineProperty(navigator, 'pdfViewerEnabled', {
+        configurable: true,
+        value: true
+      })
+      renderFile(name, mimeType)
+
+      expect(screen.queryByTestId('file-chip-download') !== null).toBe(
+        hasDownload
+      )
+    }
+  )
 
   it('takes the type from the extension when the sender gave no mime type', () => {
     const chip = renderFile('report.pdf', '')
