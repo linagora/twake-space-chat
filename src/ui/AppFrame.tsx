@@ -3,17 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 
 import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
-import {
-  Account,
-  Bell,
-  Comment,
-  Discuss,
-  Icon,
-  Logout,
-  Peoples,
-  Profile,
-  Setting
-} from '@linagora/twake-icons'
+import { Account, Comment, Icon, Logout, Profile } from '@linagora/twake-icons'
 import {
   Dialog,
   DialogContent,
@@ -21,27 +11,19 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
-  Typography,
-  useMediaQuery,
-  useTheme
+  Typography
 } from '@linagora/twake-mui'
 import { type Sdk } from '@linagora/twake-sdk'
 
 import { APP_VERSION } from '@/app/config'
 import { useSession } from '@/app/session'
-import { computeTotalUnread } from '@/domain/readState'
+import { isTeamsTab } from '@/app/teamsTab'
 import { safeDecode } from '@/domain/safeDecode'
 import { AppBar } from '@/ds/AppBar/AppBar'
 import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { Stack } from '@/ds/Stack/Stack'
 import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
-import {
-  BellFilled,
-  DiscussFilled,
-  PeoplesFilled,
-  SettingFilled
-} from '@/ds/icons'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { ClosableDialogTitle } from './ClosableDialogTitle'
@@ -51,7 +33,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { PersonalizeDialog } from './PersonalizeDialog'
 import { QuickSwitcher } from './QuickSwitcher'
 import { ShortcutsDialog } from './ShortcutsDialog'
-import { addOtherAccounts, useAccountsUnread } from './accounts'
+import { useAccountsUnread } from './accounts'
 import { useCallRoomId } from './calls/useCall'
 import { useNotePlacement } from './calls/useNotePlacement'
 import { useChatApp } from './chatAppContext'
@@ -61,9 +43,10 @@ import {
   PipCall,
   StatusDialog
 } from './lazyPanels'
-import { ownProfileQuery, roomListQuery } from './queries'
+import { ownProfileQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
+import { useSections } from './useSections'
 
 export function useOwnProfile(): { name: string; mxcUrl: string | null } {
   const { app, accountKey, userId } = useChatApp()
@@ -100,112 +83,8 @@ function PlatformBar({
   )
 }
 
-function useIsActivity(): boolean {
-  const onActivity = useMatch('/activity') !== null
-  const onRoomActivity = useMatch('/rooms/:roomId/activity') !== null
-  return onActivity || onRoomActivity
-}
-
 function FrameBottomNav(): ReactElement {
-  const { t } = useI18n()
-  const { app, userId, accountKey } = useChatApp()
-  const navigate = useNavigate()
-  const isSettings = useMatch('/settings/*') !== null
-  const openRoom = useMatch('/rooms/:roomId/*')?.params.roomId
-  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const tabBase = openRoom && !isNarrow ? `/rooms/${openRoom}` : ''
-  const onContacts = useMatch('/contacts') !== null
-  const onRoomContacts = useMatch('/rooms/:roomId/contacts') !== null
-  const isContacts = onContacts || onRoomContacts
-  const isActivity = useIsActivity()
-  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  const own = computeTotalUnread(entries.map(entry => entry.unread))
-  const mentionCount = addOtherAccounts(
-    own,
-    useAccountsUnread(),
-    userId
-  ).mentionCount
-  return (
-    <BottomNav
-      items={[
-        {
-          key: 'contacts',
-          icon: <Icon icon={Peoples} />,
-          selectedIcon: <Icon icon={PeoplesFilled} />,
-          label: t('frame.contacts'),
-          isSelected: isContacts,
-          'data-testid': 'nav-contacts',
-          onClick: () => {
-            app.tracking.trackUiAction({
-              name: 'app_frame_used',
-              target: 'contacts',
-              input: 'pointer'
-            })
-            void navigate(`${tabBase}/contacts`)
-          }
-        },
-        {
-          key: 'activity',
-          icon: <Icon icon={Bell} />,
-          selectedIcon: <Icon icon={BellFilled} />,
-          label: t('activity.title'),
-          isSelected: isActivity,
-          badge: {
-            count: mentionCount,
-            label: t('activity.mentionCount', {
-              smart_count: mentionCount
-            }),
-            isAlert: true
-          },
-          'data-testid': 'nav-activity',
-          onClick: () => {
-            app.tracking.trackUiAction({
-              name: 'app_frame_used',
-              target: 'activity',
-              input: 'pointer'
-            })
-            void navigate(`${tabBase}/activity`)
-          }
-        },
-        {
-          key: 'chat',
-          icon: <Icon icon={Discuss} />,
-          selectedIcon: <Icon icon={DiscussFilled} />,
-          label: t('frame.chat'),
-          isSelected: !isSettings && !isContacts && !isActivity,
-          badge: {
-            count: own.unreadCount,
-            label: t('rooms.unread', { smart_count: own.unreadCount })
-          },
-          'data-testid': 'nav-chat',
-          onClick: () => {
-            app.tracking.trackUiAction({
-              name: 'app_frame_used',
-              target: 'discussions',
-              input: 'pointer'
-            })
-            void navigate(tabBase || '/')
-          }
-        },
-        {
-          key: 'settings',
-          icon: <Icon icon={Setting} />,
-          selectedIcon: <Icon icon={SettingFilled} />,
-          label: t('rooms.settings'),
-          isSelected: isSettings,
-          'data-testid': 'open-settings',
-          onClick: () => {
-            app.tracking.trackUiAction({
-              name: 'settings_opened',
-              what: 'screen',
-              input: 'pointer'
-            })
-            void navigate('/settings')
-          }
-        }
-      ]}
-    />
-  )
+  return <BottomNav items={useSections()} />
 }
 
 function HelpMenu({
@@ -544,7 +423,7 @@ export function FramedShell(
             <LocalAppBar menus={menus} />
           )
         }
-        bottomBar={<FrameBottomNav />}
+        bottomBar={isTeamsTab() ? undefined : <FrameBottomNav />}
       />
       {platform ? null : <LocalMenus menus={menus} />}
     </>

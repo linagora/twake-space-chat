@@ -86,7 +86,7 @@ import { createHubPath, createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
-import { PublicRoomsDialog } from './lazyPanels'
+import { PublicRoomsDialog, SectionsMenu } from './lazyPanels'
 import {
   chatKeys,
   chatViewQuery,
@@ -804,6 +804,7 @@ export function RoomList(): ReactElement {
       {...header.focusProps}
     >
       <SidebarHeader
+        navigation={<SectionsMenu />}
         title={t('rooms.heading')}
         actions={
           <>

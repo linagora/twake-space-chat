@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { CheckCircle, Icon, Phone, Star } from '@linagora/twake-icons'
 import { List, Typography } from '@linagora/twake-mui'
 
+import { isTeamsTab } from '@/app/teamsTab'
 import {
   buildFeed,
   filterFeed,
@@ -35,6 +36,7 @@ import { useChatApp } from './chatAppContext'
 import { createBase } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
+import { SectionsMenu } from './lazyPanels'
 import { chatKeys, roomListQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -307,7 +309,13 @@ export function ActivityScreen(): ReactElement {
     <Stack grow data-testid="activity">
       <SidebarHeader
         focusKey="activity"
-        navigation={<BackToList wideTo={createBase(pathname) || '/'} />}
+        navigation={
+          isTeamsTab() ? (
+            <SectionsMenu />
+          ) : (
+            <BackToList wideTo={createBase(pathname) || '/'} />
+          )
+        }
         title={t('activity.title')}
         titleBadge={
           mentionCount > 0 ? (

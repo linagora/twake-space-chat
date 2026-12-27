@@ -25,6 +25,7 @@ interface SettingsSection {
 
 export interface SettingsListProps {
   title: string
+  navigation?: ReactNode
   profile: { avatar: ReactNode; name: string; id: string }
   sections: readonly SettingsSection[]
   selectedId: string | null
@@ -38,6 +39,7 @@ export interface SettingsListProps {
 
 export function SettingsList({
   title,
+  navigation,
   profile,
   sections,
   selectedId,
@@ -69,7 +71,7 @@ export function SettingsList({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <SidebarHeader title={title} level={2} />
+      <SidebarHeader navigation={navigation} title={title} level={2} />
       <ListItemButton
         data-testid="settings-profile"
         selected={isProfileSelected}

@@ -151,6 +151,18 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     await expect(tab.getByTestId('room-list')).toBeVisible()
     await expect(tab.getByTestId('notification-prompt')).toHaveCount(0)
 
+    await expect(tab.getByTestId('nav-chat')).toHaveCount(0)
+    await tab.getByTestId('sections-menu').click()
+    await expect(tab.getByTestId('nav-chat')).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    await tab.getByTestId('open-settings').click()
+    await expect(tab.getByTestId('settings-page')).toBeVisible()
+    await tab.getByTestId('sections-menu').click()
+    await tab.getByTestId('nav-chat').click()
+    await expect(tab.getByTestId('room-list')).toBeVisible()
+
     await expect
       .poll(() => teamsPushers(token), { timeout: 30_000 })
       .toMatchObject([
