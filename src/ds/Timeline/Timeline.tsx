@@ -24,6 +24,7 @@ import {
   BELOW_HEADER_PX,
   EDGE_FADE_PX,
   PAGE_FADE_PX,
+  cutMask,
   fadeMask,
   markFaded
 } from './timelineFade'
@@ -227,6 +228,10 @@ export function Timeline({
           '&[data-faded]': { maskImage: fadeMask(topInset, EDGE_FADE_PX) },
           [`${FLOATS} &[data-faded]`]: {
             maskImage: fadeMask(topInset, PAGE_FADE_PX)
+          },
+          'html[data-teams-tab] &&': { maskImage: cutMask(topInset) },
+          'html[data-teams-tab] &&[data-faded]': {
+            maskImage: cutMask(topInset, COMPOSER_HEIGHT)
           },
           pt:
             topInset === undefined
