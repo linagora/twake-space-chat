@@ -389,9 +389,31 @@ test('one address for every tenant: the tab says that the organization is not co
 
   isConnected = true
   await tab.getByTestId('teams-tenant-check').click()
-  await expect(tab.getByTestId('login')).toContainText('127.0.0.1:8008', {
+  await expect(tab.getByTestId('login')).toBeVisible({ timeout: 30_000 })
+  await expect(tab.getByTestId('login')).not.toContainText('127.0.0.1')
+  await expect(tab.getByTestId('contact-link')).toHaveAttribute('href', SUPPORT)
+
+  const signInWindow = teamsPage({
+    frame: 'authentication',
+    src: '/embed/teams-start?state=teams-e2e&code=e2e-code'
+  })
+  await deployInTeams({ browser }, { page: signInWindow })
+  await browser.route(
+    `${HOMESERVER}/_matrix/client/**/sso/redirect?**`,
+    route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<html lang="en"><title>Sign-in</title><main><h1>Its homeserver</h1>'
+      })
+  )
+  await app.open(TEAMS_PAGE)
+  await expect(tab.getByRole('heading')).toHaveText('Its homeserver', {
     timeout: 30_000
   })
-  await expect(tab.getByTestId('contact-link')).toHaveAttribute('href', SUPPORT)
-  expect(asked).toEqual([{ teams_token: token }, { teams_token: token }])
+  expect(asked).toEqual([
+    { teams_token: token },
+    { teams_token: token },
+    { sign_in_code: 'e2e-code' }
+  ])
 })

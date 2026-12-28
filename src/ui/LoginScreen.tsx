@@ -38,6 +38,7 @@ export function LoginScreen({
 }): ReactElement {
   const { t } = useI18n()
   const { signIn } = useSession()
+  const isInTeams = isTeamsTab()
 
   return (
     <CenteredState
@@ -59,10 +60,12 @@ export function LoginScreen({
       >
         {t('login.button')}
       </Button>
-      <Typography variant="caption" color="text.secondary">
-        {t('login.homeserver', { url: config.homeserverUrl })}
-      </Typography>
-      {isTeamsTab() && config.supportUrl ? (
+      {isInTeams ? null : (
+        <Typography variant="caption" color="text.secondary">
+          {t('login.homeserver', { url: config.homeserverUrl })}
+        </Typography>
+      )}
+      {isInTeams && config.supportUrl ? (
         <>
           <Typography variant="body2" color="text.secondary">
             {t('login.noAccount')}

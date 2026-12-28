@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 
 import { type AppConfig } from '@/app/config'
 import { I18nProvider } from '@/app/i18n'
@@ -91,5 +91,15 @@ describe('a person without an account', () => {
 
   it('has none outside Teams', () => {
     expect(showContact(SUPPORT)).toBe(null)
+  })
+
+  it('reads the address of the server outside Teams alone', () => {
+    showContact(SUPPORT)
+    expect(screen.queryByText(/hs\.test/)).toBeTruthy()
+
+    cleanup()
+    mockIsTeamsTab = true
+    showContact(SUPPORT)
+    expect(screen.queryByText(/hs\.test/)).toBe(null)
   })
 })
