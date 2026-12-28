@@ -35,6 +35,7 @@ import { SessionProvider } from './session'
 import {
   isTeamsTab,
   relayTeamsWindow,
+  stayAboveTeamsKeyboard,
   startTeamsTab,
   withTeamsTenant
 } from './teamsTab'
@@ -51,8 +52,10 @@ const sentryChunk = readSentry(window)
   ? import('@/adapters/sentry/SentryReporting')
   : null
 sentryChunk?.catch(() => undefined)
-if (isTeamsTab()) document.documentElement.dataset.teamsTab = ''
-else connectTwakeSpace()
+if (isTeamsTab()) {
+  document.documentElement.dataset.teamsTab = ''
+  void stayAboveTeamsKeyboard()
+} else connectTwakeSpace()
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
 const overlay = isSpaceEmbed() ? connectChatOverlay() : null
 const theme =

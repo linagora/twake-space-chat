@@ -153,7 +153,29 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     await expect(tab.getByTestId('room-list')).toBeVisible()
     await expect(tab.getByTestId('notification-prompt')).toHaveCount(0)
 
-    await tab.getByTestId('composer-attach').click()
+    // The keyboard of iOS tells nobody but the visual viewport
+    const composer = tab.getByTestId('composer-attach')
+    const bottom = async (): Promise<number> =>
+      composer.evaluate(button => button.getBoundingClientRect().bottom)
+    const atRest = await bottom()
+    expect(atRest).toBeGreaterThan(300)
+    await composer.evaluate(() => {
+      if (!visualViewport) return
+      Object.defineProperty(visualViewport, 'height', {
+        value: 300,
+        configurable: true
+      })
+      visualViewport.dispatchEvent(new Event('resize'))
+    })
+    await expect.poll(bottom).toBeLessThanOrEqual(300)
+    await composer.evaluate(() => {
+      if (!visualViewport) return
+      Reflect.deleteProperty(visualViewport, 'height')
+      visualViewport.dispatchEvent(new Event('resize'))
+    })
+    await expect.poll(bottom).toBe(atRest)
+
+    await composer.click()
     await tab.getByTestId('composer-meeting').click()
     await expect(tab.getByTestId('meeting-tab-refused')).toContainText(
       'Twake Calendar opens outside Teams.',

@@ -76,6 +76,15 @@ export async function finishBeforeTeamsCloses(
   }
 }
 
+export async function stayAboveTeamsKeyboard(): Promise<void> {
+  try {
+    const { keepPageAboveKeyboard } = await import('./teamsKeyboard')
+    keepPageAboveKeyboard()
+  } catch (error) {
+    console.warn('[teams] the keyboard of iOS moves the page', error)
+  }
+}
+
 export async function relayTeamsWindow(): Promise<boolean> {
   const state = new URLSearchParams(window.location.search).get('state')
   if (!isTeamsTabEnabled(window) || !state?.startsWith(TEAMS_STATE_PREFIX)) {

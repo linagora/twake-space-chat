@@ -29,10 +29,15 @@ jest.mock('./twakeSpace', () => ({
   connectChatOverlay: () => null
 }))
 let mockTeamsPage: 'tab' | 'sign-in window' | null = null
+let mockKeyboardWatches = 0
 jest.mock('./teamsTab', () => ({
   startTeamsTab: () => Promise.resolve(),
   isTeamsTab: () => mockTeamsPage === 'tab',
   relayTeamsWindow: () => Promise.resolve(mockTeamsPage === 'sign-in window'),
+  stayAboveTeamsKeyboard: () => {
+    mockKeyboardWatches += 1
+    return Promise.resolve()
+  },
   withTeamsTenant: (config: object) => Promise.resolve(config)
 }))
 jest.mock('./session', () => ({
@@ -140,6 +145,7 @@ beforeEach(() => {
   mockSentryChunkLoads = 0
   mockSentryChunkHangs = false
   mockSpaceLinks = 0
+  mockKeyboardWatches = 0
   mockTeamsPage = null
   document.body.innerHTML = '<div id="root"></div>'
   window.matchMedia = ((query: string) => ({
@@ -184,9 +190,14 @@ describe('main.tsx, the Sentry chunk (#1365, updates D530)', () => {
 
 describe('main.tsx, a page Microsoft Teams opened', () => {
   it.each([
-    ['a browser looks for Twake Space around the page', null, 1],
-    ['the tab does not take Teams for Twake Space', 'tab', 0]
-  ] as const)('%s', async (_what, page, spaceLinks) => {
+    ['a browser looks for Twake Space around the page', null, 1, 0],
+    [
+      'the tab does not take Teams for Twake Space, and stays above the keyboard',
+      'tab',
+      0,
+      1
+    ]
+  ] as const)('%s', async (_what, page, spaceLinks, keyboardWatches) => {
     mockTeamsPage = page
     const config = serveConfig()
 
@@ -197,6 +208,7 @@ describe('main.tsx, a page Microsoft Teams opened', () => {
 
     expect(screen.getByText('The app started')).toBeTruthy()
     expect(mockSpaceLinks).toBe(spaceLinks)
+    expect(mockKeyboardWatches).toBe(keyboardWatches)
   })
 
   it('a page of the sign-in window starts no app', async () => {

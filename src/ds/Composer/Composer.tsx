@@ -757,6 +757,7 @@ export function Composer({
           p: padding,
           pt: theme.spacing(1),
           pb: `calc(${padding} + env(safe-area-inset-bottom, 0px))`,
+          'html[data-keyboard-open] &': { pb: padding },
           ...(plain ? {} : wallpaper(theme))
         }
       }}

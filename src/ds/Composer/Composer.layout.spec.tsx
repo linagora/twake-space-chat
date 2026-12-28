@@ -622,4 +622,13 @@ describe('Composer, the band between the messages and the field', () => {
       'calc(calc(2 * var(--twake-spacing)) + env(safe-area-inset-bottom, 0px))'
     )
   })
+
+  it('keeps no safe area over an open keyboard', () => {
+    document.documentElement.setAttribute('data-keyboard-open', '')
+    renderComposer(everything())
+    const under = composer().paddingBottom
+    document.documentElement.removeAttribute('data-keyboard-open')
+
+    expect(under).toBe('calc(2 * var(--twake-spacing))')
+  })
 })
