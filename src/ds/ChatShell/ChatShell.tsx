@@ -165,7 +165,18 @@ export function ChatShell({
         boxSizing: 'border-box',
         paddingBottom: 'var(--consent-bar-space, 0px)',
         display: 'flex',
-        flexDirection: 'column'
+        flexDirection: 'column',
+        [narrow]: {
+          'html[data-teams-tab] & > .MuiAlert-root:has(button ~ button)': {
+            flexWrap: 'wrap',
+            '& .MuiAlert-message': { flex: '1 1 0' },
+            '& .MuiAlert-action': {
+              flexBasis: '100%',
+              justifyContent: 'flex-end',
+              pt: 0
+            }
+          }
+        }
       }}
       onKeyDown={(event: KeyboardEvent) => {
         if (event.key !== 'F6') return
