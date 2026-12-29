@@ -5048,14 +5048,6 @@ list. The entry of the account data keeps `avatarUrl` (the mxc of the room,
 or of the person of a direct one) when the user leaves; the entries written
 before show the initials of the name.
 
-## D459. The budget of the first page's JavaScript is 900 kB gzip (decided while deploying, 2026-10-28)
-
-twake-mui 18 adds 29 kB gzip to the JavaScript of the first page (859 kB
-before the bump, 888 kB after, measured by `scripts/check-budgets.mjs`);
-the main branch reached 891 kB and its build failed the 880 kB budget.
-The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
-in at start (its markdown parser).
-
 ## D460. The answer of the user in a poll is white in the dark theme too (reported by Clément, 2026-10-28; updates D455)
 
 D455 drew it in `primary.contrastText`, black in the dark theme of
@@ -8283,14 +8275,6 @@ A table that has to be scrolled cannot be understood. Full screen for all the Ma
 - **Why the tab**: a filter left on from another day would hide conversations without the user knowing why.
 - **Matrix spec** (D418): not concerned, display only, nothing sent.
 - `src/ui/useKeptView.ts`, `src/ui/RoomList.tsx`, `src/domain/extensions.ts`; spec `RoomList.keptView.spec.tsx`; e2e `organise.e2e.ts` (nightly).
-
-## D912. Initial JavaScript budget at 660 kB (decided by Clément, 2026-12-09; updates D644)
-
-- **Was**: 650 kB gzip (D644), to go back to 640 once code left the first page.
-- **Now**: 660 kB. On 2026-12-09 the first page weighed 654 kB after twenty PRs: #1560 (calendar meetings) added 4 kB, the others about 1 kB each. The calendar meeting code is loaded on use; the budget keeps room to deploy.
-- **Risk**: a slower first open on a slow network; the budget still stops the next large addition.
-- **Matrix spec** (D418): not concerned.
-- `scripts/check-budgets.mjs`.
 
 ## D914. The floating room header blurs what scrolls under it, as WhatsApp (asked by Clément, 2026-12-09; updates D913)
 
