@@ -19,6 +19,7 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibility'
 import { type Directory } from '@/application/ports/Directory'
+import { type DocsIntents } from '@/application/ports/DocsIntents'
 import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type DriveSaves } from '@/application/ports/DriveSaves'
@@ -398,6 +399,7 @@ export function createChatApp(deps: {
   meetingScheduler?: MeetingScheduler
   taskCreator?: TaskCreator
   taskReader?: TaskReader
+  docs?: DocsIntents
   driveShareReader?: DriveShareReader
   taskEditor?: TaskEditor
   callFrame?: CallFrame
@@ -454,6 +456,7 @@ export function createChatApp(deps: {
     meetingScheduler,
     taskCreator,
     taskReader,
+    docs,
     driveShareReader,
     taskEditor,
     callFrame,
@@ -567,6 +570,7 @@ export function createChatApp(deps: {
     taskReader: taskReader ?? null,
     taskEditor: taskEditor ?? null,
     driveShareReader: driveShareReader ?? null,
+    docs: docs ?? null,
     callFrame: callFrame ?? null,
     gifs: gifs ?? null,
     subscribe: (listener: (changes: readonly Change[]) => void) =>
