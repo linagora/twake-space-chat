@@ -1,9 +1,10 @@
 /** @jest-environment jsdom */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import { type AppConfig } from '@/app/config'
 import { I18nProvider } from '@/app/i18n'
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { reloadPage } from '@/app/reloadPage'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { themed } from '@/test/renderWithTheme'
 
@@ -14,6 +15,7 @@ import {
 } from './displayPreferences'
 
 jest.mock('@/app/session', () => ({ useSession: () => ({}) }))
+jest.mock('@/app/reloadPage', () => ({ reloadPage: jest.fn() }))
 let mockIsTeamsTab = false
 jest.mock('@/app/teamsTab', () => ({ isTeamsTab: () => mockIsTeamsTab }))
 
@@ -60,6 +62,35 @@ describe('why a sign-in failed', () => {
       )
     }
   )
+})
+
+describe('a chat that did not start', () => {
+  afterEach(() => {
+    mockIsTeamsTab = false
+  })
+
+  it('reloads from a tab of Teams, which has no reload button of a browser', async () => {
+    mockIsTeamsTab = true
+    await explain('chat_start_failed')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('sign-in')).toBeTruthy()
+  })
+
+  it('leaves the reload to the browser outside Teams', async () => {
+    await explain('chat_start_failed')
+
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBe(null)
+  })
+
+  it('offers no reload where another sign-in is what helps', async () => {
+    mockIsTeamsTab = true
+    await explain('session-ended')
+
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBe(null)
+  })
 })
 
 describe('a person without an account', () => {

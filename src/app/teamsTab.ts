@@ -62,7 +62,7 @@ export async function startTeamsTab(): Promise<void> {
     )
     if (isOpenedByTeams && path) url.pathname = path
   } catch (error) {
-    console.warn('[teams] the chat starts without an answer of Teams', error)
+    console.warn('[teams] no answer', error)
   }
   window.history.replaceState(null, '', url)
 }
@@ -81,7 +81,7 @@ export async function finishBeforeTeamsCloses(
     const { beforeTeamsCloses } = await import('@/adapters/teams/TeamsJsHost')
     await beforeTeamsCloses(finish)
   } catch (error) {
-    console.warn('[teams] the tab may close before it finishes', error)
+    console.warn('[teams] the tab may close too early', error)
   }
 }
 
@@ -137,7 +137,7 @@ export async function pairWithTeams(
     const { pairAccount } = await import('./teamsPairing')
     await pairAccount(...account)
   } catch (error) {
-    console.warn('[teams] not paired: the next start tries again', error)
+    console.warn('[teams] not paired', error)
   }
 }
 

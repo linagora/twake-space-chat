@@ -333,6 +333,41 @@ test('a tab that a notification opens reads its chat, under its name and never i
     .toBe(eventId)
 })
 
+test('a tab whose chat did not start reloads it, without the browser and its button', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await deployInTeams(
+    { browser },
+    { settings: { HOMESERVER_URL: HOMESERVER }, page: teamsPage({}) }
+  )
+  // The first start alone finds no worker
+  await browser.addInitScript(() => {
+    if (window === window.top || window.name === 'failed once') return
+    window.name = 'failed once'
+    Object.assign(window, {
+      SharedWorker: class {
+        constructor() {
+          throw new Error('no worker')
+        }
+      }
+    })
+  })
+
+  await app.open(TEAMS_PAGE)
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByRole('alert')).toContainText(
+    'The chat could not start',
+    { timeout: 30_000 }
+  )
+  await tab.getByRole('button', { name: 'Reload' }).click()
+
+  await expect(tab.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+})
+
 test('the tab speaks the language of Teams before the sign-in', async ({
   app,
   browser
