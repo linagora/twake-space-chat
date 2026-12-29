@@ -145,6 +145,18 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  it('reads Twake Docs as an http(s) URL only', () => {
+    expect(
+      readConfig({ TWAKE_DOCS_URL: 'https://docs.twake.app/' } as Window)
+        .twakeDocsUrl
+    ).toBe('https://docs.twake.app')
+    expect(readConfig({} as Window).twakeDocsUrl).toBe(null)
+    expect(
+      readConfig({ TWAKE_DOCS_URL: 'javascript:alert(1)' } as Window)
+        .twakeDocsUrl
+    ).toBe(null)
+  })
+
   describe('the Release notes room', () => {
     const roomOf = (value: string | undefined): string | null =>
       readConfig({ RELEASE_NOTES_ROOM: value } as Window).releaseNotesRoom
