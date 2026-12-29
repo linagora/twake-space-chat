@@ -422,6 +422,16 @@ describe('ChatPane', () => {
       expect(within(header).getByTestId('header-skeleton-title')).toBeTruthy()
     })
 
+    it('holds the place of the name when the server has only the id of the room to give', async () => {
+      jest.useFakeTimers()
+      renderPane({ isRoomLate: true, isUnnamedOnServer: true })
+      await act(() => jest.advanceTimersByTimeAsync(100))
+
+      const header = within(screen.getByTestId('pane-header'))
+      expect(header.queryByText(ROOM)).toBeNull()
+      expect(header.getByTestId('header-skeleton-title')).toBeTruthy()
+    })
+
     it('holds the place of the avatar while the room is known by name but its view is late', async () => {
       renderPane({ room: channel(), info: anInfo(), isViewPending: true })
 

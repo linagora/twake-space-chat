@@ -134,9 +134,12 @@ export function isCardInlineIn(
 }
 
 export function roomNameOf(
-  sources: readonly ({ name?: string } | null | undefined)[]
+  sources: readonly ({ name?: string } | null | undefined)[],
+  idShownAsName?: string
 ): string | undefined {
-  return sources.map(source => source?.name).find(Boolean)
+  return sources
+    .map(source => source?.name)
+    .find(name => Boolean(name) && name !== idShownAsName)
 }
 
 export interface AssistantFacts {

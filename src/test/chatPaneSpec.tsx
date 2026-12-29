@@ -123,6 +123,7 @@ export interface Seed {
   bot?: MyBot
   publicPagesUrl?: string
   isPublicOutside?: boolean
+  isUnnamedOnServer?: boolean
   hasCalls?: boolean
   callMembers?: readonly { userId: string; deviceId: string }[]
   isAssistantRoom?: boolean
@@ -217,6 +218,20 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   }
   if (seed.memberIds) {
     roomManagement.members.set(ROOM, seed.memberIds.map(member))
+  }
+  if (seed.isUnnamedOnServer) {
+    roomManagement.fetchRoomPreview = () =>
+      Promise.resolve({
+        roomId: ROOM,
+        alias: null,
+        name: ROOM,
+        topic: null,
+        memberCount: 2,
+        access: 'open',
+        kind: 'channel',
+        avatarUrl: null,
+        isJoined: true
+      })
   }
   if (seed.isPublicOutside) {
     roomManagement.publicRooms = [

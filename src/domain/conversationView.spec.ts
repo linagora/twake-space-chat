@@ -208,6 +208,13 @@ describe('roomNameOf: the most precise name known, never an empty one', () => {
   ])('%o -> %s', (sources, expected) => {
     expect(roomNameOf(sources)).toBe(expected)
   })
+
+  it('leaves out the id that stands in for the name of a room', () => {
+    const sources = [undefined, { name: '!a:x' }]
+
+    expect(roomNameOf(sources, '!a:x')).toBe(undefined)
+    expect(roomNameOf([...sources, { name: 'List' }], '!a:x')).toBe('List')
+  })
 })
 
 const ME = '@me:x'

@@ -273,7 +273,7 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   }
 })
 
-test('a tab that a notification opens reads its chat', async ({
+test('a tab that a notification opens reads its chat, under its name and never its id', async ({
   app,
   browser,
   screen
@@ -281,10 +281,17 @@ test('a tab that a notification opens reads its chat', async ({
   const stamp = String(Date.now())
   await signIn({ app, browser, screen })
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // The tab has not synced the chat of the notification yet
+  await app.open('/config.json')
   const roomId = await createDirectRoom(`first ${stamp}`)
   const eventId = await bobSends(roomId, 'm.room.message', {
     msgtype: 'm.text',
     body: `from Teams ${stamp}`
+  })
+  const sync = Promise.withResolvers<undefined>()
+  await browser.route('**/org.matrix.simplified_msc3575/sync*', async route => {
+    await sync.promise
+    await route.continue()
   })
   await deployInTeams(
     { browser },
@@ -295,11 +302,28 @@ test('a tab that a notification opens reads its chat', async ({
   )
   // The click was on the notification: the focus stays in Teams
   await browser.addInitScript(() => {
-    if (window !== window.top) HTMLElement.prototype.focus = () => undefined
+    if (window === window.top) return
+    HTMLElement.prototype.focus = () => undefined
+    new MutationObserver(() => {
+      const title = document.querySelector('[data-testid="pane-header"] h1')
+      if (title?.textContent.startsWith('!')) window.name = title.textContent
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true
+    })
   })
 
   await app.open(TEAMS_PAGE)
   const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByTestId('pane-header')).toContainText('bob', {
+    timeout: 30_000
+  })
+  const idShown = await browser.evaluate(
+    () => document.querySelector('iframe')?.contentWindow?.name ?? null
+  )
+  expect(idShown).toBe('')
+  sync.resolve(undefined)
   await expect(tab.getByTestId('timeline')).toContainText(
     `from Teams ${stamp}`,
     { timeout: 30_000 }
