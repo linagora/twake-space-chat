@@ -7,7 +7,7 @@ import {
   type RefObject
 } from 'react'
 
-import { isEmbedded } from '@/app/embedSignIn'
+import { isHosted, isTeamsTab } from '@/app/teamsTab'
 import { type ReadOnScreen } from '@/application/useCases/markRoomAsRead'
 import {
   countsAsUnread,
@@ -33,7 +33,7 @@ let place = ''
 export const isUserThere = (): boolean =>
   document.visibilityState === 'visible' &&
   Date.now() - lastUse < STILL_THERE_MS &&
-  (document.hasFocus() || isEmbedded())
+  (document.hasFocus() || isHosted())
 
 const listeners = new Set<() => void>()
 const notify = (): void => {
@@ -66,7 +66,7 @@ const endUse = (): void => {
   notify()
 }
 const onLeave = (event: PointerEvent): void => {
-  if (isEmbedded() && event.pointerType === 'mouse') endUse()
+  if (isHosted() && event.pointerType === 'mouse') endUse()
 }
 
 function listen(): void {
@@ -99,7 +99,8 @@ export function subscribeUserThere(listener: () => void): () => void {
 }
 
 function subscribe(listener: () => void): () => void {
-  if (document.hasFocus()) lastUse = Date.now()
+  // A click on a notification opens the tab and leaves the focus in Teams
+  if (document.hasFocus() || isTeamsTab()) lastUse = Date.now()
   return subscribeUserThere(listener)
 }
 

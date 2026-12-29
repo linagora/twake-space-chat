@@ -273,6 +273,42 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   }
 })
 
+test('a tab that a notification opens reads its chat', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const roomId = await createDirectRoom(`first ${stamp}`)
+  const eventId = await bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `from Teams ${stamp}`
+  })
+  await deployInTeams(
+    { browser },
+    {
+      settings: { HOMESERVER_URL: HOMESERVER },
+      page: teamsPage({ context: { subEntityId: roomId } })
+    }
+  )
+  // The click was on the notification: the focus stays in Teams
+  await browser.addInitScript(() => {
+    if (window !== window.top) HTMLElement.prototype.focus = () => undefined
+  })
+
+  await app.open(TEAMS_PAGE)
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByTestId('timeline')).toContainText(
+    `from Teams ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect
+    .poll(() => aliceMainReceiptEvent(roomId), { timeout: 30_000 })
+    .toBe(eventId)
+})
+
 test('the tab says that it loads until the bundle draws it', async ({
   app,
   browser
