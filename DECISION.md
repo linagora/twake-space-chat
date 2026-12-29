@@ -4225,3 +4225,8 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **« Search older »** also reads the threads of the pages it loads: the SDK drops their replies.
 - **Limits**: Synapse finds whole words, with English rules; a long thread is read on one page.
 - `src/application/useCases/searchAll.ts`, `searchSources.ts`, `src/adapters/matrix/MatrixServerSearch.ts`.
+
+## D971. Twake Docs from a message (asked by Crash--, CTO, 2026-12-10)
+
+- With `TWAKE_DOCS_URL`, a message becomes a document (its selection, else all of it), and links to Docs open in Chat; without it, nothing changes.
+- **To be confirmed by Crash--**: an encrypted room offers it too: the text goes in clear to Docs on that explicit gesture. One URL, not a list.
