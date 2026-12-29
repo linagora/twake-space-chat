@@ -115,7 +115,7 @@ describe('the tab of Teams before the bundle draws it', () => {
   })
 
   it('takes the language and the theme chosen in the settings', () => {
-    sessionStorage.setItem(STORAGE_KEYS.teamsLanguage, 'de-de')
+    sessionStorage.setItem(STORAGE_KEYS.teamsTab, 'de-de')
     localStorage.setItem(
       STORAGE_KEYS.display,
       JSON.stringify({ language: 'fr' })
@@ -167,7 +167,7 @@ describe('the tab of Teams before the bundle draws it', () => {
 
 describe('the page that speaks before the bundle', () => {
   const mark = (): void => {
-    sessionStorage.setItem(STORAGE_KEYS.teamsTab, '1')
+    sessionStorage.setItem(STORAGE_KEYS.teamsTab, 'en-US')
   }
 
   it.each<[string, string, () => void, boolean]>([

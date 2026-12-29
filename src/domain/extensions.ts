@@ -232,7 +232,6 @@ export const STORAGE_KEYS = {
   takeOver: 'twake-chat.take-over',
   twakeSsoTried: 'twake-chat.twake-sso-tried',
   teamsTab: 'twake-chat.teams-tab',
-  teamsLanguage: 'twake-chat.teams-language',
   teamsPusher: 'twake-chat.teams-pusher:',
   teamsHomeserver: 'twake-chat.teams-homeserver:',
   notifications: 'twake-chat.notifications',

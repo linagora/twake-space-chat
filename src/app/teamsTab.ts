@@ -1,8 +1,6 @@
 import {
-  isMarkedTeamsTab,
-  keepTeamsLanguage,
   markTeamsTab,
-  readTeamsLanguage
+  readTeamsTabMark
 } from '@/adapters/browser/teamsTabStorage'
 
 import { type AppConfig, isTeamsTabEnabled } from './config'
@@ -22,7 +20,7 @@ function canBeTeamsTab(): boolean {
 }
 
 export function isTeamsTab(): boolean {
-  return canBeTeamsTab() && isMarkedTeamsTab()
+  return canBeTeamsTab() && readTeamsTabMark() !== null
 }
 
 // The page of another application: no sign-in may navigate it
@@ -31,8 +29,8 @@ export function isHosted(): boolean {
 }
 
 export function findHostLanguage(): SupportedLanguage {
-  const teamsLanguage = isTeamsTab() ? readTeamsLanguage() : null
-  return findPreferredLanguage(teamsLanguage ?? navigator.language)
+  const mark = isTeamsTab() ? readTeamsTabMark() : null
+  return findPreferredLanguage(mark ?? navigator.language)
 }
 
 export function teamsCallback(state: string): string {
@@ -44,7 +42,7 @@ export function teamsCallback(state: string): string {
 async function readOpening(): Promise<string | null> {
   const { fetchOpening } = await import('@/adapters/teams/TeamsJsHost')
   const { subPageId, language } = await fetchOpening()
-  keepTeamsLanguage(language)
+  markTeamsTab(language)
   return subPageId?.startsWith('!')
     ? `/rooms/${encodeURIComponent(subPageId)}`
     : null
@@ -53,7 +51,7 @@ async function readOpening(): Promise<string | null> {
 export async function startTeamsTab(): Promise<void> {
   const url = new URL(window.location.href)
   const isOpenedByTeams = canBeTeamsTab() && url.searchParams.has(MARKER)
-  if (isOpenedByTeams) markTeamsTab()
+  if (isOpenedByTeams && !isTeamsTab()) markTeamsTab()
   if (!isTeamsTab()) return
   url.searchParams.delete(MARKER)
   try {
