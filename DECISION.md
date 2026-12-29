@@ -2715,14 +2715,6 @@ First slice of issue #743; behaviour unchanged.
   `storage.ts` with a lint rule on `localStorage`, and a generated
   `docs/extensions.md`.
 
-## D459. The budget of the first page's JavaScript is 900 kB gzip (decided while deploying, 2026-10-28)
-
-twake-mui 18 adds 29 kB gzip to the JavaScript of the first page (859 kB
-before the bump, 888 kB after, measured by `scripts/check-budgets.mjs`);
-the main branch reached 891 kB and its build failed the 880 kB budget.
-The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
-in at start (its markdown parser).
-
 ## D498. TypeScript 6, not 7 yet (asked by Clément, 2026-10-29)
 
 The app moves to TypeScript 6.0. TypeScript 7 (the compiler written in Go) waits: `ts-jest` (`<7`) and `typescript-eslint` (`<6.1.0`) do not accept it yet, and `npm ci` fails on it (Dependabot PR 832, closed). With 6.0: the types of Rsbuild declare the stylesheets imported for their side effect, the tests compile with `moduleResolution: bundler` (`node10` is deprecated) and an explicit `rootDir`. The `e2e/` package keeps its own TypeScript.
@@ -3904,14 +3896,6 @@ Mac, the banner of the second replaces the first after about 1 s.
   `useUnblockSteps.ts`, `useSyncWebPush.ts`, `src/domain/browserKind.ts`;
   specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).
 
-
-## D912. Initial JavaScript budget at 660 kB (decided by Clément, 2026-12-09; updates D644)
-
-- **Was**: 650 kB gzip (D644), to go back to 640 once code left the first page.
-- **Now**: 660 kB. On 2026-12-09 the first page weighed 654 kB after twenty PRs: #1560 (calendar meetings) added 4 kB, the others about 1 kB each. The calendar meeting code is loaded on use; the budget keeps room to deploy.
-- **Risk**: a slower first open on a slow network; the budget still stops the next large addition.
-- **Matrix spec** (D418): not concerned.
-- `scripts/check-budgets.mjs`.
 
 ## D917. Four more lint ratchets: module `let`, literal query key, `as never`, web storage (asked by Clément, 2026-12-10; extends D582, D445, D443, D447)
 
