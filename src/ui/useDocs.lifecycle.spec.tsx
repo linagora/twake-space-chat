@@ -2,7 +2,8 @@
 // A creation of Twake Docs that the room left (another room chosen while the
 // sign-in or the form was on), and a second click while signing in: each
 // creation opened is closed once.
-import { act, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
@@ -15,17 +16,20 @@ import {
   type DocsDraft,
   type DocsIntents
 } from '@/application/ports/DocsIntents'
-import { aMessage } from '@/test/builders'
+import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { ChatAppProvider } from './chatAppContext'
+import { roomListQuery } from './queries'
 import { type Docs, useDocs } from './useDocs'
 
 const ME = '@me:twake.test'
 const DOCS = 'https://docs.twake.test'
+const ROOM = '!room:twake.test'
+const SECRET = '!secret:twake.test'
 
 class PendingDocs implements DocsIntents {
   readonly drafts: DocsDraft[] = []
@@ -73,14 +77,23 @@ class PendingDocs implements DocsIntents {
   }
 }
 
-function renderDocs(docs: DocsIntents): {
+async function renderDocs(docs: DocsIntents): Promise<{
   host: { current: Docs }
   analytics: InMemoryAnalytics
   unmount: () => void
-} {
+  /** Shows the room `roomId` in the same pane, as choosing another room does. */
+  moveTo: (roomId: string) => void
+}> {
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
-    ...chatPorts(new InMemoryChatRepository({ rooms: [] })),
+    ...chatPorts(
+      new InMemoryChatRepository({
+        rooms: [
+          aRoom({ id: ROOM, isEncrypted: false }),
+          aRoom({ id: SECRET, isEncrypted: true })
+        ]
+      })
+    ),
     roomManagement: new InMemoryRoomManagement(ME),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
@@ -88,22 +101,35 @@ function renderDocs(docs: DocsIntents): {
     docs
   })
   const host = {} as { current: Docs }
-  function Host(): ReactElement | null {
-    host.current = useDocs('!room:twake.test')
+  function Host({ roomId }: { roomId: string }): ReactElement | null {
+    host.current = useDocs(roomId)
     return host.current.dialog
   }
-  const { unmount } = render(
+  // The room list, read before: whether each room is encrypted is known
+  const client = new QueryClient()
+  await client.query(roomListQuery(app, ME))
+  const view = (roomId: string): ReactElement => (
     <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
       <I18nProvider lang="en">
-        <ChatAppProvider
-          value={{ app, accountKey: ME, userId: ME, twakeDocsUrl: DOCS }}
-        >
-          <Host />
-        </ChatAppProvider>
+        <QueryClientProvider client={client}>
+          <ChatAppProvider
+            value={{ app, accountKey: ME, userId: ME, twakeDocsUrl: DOCS }}
+          >
+            <Host roomId={roomId} />
+          </ChatAppProvider>
+        </QueryClientProvider>
       </I18nProvider>
     </TwakeMuiThemeProvider>
   )
-  return { host, analytics, unmount }
+  const { unmount, rerender } = render(view(ROOM))
+  return {
+    host,
+    analytics,
+    unmount,
+    moveTo: roomId => {
+      rerender(view(roomId))
+    }
+  }
 }
 
 const tracked = (analytics: InMemoryAnalytics): unknown[] =>
@@ -122,7 +148,7 @@ function create(host: { current: Docs }, text: string): void {
 
 test('a room left while signing in closes its creation, cancelled', async () => {
   const docs = new PendingDocs(false)
-  const { host, analytics, unmount } = renderDocs(docs)
+  const { host, analytics, unmount } = await renderDocs(docs)
 
   create(host, 'Plan')
   unmount()
@@ -134,7 +160,7 @@ test('a room left while signing in closes its creation, cancelled', async () => 
 
 test('a room left with the form of Docs on closes its creation, cancelled', async () => {
   const docs = new PendingDocs(true)
-  const { host, analytics, unmount } = renderDocs(docs)
+  const { host, analytics, unmount } = await renderDocs(docs)
 
   create(host, 'Plan')
   await screen.findByRole('dialog')
@@ -146,7 +172,7 @@ test('a room left with the form of Docs on closes its creation, cancelled', asyn
 
 test('a second click while signing in keeps the first creation alone', async () => {
   const docs = new PendingDocs(false)
-  const { host, analytics } = renderDocs(docs)
+  const { host, analytics } = await renderDocs(docs)
 
   create(host, 'First')
   create(host, 'Second')
@@ -155,4 +181,20 @@ test('a second click while signing in keeps the first creation alone', async () 
 
   expect(tracked(analytics)).toEqual([opened])
   expect(docs.drafts.map(draft => draft.title)).toEqual(['First'])
+})
+
+test('another room chosen while the warning of an encrypted room is on closes it, cancelled', async () => {
+  const docs = new PendingDocs(true)
+  const { host, analytics, moveTo } = await renderDocs(docs)
+  moveTo(SECRET)
+
+  create(host, 'Plan')
+  await screen.findByRole('dialog', { name: 'This conversation is encrypted' })
+  moveTo(ROOM)
+
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  expect(tracked(analytics)).toEqual([opened, cancelled])
+  expect(docs.drafts).toEqual([])
 })

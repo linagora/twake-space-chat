@@ -1414,7 +1414,10 @@
     "fromMessage": "Из сообщения в Twake Chat",
     "createFailed": "Не удалось создать документ.",
     "unavailable": "Не удалось открыть Twake Docs здесь.",
-    "openDocs": "Открыть документ"
+    "openDocs": "Открыть документ",
+    "encryptedTitle": "Этот разговор зашифрован",
+    "encryptedText": "Текст будет отправлен в Twake Docs без сквозного шифрования.",
+    "encryptedContinue": "Продолжить"
   },
   "meeting": {
     "schedule": "Запланировать встречу",

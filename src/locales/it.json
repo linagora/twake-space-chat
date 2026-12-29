@@ -1414,7 +1414,10 @@
     "fromMessage": "Da un messaggio in Twake Chat",
     "createFailed": "Impossibile creare il documento.",
     "unavailable": "Impossibile aprire Twake Docs qui.",
-    "openDocs": "Aprire il documento"
+    "openDocs": "Aprire il documento",
+    "encryptedTitle": "Questa conversazione è cifrata",
+    "encryptedText": "Il testo verrà inviato a Twake Docs senza crittografia end-to-end.",
+    "encryptedContinue": "Continua"
   },
   "meeting": {
     "schedule": "Pianifica una riunione",
