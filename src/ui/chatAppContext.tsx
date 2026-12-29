@@ -22,6 +22,7 @@ interface ChatAppContextValue {
   twakeMailUrl?: string | null
   twakeCalendarUrl?: string | null
   twakeTasksUrl?: string | null
+  twakeDocsUrl?: string | null
   twakeDriveUrl?: string | null
   releaseNotesRoom?: string | null
   publicPagesUrl?: string | null

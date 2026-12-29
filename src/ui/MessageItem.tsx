@@ -24,6 +24,7 @@ import {
   Label,
   LabelOutlined,
   Link,
+  NoteText,
   Email,
   Pen,
   Pin,
@@ -43,6 +44,7 @@ import {
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
+import { isDocsLink } from '@/domain/docs'
 import { driveShareLinksOf } from '@/domain/driveShare'
 import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
@@ -144,6 +146,7 @@ import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useParseLink } from './useParseLink'
+import { useSelectedText } from './useSelectedText'
 import { useStillFrame } from './useStillFrame'
 import { useSummariseThreadItem } from './useSummariseThreadItem'
 
@@ -316,7 +319,9 @@ function MessageToolbarForBody({
   const [isPointer, setIsPointer] = useState(false)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
+  const selection = useSelectedText(moreButton)
   useLongPressAround(moreButton, `${TILE}, [data-message-hover]`, place => {
+    selection.capture()
     setPoint(place)
     setMoreAnchor(moreButton.current)
   })
@@ -395,6 +400,7 @@ function MessageToolbarForBody({
         ]
       : []
   const ask = actions.onAskAssistant
+  const createDocument = actions.onCreateDocument
   const asking = (task?: AssistantTask): (() => void) | undefined =>
     ask &&
     (() => {
@@ -451,6 +457,15 @@ function MessageToolbarForBody({
         TasksApp,
         'message-create-task',
         actions.onCreateTask
+      ),
+      ...item(
+        t('docs.create'),
+        NoteText,
+        'message-create-document',
+        createDocument &&
+          (event => {
+            createDocument(event, selection.text())
+          })
       )
     ],
     [
@@ -594,7 +609,10 @@ function MessageToolbarForBody({
         data-testid="message-more"
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null || menuAnchor !== null}
+        // Read at the press: the click may have cleared the selection
+        onPointerDown={selection.capture}
         onClick={event => {
+          if (event.detail === 0) selection.capture()
           setIsPointer(event.detail > 0)
           setPoint(null)
           setMoreAnchor(event.currentTarget)
@@ -602,6 +620,7 @@ function MessageToolbarForBody({
         onContextMenu={event => {
           event.preventDefault()
           event.stopPropagation()
+          selection.capture()
           setIsPointer(true)
           setPoint({ top: event.clientY, left: event.clientX })
           setMoreAnchor(event.currentTarget)
@@ -831,7 +850,8 @@ function MessageItemView({
     accountKey,
     userId: ownUserId,
     twakeTasksUrl,
-    twakeDriveUrl
+    twakeDriveUrl,
+    twakeDocsUrl
   } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
@@ -882,7 +902,9 @@ function MessageItemView({
       !href.startsWith('https://matrix.to/') &&
       parseLink(href) === null &&
       taskLinksOf(href, twakeTasksUrl ?? '').length === 0 &&
-      driveShareLinksOf(href, twakeDriveUrl ?? '').length === 0
+      driveShareLinksOf(href, twakeDriveUrl ?? '').length === 0 &&
+      // Only a link Chat opens itself loses its preview
+      !(app.docs && isDocsLink(href, twakeDocsUrl ?? null))
     )
       previewHrefs.push(href)
   }
@@ -1092,6 +1114,7 @@ function MessageItemView({
                       closeLabel: t('common.close')
                     }}
                     onWebLinkClick={href =>
+                      actions?.onOpenDocsLink?.(href) === true ||
                       openCallInTwakeSpace(href, app.meetUrl)
                     }
                     parseLink={parseLink}
