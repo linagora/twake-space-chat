@@ -3,7 +3,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { type Fixtures, signIn } from './flows'
-import { createRoom, login } from './rooms'
+import {
+  aliceMainReceiptEvent,
+  bobSends,
+  createDirectRoom,
+  createRoom,
+  login
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -105,6 +111,32 @@ async function deployInTeams(
   )
 }
 
+const composerBottom = (browser: Fixtures['browser']): Promise<number> =>
+  browser.evaluate(() => {
+    const tab = document.querySelector('iframe')?.contentDocument
+    const composer = tab?.querySelector('[data-testid="composer-attach"]')
+    return composer?.getBoundingClientRect().bottom ?? 0
+  })
+
+const leaveVisible = (
+  browser: Fixtures['browser'],
+  height: number | null
+): Promise<null> =>
+  browser.evaluate((visible: number | null) => {
+    const viewport =
+      document.querySelector('iframe')?.contentWindow?.visualViewport
+    if (!viewport) return null
+    if (visible === null) Reflect.deleteProperty(viewport, 'height')
+    else {
+      Object.defineProperty(viewport, 'height', {
+        value: visible,
+        configurable: true
+      })
+    }
+    viewport.dispatchEvent(new Event('resize'))
+    return null
+  }, height)
+
 test('a tab of Teams shows the whole chat on the room of the link, and pairs its notifications', async ({
   app,
   browser,
@@ -154,28 +186,14 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     await expect(tab.getByTestId('notification-prompt')).toHaveCount(0)
 
     // The keyboard of iOS tells nobody but the visual viewport
-    const composer = tab.getByTestId('composer-attach')
-    const bottom = async (): Promise<number> =>
-      composer.evaluate(button => button.getBoundingClientRect().bottom)
-    const atRest = await bottom()
+    const atRest = await composerBottom(browser)
     expect(atRest).toBeGreaterThan(300)
-    await composer.evaluate(() => {
-      if (!visualViewport) return
-      Object.defineProperty(visualViewport, 'height', {
-        value: 300,
-        configurable: true
-      })
-      visualViewport.dispatchEvent(new Event('resize'))
-    })
-    await expect.poll(bottom).toBeLessThanOrEqual(300)
-    await composer.evaluate(() => {
-      if (!visualViewport) return
-      Reflect.deleteProperty(visualViewport, 'height')
-      visualViewport.dispatchEvent(new Event('resize'))
-    })
-    await expect.poll(bottom).toBe(atRest)
+    await leaveVisible(browser, 300)
+    await expect.poll(() => composerBottom(browser)).toBeLessThanOrEqual(300)
+    await leaveVisible(browser, null)
+    await expect.poll(() => composerBottom(browser)).toBe(atRest)
 
-    await composer.click()
+    await tab.getByTestId('composer-attach').click()
     await tab.getByTestId('composer-meeting').click()
     await expect(tab.getByTestId('meeting-tab-refused')).toContainText(
       'Twake Calendar opens outside Teams.',
