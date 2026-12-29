@@ -13,16 +13,17 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL TWAKE_TASKS_URL TWAKE_CALENDAR_API_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED CALLS_ENABLED SCRIBE_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL TWAKE_TASKS_URL TWAKE_CALENDAR_API_URL TWAKE_DOCS_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED CALLS_ENABLED SCRIBE_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
   fi
 done
 
-# The origin (scheme://host[:port]) of a URL, empty when it is not one
+# The origin (scheme://host[:port]) of a URL, empty when it is not one; read
+# as the app reads its URLs (spaces around, any case), so both name one origin
 origin() {
-  printf '%s' "$1" | sed -n -E 's#^((https?|wss?)://[A-Za-z0-9.:*-]+).*#\1#p'
+  printf '%s' "$1" | tr 'A-Z' 'a-z' | sed -n -E 's#^[[:space:]]*((https?|wss?)://[a-z0-9.:*-]+).*#\1#p'
 }
 
 # The origin of a Sentry DSN (https://key@host/project): the key is not part of it
@@ -67,6 +68,8 @@ frame="'self' blob:"
 # Twake Tasks: the page of the intent of « Create a task », framed on the same
 # pages as Calendar
 [ -n "${TWAKE_TASKS_URL:-}" ] && frame="$frame $(origin "$TWAKE_TASKS_URL")"
+# Twake Docs: the pages of the intents CREATE and OPEN, framed on the same pages
+[ -n "${TWAKE_DOCS_URL:-}" ] && frame="$frame $(origin "$TWAKE_DOCS_URL")"
 # CSP_FRAME_SRC (space separated): where a frame goes through besides the
 # origins named here: the identity provider Synapse sends the user to, or the
 # OIDC callback of the stack, when the Drive picker lands on its sign-in

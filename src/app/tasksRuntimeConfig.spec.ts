@@ -73,3 +73,42 @@ describe('TWAKE_TASKS_URL at the start of the container', () => {
     )
   })
 })
+
+describe('TWAKE_DOCS_URL at the start of the container', () => {
+  const DOCS = 'https://docs.twake.test'
+
+  it('is given to the app', () => {
+    expect(start({ TWAKE_DOCS_URL: DOCS }).envJs).toContain(
+      `window.TWAKE_DOCS_URL = "${DOCS}"`
+    )
+  })
+
+  it.each(['csp', 'csp-embed'] as const)(
+    'lets its origin be framed (%s)',
+    page => {
+      expect(start({ TWAKE_DOCS_URL: `${DOCS}/app` }).frameSrc(page)).toContain(
+        DOCS
+      )
+    }
+  )
+
+  it.each([` ${DOCS}`, 'HTTPS://Docs.Twake.Test'])(
+    'lets its origin be framed when the app reads it from %j',
+    value => {
+      expect(start({ TWAKE_DOCS_URL: value }).frameSrc('csp')).toContain(DOCS)
+    }
+  )
+
+  it('adds nothing when unset', () => {
+    const { envJs, frameSrc } = start({})
+
+    expect(envJs).not.toContain('TWAKE_DOCS_URL')
+    expect(frameSrc('csp').join(' ')).not.toContain('docs.')
+  })
+
+  it('is served by the dev server too', () => {
+    expect(readFileSync(join(root, 'rsbuild.config.ts'), 'utf8')).toContain(
+      "'TWAKE_DOCS_URL'"
+    )
+  })
+})
