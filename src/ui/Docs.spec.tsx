@@ -162,11 +162,19 @@ interface Seed {
   docs?: StubDocs | null
   text?: string
   analytics?: InMemoryAnalytics
+  /** The room is encrypted; undefined: not known yet. In the clear by default. */
+  isEncrypted?: boolean | undefined
 }
 
 function renderPane(seed: Seed = {}): StubDocs {
   const repository = new InMemoryChatRepository({
-    rooms: [aRoom({ id: ROOM, name: 'General' })],
+    rooms: [
+      aRoom({
+        id: ROOM,
+        name: 'General',
+        isEncrypted: 'isEncrypted' in seed ? seed.isEncrypted : false
+      })
+    ],
     infos: [info],
     messages: {
       [ROOM]: [
@@ -452,6 +460,157 @@ describe('« Create a document » on a message', () => {
       expect(docs.created).toHaveLength(1)
     })
     expect(docs.signInCount).toBe(1)
+  })
+})
+
+describe('« Create a document » in an encrypted room', () => {
+  beforeEach(() => {
+    stubMediaBrowser()
+    Element.prototype.scrollIntoView = () => undefined
+  })
+
+  afterEach(() => {
+    window.getSelection()?.removeAllRanges()
+    jest.restoreAllMocks()
+  })
+
+  const WARNING = 'This conversation is encrypted'
+  const warning = (): HTMLElement | null =>
+    screen.queryByRole('dialog', { name: WARNING })
+
+  /** A touch held on the message: its menu opens at the finger. */
+  async function holdOnMessage(): Promise<void> {
+    const text = await screen.findByText(
+      (_content, element) =>
+        element?.children.length === 0 && element.textContent === TEXT
+    )
+    const press = (type: string): void => {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: 120,
+        clientY: 200
+      })
+      Object.defineProperty(event, 'pointerType', { value: 'touch' })
+      fireEvent(text, event)
+    }
+    press('pointerdown')
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 600))
+    })
+    press('pointerup')
+    // The click that ends a long press is swallowed for a moment
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 450))
+    })
+  }
+
+  it('warns that the text leaves the encryption, and sends nothing when cancelled', async () => {
+    const analytics = new InMemoryAnalytics()
+    const docs = renderPane({ isEncrypted: true, analytics })
+
+    await chooseCreate()
+    const dialog = await screen.findByRole('dialog', { name: WARNING })
+    expect(dialog.textContent).toContain(
+      'The text will be sent to Twake Docs without end-to-end encryption.'
+    )
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(warning()).toBeNull()
+    })
+    await settle()
+
+    expect(screen.queryByRole('dialog', { name: CREATE })).toBeNull()
+    expect(docs.created).toEqual([])
+    expect(docs.signInCount).toBe(0)
+    expect(
+      analytics.events.filter(event => event.name.startsWith('doc_form_'))
+    ).toEqual([
+      { name: 'doc_form_opened', input: 'pointer' },
+      { name: 'doc_form_closed', outcome: 'cancelled' }
+    ])
+  })
+
+  it('opens Docs with the message once the person goes on', async () => {
+    const docs = renderPane({ isEncrypted: true })
+
+    await chooseCreate()
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: WARNING })).getByRole(
+        'button',
+        { name: 'Continue' }
+      )
+    )
+
+    await screen.findByRole('dialog', { name: CREATE })
+    await waitFor(() => {
+      expect(docs.created).toHaveLength(1)
+    })
+    expect(docs.created[0]?.draft.title).toBe('Plan of the week')
+  })
+
+  it('warns too while the room is not known to be in the clear', async () => {
+    const docs = renderPane({ isEncrypted: undefined })
+
+    await chooseCreate()
+
+    await screen.findByRole('dialog', { name: WARNING })
+    expect(docs.created).toEqual([])
+  })
+
+  it('asks nothing in a room in the clear', async () => {
+    const docs = renderPane({ isEncrypted: false })
+
+    await chooseCreate()
+
+    await screen.findByRole('dialog', { name: CREATE })
+    expect(warning()).toBeNull()
+    await waitFor(() => {
+      expect(docs.created).toHaveLength(1)
+    })
+  })
+
+  it('keeps the selection for after the warning', async () => {
+    const docs = renderPane({ isEncrypted: true })
+    await screen.findByTestId('message')
+
+    select('Monday')
+    await chooseCreate()
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: WARNING })).getByRole(
+        'button',
+        { name: 'Continue' }
+      )
+    )
+
+    await waitFor(() => {
+      expect(docs.created).toHaveLength(1)
+    })
+    expect(docs.created[0]?.draft.title).toBe('Monday')
+  })
+
+  it('warns for a choice made at the keyboard', async () => {
+    const docs = renderPane({ isEncrypted: true })
+    await openMenu()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: CREATE }), {
+      detail: 0
+    })
+
+    await screen.findByRole('dialog', { name: WARNING })
+    expect(docs.created).toEqual([])
+  })
+
+  it('warns for a choice made from the menu of a long press', async () => {
+    const docs = renderPane({ isEncrypted: true })
+
+    await holdOnMessage()
+    fireEvent.click(await screen.findByRole('menuitem', { name: CREATE }), {
+      detail: 1
+    })
+
+    await screen.findByRole('dialog', { name: WARNING })
+    expect(docs.created).toEqual([])
   })
 })
 

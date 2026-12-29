@@ -127,3 +127,44 @@ test('a click on a link to Twake Docs opens the document in a dialog of Chat', a
   await screen.getByTestId('docs-close').click()
   await expect(dialog).toHaveCount(0)
 })
+
+test('in an encrypted room, Chat warns before the text leaves the encryption', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  const text = `Secret plan ${stamp}`
+  await routeTwakeServices(browser, DOCS_PAGE, ENV)
+  await createRoom(`Docs encrypted ${stamp}`, text, [], { encrypted: true })
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, `Docs encrypted ${stamp}`)
+
+  const message = screen.getByTestId('message').filter({ hasText: text })
+  const create = async (): Promise<void> => {
+    await message.getByTestId('message-hover').hover()
+    await message.getByTestId('message-more').click()
+    await screen.getByRole('menuitem', { name: 'Create a document' }).click()
+  }
+  const warning = screen.getByRole('dialog', {
+    name: 'This conversation is encrypted'
+  })
+
+  // Cancelled: Docs is never opened
+  await create()
+  await expect(warning).toContainText(
+    'The text will be sent to Twake Docs without end-to-end encryption.'
+  )
+  await warning.getByRole('button', { name: 'Close' }).click()
+  await expect(warning).toHaveCount(0)
+  await expect(
+    screen.getByRole('dialog', { name: 'Create a document' })
+  ).toHaveCount(0)
+
+  // Accepted: Docs gets the message
+  await create()
+  await warning.getByRole('button', { name: 'Continue' }).click()
+  await expect(
+    browser.frameLocator(FRAME).getByRole('heading', { name: text })
+  ).toBeVisible({ timeout: 30_000 })
+})

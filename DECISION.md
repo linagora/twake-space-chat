@@ -4226,7 +4226,7 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **Limits**: Synapse finds whole words, with English rules; a long thread is read on one page.
 - `src/application/useCases/searchAll.ts`, `searchSources.ts`, `src/adapters/matrix/MatrixServerSearch.ts`.
 
-## D971. Twake Docs from a message (asked by Crash--, CTO, 2026-12-10)
+## D971. Twake Docs from a message (asked by Crash--, CTO, 2026-12-10; updated by Crash--, CTO, 2026-12-29)
 
-- With `TWAKE_DOCS_URL`, a message becomes a document (its selection, else all of it), and links to Docs open in Chat; without it, nothing changes.
-- **To be confirmed by Crash--**: an encrypted room offers it too: the text goes in clear to Docs on that explicit gesture. One URL, not a list.
+- With `TWAKE_DOCS_URL` and a Workplace, a message becomes a document (its selection, else all of it), and links to Docs open in Chat; without either, nothing changes.
+- **Decided by Crash-- (CTO), 2026-12-29**: an encrypted room offers it too, after a warning that the text leaves the encryption (« The text will be sent to Twake Docs without end-to-end encryption. »); the person goes on or cancels, and cancelling sends nothing. A room not known to be in the clear counts as encrypted. One URL, not a list.

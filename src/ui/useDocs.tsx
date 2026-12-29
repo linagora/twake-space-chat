@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import {
   useCallback,
   useEffect,
@@ -10,12 +11,14 @@ import { docsDraftOf, isDocsLink } from '@/domain/docs'
 import { type Message } from '@/domain/message'
 import { messageLink } from '@/domain/permalink'
 
+import { ConfirmDialog } from './ConfirmDialog'
 import { type DocsEnd, type DocsRequest } from './DocsDialog'
 import { showRefusedTab } from './RefusedTabNotice'
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { openTab, signInThenOpen } from './intentTab'
 import { DocsDialog } from './lazyPanels'
+import { roomListQuery } from './queries'
 import { showToast } from './toasts'
 import { type Translate, useI18n } from './useI18n'
 
@@ -29,7 +32,7 @@ export interface Docs {
 
 export function useDocs(roomId: string): Docs {
   const { t } = useI18n()
-  const { app, twakeDocsUrl } = useChatApp()
+  const { app, accountKey, twakeDocsUrl } = useChatApp()
   const docs = app.docs
   const [request, setShown] = useState<DocsRequest | null>(null)
   // The request shown, and the one waiting for the sign-in: the room may be
@@ -37,6 +40,31 @@ export function useDocs(roomId: string): Docs {
   const shown = useRef<DocsRequest | null>(null)
   const signingIn = useRef<DocsRequest | null>(null)
   const isMounted = useRef(true)
+  // A creation from a room not known to be in the clear waits for the person
+  // to accept that its text leaves the encryption (D971)
+  const isClear =
+    useQuery({
+      ...roomListQuery(app, accountKey),
+      select: rooms =>
+        rooms.find(entry => entry.room.id === roomId)?.room.isEncrypted ===
+        false
+    }).data === true
+  const [warned, setWarned] = useState<DocsRequest | null>(null)
+  const warning = useRef<DocsRequest | null>(null)
+  useEffect(() => {
+    if (warned !== null || warning.current === null) return
+    // Closed without going on
+    warning.current = null
+    app.tracking.trackUiAction({
+      name: 'doc_form_closed',
+      outcome: 'cancelled'
+    })
+  }, [app, warned])
+  // The pane stays when another room is chosen: the warning of the room left
+  // goes with it, as a cancel
+  useEffect(() => {
+    setWarned(null)
+  }, [roomId])
   const setRequest = useCallback((next: DocsRequest | null): void => {
     shown.current = next
     setShown(next)
@@ -46,8 +74,9 @@ export function useDocs(roomId: string): Docs {
     isMounted.current = true
     return () => {
       isMounted.current = false
-      const left = signingIn.current ?? shown.current
+      const left = signingIn.current ?? warning.current ?? shown.current
       signingIn.current = null
+      warning.current = null
       if (left?.kind === 'create') {
         app.tracking.trackUiAction({
           name: 'doc_form_closed',
@@ -95,17 +124,23 @@ export function useDocs(roomId: string): Docs {
           name: 'doc_form_opened',
           input: inputOf(event)
         })
-        show({
+        const next: DocsRequest = {
           kind: 'create',
           draft: docsDraftOf({
             text: selection || message.text,
             link: messageLink(window.location.origin, roomId, message.id),
             label: t('docs.fromMessage')
           })
-        })
+        }
+        if (isClear) {
+          show(next)
+          return
+        }
+        warning.current = next
+        setWarned(next)
       }
     },
-    [app, docs, roomId, show, t]
+    [app, docs, isClear, roomId, show, t]
   )
   const openLink = useCallback(
     (href: string): boolean => {
@@ -138,7 +173,24 @@ export function useDocs(roomId: string): Docs {
     openLink,
     dialog: request ? (
       <DocsDialog key={request.kind} request={request} onClose={end} />
-    ) : null
+    ) : (
+      <ConfirmDialog
+        data-testid="docs-encrypted-confirm"
+        open={warned !== null}
+        title={t('docs.encryptedTitle')}
+        text={t('docs.encryptedText')}
+        confirmLabel={t('docs.encryptedContinue')}
+        confirmColor="primary"
+        onClose={() => {
+          setWarned(null)
+        }}
+        onConfirm={() => {
+          const next = warning.current
+          warning.current = null
+          if (next) show(next)
+        }}
+      />
+    )
   }
 }
 
