@@ -1,11 +1,14 @@
 import {
   isMarkedTeamsTab,
-  markTeamsTab
+  keepTeamsLanguage,
+  markTeamsTab,
+  readTeamsLanguage
 } from '@/adapters/browser/teamsTabStorage'
 
 import { type AppConfig, isTeamsTabEnabled } from './config'
 import { withTimeout } from './deadWorker'
 import { isEmbedded } from './embedSignIn'
+import { findPreferredLanguage, type SupportedLanguage } from './languages'
 import type * as TeamsPairing from './teamsPairing'
 
 const MARKER = 'teams'
@@ -27,16 +30,24 @@ export function isHosted(): boolean {
   return isEmbedded() || isTeamsTab()
 }
 
+export function findHostLanguage(): SupportedLanguage {
+  const teamsLanguage = isTeamsTab() ? readTeamsLanguage() : null
+  return findPreferredLanguage(teamsLanguage ?? navigator.language)
+}
+
 export function teamsCallback(state: string): string {
   const url = new URL('/embed/teams-callback', window.location.origin)
   url.searchParams.set('state', state)
   return url.href
 }
 
-async function fetchRoomPath(): Promise<string | null> {
-  const { fetchSubPageId } = await import('@/adapters/teams/TeamsJsHost')
-  const roomId = await fetchSubPageId()
-  return roomId?.startsWith('!') ? `/rooms/${encodeURIComponent(roomId)}` : null
+async function readOpening(): Promise<string | null> {
+  const { fetchOpening } = await import('@/adapters/teams/TeamsJsHost')
+  const { subPageId, language } = await fetchOpening()
+  keepTeamsLanguage(language)
+  return subPageId?.startsWith('!')
+    ? `/rooms/${encodeURIComponent(subPageId)}`
+    : null
 }
 
 export async function startTeamsTab(): Promise<void> {
@@ -47,7 +58,7 @@ export async function startTeamsTab(): Promise<void> {
   url.searchParams.delete(MARKER)
   try {
     const path = await withTimeout(
-      fetchRoomPath(),
+      readOpening(),
       TEAMS_TIMEOUT_MS,
       'teams_timeout'
     )

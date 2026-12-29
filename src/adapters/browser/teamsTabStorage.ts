@@ -18,6 +18,24 @@ export function isMarkedTeamsTab(): boolean {
   }
 }
 
+export function keepTeamsLanguage(language: string | null): void {
+  try {
+    if (language === null) sessionStorage.removeItem(STORAGE_KEYS.teamsLanguage)
+    else sessionStorage.setItem(STORAGE_KEYS.teamsLanguage, language)
+  } catch (error) {
+    ignoreExpected(error, 'without storage the tab speaks as the browser')
+  }
+}
+
+export function readTeamsLanguage(): string | null {
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.teamsLanguage)
+  } catch (error) {
+    ignoreExpected(error, 'blocked storage reads as no language')
+    return null
+  }
+}
+
 export function readTenantHomeserver(teamsAccount: string): string | null {
   try {
     return localStorage.getItem(STORAGE_KEYS.teamsHomeserver + teamsAccount)

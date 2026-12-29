@@ -63,12 +63,25 @@ afterEach(() => {
 
 describe('what the tab asks Teams', () => {
   it.each([
-    ['the room a link names', { subEntityId: ROOM }, ROOM],
-    ['none when the tab opens by itself', {}, null]
+    [
+      'the room a link names, and the language of Teams',
+      { subEntityId: ROOM, locale: 'fr-fr' },
+      { subPageId: ROOM, language: 'fr-fr' }
+    ],
+    [
+      'no room when the tab opens by itself',
+      { locale: 'en-us' },
+      { subPageId: null, language: 'en-us' }
+    ],
+    [
+      'nothing of a Teams that names no language',
+      {},
+      { subPageId: null, language: null }
+    ]
   ])('reads %s', async (_what, context, expected) => {
     const { host } = await openedBy('content', { getContext: [context] })
 
-    expect(await host.fetchSubPageId()).toBe(expected)
+    expect(await host.fetchOpening()).toEqual(expected)
   })
 
   it('asks for the token of the Teams user', async () => {

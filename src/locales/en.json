@@ -2015,6 +2015,9 @@
     "leaveMany": "You will leave %{smart_count} conversation. |||| You will leave %{smart_count} conversations."
   },
   "inTeams": {
+    "display": {
+      "languageAuto": "As Teams"
+    },
     "login": { "starting": "Loading Twake Chat…" },
     "call": { "start": "Start a Twake Chat call" },
     "permissions": { "action": { "startCall": "Start Twake Chat call" } },

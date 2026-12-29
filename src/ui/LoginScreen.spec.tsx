@@ -4,9 +4,14 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { type AppConfig } from '@/app/config'
 import { I18nProvider } from '@/app/i18n'
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { themed } from '@/test/renderWithTheme'
 
 import { LoginScreen } from './LoginScreen'
+import {
+  readDisplayPreferences,
+  saveDisplayPreferences
+} from './displayPreferences'
 
 jest.mock('@/app/session', () => ({ useSession: () => ({}) }))
 let mockIsTeamsTab = false
@@ -101,5 +106,41 @@ describe('a person without an account', () => {
     mockIsTeamsTab = true
     showContact(SUPPORT)
     expect(screen.queryByText(/hs\.test/)).toBe(null)
+  })
+})
+
+describe('the language that the settings of the last account set', () => {
+  const show = (): void => {
+    const config = { homeserverUrl: 'https://hs.test' } as AppConfig
+    render(
+      themed(
+        <I18nProvider lang="en">
+          <LoginScreen config={config} error={null} />
+        </I18nProvider>
+      )
+    )
+  }
+
+  beforeEach(() => {
+    saveDisplayPreferences({ language: 'de' })
+    localStorage.setItem(STORAGE_KEYS.localLanguage, 'auto')
+  })
+  afterEach(() => {
+    mockIsTeamsTab = false
+    saveDisplayPreferences({ language: 'auto' })
+    localStorage.clear()
+  })
+
+  it('goes with the account in a tab of Teams', () => {
+    mockIsTeamsTab = true
+    show()
+
+    expect(readDisplayPreferences().language).toBe('auto')
+  })
+
+  it('stays outside Teams', () => {
+    show()
+
+    expect(readDisplayPreferences().language).toBe('de')
   })
 })

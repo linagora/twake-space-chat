@@ -333,6 +333,26 @@ test('a tab that a notification opens reads its chat, under its name and never i
     .toBe(eventId)
 })
 
+test('the tab speaks the language of Teams before the sign-in', async ({
+  app,
+  browser
+}) => {
+  await deployInTeams(
+    { browser },
+    {
+      settings: { HOMESERVER_URL: HOMESERVER },
+      page: teamsPage({ context: { locale: 'fr-fr' } })
+    }
+  )
+
+  await app.open(TEAMS_PAGE)
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByTestId('sign-in')).toHaveText(
+    'Se connecter avec Twake',
+    { timeout: 30_000 }
+  )
+})
+
 test('the tab says that it loads until the bundle draws it', async ({
   app,
   browser

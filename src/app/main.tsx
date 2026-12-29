@@ -30,9 +30,9 @@ import { loadConfig, readSentry, type AppConfig } from './config'
 import { isEmbedded, isSpaceEmbed, relayEmbedCallback } from './embedSignIn'
 import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
-import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
 import {
+  findHostLanguage,
   isTeamsTab,
   relayTeamsWindow,
   stayAboveTeamsKeyboard,
@@ -70,8 +70,7 @@ revokeMediaUrls(queryClient.getQueryCache(), isMiniVideoSrc)
 function Shell({ children }: { children: ReactNode }): ReactElement {
   const { language, wallpaper, grayscale, textSize } = useDisplayPreferences()
   const highContrast = useHighContrast()
-  const lang =
-    language === 'auto' ? findPreferredLanguage(navigator.language) : language
+  const lang = language === 'auto' ? findHostLanguage() : language
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])

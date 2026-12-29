@@ -5,11 +5,11 @@ import { type AppConfig } from './config'
 import { signInWithTeams, startTeamsTab, withTeamsTenant } from './teamsTab'
 
 jest.mock('@/adapters/teams/TeamsJsHost', () => ({
-  fetchSubPageId: jest.fn(),
+  fetchOpening: jest.fn(),
   fetchTeamsToken: jest.fn(),
   openSignInWindow: jest.fn()
 }))
-const { fetchSubPageId, fetchTeamsToken, openSignInWindow } =
+const { fetchOpening, fetchTeamsToken, openSignInWindow } =
   jest.mocked(TeamsJsHost)
 
 const SERVICE = 'https://teams.test'
@@ -59,7 +59,7 @@ beforeEach(async () => {
   window.TEAMS_TAB_ENABLED = 'true'
   globalThis.fetch = fetchMock
   jest.spyOn(console, 'warn').mockImplementation(warn)
-  fetchSubPageId.mockResolvedValue(null)
+  fetchOpening.mockResolvedValue({ subPageId: null, language: null })
   fetchTeamsToken.mockResolvedValue(CLAIRE)
   await openTab()
 })

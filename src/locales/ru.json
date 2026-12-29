@@ -2015,6 +2015,9 @@
     "leaveMany": "Вы покинете %{smart_count} чат. |||| Вы покинете %{smart_count} чата. |||| Вы покинете %{smart_count} чатов."
   },
   "inTeams": {
+    "display": {
+      "languageAuto": "Как в Teams"
+    },
     "login": { "starting": "Загрузка Twake Chat…" },
     "call": { "start": "Начать звонок в Twake Chat" },
     "permissions": { "action": { "startCall": "Начать звонок в Twake Chat" } },

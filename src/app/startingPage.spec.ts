@@ -8,7 +8,7 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from './languages'
 import { isTeamsTab, startTeamsTab } from './teamsTab'
 
 jest.mock('@/adapters/teams/TeamsJsHost', () => ({
-  fetchSubPageId: () => Promise.resolve(null)
+  fetchOpening: () => Promise.resolve({ subPageId: null, language: 'de-de' })
 }))
 
 const PUBLIC = join(__dirname, '../../public')
@@ -106,7 +106,16 @@ describe('the tab of Teams before the bundle draws it', () => {
     expect(shownText()).toBe(wordsOf('en').loading)
   })
 
+  it('takes the language that Teams named at the last start', async () => {
+    window.history.replaceState(null, '', '/?teams')
+    await startTeamsTab()
+    openPage('en-US')
+
+    expect(shownText()).toBe(wordsOf('de').loading)
+  })
+
   it('takes the language and the theme chosen in the settings', () => {
+    sessionStorage.setItem(STORAGE_KEYS.teamsLanguage, 'de-de')
     localStorage.setItem(
       STORAGE_KEYS.display,
       JSON.stringify({ language: 'fr' })

@@ -32,6 +32,7 @@ let mockTeamsPage: 'tab' | 'sign-in window' | null = null
 let mockKeyboardWatches = 0
 jest.mock('./teamsTab', () => ({
   startTeamsTab: () => Promise.resolve(),
+  findHostLanguage: () => 'en',
   isTeamsTab: () => mockTeamsPage === 'tab',
   relayTeamsWindow: () => Promise.resolve(mockTeamsPage === 'sign-in window'),
   stayAboveTeamsKeyboard: () => {

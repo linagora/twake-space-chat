@@ -31,11 +31,19 @@
   var chosen = readKept(function () {
     return JSON.parse(localStorage.getItem('twake-chat.display')).language
   })
+  var ofTeams = readKept(function () {
+    return sessionStorage.getItem('twake-chat.teams-language')
+  })
   var mode = readKept(function () {
     return localStorage.getItem('mui-mode')
   })
   var lang =
-    [chosen, String(navigator.language).slice(0, 2)].filter(function (each) {
+    [
+      chosen,
+      String(ofTeams || navigator.language)
+        .slice(0, 2)
+        .toLowerCase()
+    ].filter(function (each) {
       return Object.prototype.hasOwnProperty.call(words, each)
     })[0] || 'en'
 

@@ -22,8 +22,7 @@ function toLanguage(value: string | null): DisplayPreferences['language'] {
   return SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
 }
 
-export function SharedLanguage(): null {
-  const shared = useSharedLanguage()
+function useLanguageOf(shared: SupportedLanguage | null | undefined): void {
   useSharedOverride({
     shared,
     stashKey: LOCAL_LANGUAGE_STORAGE_KEY,
@@ -35,5 +34,16 @@ export function SharedLanguage(): null {
       saveDisplayPreferences({ language })
     }
   })
+}
+
+export function SharedLanguage(): null {
+  useLanguageOf(useSharedLanguage())
+  return null
+}
+
+// Two people may open Teams in one browser: the next one signs in without the
+// language of the last account
+export function LanguageWithoutAccount(): null {
+  useLanguageOf(null)
   return null
 }

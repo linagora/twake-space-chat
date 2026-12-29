@@ -9,6 +9,7 @@ import { CenteredState } from '@/ds/CenteredState/CenteredState'
 
 import { ContactLink } from './ContactLink'
 import { describeError } from './describeError'
+import { LanguageWithoutAccount } from './sharedLanguage'
 import { type Translate, useI18n } from './useI18n'
 
 function describeSignInError(t: Translate, error: string): string {
@@ -60,7 +61,9 @@ export function LoginScreen({
       >
         {t('login.button')}
       </Button>
-      {isInTeams ? null : (
+      {isInTeams ? (
+        <LanguageWithoutAccount />
+      ) : (
         <Typography variant="caption" color="text.secondary">
           {t('login.homeserver', { url: config.homeserverUrl })}
         </Typography>

@@ -2015,6 +2015,9 @@
     "leaveMany": "Sie verlassen gleich %{smart_count} Unterhaltung. |||| Sie verlassen gleich %{smart_count} Unterhaltungen."
   },
   "inTeams": {
+    "display": {
+      "languageAuto": "Wie Teams"
+    },
     "login": { "starting": "Twake Chat wird geladen…" },
     "call": { "start": "Twake-Chat-Anruf starten" },
     "permissions": { "action": { "startCall": "Twake-Chat-Anruf starten" } },

@@ -2015,6 +2015,9 @@
     "leaveMany": "Stai per uscire da %{smart_count} conversazione. |||| Stai per uscire da %{smart_count} conversazioni."
   },
   "inTeams": {
+    "display": {
+      "languageAuto": "Come Teams"
+    },
     "login": { "starting": "Caricamento di Twake Chat…" },
     "call": { "start": "Avvia una chiamata Twake Chat" },
     "permissions": {
