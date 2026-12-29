@@ -77,7 +77,6 @@ import { useIsReadOnly } from './takeOver'
 import { showToast } from './toasts'
 import { toggleReactionAtOnce } from './toggleReactionAtOnce'
 import { useCreateTask } from './useCreateTask'
-import { useDocs } from './useDocs'
 import { useDriveSaves } from './useDriveSaves'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
@@ -114,8 +113,6 @@ export interface MessageActions {
   onForwardMany?: (messages: readonly Message[]) => void
   onAskAssistant?: (task?: AssistantTask) => void
   onCreateTask?: (event: MouseEvent) => void
-  onCreateDocument?: (event: MouseEvent, selection: string) => void
-  onOpenDocsLink?: (href: string) => boolean
   onReport?: () => void
   onShowVersions?: () => void
   translate?: (prompt: ScribePrompt) => Promise<string | null>
@@ -246,11 +243,6 @@ export function useMessageActions(
     onNew: onNewTask,
     dialog: taskDialog
   } = useCreateTask(roomId, tellTask)
-  const {
-    actionFor: createDocumentFor,
-    openLink: openDocsLink,
-    dialog: docsDialog
-  } = useDocs(roomId)
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   const { data: scribeUse = 'none' } = useQuery({
     ...roomListQuery(app, accountKey),
@@ -595,8 +587,6 @@ export function useMessageActions(
                 )
               },
         onCreateTask: createTaskFor(message),
-        onCreateDocument: createDocumentFor(message),
-        onOpenDocsLink: openDocsLink,
         onReport: message.isOwn
           ? undefined
           : () => {
@@ -668,12 +658,10 @@ export function useMessageActions(
     copyLink,
     copyText,
     copyWebLink,
-    createDocumentFor,
     createTaskFor,
     driveFileIdOf,
     openInDrive,
     driveFiles,
-    openDocsLink,
     isScribeReady,
     pinnedKey,
     queryClient,
@@ -820,7 +808,6 @@ export function useMessageActions(
     dialog: (
       <>
         {taskDialog}
-        {docsDialog}
         {driveDialog}
         <MessageDialogs
           roomId={roomId}

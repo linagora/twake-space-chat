@@ -26,7 +26,7 @@ export interface IntentDialogProps {
   onContainer: (element: HTMLDivElement | null) => void
   loadingLabel?: string
   placeholder?: ReactNode
-  name?: 'drive' | 'mail-compose' | 'meeting' | 'task' | 'docs'
+  name?: 'drive' | 'mail-compose' | 'meeting' | 'task'
   isClosedByService?: boolean
   closeButton?: { label: string; isShown: boolean; isOverSkeleton?: boolean }
 }

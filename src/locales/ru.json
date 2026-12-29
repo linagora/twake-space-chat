@@ -1408,17 +1408,6 @@
     "site": "Twake Drive",
     "open": "Открыть"
   },
-  "docs": {
-    "create": "Создать документ",
-    "title": "Twake Docs",
-    "fromMessage": "Из сообщения в Twake Chat",
-    "createFailed": "Не удалось создать документ.",
-    "unavailable": "Не удалось открыть Twake Docs здесь.",
-    "openDocs": "Открыть документ",
-    "encryptedTitle": "Этот разговор зашифрован",
-    "encryptedText": "Текст будет отправлен в Twake Docs без сквозного шифрования.",
-    "encryptedContinue": "Продолжить"
-  },
   "meeting": {
     "schedule": "Запланировать встречу",
     "unavailable": "Не удалось открыть Twake Calendar здесь.",

@@ -1408,17 +1408,6 @@
     "site": "Twake Drive",
     "open": "Mở"
   },
-  "docs": {
-    "create": "Tạo tài liệu",
-    "title": "Twake Docs",
-    "fromMessage": "Từ một tin nhắn trong Twake Chat",
-    "createFailed": "Không thể tạo tài liệu.",
-    "unavailable": "Không thể mở Twake Docs tại đây.",
-    "openDocs": "Mở tài liệu",
-    "encryptedTitle": "Cuộc trò chuyện này được mã hóa",
-    "encryptedText": "Văn bản sẽ được gửi tới Twake Docs mà không có mã hóa đầu cuối.",
-    "encryptedContinue": "Tiếp tục"
-  },
   "meeting": {
     "schedule": "Lên lịch họp",
     "unavailable": "Không thể mở Twake Calendar tại đây.",
