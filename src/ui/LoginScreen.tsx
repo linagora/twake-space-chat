@@ -20,6 +20,8 @@ function describeSignInError(t: Translate, error: string): string {
       return t('login.rateLimited', { seconds: detail })
     case 'teams-app-refused':
       return t('login.teamsAppRefused', { appId: detail })
+    case 'teams-app-unnamed':
+      return t('login.teamsAppUnnamed')
     default:
       return t('login.failed', { reason: describeError(t, error) })
   }

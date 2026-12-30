@@ -163,31 +163,39 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   }
 })
 
-test('the sign-in window gives an app outside the list of the deployment nothing but the id of this app', async ({
-  app,
-  browser,
-  screen
-}) => {
-  const signInPage = new URLSearchParams({
-    state: 'teams-e2e',
-    to: `${HOMESERVER}/_matrix/client/v3/login/sso/redirect`
+for (const [which, context, answer] of [
+  [
+    'outside the list of the deployment nothing but the id of this app',
+    { appId: 'e2e-another-app' },
+    'teams-app-refused:e2e-another-app'
+  ],
+  ['that Teams does not name nothing at all', {}, 'teams-app-unnamed']
+] as const) {
+  test(`the sign-in window gives an app ${which}`, async ({
+    app,
+    browser,
+    screen
+  }) => {
+    const signInPage = new URLSearchParams({
+      state: 'teams-e2e',
+      to: `${HOMESERVER}/_matrix/client/v3/login/sso/redirect`
+    })
+    await deployInTeams(
+      { browser },
+      {
+        settings: { HOMESERVER_URL: HOMESERVER, TEAMS_APP_IDS: 'e2e-our-app' },
+        page: teamsPage({
+          context,
+          frame: 'authentication',
+          src: `/embed/teams-start?${String(signInPage)}`
+        })
+      }
+    )
+
+    await app.open(TEAMS_PAGE)
+
+    await expect(screen.getByRole('status')).toHaveText(answer, {
+      timeout: 30_000
+    })
   })
-  await deployInTeams(
-    { browser },
-    {
-      settings: { HOMESERVER_URL: HOMESERVER, TEAMS_APP_IDS: 'e2e-our-app' },
-      page: teamsPage({
-        context: { appId: 'e2e-another-app' },
-        frame: 'authentication',
-        src: `/embed/teams-start?${String(signInPage)}`
-      })
-    }
-  )
-
-  await app.open(TEAMS_PAGE)
-
-  await expect(screen.getByRole('status')).toHaveText(
-    'teams-app-refused:e2e-another-app',
-    { timeout: 30_000 }
-  )
-})
+}

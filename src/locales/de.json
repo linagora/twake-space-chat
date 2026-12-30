@@ -50,7 +50,8 @@
     "rateLimited": "Zu viele Anmeldungen hintereinander: Der Server bittet, %{seconds} s zu warten.",
     "sessionEnded": "Ihre Sitzung wurde auf dem Server beendet. Melden Sie sich erneut an, um fortzufahren.",
     "rejected": "Dieser Anmeldelink wurde in diesem Tab nicht angefordert. Melden Sie sich erneut an.",
-    "teamsAppRefused": "Diese Teams-App ist auf diesem Twake-Chat-Server nicht zugelassen. Bitten Sie Ihren Administrator, die ID der App zu TEAMS_APP_IDS hinzuzufügen: %{appId}"
+    "teamsAppRefused": "Diese Teams-App ist auf diesem Twake-Chat-Server nicht zugelassen. Bitten Sie Ihren Administrator, die ID der App zu TEAMS_APP_IDS hinzuzufügen: %{appId}",
+    "teamsAppUnnamed": "Diese Teams-App ist auf diesem Twake-Chat-Server nicht zugelassen: Teams hat ihre ID nicht angegeben. Bitten Sie Ihren Administrator, TEAMS_APP_IDS zu prüfen."
   },
   "rooms": {
     "browsePublic": {

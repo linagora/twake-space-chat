@@ -50,7 +50,8 @@
     "rateLimited": "Too many sign-in attempts. Try again in %{seconds} seconds.",
     "sessionEnded": "Your session has ended on the server. Sign in again to continue.",
     "rejected": "Sign in again in this tab to request a new link.",
-    "teamsAppRefused": "This Teams app is not allowed on this Twake Chat server. Ask your administrator to add its ID to TEAMS_APP_IDS: %{appId}"
+    "teamsAppRefused": "This Teams app is not allowed on this Twake Chat server. Ask your administrator to add its ID to TEAMS_APP_IDS: %{appId}",
+    "teamsAppUnnamed": "This Teams app is not allowed on this Twake Chat server: Teams did not give its ID. Ask your administrator to check TEAMS_APP_IDS."
   },
   "rooms": {
     "browsePublic": {

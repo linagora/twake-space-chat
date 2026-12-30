@@ -29,7 +29,8 @@ async function refuseAnotherApp(): Promise<void> {
   const ours = readTeamsAppIds(window)
   if (ours.length === 0) return
   const appId = await fetchAppId()
-  if (appId !== null && !ours.includes(appId.toLowerCase())) {
+  if (appId === null) throw new Error('teams-app-unnamed')
+  if (!ours.includes(appId.toLowerCase())) {
     throw new Error(`teams-app-refused:${appId}`)
   }
 }
