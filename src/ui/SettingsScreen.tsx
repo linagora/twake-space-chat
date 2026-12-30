@@ -70,7 +70,6 @@ import { useDevReveal } from './devFlags'
 import {} from './displayPreferences'
 import { SectionsMenu } from './lazyPanels'
 import {} from './sharedLanguage'
-import { sendHeld } from './undoable'
 import { useHasBots } from './useBots'
 import { useI18n } from './useI18n'
 import { useSuperviseBot } from './useSuperviseBot'
@@ -367,7 +366,7 @@ export function SettingsScreen(): ReactElement {
           signOutLabel={t('rooms.signOut')}
           signOutIcon={<Icon icon={Logout} />}
           onSignOut={() => {
-            void sendHeld().then(() => signOut())
+            void signOut()
           }}
         />
       }

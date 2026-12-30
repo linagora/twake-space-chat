@@ -1,11 +1,12 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
+import { sendHeld } from '@/app/heldActions'
 import { type Result } from '@/domain/result'
 import { themed } from '@/test/renderWithTheme'
 
 import { ToastHost } from './toasts'
-import { sendHeld, showUndo, undoable, undoableAll, UNDO_MS } from './undoable'
+import { showUndo, undoable, undoableAll, UNDO_MS } from './undoable'
 
 let mockIsTeamsTab = true
 let mockFinish: (() => Promise<void>) | null = null

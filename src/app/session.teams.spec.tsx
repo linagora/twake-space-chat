@@ -28,6 +28,7 @@ const navigations = jest.fn()
 const windows = jest.fn<Promise<URL>, [(redirectUrl: string) => string]>()
 const pairings = jest.fn()
 const unpairings = jest.fn()
+const stops = jest.fn()
 
 jest.mock('./teamsTab', () => ({
   ...jest.requireActual<object>('./teamsTab'),
@@ -74,7 +75,13 @@ jest.mock('./navigatePage', () => ({
   }
 }))
 jest.mock('./wireChatApp', () => ({
-  wireChatApp: () => ({ app: { calls: {} }, stop: () => Promise.resolve() })
+  wireChatApp: () => ({
+    app: { calls: {} },
+    stop: () => {
+      stops()
+      return Promise.resolve()
+    }
+  })
 }))
 jest.mock('./twakeSso', () => ({
   completeTwakeSso: () => Promise.resolve(),
@@ -254,4 +261,25 @@ describe('the session of the tab of Teams', () => {
     expect(unpairings).toHaveBeenCalledWith(ALICE.userId)
     expect(sessionStorage.getItem(STORAGE_KEYS.noAutoSignIn)).toBe('1')
   })
+
+  it.each([
+    ['this account', () => session().signOut()],
+    ['every account', () => session().signOutAll()]
+  ])(
+    'sends what waits for an undo before it ends the session of %s, even when one of them fails',
+    async (_which, signOut) => {
+      await openTab([ALICE])
+      const { held } = await import('./heldActions')
+      const order: string[] = []
+      stops.mockImplementation(() => order.push('session ended'))
+      held.add(() => Promise.reject(new Error('down')))
+      held.add(async () => {
+        await Promise.resolve()
+        order.push('message deleted')
+      })
+      await inAct(signOut)
+
+      expect(order).toEqual(['message deleted', 'session ended'])
+    }
+  )
 })

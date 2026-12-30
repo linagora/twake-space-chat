@@ -4244,5 +4244,5 @@ In the tab alone (`isTeamsTab`): elsewhere Chat keeps its screens and its words.
 - **Leaving Teams**: only by a link the person clicks, with `target="_blank"` and the name of the app it opens. The theme draws its pop-out sign, on `data-link-out` in a card.
 - **Words**: the section `inTeams` of the locale files rewords a key.
 - **Downloads**: the chip of a file that a click downloads shows a sign.
-- **Undo**: what the homeserver cannot give back goes through `undoable`, which waits eight seconds. Its notice shows before the toasts that wait.
+- **Undo**: what the homeserver cannot give back goes through `undoable`, which waits eight seconds, or until the session ends. Its notice shows before the toasts that wait.
 - **Overlap**: the messages stop at the header and at the composer; the page stays above the keyboard of iOS.

@@ -1,5 +1,6 @@
 import { Button } from '@linagora/twake-mui'
 
+import { held, sendHeld } from '@/app/heldActions'
 import { finishBeforeTeamsCloses, isTeamsTab } from '@/app/teamsTab'
 import { type Result } from '@/domain/result'
 
@@ -11,12 +12,6 @@ type Action = () => Promise<Result<string>>
 export const UNDO_MS = 8_000
 const KIND = 'undo'
 const DONE: Result<string> = { ok: true }
-
-const held = new Set<() => Promise<void>>()
-
-export async function sendHeld(): Promise<void> {
-  await Promise.all([...held].map(send => send()))
-}
 
 const sendOnPageHide = (): void => void sendHeld()
 

@@ -5,6 +5,7 @@ import { expectNoAxeViolations } from './a11y'
 import { type Fixtures, signIn } from './flows'
 import {
   aliceMainReceiptEvent,
+  bobReads,
   bobSends,
   createDirectRoom,
   createRoom,
@@ -137,6 +138,18 @@ const leaveVisible = (
     return null
   }, height)
 
+const deleteMessage = async (
+  tab: ReturnType<Fixtures['browser']['frameLocator']>
+): Promise<void> => {
+  await tab.getByTestId('message-hover').last().hover()
+  await tab.getByTestId('message-more').last().click()
+  await tab.getByTestId('message-delete').click()
+  await tab.getByTestId('confirm').click()
+  await expect(tab.getByTestId('undo-notice')).toContainText(
+    '1 message will be deleted.'
+  )
+}
+
 test('a tab of Teams shows the whole chat on the room of the link, and pairs its notifications', async ({
   app,
   browser,
@@ -235,21 +248,12 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
     await tab.getByTestId('nav-chat').click()
     await expect(tab.getByTestId('room-list')).toBeVisible()
 
-    const deleteMessage = async (): Promise<void> => {
-      await tab.getByTestId('message-hover').last().hover()
-      await tab.getByTestId('message-more').last().click()
-      await tab.getByTestId('message-delete').click()
-      await tab.getByTestId('confirm').click()
-      await expect(tab.getByTestId('undo-notice')).toContainText(
-        '1 message will be deleted.'
-      )
-    }
     await tab.getByTestId('room-row').first().click()
-    await deleteMessage()
+    await deleteMessage(tab)
     await tab.getByTestId('undo').click()
     await expect(tab.getByTestId('undo-notice')).toHaveCount(0)
     await expect(tab.getByTestId('notice-deleted')).toHaveCount(0)
-    await deleteMessage()
+    await deleteMessage(tab)
     await expect(tab.getByTestId('notice-deleted')).toBeVisible({
       timeout: 30_000
     })
@@ -271,6 +275,39 @@ test('a tab of Teams shows the whole chat on the room of the link, and pairs its
   } finally {
     await removeTeamsPushers(token)
   }
+})
+
+test('a deletion that can still be undone is done when the person signs out from the accounts', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Teams ${stamp}`, `from Teams ${stamp}`)
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await deployInTeams(
+    { browser },
+    {
+      settings: { HOMESERVER_URL: HOMESERVER },
+      page: teamsPage({ context: { subEntityId: roomId } })
+    }
+  )
+
+  await app.open(TEAMS_PAGE)
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByTestId('timeline')).toContainText(
+    `from Teams ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await deleteMessage(tab)
+  await tab.getByTestId('sections-menu').click()
+  await tab.getByTestId('open-settings').click()
+  await tab.getByTestId('open-accounts').click()
+  await tab.getByTestId('accounts-sign-out').click()
+
+  await expect(tab.getByTestId('login')).toBeVisible({ timeout: 30_000 })
+  expect(await bobReads(roomId)).not.toContain(`from Teams ${stamp}`)
 })
 
 test('a tab that a notification opens reads its chat, under its name and never its id', async ({
