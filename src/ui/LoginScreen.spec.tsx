@@ -44,4 +44,13 @@ describe('why a sign-in failed', () => {
       expect(said).toContain('TEAMS_APP_IDS')
     }
   )
+
+  it.each(SUPPORTED_LANGUAGES)(
+    'names the setting to check when Teams does not name the app, in %s',
+    async lang => {
+      expect(await explain('teams-app-unnamed', lang)).toContain(
+        'TEAMS_APP_IDS'
+      )
+    }
+  )
 })

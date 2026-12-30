@@ -71,8 +71,7 @@ describe('the app that opens the window', () => {
 
   it.each([
     ['the id of the manifest', IN_MANIFEST.toUpperCase()],
-    ['the id the catalog gave', IN_CATALOG],
-    ['no id, when Teams tells none', null]
+    ['the id the catalog gave', IN_CATALOG]
   ])('gets the login token with %s', async (_which, appId) => {
     window.TEAMS_APP_IDS = `${IN_MANIFEST} ${IN_CATALOG}`
     host.fetchAppId.mockResolvedValue(appId)
@@ -82,6 +81,19 @@ describe('the app that opens the window', () => {
       `${window.location.origin}${CALLBACK}`
     )
   })
+
+  it.each([startPage(HOMESERVER_SSO), CALLBACK])(
+    'gets nothing when Teams does not name it to a deployment that lists its apps, %s',
+    async path => {
+      window.TEAMS_APP_IDS = `${IN_MANIFEST} ${IN_CATALOG}`
+      host.fetchAppId.mockResolvedValue(null)
+
+      expect(await show(path)).toBe(true)
+      expect(host.refuseSignIn).toHaveBeenCalledWith('teams-app-unnamed')
+      expect(host.answerSignIn).not.toHaveBeenCalled()
+      expect(replacePage).not.toHaveBeenCalled()
+    }
+  )
 
   it('is not asked for where the deployment names no app', async () => {
     expect(await show(CALLBACK)).toBe(true)

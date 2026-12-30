@@ -50,7 +50,8 @@
     "rateLimited": "Trop de connexions à la suite : le serveur demande d'attendre %{seconds} s avant de réessayer.",
     "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer.",
     "rejected": "Ce lien de connexion n'a pas été demandé dans cet onglet. Reconnectez-vous.",
-    "teamsAppRefused": "Cette application Teams n'est pas autorisée sur ce serveur Twake Chat. Demandez à votre administrateur d'ajouter son identifiant à TEAMS_APP_IDS : %{appId}"
+    "teamsAppRefused": "Cette application Teams n'est pas autorisée sur ce serveur Twake Chat. Demandez à votre administrateur d'ajouter son identifiant à TEAMS_APP_IDS : %{appId}",
+    "teamsAppUnnamed": "Cette application Teams n'est pas autorisée sur ce serveur Twake Chat : Teams n'a pas donné son identifiant. Demandez à votre administrateur de vérifier TEAMS_APP_IDS."
   },
   "rooms": {
     "browsePublic": {
