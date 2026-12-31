@@ -13,6 +13,7 @@ import {
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
+import { type Attachment } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import type * as MessageBubbleModule from '@/ds/MessageBubble/MessageBubble'
 import { aMessage, aRoom } from '@/test/builders'
@@ -54,6 +55,16 @@ const said = (n: number, more: Partial<Message> = {}): Message =>
     sentAt: 1_000_000 + n * 1000,
     ...more
   })
+
+const picture: Attachment = {
+  kind: 'image',
+  name: 'photo.jpg',
+  mimeType: 'image/jpeg',
+  size: 10,
+  duration: null,
+  dimensions: { width: 100, height: 100 },
+  isEncrypted: false
+}
 
 let navigate: NavigateFunction = () => undefined
 function ReadNavigate(): null {
@@ -199,5 +210,23 @@ describe('ChatPane: a change draws the bubbles it changes, no other', () => {
     await wait()
 
     expect(mockDrawn).toEqual([])
+  })
+
+  it('leaves an album alone when an older page comes', async () => {
+    await renderRoom(
+      [
+        said(1),
+        said(2),
+        said(3, { attachment: picture, text: '' }),
+        said(4, { attachment: picture, text: '' }),
+        said(5)
+      ],
+      [[said(-1)]]
+    )
+
+    loadOlder()
+    await screen.findByText('message -1')
+
+    expect(mockDrawn).not.toContain('album')
   })
 })

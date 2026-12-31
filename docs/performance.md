@@ -321,6 +321,10 @@ a new value each time the screen renders, so a message in any other room drew
 every bubble of the open one. With 350 messages loaded, one message in another
 room, 6 per build: 383 ms of script (339 – 537) before, 51 ms (43 – 55) after.
 
+`ImageAlbum` is memoised on the messages it holds, grouped again at each render.
+« Perf media », the long tasks of its first page back, 4 runs: 1 006 ms
+(771 – 1 063) before, 141 ms (135 – 151) after.
+
 Fixed (#889): every room switch and every message drew every row of the
 room list again, most of the time spent in the styles of the rows. The same
 two causes: `roomListQuery` keeps the identity of every unchanged room
