@@ -1,16 +1,46 @@
-import { useEffect, useRef, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Box } from '@linagora/twake-mui'
+import { Box, keyframes, Typography } from '@linagora/twake-mui'
 
 import { visuallyHidden } from '../visuallyHidden'
 
 export interface SplashLoaderProps {
   label: string
+  isLabelShown?: boolean
   'data-testid'?: string
+}
+
+// The words of public/index.html, at the same place and the same time (D969)
+const LABEL_AFTER_MS = 1000
+const appear = keyframes({ from: { visibility: 'hidden' } })
+
+function ShownLabel({ label }: { label: string }): ReactElement {
+  const [delay] = useState(() =>
+    Math.max(0, LABEL_AFTER_MS - performance.now())
+  )
+  return (
+    <Typography
+      role="status"
+      aria-label={label}
+      variant="body2"
+      component="p"
+      sx={{
+        position: 'absolute',
+        top: 'calc(50% + 96px)',
+        left: 16,
+        right: 16,
+        textAlign: 'center',
+        animation: `${appear} 0s ${String(delay)}ms backwards`
+      }}
+    >
+      {label}
+    </Typography>
+  )
 }
 
 export function SplashLoader({
   label,
+  isLabelShown = false,
   'data-testid': testId
 }: SplashLoaderProps): ReactElement {
   const box = useRef<HTMLDivElement>(null)
@@ -64,9 +94,13 @@ export function SplashLoader({
         bgcolor: 'background.paper'
       }}
     >
-      <Box role="status" aria-label={label} sx={visuallyHidden}>
-        {label}
-      </Box>
+      {isLabelShown ? (
+        <ShownLabel label={label} />
+      ) : (
+        <Box role="status" aria-label={label} sx={visuallyHidden}>
+          {label}
+        </Box>
+      )}
       <Box
         ref={box}
         aria-hidden
@@ -83,7 +117,8 @@ export function SplashLoader({
           left: '50%',
           transform: 'translateX(-50%)',
           width: 210,
-          height: 'auto'
+          height: 'auto',
+          '@media (max-height: 400px)': isLabelShown ? { display: 'none' } : {}
         }}
       />
     </Box>

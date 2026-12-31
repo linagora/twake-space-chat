@@ -33,7 +33,7 @@ import { PersonAddOutlined, ShareOutlined } from '@/ds/icons'
 import { FramedShell } from './AppFrame'
 import { ContactRow } from './ContactRow'
 import { useChatApp } from './chatAppContext'
-import { InviteDialog, NewContactDialog } from './lazyPanels'
+import { InviteDialog, NewContactDialog, SectionsMenu } from './lazyPanels'
 import { chatKeys, addressBookQuery, sentInvitationsQuery } from './queries'
 import { dismissToasts, showToast } from './toasts'
 import { contactSearchKey, useContactChoices } from './useContactChoices'
@@ -166,6 +166,7 @@ export function ContactsList(): ReactElement {
     <Stack grow data-testid="contacts">
       <SidebarHeader
         focusKey="contacts"
+        navigation={<SectionsMenu />}
         title={t('frame.contacts')}
         actions={
           <>

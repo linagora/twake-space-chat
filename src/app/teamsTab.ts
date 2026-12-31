@@ -1,16 +1,25 @@
 import {
-  isMarkedTeamsTab,
-  markTeamsTab
+  markTeamsTab,
+  readTeamsTabMark
 } from '@/adapters/browser/teamsTabStorage'
+import { type TeamsTenant } from '@/domain/teamsTenant'
 
 import { type AppConfig, isTeamsTabEnabled } from './config'
 import { withTimeout } from './deadWorker'
 import { isEmbedded } from './embedSignIn'
+import { findPreferredLanguage, type SupportedLanguage } from './languages'
 import type * as TeamsPairing from './teamsPairing'
 
 const MARKER = 'teams'
 export const TEAMS_STATE_PREFIX = 'teams-'
 export const TEAMS_TIMEOUT_MS = 5_000
+
+// The address finds a homeserver by the tenant of Teams, so a browser has none
+const OUTSIDE_TEAMS: TeamsTenant = {
+  account: null,
+  isServed: false,
+  signInCode: null
+}
 
 function canBeTeamsTab(): boolean {
   if (!isTeamsTabEnabled(window) || isEmbedded()) return false
@@ -19,12 +28,17 @@ function canBeTeamsTab(): boolean {
 }
 
 export function isTeamsTab(): boolean {
-  return canBeTeamsTab() && isMarkedTeamsTab()
+  return canBeTeamsTab() && readTeamsTabMark() !== null
 }
 
 // The page of another application: no sign-in may navigate it
 export function isHosted(): boolean {
   return isEmbedded() || isTeamsTab()
+}
+
+export function findHostLanguage(): SupportedLanguage {
+  const mark = isTeamsTab() ? readTeamsTabMark() : null
+  return findPreferredLanguage(mark ?? navigator.language)
 }
 
 export function teamsCallback(state: string): string {
@@ -33,36 +47,60 @@ export function teamsCallback(state: string): string {
   return url.href
 }
 
-async function fetchRoomPath(): Promise<string | null> {
-  const { fetchSubPageId } = await import('@/adapters/teams/TeamsJsHost')
-  const roomId = await fetchSubPageId()
-  return roomId?.startsWith('!') ? `/rooms/${encodeURIComponent(roomId)}` : null
+async function readOpening(): Promise<string | null> {
+  const { fetchOpening } = await import('@/adapters/teams/TeamsJsHost')
+  const { subPageId, language } = await fetchOpening()
+  markTeamsTab(language)
+  return subPageId?.startsWith('!')
+    ? `/rooms/${encodeURIComponent(subPageId)}`
+    : null
 }
 
 export async function startTeamsTab(): Promise<void> {
   const url = new URL(window.location.href)
   const isOpenedByTeams = canBeTeamsTab() && url.searchParams.has(MARKER)
-  if (isOpenedByTeams) markTeamsTab()
+  if (isOpenedByTeams && !isTeamsTab()) markTeamsTab()
   if (!isTeamsTab()) return
   url.searchParams.delete(MARKER)
   try {
     const path = await withTimeout(
-      fetchRoomPath(),
+      readOpening(),
       TEAMS_TIMEOUT_MS,
       'teams_timeout'
     )
     if (isOpenedByTeams && path) url.pathname = path
   } catch (error) {
-    console.warn('[teams] the chat starts without an answer of Teams', error)
+    console.warn('[teams] no answer', error)
   }
   window.history.replaceState(null, '', url)
 }
 
 export async function withTeamsTenant(config: AppConfig): Promise<AppConfig> {
   const serviceUrl = config.homeserverServiceUrl
-  if (serviceUrl === null || !isTeamsTab()) return config
+  if (serviceUrl === null) return config
+  if (!isTeamsTab()) return { ...config, teamsTenant: OUTSIDE_TEAMS }
   const { findTeamsTenant } = await import('./teamsTenant')
   return await findTeamsTenant(config, serviceUrl)
+}
+
+export async function finishBeforeTeamsCloses(
+  finish: () => Promise<void>
+): Promise<void> {
+  try {
+    const { beforeTeamsCloses } = await import('@/adapters/teams/TeamsJsHost')
+    await beforeTeamsCloses(finish)
+  } catch (error) {
+    console.warn('[teams] the tab may close too early', error)
+  }
+}
+
+export async function stayAboveTeamsKeyboard(): Promise<void> {
+  try {
+    const { keepPageAboveKeyboard } = await import('./teamsKeyboard')
+    keepPageAboveKeyboard()
+  } catch (error) {
+    console.warn('[teams] the keyboard of iOS moves the page', error)
+  }
 }
 
 export async function relayTeamsWindow(): Promise<boolean> {
@@ -108,7 +146,7 @@ export async function pairWithTeams(
     const { pairAccount } = await import('./teamsPairing')
     await pairAccount(...account)
   } catch (error) {
-    console.warn('[teams] not paired: the next start tries again', error)
+    console.warn('[teams] not paired', error)
   }
 }
 

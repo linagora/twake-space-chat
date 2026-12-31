@@ -691,6 +691,51 @@ describe('Timeline under a floating header', () => {
   })
 })
 
+describe('Timeline in a tab of Teams, whose store refuses an overlap', () => {
+  const maskOf = (isAtBottom: boolean): string => {
+    document.documentElement.setAttribute('data-teams-tab', '')
+    renderWithTheme(
+      <div data-composer-floats="">
+        <Timeline
+          label="Messages"
+          scroller={createRef()}
+          atBottom={{ current: isAtBottom }}
+          topInset={56}
+        >
+          <p>hello</p>
+        </Timeline>
+      </div>
+    )
+    const element = screen.getByTestId('timeline')
+    element.toggleAttribute('data-faded', !isAtBottom)
+    const mask = getComputedStyle(element).getPropertyValue('mask-image')
+    document.documentElement.removeAttribute('data-teams-tab')
+    return mask
+  }
+
+  it.each([true, false])(
+    'hides the messages up to the foot of the header, at the bottom: %s',
+    isAtBottom => {
+      expect(topStops(maskOf(isAtBottom)).slice(0, 2)).toEqual([
+        [48, 0],
+        [64, 1]
+      ])
+    }
+  )
+
+  it('hides them from the top of the composer down, scrolled up', () => {
+    const composer = 'var(--composer-height, 0px)'
+
+    expect(maskOf(false)).toContain(
+      `#000 calc(100% - ${composer} - 16px), transparent calc(100% - ${composer})`
+    )
+  })
+
+  it('leaves the last message whole', () => {
+    expect(maskOf(true)).not.toContain('--composer-height')
+  })
+})
+
 describe('Timeline as a size container', () => {
   it('is a container of its width named timeline', () => {
     renderTimeline(null)

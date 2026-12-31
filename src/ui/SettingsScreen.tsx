@@ -68,6 +68,7 @@ import { ShortcutsSettings } from './ShortcutsSettings'
 import { useChatApp } from './chatAppContext'
 import { useDevReveal } from './devFlags'
 import {} from './displayPreferences'
+import { SectionsMenu } from './lazyPanels'
 import {} from './sharedLanguage'
 import { useHasBots } from './useBots'
 import { useI18n } from './useI18n'
@@ -335,6 +336,7 @@ export function SettingsScreen(): ReactElement {
       banner={<SecurityBanner />}
       start={
         <SettingsList
+          navigation={<SectionsMenu />}
           title={t('rooms.settings')}
           profile={{
             avatar: (

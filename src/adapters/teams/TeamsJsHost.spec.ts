@@ -63,12 +63,25 @@ afterEach(() => {
 
 describe('what the tab asks Teams', () => {
   it.each([
-    ['the room a link names', { subEntityId: ROOM }, ROOM],
-    ['none when the tab opens by itself', {}, null]
+    [
+      'the room a link names, and the language of Teams',
+      { subEntityId: ROOM, locale: 'fr-fr' },
+      { subPageId: ROOM, language: 'fr-fr' }
+    ],
+    [
+      'no room when the tab opens by itself',
+      { locale: 'en-us' },
+      { subPageId: null, language: 'en-us' }
+    ],
+    [
+      'nothing of a Teams that names no language',
+      {},
+      { subPageId: null, language: null }
+    ]
   ])('reads %s', async (_what, context, expected) => {
     const { host } = await openedBy('content', { getContext: [context] })
 
-    expect(await host.fetchSubPageId()).toBe(expected)
+    expect(await host.fetchOpening()).toEqual(expected)
   })
 
   it('asks for the token of the Teams user', async () => {
@@ -93,6 +106,33 @@ describe('what the tab asks Teams', () => {
       expect(argsOf(calls, 'authentication.authenticate')?.[0]).toBe(start)
     }
   )
+
+  it('makes Teams wait for what the tab has to finish before it closes it', async () => {
+    const { host, calls } = await openedBy('content', {})
+    const isReady = (): boolean => argsOf(calls, 'readyToUnload') !== undefined
+    const settle = (): Promise<void> =>
+      new Promise(resolve => setTimeout(resolve, 0))
+    let finished: () => void = () => undefined
+    await host.beforeTeamsCloses(
+      () =>
+        new Promise(resolve => {
+          finished = resolve
+        })
+    )
+
+    const closing = new MessageEvent('message', {
+      origin: TEAMS,
+      data: { func: 'beforeUnload', args: [] }
+    })
+    Object.defineProperty(closing, 'source', { value: window.parent })
+    window.dispatchEvent(closing)
+    await settle()
+    expect(isReady()).toBe(false)
+
+    finished()
+    await settle()
+    expect(isReady()).toBe(true)
+  })
 })
 
 describe('what the sign-in window answers', () => {

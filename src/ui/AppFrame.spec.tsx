@@ -39,6 +39,8 @@ const mockSignOut = jest.fn(() => Promise.resolve())
 jest.mock('@/app/session', () => ({
   useSession: () => ({ signOut: mockSignOut })
 }))
+let mockIsTeamsTab = false
+jest.mock('@/app/teamsTab', () => ({ isTeamsTab: () => mockIsTeamsTab }))
 jest.mock('@linagora/twake-bar', () => ({
   SdkProvider: ({ children }: { children: ReactElement }) => children,
   TwakeBar: ({
@@ -184,6 +186,7 @@ function setNarrow(isNarrow: boolean): void {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockIsTeamsTab = false
   mockPlatform = null
   mockOtherAccounts = []
   mockPerson = null
@@ -294,6 +297,20 @@ describe('the feedback button', () => {
     expect(screen.queryByRole('button', { name: 'Something wrong?' })).toBe(
       null
     )
+  })
+})
+
+describe('a tab of Teams', () => {
+  it.each([
+    ['the local bar', null],
+    ['the bar of the platform', {} as Sdk]
+  ])('leaves the place of %s to Teams', (_name, platform) => {
+    mockIsTeamsTab = true
+    mockPlatform = platform
+    renderAt('/')
+
+    expect(screen.queryByRole('banner')).toBe(null)
+    expect(screen.queryByTestId('nav-chat')).toBe(null)
   })
 })
 

@@ -71,6 +71,7 @@ import {
   signInWithPopup
 } from './embedSignIn'
 import { reportDiagnostic } from './errorReporting'
+import { sendHeld } from './heldActions'
 import { watchKeysStore } from './keysStoreWatch'
 import { refuseForeignLoginToken } from './loginTokenGuard'
 import { type MatrixServices } from './matrixSession'
@@ -251,6 +252,7 @@ async function endAccount(
   config: AppConfig,
   account: AccountOf
 ): Promise<void> {
+  await sendHeld()
   leaving.add(account.userId)
   const stop = stops.get(account.userId)
   stops.delete(account.userId)

@@ -1,20 +1,25 @@
 import { ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
 
-export function markTeamsTab(): void {
+// The mark of the tab is its language: that of Teams, or of the browser until
+// Teams names one
+export function markTeamsTab(language: string | null = null): void {
   try {
-    sessionStorage.setItem(STORAGE_KEYS.teamsTab, '1')
+    sessionStorage.setItem(
+      STORAGE_KEYS.teamsTab,
+      language ?? navigator.language
+    )
   } catch (error) {
     ignoreExpected(error, 'without storage the chat keeps no session either')
   }
 }
 
-export function isMarkedTeamsTab(): boolean {
+export function readTeamsTabMark(): string | null {
   try {
-    return sessionStorage.getItem(STORAGE_KEYS.teamsTab) !== null
+    return sessionStorage.getItem(STORAGE_KEYS.teamsTab)
   } catch (error) {
     ignoreExpected(error, 'blocked storage reads as no mark')
-    return false
+    return null
   }
 }
 

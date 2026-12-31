@@ -28,6 +28,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { markOnce, START_MARKS } from '@/app/startMarks'
+import { isTeamsTab } from '@/app/teamsTab'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
@@ -86,7 +87,7 @@ import { createHubPath, createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
-import { PublicRoomsDialog } from './lazyPanels'
+import { PublicRoomsDialog, SectionsMenu } from './lazyPanels'
 import {
   chatKeys,
   chatViewQuery,
@@ -804,6 +805,7 @@ export function RoomList(): ReactElement {
       {...header.focusProps}
     >
       <SidebarHeader
+        navigation={<SectionsMenu />}
         title={t('rooms.heading')}
         actions={
           <>
@@ -993,7 +995,7 @@ export function RoomList(): ReactElement {
         onConfirm={() => {
           if (folderToDelete === undefined) return
           void removeFolder(folderToDelete)
-          showToast({ message: t('folders.deleted') })
+          if (!isTeamsTab()) showToast({ message: t('folders.deleted') })
         }}
       />
       {header.isPhone ? null : headerBlock}

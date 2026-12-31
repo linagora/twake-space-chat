@@ -27,6 +27,8 @@ const mockIsEmbedded = jest.fn(() => false)
 jest.mock('@/app/embedSignIn', () => ({
   isEmbedded: () => mockIsEmbedded()
 }))
+let mockIsTeamsTab = false
+jest.mock('@/app/teamsTab', () => ({ isTeamsTab: () => mockIsTeamsTab }))
 
 const MAIL = 'https://mail.twake.test'
 type SignIn = 'succeeds' | 'fails' | 'staysSignedOut'
@@ -145,6 +147,18 @@ describe('Send an e-mail', () => {
   afterEach(() => {
     open.mockRestore()
     mockIsEmbedded.mockReturnValue(false)
+    mockIsTeamsTab = false
+  })
+
+  it('in a tab of Teams, with Twake Mail but no composer, offers a link to Twake Mail and opens no tab', async () => {
+    mockIsTeamsTab = true
+    renderHost(undefined)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send an e-mail' }))
+
+    const link = await screen.findByRole('link', { name: 'profile.openMail' })
+    expect(link.getAttribute('href')).toBe(TAB)
+    expect(open).not.toHaveBeenCalled()
   })
 
   it('on its own, signed in to the workplace, writes in the composer of Twake Mail in a dialog of Chat', async () => {

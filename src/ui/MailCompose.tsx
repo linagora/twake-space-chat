@@ -9,6 +9,7 @@ import {
 import { MailComposerSkeleton } from '@linagora/twake-app-skeleton/mail'
 import { Button, useBreakpoints } from '@linagora/twake-mui'
 
+import { isTeamsTab } from '@/app/teamsTab'
 import {
   type MailComposeOutcome,
   type MailComposer
@@ -64,7 +65,9 @@ export function useComposeMail(isFromProfile = true): (to: string) => void {
   }
   return to => {
     if (twakeMailUrl === null || !composer) {
-      openMailInTab(twakeMailUrl, to)
+      if (twakeMailUrl !== null && isTeamsTab()) {
+        offerMailLink(t, twakeMailUrl, to)
+      } else openMailInTab(twakeMailUrl, to)
       tracked(false)
       return
     }

@@ -33,11 +33,53 @@
     <link rel="icon" type="image/svg+xml" href="/twake-chat-icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Twake Chat</title>
+    <!-- The words of the tab of Teams from its first bytes, which SplashLoader
+         goes on with (D969): public/starting.js shows them there alone. They
+         wait one second, so that a quick start does not flash them -->
+    <style>
+      #starting {
+        position: fixed;
+        inset: 0;
+        color-scheme: light dark;
+        background: Canvas;
+        color: CanvasText;
+        font:
+          14px / 1.43 Inter,
+          sans-serif;
+        text-align: center;
+      }
+      #starting p {
+        position: absolute;
+        top: calc(50% + 96px);
+        left: 16px;
+        right: 16px;
+        margin: 0;
+        animation: starting 0s 1s backwards;
+      }
+      #root:not(:empty) + #starting {
+        display: none;
+      }
+      @keyframes starting {
+        from {
+          visibility: hidden;
+        }
+      }
+    </style>
     <!-- Runtime configuration (twake-react-app section 10): always served by nginx -->
     <script src="/.env.js"></script>
     <script src="/preconnect.js"></script>
   </head>
   <body class="u-h-100">
     <div id="root" class="u-h-100"></div>
+    <div
+      id="starting"
+      hidden
+      role="status"
+      data-testid="starting-page"
+      data-words="<%- JSON.stringify(starting) %>"
+    >
+      <p><%- starting.en.loading %></p>
+    </div>
+    <script src="/starting.js"></script>
   </body>
 </html>

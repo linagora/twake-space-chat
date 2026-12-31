@@ -1,6 +1,7 @@
 import { type ReactElement } from 'react'
 
-import { Chip, Tooltip } from '@linagora/twake-mui'
+import { Download, Icon } from '@linagora/twake-icons'
+import { Box, Chip, Tooltip } from '@linagora/twake-mui'
 
 import { FileNameCut } from '../MiddleCut/MiddleCut'
 
@@ -9,6 +10,7 @@ export interface FileChipProps {
   label: string
   size?: string
   action: string
+  isDownload?: boolean
   isBelowText: boolean
   onClick: () => void
 }
@@ -18,10 +20,14 @@ export function FileChip({
   label,
   size,
   action,
+  isDownload = false,
   isBelowText,
   onClick
 }: FileChipProps): ReactElement {
   const text = size === undefined ? label : `${label} · ${size}`
+  const name = (
+    <FileNameCut name={label} after={size === undefined ? '' : ` · ${size}`} />
+  )
   return (
     <Tooltip title={action} describeChild>
       <Chip
@@ -30,10 +36,24 @@ export function FileChip({
         data-testid="file-chip"
         aria-label={text}
         label={
-          <FileNameCut
-            name={label}
-            after={size === undefined ? '' : ` · ${size}`}
-          />
+          isDownload ? (
+            <Box
+              component="span"
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
+            >
+              {name}
+              <Box
+                component="span"
+                aria-hidden
+                data-testid="file-chip-download"
+                sx={{ display: 'inline-flex', flexShrink: 0 }}
+              >
+                <Icon icon={Download} size={14} />
+              </Box>
+            </Box>
+          ) : (
+            name
+          )
         }
         onClick={onClick}
       />

@@ -11,6 +11,7 @@ import {
 
 import { requestVersionCheck } from '@linagora/twake-react-new-version'
 
+import { isTeamsTab } from '@/app/teamsTab'
 import { type DriveShareLink } from '@/domain/driveShare'
 import { type TaskLink } from '@/domain/task'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
@@ -251,6 +252,14 @@ export const AddAccountDialog = panel<
     default: module.AddAccountDialog
   }))
 )
+
+const TeamsSections = panel<object>(() =>
+  import('./SectionsMenu').then(module => ({ default: module.SectionsMenu }))
+)
+export function SectionsMenu(): ReactElement | null {
+  return isTeamsTab() ? <TeamsSections /> : null
+}
+
 const savesData = (): boolean =>
   (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     ?.saveData === true

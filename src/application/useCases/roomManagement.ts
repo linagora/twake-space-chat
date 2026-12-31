@@ -1,5 +1,6 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type LastRequests } from '@/application/ports/LastRequests'
 import {
   type MembersOptions,
   type RoomManagement,
@@ -238,15 +239,20 @@ export function makeJoinRoom({ roomManagement, analytics }: Deps): JoinRoom {
 
 export type LeaveRoom = (
   roomId: string,
-  input: InputMethod
+  input: InputMethod,
+  options?: { isPageClosing?: boolean }
 ) => Promise<Result<RoomManagementError>>
 
-export function makeLeaveRoom({ roomManagement, analytics }: Deps): LeaveRoom {
-  return (roomId, input) =>
+export function makeLeaveRoom({
+  roomManagement,
+  lastRequests = roomManagement,
+  analytics
+}: Deps & { lastRequests?: Pick<LastRequests, 'saveLeave'> }): LeaveRoom {
+  return (roomId, input, { isPageClosing = false } = {}) =>
     tracked(
       analytics,
       { name: 'room_left', roomId, input },
-      () => roomManagement.saveLeave(roomId),
+      () => (isPageClosing ? lastRequests : roomManagement).saveLeave(roomId),
       errorCode => ({ name: 'room_leave_failed', roomId, errorCode })
     )
 }

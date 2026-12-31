@@ -18,6 +18,7 @@ export interface Toast {
   action?: (close: () => void) => ReactNode
   autoHideMs?: number
   isError?: boolean
+  isFirst?: boolean
   kind?: string
   testId?: string
 }
@@ -39,7 +40,8 @@ function setQueue(next: readonly Queued[]): void {
 
 export function showToast(toast: Toast): void {
   lastId += 1
-  setQueue([...queue, { ...toast, id: lastId }])
+  const queued = { ...toast, id: lastId }
+  setQueue(toast.isFirst ? [queued, ...queue] : [...queue, queued])
 }
 
 export function showActionFailed(

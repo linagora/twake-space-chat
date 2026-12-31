@@ -2,6 +2,7 @@
 import * as TeamsJsHost from '@/adapters/teams/TeamsJsHost'
 
 import {
+  findHostLanguage,
   isHosted,
   isTeamsTab,
   startTeamsTab,
@@ -9,9 +10,17 @@ import {
 } from './teamsTab'
 
 jest.mock('@/adapters/teams/TeamsJsHost', () => ({
-  fetchSubPageId: jest.fn()
+  fetchOpening: jest.fn()
 }))
-const { fetchSubPageId } = jest.mocked(TeamsJsHost)
+const { fetchOpening } = jest.mocked(TeamsJsHost)
+
+const opening = (
+  subPageId: string | null,
+  language: string | null = null
+): { subPageId: string | null; language: string | null } => ({
+  subPageId,
+  language
+})
 
 const ROOM = '!room:hs.test'
 const ownParent = window.parent
@@ -30,7 +39,7 @@ const shownPath = (): string =>
 
 beforeEach(() => {
   window.TEAMS_TAB_ENABLED = 'true'
-  fetchSubPageId.mockResolvedValue(null)
+  fetchOpening.mockResolvedValue(opening(null))
   jest.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
 
@@ -50,7 +59,7 @@ describe('the tab of Twake Chat in Microsoft Teams', () => {
     frame()
     await open('/?teams')
 
-    expect(fetchSubPageId).toHaveBeenCalledTimes(1)
+    expect(fetchOpening).toHaveBeenCalledTimes(1)
     expect(isTeamsTab()).toBe(true)
     expect(shownPath()).toBe('/')
   })
@@ -59,13 +68,13 @@ describe('the tab of Twake Chat in Microsoft Teams', () => {
     Object.assign(window, { nativeInterface: {} })
     await open('/?teams')
 
-    expect(fetchSubPageId).toHaveBeenCalledTimes(1)
+    expect(fetchOpening).toHaveBeenCalledTimes(1)
     expect(isTeamsTab()).toBe(true)
   })
 
   it('opens the room a link of Teams names', async () => {
     frame()
-    fetchSubPageId.mockResolvedValue(ROOM)
+    fetchOpening.mockResolvedValue(opening(ROOM))
     await open('/?teams')
 
     expect(shownPath()).toBe(`/rooms/${encodeURIComponent(ROOM)}`)
@@ -73,7 +82,7 @@ describe('the tab of Twake Chat in Microsoft Teams', () => {
 
   it('opens the list of the chats when the link names no room', async () => {
     frame()
-    fetchSubPageId.mockResolvedValue('//elsewhere.test')
+    fetchOpening.mockResolvedValue(opening('//elsewhere.test'))
     await open('/?teams')
 
     expect(shownPath()).toBe('/')
@@ -81,18 +90,18 @@ describe('the tab of Twake Chat in Microsoft Teams', () => {
 
   it('stays the tab when the page reloads, on the room it shows', async () => {
     frame()
-    fetchSubPageId.mockResolvedValue(ROOM)
+    fetchOpening.mockResolvedValue(opening(ROOM))
     await open('/?teams')
     await open('/rooms/!other%3Ahs.test')
 
-    expect(fetchSubPageId).toHaveBeenCalledTimes(2)
+    expect(fetchOpening).toHaveBeenCalledTimes(2)
     expect(isTeamsTab()).toBe(true)
     expect(shownPath()).toBe('/rooms/!other%3Ahs.test')
   })
 
   it('starts the chat when Teams refuses', async () => {
     frame()
-    fetchSubPageId.mockRejectedValue(new Error('Initialization Failed.'))
+    fetchOpening.mockRejectedValue(new Error('Initialization Failed.'))
     await open('/?teams')
 
     expect(isTeamsTab()).toBe(true)
@@ -102,16 +111,45 @@ describe('the tab of Twake Chat in Microsoft Teams', () => {
   it('starts the chat when Teams does not answer, and leaves its page to the user then', async () => {
     jest.useFakeTimers()
     frame()
-    const answer = Promise.withResolvers<string>()
-    fetchSubPageId.mockReturnValue(answer.promise)
+    const answer = Promise.withResolvers<ReturnType<typeof opening>>()
+    fetchOpening.mockReturnValue(answer.promise)
     const started = open('/?teams')
     await jest.advanceTimersByTimeAsync(TEAMS_TIMEOUT_MS)
     await started
-    answer.resolve(ROOM)
+    answer.resolve(opening(ROOM))
     await jest.advanceTimersByTimeAsync(0)
 
     expect(isTeamsTab()).toBe(true)
     expect(shownPath()).toBe('/')
+  })
+})
+
+describe('the language of a person whose account sets none', () => {
+  beforeEach(() => {
+    jest.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
+    fetchOpening.mockResolvedValue(opening(null, 'fr-fr'))
+  })
+
+  it('is the one of Teams in the tab', async () => {
+    frame()
+    await open('/?teams')
+
+    expect(findHostLanguage()).toBe('fr')
+  })
+
+  it('is the one of the browser when Teams names none, even after it named one', async () => {
+    frame()
+    await open('/?teams')
+    fetchOpening.mockResolvedValue(opening(null))
+    await open('/?teams')
+
+    expect(findHostLanguage()).toBe('en')
+  })
+
+  it('is the one of the browser outside Teams', async () => {
+    await open('/?teams')
+
+    expect(findHostLanguage()).toBe('en')
   })
 })
 
@@ -132,7 +170,7 @@ describe('a page that no sign-in may navigate', () => {
 describe('the same page anywhere else', () => {
   const page = (): object => ({
     isTab: isTeamsTab(),
-    questions: fetchSubPageId.mock.calls.length,
+    questions: fetchOpening.mock.calls.length,
     path: shownPath()
   })
   const plainPage = (path: string): object => ({

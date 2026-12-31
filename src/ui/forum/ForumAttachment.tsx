@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
 
+import { isTeamsTab } from '@/app/teamsTab'
 import { type Attachment } from '@/domain/attachment'
 import { fitPreview } from '@/domain/format'
 import { FileChip } from '@/ds/FileChip/FileChip'
@@ -53,6 +54,7 @@ export function ForumAttachment({
       <FileChip
         isBelowText={isBelowText}
         action={t('chat.download', { name: attachment.name })}
+        isDownload={isTeamsTab()}
         icon={
           <Icon
             icon={fileTypeIcon(attachment.name, attachment.mimeType)}

@@ -11,6 +11,11 @@ const topFadeStops = (inset: number): string =>
     `#000 ${String(inset + 8)}px`
   ].join(', ')
 
+function gradientOf(...edges: string[]): string | undefined {
+  const stops = edges.filter(Boolean).join(', ')
+  return stops === '' ? undefined : `linear-gradient(to bottom, ${stops})`
+}
+
 export function fadeMask(
   topInset: number | undefined,
   bottomFadePx: number | undefined
@@ -20,8 +25,23 @@ export function fadeMask(
     bottomFadePx === undefined
       ? ''
       : `#000 calc(100% - ${String(bottomFadePx)}px), transparent`
-  const stops = [topStops, bottom].filter(Boolean).join(', ')
-  return stops === '' ? undefined : `linear-gradient(to bottom, ${stops})`
+  return gradientOf(topStops, bottom)
+}
+
+// Nothing shows through the bars that float over the messages
+export function cutMask(
+  topInset: number | undefined,
+  bottomInset?: string
+): string | undefined {
+  const top =
+    topInset === undefined
+      ? ''
+      : `transparent ${String(topInset - 8)}px, #000 ${String(topInset + 8)}px`
+  const bottom =
+    bottomInset === undefined
+      ? ''
+      : `#000 calc(100% - ${bottomInset} - ${String(EDGE_FADE_PX)}px), transparent calc(100% - ${bottomInset})`
+  return gradientOf(top, bottom)
 }
 
 export const PAGE_FADE_PX = 40

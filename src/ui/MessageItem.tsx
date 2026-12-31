@@ -33,6 +33,7 @@ import {
 } from '@linagora/twake-icons'
 import { Button, Typography } from '@linagora/twake-mui'
 
+import { isTeamsTab } from '@/app/teamsTab'
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import {
@@ -1100,6 +1101,7 @@ function MessageItemView({
                     phone={{
                       callLabel: number => t('chat.phoneCall', { number }),
                       copyLabel: t('chat.phoneCopy'),
+                      target: isTeamsTab() ? '_blank' : undefined,
                       onAction: action => {
                         app.tracking.trackUiAction({
                           name: 'phone_number_used',
@@ -1399,6 +1401,7 @@ function MessageItemView({
           action={t(isPdf ? 'chat.openImage' : 'chat.download', {
             name: attachment.name
           })}
+          isDownload={!isPdf && isTeamsTab()}
           icon={
             <Icon
               icon={fileTypeIcon(attachment.name, attachment.mimeType)}

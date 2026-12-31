@@ -3,10 +3,14 @@ import { type ReactElement } from 'react'
 import { Button, Typography } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
+import { reloadPage } from '@/app/reloadPage'
 import { useSession } from '@/app/session'
+import { isTeamsTab } from '@/app/teamsTab'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 
+import { ContactLink } from './ContactLink'
 import { describeError } from './describeError'
+import { LanguageWithoutAccount } from './sharedLanguage'
 import { type Translate, useI18n } from './useI18n'
 
 function describeSignInError(t: Translate, error: string): string {
@@ -36,6 +40,9 @@ export function LoginScreen({
 }): ReactElement {
   const { t } = useI18n()
   const { signIn } = useSession()
+  const isInTeams = isTeamsTab()
+  // Teams shows a tab without the browser's reload button
+  const canReload = isInTeams && error === 'chat_start_failed'
 
   return (
     <CenteredState
@@ -49,17 +56,39 @@ export function LoginScreen({
           {describeSignInError(t, error)}
         </Typography>
       ) : null}
+      {canReload ? (
+        <Button
+          variant="contained"
+          size="large"
+          onClick={reloadPage}
+          data-testid="login-reload"
+        >
+          {t('crash.reload')}
+        </Button>
+      ) : null}
       <Button
-        variant="contained"
+        variant={canReload ? 'text' : 'contained'}
         size="large"
         onClick={signIn}
         data-testid="sign-in"
       >
         {t('login.button')}
       </Button>
-      <Typography variant="caption" color="text.secondary">
-        {t('login.homeserver', { url: config.homeserverUrl })}
-      </Typography>
+      {isInTeams ? (
+        <LanguageWithoutAccount />
+      ) : (
+        <Typography variant="caption" color="text.secondary">
+          {t('login.homeserver', { url: config.homeserverUrl })}
+        </Typography>
+      )}
+      {isInTeams && config.supportUrl ? (
+        <>
+          <Typography variant="body2" color="text.secondary">
+            {t('login.noAccount')}
+          </Typography>
+          <ContactLink url={config.supportUrl} />
+        </>
+      ) : null}
     </CenteredState>
   )
 }

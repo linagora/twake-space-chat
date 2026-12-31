@@ -45,8 +45,10 @@
     "subtitle": "Войдите с учётной записью Twake, чтобы открыть свои беседы.",
     "button": "Войти через Twake",
     "homeserver": "Сервер: %{url}",
+    "noAccount": "Ещё нет учётной записи Twake? Обратитесь к администратору или свяжитесь с нами.",
     "failed": "Не удалось войти: %{reason}",
     "starting": "Подключение к %{url}…",
+    "startFailed": "Не удалось запустить Twake Chat. Перезагрузите страницу. Если это сообщение появится снова, обновите браузер.",
     "rateLimited": "Слишком много входов подряд: сервер просит подождать %{seconds} с.",
     "sessionEnded": "Ваш сеанс завершён на сервере. Войдите снова, чтобы продолжить.",
     "rejected": "Эта ссылка для входа не запрашивалась в этой вкладке. Войдите снова.",
@@ -57,6 +59,8 @@
   "teamsTenant": {
     "notConnected": "Ваша организация ещё не подключена к Twake Chat",
     "notConnectedText": "Администратор Microsoft 365 вашей организации может запросить подключение у LINAGORA, издателя Twake Chat.",
+    "outsideTeams": "Этот адрес работает только в Microsoft Teams",
+    "outsideTeamsText": "Откройте Twake Chat в Teams или по адресу, который вам дала ваша организация.",
     "notConfirmed": "Teams не сообщил, к какой организации вы относитесь",
     "notConfirmedText": "Чтобы узнать это, Twake Chat нужно ваше разрешение или разрешение администратора. Проверьте ещё раз и примите запрос, который покажет Teams.",
     "checkAgain": "Проверить ещё раз"
@@ -2006,5 +2010,40 @@
     "missing": "Этой записи больше нет.",
     "reply": "Ответить на эту запись…",
     "replyFailed": "Не удалось отправить ответ."
+  },
+  "undo": {
+    "deleteMessages": "%{smart_count} сообщение будет удалено. |||| %{smart_count} сообщения будут удалены. |||| %{smart_count} сообщений будут удалены.",
+    "leave": "Вы покинете %{name}.",
+    "leaveMany": "Вы покинете %{smart_count} чат. |||| Вы покинете %{smart_count} чата. |||| Вы покинете %{smart_count} чатов."
+  },
+  "inTeams": {
+    "display": {
+      "languageAuto": "Как в Teams"
+    },
+    "login": { "starting": "Загрузка Twake Chat…" },
+    "call": { "start": "Начать звонок в Twake Chat" },
+    "permissions": { "action": { "startCall": "Начать звонок в Twake Chat" } },
+    "contacts": {
+      "pick": "Выберите контакт, чтобы написать ему.",
+      "inviteIntro": "Каждый, кто откроет эту ссылку или отсканирует этот код, сможет написать вам в Twake Chat."
+    },
+    "meeting": {
+      "join": "Войти за пределами Teams",
+      "seeInCalendar": "Открыть в Twake Calendar",
+      "unavailable": "Twake Calendar открывается за пределами Teams."
+    },
+    "task": {
+      "open": "Открыть в Twake Tasks",
+      "openLink": "Открыть в Twake Tasks",
+      "unavailable": "Twake Tasks открывается за пределами Teams."
+    },
+    "driveCard": { "open": "Открыть в Twake Drive" },
+    "profile": {
+      "mailUnavailable": "Twake Mail открывается за пределами Teams."
+    },
+    "profileSettings": {
+      "delete": "Удалить учётную запись в настройках Twake"
+    },
+    "settings": { "help": "Помощь и поддержка, за пределами Teams" }
   }
 }

@@ -60,6 +60,41 @@ describe('deleteMessage', () => {
   })
 })
 
+describe('deleteMessage of a page that closes', () => {
+  const closing = { isPageClosing: true }
+
+  it('is asked by the page itself', async () => {
+    const deps = setup()
+    const saveRedaction = jest.fn().mockResolvedValue({ ok: true })
+    const lastRequests = { saveRedaction }
+
+    await makeDeleteMessage({ ...deps, lastRequests })(
+      '!a',
+      '$m',
+      'pointer',
+      closing
+    )
+
+    expect(saveRedaction).toHaveBeenCalledWith('!a', '$m', undefined)
+    expect(deps.chatRepository.redactions).toEqual([])
+  })
+
+  it('goes through the worker for a message without its id yet', async () => {
+    const deps = setup()
+    const lastRequests = { saveRedaction: jest.fn() }
+
+    await makeDeleteMessage({ ...deps, lastRequests })(
+      '!a',
+      '~!a:m1',
+      'pointer',
+      closing
+    )
+
+    expect(lastRequests.saveRedaction).not.toHaveBeenCalled()
+    expect(deps.chatRepository.redactions).toHaveLength(1)
+  })
+})
+
 describe('deleteMessage of someone else', () => {
   it('passes the reason on and tracks that it is not the own message', async () => {
     const deps = setup()

@@ -11,6 +11,7 @@ import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatDay, formatTime } from './format'
 import { permissionsQuery, pinsQuery } from './queries'
+import { undoableAll } from './undoable'
 import { useI18n } from './useI18n'
 
 type BulkAction = 'copy' | 'forward' | 'delete' | 'download'
@@ -117,12 +118,18 @@ async function pinSelected(ctx: Context): Promise<void> {
 }
 
 async function removeSelected(ctx: Context): Promise<void> {
+  const { app, roomId, t } = ctx
+  const { deletable } = ctx.selection
   ctx.track('delete')
-  const results = await Promise.all(
-    ctx.selection.deletable.map(message =>
-      ctx.app.messages.deleteMessage(ctx.roomId, message.id, 'pointer', {
-        own: message.isOwn
-      })
+  const results = await undoableAll(
+    t,
+    t('undo.deleteMessages', { smart_count: deletable.length }),
+    deletable.map(
+      message => isPageClosing =>
+        app.messages.deleteMessage(roomId, message.id, 'pointer', {
+          own: message.isOwn,
+          isPageClosing
+        })
     )
   )
   const failed = results.find(result => !result.ok)

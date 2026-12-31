@@ -45,8 +45,10 @@
     "subtitle": "Connectez-vous avec votre compte Twake pour accéder à vos conversations.",
     "button": "Se connecter avec Twake",
     "homeserver": "Serveur : %{url}",
+    "noAccount": "Pas encore de compte Twake ? Demandez à votre administrateur ou contactez-nous.",
     "failed": "Échec de la connexion : %{reason}",
     "starting": "Connexion à %{url}…",
+    "startFailed": "Twake Chat n'a pas pu démarrer. Rechargez la page. Si ce message revient, mettez à jour votre navigateur.",
     "rateLimited": "Trop de connexions à la suite : le serveur demande d'attendre %{seconds} s avant de réessayer.",
     "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer.",
     "rejected": "Ce lien de connexion n'a pas été demandé dans cet onglet. Reconnectez-vous.",
@@ -57,6 +59,8 @@
   "teamsTenant": {
     "notConnected": "Votre organisation n'est pas encore reliée à Twake Chat",
     "notConnectedText": "Votre administrateur Microsoft 365 peut le demander à LINAGORA, l'éditeur de Twake Chat.",
+    "outsideTeams": "Cette adresse ne fonctionne que dans Microsoft Teams",
+    "outsideTeamsText": "Ouvrez Twake Chat depuis Teams, ou à l'adresse que votre organisation vous a donnée.",
     "notConfirmed": "Teams n'a pas indiqué votre organisation",
     "notConfirmedText": "Twake Chat a besoin de votre accord, ou de celui de votre administrateur, pour la connaître. Vérifiez à nouveau et acceptez la demande que Teams affiche.",
     "checkAgain": "Vérifier à nouveau"
@@ -2006,5 +2010,38 @@
     "missing": "Ce post n’existe plus.",
     "reply": "Répondre à ce post…",
     "replyFailed": "Votre réponse n’a pas pu être envoyée."
+  },
+  "undo": {
+    "deleteMessages": "%{smart_count} message va être supprimé. |||| %{smart_count} messages vont être supprimés.",
+    "leave": "Vous allez quitter %{name}.",
+    "leaveMany": "Vous allez quitter %{smart_count} conversation. |||| Vous allez quitter %{smart_count} conversations."
+  },
+  "inTeams": {
+    "display": {
+      "languageAuto": "Comme Teams"
+    },
+    "login": { "starting": "Chargement de Twake Chat…" },
+    "call": { "start": "Démarrer un appel Twake Chat" },
+    "permissions": { "action": { "startCall": "Lancer un appel Twake Chat" } },
+    "contacts": {
+      "pick": "Choisissez un contact pour lui écrire.",
+      "inviteIntro": "Quiconque ouvre ce lien ou scanne ce code peut vous écrire sur Twake Chat."
+    },
+    "meeting": {
+      "join": "Rejoindre hors de Teams",
+      "seeInCalendar": "Voir dans Twake Calendar",
+      "unavailable": "Twake Calendar s’ouvre en dehors de Teams."
+    },
+    "task": {
+      "open": "Ouvrir dans Twake Tasks",
+      "openLink": "Ouvrir dans Twake Tasks",
+      "unavailable": "Twake Tasks s’ouvre en dehors de Teams."
+    },
+    "driveCard": { "open": "Ouvrir dans Twake Drive" },
+    "profile": { "mailUnavailable": "Twake Mail s’ouvre en dehors de Teams." },
+    "profileSettings": {
+      "delete": "Supprimer le compte dans les paramètres Twake"
+    },
+    "settings": { "help": "Aide et assistance, en dehors de Teams" }
   }
 }

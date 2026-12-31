@@ -8,10 +8,10 @@ import { type MatrixServices } from './matrixSession'
 import { pairWithTeams, startTeamsTab, unpairFromTeams } from './teamsTab'
 
 jest.mock('@/adapters/teams/TeamsJsHost', () => ({
-  fetchSubPageId: jest.fn(),
+  fetchOpening: jest.fn(),
   fetchTeamsToken: jest.fn()
 }))
-const { fetchSubPageId, fetchTeamsToken } = jest.mocked(TeamsJsHost)
+const { fetchOpening, fetchTeamsToken } = jest.mocked(TeamsJsHost)
 
 const CONFIG = {
   teamsNotificationServiceUrl: 'https://teams.test'
@@ -53,7 +53,7 @@ beforeEach(() => {
         data: { url: 'https://teams.test/push' }
       })
   } as Response)
-  fetchSubPageId.mockResolvedValue(null)
+  fetchOpening.mockResolvedValue({ subPageId: null, language: null })
   fetchTeamsToken.mockResolvedValue('teams-token')
 })
 

@@ -1,8 +1,11 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
+import { Alert } from '@linagora/twake-mui'
+
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { DESKTOP, PHONE, type Screen, valueOf } from '@/test/touchScreen'
 
 import { ChatShell } from './ChatShell'
 
@@ -93,6 +96,42 @@ describe('ChatShell', () => {
     fireEvent.scroll(start)
 
     expect(start.hasAttribute('data-scrolling')).toBe(false)
+  })
+
+  it('sets the answers of a notice under its words on a phone, in a tab of Teams', () => {
+    const basisOf = (screenSize: Screen): string | null =>
+      valueOf(answers(), 'flex-basis', { screen: screenSize })
+    const answers = (): Element => {
+      const row = screen.getByText('Yes').parentElement
+      if (!row) throw new Error('the answers have no row')
+      return row
+    }
+    renderWithTheme(
+      <ChatShell
+        labels={labels}
+        banner={
+          <Alert
+            action={
+              <>
+                <button type="button">Yes</button>
+                <button type="button">No, sign it out</button>
+              </>
+            }
+          >
+            New device signed in. Was it you?
+          </Alert>
+        }
+        main={<p>conversation</p>}
+      />
+    )
+    expect(basisOf(PHONE)).not.toBe('100%')
+
+    document.documentElement.setAttribute('data-teams-tab', '')
+    const bases = [basisOf(PHONE), basisOf(DESKTOP)]
+    document.documentElement.removeAttribute('data-teams-tab')
+
+    expect(bases[0]).toBe('100%')
+    expect(bases[1]).not.toBe('100%')
   })
 
   it('draws neither the app bar nor the bottom bar when it is given none', () => {

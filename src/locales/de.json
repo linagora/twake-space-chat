@@ -45,8 +45,10 @@
     "subtitle": "Melden Sie sich mit Ihrem Twake-Konto an, um Ihre Unterhaltungen zu öffnen.",
     "button": "Mit Twake anmelden",
     "homeserver": "Server: %{url}",
+    "noAccount": "Noch kein Twake-Konto? Fragen Sie Ihren Administrator oder kontaktieren Sie uns.",
     "failed": "Anmeldung fehlgeschlagen: %{reason}",
     "starting": "Verbindung mit %{url}…",
+    "startFailed": "Twake Chat konnte nicht gestartet werden. Laden Sie die Seite neu. Wenn diese Meldung wieder erscheint, aktualisieren Sie Ihren Browser.",
     "rateLimited": "Zu viele Anmeldungen hintereinander: Der Server bittet, %{seconds} s zu warten.",
     "sessionEnded": "Ihre Sitzung wurde auf dem Server beendet. Melden Sie sich erneut an, um fortzufahren.",
     "rejected": "Dieser Anmeldelink wurde in diesem Tab nicht angefordert. Melden Sie sich erneut an.",
@@ -57,6 +59,8 @@
   "teamsTenant": {
     "notConnected": "Ihre Organisation ist noch nicht mit Twake Chat verbunden",
     "notConnectedText": "Ihr Microsoft-365-Administrator kann dies bei LINAGORA, dem Herausgeber von Twake Chat, beantragen.",
+    "outsideTeams": "Diese Adresse funktioniert nur in Microsoft Teams",
+    "outsideTeamsText": "Öffnen Sie Twake Chat in Teams oder unter der Adresse, die Sie von Ihrer Organisation erhalten haben.",
     "notConfirmed": "Teams hat nicht angegeben, zu welcher Organisation Sie gehören",
     "notConfirmedText": "Dafür benötigt Twake Chat Ihre Zustimmung oder die Ihres Administrators. Prüfen Sie es erneut und akzeptieren Sie die Anfrage, die Teams anzeigt.",
     "checkAgain": "Erneut prüfen"
@@ -2006,5 +2010,40 @@
     "missing": "Dieser Beitrag existiert nicht mehr.",
     "reply": "Auf diesen Beitrag antworten…",
     "replyFailed": "Deine Antwort konnte nicht gesendet werden."
+  },
+  "undo": {
+    "deleteMessages": "%{smart_count} Nachricht wird gleich gelöscht. |||| %{smart_count} Nachrichten werden gleich gelöscht.",
+    "leave": "Sie verlassen gleich %{name}.",
+    "leaveMany": "Sie verlassen gleich %{smart_count} Unterhaltung. |||| Sie verlassen gleich %{smart_count} Unterhaltungen."
+  },
+  "inTeams": {
+    "display": {
+      "languageAuto": "Wie Teams"
+    },
+    "login": { "starting": "Twake Chat wird geladen…" },
+    "call": { "start": "Twake-Chat-Anruf starten" },
+    "permissions": { "action": { "startCall": "Twake-Chat-Anruf starten" } },
+    "contacts": {
+      "pick": "Wählen Sie einen Kontakt, um ihm zu schreiben.",
+      "inviteIntro": "Wer diesen Link öffnet oder diesen Code scannt, kann Ihnen auf Twake Chat schreiben."
+    },
+    "meeting": {
+      "join": "Außerhalb von Teams beitreten",
+      "seeInCalendar": "In Twake Calendar ansehen",
+      "unavailable": "Twake Calendar öffnet sich außerhalb von Teams."
+    },
+    "task": {
+      "open": "In Twake Tasks öffnen",
+      "openLink": "In Twake Tasks öffnen",
+      "unavailable": "Twake Tasks öffnet sich außerhalb von Teams."
+    },
+    "driveCard": { "open": "In Twake Drive öffnen" },
+    "profile": {
+      "mailUnavailable": "Twake Mail öffnet sich außerhalb von Teams."
+    },
+    "profileSettings": {
+      "delete": "Konto in den Twake-Einstellungen löschen"
+    },
+    "settings": { "help": "Hilfe und Support, außerhalb von Teams" }
   }
 }

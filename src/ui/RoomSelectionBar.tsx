@@ -10,6 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { showActionFailed } from './toasts'
+import { undoableAll } from './undoable'
 import { useI18n } from './useI18n'
 
 type BulkAction = 'mark_read' | 'mute' | 'favourite' | 'leave'
@@ -50,7 +51,7 @@ export function RoomSelectionBar({
 
   const run = (
     action: BulkAction,
-    each: (roomId: string) => Promise<Result<string>>
+    each: (roomId: string, isPageClosing?: boolean) => Promise<Result<string>>
   ): void => {
     app.tracking.trackUiAction({
       name: 'room_list_bulk_action',
@@ -58,7 +59,15 @@ export function RoomSelectionBar({
       count,
       input: 'pointer'
     })
-    void Promise.all(roomIds.map(each)).then(results => {
+    const sent =
+      action === 'leave'
+        ? undoableAll(
+            t,
+            t('undo.leaveMany', { smart_count: count }),
+            roomIds.map(id => isPageClosing => each(id, isPageClosing))
+          )
+        : Promise.all(roomIds.map(id => each(id)))
+    void sent.then(results => {
       const failed = results.find(result => !result.ok)
       if (failed) showActionFailed(t, failed.error)
       if (action === 'leave') {
@@ -162,7 +171,9 @@ export function RoomSelectionBar({
           setIsLeaving(false)
         }}
         onConfirm={() => {
-          run('leave', id => app.rooms.leaveRoom(id, 'pointer'))
+          run('leave', (id, isPageClosing) =>
+            app.rooms.leaveRoom(id, 'pointer', { isPageClosing })
+          )
         }}
       />
     </>

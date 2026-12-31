@@ -127,7 +127,7 @@ export function useConversationRoom(
   useEffect(() => {
     void app.rooms.openRoom(roomId, 'pointer')
   }, [app, roomId])
-  const title = useTitle(sources, listedRoom, people.isPeerGone)
+  const title = useTitle({ ...sources, roomId }, listedRoom, people.isPeerGone)
   return {
     ...sources,
     ...unread,
@@ -303,13 +303,15 @@ function useRoomTimeline(
 }
 
 function useTitle(
-  sources: RoomSources,
+  sources: RoomSources & { roomId: string },
   room: Room | undefined,
   isPeerGone: boolean
 ): string {
   const { t } = useI18n()
-  const { view, archivedRoom, preview } = sources
-  const name = roomNameOf([view?.info, room, archivedRoom, preview])
+  const { roomId, view, archivedRoom, preview, isOutside } = sources
+  const known = [view?.info, room, archivedRoom, preview]
+  // Until its people are known, a chat of two is named by its id
+  const name = roomNameOf(known, isOutside ? undefined : roomId)
   if (name === undefined) return t('common.loading')
   return isPeerGone ? t('rooms.discussionWith', { name }) : name
 }

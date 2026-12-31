@@ -45,8 +45,10 @@
     "subtitle": "Đăng nhập bằng tài khoản Twake để xem các cuộc trò chuyện của bạn.",
     "button": "Đăng nhập bằng Twake",
     "homeserver": "Máy chủ: %{url}",
+    "noAccount": "Chưa có tài khoản Twake? Hãy hỏi quản trị viên của bạn hoặc liên hệ với chúng tôi.",
     "failed": "Đăng nhập không thành công: %{reason}",
     "starting": "Đang kết nối tới %{url}…",
+    "startFailed": "Không thể khởi động Twake Chat. Hãy tải lại trang. Nếu thông báo này xuất hiện lại, hãy cập nhật trình duyệt.",
     "rateLimited": "Đăng nhập quá nhiều lần liên tiếp: máy chủ yêu cầu chờ %{seconds} giây rồi thử lại.",
     "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục.",
     "rejected": "Liên kết đăng nhập này không được yêu cầu trong thẻ này. Hãy đăng nhập lại.",
@@ -57,6 +59,8 @@
   "teamsTenant": {
     "notConnected": "Tổ chức của bạn chưa được kết nối với Twake Chat",
     "notConnectedText": "Quản trị viên Microsoft 365 của bạn có thể yêu cầu LINAGORA, nhà phát hành Twake Chat, kết nối tổ chức.",
+    "outsideTeams": "Địa chỉ này chỉ hoạt động trong Microsoft Teams",
+    "outsideTeamsText": "Hãy mở Twake Chat từ Teams hoặc tại địa chỉ mà tổ chức của bạn đã cung cấp.",
     "notConfirmed": "Teams chưa cho biết bạn thuộc tổ chức nào",
     "notConfirmedText": "Để biết điều này, Twake Chat cần sự cho phép của bạn hoặc của quản trị viên. Hãy kiểm tra lại và chấp nhận yêu cầu mà Teams hiển thị.",
     "checkAgain": "Kiểm tra lại"
@@ -2006,5 +2010,38 @@
     "missing": "Bài viết này không còn tồn tại.",
     "reply": "Trả lời bài viết này…",
     "replyFailed": "Không thể gửi phản hồi của bạn."
+  },
+  "undo": {
+    "deleteMessages": "%{smart_count} tin nhắn sẽ bị xóa.",
+    "leave": "Bạn sẽ rời khỏi %{name}.",
+    "leaveMany": "Bạn sẽ rời %{smart_count} cuộc trò chuyện."
+  },
+  "inTeams": {
+    "display": {
+      "languageAuto": "Theo Teams"
+    },
+    "login": { "starting": "Đang tải Twake Chat…" },
+    "call": { "start": "Bắt đầu cuộc gọi Twake Chat" },
+    "permissions": {
+      "action": { "startCall": "Bắt đầu cuộc gọi Twake Chat" }
+    },
+    "contacts": {
+      "pick": "Chọn một liên hệ để nhắn tin.",
+      "inviteIntro": "Ai mở liên kết này hoặc quét mã này đều có thể nhắn tin cho bạn trên Twake Chat."
+    },
+    "meeting": {
+      "join": "Tham gia bên ngoài Teams",
+      "seeInCalendar": "Xem trong Twake Calendar",
+      "unavailable": "Twake Calendar mở bên ngoài Teams."
+    },
+    "task": {
+      "open": "Mở trong Twake Tasks",
+      "openLink": "Mở trong Twake Tasks",
+      "unavailable": "Twake Tasks mở bên ngoài Teams."
+    },
+    "driveCard": { "open": "Mở trong Twake Drive" },
+    "profile": { "mailUnavailable": "Twake Mail mở bên ngoài Teams." },
+    "profileSettings": { "delete": "Xóa tài khoản trong cài đặt Twake" },
+    "settings": { "help": "Trợ giúp và hỗ trợ, bên ngoài Teams" }
   }
 }

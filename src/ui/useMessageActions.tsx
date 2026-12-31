@@ -76,6 +76,7 @@ import {
 import { useIsReadOnly } from './takeOver'
 import { showToast } from './toasts'
 import { toggleReactionAtOnce } from './toggleReactionAtOnce'
+import { undoable } from './undoable'
 import { useCreateTask } from './useCreateTask'
 import { useDriveSaves } from './useDriveSaves'
 import { useI18n, type Translate } from './useI18n'
@@ -731,9 +732,15 @@ export function useMessageActions(
     if (target) {
       const neighbour = neighbourOfMessage(target.id)
       reportFailure(
-        await app.messages.deleteMessage(roomId, target.id, 'pointer', {
-          own: target.isOwn
-        })
+        await undoable(
+          t,
+          t('undo.deleteMessages', { smart_count: 1 }),
+          isPageClosing =>
+            app.messages.deleteMessage(roomId, target.id, 'pointer', {
+              own: target.isOwn,
+              isPageClosing
+            })
+        )
       )
       neighbour?.focus()
     }

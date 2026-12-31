@@ -125,6 +125,18 @@ describe('two toasts in a row', () => {
     expect(await screen.findByText('Could not mute')).not.toBe(null)
     expect(screen.queryByText('Could not leave')).toBe(null)
   })
+
+  it('one whose time is short does not wait, and the other comes back', async () => {
+    renderWithTheme(<ToastHost />)
+    act(() => {
+      showToast({ message: 'Could not leave', isError: true })
+      showToast({ message: 'Undo?', isFirst: true, autoHideMs: 50 })
+    })
+    expect(await screen.findByText('Undo?')).not.toBe(null)
+    expect(screen.queryByText('Could not leave')).toBe(null)
+    expect(await screen.findByText('Could not leave')).not.toBe(null)
+    expect(screen.queryByText('Undo?')).toBe(null)
+  })
 })
 
 describe('an action that failed', () => {

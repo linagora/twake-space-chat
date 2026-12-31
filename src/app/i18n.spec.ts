@@ -24,6 +24,12 @@ describe('locales', () => {
     }
   })
 
+  it('reword in a tab of Teams only what the application says elsewhere', () => {
+    const { inTeams, ...elsewhere } = en
+
+    expect(keysOf(elsewhere)).toEqual(expect.arrayContaining(keysOf(inTeams)))
+  })
+
   it('quote with the marks of their language, French guillemets only where they belong (QA audit)', () => {
     for (const dictionary of [en, de, vi]) {
       expect(JSON.stringify(dictionary)).not.toMatch(/[«»]/)

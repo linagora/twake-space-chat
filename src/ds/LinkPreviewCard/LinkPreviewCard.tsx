@@ -87,7 +87,12 @@ export function LinkPreviewCard({
           p: isWide ? 1.5 : 0
         }}
       >
-        <Typography variant="caption" color="text.secondary" noWrap>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          noWrap
+          data-link-out=""
+        >
           {siteName ?? host}
         </Typography>
         <Typography

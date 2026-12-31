@@ -2,6 +2,7 @@
 import { act, renderHook, type RenderHookResult } from '@testing-library/react'
 import { type RefObject } from 'react'
 
+import { markTeamsTab } from '@/adapters/browser/teamsTabStorage'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 
@@ -944,6 +945,51 @@ describe('in the frame of Twake Space', () => {
     isFocused = true
     const { read } = setup(opened(['a'], 1))
     expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('in the tab of Microsoft Teams', () => {
+  beforeEach(() => {
+    window.TEAMS_TAB_ENABLED = 'true'
+    Object.assign(window, { nativeInterface: {} })
+    markTeamsTab()
+    isFocused = false
+  })
+  afterEach(() => {
+    delete window.TEAMS_TAB_ENABLED
+    delete (window as { nativeInterface?: unknown }).nativeInterface
+    sessionStorage.clear()
+  })
+
+  it('reads the room that a notification opens, the focus staying in Teams', () => {
+    const { read } = setup(opened(['a'], 1))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads nothing of a tab that Teams hides', () => {
+    isHidden = true
+    const { read } = setup(opened(['a'], 1))
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('reads what comes 30 s after the opening on the next use alone', () => {
+    const { read, rerender } = setup(opened(['a'], 1))
+    settle(30_000)
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
+
+    use(moveTo(31))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops reading as the pointer leaves the tab for Teams', () => {
+    const { read, rerender } = setup(opened(['a'], 1))
+    use(moveTo(32))
+    leaveWith('mouse')
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
   })
 })
 

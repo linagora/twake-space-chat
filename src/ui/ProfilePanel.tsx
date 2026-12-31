@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react'
 import { Icon, Previous, Trash } from '@linagora/twake-icons'
 import { Alert, Button, Link } from '@linagora/twake-mui'
 
+import { isTeamsTab } from '@/app/teamsTab'
 import {
   canChangeRole,
   canManageMember,
@@ -129,7 +130,7 @@ export function ProfilePanel({
                 rel="noreferrer noopener"
                 data-testid="profile-edit-self"
               >
-                {t('info.edit')}
+                {t(isTeamsTab() ? 'profileSettings.editInTwake' : 'info.edit')}
               </Link>
             ) : null
           ) : contactId && app.contacts.updateContact ? (

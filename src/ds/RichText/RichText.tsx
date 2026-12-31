@@ -50,6 +50,7 @@ export interface RichTextProps {
   phone?: {
     callLabel: (number: string) => string
     copyLabel: string
+    target?: '_blank' | undefined
     onAction?: (action: 'call' | 'copy') => void
   }
   email?: EmailLinks
@@ -80,6 +81,7 @@ function PhoneLink({
     <>
       <a
         href={href}
+        target={phone.target}
         data-testid="message-phone"
         onClick={() => phone.onAction?.('call')}
         onContextMenu={event => {
@@ -98,6 +100,7 @@ function PhoneLink({
         <MenuItem
           component="a"
           href={href}
+          target={phone.target}
           data-testid="message-phone-call"
           onClick={() => {
             phone.onAction?.('call')

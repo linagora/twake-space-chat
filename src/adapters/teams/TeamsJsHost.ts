@@ -4,10 +4,16 @@ export async function startInTeams(): Promise<void> {
   await app.initialize()
 }
 
-export async function fetchSubPageId(): Promise<string | null> {
+export async function fetchOpening(): Promise<{
+  subPageId: string | null
+  language: string | null
+}> {
   await app.initialize()
   const context = await app.getContext()
-  return context.page.subPageId ?? null
+  return {
+    subPageId: context.page.subPageId ?? null,
+    language: context.app.locale || null
+  }
 }
 
 export async function fetchAppId(): Promise<string | null> {
@@ -19,6 +25,13 @@ export async function fetchAppId(): Promise<string | null> {
 export async function fetchTeamsToken(): Promise<string> {
   await app.initialize()
   return await authentication.getAuthToken()
+}
+
+export async function beforeTeamsCloses(
+  finish: () => Promise<void>
+): Promise<void> {
+  await app.initialize()
+  app.lifecycle.registerBeforeSuspendOrTerminateHandler(finish)
 }
 
 export async function openSignInWindow(url: string): Promise<string> {

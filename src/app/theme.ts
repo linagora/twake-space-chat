@@ -77,6 +77,50 @@ const HIGH_CONTRAST_STYLES = {
   }
 }
 
+const LINK_OUT = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M14.222 14.222H1.778V1.778H8V0H1.778C.79 0 0 .8 0 1.778v12.444C0 15.2.791 16 1.778 16h12.444C15.2 16 16 15.2 16 14.222V8h-1.778zM9.778 0v1.778h3.19l-8.737 8.738 1.253 1.253 8.738-8.738v3.191H16V0z"/></svg>'
+)}")`
+const OUT = 'html[data-teams-tab] a[target="_blank"]'
+const CUT_OUT = [
+  `${OUT}[data-bare-link]`,
+  `${OUT}[data-testid="link-row-open"]`
+]
+
+// The Teams Store asks for this sign on a link that leaves Teams. A card says
+// with data-link-out which of its words names the place it opens.
+const LINKS_OUT_OF_TEAMS = {
+  [`${OUT}:not(:has([data-link-out]))::after, ${OUT} [data-link-out]::after`]: {
+    content: '""',
+    display: 'inline-block',
+    flex: 'none',
+    width: '0.75em',
+    height: '0.75em',
+    marginInlineStart: '0.4em',
+    backgroundColor: 'currentColor',
+    mask: `${LINK_OUT} no-repeat center / contain`,
+    forcedColorAdjust: 'none'
+  },
+  [CUT_OUT.join()]: {
+    display: 'inline-block',
+    maxWidth: '100%',
+    position: 'relative',
+    paddingInlineEnd: '1.4em'
+  },
+  [CUT_OUT.map(link => `${link}::after`).join()]: {
+    position: 'absolute',
+    insetBlockStart: 'calc(50% - 0.375em)',
+    insetInlineEnd: '0.3em',
+    marginInlineStart: 0
+  },
+  [`${OUT}.MuiIconButton-root::after`]: {
+    position: 'absolute',
+    insetBlockStart: 2,
+    insetInlineEnd: 2,
+    marginInlineStart: 0,
+    fontSize: '0.75rem'
+  }
+}
+
 export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
   focusVisible: true,
   motion: { reducedMotion: 'system' },
@@ -117,6 +161,7 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         },
         'html[data-grayscale]': { filter: 'grayscale(1)' },
         ...HIGH_CONTRAST_STYLES,
+        ...LINKS_OUT_OF_TEAMS,
         '.twake-icon': { overflow: 'visible' },
         'button, a, [role="button"]': {
           WebkitTapHighlightColor: 'transparent',
