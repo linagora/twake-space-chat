@@ -36,3 +36,28 @@ test('the first room opened from the home keeps the room list in place', async (
     )
   ).toBe(1)
 })
+
+test('the keyboard reaches the menu of a row at rest and opens it', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Keys ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn({ app, browser, screen })
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+
+  await row.focus()
+  await browser.keyboard.press('Tab')
+  await expect(
+    screen.getByRole('button', { name: `Options for ${name}` })
+  ).toBeFocused()
+  await browser.keyboard.press('Enter')
+  await expect(
+    screen.getByRole('menuitem', { name: 'Copy link' })
+  ).toBeVisible()
+
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByRole('menu')).toHaveCount(0)
+})

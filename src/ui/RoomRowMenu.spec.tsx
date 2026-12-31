@@ -169,3 +169,56 @@ describe('« Mark as read » of a row', () => {
     expect(mockRooms.markRoomAsRead).not.toHaveBeenCalled()
   })
 })
+
+describe('the « … » of a row at rest', () => {
+  const button = (): HTMLElement => screen.getByTestId('room-row-menu')
+  const isBare = (): boolean =>
+    !button().classList.contains('MuiIconButton-root')
+
+  it('is a bare button with its name, and no menu is built', () => {
+    renderRow()
+
+    expect(isBare()).toBe(true)
+    expect(button().getAttribute('aria-label')).toBe(
+      'rooms.options {"name":"Team"}'
+    )
+    expect(button().getAttribute('aria-haspopup')).toBe('menu')
+    expect(document.querySelector('[role="menu"]')).toBe(null)
+  })
+
+  it('is dressed as soon as the pointer is on the row', () => {
+    renderRow()
+
+    fireEvent.pointerEnter(screen.getByRole('listitem'))
+
+    expect(isBare()).toBe(false)
+  })
+
+  it('keeps the focus of the keyboard when it is dressed', () => {
+    renderRow()
+
+    act(() => {
+      button().focus()
+    })
+
+    expect(isBare()).toBe(false)
+    expect(document.activeElement).toBe(button())
+  })
+
+  it('opens its menu at the first press, even with nothing before it', () => {
+    renderRow()
+
+    fireEvent.click(button())
+
+    expect(screen.queryByRole('menu')).not.toBe(null)
+    expect(button().getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('opens its menu on a right click of the row', () => {
+    renderRow()
+
+    fireEvent.contextMenu(screen.getByRole('listitem'))
+
+    expect(screen.queryByRole('menu')).not.toBe(null)
+  })
+})
