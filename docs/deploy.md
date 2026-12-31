@@ -33,7 +33,7 @@ Content-Security-Policy. All are optional.
 
 | Variable | Default | What |
 |---|---|---|
-| `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit |
+| `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit. For the tab of Teams alone, a deployment may name none (« One address for several Teams tenants ») |
 | `SSO_IDP_ID` | none | Identity provider of the SSO of Synapse; unset, its only one |
 | `ANALYTICS_URL` | `/activity` of the side service of the well-known (D405) | Where the events go (`POST {url}/events`, `docs/analytics.md`); the side service publishes them to the user activity bridge (D404). Without it and without the side service, no analytics is sent (the bar is still shown with `SENTRY_DSN`, for the error reports) |
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15), and its origin may frame `/embed/` (D39); without it, Chat runs alone |
@@ -56,7 +56,7 @@ Content-Security-Policy. All are optional.
 | `RELEASE_NOTES_ROOM` | none | The Release notes room of the deployment, by id (`!id:server`) or address (`#name:server`). « Reload » of the « new version » dialog opens it, joined through the server of the id; a user not in it sees its preview with « Join » (D581). Inside Twake Space, or without it, « Reload » reloads the page. Dev: `!jeiFXZzLWIJuPkhYVl:space.twake-dev.lin-saas.com`, ng: `!lyAVTXjCqbvxdiukxh:linagora.com` |
 | `TEAMS_TAB_ENABLED` | off | `true` lets Microsoft Teams show the whole app in the tab of a Teams app whose content URL is `https://<chat>/?teams` (D967): `https://teams.microsoft.com`, `https://*.teams.microsoft.com` and `https://*.cloud.microsoft` may then frame every page. The tab signs in through a window Teams opens (« What the homeserver must accept »). Only the tab and that window load TeamsJS, which reads the list of Microsoft's hosts on `https://res.cdn.office.net` |
 | `TEAMS_APP_IDS` | none | With `TEAMS_TAB_ENABLED`, the ids of the Teams apps whose tab shows Chat, space separated. Teams names an app by its id in the app catalog (seen in Teams on the web, 2026-12-27). For an app uploaded to the catalog of a tenant, that is the id this catalog gives it, not the `id` of the manifest. For an app of the Teams store, Microsoft says that the two are the same ([teamsApp](https://learn.microsoft.com/en-us/graph/api/resources/teamsapp)); no such app was tried, so take it as a hypothesis and list both. An app outside this list gets nothing from the sign-in window, and its tab shows the id to add. An app that Teams does not name gets nothing either, and its tab says so: if a client of Teams does that to your own app, only an empty list lets it sign in. Without the list, the window answers any app |
-| `TEAMS_NOTIFICATION_SERVICE_URL` | none | With `TEAMS_TAB_ENABLED`, the service that shows the messages as activity notifications of Teams. The tab sends it a token of Teams and a Matrix OpenID token (`POST {url}/pairings`), and sets the pusher it answers on the homeserver. It must allow the origin of Chat (CORS). Without it, the tab gives no notification: it never asks the browser for them |
+| `TEAMS_NOTIFICATION_SERVICE_URL` | none | With `TEAMS_TAB_ENABLED`, the service that shows the messages as activity notifications of Teams. The tab sends it a token of Teams and a Matrix OpenID token (`POST {url}/pairings`), sets the pusher it answers on the homeserver, and gives this key back at sign-out (`DELETE {url}/pairings`). It must allow the origin of Chat (CORS) for both methods. Without it, the tab gives no notification: it never asks the browser for them |
 | `CSP_FRAME_SRC` | none | The origins a frame goes through besides the ones Chat already names, space separated, on every page. Inside Twake Space (D39), for the hidden frame of the sign-in: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL`. With Twake Drive, the `redirect_uri` of the stack's OIDC (`https://oauthcallback.mycozy.cloud` in production), which its frames pass through when the stack has no session. The origin of the `baseUrl` of `app.twake.chat.meet` of the well-known (a path is dropped), for the frame of the call to draw (D657; `Permissions-Policy` already opens the camera, the microphone and the screen) |
 | `REMOVE_CHAT_FLUTTER` | on | `false` answers 404 for `/web/flutter_service_worker.js` and `/web/push_sw.js`, the workers that retire the Flutter client (D961): set it while the Flutter client still serves on the same host. A 404 to the update check leaves the Flutter worker installed |
 | `CSP_CONNECT_SRC` | none | `http:` origins the browser may call besides the homeserver, analytics and proxy, space separated (dev); every `https:`/`wss:` origin is already allowed (D385) |
@@ -69,6 +69,23 @@ without cache). Mount yours over `/usr/share/nginx/html/config.json` as for
 the Flutter client: the app reads its `homeserver` when `HOMESERVER_URL` is
 not set, and the Content-Security-Policy follows it. The order is the
 environment, then `config.json`, then the defaults above.
+
+### One address for several Teams tenants
+
+An app of the Teams store opens the same address for every tenant, and each
+tenant has its homeserver (D968). Leave `HOMESERVER_URL` unset, and mount a
+`config.json` without `homeserver`: the one of the image names one. With
+`TEAMS_TAB_ENABLED` and `TEAMS_NOTIFICATION_SERVICE_URL`, the tab then gives
+that service a token of Teams and gets the homeserver of the tenant
+(`POST {url}/homeserver`). `SSO_IDP_ID` is left out: the sign-in window shows
+what this homeserver offers. When the service does not answer, the tab opens
+on the homeserver of its last start. When it answers 404 with
+`{"error": "tenant_not_served"}`, the tab says that the organization is not
+connected yet, with a link to the `support_url` of `config.json`: set it to a
+page that says how to subscribe. The Content-Security-Policy then allows the
+images and media of every `https:` origin, as the homeserver is not known when
+the container starts. Outside Teams, this address opens on the default
+homeserver.
 
 ## What the homeserver must accept
 
@@ -94,7 +111,8 @@ environment, then `config.json`, then the defaults above.
   Without it, the tenant admin who approves every app, the custom ones too,
   is the only guard. Left out of
   `sso.client_whitelist`, `/embed/teams-callback` makes Synapse show its
-  « Continue to your account » page each time. Teams on the web has two
+  « Continue to your account » page each time. With one address for several
+  tenants, the homeserver of each tenant lists it. Teams on the web has two
   addresses, `teams.microsoft.com` and `teams.cloud.microsoft`, and the
   browser keeps the storage of the tab apart for each (seen in Chrome,
   2026-12-27): a user signs in once at each.

@@ -5,7 +5,7 @@ import { InMemoryPushPusher } from '@/test/fakes/InMemoryPush'
 
 import { type AppConfig } from './config'
 import { type MatrixServices } from './matrixSession'
-import { pairWithTeams, startTeamsTab } from './teamsTab'
+import { pairWithTeams, startTeamsTab, unpairFromTeams } from './teamsTab'
 
 jest.mock('@/adapters/teams/TeamsJsHost', () => ({
   fetchSubPageId: jest.fn(),
@@ -79,6 +79,16 @@ describe('the pairing of the tab with Teams', () => {
     expect(sent).not.toContain('session-token')
   })
 
+  it('pairs each account of Teams with the same Matrix account', async () => {
+    await showIn({})
+    for (const account of ['tenant/alice', 'other-tenant/alice']) {
+      const teamsTenant = { account, isServed: true, signInCode: null }
+      await pairWithTeams({ ...CONFIG, teamsTenant }, ALICE, matrix())
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('leaves the chat alone when the service refuses, and logs no token', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(jest.fn())
     fetchMock.mockResolvedValue({ status: 401 } as Response)
@@ -106,5 +116,37 @@ describe('the pairing of the tab with Teams', () => {
 
     expect(fetchTeamsToken).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('ends at sign-out, so the next sign-in pairs again', async () => {
+    await showIn({})
+    await pairWithTeams(CONFIG, ALICE, matrix())
+    fetchMock.mockClear()
+
+    fetchMock.mockResolvedValue({ ok: true } as Response)
+    await unpairFromTeams(CONFIG, ALICE.userId)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://teams.test/pairings',
+      expect.objectContaining({
+        method: 'DELETE',
+        body: JSON.stringify({ pushkey: 'random' })
+      })
+    )
+
+    await unpairFromTeams(CONFIG, ALICE.userId)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('forgets the pairing even when the service does not answer', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(jest.fn())
+    await showIn({})
+    await pairWithTeams(CONFIG, ALICE, matrix())
+
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    await unpairFromTeams(CONFIG, ALICE.userId)
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(localStorage).toHaveLength(0)
   })
 })

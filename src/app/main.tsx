@@ -2,7 +2,14 @@
 import '@linagora/twake-css/dist/utils.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode, useEffect, type ReactElement, type ReactNode } from 'react'
+import {
+  lazy,
+  StrictMode,
+  Suspense,
+  useEffect,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 import { createRoot } from 'react-dom/client'
 
 import {
@@ -25,7 +32,12 @@ import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
-import { isTeamsTab, relayTeamsWindow, startTeamsTab } from './teamsTab'
+import {
+  isTeamsTab,
+  relayTeamsWindow,
+  startTeamsTab,
+  withTeamsTenant
+} from './teamsTab'
 import { TextScale } from './textScale'
 import { ACCESSIBLE_THEME, withThemeOptions } from './theme'
 import { connectChatOverlay, connectTwakeSpace } from './twakeSpace'
@@ -79,18 +91,30 @@ function Shell({ children }: { children: ReactNode }): ReactElement {
   )
 }
 
+const TeamsTenantScreen = lazy(() =>
+  import('@/ui/TeamsTenantScreen').then(module => ({
+    default: module.TeamsTenantScreen
+  }))
+)
+
 function Root({ config }: { config: AppConfig }): ReactElement {
   const { density } = useDisplayPreferences()
   return (
     <Shell>
       <RootErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <SessionProvider config={config}>
-            <DensityProvider compact={density === 'compact'}>
-              <App config={config} />
-            </DensityProvider>
-          </SessionProvider>
-        </QueryClientProvider>
+        {config.teamsTenant?.isServed === false ? (
+          <Suspense>
+            <TeamsTenantScreen config={config} />
+          </Suspense>
+        ) : (
+          <QueryClientProvider client={queryClient}>
+            <SessionProvider config={config}>
+              <DensityProvider compact={density === 'compact'}>
+                <App config={config} />
+              </DensityProvider>
+            </SessionProvider>
+          </QueryClientProvider>
+        )}
       </RootErrorBoundary>
     </Shell>
   )
@@ -120,18 +144,23 @@ async function startApp(page: HTMLElement, config: AppConfig): Promise<void> {
   )
 }
 
+async function loadSettings(): Promise<AppConfig> {
+  try {
+    return await withTeamsTenant(await loadConfig())
+  } catch (error) {
+    console.warn('The settings of the page did not answer', error)
+    throw error
+  }
+}
+
 async function boot(page: HTMLElement): Promise<void> {
   let config: AppConfig
   try {
-    config = await loadConfig()
-  } catch (error) {
-    console.warn('config.json did not answer', (error as Error).name)
+    config = await loadSettings()
+  } catch {
     const failed = createRoot(page)
     const retry = async (): Promise<void> => {
-      const answered = await loadConfig().catch((retryError: unknown) => {
-        console.warn('config.json did not answer', (retryError as Error).name)
-        throw retryError
-      })
+      const answered = await loadSettings()
       failed.unmount()
       await startApp(page, answered)
     }

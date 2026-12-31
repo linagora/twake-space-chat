@@ -51,7 +51,15 @@
     "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer.",
     "rejected": "Ce lien de connexion n'a pas été demandé dans cet onglet. Reconnectez-vous.",
     "teamsAppRefused": "Cette application Teams n'est pas autorisée sur ce serveur Twake Chat. Demandez à votre administrateur d'ajouter son identifiant à TEAMS_APP_IDS : %{appId}",
-    "teamsAppUnnamed": "Cette application Teams n'est pas autorisée sur ce serveur Twake Chat : Teams n'a pas donné son identifiant. Demandez à votre administrateur de vérifier TEAMS_APP_IDS."
+    "teamsAppUnnamed": "Cette application Teams n'est pas autorisée sur ce serveur Twake Chat : Teams n'a pas donné son identifiant. Demandez à votre administrateur de vérifier TEAMS_APP_IDS.",
+    "contact": "Nous contacter sur %{site}"
+  },
+  "teamsTenant": {
+    "notConnected": "Votre organisation n'est pas encore reliée à Twake Chat",
+    "notConnectedText": "Votre administrateur Microsoft 365 peut le demander à LINAGORA, l'éditeur de Twake Chat.",
+    "notConfirmed": "Teams n'a pas indiqué votre organisation",
+    "notConfirmedText": "Twake Chat a besoin de votre accord, ou de celui de votre administrateur, pour la connaître. Vérifiez à nouveau et acceptez la demande que Teams affiche.",
+    "checkAgain": "Vérifier à nouveau"
   },
   "rooms": {
     "browsePublic": {

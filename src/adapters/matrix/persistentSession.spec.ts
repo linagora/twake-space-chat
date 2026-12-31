@@ -5,6 +5,7 @@ import {
   readStoreKey,
   readPersistentSessions,
   saveActiveSession,
+  scopedSessionVault,
   storePersistentSession,
   type SessionVault
 } from './persistentSession'
@@ -74,6 +75,25 @@ describe('the persistent session', () => {
     expect(await readPersistentSessions(vault)).toEqual({
       accounts: [SESSION],
       active: SESSION.userId
+    })
+  })
+
+  it('keeps apart the accounts of two people who share the browser', async () => {
+    const vault = makeVault()
+    const ofAlice = scopedSessionVault(vault, 'tenant/alice')
+    const ofBob = scopedSessionVault(vault, 'other-tenant/bob')
+    await storePersistentSession(ofAlice, SESSION)
+    await storePersistentSession(ofBob, BOB)
+
+    expect((await readPersistentSessions(ofAlice)).accounts).toEqual([SESSION])
+    await forgetPersistentSession(ofAlice, SESSION.userId)
+    expect(await readPersistentSessions(ofAlice)).toEqual({
+      accounts: [],
+      active: null
+    })
+    expect(await readPersistentSessions(ofBob)).toEqual({
+      accounts: [BOB],
+      active: BOB.userId
     })
   })
 

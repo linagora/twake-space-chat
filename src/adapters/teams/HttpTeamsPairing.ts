@@ -16,6 +16,20 @@ function readPusher(body: unknown): TeamsPusher | null {
   return appId && pushkey && url ? { appId, pushkey, data: { url } } : null
 }
 
+// keepalive: the page may leave as soon as the account is signed out
+export async function endTeamsPairing(
+  serviceUrl: string,
+  pushkey: string
+): Promise<void> {
+  const { ok, status } = await fetch(`${serviceUrl}/pairings`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ pushkey }),
+    keepalive: true
+  })
+  if (!ok) throw new Error(`teams_unpairing_${String(status)}`)
+}
+
 export class HttpTeamsPairing implements TeamsPairing {
   readonly #serviceUrl: string
   readonly #tokens: PairingTokens

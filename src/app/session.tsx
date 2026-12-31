@@ -10,7 +10,6 @@ import {
 import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { clearContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
-import { clearTeamsPusher } from '@/adapters/browser/teamsTabStorage'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   discoverLogin,
@@ -32,7 +31,6 @@ import {
 import {
   forgetPersistentSession,
   STORE_KEY_UNREADABLE,
-  indexedDbSessionVault,
   readPersistentSessions,
   saveActiveSession,
   storePersistentSession
@@ -92,6 +90,7 @@ import {
   type SessionFlag,
   type SessionState
 } from './sessionMachine'
+import { vaultOf } from './sessionVault'
 import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
@@ -103,7 +102,8 @@ import {
   isTeamsTab,
   isTeamsWindowClosed,
   pairWithTeams,
-  signInWithTeams
+  signInWithTeams,
+  unpairFromTeams
 } from './teamsTab'
 import { clearThumbnailCache } from './thumbnailCache'
 import {
@@ -130,8 +130,6 @@ type AccountOf = Pick<
 >
 
 export { MAX_ACCOUNTS }
-
-const sessionVault = indexedDbSessionVault()
 
 export type { ReadyAccount } from './sessionMachine'
 
@@ -235,19 +233,24 @@ function localpartOf(userId: string): string {
 }
 
 async function forgetAccount(
+  config: AppConfig,
   credentials: AccountOf,
   keepDevice: boolean
 ): Promise<void> {
-  await forgetPersistentSession(sessionVault, credentials.userId)
+  await forgetPersistentSession(vaultOf(config), credentials.userId)
   if (!keepDevice) forgetDeviceId(localStorage, credentials)
   clearRoomListCache(localStorage, credentials.userId)
   clearContactNamesCache(localStorage, credentials.userId)
-  clearTeamsPusher(credentials.userId)
+  // The end of an account never waits for the notification service
+  void unpairFromTeams(config, credentials.userId)
   clearDrafts(sessionStorage, credentials.userId)
   await clearThumbnailCache(credentials.userId)
 }
 
-async function endAccount(account: AccountOf): Promise<void> {
+async function endAccount(
+  config: AppConfig,
+  account: AccountOf
+): Promise<void> {
   leaving.add(account.userId)
   const stop = stops.get(account.userId)
   stops.delete(account.userId)
@@ -257,7 +260,7 @@ async function endAccount(account: AccountOf): Promise<void> {
   } catch {
     // The session ends here whatever the server says
   }
-  await forgetAccount(account, false)
+  await forgetAccount(config, account, false)
 }
 
 function readyState(
@@ -290,7 +293,7 @@ async function runEffects(
       case 'silent-sign-in':
         break
       case 'forget-account':
-        await forgetAccount(credentials, effect.keepDevice)
+        await forgetAccount(config, credentials, effect.keepDevice)
         break
       case 'drop-account':
         dropAccount(credentials.userId, effect.reason)
@@ -512,7 +515,8 @@ function listenToWorker(shared: SharedWorker, config: AppConfig): void {
   )
   shared.control.subscribeEvents((userId, event) => {
     if (event === 'started') {
-      void joinStartedElsewhere(config, userId)
+      // It may be the account of another tenant, in the tab of this one
+      if (!config.teamsTenant) void joinStartedElsewhere(config, userId)
       return
     }
     const account = workerAccounts.get(userId)
@@ -535,7 +539,7 @@ async function startAccountNow(
   let started = credentials
   if (shared) {
     started = await startInWorker(shared, config, credentials, services)
-    await storePersistentSession(sessionVault, started)
+    await storePersistentSession(vaultOf(config), started)
     saveDeviceId(localStorage, started)
     workerAccounts.set(started.userId, started)
     matrix = shared.servicesOf(started.userId)
@@ -562,7 +566,7 @@ async function startAccountNow(
     started.homeserverUrl,
     config.homeserverUrl
   )
-  const stored = (await readPersistentSessions(sessionVault)).accounts
+  const stored = (await readPersistentSessions(vaultOf(config))).accounts
   await twakeSsoAsked()
   await settleIntentSignIn(config)
   const hasWorkplace = ownsWorkplace(config, started, others, [
@@ -669,9 +673,9 @@ async function startOwnedAccount(
     }
     if (isLost) {
       const { abandonDevice } = await import('@/adapters/matrix/rekeyDevice')
-      await abandonDevice(sessionVault, credentials)
+      await abandonDevice(vaultOf(config), credentials)
     }
-    await forgetAccount(credentials, false)
+    await forgetAccount(config, credentials, false)
     if (!isOnly) return null
     signInAgain(config, credentials)
     return 'redirected'
@@ -780,10 +784,10 @@ async function signInWith(
       deviceName: deviceDisplayName(navigator.userAgent)
     })
     saveDeviceId(localStorage, credentials)
-    await storePersistentSession(sessionVault, credentials)
+    await storePersistentSession(vaultOf(config), credentials)
     if (isEmbedded()) return await startAccounts(config, [credentials], null)
-    const { accounts } = await readPersistentSessions(sessionVault)
-    const others = await validOthers(accounts, credentials.userId)
+    const { accounts } = await readPersistentSessions(vaultOf(config))
+    const others = await validOthers(config, accounts, credentials.userId)
     return await startAccounts(
       config,
       [...others, credentials],
@@ -795,6 +799,7 @@ async function signInWith(
 }
 
 async function validOthers(
+  config: AppConfig,
   accounts: readonly MatrixCredentials[],
   except: string
 ): Promise<MatrixCredentials[]> {
@@ -810,7 +815,7 @@ async function validOthers(
   )
   for (const [index, account] of others.entries()) {
     if (checked[index]) continue
-    await forgetPersistentSession(sessionVault, account.userId)
+    await forgetPersistentSession(vaultOf(config), account.userId)
   }
   return checked.filter(account => account !== null)
 }
@@ -841,7 +846,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       return signInWith(config, url, userId)
     }
     const stored = await readPersistentSessions(
-      sessionVault,
+      vaultOf(config),
       config.homeserverUrl
     )
     const candidates = isEmbedded()
@@ -851,7 +856,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
           config.homeserverUrl
         )
       : stored.accounts
-    const valid = await validOthers(candidates, '')
+    const valid = await validOthers(config, candidates, '')
     const named = url.searchParams.get('account')
     if (named !== null) {
       url.searchParams.delete('account')
@@ -909,7 +914,7 @@ async function addAccount(
   ) {
     return refuse('account_mismatch')
   }
-  const { accounts: stored } = await readPersistentSessions(sessionVault)
+  const { accounts: stored } = await readPersistentSessions(vaultOf(config))
   if (
     stored.filter(account => account.userId !== credentials.userId).length >=
     MAX_ACCOUNTS
@@ -929,7 +934,7 @@ async function addAccount(
     }
     const joined = await startAccount(config, live, current)
     if (typeof joined === 'string') throw new Error(startFailure(joined))
-    await saveActiveSession(sessionVault, joined.userId)
+    await saveActiveSession(vaultOf(config), joined.userId)
     return joined
   }
   let started: ReadyAccount | NotStarted
@@ -943,8 +948,8 @@ async function addAccount(
     await signOutCredentials(credentials).catch(() => undefined)
     throw new Error(startFailure(started))
   }
-  await storePersistentSession(sessionVault, credentials)
-  await saveActiveSession(sessionVault, started.userId)
+  await storePersistentSession(vaultOf(config), credentials)
+  await saveActiveSession(vaultOf(config), started.userId)
   return started
 }
 
@@ -954,13 +959,13 @@ async function addSupervisedAccount(
   current: readonly ReadyAccount[]
 ): Promise<ReadyAccount> {
   const credentials: MatrixCredentials = { ...fields, isSupervised: true }
-  await storePersistentSession(sessionVault, credentials)
+  await storePersistentSession(vaultOf(config), credentials)
   try {
     const started = await startAccount(config, credentials, current)
     if (typeof started !== 'string') return started
     throw new Error(startFailure(started))
   } catch (error) {
-    await forgetPersistentSession(sessionVault, credentials.userId)
+    await forgetPersistentSession(vaultOf(config), credentials.userId)
     throw error
   }
 }
@@ -1053,10 +1058,10 @@ export function SessionProvider({
           redirectToSso(config)
           return
         }
-        const signInWithWindow = isTeamsTab()
-          ? signInWithTeams
-          : signInWithPopup
-        signInWithWindow(ssoLoginUrl(config))
+        const answer = isTeamsTab()
+          ? signInWithTeams(config, ssoLoginUrl(config))
+          : signInWithPopup(ssoLoginUrl(config))
+        answer
           .then(callback => {
             setState({ status: 'loading', homeserverUrl: config.homeserverUrl })
             return signInWith(config, callback, null)
@@ -1074,28 +1079,28 @@ export function SessionProvider({
           account => account.userId === ready?.activeUserId
         )
         if (!active) return
-        await endAccount(active)
+        await endAccount(config, active)
         if (accounts.length > 1) {
           window.history.replaceState(null, '', '/')
           dropAccount(active.userId, 'signed-out')
           const next = accounts.find(
             account => account.userId !== active.userId
           )
-          if (next) await saveActiveSession(sessionVault, next.userId)
+          if (next) await saveActiveSession(vaultOf(config), next.userId)
           return
         }
         await signedOutLast(active)
       },
       signOutAll: async () => {
         for (const account of accounts) {
-          await endAccount(account)
+          await endAccount(config, account)
         }
         await signedOutLast({ homeserverUrl: '', userId: '' })
       },
       switchAccount: (userId, path = '/') => {
         if (!accounts.some(account => account.userId === userId)) return
         leaveCallsOfOthers(accounts, userId)
-        void saveActiveSession(sessionVault, userId)
+        void saveActiveSession(vaultOf(config), userId)
         window.history.pushState(null, '', path)
         setState(current => {
           const now = readyState(current)
@@ -1165,7 +1170,7 @@ export function SessionProvider({
       removeSupervisedAccount: async userId => {
         const bot = accounts.find(account => account.userId === userId)
         if (!bot?.isSupervised) return
-        await endAccount(bot)
+        await endAccount(config, bot)
         dropAccount(userId, 'signed-out')
       },
       signInTwakeSso: async () => {

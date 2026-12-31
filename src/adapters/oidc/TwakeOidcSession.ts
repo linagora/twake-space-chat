@@ -11,7 +11,8 @@ import {
   type AuthConfig
 } from '@linagora/twake-oidc'
 
-import { expected, ignoreExpected } from '@/domain/expected'
+import { expected } from '@/domain/expected'
+import { readJwtClaims } from '@/domain/jwtClaims'
 
 export interface TwakeOidcSession {
   getAuthorizationHeader: () => Promise<string | null>
@@ -33,15 +34,8 @@ export interface TwakeOidcSession {
 const EXPIRY_MARGIN_MS = 60_000
 
 function expiresAt(jwt: string): number {
-  try {
-    const payload = jwt.split('.')[1] ?? ''
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
-    const { exp } = JSON.parse(json) as { exp?: unknown }
-    return typeof exp === 'number' ? exp * 1000 : 0
-  } catch (error) {
-    ignoreExpected(error, 'not a JWT, read as expired')
-    return 0
-  }
+  const { exp } = readJwtClaims(jwt)
+  return typeof exp === 'number' ? exp * 1000 : 0
 }
 
 export function createTwakeOidcSession(

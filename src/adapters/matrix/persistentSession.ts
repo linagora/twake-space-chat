@@ -265,6 +265,20 @@ export async function forgetStoreKey(
   await vault.delete(storeKeyId(device)).catch(() => undefined)
 }
 
+// The people who share a browser keep one list of accounts each
+export function scopedSessionVault(
+  vault: SessionVault,
+  scope: string
+): SessionVault {
+  const keyOfScope = (key: string): string =>
+    key === ACCOUNTS_ID ? `${ACCOUNTS_ID}:${scope}` : key
+  return {
+    get: key => vault.get(keyOfScope(key)),
+    set: (key, value) => vault.set(keyOfScope(key), value),
+    delete: key => vault.delete(keyOfScope(key))
+  }
+}
+
 const DB_NAME = 'twake-chat-session'
 const STORE = 'session'
 

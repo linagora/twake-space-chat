@@ -28,6 +28,7 @@ const HOMESERVER_SSO = 'https://hs.test/_matrix/client/v3/login/sso/redirect'
 const TWAKE_SSO = 'https://sso.test/oauth2/authorize?state=teams-1'
 const CONFIG = {
   homeserverUrl: 'https://hs.test',
+  homeserverServiceUrl: null,
   sso: { url: 'https://sso.test/', clientId: 'chat' }
 } as AppConfig
 
@@ -132,6 +133,68 @@ describe('the start page of the window Teams opens', () => {
   })
 })
 
+describe('the start page where no setting names the homeserver', () => {
+  const STORE = { ...CONFIG, homeserverServiceUrl: 'https://teams.test' }
+  const WITH_CODE = '/embed/teams-start?state=teams-1&code=c'
+  const realFetch = global.fetch
+  const fetchMock = jest.fn<
+    ReturnType<typeof fetch>,
+    Parameters<typeof fetch>
+  >()
+
+  beforeEach(() => {
+    global.fetch = fetchMock
+    jest.mocked(loadConfig).mockResolvedValue(STORE)
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('goes to the homeserver the service gives for the code of the tab', async () => {
+    fetchMock.mockResolvedValue({
+      status: 200,
+      json: () => Promise.resolve({ base_url: 'https://matrix.acme.example' })
+    } as Response)
+
+    expect(await show(WITH_CODE)).toBe(true)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://teams.test/homeserver')
+    const shown = new URL(jest.mocked(replacePage).mock.calls[0]?.[0] ?? '')
+    expect(shown.origin + shown.pathname).toBe(
+      'https://matrix.acme.example/_matrix/client/v3/login/sso/redirect'
+    )
+    expect(shown.searchParams.get('redirectUrl')).toBe(
+      `${window.location.origin}/embed/teams-callback?state=teams-1`
+    )
+  })
+
+  it('tells the tab that the code has expired', async () => {
+    fetchMock.mockResolvedValue({ status: 401 } as Response)
+
+    expect(await show(WITH_CODE)).toBe(true)
+    expect(host.refuseSignIn).toHaveBeenCalledWith('teams_homeserver_401')
+    expect(replacePage).not.toHaveBeenCalled()
+  })
+
+  it('goes to no homeserver by its address, but still to the Twake SSO', async () => {
+    expect(await show(startPage(HOMESERVER_SSO))).toBe(true)
+    expect(host.refuseSignIn).toHaveBeenCalledWith('sign-in-rejected')
+    expect(replacePage).not.toHaveBeenCalled()
+
+    expect(await show(startPage(TWAKE_SSO))).toBe(true)
+    expect(replacePage).toHaveBeenCalledWith(TWAKE_SSO)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('takes no code where the settings name the homeserver', async () => {
+    jest.mocked(loadConfig).mockResolvedValue(CONFIG)
+
+    expect(await show(WITH_CODE)).toBe(true)
+    expect(host.refuseSignIn).toHaveBeenCalledWith('sign-in-rejected')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
 describe('the callback page of the window Teams opens', () => {
   it.each([
     '/embed/teams-callback?state=teams-1&loginToken=t',
@@ -185,14 +248,14 @@ describe('the sign-in of the tab', () => {
   it('goes through the window and comes back with the login token', async () => {
     answerWith(redirect => `${redirect.href}&loginToken=mine`)
 
-    const callback = await signInWithTeams(ssoLoginUrl)
+    const callback = await signInWithTeams(CONFIG, ssoLoginUrl)
     expect(callback.pathname).toBe('/embed/teams-callback')
     expect(callback.searchParams.get('loginToken')).toBe('mine')
   })
 
   it('opens the window on a start page that goes to the sign-in page', async () => {
     host.openSignInWindow.mockRejectedValue(new Error('CancelledByUser'))
-    await expect(signInWithTeams(ssoLoginUrl)).rejects.toThrow()
+    await expect(signInWithTeams(CONFIG, ssoLoginUrl)).rejects.toThrow()
 
     const { origin, pathname, search } = new URL(
       host.openSignInWindow.mock.calls[0]?.[0] ?? ''
@@ -209,7 +272,7 @@ describe('the sign-in of the tab', () => {
       redirect => `${redirect.origin}${redirect.pathname}?state=teams-other`
     )
 
-    await expect(signInWithTeams(ssoLoginUrl)).rejects.toThrow(
+    await expect(signInWithTeams(CONFIG, ssoLoginUrl)).rejects.toThrow(
       'sign-in-rejected'
     )
   })

@@ -51,7 +51,15 @@
     "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục.",
     "rejected": "Liên kết đăng nhập này không được yêu cầu trong thẻ này. Hãy đăng nhập lại.",
     "teamsAppRefused": "Ứng dụng Teams này không được phép trên máy chủ Twake Chat này. Hãy nhờ quản trị viên thêm mã ứng dụng vào TEAMS_APP_IDS: %{appId}",
-    "teamsAppUnnamed": "Ứng dụng Teams này không được phép trên máy chủ Twake Chat này: Teams không cung cấp mã của ứng dụng. Hãy nhờ quản trị viên kiểm tra TEAMS_APP_IDS."
+    "teamsAppUnnamed": "Ứng dụng Teams này không được phép trên máy chủ Twake Chat này: Teams không cung cấp mã của ứng dụng. Hãy nhờ quản trị viên kiểm tra TEAMS_APP_IDS.",
+    "contact": "Liên hệ với chúng tôi trên %{site}"
+  },
+  "teamsTenant": {
+    "notConnected": "Tổ chức của bạn chưa được kết nối với Twake Chat",
+    "notConnectedText": "Quản trị viên Microsoft 365 của bạn có thể yêu cầu LINAGORA, nhà phát hành Twake Chat, kết nối tổ chức.",
+    "notConfirmed": "Teams chưa cho biết bạn thuộc tổ chức nào",
+    "notConfirmedText": "Để biết điều này, Twake Chat cần sự cho phép của bạn hoặc của quản trị viên. Hãy kiểm tra lại và chấp nhận yêu cầu mà Teams hiển thị.",
+    "checkAgain": "Kiểm tra lại"
   },
   "rooms": {
     "browsePublic": {

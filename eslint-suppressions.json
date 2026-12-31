@@ -268,7 +268,7 @@
   },
   "src/adapters/meet/MeetActions.ts": {
     "no-restricted-syntax": {
-      "count": 2
+      "count": 1
     }
   },
   "src/adapters/proxy/TwakeProxyGifs.ts": {

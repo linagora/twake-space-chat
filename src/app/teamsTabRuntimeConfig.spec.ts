@@ -18,12 +18,16 @@ const APPS = {
   TWAKE_CALENDAR_URL: 'https://calendar.twake.test'
 }
 
-function start(env: Record<string, string>): {
+function start(
+  env: Record<string, string>,
+  configJson = '{}'
+): {
   envJs: string
   policies: Record<Page, string>
 } {
   const dir = mkdtempSync(join(tmpdir(), 'twake-env-'))
   try {
+    writeFileSync(join(dir, 'config.json'), configJson)
     const script = readFileSync(join(root, 'docker/40-twake-env.sh'), 'utf8')
       .replaceAll('/tmp/', `${dir}/`)
       .replaceAll('/usr/share/nginx/html', dir)
@@ -86,6 +90,31 @@ describe('the tab of Microsoft Teams at the start of the container (D967)', () =
 
     PAGES.forEach(page => {
       expect(rest(on[page])).toBe(rest(off[page]))
+    })
+  })
+
+  it('shows the images of any homeserver only when no setting names one (D968)', () => {
+    const service = {
+      TEAMS_TAB_ENABLED: 'true',
+      TEAMS_NOTIFICATION_SERVICE_URL: 'https://teams.twake.test'
+    }
+    const everyTenant = start(service)
+    PAGES.forEach(page => {
+      expect(everyTenant.policies[page]).toMatch(/img-src [^;]*data: https: /)
+      expect(everyTenant.policies[page]).toMatch(/media-src [^;]*blob: https:;/)
+    })
+    expect(everyTenant.envJs).not.toContain('HOMESERVER_ORIGIN')
+
+    const hs = 'https://hs.test'
+    ;[
+      start({ ...service, HOMESERVER_URL: hs }),
+      start(service, `{ "homeserver": "${hs}/" }`)
+    ].forEach(({ envJs, policies }) => {
+      PAGES.forEach(page => {
+        expect(policies[page]).not.toMatch(/(img|media)-src [^;]*https:[ ;]/)
+        expect(policies[page]).toContain(`media-src 'self' blob: ${hs};`)
+      })
+      expect(envJs).toContain(`window.HOMESERVER_ORIGIN = "${hs}"`)
     })
   })
 

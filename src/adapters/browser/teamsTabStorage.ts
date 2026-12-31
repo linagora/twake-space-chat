@@ -18,10 +18,24 @@ export function isMarkedTeamsTab(): boolean {
   }
 }
 
-export function teamsPusherKey(accountKey: string): string {
-  return STORAGE_KEYS.teamsPusher + accountKey
+export function readTenantHomeserver(teamsAccount: string): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.teamsHomeserver + teamsAccount)
+  } catch (error) {
+    ignoreExpected(error, 'blocked storage reads as no homeserver')
+    return null
+  }
 }
 
-export function clearTeamsPusher(accountKey: string): void {
-  localStorage.removeItem(teamsPusherKey(accountKey))
+export function keepTenantHomeserver(
+  teamsAccount: string,
+  homeserverUrl: string | null
+): void {
+  const key = STORAGE_KEYS.teamsHomeserver + teamsAccount
+  try {
+    if (homeserverUrl === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, homeserverUrl)
+  } catch (error) {
+    ignoreExpected(error, 'without storage every start needs the service')
+  }
 }

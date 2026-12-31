@@ -1,15 +1,14 @@
 import { type KeptTeamsPusher } from '@/application/ports/TeamsPairing'
 import { ignoreExpected } from '@/domain/expected'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { isRecord, readText } from '@/domain/json'
 import { type TeamsPusherKey } from '@/domain/teamsPusher'
-
-import { teamsPusherKey } from './teamsTabStorage'
 
 export class StorageTeamsPusher implements KeptTeamsPusher {
   readonly #key: string
 
   constructor(accountKey: string) {
-    this.#key = teamsPusherKey(accountKey)
+    this.#key = STORAGE_KEYS.teamsPusher + accountKey
   }
 
   read(): TeamsPusherKey | null {
@@ -33,5 +32,9 @@ export class StorageTeamsPusher implements KeptTeamsPusher {
     } catch (error) {
       ignoreExpected(error, 'without storage the next start pairs again')
     }
+  }
+
+  clear(): void {
+    localStorage.removeItem(this.#key)
   }
 }
