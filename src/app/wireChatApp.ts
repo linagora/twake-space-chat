@@ -16,6 +16,7 @@ import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { stackFetch } from '@/adapters/drive/stackFetch'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
 import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
+import { HttpLastRequests } from '@/adapters/matrix/HttpLastRequests'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -121,6 +122,7 @@ export function wireChatApp(
     accountPrefs: matrix.accountPrefs,
     roomList: matrix.roomList,
     roomManagement: matrix.roomManagement,
+    lastRequests: new HttpLastRequests(credentials),
     encryption: matrix.encryption,
     verification: matrix.verification,
     analytics: analyticsUrl

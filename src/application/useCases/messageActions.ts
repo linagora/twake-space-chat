@@ -4,6 +4,7 @@ import {
   type RoomRequestError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type LastRequests } from '@/application/ports/LastRequests'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type Mention } from '@/domain/mention'
 import { bareEmoji, type Reaction } from '@/domain/message'
@@ -88,23 +89,33 @@ export type DeleteMessage = (
   roomId: string,
   messageId: string,
   input: InputMethod,
-  options?: { own?: boolean; reason?: string }
+  options?: { own?: boolean; reason?: string; isPageClosing?: boolean }
 ) => Promise<Result<RoomRequestError>>
 
 export function makeDeleteMessage(deps: {
   messageSender: Pick<MessageSender, 'saveRedaction'>
+  lastRequests?: Pick<LastRequests, 'saveRedaction'>
   analytics: Analytics
 }): DeleteMessage {
-  const { messageSender, analytics } = deps
+  const { messageSender, lastRequests = messageSender, analytics } = deps
 
-  return (roomId, messageId, input, { own = true, reason } = {}) =>
-    tracked(
+  return (
+    roomId,
+    messageId,
+    input,
+    { own = true, reason, isPageClosing = false } = {}
+  ) => {
+    // Only the worker knows the id of a message that is still being sent
+    const isSent = messageId.startsWith('$')
+    const sender = isPageClosing && isSent ? lastRequests : messageSender
+    return tracked(
       analytics,
       { name: 'message_deleted', roomId, own, input },
-      () => messageSender.saveRedaction(roomId, messageId, reason),
+      () => sender.saveRedaction(roomId, messageId, reason),
       errorCode => ({ name: 'message_delete_failed', roomId, errorCode }),
       () => ({ name: 'message_delete_succeeded', roomId })
     )
+  }
 }
 
 export type ToggleReaction = (

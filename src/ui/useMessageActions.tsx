@@ -732,10 +732,14 @@ export function useMessageActions(
     if (target) {
       const neighbour = neighbourOfMessage(target.id)
       reportFailure(
-        await undoable(t, t('undo.deleteMessages', { smart_count: 1 }), () =>
-          app.messages.deleteMessage(roomId, target.id, 'pointer', {
-            own: target.isOwn
-          })
+        await undoable(
+          t,
+          t('undo.deleteMessages', { smart_count: 1 }),
+          isPageClosing =>
+            app.messages.deleteMessage(roomId, target.id, 'pointer', {
+              own: target.isOwn,
+              isPageClosing
+            })
         )
       )
       neighbour?.focus()

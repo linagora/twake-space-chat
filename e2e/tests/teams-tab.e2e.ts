@@ -310,6 +310,40 @@ test('a deletion that can still be undone is done when the person signs out from
   expect(await bobReads(roomId)).not.toContain(`from Teams ${stamp}`)
 })
 
+test('a deletion that can still be undone is done when Teams takes the tab away', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Teams ${stamp}`, `from Teams ${stamp}`)
+  await signIn({ app, browser, screen })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await deployInTeams(
+    { browser },
+    {
+      settings: { HOMESERVER_URL: HOMESERVER },
+      page: teamsPage({ context: { subEntityId: roomId } })
+    }
+  )
+
+  await app.open(TEAMS_PAGE)
+  const tab = browser.frameLocator('iframe[title="Twake Chat"]')
+  await expect(tab.getByTestId('timeline')).toContainText(
+    `from Teams ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await deleteMessage(tab)
+  // Teams on the web removes the frame of an app that is left
+  await browser.evaluate(() => {
+    document.querySelector('iframe')?.remove()
+  })
+
+  await expect
+    .poll(() => bobReads(roomId), { timeout: 5_000 })
+    .not.toContain(`from Teams ${stamp}`)
+})
+
 test('a tab that a notification opens reads its chat, under its name and never its id', async ({
   app,
   browser,

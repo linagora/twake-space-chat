@@ -283,8 +283,11 @@ export function RoomRowMenu({
         }}
         onConfirm={() => {
           setIsLeaving(false)
-          void undoable(t, t('undo.leave', { name: entry.room.name }), () =>
-            app.rooms.leaveRoom(entry.room.id, 'pointer')
+          void undoable(
+            t,
+            t('undo.leave', { name: entry.room.name }),
+            isPageClosing =>
+              app.rooms.leaveRoom(entry.room.id, 'pointer', { isPageClosing })
           ).then(result => {
             if (result.ok) onLeft()
             else showActionFailed(t, result.error)

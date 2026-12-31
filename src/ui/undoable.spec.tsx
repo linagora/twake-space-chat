@@ -27,20 +27,35 @@ const REFUSED: Result<string> = { ok: false, error: 'M_FORBIDDEN' }
 
 interface Sent {
   sent: string[]
-  send: (what: string, result?: Result<string>) => () => Promise<Result<string>>
+  byPage: string[]
+  send: (
+    what: string,
+    result?: Result<string>
+  ) => (isPageClosing: boolean) => Promise<Result<string>>
 }
 
 function makeSent(): Sent {
   const sent: string[] = []
+  const byPage: string[] = []
   return {
     sent,
+    byPage,
     send:
       (what, result = { ok: true }) =>
-      () => {
+      isPageClosing => {
         sent.push(what)
+        if (isPageClosing) byPage.push(what)
         return Promise.resolve(result)
       }
   }
+}
+
+function setVisibility(state: DocumentVisibilityState): void {
+  Object.defineProperty(document, 'visibilityState', {
+    value: state,
+    configurable: true
+  })
+  document.dispatchEvent(new Event('visibilitychange'))
 }
 
 async function pass(ms: number): Promise<void> {
@@ -65,7 +80,8 @@ describe('an action the homeserver cannot give back', () => {
   })
 
   afterEach(async () => {
-    await act(sendHeld)
+    await act(() => sendHeld())
+    setVisibility('visible')
     jest.useRealTimers()
   })
 
@@ -92,6 +108,7 @@ describe('an action the homeserver cannot give back', () => {
 
     await pass(1)
     expect(actions.sent).toEqual(['message'])
+    expect(actions.byPage).toEqual([])
     expect(screen.queryByText('message will go')).toBe(null)
   })
 
@@ -133,16 +150,36 @@ describe('an action the homeserver cannot give back', () => {
   })
 
   it.each([
-    ['the page goes away', () => window.dispatchEvent(new Event('pagehide'))],
-    ['Teams closes the tab', () => mockFinish?.()]
-  ])('goes when %s', async (_when, leave) => {
+    ['goes away', () => window.dispatchEvent(new Event('pagehide'))],
+    [
+      'is hidden',
+      () => {
+        setVisibility('hidden')
+      }
+    ]
+  ])('is asked by the page itself when it %s', async (_when, leave) => {
+    const actions = makeSent()
+    await hold(actions, 'message')
+    setVisibility('visible')
+    expect(actions.sent).toEqual([])
+
+    await act(async () => {
+      leave()
+      await Promise.resolve()
+    })
+    expect(actions.byPage).toEqual(['message'])
+    expect(actions.sent).toEqual(['message'])
+  })
+
+  it('goes through the worker when Teams waits for the tab it closes', async () => {
     const actions = makeSent()
     await hold(actions, 'message')
 
     await act(async () => {
-      await leave()
+      await mockFinish?.()
     })
     expect(actions.sent).toEqual(['message'])
+    expect(actions.byPage).toEqual([])
   })
 
   it('says when the homeserver refuses it', async () => {

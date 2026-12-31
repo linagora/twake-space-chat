@@ -47,7 +47,11 @@ function wire(
 ): ReturnType<typeof wireChatApp>['app'] {
   const { app } = wireChatApp(
     { ...config, ...appConfig } as AppConfig,
-    { userId: '@a:hs.test', accessToken: 't' } as never,
+    {
+      homeserverUrl: 'https://hs.test',
+      userId: '@a:hs.test',
+      accessToken: 't'
+    } as never,
     {
       consentStore,
       session: { getOpenIdToken: jest.fn() },

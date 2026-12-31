@@ -76,8 +76,11 @@ export function RoomSettings({
           setIsLeaving(false)
         }}
         onConfirm={() => {
-          void undoable(t, t('undo.leave', { name: info.name }), () =>
-            app.rooms.leaveRoom(info.roomId, 'pointer')
+          void undoable(
+            t,
+            t('undo.leave', { name: info.name }),
+            isPageClosing =>
+              app.rooms.leaveRoom(info.roomId, 'pointer', { isPageClosing })
           ).then(result => {
             if (result.ok) void navigate('/')
             else report(result)

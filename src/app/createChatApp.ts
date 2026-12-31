@@ -27,6 +27,7 @@ import { type Encryption } from '@/application/ports/Encryption'
 import { type Forum } from '@/application/ports/Forum'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type IntentFetch } from '@/application/ports/IntentFetch'
+import { type LastRequests } from '@/application/ports/LastRequests'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
@@ -354,6 +355,7 @@ export function createChatApp(deps: {
   accountPrefs: AccountPrefs
   roomList: RoomList
   roomManagement: RoomManagement
+  lastRequests?: LastRequests
   encryption: Encryption
   verification: Verification
   analytics: Analytics
@@ -417,6 +419,7 @@ export function createChatApp(deps: {
     accountPrefs,
     roomList,
     roomManagement,
+    lastRequests,
     encryption,
     verification,
     analytics,
@@ -594,7 +597,7 @@ export function createChatApp(deps: {
       acceptInvites: makeAcceptInvites(manage),
       answerInvite: makeAnswerInvite(manage),
       joinRoom: makeJoinRoom(manage),
-      leaveRoom: makeLeaveRoom(manage),
+      leaveRoom: makeLeaveRoom({ ...manage, lastRequests }),
       fetchArchive: makeFetchArchive(manage),
       forgetRoom: makeForgetRoom(manage),
       reportRoom: makeReportRoom(manage),
@@ -691,7 +694,11 @@ export function createChatApp(deps: {
         analytics
       }),
       editMessage: makeEditMessage({ messageSender, analytics }),
-      deleteMessage: makeDeleteMessage({ messageSender, analytics }),
+      deleteMessage: makeDeleteMessage({
+        messageSender,
+        lastRequests,
+        analytics
+      }),
       moveToThread: makeMoveToThread({ messageSender, analytics }),
       retryMessage: makeRetryMessage({ messageSender, analytics }),
       discardMessage: makeDiscardMessage({ messageSender, analytics }),

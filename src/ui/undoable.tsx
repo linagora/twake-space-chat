@@ -7,13 +7,17 @@ import { type Result } from '@/domain/result'
 import { dismissToasts, showActionFailed, showToast } from './toasts'
 import { type Translate } from './useI18n'
 
-type Action = () => Promise<Result<string>>
+type Action = (isPageClosing: boolean) => Promise<Result<string>>
 
 export const UNDO_MS = 8_000
 const KIND = 'undo'
 const DONE: Result<string> = { ok: true }
 
-const sendOnPageHide = (): void => void sendHeld()
+const sendOnPageHide = (): void => void sendHeld(true)
+// The last event that a phone is sure to give a page
+const sendOnceHidden = (): void => {
+  if (document.visibilityState === 'hidden') sendOnPageHide()
+}
 
 export function showUndo(
   t: Translate,
@@ -49,18 +53,21 @@ function hold(t: Translate, message: string, actions: readonly Action[]): void {
     clearTimeout(timer)
     held.delete(send)
   }
-  const send = async (): Promise<void> => {
+  const send = async (isPageClosing: boolean): Promise<void> => {
     release()
     dismissToasts(KIND)
-    const results = await Promise.all(actions.map(action => action()))
+    const results = await Promise.all(
+      actions.map(action => action(isPageClosing))
+    )
     const failed = results.find(result => !result.ok)
     if (failed) showActionFailed(t, failed.error)
   }
   showUndo(t, message, release)
-  const timer = setTimeout(() => void send(), UNDO_MS)
+  const timer = setTimeout(() => void send(false), UNDO_MS)
   held.add(send)
   window.addEventListener('pagehide', sendOnPageHide)
-  void finishBeforeTeamsCloses(sendHeld)
+  document.addEventListener('visibilitychange', sendOnceHidden)
+  void finishBeforeTeamsCloses(() => sendHeld())
 }
 
 // The Teams Store asks for an undo, and the homeserver gives back neither a
@@ -70,7 +77,7 @@ export async function undoable(
   message: string,
   action: Action
 ): Promise<Result<string>> {
-  if (!isTeamsTab()) return await action()
+  if (!isTeamsTab()) return await action(false)
   hold(t, message, [action])
   return DONE
 }
@@ -80,7 +87,9 @@ export async function undoableAll(
   message: string,
   actions: readonly Action[]
 ): Promise<Result<string>[]> {
-  if (!isTeamsTab()) return await Promise.all(actions.map(action => action()))
+  if (!isTeamsTab()) {
+    return await Promise.all(actions.map(action => action(false)))
+  }
   hold(t, message, actions)
   return actions.map(() => DONE)
 }

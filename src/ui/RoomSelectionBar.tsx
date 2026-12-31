@@ -51,7 +51,7 @@ export function RoomSelectionBar({
 
   const run = (
     action: BulkAction,
-    each: (roomId: string) => Promise<Result<string>>
+    each: (roomId: string, isPageClosing?: boolean) => Promise<Result<string>>
   ): void => {
     app.tracking.trackUiAction({
       name: 'room_list_bulk_action',
@@ -64,9 +64,9 @@ export function RoomSelectionBar({
         ? undoableAll(
             t,
             t('undo.leaveMany', { smart_count: count }),
-            roomIds.map(id => () => each(id))
+            roomIds.map(id => isPageClosing => each(id, isPageClosing))
           )
-        : Promise.all(roomIds.map(each))
+        : Promise.all(roomIds.map(id => each(id)))
     void sent.then(results => {
       const failed = results.find(result => !result.ok)
       if (failed) showActionFailed(t, failed.error)
@@ -171,7 +171,9 @@ export function RoomSelectionBar({
           setIsLeaving(false)
         }}
         onConfirm={() => {
-          run('leave', id => app.rooms.leaveRoom(id, 'pointer'))
+          run('leave', (id, isPageClosing) =>
+            app.rooms.leaveRoom(id, 'pointer', { isPageClosing })
+          )
         }}
       />
     </>

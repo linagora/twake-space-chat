@@ -269,8 +269,8 @@ export function RoomHeaderMenu({
           setDialog(null)
         }}
         onConfirm={() => {
-          void undoable(t, t('undo.leave', { name }), () =>
-            app.rooms.leaveRoom(roomId, 'pointer')
+          void undoable(t, t('undo.leave', { name }), isPageClosing =>
+            app.rooms.leaveRoom(roomId, 'pointer', { isPageClosing })
           ).then(result => settle(result, () => void navigate('/'), fail))
         }}
       />

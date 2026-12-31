@@ -135,7 +135,8 @@ describe('the toasts of the « … » of a row', () => {
     await wait(60_000)
     expect(mockRooms.leaveRoom).toHaveBeenCalledWith(
       '!row:localhost',
-      'pointer'
+      'pointer',
+      { isPageClosing: false }
     )
     mockIsTeamsTab = false
   })

@@ -125,9 +125,10 @@ async function removeSelected(ctx: Context): Promise<void> {
     t,
     t('undo.deleteMessages', { smart_count: deletable.length }),
     deletable.map(
-      message => () =>
+      message => isPageClosing =>
         app.messages.deleteMessage(roomId, message.id, 'pointer', {
-          own: message.isOwn
+          own: message.isOwn,
+          isPageClosing
         })
     )
   )
