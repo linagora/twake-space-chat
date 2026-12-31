@@ -1,4 +1,4 @@
-import { memo, type ReactElement } from 'react'
+import { memo, useDeferredValue, type ReactElement } from 'react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type CallView } from '@/application/useCases/calls'
@@ -9,6 +9,7 @@ import {
 } from '@/domain/readState'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { RoomRowPlace } from '@/ds/RoomRow/RoomRowAtRest'
 
 import { DeferredAvatar } from './DeferredAvatar'
 import { RoomRowMenu } from './RoomRowMenu'
@@ -54,26 +55,7 @@ function spaceAvatar(
   )
 }
 
-export const RoomListRow = memo(function RoomListRow({
-  entry,
-  depth,
-  isDense,
-  query,
-  time,
-  clock,
-  detail,
-  draft,
-  isSelected,
-  isChecked,
-  isAssistant = false,
-  isOpen,
-  roomCount,
-  canCreateIn = false,
-  voice,
-  actions,
-  testId = 'room-row',
-  hasMenu = true
-}: {
+interface RoomListRowProps {
   entry: RoomListEntry
   depth: number
   isDense: boolean
@@ -92,7 +74,46 @@ export const RoomListRow = memo(function RoomListRow({
   actions: RoomListRowActions
   testId?: string
   hasMenu?: boolean
-}): ReactElement {
+}
+
+// The rows far down a list come in a second render, which React interrupts for
+// any input. Until then each keeps its place, at the height the browser counts
+// for a row it has not drawn (D533).
+export const RoomListRow = memo(function RoomListRow({
+  isFar = false,
+  ...props
+}: RoomListRowProps & { isFar?: boolean }): ReactElement {
+  const isDrawn = useDeferredValue(true, !isFar)
+  if (isDrawn) return <DrawnRow {...props} />
+  return (
+    <RoomRowPlace
+      depth={props.depth}
+      isDense={props.isDense}
+      selectId={props.entry.room.id}
+    />
+  )
+})
+
+function DrawnRow({
+  entry,
+  depth,
+  isDense,
+  query,
+  time,
+  clock,
+  detail,
+  draft,
+  isSelected,
+  isChecked,
+  isAssistant = false,
+  isOpen,
+  roomCount,
+  canCreateIn = false,
+  voice,
+  actions,
+  testId = 'room-row',
+  hasMenu = true
+}: RoomListRowProps): ReactElement {
   const { t, lang } = useI18n()
   const { room } = entry
   const id = room.id
@@ -228,4 +249,4 @@ export const RoomListRow = memo(function RoomListRow({
       }}
     />
   )
-})
+}

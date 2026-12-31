@@ -113,6 +113,9 @@ export const roomAvatarSize = (depth: number, isDense: boolean): number => {
   return depth > 0 ? sizes.child : sizes.top
 }
 
+export const roomRowHeight = (depth: number, isDense: boolean): number =>
+  depth > 0 || isDense ? 44 : 56
+
 const BADGE_TONES = {
   muted: {
     color: 'text.primary',
@@ -715,7 +718,7 @@ export function RoomRow({
         listStyle: 'none',
         position: 'relative',
         px: '8px',
-        ...skipOffScreen(depth > 0 || isDense ? 44 : 56),
+        ...skipOffScreen(roomRowHeight(depth, isDense)),
         ...(depth === 0 &&
           !isDense && {
             'li + &::before': {
