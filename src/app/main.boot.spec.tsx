@@ -34,6 +34,7 @@ jest.mock('./teamsTab', () => ({
   startTeamsTab: () => Promise.resolve(),
   findHostLanguage: () => 'en',
   isTeamsTab: () => mockTeamsPage === 'tab',
+  isHosted: () => mockTeamsPage === 'tab',
   relayTeamsWindow: () => Promise.resolve(mockTeamsPage === 'sign-in window'),
   stayAboveTeamsKeyboard: () => {
     mockKeyboardWatches += 1
@@ -41,7 +42,12 @@ jest.mock('./teamsTab', () => ({
   },
   withTeamsTenant: (config: object) => Promise.resolve(config)
 }))
+let mockEarlyLoads: string[] = []
+jest.mock('@/adapters/browser/workerFiles', () => ({
+  fetchWorkerFiles: () => mockEarlyLoads.push('worker files')
+}))
 jest.mock('./session', () => ({
+  CALLBACK_PATH: '/callback',
   SessionProvider: ({ children }: { children: React.ReactNode }) => children
 }))
 jest.mock('@/ui/App', () => ({
@@ -148,6 +154,9 @@ beforeEach(() => {
   mockSpaceLinks = 0
   mockKeyboardWatches = 0
   mockTeamsPage = null
+  mockEarlyLoads = []
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
   document.body.innerHTML = '<div id="root"></div>'
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -186,6 +195,54 @@ describe('main.tsx, the Sentry chunk (#1365, updates D530)', () => {
     config.answer({})
     await act(() => started)
     expect(screen.getByText('The app started')).toBeTruthy()
+  })
+})
+
+describe('main.tsx, what a start of the session will load', () => {
+  const EARLY = ['worker files']
+
+  it.each([
+    [
+      'an account known on this device',
+      (): void => {
+        localStorage.setItem('twake-chat.matrix.device-id:@me:hs.test', 'DEV')
+      }
+    ],
+    [
+      'the return from the sign-in',
+      (): void => {
+        window.history.replaceState(null, '', '/callback?loginToken=t')
+      }
+    ],
+    [
+      'the tab of Teams, which signs in by itself',
+      (): void => {
+        mockTeamsPage = 'tab'
+      }
+    ]
+  ])('is asked for before /config.json answers: %s', async (_what, arrive) => {
+    arrive()
+    const config = serveConfig()
+
+    const started = startPage()
+    await flush()
+
+    expect(config.count()).toBe(1)
+    expect(mockEarlyLoads).toEqual(EARLY)
+    config.answer({})
+    await act(() => started)
+  })
+
+  it('costs nothing to a page where nobody signed in', async () => {
+    localStorage.setItem('twake-chat.display', '{}')
+    const config = serveConfig()
+
+    const started = startPage()
+    await flush()
+    config.answer({})
+    await act(() => started)
+
+    expect(mockEarlyLoads).toEqual([])
   })
 })
 

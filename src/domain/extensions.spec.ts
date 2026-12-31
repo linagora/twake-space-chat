@@ -73,6 +73,7 @@ describe('the registry of extensions', () => {
       teamsHomeserver: 'twake-chat.teams-homeserver:',
       notifications: 'twake-chat.notifications',
       notificationPromptSnoozed: 'twake-chat.notification-prompt-snoozed',
+      workerFiles: 'twake-chat.worker-files',
       openRoom: 'twake-chat.open-room',
       closeCall: 'twake-chat.close-call',
       mediaToken: 'twake-chat.media-token',

@@ -49,6 +49,27 @@ request for the files of the app, 80 ms per request to Synapse, HTTP/1.1,
 | Sign-in form, signed out | 1 392 ms (1 354–1 514) | 1 250 ms (1 192–1 274) |
 | First room | 4 887 ms (4 734–5 136) | 4 148 ms (4 092–4 246) |
 
+## What a session starts with
+
+The shared worker loads its chunks one after the other (`importScripts`), and
+the crypto wasm last, once the homeserver has answered `whoami`: on a cold load
+at 10 Mbit/s the link stayed mostly idle for half a second before its largest
+file. The build now lists these files in `index.html`
+(`<meta name="twake-chat:worker-files">`, `rsbuild.config.ts`), and a page about
+to start an account (a device kept from a sign-in, the return from the SSO, a
+frame) fetches them together into the HTTP cache as soon as its own scripts
+have run (`adapters/browser/workerFiles.ts`), once per build: a reload has them
+in the cache. The sign-in page fetches none of them. The image of the splash is
+preloaded, or it would wait behind them.
+
+Same bench as above, 8 alternated cold loads:
+
+| | Before | After |
+| --- | --- | --- |
+| First paint | 812 ms (792–868) | 772 ms (752–860) |
+| Session ready | 3 185 ms (3 132–3 264) | 2 596 ms (2 567–2 699) |
+| First room | 4 325 ms (4 145–4 481) | 3 704 ms (3 563–4 317) |
+
 ## Memory of the media
 
 A video is not downloaded when it is shown: the message holds its still (the

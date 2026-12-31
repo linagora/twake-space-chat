@@ -120,7 +120,7 @@ export type { LoginChoices } from '@/adapters/matrix/discoverHomeserver'
 
 const RETURN_TO_KEY = STORAGE_KEYS.returnTo
 const NO_AUTO_SIGN_IN_KEY = STORAGE_KEYS.noAutoSignIn
-const CALLBACK_PATH = '/callback'
+export const CALLBACK_PATH = '/callback'
 const ADD_ACCOUNT_CALLBACK_PATH = '/accounts/callback'
 const SESSION_ENDED_KEY = STORAGE_KEYS.sessionEnded
 const SIGN_IN_USER_KEY = STORAGE_KEYS.signInUser
