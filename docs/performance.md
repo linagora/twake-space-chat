@@ -313,6 +313,26 @@ presence reads at mount (one screen of rows plus one screen of margin)
 instead of 500; layout and paint of about 30 rows instead of 500. To verify on
 the production image.
 
+Drawing the rows (2026-12-31): the list is one component from the home to a
+room, so the first room opened does not draw it again; the « … » of a row is
+a bare button until the pointer or the focus is on the row; the rows below
+the first screen come in a second render that any input interrupts
+(`RoomListRow isFar`), each keeping its place meanwhile; the look of a row is
+a class written once per theme (`ds/SxClasses`), not an `sx` read at every
+row. Account of 320 rooms, production build, alternated, median of 5 (10 for
+« All »):
+
+| Room list                              | Before | After  |
+| -------------------------------------- | ------ | ------ |
+| First room opened from the home        | 556 ms | 186 ms |
+| Back to « All », first rows painted    | 310 ms | 39 ms  |
+| Back to « All », the 320 rows drawn    | 311 ms | 118 ms |
+| Back to « All », long tasks            | 292 ms | 0 ms   |
+| Reload until 320 rows, long tasks      | 570 ms | 214 ms |
+| Reload until 320 rows, JavaScript      | 812 ms | 569 ms |
+
+A switch between two rooms already seen did not change beyond the noise.
+
 ## Every e2e run measures the performance
 
 `e2e/scripts/run.sh [files / options]` (`npm test` in `e2e/`) runs the
