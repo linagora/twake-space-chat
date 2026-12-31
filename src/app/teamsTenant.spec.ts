@@ -98,10 +98,14 @@ describe('the homeserver of the tab', () => {
     expect(fetchTeamsToken).not.toHaveBeenCalled()
   })
 
-  it('is the one of the settings outside Teams', async () => {
+  it('is none outside Teams, where no tenant names one', async () => {
     sessionStorage.clear()
 
-    expect(await withTeamsTenant(CONFIG)).toBe(CONFIG)
+    expect((await withTeamsTenant(CONFIG)).teamsTenant).toEqual({
+      account: null,
+      isServed: false,
+      signInCode: null
+    })
     expect(fetchTeamsToken).not.toHaveBeenCalled()
   })
 

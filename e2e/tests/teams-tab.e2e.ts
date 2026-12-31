@@ -511,6 +511,26 @@ for (const [which, context, answer] of [
   })
 }
 
+test('one address for every tenant: outside Teams, it says where Chat opens and offers no sign-in', async ({
+  app,
+  browser,
+  screen
+}) => {
+  await deployInTeams({ browser }, { page: teamsPage({}) })
+  await browser.route('**/config.json', route =>
+    route.fulfill({ status: 200, json: { support_url: SUPPORT } })
+  )
+
+  await app.open('/')
+
+  await expect(screen.getByTestId('teams-tenant')).toContainText(
+    'only works in Microsoft Teams',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('login')).toHaveCount(0)
+  await expectNoAxeViolations(browser)
+})
+
 test('one address for every tenant: the tab says that the organization is not connected, then signs in at its homeserver', async ({
   app,
   browser

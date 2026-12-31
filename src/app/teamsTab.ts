@@ -2,6 +2,7 @@ import {
   markTeamsTab,
   readTeamsTabMark
 } from '@/adapters/browser/teamsTabStorage'
+import { type TeamsTenant } from '@/domain/teamsTenant'
 
 import { type AppConfig, isTeamsTabEnabled } from './config'
 import { withTimeout } from './deadWorker'
@@ -12,6 +13,13 @@ import type * as TeamsPairing from './teamsPairing'
 const MARKER = 'teams'
 export const TEAMS_STATE_PREFIX = 'teams-'
 export const TEAMS_TIMEOUT_MS = 5_000
+
+// The address finds a homeserver by the tenant of Teams, so a browser has none
+const OUTSIDE_TEAMS: TeamsTenant = {
+  account: null,
+  isServed: false,
+  signInCode: null
+}
 
 function canBeTeamsTab(): boolean {
   if (!isTeamsTabEnabled(window) || isEmbedded()) return false
@@ -69,7 +77,8 @@ export async function startTeamsTab(): Promise<void> {
 
 export async function withTeamsTenant(config: AppConfig): Promise<AppConfig> {
   const serviceUrl = config.homeserverServiceUrl
-  if (serviceUrl === null || !isTeamsTab()) return config
+  if (serviceUrl === null) return config
+  if (!isTeamsTab()) return { ...config, teamsTenant: OUTSIDE_TEAMS }
   const { findTeamsTenant } = await import('./teamsTenant')
   return await findTeamsTenant(config, serviceUrl)
 }

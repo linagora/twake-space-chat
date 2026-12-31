@@ -4,11 +4,17 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { type AppConfig } from '@/app/config'
 import { I18nProvider } from '@/app/i18n'
 import { reloadPage } from '@/app/reloadPage'
+import { isTeamsTab } from '@/app/teamsTab'
 import { themed } from '@/test/renderWithTheme'
 
 import { TeamsTenantScreen } from './TeamsTenantScreen'
 
 jest.mock('@/app/reloadPage', () => ({ reloadPage: jest.fn() }))
+jest.mock('@/app/teamsTab', () => ({ isTeamsTab: jest.fn() }))
+
+beforeEach(() => {
+  jest.mocked(isTeamsTab).mockReturnValue(true)
+})
 
 function show(
   account: string | null,
@@ -60,6 +66,19 @@ describe('the tab of an organization that is not connected', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
     expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('says outside Teams where Chat opens, with nothing to check again', () => {
+    jest.mocked(isTeamsTab).mockReturnValue(false)
+    show(null)
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'This address only works in Microsoft Teams'
+      })
+    ).toBeTruthy()
+    expect(screen.getByText(/Open Twake Chat from Teams/)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBe(null)
   })
 
   it('has no link where the deployment names no support page', () => {

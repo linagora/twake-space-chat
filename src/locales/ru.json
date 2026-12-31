@@ -59,6 +59,8 @@
   "teamsTenant": {
     "notConnected": "Ваша организация ещё не подключена к Twake Chat",
     "notConnectedText": "Администратор Microsoft 365 вашей организации может запросить подключение у LINAGORA, издателя Twake Chat.",
+    "outsideTeams": "Этот адрес работает только в Microsoft Teams",
+    "outsideTeamsText": "Откройте Twake Chat в Teams или по адресу, который вам дала ваша организация.",
     "notConfirmed": "Teams не сообщил, к какой организации вы относитесь",
     "notConfirmedText": "Чтобы узнать это, Twake Chat нужно ваше разрешение или разрешение администратора. Проверьте ещё раз и примите запрос, который покажет Teams.",
     "checkAgain": "Проверить ещё раз"

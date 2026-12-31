@@ -4224,17 +4224,17 @@ Messages were missing without a word: D611 never asked the server (no room was e
 [The spec](https://github.com/linagora/twake-teams-connect/issues/495): an app of the Teams store opens one address for every tenant, and each tenant has its homeserver.
 
 - **When**: neither `HOMESERVER_URL` nor `config.json` names a homeserver, and `TEAMS_NOTIFICATION_SERVICE_URL` is set. Any other deployment keeps D967.
-- **Homeserver**: the tab gives the service a token of Teams (`POST /homeserver`), and keeps the answer for a start without the service. `SSO_IDP_ID` is left out: the homeserver shows the sign-in it offers.
+- **Homeserver**: the tab gives the service a token of Teams (`POST /homeserver`), and keeps the answer for a start without the service. `SSO_IDP_ID` is left out.
 - **Sign-in window**: it takes the code the service gave the tab, never an address: anyone can open that page with an address of their choice.
-- **Tenant the service does not know**: a screen says that its administrator can ask LINAGORA to connect the organization, with a link to `support_url`. No other homeserver is offered.
+- **Tenant the service does not know**: a screen says that its administrator can ask LINAGORA to connect the organization, with a link to `support_url`. Outside Teams, it says that the address only works in Teams. No other homeserver is offered.
 - **Accounts**: Teams opens every tenant in one storage of the browser, so the list of accounts is kept for each account of Teams (`tid` and `oid` of its token, a name and never a proof), and a tab joins no account that another one starts.
 - **Policy**: the container does not know the homeserver, so `img-src` and `media-src` allow every `https:` origin there, as `connect-src` does (D385).
 - **Matrix spec** (D418): `m.login.sso`, `m.login.token`; no custom field.
-- `src/app/teamsTenant.ts`, `sessionVault.ts`, `src/adapters/teams/HttpTeamsTenants.ts`, `src/ui/TeamsTenantScreen.tsx`.
+- `src/app/teamsTenant.ts`, `sessionVault.ts`.
 
 ## D969. The tab of Teams says that it loads (asked for the Teams store, 2026-12-27; completes D967)
 
-The store refuses a tab silent for two seconds. One second after the tab opens, `public/index.html` shows « Loading Twake Chat… » in the language of the person (`public/starting.js`, under the conditions of `isTeamsTab`), then `SplashLoader` the same words at the same place, without the address of the server. A bundle that does not start says so there. Anywhere else, the start keeps no visible word (D278).
+The store refuses a tab silent for two seconds. One second after the tab opens, `public/index.html` shows « Loading Twake Chat… » in the language of the person (`public/starting.js`, under the conditions of `isTeamsTab`), then `SplashLoader` the same words, without the address of the server. A bundle that does not start says so there. Anywhere else, the start keeps no visible word (D278).
 
 ## D970. The tab follows the rules of the Teams store (asked for the store, 2026-12-27; completes D967, D636)
 
