@@ -49,6 +49,12 @@ jest.mock('@/ui/signedInPanel', () => ({
 jest.mock('@/adapters/browser/workerFiles', () => ({
   fetchWorkerFiles: () => mockEarlyLoads.push('worker files')
 }))
+jest.mock('./sharedSession', () => ({
+  connectSharedSession: () => {
+    mockEarlyLoads.push('worker')
+    return null
+  }
+}))
 jest.mock('./session', () => ({
   CALLBACK_PATH: '/callback',
   SessionProvider: ({ children }: { children: React.ReactNode }) => children
@@ -202,7 +208,7 @@ describe('main.tsx, the Sentry chunk (#1365, updates D530)', () => {
 })
 
 describe('main.tsx, what a start of the session will load', () => {
-  const EARLY = ['signed-in screens', 'worker files']
+  const EARLY = ['signed-in screens', 'worker files', 'worker']
 
   it.each([
     [
@@ -280,6 +286,7 @@ describe('main.tsx, a page Microsoft Teams opened', () => {
     await flush()
 
     expect(config.count()).toBe(0)
+    expect(mockEarlyLoads).toEqual([])
     expect(document.getElementById('root')?.textContent).toBe('')
   })
 })

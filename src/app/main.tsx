@@ -34,6 +34,7 @@ import { isEmbedded, isSpaceEmbed, relayEmbedCallback } from './embedSignIn'
 import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { CALLBACK_PATH, SessionProvider } from './session'
+import { connectSharedSession } from './sharedSession'
 import {
   findHostLanguage,
   isHosted,
@@ -58,6 +59,8 @@ if (
 ) {
   preloadSignedIn()
   void fetchWorkerFiles()
+  // The worker loads beside the settings: the accounts wait for both
+  connectSharedSession()
 }
 followSystemByDefault()
 const sentryChunk = readSentry(window)
