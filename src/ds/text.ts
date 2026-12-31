@@ -29,9 +29,16 @@ export const clampLines = (lines: number) =>
     overflowWrap: 'anywhere'
   }) as const
 
+const countFormats = new Map<string, Intl.NumberFormat>()
+
 export function formatCount(
   count: number,
   locale: string = document.documentElement.lang || 'en'
 ): string {
-  return new Intl.NumberFormat(locale).format(count)
+  let format = countFormats.get(locale)
+  if (!format) {
+    format = new Intl.NumberFormat(locale)
+    countFormats.set(locale, format)
+  }
+  return format.format(count)
 }
