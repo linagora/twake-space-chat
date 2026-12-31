@@ -217,9 +217,8 @@ function useListFold(id: string): {
     isFolded: boolean
   } | null>(null)
   const choice = foldChoice?.call === callRoomId ? foldChoice : null
-  if (choice === null && foldChoice !== null && foldChoice.call !== null) {
-    setFoldChoice(null)
-  }
+  const isStale = id === '' || (choice === null && foldChoice?.call !== null)
+  if (foldChoice !== null && isStale) setFoldChoice(null)
   const isListFolded =
     choice?.isInCall === isInCall ? choice.isFolded : isInCall
   const toggleList = (): void => {
@@ -320,7 +319,7 @@ function useRoomThreads(
   const shownThread =
     expandedThread?.thread.roomId === id && !isCreate ? expandedThread : null
   useEffect(() => {
-    onRoomShown(isCreate ? null : id)
+    onRoomShown(isCreate || id === '' ? null : id)
     return () => {
       onRoomShown(null)
     }
@@ -480,6 +479,7 @@ function forumPostPane(
 }
 
 interface RoomScreenProps {
+  isHome?: boolean
   isEmbedded?: boolean
   intentActions?: ReactElement
   onThread: (thread: OpenThread) => void
@@ -495,10 +495,25 @@ function shellForRoom(
   return isIntentRoom ? RoomShell : FramedShell
 }
 
+const NO_PARAMS = new URLSearchParams()
+const HOME_PANES = {
+  narrowPane: 'start',
+  banner: <SecurityBanner />,
+  start: <RoomList />,
+  main: <NoRoomChosen />
+} as const
+
+function useRoomParams(isHome: boolean): [URLSearchParams, SetURLSearchParams] {
+  const [params, setParams] = useSearchParams()
+  return [isHome ? NO_PARAMS : params, setParams]
+}
+
+// The home and a room are one component: with two, React would throw the room
+// list away and draw it all again when the first room opens.
 function RoomScreen(props: RoomScreenProps): ReactElement {
-  const isEmbedded = props.isEmbedded ?? false
+  const { isHome = false, isEmbedded = false } = props
   const { id, isAwayFromFrame } = useRoomOnScreen(isEmbedded)
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useRoomParams(isHome)
   const info = useInfoPanel(id, askedPanelOf(searchParams), setSearchParams)
   const labels = useShellLabels()
   const { createKind, tab } = useRoomRouteViews()
@@ -522,13 +537,14 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
   const isIntentRoom = props.intentActions !== undefined
   const isRoomOnly = isEmbedded || isIntentRoom
   const Shell = shellForRoom(isEmbedded, isIntentRoom)
+  if (isHome) return <Shell labels={labels} {...HOME_PANES} />
   return (
     <Shell
       labels={labels}
       narrowPane={narrowPaneOf(
         tab,
         createKind !== null,
-        Boolean(profile.profileId) || info.isSideOpen || forum.postId !== null
+        [profile.profileId, info.isSideOpen, forum.postId].some(Boolean)
       )}
       isStartFolded={isListFolded}
       onEndClose={endCloser(profile, forum, closeInfo)}
@@ -621,8 +637,17 @@ function StayInFrame({ back }: { back: string }): null {
   return null
 }
 
-function ActivityRoute(): ReactElement {
+function NoRoomChosen(): ReactElement {
   const { t } = useI18n()
+  return (
+    <CenteredState
+      image="/images/no-chat-selected.svg"
+      text={t('rooms.none')}
+    />
+  )
+}
+
+function ActivityRoute(): ReactElement {
   const labels = useShellLabels()
   return (
     <FramedShell
@@ -630,12 +655,7 @@ function ActivityRoute(): ReactElement {
       narrowPane="start"
       banner={<SecurityBanner />}
       start={<ActivityScreen />}
-      main={
-        <CenteredState
-          image="/images/no-chat-selected.svg"
-          text={t('rooms.none')}
-        />
-      }
+      main={<NoRoomChosen />}
     />
   )
 }
@@ -714,25 +734,6 @@ function FolderRoute(): ReactElement {
             />
           ) : null}
         </MainColumn>
-      }
-    />
-  )
-}
-
-function NoRoomScreen(): ReactElement {
-  const { t } = useI18n()
-  const labels = useShellLabels()
-  return (
-    <FramedShell
-      labels={labels}
-      narrowPane="start"
-      banner={<SecurityBanner />}
-      start={<RoomList />}
-      main={
-        <CenteredState
-          image="/images/no-chat-selected.svg"
-          text={t('rooms.none')}
-        />
       }
     />
   )
@@ -1072,7 +1073,17 @@ export function RoomsScreen({
               </Suspense>
             }
           />
-          <Route path="*" element={<NoRoomScreen />} />
+          <Route
+            path="*"
+            element={
+              <RoomScreen
+                isHome
+                onThread={openThread}
+                expandedThread={expandedThread}
+                onRoomShown={showRoom}
+              />
+            }
+          />
         </Routes>
       )}
       <FloatingWindowStack>

@@ -1031,3 +1031,33 @@ describe('RoomsScreen in a room', () => {
     expect(screen.queryByRole('main', { name: 'regions.details' })).toBe(null)
   })
 })
+
+describe('the room list, from the home to a room and back', () => {
+  it('is the same one: it is not thrown away and drawn again', () => {
+    const go = renderAt('/')
+    const list = screen.getByTestId('room-list')
+    expect(screen.queryByTestId('chat-pane')).toBe(null)
+    expect(screen.queryByText('rooms.none')).not.toBe(null)
+
+    go('/rooms/!room:localhost')
+    expect(screen.getByTestId('chat-pane')).not.toBe(null)
+    expect(screen.getByTestId('room-list')).toBe(list)
+
+    go('/')
+    expect(screen.queryByTestId('chat-pane')).toBe(null)
+    expect(screen.getByTestId('room-list')).toBe(list)
+  })
+
+  it('comes back unfolded once the user has been to the home', () => {
+    const fold = (): HTMLElement =>
+      screen.getByRole('button', { name: 'Hide the room list' })
+    const go = renderAt('/rooms/!room:localhost')
+    fireEvent.click(fold())
+    expect(fold().getAttribute('aria-pressed')).toBe('true')
+
+    go('/')
+    go('/rooms/!room:localhost')
+
+    expect(fold().getAttribute('aria-pressed')).toBe('false')
+  })
+})
