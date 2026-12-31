@@ -5,7 +5,7 @@ import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
 import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
 import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
-import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
+import { openRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { TeamsTabNotifier } from '@/adapters/browser/TeamsTabNotifier'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { TwakeCalendarAvailability } from '@/adapters/calendar/TwakeCalendarAvailability'
@@ -97,7 +97,7 @@ export function wireChatApp(
     leaveOtherCalls
   }: WireOptions
 ): { app: ChatApp; stop: () => Promise<void> } {
-  clearRoomListCache(localStorage, credentials.userId)
+  openRoomListCache(localStorage, credentials.userId)
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
   const tomUrl = services.tomServerUrl

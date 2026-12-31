@@ -190,6 +190,8 @@ export const chatKeys = {
     size: unknown,
     method: unknown
   ) => ['media', accountKey, mxcUrl, size, method] as const,
+  keptThumbnail: (accountKey: string, url: string | null) =>
+    ['media', accountKey, 'kept', url] as const,
   mediaPdf: (accountKey: string, roomId: string, messageId: string) =>
     ['media', accountKey, 'pdf', roomId, messageId] as const,
   mediaAttachment: (

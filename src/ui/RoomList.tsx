@@ -18,14 +18,7 @@ import {
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
 import { Icon, Planet, Trash } from '@linagora/twake-icons'
-import {
-  Alert,
-  Collapse,
-  List,
-  ListSkeleton,
-  Menu,
-  Typography
-} from '@linagora/twake-mui'
+import { Alert, Collapse, List, Menu, Typography } from '@linagora/twake-mui'
 
 import { markOnce, START_MARKS } from '@/app/startMarks'
 import { isTeamsTab } from '@/app/teamsTab'
@@ -80,6 +73,7 @@ import { MessagesSearching } from './MessagesSearching'
 import { PersonAvatar } from './PersonAvatar'
 import { RoomListRow, type RoomListRowActions } from './RoomListRow'
 import { RoomSelectionBar } from './RoomSelectionBar'
+import { SyncingRooms } from './SyncingRooms'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
 import { describeCallError } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
@@ -105,6 +99,7 @@ import { useCollapsingHeader } from './useCollapsingHeader'
 import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
+import { useKeepLastRooms } from './useKeepLastRooms'
 import { useKeptView } from './useKeptView'
 import { useMessageSearchRows } from './useMessageSearchRows'
 import { useMyAssistantRoomId } from './useMyBot'
@@ -170,7 +165,7 @@ function sectionUnread(
 
 export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey, userId, platform } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const assistantRoomId = useMyAssistantRoomId()
@@ -806,6 +801,29 @@ export function RoomList(): ReactElement {
         ? t('rooms.empty')
         : t('rooms.emptyView')
 
+  useKeepLastRooms(accountKey, !isSyncing && hasRooms, () =>
+    needle === ''
+      ? {
+          view: shownView,
+          isFramed: Boolean(platform),
+          sections: [
+            {
+              rows: assistantEntry
+                ? [renderRow(assistantEntry, 0, undefined, true)]
+                : []
+            },
+            { rows: notesEntry ? [renderRow(notesEntry, 0)] : [] },
+            ...roomSections.map(({ title, rows, fold }) => ({
+              title,
+              rows,
+              isOpen: fold && !foldedSections.has(fold.section),
+              isCapped: display.roomOrder === 'sections'
+            }))
+          ]
+        }
+      : null
+  )
+
   const headerBlock = (
     <CollapsingHeader
       data-testid="room-list-header"
@@ -1031,10 +1049,14 @@ export function RoomList(): ReactElement {
             {renderRow(notesEntry, 0)}
           </List>
         ) : null}
-        {isSyncing ? (
-          <div data-testid="room-list-skeleton" aria-hidden>
-            <ListSkeleton count={8} hasSecondary />
-          </div>
+        {isSyncing || !hasRooms ? (
+          <SyncingRooms
+            isSyncing={isSyncing}
+            userId={accountKey}
+            view={shownView}
+            hasRooms={hasRooms}
+            selectedId={selectedId}
+          />
         ) : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null

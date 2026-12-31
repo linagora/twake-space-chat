@@ -4246,3 +4246,10 @@ In the tab alone (`isTeamsTab`): elsewhere Chat keeps its screens and its words.
 - **Downloads**: the chip of a file that a click downloads shows a sign.
 - **Undo**: what the homeserver cannot give back goes through `undoable`, which waits eight seconds, or until the session ends. A page that is hidden or closes asks the homeserver itself (`LastRequests`): the shared worker goes with it.
 - **Overlap**: the messages stop at the header and at the composer; the page stays above the keyboard of iOS.
+
+## D972. A reload shows the last room list until the first sync (proposed, 2026-12-31; updates D518)
+
+- **Shown**: names, avatars, order, folds and active row of the last list, in place of the splash and the skeleton. Never a count, a badge, a time nor a preview: D518 stays for these. A row pressed then is the address the app opens on.
+- **Kept**: `twake-chat.rooms:<account>` in `localStorage`, 40 rows. Room names only, which Matrix does not encrypt (as `contact-names` does); no word of a message, encrypted or not. Written once settled and when the page hides, never at a refresh.
+- **Dropped**: with the account, and at once on a 401. Never read nor written under `/embed/` or `/intents`; not shown in the tab of Teams, which has no bars (D970).
+- `src/app/lastRooms.ts`, `src/ui/StartingScreen.tsx`.

@@ -13,7 +13,12 @@ export interface ReadyAccount {
 }
 
 export type SessionState =
-  | { status: 'loading'; homeserverUrl: string }
+  | {
+      status: 'loading'
+      homeserverUrl: string
+      /** The stored account whose last room list stands in for the live one. */
+      lastRoomsOf?: { userId: string; homeserverUrl: string }
+    }
   /** Another tab of this browser holds the session (its keys store). */
   | { status: 'other-tab' }
   | { status: 'signed-out'; error: string | null }
