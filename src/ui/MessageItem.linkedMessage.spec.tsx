@@ -10,6 +10,7 @@ import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { MessageItem } from './MessageItem'
+import { MessageAddressProvider } from './messageAddress'
 
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({
@@ -68,12 +69,14 @@ function renderMessage(text: string, seed: Seed = {}): void {
   seed.prepare?.(repository)
   renderInChatApp(
     <I18nProvider lang="en">
-      <MessageItem
-        roomId={HERE}
-        message={message}
-        isFirstOfGroup
-        isLastOfGroup
-      />
+      <MessageAddressProvider>
+        <MessageItem
+          roomId={HERE}
+          message={message}
+          isFirstOfGroup
+          isLastOfGroup
+        />
+      </MessageAddressProvider>
     </I18nProvider>,
     repository
   )

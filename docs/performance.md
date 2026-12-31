@@ -316,6 +316,11 @@ page by page in turn with `main`, median of 3 runs (min – max):
 
 `ChatPane.renderCost.spec.tsx` counts the bubbles each change draws.
 
+A bubble reads no router hook (`messageAddress.tsx`): `Routes` gives its context
+a new value each time the screen renders, so a message in any other room drew
+every bubble of the open one. With 350 messages loaded, one message in another
+room, 6 per build: 383 ms of script (339 – 537) before, 51 ms (43 – 55) after.
+
 Fixed (#889): every room switch and every message drew every row of the
 room list again, most of the time spent in the styles of the rows. The same
 two causes: `roomListQuery` keeps the identity of every unchanged room

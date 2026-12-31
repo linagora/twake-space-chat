@@ -1,7 +1,14 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { useState, type ReactElement } from 'react'
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useNavigate,
+  type NavigateFunction
+} from 'react-router'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -48,7 +55,43 @@ const said = (n: number, more: Partial<Message> = {}): Message =>
     ...more
   })
 
+let navigate: NavigateFunction = () => undefined
+function ReadNavigate(): null {
+  navigate = useNavigate()
+  return null
+}
+
 const nothing = (): void => undefined
+
+// As RoomsScreen: `Routes` renders again with the screen that holds it.
+let drawScreenAgain = nothing
+function Screen(): ReactElement {
+  const [, setCount] = useState(0)
+  drawScreenAgain = () => {
+    setCount(count => count + 1)
+  }
+  return (
+    <Routes>
+      <Route
+        path="*"
+        element={
+          <ChatPane
+            roomId={ROOM}
+            isInfoOpen={false}
+            onToggleInfo={nothing}
+            onSearch={nothing}
+            onOpenThread={nothing}
+            onOpenProfile={nothing}
+            focusEventId={null}
+            isListFolded={false}
+            onToggleList={nothing}
+            isEmbedded={false}
+          />
+        }
+      />
+    </Routes>
+  )
+}
 
 const wait = (): Promise<void> =>
   act(async () => {
@@ -93,20 +136,8 @@ async function renderRoom(
         <I18nProvider lang="en">
           <MemoryRouter>
             <LiveUpdates />
-            {withToasts(
-              <ChatPane
-                roomId={ROOM}
-                isInfoOpen={false}
-                onToggleInfo={nothing}
-                onSearch={nothing}
-                onOpenThread={nothing}
-                onOpenProfile={nothing}
-                focusEventId={null}
-                isListFolded={false}
-                onToggleList={nothing}
-                isEmbedded={false}
-              />
-            )}
+            <ReadNavigate />
+            {withToasts(<Screen />)}
           </MemoryRouter>
         </I18nProvider>
       </ChatAppProvider>
@@ -137,6 +168,26 @@ describe('ChatPane: a change draws the bubbles it changes, no other', () => {
     expect(new Set(mockDrawn)).toEqual(
       new Set(['message-$-2', 'message-$-1', 'message-$1'])
     )
+  })
+
+  it('draws no bubble when the address changes', async () => {
+    await renderRoom(FIVE)
+
+    await act(async () => {
+      await navigate('/?info=1')
+    })
+
+    expect(mockDrawn).toEqual([])
+  })
+
+  it('draws no bubble when the screen around the room draws', async () => {
+    await renderRoom(FIVE)
+
+    act(() => {
+      drawScreenAgain()
+    })
+
+    expect(mockDrawn).toEqual([])
   })
 
   it('draws no bubble for a change of another room', async () => {
