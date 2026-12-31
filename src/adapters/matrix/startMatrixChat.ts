@@ -1,9 +1,4 @@
-import {
-  createClient,
-  HttpApiEvent,
-  Method,
-  type MatrixClient
-} from 'matrix-js-sdk'
+import { createClient, HttpApiEvent, type MatrixClient } from 'matrix-js-sdk'
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
@@ -38,6 +33,8 @@ import { MatrixServerSearch } from './MatrixServerSearch'
 import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
+import { hasDivergedKeys } from './divergedKeys'
+import { fetchWithEarlyAnswers } from './earlyAnswers'
 import { type MatrixCredentials } from './matrixLogin'
 import { prefetchRelationParents } from './prefetchRelationParents'
 import { quietLogger } from './quietLogger'
@@ -85,32 +82,6 @@ export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
 
 export { DEVICE_KEYS_DIVERGED }
 
-async function hasDivergedKeys(
-  client: MatrixClient,
-  diagnostics?: Diagnostics
-): Promise<boolean> {
-  const userId = client.getUserId()
-  const deviceId = client.getDeviceId()
-  const own = await client.getCrypto()?.getOwnDeviceKeys()
-  if (!userId || !deviceId || !own) return false
-  const published = await client.http
-    .authedRequest<{
-      device_keys?: Record<
-        string,
-        Record<string, { keys?: Record<string, string> }>
-      >
-    }>(Method.Post, '/keys/query', undefined, {
-      device_keys: { [userId]: [deviceId] }
-    })
-    .catch((error: unknown) => {
-      diagnostics?.report(error, { area: 'sdk', operation: 'keys-query' })
-      return null
-    })
-  const key =
-    published?.device_keys?.[userId]?.[deviceId]?.keys?.[`ed25519:${deviceId}`]
-  return key !== undefined && key !== own.ed25519
-}
-
 export interface MatrixChat {
   repository: MatrixChatRepository
   roomManagement: MatrixRoomManagement
@@ -154,6 +125,7 @@ export async function startMatrixChat(
     deviceId: credentials.deviceId,
     accessToken: credentials.accessToken,
     timelineSupport: true,
+    fetchFn: fetchWithEarlyAnswers(credentials.accessToken),
     ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
   const slidingSync = new SlidingSync(

@@ -33,6 +33,7 @@ function control(
     control: {
       attach: () => Promise.resolve(),
       running: spy,
+      prepare: () => Promise.resolve(),
       start: () => never(),
       subscribeEvents: () => () => undefined,
       markActive: () => Promise.resolve(),

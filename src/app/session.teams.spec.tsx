@@ -50,6 +50,7 @@ jest.mock('./teamsTab', () => ({
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
     control: {
+      prepare: () => Promise.resolve(),
       running: () => Promise.resolve(running),
       probe: () => Promise.resolve(true),
       start: (each: MatrixCredentials) => Promise.resolve(each),

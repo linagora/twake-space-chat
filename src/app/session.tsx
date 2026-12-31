@@ -812,6 +812,19 @@ async function signInWith(
   }
 }
 
+function prepareStart(account: MatrixCredentials): void {
+  const shared = connectSharedSession()
+  if (shared) void shared.control.prepare(account)
+  else {
+    void import('@/adapters/matrix/earlyAnswers')
+      .then(module => {
+        module.askEarly(account)
+        return undefined
+      })
+      .catch(expected('the start loads the same chunk and says the error'))
+  }
+}
+
 async function validOthers(
   config: AppConfig,
   accounts: readonly MatrixCredentials[],
@@ -826,6 +839,7 @@ async function validOthers(
     others.map(async account => {
       const isValid = isSessionValid(account)
       discoverEarly(account)
+      prepareStart(account)
       const live = (await running)?.find(
         other => other.userId === account.userId
       )

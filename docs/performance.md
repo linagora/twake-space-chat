@@ -259,6 +259,37 @@ frame, which `ready` also waits for (D511, 3 s at most).
 (`preconnect`, `dns-prefetch`) from the runtime configuration, before the
 bundle runs. The service worker routes navigations to the network
 (`addRoutes`), so that it does not wake for a page.
+
+### The requests before the first sync
+
+On a reload, whoami waited for a worker still loading, the well-known for
+whoami, then the crypto WASM, `/keys/query`, `/versions` and the push rules
+came one after the other. Now:
+
+- The worker loads beside `config.json` (`main.tsx`), and whoami and the
+  well-known are asked beside its first answer (`validOthers`). An account still
+  starts only once both the worker and whoami have answered.
+- Meanwhile the worker gets the WASM, `/versions`, the push rules and the
+  published keys of the device (`earlyAnswers.ts`). Only a good answer is used: a
+  401 or a failure is asked again by the client, and an early `/keys/query`
+  may only confirm the keys, never say that they diverged (D282).
+
+Account `perf` (318 rooms), minified build served as in production, reload,
+alternated, median (min-max), 2026-12-31:
+
+| Room list on screen             | n  | Before                 | After                  |
+| ---------------------------------- | -- | ---------------------- | ---------------------- |
+| Side by side, 80 ms                | 11 | 1 801 (1 375-1 913) ms | 1 634 (1 347-1 738) ms |
+| Then early answers, 80 ms          | 11 | 1 666 (1 332-1 921) ms | 1 147 (888-1 327) ms   |
+| Both, 80 ms                        | 11 | 1 756 (1 398-1 907) ms | 1 119 (994-1 223) ms   |
+| Early, 80 ms, no `SharedWorker`    | 7  | 1 527 (1 334-1 771) ms | 1 264 (1 040-1 379) ms |
+| First message of a room, both, 80 ms | 9 | 2 073 (1 806-2 255) ms | 1 410 (1 042-1 640) ms |
+| Both, no added latency             | 11 | 881 (721-1 614) ms     | 928 (708-1 592) ms     |
+
+Without latency nothing is gained: the difference is within the noise. What is
+left after the first response waits for no request: about 110 ms of worker,
+45 ms of reads by the page and 130 ms of React for the rows (readable build).
+
 ## The room list of a large account
 
 Up to 500 rows are mounted (D527). `RoomRow` carries `content-visibility:

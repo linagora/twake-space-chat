@@ -22,6 +22,7 @@ beforeEach(() => {
   events = []
   runningNow = []
   refused = new Set()
+  hasSharedWorker = true
   Object.assign(Object.getPrototypeOf(performance) as object, {
     mark: () => ({}),
     getEntriesByName: () => []
@@ -29,28 +30,40 @@ beforeEach(() => {
 })
 
 let hasAnswered = false
-jest.mock('./sharedSession', () => ({
-  connectSharedSession: () => ({
-    control: {
-      running: () =>
-        hasAnswered
-          ? Promise.resolve(runningNow)
-          : new Promise(resolve => {
-              answerRunning = () => {
-                hasAnswered = true
-                resolve(runningNow)
-              }
-            }),
-      probe: () => Promise.resolve(true),
-      start: (each: MatrixCredentials) => {
-        events.push(`start ${each.userId}`)
-        return Promise.resolve(each)
-      },
-      subscribeEvents: () => () => undefined
+let hasSharedWorker = true
+const mockWorker = {
+  control: {
+    prepare: ({ userId }: MatrixCredentials) => {
+      events.push(`prepare ${userId}`)
+      return Promise.resolve()
     },
-    servicesOf: () => ({})
-  })
+    running: () =>
+      hasAnswered
+        ? Promise.resolve(runningNow)
+        : new Promise(resolve => {
+            answerRunning = () => {
+              hasAnswered = true
+              resolve(runningNow)
+            }
+          }),
+    probe: () => Promise.resolve(true),
+    start: (each: MatrixCredentials) => {
+      events.push(`start ${each.userId}`)
+      return Promise.resolve(each)
+    },
+    subscribeEvents: () => () => undefined
+  },
+  servicesOf: () => ({})
+}
+jest.mock('./sharedSession', () => ({
+  connectSharedSession: () => (hasSharedWorker ? mockWorker : null)
 }))
+jest.mock('@/adapters/matrix/earlyAnswers', () => ({
+  askEarly: ({ userId }: MatrixCredentials) => {
+    events.push(`page asks early ${userId}`)
+  }
+}))
+jest.mock('./storeLock', () => ({ holdStoreLock: () => Promise.resolve(null) }))
 jest.mock('./reloadPage', () => ({ reloadPage: () => undefined }))
 jest.mock('./navigatePage', () => ({
   assignPage: () => undefined,
@@ -136,14 +149,15 @@ describe('the start of a signed-in page', () => {
       new Set(
         [A, B].flatMap(({ userId }) => [
           `whoami ${userId}`,
-          `services ${userId}`
+          `services ${userId}`,
+          `prepare ${userId}`
         ])
       )
     )
 
     await page.workerAnswers()
 
-    expect(events.slice(4)).toEqual([`start ${A.userId}`, `start ${B.userId}`])
+    expect(events.slice(6)).toEqual([`start ${A.userId}`, `start ${B.userId}`])
     expect(page.state().status).toBe('ready')
   })
 
@@ -170,5 +184,13 @@ describe('the start of a signed-in page', () => {
     expect(page.state()).toMatchObject({
       accounts: [{ userId: A.userId }, { userId: B.userId }]
     })
+  })
+
+  it('asks early from the page itself in a browser without shared worker', async () => {
+    hasSharedWorker = false
+    await boot()
+
+    expect(events).toContain(`page asks early ${A.userId}`)
+    expect(events).toContain(`page asks early ${B.userId}`)
   })
 })

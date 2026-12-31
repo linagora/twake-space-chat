@@ -82,6 +82,12 @@ jest.mock('./matrixSession', () => ({
     })
   }
 }))
+const askedEarly: string[] = []
+jest.mock('@/adapters/matrix/earlyAnswers', () => ({
+  askEarly: (account: MatrixCredentials) => {
+    askedEarly.push(account.userId)
+  }
+}))
 jest.mock('./storeLock', () => ({
   holdStoreLock: (
     account: { userId: string },
@@ -529,5 +535,17 @@ describe('the shared worker whose client stopped syncing', () => {
       SYNC_STOPPED
     ])
     expect(clients).toHaveLength(2)
+  })
+})
+
+describe('an account the tab says it is about to start', () => {
+  it('is asked for early once cold, never while its client runs', async () => {
+    askedEarly.length = 0
+    const worker = await workerWith(A)
+
+    await worker.control.prepare(A)
+    await worker.control.prepare(B)
+
+    expect(askedEarly).toEqual([B.userId])
   })
 })

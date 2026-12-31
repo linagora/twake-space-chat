@@ -256,11 +256,6 @@
       "count": 1
     }
   },
-  "src/adapters/matrix/startMatrixChat.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/adapters/matrix/subscribeToIncoming.ts": {
     "complexity": {
       "count": 2

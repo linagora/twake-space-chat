@@ -1,9 +1,9 @@
+import { askEarly } from '@/adapters/matrix/earlyAnswers'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type StoreKeyDevice } from '@/adapters/matrix/persistentSession'
 import { KEYS_STORE_TAKEN } from '@/adapters/matrix/storeKey'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
-import { expected } from '@/domain/expected'
 
 import { watchKeysStore } from './keysStoreWatch'
 import {
@@ -12,6 +12,7 @@ import {
   type MatrixServices,
   type SessionEnd
 } from './matrixSession'
+import { probeServer } from './probeServer'
 import { ACCOUNT_NOT_RUNNING, connectRpc } from './rpc'
 import { holdStoreLock } from './storeLock'
 import { trackJoins } from './trackJoins'
@@ -23,6 +24,7 @@ export type SharedSessionEvent =
 export interface SharedSessionControl {
   attach(tabLock: string): Promise<void>
   running(): Promise<MatrixCredentials[]>
+  prepare(credentials: MatrixCredentials): Promise<void>
   start(
     credentials: MatrixCredentials,
     options: StartOptions
@@ -190,14 +192,6 @@ async function startRunning(
   return started
 }
 
-async function probeServer(homeserverUrl: string): Promise<boolean> {
-  return await fetch(`${homeserverUrl}/_matrix/client/versions`, {
-    signal: AbortSignal.timeout(5000)
-  })
-    .then(response => response.ok)
-    .catch(expected('no answer is the answer, the worker is cut off', false))
-}
-
 function stopAllSessions(): Promise<void> {
   for (const each of running.values()) each.services.session.stop()
   running.clear()
@@ -237,6 +231,11 @@ function serveTab(port: MessagePort): void {
     running: async () => {
       await Promise.allSettled(starting.values())
       return [...running.values()].map(each => each.credentials)
+    },
+    prepare: credentials => {
+      const { userId } = credentials
+      if (!running.has(userId) && !starting.has(userId)) askEarly(credentials)
+      return Promise.resolve()
     },
     start: async (credentials, options) => {
       const { userId } = credentials
