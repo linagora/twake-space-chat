@@ -165,13 +165,27 @@ export default defineConfig({
       __MEDIAPIPE_VERSION__: JSON.stringify(mediapipeVersion)
     }
   },
-  resolve: { alias: { '@': './src' } },
+  resolve: {
+    alias: {
+      '@': './src',
+      // The `f` of twake-i18n brings date-fns with seven locales; dates are
+      // written with Intl (src/ui/format.ts), so nothing calls it
+      'date-fns/format': false,
+      'date-fns/formatDistanceToNow': false,
+      ...Object.fromEntries(
+        ['de', 'en-GB', 'es', 'fr', 'it', 'ru', 'vi'].map(locale => [
+          `date-fns/locale/${locale}`,
+          false
+        ])
+      )
+    }
+  },
   tools: {
     rspack: {
       module: {
         rules: [
           {
-            test: /[\\/]node_modules[\\/]@linagora[\\/]twake-mui[\\/]/,
+            test: /[\\/]node_modules[\\/]@linagora[\\/](twake-mui|twake-react-new-version)[\\/]/,
             sideEffects: false
           },
           {

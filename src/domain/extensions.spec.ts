@@ -52,6 +52,7 @@ describe('the registry of extensions', () => {
       draftsChannel: 'twake-chat.drafts',
       localLanguage: 'twake-chat.local-language',
       localTheme: 'twake-chat.local-theme',
+      themeMode: 'mui-mode',
       devRevealed: 'twake-chat.dev.revealed',
       devMeetIframe: 'twake-chat.dev.meetIframe',
       recentEmojis: 'twake-chat.recent-emojis',

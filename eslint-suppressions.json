@@ -617,11 +617,6 @@
       "count": 1
     }
   },
-  "src/ds/VideoPreview/MiniPlayer.tsx": {
-    "ratchets/no-module-let": {
-      "count": 1
-    }
-  },
   "src/ds/playAlone.ts": {
     "ratchets/no-module-let": {
       "count": 1
@@ -1083,7 +1078,7 @@
   },
   "src/ui/useThemeMode.ts": {
     "no-restricted-globals": {
-      "count": 3
+      "count": 1
     }
   }
 }

@@ -4,7 +4,8 @@ import { act, screen } from '@testing-library/react'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { keepsClearOf } from '@/test/touchScreen'
 
-import { MiniPlayer, setMiniVideo } from './MiniPlayer'
+import { MiniPlayer } from './MiniPlayer'
+import { setMiniVideo } from './miniVideo'
 
 afterEach(() => {
   act(() => {

@@ -2,7 +2,7 @@ import { type ReactElement } from 'react'
 
 import { computeAttachmentKind, inferMimeType } from '@/domain/attachment'
 import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
-import { setMiniVideo } from '@/ds/VideoPreview/MiniPlayer'
+import { setMiniVideo } from '@/ds/VideoPreview/miniVideo'
 
 import { type StagedFile } from './outgoingFiles'
 import { useI18n } from './useI18n'

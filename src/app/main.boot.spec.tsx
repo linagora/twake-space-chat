@@ -43,6 +43,9 @@ jest.mock('./teamsTab', () => ({
   withTeamsTenant: (config: object) => Promise.resolve(config)
 }))
 let mockEarlyLoads: string[] = []
+jest.mock('@/ui/signedInPanel', () => ({
+  preloadSignedIn: () => mockEarlyLoads.push('signed-in screens')
+}))
 jest.mock('@/adapters/browser/workerFiles', () => ({
   fetchWorkerFiles: () => mockEarlyLoads.push('worker files')
 }))
@@ -199,7 +202,7 @@ describe('main.tsx, the Sentry chunk (#1365, updates D530)', () => {
 })
 
 describe('main.tsx, what a start of the session will load', () => {
-  const EARLY = ['worker files']
+  const EARLY = ['signed-in screens', 'worker files']
 
   it.each([
     [

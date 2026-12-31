@@ -75,9 +75,9 @@ import {
   CreateRoomView,
   FolderPage,
   ForumPostPane,
-  orLoadFailed,
   prefetchPanels
 } from './lazyPanels'
+import { orLoadFailed } from './panel'
 import { roomListQuery, unreadThreadsQuery } from './queries'
 import { markRoomOpenStart } from './roomOpenTiming'
 import { useScheduledView } from './scheduledRoute'

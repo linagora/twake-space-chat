@@ -17,7 +17,7 @@ import { useIsPhone } from '@/ds/Composer/rowButton'
 
 import type { PersonalizeSteps as PersonalizeStepsType } from './PersonalizeSteps'
 import { useChatApp } from './chatAppContext'
-import { orLoadFailed } from './lazyPanels'
+import { orLoadFailed } from './panel'
 import { personalizedStepsQuery } from './queries'
 
 const PersonalizeSteps = lazy(

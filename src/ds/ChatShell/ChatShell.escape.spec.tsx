@@ -15,7 +15,8 @@ import { setShellViewport } from '@/test/shellViewport'
 
 import { ChatShell } from './ChatShell'
 import { CallWindow } from '../CallWindow/CallWindow'
-import { MiniPlayer, setMiniVideo } from '../VideoPreview/MiniPlayer'
+import { MiniPlayer } from '../VideoPreview/MiniPlayer'
+import { setMiniVideo } from '../VideoPreview/miniVideo'
 
 jest.setTimeout(60_000)
 const SOON = { timeout: 20_000 }

@@ -5,7 +5,7 @@ import { formatDuration } from '@/domain/format'
 import type * as RecordingBarModule from '@/ds/Composer/RecordingBar'
 
 import { useChatApp } from './chatAppContext'
-import { onLoadFailed } from './lazyPanels'
+import { onLoadFailed } from './panel'
 import { problemOf } from './outgoingFiles'
 import type * as SoundLevelModule from './soundLevel'
 import type { SoundLevel } from './soundLevel'

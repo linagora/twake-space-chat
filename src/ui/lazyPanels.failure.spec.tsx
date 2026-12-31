@@ -6,7 +6,8 @@ import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { CHECK_VERSION_EVENT } from '@linagora/twake-react-new-version'
 import { I18n } from 'twake-i18n'
 
-import { CreatePage, orLoadFailed, PollDialog } from './lazyPanels'
+import { CreatePage, PollDialog } from './lazyPanels'
+import { orLoadFailed } from './panel'
 import en from '../locales/en.json'
 
 jest.mock('./PollDialog', () => {

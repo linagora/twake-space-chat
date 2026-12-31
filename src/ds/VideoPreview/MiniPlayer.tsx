@@ -5,35 +5,10 @@ import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
-
-export interface MiniVideo {
-  src: string
-  label: string
-  ratio: number
-  time: number
-  playing: boolean
-  closeLabel: string
-}
-
-let current: MiniVideo | null = null
-const listeners = new Set<() => void>()
-const subscribe = (listener: () => void): (() => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-export function setMiniVideo(next: MiniVideo | null): void {
-  current = next
-  listeners.forEach(listener => {
-    listener()
-  })
-}
-
-export const isMiniVideoSrc = (src: string): boolean => current?.src === src
+import { getMiniVideo, setMiniVideo, subscribeMiniVideo } from './miniVideo'
 
 export function MiniPlayer(): ReactElement | null {
-  const video = useSyncExternalStore(subscribe, () => current)
+  const video = useSyncExternalStore(subscribeMiniVideo, getMiniVideo)
   const el = useRef<HTMLVideoElement>(null)
   if (!video) return null
   return (

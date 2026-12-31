@@ -1,13 +1,13 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
-import { setMiniVideo } from '@/ds/VideoPreview/MiniPlayer'
+import { setMiniVideo } from '@/ds/VideoPreview/miniVideo'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { StagedViewer } from './StagedViewer'
 import { type StagedFile } from './outgoingFiles'
 
-jest.mock('@/ds/VideoPreview/MiniPlayer', () => ({ setMiniVideo: jest.fn() }))
+jest.mock('@/ds/VideoPreview/miniVideo', () => ({ setMiniVideo: jest.fn() }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: { name?: string }) =>

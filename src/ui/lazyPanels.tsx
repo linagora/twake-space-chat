@@ -1,15 +1,10 @@
 import {
-  Fragment,
   lazy,
   Suspense,
   type ComponentProps,
-  type ComponentType,
   type ReactElement,
-  type ReactNode,
-  useState
+  type ReactNode
 } from 'react'
-
-import { requestVersionCheck } from '@linagora/twake-react-new-version'
 
 import { isTeamsTab } from '@/app/teamsTab'
 import { type DriveShareLink } from '@/domain/driveShare'
@@ -18,9 +13,9 @@ import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
 import { type AddAccountDialog as AddAccountDialogType } from './AddAccountDialog'
 import { type MessageSelectionBar as MessageSelectionBarType } from './MessageSelectionBar'
-import { PanelLoadFailed } from './PanelLoadFailed'
 import { loadEmojiCatalog } from './emojis'
 import { ForumSkeleton } from './forum/ForumSkeleton'
+import { orLoadFailed, panel, remember, type Loader } from './panel'
 
 const loaders = {
   CallView: () =>
@@ -125,61 +120,6 @@ const loaders = {
     import('./EditContactDialog').then(module => ({
       default: module.EditContactDialog
     }))
-}
-
-export function onLoadFailed(error: unknown): void {
-  reportError(error)
-  requestVersionCheck()
-}
-
-export function orLoadFailed<P extends object>(
-  load: () => Promise<{ default: ComponentType<P> }>,
-  Frame: ComponentType<{ children?: ReactNode }> = Fragment
-): () => Promise<{ default: ComponentType<P> }> {
-  return () =>
-    load().catch((error: unknown) => {
-      onLoadFailed(error)
-      return {
-        default: (({ onClose }: { onClose?: () => void }) => (
-          <Frame>
-            <PanelLoadFailed onClose={onClose} />
-          </Frame>
-        )) as ComponentType<P>
-      }
-    })
-}
-
-type Loader<P extends object> = () => Promise<{ default: ComponentType<P> }>
-
-const loadedComponents = new WeakMap<object, ComponentType<never>>()
-
-function remember<P extends object>(load: Loader<P>): Loader<P> {
-  return () =>
-    load().then(module => {
-      loadedComponents.set(load, module.default as ComponentType<never>)
-      return module
-    })
-}
-
-function panel<P extends object>(
-  load: Loader<P>,
-  Frame: ComponentType<{ children?: ReactNode }> = Fragment
-): (props: P) => ReactElement {
-  const Lazy = lazy(orLoadFailed(remember(load), Frame))
-  return function Panel(props: P): ReactElement {
-    const [Loaded] = useState(
-      () => loadedComponents.get(load) as ComponentType<P> | undefined
-    )
-    return (
-      <Suspense fallback={<Frame />}>
-        {Loaded ? (
-          <Loaded {...props} />
-        ) : (
-          <Lazy {...(props as ComponentProps<typeof Lazy>)} />
-        )}
-      </Suspense>
-    )
-  }
 }
 
 export const CallView = panel(loaders.CallView)
