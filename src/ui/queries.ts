@@ -698,8 +698,20 @@ export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
 export const contactNamesQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.contactNames(accountKey),
-    queryFn: () => app.contacts.fetchContactNames()
+    queryFn: () => app.contacts.fetchContactNames(),
+    structuralSharing: keepSameMap
   })
+
+// react-query compares no Map: each read would be new to every bubble.
+function keepSameMap(previous: unknown, next: unknown): unknown {
+  if (!(previous instanceof Map) || !(next instanceof Map)) return next
+  const before: ReadonlyMap<unknown, unknown> = previous
+  const after: ReadonlyMap<unknown, unknown> = next
+  const isSame =
+    before.size === after.size &&
+    [...after].every(([key, value]) => before.get(key) === value)
+  return isSame ? before : after
+}
 
 export const membersQuery = (
   app: ChatApp,
@@ -924,6 +936,7 @@ export const driveSavesQuery = (
   queryOptions({
     queryKey: chatKeys.driveSaves(accountKey, roomId),
     staleTime: 60_000,
+    structuralSharing: keepSameMap,
     queryFn: async (): Promise<ReadonlyMap<string, string>> => {
       try {
         const ids = await app.messages.fetchDriveSaves(roomId)
