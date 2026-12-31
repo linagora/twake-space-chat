@@ -527,9 +527,11 @@ export const invitesQuery = (app: ChatApp, accountKey: string) =>
   })
 
 function keepUnchangedRooms(previous: unknown, next: unknown): unknown {
-  const before = previous as readonly RoomListEntry[] | undefined
-  const after = next as readonly RoomListEntry[] | undefined
-  if (!before || !after) return next
+  // react-query also runs it on what the `select` of each observer returns.
+  if (!Array.isArray(previous) || !Array.isArray(next))
+    return replaceEqualDeep(previous, next)
+  const before = previous as readonly RoomListEntry[]
+  const after = next as readonly RoomListEntry[]
   const known = new Map(before.map(entry => [entry.room.id, entry]))
   const entries = after.map(entry => {
     const old = known.get(entry.room.id)

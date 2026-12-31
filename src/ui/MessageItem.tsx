@@ -2,6 +2,7 @@ import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
   isValidElement,
   memo,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -35,6 +36,7 @@ import { Button, Typography } from '@linagora/twake-mui'
 
 import { isTeamsTab } from '@/app/teamsTab'
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import {
   computeWaveform,
@@ -180,17 +182,21 @@ function useRoomFacts(roomId: string): {
   isEncrypted: boolean
 } {
   const { app, accountKey } = useChatApp()
-  return (
-    useQuery({
-      ...roomListQuery(app, accountKey),
-      select: rooms => {
-        const room = rooms.find(entry => entry.room.id === roomId)?.room
-        return {
-          isDirect: room?.kind === 'direct',
-          isEncrypted: room?.isEncrypted === true
-        }
+  const select = useCallback(
+    (rooms: readonly RoomListEntry[]) => {
+      const room = rooms.find(entry => entry.room.id === roomId)?.room
+      return {
+        isDirect: room?.kind === 'direct',
+        isEncrypted: room?.isEncrypted === true
       }
-    }).data ?? { isDirect: false, isEncrypted: false }
+    },
+    [roomId]
+  )
+  return (
+    useQuery({ ...roomListQuery(app, accountKey), select }).data ?? {
+      isDirect: false,
+      isEncrypted: false
+    }
   )
 }
 

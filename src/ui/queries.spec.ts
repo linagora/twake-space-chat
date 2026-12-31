@@ -1,9 +1,10 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 
 import { type ChatApp } from '@/app/createChatApp'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
-import { aMessage } from '@/test/builders'
+import { aMessage, aRoom } from '@/test/builders'
 
 import {
   chatKeys,
@@ -13,6 +14,7 @@ import {
   pinsQuery,
   refreshAccount,
   refreshChanges,
+  roomListQuery,
   unreadThreadsQuery
 } from './queries'
 
@@ -64,6 +66,37 @@ describe('keepUnchangedMessages', () => {
 
     expect(keepUnchangedMessages(undefined, after)).toBe(after)
     expect(keepUnchangedMessages(after, null)).toBe(null)
+  })
+})
+
+describe('roomListQuery', () => {
+  const entry = (isEncrypted: boolean): RoomListEntry => ({
+    room: aRoom({ id: '!r', isEncrypted }),
+    unread: { unreadCount: 0, mentionCount: 0 },
+    lastActivityAt: 0,
+    lastMessage: null,
+    notificationLevel: 'all'
+  })
+
+  it('gives an observer that selects one fact of a room its new value', () => {
+    const queryClient = new QueryClient()
+    const options = roomListQuery({} as ChatApp, 'a')
+    queryClient.setQueryData(options.queryKey, [entry(false)])
+    const observer = new QueryObserver(queryClient, {
+      ...options,
+      enabled: false,
+      select: rooms => ({ isEncrypted: rooms[0]?.room.isEncrypted === true })
+    })
+    const stop = observer.subscribe(() => undefined)
+    const first = observer.getCurrentResult().data
+
+    queryClient.setQueryData(options.queryKey, [entry(false), entry(false)])
+    expect(observer.getCurrentResult().error).toBeNull()
+    expect(observer.getCurrentResult().data).toBe(first)
+
+    queryClient.setQueryData(options.queryKey, [entry(true)])
+    expect(observer.getCurrentResult().data).toEqual({ isEncrypted: true })
+    stop()
   })
 })
 
